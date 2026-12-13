@@ -2,9 +2,9 @@ library: d3
 language: javascript
 specification_id: eye-diagram-basic
 created: '2026-06-18T02:30:58Z'
-updated: '2026-12-13T09:26:35Z'
+updated: '2026-12-13T09:35:53Z'
 generated_by: claude-sonnet
-workflow_run: 49091823613
+workflow_run: 49092742406
 issue: 4561
 language_version: 22.23.5
 library_version: 7.9.2
@@ -12,40 +12,36 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/eye-diagr
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/eye-diagram-basic/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/eye-diagram-basic/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/eye-diagram-basic/javascript/d3/plot-dark.html
-quality_score: 78
+quality_score: 82
 review:
   strengths:
-  - Density field uses the theme's Imprint t.seqFields stops through a d3.scaleLinear
-    with one domain value per stop, exactly as the library prompt shows
+  - The binned density cells are drawn by a d3 data join (one <rect> per occupied
+    bin) positioned with the same x/y scales as the axes
+  - 'Density field uses the theme''s Imprint t.seqFields stops through a d3.scaleLinear
+    with one domain value per stop, giving mint/olive -> #009E73 -> navy/pale-blue
+    density in each theme'
   - Color bar built from the same stops as an SVG linearGradient with a d3.axisRight
     scale gives the density coloring a readable key in both themes
-  - 300 samples over the 2 UI window binned into 100 columns gives continuous, artifact-free
-    density bands
-  - Column constants and a marked Data block make the snippet adaptable; axis titles
-    read from those constants
+  - 'Simulation follows the Notes exactly: 400 NRZ traces, 5% Gaussian noise, 3% UI
+    jitter, sigmoid band-limited transitions'
   - 'Theme-adaptive chrome is complete: t.ink for titles, t.inkSoft for ticks and
     domain lines, readable in both renders'
   weaknesses:
-  - 'LM-01 (code): the density field is painted pixel by pixel into a raw canvas by
-    the file''s own ImageData loop (lines 100–126), so no d3 call places the marks
-    → hand the binned cells to d3: a data join of one <rect> per bin positioned with
-    the x/y scales, or d3.contourDensity().x(d => x(d[TIME])).y(d => y(d[VOLTAGE]))
-    drawn with d3.geoPath. Likely cause: the hybrid canvas ImageData renderer.'
-  - 'Suggestion: the per-pixel bilinear loop could be replaced by drawing the BINS_X×BINS_Y
-    image into a small canvas and upscaling it with ctx.drawImage and imageSmoothingEnabled.'
-  - 'Suggestion: modelling a third bit transition at 2 UI would close the right-hand
-    eye so both UI periods show crossings at their edges.'
+  - 'Suggestion: the eye height and eye width annotations the Notes allow would turn
+    the eye opening into a read measurement.'
+  - 'Suggestion: at 100x120 bins the cell grid reads as visible blocks along the bands;
+    a finer y-binning would make the bands look smoother.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 around the plot; the plot area is a full density field whose zero end is the light mint #66E2B2 of the light field ramp.
-      Chrome: title 'eye-diagram-basic · javascript · d3 · anyplot.ai' in dark ink at top centre; 'Voltage (V)' rotated left, 'Time (UI)' below; ticks '-0.2 V'…'1.2 V' and '0 UI'…'2 UI'; color bar right with ticks 0–60 and title 'Trace density (samples per bin)'. All readable.
-      Data: continuous density bands — levels at 0 V and 1 V in green to navy, crossings at 0 and 1 UI near 0.5 V, the eye opening 0–1 UI in mint; darkest navy/plum where the settled levels of 1.5–2 UI pile up. No striping.
+      Chrome: title 'eye-diagram-basic · javascript · d3 · anyplot.ai' in dark ink at top centre; 'Voltage (V)' rotated left, 'Time (UI)' below; ticks '-0.2 V'...'1.2 V' and '0 UI'...'2 UI'; color bar on the right with ticks 0-60 and title 'Trace density (samples per bin)'. All readable.
+      Data: density field of rectangular bins - levels at 0 V and 1 V in green to navy, crossings at 0 and 1 UI near 0.5 V, the open eye 0-1 UI and a right-hand eye open to the 2 UI edge, both in mint; densest navy/plum where the settled levels of 1.5-2 UI pile up. Cells are visible as small blocks along the band edges.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 around the plot; the field's zero end is the dark ramp's olive #404C02.
       Chrome: same title, axis titles, ticks and color bar in light ink; no dark-on-dark text.
-      Data: same bands, now olive → #009E73 → pale blue #CDD9FF at the densest levels; the dark field stops are used as intended for a continuous ramp. Brand green clearly visible.
+      Data: same bands, olive -> #009E73 -> pale blue #CDD9FF at the densest levels; the dark field stops are used as a continuous ramp should. Brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -58,22 +54,22 @@ review:
         max: 8
         passed: true
         comment: 'Font sizes set explicitly (title 22px/600, axis and color-bar titles
-          16px, ticks 14px); all text readable in both themes: ink on #FAF8F1, light
-          ink on #1A1A17.'
+          16px, ticks 14px, the d3 reference sizes); all text readable: dark ink on
+          #FAF8F1, light ink on #1A1A17.'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or data; the color bar and its title sit
-          clear of the field.
+        comment: No text collides with text or data; color bar and its rotated title
+          sit clear of the field.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: '300 samples over 2 UI (150/UI) binned into 100 time columns: continuous
-          density bands with no gaps; color-bar ramp visible in both themes.'
+        comment: 400 traces x 300 samples binned into 100x120 cells give continuous
+          density bands with no gaps; color-bar ramp visible in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -86,8 +82,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Field fills the canvas width left of a balanced color-bar column;
-          nothing overflows or is cut off.
+        comment: Field fills the canvas left of a balanced color-bar column; nothing
+          overflows or is cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -100,8 +96,9 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Density field uses t.seqFields with the theme''s stops (light #66E2B2→#009E73→#024582→#351E45,
-          dark #404C02→#009E73→#CDD9FF); backgrounds #FAF8F1 / #1A1A17.'
+        comment: 'Density field uses t.seqFields with the theme''s stops (light #66E2B2
+          -> #009E73 -> #024582 -> #351E45, dark #404C02 -> #009E73 -> #CDD9FF); page
+          backgrounds #FAF8F1 / #1A1A17.'
     design_excellence:
       score: 8
       max: 20
@@ -111,20 +108,20 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: Style-guide baseline; the bilinearly smoothed field reads cleanly,
-          but nothing in typography or hierarchy beyond the defaults.
+        comment: 'Style-guide baseline: default typography and hierarchy, nothing
+          decided beyond it.'
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
-        passed: true
-        comment: Spine and tick rules met with softened tick/domain strokes; nothing
-          beyond the baseline.
+        passed: false
+        comment: Tick and domain strokes softened to inkSoft at reduced opacity; otherwise
+          the baseline spine and grid rules.
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
+        passed: false
         comment: Data displayed with the density coloring the Notes require; no focal
           point chosen beyond it.
     spec_compliance:
@@ -136,30 +133,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Single eye diagram as a density field; no reference lines, mask or
+        comment: Single eye diagram as a density field; no mask, reference lines or
           callouts (C5).
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Density coloring, UI time axis, voltage levels, NRZ bits with 5%
-          noise and 3% UI jitter, sigmoid band-limiting, 400 traces at 150 samples/UI
-          — all Notes and C1–C5 met.
+        comment: Density coloring, UI time axis, 0/1 V levels, 5% noise, 3% UI jitter,
+          sigmoid band-limiting, 400 traces at 150 samples/UI; C1-C5 met.
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: x = time over [0, 2] UI, y = voltage fitted to the data extent with
-          4% pad; color bar ticks 0–60 readable.
+          4% pad; color-bar ticks 0-60 readable.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format; the density color has a color
-          bar as its key.
+        comment: Title in the mandated format; the density color has a color bar as
+          its key.
     data_quality:
       score: 15
       max: 15
@@ -169,14 +165,14 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows the eye opening, the crossings at 0 and 1 UI, noise-thickened
-          levels and jitter-thickened transitions.
+        comment: Eye opening, crossings at 0 and 1 UI, noise-thickened levels and
+          jitter-thickened transitions all shown.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'NRZ serial-link signal integrity: a realistic, neutral engineering
+        comment: 'NRZ serial-link signal integrity: realistic, neutral engineering
           scenario.'
       - id: DQ-03
         name: Appropriate Scale
@@ -184,8 +180,8 @@ review:
         max: 4
         passed: true
         comment: 'Checked in code: noise sigma 0.05 on a 1 V swing (5%), jitter sigma
-          0.03 UI (3%), levels 0 and 1 V; the render shows levels at 0.0 V and 1.0
-          V.'
+          0.03 UI (3%), levels 0 and 1; the render shows the levels at 0.0 V and 1.0
+          V. No Check values in the Notes.'
     code_quality:
       score: 10
       max: 10
@@ -195,8 +191,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Columns → Data → Plot top to bottom; the seeded rand/randn live inside
-          the Data block.
+        comment: Columns -> Data -> Plot top to bottom; the seeded rand/randn and
+          sigmoid sit inside the Data block.
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -214,8 +210,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: d3 has no 2-D binning call; the hand-rolled histogram and pixel interpolation
-          are not replaced by an available d3 call.
+        comment: The 2-D histogram is a short loop; d3 has no 2-D count binning (d3.bin
+          is 1-D, d3.contourDensity is a KDE), so nothing available replaces it.
       - id: CQ-05
         name: Output & API
         score: 1
@@ -224,39 +220,40 @@ review:
         comment: 'Renders into #container sized from ANYPLOT_SIZE; harness saves plot-{theme}.png/html;
           current d3 7 API.'
     library_mastery:
-      score: 0
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 0
+        score: 3
         max: 5
-        passed: false
-        comment: 'The file draws the data: the heatmap pixels are placed by the file''s
-          own ImageData loop (lines 100–126), not by a d3 scale, shape or data join.'
+        passed: true
+        comment: 'The library draws the data: the binned cells go through a d3 data
+          join (selectAll(''rect.cell'').data(cells).join(''rect''), lines 92-100)
+          placed by the x/y scales, d3.axis for all three axes. Idiomatic, at the
+          default; nothing beyond it.'
       - id: LM-02
         name: Distinctive Features
-        score: 0
+        score: 1
         max: 5
         passed: false
-        comment: 'The file draws the data: no Library Mastery points.'
+        comment: SVG linearGradient color bar with d3.axisRight is the library prompt's
+          pattern; nothing distinctive beyond it.
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  rendered_at: '2026-12-13T09:22:09Z'
-  drawn_by_file: file
+  rendered_at: '2026-12-13T09:32:35Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
-  - layer-composition
+  - gradient-fill
+  - manual-ticks
   - html-export
   patterns:
   - data-generation
   - matrix-construction
   dataprep:
   - binning
-  - interpolation
   styling:
-  - custom-colormap
-  - gradient-fill
+  - publication-ready
