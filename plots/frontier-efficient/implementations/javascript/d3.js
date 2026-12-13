@@ -9,7 +9,7 @@ const margin = { top: 110, right: 150, bottom: 90, left: 110 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data: Monte Carlo portfolio simulation over a 5-asset universe --------
+// Seeded generator: the browser has no seedable RNG
 function lcg(seed) {
   let state = seed;
   return function () {
@@ -17,50 +17,46 @@ function lcg(seed) {
     return state / 2147483648;
   };
 }
-const rand = lcg(42);
 
-const assets = [
-  { name: "Bonds", return: 0.035, vol: 0.06 },
-  { name: "REIT", return: 0.07, vol: 0.18 },
-  { name: "Intl Equity", return: 0.08, vol: 0.19 },
-  { name: "US Equity", return: 0.1, vol: 0.16 },
-  { name: "Commodities", return: 0.05, vol: 0.22 },
-];
+// Constants
 const RISK_FREE = 0.02;
 
-// One-factor market model: corr_ij = loading_i * loading_j (i != j). This
-// guarantees a valid positive-semidefinite correlation matrix without having
-// to hand-verify eigenvalues on a hand-picked 5x5 table.
-const marketLoading = [0.05, 0.65, 0.75, 0.85, 0.55];
-function correlation(i, j) {
-  return i === j ? 1 : marketLoading[i] * marketLoading[j];
-}
-function covariance(i, j) {
-  return correlation(i, j) * assets[i].vol * assets[j].vol;
-}
+// Columns: set these to your data's column names
+const RISK = "Portfolio risk (annualized standard deviation)"; // role: risk
+const RETURN = "Expected return (annualized)"; // role: return
 
-function randomWeights(n) {
-  const raw = Array.from({ length: n }, () => -Math.log(1 - rand()));
-  const sum = raw.reduce((a, b) => a + b, 0);
-  return raw.map((v) => v / sum);
-}
-
-const N_PORTFOLIOS = 350;
-const portfolios = Array.from({ length: N_PORTFOLIOS }, () => {
-  const w = randomWeights(assets.length);
+// Data: 500 random portfolios from a 5-asset universe (one-factor covariance model)
+const rand = lcg(42);
+const assets = [
+  { name: "Bonds", ret: 0.035, vol: 0.06, loading: 0.05 },
+  { name: "REIT", ret: 0.07, vol: 0.18, loading: 0.65 },
+  { name: "Intl Equity", ret: 0.08, vol: 0.19, loading: 0.75 },
+  { name: "US Equity", ret: 0.1, vol: 0.16, loading: 0.85 },
+  { name: "Commodities", ret: 0.05, vol: 0.22, loading: 0.55 },
+];
+const data = Array.from({ length: 500 }, () => {
+  const raw = assets.map(() => -Math.log(1 - rand()));
+  const total = d3.sum(raw);
+  const w = raw.map((v) => v / total);
   let ret = 0;
-  for (let i = 0; i < assets.length; i++) ret += w[i] * assets[i].return;
   let variance = 0;
-  for (let i = 0; i < assets.length; i++) {
-    for (let j = 0; j < assets.length; j++) variance += w[i] * w[j] * covariance(i, j);
-  }
-  const risk = Math.sqrt(variance);
-  return { risk, ret, sharpe: (ret - RISK_FREE) / risk };
+  assets.forEach((a, i) => {
+    ret += w[i] * a.ret;
+    assets.forEach((b, j) => {
+      const corr = i === j ? 1 : a.loading * b.loading;
+      variance += w[i] * w[j] * corr * a.vol * b.vol;
+    });
+  });
+  return { [RISK]: Math.sqrt(variance), [RETURN]: ret };
 });
 
-// Efficient frontier: Pareto upper-left boundary of the simulated cloud —
-// sort by risk, keep only portfolios that beat every lower-risk portfolio's
-// return so far.
+// Plot: reads only data and the constants above
+const portfolios = data
+  .filter((d) => d[RISK] != null && d[RETURN] != null && d[RISK] > 0)
+  .map((d) => ({ risk: d[RISK], ret: d[RETURN], sharpe: (d[RETURN] - RISK_FREE) / d[RISK] }));
+
+// Efficient frontier: Pareto upper-left boundary of the cloud — sort by risk,
+// keep only portfolios that beat every lower-risk portfolio's return so far.
 const byRisk = [...portfolios].sort((a, b) => a.risk - b.risk);
 const frontier = [];
 let bestRetSoFar = -Infinity;
@@ -76,7 +72,7 @@ const maxSharpe = frontier.reduce((best, p) => (p.sharpe > best.sharpe ? p : bes
 const maxRisk = d3.max(portfolios, (d) => d.risk);
 const cmlEnd = { risk: maxRisk * 1.05, ret: RISK_FREE + maxSharpe.sharpe * maxRisk * 1.05 };
 
-// --- Scales -------------------------------------------------------------
+// Scales
 const x = d3
   .scaleLinear()
   .domain([0, maxRisk * 1.08])
@@ -84,28 +80,26 @@ const x = d3
   .range([0, iw]);
 const y = d3
   .scaleLinear()
-  .domain([RISK_FREE * 0.5, d3.max(portfolios, (d) => d.ret) * 1.08])
+  .domain([Math.min(RISK_FREE, d3.min(portfolios, (d) => d.ret)) * 0.5, d3.max(portfolios, (d) => d.ret) * 1.08])
   .nice()
   .range([ih, 0]);
 const sharpeExtent = d3.extent(portfolios, (d) => d.sharpe);
-const color = d3.scaleSequential(d3.interpolateRgbBasis(t.seq)).domain(sharpeExtent);
+const sharpeSpan = sharpeExtent[1] - sharpeExtent[0];
+// Imprint sequential ramp, marks stops (points sit on the page)
+const color = d3
+  .scaleLinear()
+  .domain(t.seqMarks.map(([p]) => sharpeExtent[0] + p * sharpeSpan))
+  .range(t.seqMarks.map(([, c]) => c))
+  .clamp(true);
 
-// --- SVG mount ------------------------------------------------------------
+// SVG mount
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
 const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
-svg
-  .append("clipPath")
-  .attr("id", "plot-area-clip")
-  .append("rect")
-  .attr("width", iw)
-  .attr("height", ih);
+svg.append("clipPath").attr("id", "plot-area-clip").append("rect").attr("width", iw).attr("height", ih);
 
-// --- Axes -------------------------------------------------------------
+// Axes
 const pctFormat = d3.format(".0%");
-const xAxis = g
-  .append("g")
-  .attr("transform", `translate(0,${ih})`)
-  .call(d3.axisBottom(x).ticks(8).tickFormat(pctFormat).tickSize(-ih * 0.0));
+const xAxis = g.append("g").attr("transform", `translate(0,${ih})`).call(d3.axisBottom(x).ticks(8).tickFormat(pctFormat));
 const yAxis = g.append("g").call(d3.axisLeft(y).ticks(6).tickFormat(pctFormat));
 for (const ax of [xAxis, yAxis]) {
   ax.selectAll("text").attr("fill", t.inkSoft).style("font-size", "14px");
@@ -113,14 +107,12 @@ for (const ax of [xAxis, yAxis]) {
   ax.select(".domain").attr("stroke", t.inkSoft);
 }
 
-// gridlines (both axes, subtle — this chart mixes scatter points with line series)
+// Gridlines on both axes, subtle
 g.append("g")
   .attr("class", "grid")
   .call(d3.axisLeft(y).ticks(6).tickSize(-iw).tickFormat(""))
   .selectAll("line")
   .attr("stroke", t.grid);
-g.select(".grid .domain").remove();
-
 g.append("g")
   .attr("class", "grid")
   .attr("transform", `translate(0,${ih})`)
@@ -135,7 +127,7 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "16px")
-  .text("Portfolio Risk (annualized standard deviation)");
+  .text(RISK);
 g.append("text")
   .attr("transform", "rotate(-90)")
   .attr("x", -ih / 2)
@@ -143,9 +135,9 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "16px")
-  .text("Expected Return (annualized)");
+  .text(RETURN);
 
-// --- Capital market line (risk-free tangent through the max-Sharpe portfolio)
+// Capital market line (risk-free tangent through the max-Sharpe portfolio)
 const cmlLine = d3
   .line()
   .x((d) => x(d.risk))
@@ -159,7 +151,7 @@ g.append("path")
   .attr("stroke-dasharray", "8,6")
   .attr("d", cmlLine);
 
-// --- Random portfolio cloud, colored by Sharpe ratio -----------------------
+// Random portfolio cloud, colored by Sharpe ratio
 g.selectAll("circle.portfolio")
   .data(portfolios)
   .join("circle")
@@ -171,7 +163,7 @@ g.selectAll("circle.portfolio")
   .attr("fill-opacity", 0.55)
   .attr("stroke", "none");
 
-// --- Efficient frontier curve (hero series — always brand green) ----------
+// Efficient frontier curve (hero series, brand green)
 const frontierLine = d3
   .line()
   .x((d) => x(d.risk))
@@ -184,7 +176,7 @@ g.append("path")
   .attr("stroke-width", 4.5)
   .attr("d", frontierLine);
 
-// --- Key portfolios: minimum variance + maximum Sharpe (tangency) ---------
+// Key portfolios: minimum variance + maximum Sharpe (tangency)
 g.append("circle")
   .attr("cx", x(minVariance.risk))
   .attr("cy", y(minVariance.ret))
@@ -204,17 +196,16 @@ g.append("text")
   .text("Min variance");
 
 g.append("path")
-  .attr(
-    "d",
-    d3.symbol().type(d3.symbolStar).size(420)()
-  )
+  .attr("d", d3.symbol().type(d3.symbolStar).size(420)())
   .attr("transform", `translate(${x(maxSharpe.risk)},${y(maxSharpe.ret)})`)
   .attr("fill", t.palette[2])
   .attr("stroke", t.pageBg)
   .attr("stroke-width", 2);
+// Label sits up-left of the star, in the empty region above the frontier
 g.append("text")
-  .attr("x", x(maxSharpe.risk) + 20)
-  .attr("y", y(maxSharpe.ret) - 24)
+  .attr("x", x(maxSharpe.risk) - 20)
+  .attr("y", y(maxSharpe.ret) - 20)
+  .attr("text-anchor", "end")
   .attr("fill", t.ink)
   .attr("stroke", t.pageBg)
   .attr("stroke-width", 6)
@@ -223,7 +214,7 @@ g.append("text")
   .style("font-size", "15px")
   .text("Max Sharpe (tangency)");
 
-// --- Legend: frontier / CML swatches ---------------------------------------
+// Legend: frontier / CML swatches
 const legend = g.append("g").attr("transform", `translate(${iw - 300}, -70)`);
 const legendRows = [
   { label: "Efficient frontier", stroke: t.palette[0], dash: null, width: 4.5 },
@@ -248,7 +239,7 @@ legendRows.forEach((row, i) => {
     .text(row.label);
 });
 
-// --- Sharpe ratio color legend (vertical gradient bar) ----------------------
+// Sharpe ratio color legend (vertical gradient bar)
 const legendGrad = svg
   .append("defs")
   .append("linearGradient")
@@ -257,11 +248,8 @@ const legendGrad = svg
   .attr("y1", "100%")
   .attr("x2", "0%")
   .attr("y2", "0%");
-d3.range(0, 1.001, 0.1).forEach((stop) => {
-  legendGrad
-    .append("stop")
-    .attr("offset", `${stop * 100}%`)
-    .attr("stop-color", color(sharpeExtent[0] + stop * (sharpeExtent[1] - sharpeExtent[0])));
+t.seqMarks.forEach(([p, c]) => {
+  legendGrad.append("stop").attr("offset", `${p * 100}%`).attr("stop-color", c);
 });
 const barX = margin.left + iw + 50;
 const barY = margin.top + 40;
@@ -295,7 +283,7 @@ svg
   .style("font-size", "13px")
   .text("Sharpe ratio");
 
-// --- Title ------------------------------------------------------------
+// Title
 svg
   .append("text")
   .attr("x", width / 2)
