@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-stepwise: Step Line Plot
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 83/100 | Updated: 2026-12-13
+// Quality: 84/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -88,7 +88,6 @@ chart.setOption({
       symbolSize: 5,
       lineStyle: { color: t.palette[0], width: 3.5 },
       itemStyle: { color: t.palette[0] },
-      areaStyle: { color: t.palette[0], opacity: 0.12 },
       markLine: {
         silent: true,
         symbol: "none",
