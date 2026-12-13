@@ -6,17 +6,22 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Scholar's Mate, final position after 1.e4 e5 2.Bc4 Nc6 3.Qh5 Nf6?? 4.Qxf7#
+// Columns: the position is one record per piece
+const SQUARE = "Square";  // role: square
+const PIECE = "Piece";  // role: piece
+
+// Data: Scholar's Mate, final position after 1.e4 e5 2.Bc4 Nc6 3.Qh5 Nf6?? 4.Qxf7#
+// (uppercase = white, lowercase = black)
+const data = [
+  ["a1", "R"], ["b1", "N"], ["c1", "B"], ["e1", "K"], ["g1", "N"], ["h1", "R"], ["c4", "B"], ["f7", "Q"],
+  ["a2", "P"], ["b2", "P"], ["c2", "P"], ["d2", "P"], ["e4", "P"], ["f2", "P"], ["g2", "P"], ["h2", "P"],
+  ["a8", "r"], ["c8", "b"], ["d8", "q"], ["e8", "k"], ["f8", "b"], ["h8", "r"], ["c6", "n"], ["f6", "n"],
+  ["a7", "p"], ["b7", "p"], ["c7", "p"], ["d7", "p"], ["e5", "p"], ["g7", "p"], ["h7", "p"],
+].map(([square, piece]) => ({ [SQUARE]: square, [PIECE]: piece }));
+
+// Plot: the board grid is fixed by the rules of chess, not by the data
 const FILES = ["a", "b", "c", "d", "e", "f", "g", "h"];
 const RANKS = ["1", "2", "3", "4", "5", "6", "7", "8"];
-
-const PIECES = {
-  a1: "R", b1: "N", c1: "B", e1: "K", g1: "N", h1: "R", c4: "B", f7: "Q",
-  a2: "P", b2: "P", c2: "P", d2: "P", e4: "P", f2: "P", g2: "P", h2: "P",
-  a8: "r", c8: "b", d8: "q", e8: "k", f8: "b", h8: "r", c6: "n", f6: "n",
-  a7: "p", b7: "p", c7: "p", d7: "p", e5: "p", g7: "p", h7: "p",
-};
 
 const PIECE_GLYPH = {
   K: "♔", Q: "♕", R: "♖", B: "♗", N: "♘", P: "♙",
@@ -55,10 +60,10 @@ FILES.forEach((file, col) => {
   });
 });
 
-const pieces = Object.keys(PIECES).map((square) => {
-  const file = square[0];
-  const rank = square[1];
-  const code = PIECES[square];
+const pieces = data.map((d) => {
+  const file = d[SQUARE][0];
+  const rank = d[SQUARE][1];
+  const code = d[PIECE];
   const isWhite = code === code.toUpperCase();
   return [file, rank, PIECE_GLYPH[code], isWhite ? 1 : 0];
 });
@@ -78,7 +83,7 @@ chart.setOption({
     text: title,
     left: "center",
     top: 40,
-    textStyle: { color: t.ink, fontSize: 21, fontWeight: 500 },
+    textStyle: { color: t.ink, fontSize: 22, fontWeight: 500 },
   },
   grid: {
     left: "center",
