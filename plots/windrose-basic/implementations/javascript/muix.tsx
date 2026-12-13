@@ -1,7 +1,7 @@
 // anyplot.ai
 // windrose-basic: Wind Rose Chart
-// Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: 87/100 | Updated: 2026-11-08
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 81/100 | Updated: 2026-12-12
 //# anyplot-orientation: square
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { useDrawingArea } from "@mui/x-charts/hooks";
@@ -95,11 +95,13 @@ const ringMax = ringStep * Math.ceil(maxTotal / ringStep);
 const rings = Array.from({ length: Math.round(ringMax / ringStep) }, (_, i) => (i + 1) * ringStep);
 
 // Calm to strong along the Imprint sequential ramp
-const seqRgb = t.seq.map((hex) => [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16)));
-const binColors = binStarts.map(
-  (_, i) =>
-    `rgb(${seqRgb[0].map((c, k) => Math.round(c + ((seqRgb[1][k] - c) * i) / (SPEED_BINS - 1))).join(",")})`,
-);
+const rampAt = (stops, x) => {
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return `rgb(${[0, 1, 2].map((k) => Math.round(ch(c0, k) + ((ch(c1, k) - ch(c0, k)) * (x - p0)) / (p1 - p0))).join(",")})`;
+};
+const binColors = binStarts.map((_, i) => rampAt(t.seqMarks, i / (SPEED_BINS - 1)));
 
 // Wedges in unit radii (share of the outer ring) and SVG angles (0 at 3 o'clock)
 const toSvg = Math.PI / 180;
