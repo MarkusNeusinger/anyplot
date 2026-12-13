@@ -99,7 +99,7 @@ tiles.append("rect")
   .attr("fill", fillOf);
 
 tiles.append("text").attr("x", 4).attr("y", 14)
-  .style("font-size", "11px").style("font-family", "sans-serif")
+  .style("font-size", "13px").style("font-family", "sans-serif")
   .attr("fill", (d) => textOn(fillOf(d)))
   .text((d) => d[ATOMIC_NUMBER]);
 
@@ -115,7 +115,7 @@ tiles.filter((d) => d[ELECTRONEGATIVITY] != null)
   .append("text")
   .attr("x", INNER / 2).attr("y", INNER - 5)
   .attr("text-anchor", "middle")
-  .style("font-size", "10px").style("font-family", "sans-serif")
+  .style("font-size", "12px").style("font-family", "sans-serif")
   .attr("fill", (d) => textOn(fillOf(d)))
   .text((d) => d[ELECTRONEGATIVITY].toFixed(2));
 
