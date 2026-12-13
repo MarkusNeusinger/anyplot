@@ -2,125 +2,97 @@ library: d3
 language: javascript
 specification_id: line-cycle-seasonal
 created: '2026-06-15T04:02:34Z'
-updated: '2026-06-15T04:20:48Z'
+updated: '2026-12-13T11:13:17Z'
 generated_by: claude-sonnet
-workflow_run: 27522910576
+workflow_run: 49102010886
 issue: 8658
-language_version: 22.22.3
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-cycle-seasonal/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-cycle-seasonal/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-cycle-seasonal/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-cycle-seasonal/javascript/d3/plot-dark.html
-quality_score: 89
+quality_score: 88
 review:
   strengths:
-  - 'Correct cycle plot implementation: 12 monthly groups laid L→R with chronological
-    subseries lines and horizontal mean reference lines exactly as the spec requires'
-  - 'Excellent palette compliance: subseries in palette[0] (#009E73), seasonal means
-    in palette[1] (#C475FD) — color choice creates strong visual contrast between
-    the two analytical layers'
-  - Nested D3 scale architecture (scaleBand for months + scaleLinear within each band)
-    is idiomatic and elegant
-  - Seeded LCG RNG guarantees fully deterministic, reproducible renders
-  - Zero-reference line with tasteful opacity adds analytical value for temperature
-    anomaly data
-  - Year range annotations (2004 / 2023) provide temporal context without cluttering
-    the layout
-  - 'Title correctly uses descriptive prefix formula: TITLE.length-driven font scaling
-    prevents overflow'
-  - 'Both themes pass readability checks: chrome tokens (t.ink, t.inkSoft, t.grid)
-    applied to all non-data elements — no dark-on-dark or light-on-light failure'
-  - 'Clean KISS code: no functions or classes, all logic flows linearly in ~170 lines'
+  - 'Correct cycle plot in one shared panel: 12 month groups in calendar order, each
+    with a chronological subseries and a full-width mean line'
+  - 'Clear two-layer encoding: Imprint green subseries against lavender seasonal-mean
+    lines, distinct by color and by shape'
+  - 'Idiomatic nested D3 scales: scaleBand for the months with an inner scaleLinear
+    per band, dividers placed from step() - bandwidth()'
+  - Theme tokens on all chrome; both renders readable with identical data colors
+  - Adaptable data block with role constants; groups, order and domains come from
+    the records
   weaknesses:
-  - 'Font sizes are slightly below the D3 guide''s 14px minimum: tick labels, month
-    labels, and y-axis label at 13px; legend text at 12px; year range annotations
-    at 11px italic. At mobile widths (~400px) these secondary elements become hard
-    to distinguish. Raise tick/axis labels to 14px, legend to 13px, year annotations
-    to 12px.'
-  - 'DE-03 storytelling is passive: the warming trend and seasonal amplitude differences
-    are both visible but neither is visually emphasised. Consider a subtle annotation
-    calling out e.g. December''s steeper warming slope, or a slightly thicker mean
-    line for the months with the highest seasonal mean, to guide the viewer toward
-    the plot''s key insight.'
-  - 'Duplicate header block in the file (lines 1–9): the impl-review.yml header-rewrite
-    left two // comment blocks before the //# directive. The functional code is correct
-    but the stale second header (Quality: pending) will confuse future readers. Remove
-    lines 6–9 (the old block).'
+  - 'Suggestion: draw the y-axis title in t.ink rather than t.inkSoft so it separates
+    further from the tick labels.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct theme surface, not pure white.
-      Chrome: Title "Temperature Anomaly by Month · line-cycle-seasonal · javascript · d3 · anyplot.ai" in bold dark ink, scaled to ~18px, spans ~65% of canvas width. Y-axis label "Temperature Anomaly (°C)" rotated vertically in dark-secondary ink. Y-axis tick labels (+0.8°C → -0.2°C) with leading "+" formatting in dark-secondary ink. Month labels (Jan–Dec) below each group. Year range annotations "2004" / "2023" in italic at lower-left/right. All text readable.
-      Data: Subseries lines in Imprint green (#009E73) with opacity 0.82, small green dots (r=3) at each year's observation. Horizontal seasonal-mean lines in Imprint lavender (#C475FD), stroke-width 2.5. Dashed horizontal gridlines in very subtle grid-token color. Thin vertical group separators between months. Zero-reference dashed line at 0.0°C.
-      Legend: Top-right area shows green line swatch "Annual value" and lavender swatch "Seasonal mean" — both legible.
-      Legibility verdict: PASS — all chrome elements readable against the warm off-white background. No light-on-light failures.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'Temperature Anomaly by Month · line-cycle-seasonal · javascript · d3 · anyplot.ai' about 43% of width; rotated y-axis title 'Temperature Anomaly (°C)' at 16px, a step above the 14px ticks; signed ticks -0.2°C to +0.8°C with dashed subtle gridlines; month labels Jan–Dec under each group; italic 14px year captions 2004 / 2023 at the lower corners; legend 'Annual value' / 'Seasonal mean' top right. All readable.
+      Data: 12 groups with green #009E73 subseries lines and r=3 dots (20 years each), lavender mean line per group, light vertical dividers, dashed zero line. Means rise from ~0.20 (Jan) to ~0.42 (Jul/Aug) and fall to ~0.29 (Dec); every month slopes upward.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct theme surface, not pure black.
-      Chrome: Title, axis labels, tick labels, and legend text all rendered in light cream tones (t.ink = #F0EFE8 for title; t.inkSoft = #B8B7B0 for secondary). All clearly visible against the dark surface. Dashed gridlines appear as very subtle light lines, still discernible. Vertical group separators visible.
-      Data: Subseries lines and dots remain in identical Imprint green (#009E73), seasonal-mean lines in identical Imprint lavender (#C475FD) — data colors are pixel-identical to the light render as required.
-      Legibility verdict: PASS — no dark-on-dark failures. Title, tick labels, month labels, year annotations, and legend text are all readable against the dark background. Brand green #009E73 reads well on the dark surface.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title in light ink; ticks, month labels, year captions, y-axis title and legend in light soft ink; gridlines and dividers subtle but visible. No dark-on-dark text.
+      Data: green subseries and lavender mean lines identical to the light render; brand green reads well.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set; title scaled with length-formula (18px).
-          Tick/axis labels at 13px and legend at 12px are slightly below D3 guide's
-          14px floor, raising minor mobile-readability concerns, but desktop render
-          is fully legible in both themes.
+        comment: Ticks, month labels, legend and year captions at 14px, y-axis title
+          at 16px, title 18px bold (length-scaled); all readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping elements in either render. Month labels, y-axis ticks,
-          legend, and year annotations all have adequate spacing.
+        comment: No text collides with text or data in either render; legend sits
+          above the plot area clear of the marks.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Green subseries lines (stroke-width 2, opacity 0.82) and dots (r=3,
-          opacity 0.72) clearly visible. Lavender mean lines (stroke-width 2.5) distinctly
-          contrasting. Appropriate for ~20 observations per group.
+        comment: '240 points in 12 groups: 2 px lines and r=3 dots clearly visible;
+          legend line samples match the marks in both themes.'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette positions 0 (green) and 1 (lavender) are CVD-safe.
-          The horizontal-vs-sloped line shape also provides redundant encoding beyond
-          color.
+        comment: Green subseries vs lavender means are CVD-distinguishable and also
+          differ by shape (sloped vs horizontal).
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed. Margins (top:90, right:55, bottom:85, left:90)
-          well-proportioned. No overflow, no clipping. Year annotations fit within
-          bottom margin (871px of 900px CSS height).
+        comment: 3200x1800 canvas used with balanced margins; nothing overflows or
+          is cut off; title scaled by the 67/len formula.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Y-axis: ''Temperature Anomaly (°C)'' with units. X-axis: self-explanatory
-          month names. Title includes descriptive prefix with full context.'
+        comment: Y-axis 'Temperature Anomaly (°C)' with unit; month names make the
+          x axis self-explanatory.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series = palette[0] = #009E73. Mean lines = palette[1] = #C475FD.
-          Light bg = #FAF8F1. Dark bg = #1A1A17. Data colors identical across themes.
-          Chrome tokens (t.ink, t.inkSoft, t.grid) correctly applied to all non-data
-          elements.'
+        comment: 'Subseries in Imprint #009E73, means in Imprint palette[1]; backgrounds
+          #FAF8F1 / #1A1A17; data colors identical across themes.'
     design_excellence:
       score: 12
       max: 20
@@ -129,27 +101,23 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Above generic defaults: intentional color contrast (green data vs.
-          lavender means), zero reference line, year-range temporal annotations, descriptive
-          title. Polished and professional but not FiveThirtyEight-level.'
+        passed: false
+        comment: 'Above baseline: deliberate two-layer contrast (green data vs lavender
+          means), signed °C tick format, descriptive title prefix.'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: true
-        comment: Y-axis domain line removed. Dashed subtle gridlines (stroke-dasharray:4,3).
-          Subtle group separators (t.grid, opacity 0.7). Zero reference line at 0.45
-          opacity. Clear refinement above library defaults.
+        passed: false
+        comment: Y domain removed, dashed subtle grid, dividers at half-gap via step()-bandwidth(),
+          compact year-range captions instead of a crowded cycle axis.
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: Zero reference line provides context for above/below-normal temperature
-          anomaly. Seasonal pattern and within-season warming trend are both legible
-          from the plot. However, no emphasis guides the viewer to a specific insight
-          — storytelling is passive rather than directed.
+        passed: false
+        comment: Dashed zero-anomaly reference anchors above/below normal so the within-month
+          warming reads at once.
     spec_compliance:
       score: 15
       max: 15
@@ -159,33 +127,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct cycle plot / seasonal subseries plot. 12 monthly groups L→R,
-          chronological subseries lines, horizontal mean reference lines — all three
-          defining features present.
+        comment: 'Correct cycle plot: one shared panel, 12 month groups each with
+          its chronological subseries and a mean line.'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec requirements met: seasonal groups in natural calendar order,
-          subseries as connected lines with chronological ordering, horizontal mean
-          reference lines, shared y-axis, subtle vertical group dividers.'
+        comment: 'All Notes bullets and C1–C5 met: calendar order, thin connected
+          subseries, full-width group means, shared y axis, light dividers, consistent
+          distinct mean style.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Season (month) on x-axis, value (temperature anomaly) on y-axis,
-          cycle (year 2004-2023) ordering within each group. All axes show full data
-          range.
+        comment: Month to band, year to within-band x, anomaly to y; y domain fitted
+          with padding; marks at their values.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''Temperature Anomaly by Month · line-cycle-seasonal · javascript
-          · d3 · anyplot.ai'' — correct format with optional descriptive prefix. Legend
-          labels ''Annual value'' / ''Seasonal mean'' match the visual encoding.'
+        comment: Title 'Temperature Anomaly by Month · line-cycle-seasonal · javascript
+          · d3 · anyplot.ai' correct; legend 'Annual value' / 'Seasonal mean' matches
+          the marks.
     data_quality:
       score: 15
       max: 15
@@ -195,26 +161,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows both key aspects of the cycle plot: (1) seasonal amplitude
-          differences (mean lines at different heights across months) and (2) within-season
-          warming trends (positive slope visible in the subseries lines). Full feature
-          coverage.'
+        comment: 'Shows both aspects: differing mean levels across months and within-month
+          trends with differing slopes.'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Monthly temperature anomaly data 2004–2023 is a canonical climate
-          science domain. Neutral, scientifically plausible, and directly referenced
-          as an example in the spec itself.
+        comment: 'Monthly temperature anomaly 2004–2023: neutral, plausible climate
+          scenario named in the spec.'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Anomaly range ~-0.2°C to +0.65°C over 20 years is physically realistic
-          for global mean temperature anomalies. Seasonal baseline differences (winter
-          months near 0, summer months positive) are scientifically plausible.
+        comment: Anomalies about -0.17 to +0.67 °C and 0.2–0.6 °C warming over 20
+          years are plausible; no Check values in the Notes.
     code_quality:
       score: 10
       max: 10
@@ -224,70 +186,66 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear procedural code: data → scales → axes → groups → legend →
-          title. No functions or classes.'
+        comment: Reads top to bottom; data built in one IIFE inside the Data block;
+          no plot function.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seeded LCG RNG (seed=42) as recommended for D3 in-browser. Fully
-          deterministic output.
+        comment: Fixed-seed LCG (seed 42); deterministic.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports — d3 is a global as required by the D3 harness. Only d3
-          and ANYPLOT_TOKENS/SIZE used.
+        comment: No imports; d3 global only.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean idiomatic code. groups.forEach() for multi-group rendering.
-          No over-engineering or fake UI.
+        comment: Appropriate complexity; d3.group, d3.mean, d3.extent compute the
+          statistics; no fake UI.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Mounts to #container, sizes SVG from window.ANYPLOT_SIZE, uses current
-          D3 7.9.0 API throughout.'
+        comment: 'Mounts into #container, sizes the svg from ANYPLOT_SIZE, current
+          D3 7 API, no animation.'
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: 'Expert D3 usage: scaleBand for season groups, scaleLinear within
-          each band, d3.line() generator with datum binding, d3.axisLeft() with custom
-          tick format, d3.mean() and d3.extent() for statistics, selectAll/join pattern
-          for dots.'
+        passed: false
+        comment: 'Idiomatic D3: d3.line generator with datum, selectAll().data().join()
+          for dots, axisLeft with tickSize(-iw) gridlines, d3.group/mean/extent.'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Nested scale composition (scaleBand + inner scaleLinear) is a D3-idiomatic
-          technique not easily replicated in declarative libraries. Smart use of xBand.step()
-          - xBand.bandwidth() to compute gap width for separator placement. Above
-          generic usage.
+        passed: false
+        comment: Nested scale composition (scaleBand for months with an inner scaleLinear
+          per band) and step/bandwidth arithmetic for dividers.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T11:10:42Z'
 impl_tags:
   dependencies: []
   techniques:
-  - manual-ticks
-  - custom-legend
   - annotations
+  - custom-legend
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
   - groupby-aggregation
   styling:
-  - alpha-blending
+  - minimal-chrome
   - grid-styling
