@@ -2,142 +2,134 @@ library: d3
 language: javascript
 specification_id: parliament-basic
 created: '2026-09-02T04:49:20Z'
-updated: '2026-09-02T05:05:25Z'
+updated: '2026-12-13T12:22:07Z'
 generated_by: claude-sonnet
-workflow_run: 33591789768
+workflow_run: 49108168517
 issue: 2499
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/parliament-basic/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/parliament-basic/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/parliament-basic/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/parliament-basic/javascript/d3/plot-dark.html
-quality_score: 91
+quality_score: 84
 review:
   strengths:
-  - 'Both weaknesses from the attempt-1 review are now fixed: color assignment uses
-    an idiomatic d3.scaleOrdinal().domain(...).range(t.palette) categorical scale
-    instead of raw array indexing, and the Independent bloc is now placed centrist
-    (between Liberal and Conservative) instead of at the ideological edge, with a
-    code comment explaining the rationale.'
-  - 'New governing-coalition overlay directly answers ''which coalition governs?'':
-    the fewest-largest-parties-that-cross-majority algorithm computes the coalition,
-    then draws semi-transparent arc bands over exactly those parties'' wedges plus
-    an explicit ''Governing coalition — X + Y (N seats)'' label — a concrete narrative
-    layered on top of the majority threshold line.'
-  - 'Genuinely bespoke geometric layout: seats-per-row derived from row circumference
-    with largest-remainder rounding so row totals sum exactly to the seat total, and
-    seat radius bounded by the tightest row''s arc length so dots never collide —
-    real D3 flexibility, not a canned arc helper.'
-  - Custom multi-row, auto-wrapping, centered legend (built from measured getBBox
-    widths) correctly handles 6 items without overlap or overflow.
-  - 'Both renders are fully theme-correct: identical data colors, warm off-white/near-black
-    backgrounds, and all chrome (majority line, coalition label, legend text) correctly
-    threaded through inkSoft/ink/pageBg tokens. Content bounding box stays 299-336px
-    inside every canvas edge — no clipping.'
+  - 'Bespoke seat layout: seats per row proportional to row radius with largest-remainder
+    rounding so rows sum exactly to the 400-seat total, one seat radius bounded by
+    the tightest row so no dots touch'
+  - 'The data join (selectAll(''circle.seat'').data(seatData).join(''circle'')) draws
+    every seat, and d3.scaleOrdinal maps parties onto the Imprint palette in canonical
+    order starting at #009E73'
+  - 'Fully theme-correct: identical categorical colors in both renders, chrome from
+    ink/inkSoft/pageBg tokens, seats outlined in the page color'
+  - Neutral made-up party names in data order, with a computed majority (floor(total/2)+1
+    = 201) shown in the line's label
+  - Legend measured with getBBox, wrapped and centered, listing every party with its
+    seat count
   weaknesses:
-  - Data topic (party/election seat composition) remains in the content-policy gray
-    area for politics/elections; acceptable only because the spec inherently requires
-    this data shape and the party names are generic archetypal fictional labels with
-    no real-country or partisan-stance framing — DQ-02 still scores as 'plausible
-    but generic' rather than ideal.
-  - 'Design Excellence is solid but not yet publication-tier: the coalition bands
-    and majority line create real hierarchy, but color harmony and typography still
-    read as a well-executed default rather than a fully custom editorial treatment.'
+  - 'SC-02 (both): the dashed majority line runs as one straight radial line through
+    the seat marks — it passes under or through gold Summit Bloc seats at about x=1600
+    px in the 1st, 3rd, 4th and 7th rows (counted from the outside) — instead of sitting
+    clear of the seats as the spec''s C4 property asks → a separator that runs in
+    the gap between the 200th and 201st seat in every row (for example a stepped boundary
+    following each row''s gap), with the label clear of the seats. Likely cause: the
+    single line at thetaMaj, the midpoint of the global angle sort, which the seats
+    of the other rows do not straddle.'
+  - 'Suggestion: the band below the legend (about 15 % of the height) is empty; a
+    slightly larger chamber could use it.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Bold dark title "parliament-basic · javascript · d3 · anyplot.ai" at top-center. Below it, an italic "Governing coalition — Conservative Party + Social Democratic Party (217 seats)" line, then an italic "Majority · 201 seats" line next to a vertical dashed threshold line — both in soft ink, clearly separated with no overlap. Legend below the chart: six items (swatch + party name + seat count) in a single centered row, dark ink text, fully legible. Measured content bounding box sits 299-336px inside every canvas edge — nothing clipped.
-      Data: Six concentric semicircular arcs of dots, each dot one seat, grouped into contiguous angular wedges ordered left-to-right along the political spectrum: Green Alliance (brand green, Imprint position 1, #009E73), Social Democratic Party (lavender/purple), Liberal Party (blue), Independent (ochre/tan, now centrist between Liberal and Conservative), Conservative Party (red), Reform Party (cyan) — matching Imprint canonical positions 1-6 via a proper d3.scaleOrdinal categorical scale. Semi-transparent arc bands overlay the Conservative and Social Democratic wedges (the computed governing coalition), rendered above the outer seat row. Seat dots have a thin light stroke separating them from neighbors.
-      Legibility verdict: PASS — all text (title, coalition label, majority label, legend) is clearly readable, no light-on-light issues.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'parliament-basic · javascript · d3 · anyplot.ai' at top center; italic soft-ink 'Majority · 201 seats' label above a dashed vertical line at the top center of the chamber; one centered legend row below the chamber (circle swatch + 'Harbor Union — 42', 'Ridge Alliance — 96', 'Meadow League — 58', 'Summit Bloc — 36', 'Ember Party — 121', 'Tidal Front — 47'). All readable, nothing clipped.
+      Data: 400 uniform dots in seven concentric semicircular rows, grouped in angular wedges left to right: green #009E73, purple, blue, ochre, red, cyan (Imprint 1-6). The dashed majority line passes under several ochre Summit Bloc seats.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Same title, coalition label, and majority-line label, now rendered in light ink/soft-ink tones against the dark background, fully legible with the same vertical spacing and no overlap. Legend text is light-colored and readable against the dark background.
-      Data: Identical six-color wedge arrangement and identical hex values to the light render (green, lavender, blue, ochre, red, cyan) and identical coalition-band placement — only the background, title, subtitle, and legend text colors flipped to their dark-theme tokens. No dark-on-dark text found anywhere.
-      Legibility verdict: PASS — all text is clearly readable in dark mode, data colors confirmed identical to the light render.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title and legend text in light ink, majority label in light soft ink, dashed line light grey; no dark-on-dark text.
+      Data: identical seat layout and identical categorical colors to the light render; only chrome flipped.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes (14/15/22px), all text readable in both themes,
-          no overflow
+        comment: Explicit px sizes (22 title, 16 legend and majority label); all text
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Title, coalition subtitle, and majority label stack cleanly with
-          no collisions; legend wraps without overlap
+        comment: No text collides with text or seats; legend on one row with even
+          gaps
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Seat radius bounded by tightest row's arc length; dots clearly visible
-          and non-overlapping at 400-seat density
+        comment: 400 seats as uniform dots sized by the tightest row, clearly visible
+          with a thin page-colored outline
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Six distinct Imprint hues, no red-green-only signal, contiguous wedges
-          plus legend give redundant identification
+        comment: Six distinct Imprint hues; red and green not adjacent; position and
+          legend identify every block
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Content bounding box spans ~80% width and ~77% height of canvas,
-          balanced margins on all sides, nothing clipped
+        comment: Semicircle and legend fill the canvas width with balanced side margins;
+          nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes needed for this radial chart type; title and legend fully
-          identify the data
+        comment: N/A for axes (layout type); title and legend identify the data
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First party is #009E73 via d3.scaleOrdinal, remaining 5 follow canonical
-          Imprint order, backgrounds and chrome theme-correct in both renders'
+        comment: 'First party #009E73, canonical Imprint order via scaleOrdinal; #FAF8F1
+          / #1A1A17 backgrounds; categorical colors identical across themes'
     design_excellence:
-      score: 16
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Bespoke concentric-arc geometry with proportional row allocation
-          plus computed coalition bands, clearly above a library default
+        comment: 'Style-guide baseline: clean typography hierarchy, nothing beyond
+          it'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: No spines/grid needed, generous whitespace, subtle dashed majority
-          line, thin seat strokes, alpha-blended coalition bands
+        comment: Legend measured with getBBox and centered with even gaps under the
+          chamber; seats separated by a page-colored stroke
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
         passed: true
-        comment: Majority line plus computed governing-coalition bands and explicit
-          label directly answer 'which coalition governs' — a concrete, immediately
-          visible insight, improved from the prior attempt
+        comment: Majority line is the optional element the Notes allow; no further
+          hierarchy chosen
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -145,55 +137,54 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Semicircular parliament seat chart with concentric arcs, correct
-          type
+        comment: Correct semicircular parliament chart; only the majority line the
+          Notes allow, no other additions
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Individual seat dots, party colors, legend with counts, majority
-          threshold line, and coalition highlighting all present
+        comment: Seats, arcs, party colors, legend with counts present; majority line
+          runs through seat marks instead of clear of them (C4, defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: All seats mapped by radius/angle, every party's full seat count shown
+        comment: 'Layout-positioned type: one seat per slot, every party''s full count
+          drawn, blocks in data order left to right'
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches '{spec-id} · javascript · d3 · anyplot.ai' exactly;
-          legend labels and counts match the data
+        comment: Title matches 'parliament-basic · javascript · d3 · anyplot.ai';
+          legend lists names with seat counts
     data_quality:
-      score: 12
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 6 parties spanning a wide seat-count range (36-121), majority threshold
-          and coalition both demonstrated
+        comment: Six parties from 36 to 121 seats, 400-seat chamber, majority threshold
+          shown
       - id: DQ-02
         name: Realistic Context
-        score: 3
+        score: 5
         max: 5
         passed: true
-        comment: Plausible fictional legislature with generic archetypal party names,
-          no real-country/partisan framing, but topic is inherently political per
-          general content-policy guidance
+        comment: Made-up neutral party names (Harbor Union, Ridge Alliance, Ember
+          Party …) as the spec asks
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 400 total seats and 201-seat majority threshold are arithmetically
-          correct; Independent now placed centrist rather than at the spectrum edge,
-          fixing the prior data-realism quirk
+        comment: 'Checked: total 400 from d3.sum, majority floor(400/2)+1 = 201 computed
+          and shown in the label; each block''s seat count equals its legend value'
     code_quality:
       score: 10
       max: 10
@@ -203,64 +194,65 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear top-to-bottom flow, no functions/classes
+        comment: 'Top-to-bottom: tokens, constants, Data block, Plot; no entry-point
+          function; seatX/seatY are short helpers'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded data
+        comment: Deterministic hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only the d3 global is used, no unused imports
+        comment: Only the d3 global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, appropriately complex for a custom radial layout plus coalition-band
-          computation, no fake UI
+        comment: 'Appropriate complexity: d3.sum/d3.range/d3.min used rather than
+          hand-rolled loops; no fake UI'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Uses the mount-node contract correctly, d3 selection.data().join()
-          pattern
+        comment: Mount-node contract, svg sized from ANYPLOT_SIZE; harness writes
+          plot-{theme}.png/html
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Now uses d3.scaleOrdinal for color (fixed from attempt 1's raw array
-          indexing), plus d3-array (d3.sum, d3.range, d3.min) and d3.line() for the
-          coalition bands
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: Custom trigonometric seat-placement algorithm with proportional row
-          allocation and computed angular coalition bands is genuinely D3-distinctive,
-          low-level SVG construction
+        comment: 'The library draws the data: selectAll(''circle.seat'').data(seatData).join(''circle'');
+          d3.scaleOrdinal for party colors, d3-array helpers for the layout'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: Data join over computed polar slots plus getBBox-measured wrapped
+          legend; nothing beyond that
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T12:18:17Z'
 impl_tags:
   dependencies: []
   techniques:
   - custom-legend
   - annotations
-  - polar-projection
+  - html-export
   patterns:
-  - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
+  - minimal-chrome
   - edge-highlighting
-  - alpha-blending
