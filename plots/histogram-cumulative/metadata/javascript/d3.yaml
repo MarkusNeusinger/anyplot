@@ -2,9 +2,9 @@ library: d3
 language: javascript
 specification_id: histogram-cumulative
 created: '2026-09-05T04:12:45Z'
-updated: '2026-12-13T10:20:00Z'
+updated: '2026-12-13T10:26:39Z'
 generated_by: claude-sonnet
-workflow_run: 49097039730
+workflow_run: 49097713462
 issue: 2549
 language_version: 22.23.5
 library_version: 7.9.2
@@ -12,45 +12,42 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/histogram
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-cumulative/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/histogram-cumulative/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-cumulative/javascript/d3/plot-dark.html
-quality_score: 85
+quality_score: 86
 review:
   strengths:
-  - 'Idiomatic d3 pipeline: d3.bin() with a fixed domain and thresholds, d3.quantile
-    for the 99th-percentile cap, and one d3.curveStepAfter factory shared by an area
-    and a line generator for the stepped ogive'
-  - 'Theme-correct in both renders: #009E73 identical across themes, exact #FAF8F1/#1A1A17
-    backgrounds, muted-anchor gray with a per-theme opacity for the context layer'
-  - 'Clear visual hierarchy: a bold green cumulative curve over a muted per-bin layer
-    keyed in a compact top-right legend'
-  - 'Reproducible, neutral data: seeded LCG exponential call-center wait times with
-    a realistic right skew'
+  - Each bin's level sits at the running total through its upper edge, starting at
+    13.8% over the 0–5 s bin and reaching exactly 100% across the last bin, on a 0–100%
+    axis labelled 'Cumulative Share of Calls'
+  - 'Clear primary/secondary hierarchy: a 3.5 px brand-green step line over a 16%
+    green fill carries the cumulative curve, while the per-bin share bars sit behind
+    it in the muted anchor on the same 0–100% axis, so both read off one scale'
+  - 'Idiomatic d3: d3.bin().domain().thresholds() for the bins, d3.quantile for the
+    99th-percentile cap, a data join for the bars, and one d3.curveStepAfter shared
+    by an area and a line generator'
+  - Theme tokens threaded through every chrome element; both renders are fully legible
+    with identical green data color
+  - Plausible, neutral call-center scenario with a right-skewed exponential wait distribution
+    from a seeded LCG
   weaknesses:
-  - 'SC-02 (both): the levels sit one bin late — the 0–5 s bin is drawn at 0% and
-    the 99% level is held over the last bin, with 100% reached only as a vertical
-    tick at the 140 s edge, so no bin shows the running total up to its upper edge
-    (spec C1/C2) → draw each bin''s level at its running total through that bin, reaching
-    100% across the last bin. Likely cause: d3.curveStepAfter on points placed at
-    bin.x1 (use d3.curveStepBefore, or place each level at bin.x0).'
-  - 'SC-03 (both): the ''Calls per bin'' bars are scaled to 40% of the plot height
-    against the 0–100% cumulative axis with no scale of their own, so the tallest
-    bin (about 14% of calls) reads as 40% → draw them on the same axis as each bin''s
-    share of calls (bin.length / total * 100) or give them their own labelled count
-    axis. Likely cause: the barHeight scale with range [0, ih * 0.4].'
-  - 'Suggestion: the running-total loop could be d3.cumsum(bins, (b) => b.length).'
-  - 'Suggestion: values above the 140 s cap are clamped into the last bin, which lifts
-    its bar slightly above its neighbours; a note in the axis title ("capped at the
-    99th percentile") would make that explicit.'
+  - 'CQ-04 (code): the running total is written out as a loop over the bins (lines
+    44–53) although d3 computes it → d3.cumsum(bins, (b) => b.length), mapped to the
+    step points. Likely cause: hand-rolled accumulation loop.'
+  - 'Suggestion: values above the 140 s cap are clamped into the last bin; saying
+    so in the x-axis title (e.g. ''capped at the 99th percentile'') would make the
+    last bar''s slight lift explicit.'
+  - 'Suggestion: the legend sits on the title''s baseline just right of it; moving
+    it into the empty upper-left of the plot would separate it from the title.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold title "Call Center Wait Times · histogram-cumulative · javascript · d3 · anyplot.ai" centered at the top (~42% of the width); legend top-right ("Cumulative %" green swatch, "Calls per bin" gray swatch); x-axis title "Call Wait Time (seconds)", rotated y-axis title "Cumulative Share of Calls"; ticks 0s–140s and 0%–100% in dark soft ink; subtle horizontal gridlines at every 20%. All text dark on light and readable.
-      Data: a #009E73 step line (3.5 px) with a 16% green fill rises from 0% to ~99% over 20 bins of 5 s width (0–140 s); flat at 0% over the first bin, 100% reached only as a vertical tick at the 140 s edge. Behind it, muted gray 'Calls per bin' bars (exponential decay, tallest first bin drawn up to the 40% gridline) with 2 px gutters.
+      Background: warm off-white #FAF8F1, 3200x1800 landscape.
+      Chrome: bold dark title "Call Center Wait Times · histogram-cumulative · javascript · d3 · anyplot.ai" centered at top; y-axis "Cumulative Share of Calls" with ticks 0%–100% every 20%; x-axis "Call Wait Time (seconds)" with ticks 0s–140s every 20s; subtle horizontal grid only; legend top right (Cumulative %, Share of calls per bin). All text dark and readable.
+      Data: 28 bins of 5 s. Brand-green #009E73 step line (curveStepAfter) with a light green area fill, starting at ~14% over 0–5 s, rising steeply through 0–40 s and flattening to 100% across the last bin. Muted grey per-bin share bars (max ~14%) sit on the same axis behind the curve; empty bins show as zero bars and flat runs.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, axis titles and tick labels in light ink, gridlines subtle but visible, legend text light; no dark-on-dark text anywhere.
-      Data: the step line and fill use the identical #009E73 green as the light render; the gray context bars switch to the dark muted tone at 0.6 opacity and stay clearly visible.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles and tick labels in light ink, all readable; grid lines subtle but visible; no dark-on-dark text.
+      Data: identical #009E73 step line and fill (fill reads as deep green); muted bars in the dark muted anchor, clearly visible. Categorical color identical to the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -62,46 +59,46 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Font sizes set explicitly (14 px ticks/legend, 18 px axis titles,
-          22 px bold title) per the d3 prompt; readable in both themes
+        comment: Explicit px sizes (22/18/14) per the library prompt; all text readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; title, legend and plot area are separate
+        comment: No text collisions; legend clear of the title
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 3.5 px step line and gray context bars visible in both themes; legend
-          swatches match
+        comment: 3.5 px step line and full-width bars clearly visible; legend swatches
+          match marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green against neutral gray; no red-green signal
+        comment: Green line plus neutral grey bars; no red-green reliance
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the 3200x1800 canvas with balanced margins; no clipping
+        comment: Plot fills the canvas with balanced margins; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles with units (seconds, % share)
+        comment: Descriptive axis titles with units (seconds, % ticks)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, backgrounds #FAF8F1/#1A1A17, gray is the muted
-          anchor; identical green in both themes'
+        comment: 'Primary series #009E73, muted anchor for the secondary bars, correct
+          backgrounds in both themes'
     design_excellence:
       score: 11
       max: 20
@@ -111,25 +108,24 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Clear hierarchy: bold green step curve over a translucent tint,
-          context layer pushed back to the muted anchor, compact top-right legend
-          aligned with the plot edge'
+        comment: 'Deliberate primary/secondary hierarchy: heavy green step over a
+          16% fill vs. muted translucent bars'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: 2 px gutters between context bars, y-only gridlines at 20% steps,
-          the light area tint ties the curve to its baseline
+        comment: 1 px gaps between bars, y-only grid, legend aligned to the plot's
+          right edge
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: The green cumulative curve is the focal element over a deliberately
-          muted per-bin context, showing the steep early rise and long flattening
+        comment: Per-bin share bars on the same axis show where the curve rises fastest,
+          guiding the eye to the 0–40 s surge
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -137,29 +133,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Cumulative histogram drawn as steps
+        comment: Cumulative step histogram
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'C1/C2 partly missed: each level is the running total up to the bin''s
-          lower edge, so the first bin sits at 0% and 100% is reached only at the
-          right edge (defect line)'
+        passed: true
+        comment: Monotone steps per bin, y from 0 to 100% reached at the last bin,
+          bins readable as steps (C1–C3 met)
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: The 'Calls per bin' bars are scaled to 40% of the height against
-          the 0–100% axis without an own scale, so their values cannot be read off
-          (defect line)
+        passed: true
+        comment: Each level at the running total through its bin's upper edge; bars
+          on the same 0–100% axis
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Correct title format with descriptive prefix; legend keys both layers
+        comment: Title format correct with descriptive prefix; legend labels match
     data_quality:
       score: 15
       max: 15
@@ -169,8 +163,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Steep rise, flattening and long tail all shown across 20 contiguous
-          bins
+        comment: Steep rise, flattening tail, flat runs on empty bins all visible
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -182,10 +175,10 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Exponential waits with mean 32 s, capped at the 99th percentile (140
+        comment: Exponential waits with mean 32 s capped at the 99th percentile (140
           s); no Check values in the spec
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -208,18 +201,17 @@ review:
         comment: Only the global d3
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: d3.bin and d3.quantile used; the short running-total loop is a suggestion
-          only
+        passed: false
+        comment: Running total written out as a loop instead of d3.cumsum (defect
+          line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract, SVG sized from ANYPLOT_SIZE, synchronous render,
-          d3 7 API
+        comment: Mount-node contract, SVG sized from ANYPLOT_SIZE, d3 7 API
     library_mastery:
       score: 6
       max: 10
@@ -229,29 +221,29 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: d3.bin().domain().thresholds(), d3.quantile, scaleLinear, data join
-          for the bars, axis generators
+        comment: d3.bin().domain().thresholds(), d3.quantile, data join, axis generators
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: One curve factory (d3.curveStepAfter) shared by an area and a line
-          shape generator
+        comment: One d3.curveStepAfter factory shared by an area and a line generator
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  rendered_at: '2026-12-13T10:16:30Z'
+  rendered_at: '2026-12-13T10:23:26Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
   - custom-legend
+  - area-fill
   patterns:
   - data-generation
   dataprep:
   - binning
   - cumulative-sum
+  - percentile-clipping
   styling:
   - alpha-blending
   - minimal-chrome

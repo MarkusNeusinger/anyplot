@@ -149,7 +149,7 @@ for (const [evDay, evLabel] of events) {
   g.append("text")
     .attr("x", ex + 12)
     .attr("y", 22)
-    .attr("fill", t.amber)
+    .attr("fill", t.ink)
     .style("font-size", "15px")
     .style("font-weight", "600")
     .text(evLabel);
