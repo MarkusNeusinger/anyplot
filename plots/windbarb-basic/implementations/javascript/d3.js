@@ -102,87 +102,34 @@ function barbTip(len) {
   return [-len * Math.sin(BARB_ANGLE), -len * Math.cos(BARB_ANGLE)];
 }
 
-// Draws one barb (dot + staff + speed notation) into `parent`, already
-// translated to the station's screen position. `u`/`v` are eastward/northward
-// wind components in knots; sizes scale the staff/barb/pennant geometry so the
-// same routine renders both the map glyphs and the compact legend key.
-function drawBarb(parent, u, v, sizes) {
+// Feather counts for one observation: the speed is rounded to 5 kt, then split
+// into 50 kt pennants, 10 kt full barbs and one optional 5 kt half barb.
+function barbNotation(u, v) {
   const speed = Math.sqrt(u * u + v * v);
-
-  if (speed < CALM_KNOTS) {
-    parent.append("circle").attr("r", sizes.calmR).attr("fill", "none").attr("stroke", t.palette[0]).attr("stroke-width", 2.5);
-    return;
-  }
-
-  const theta = (Math.atan2(-u, -v) * 180) / Math.PI;
   const rounded = Math.round(speed / 5) * 5;
-  let remaining = rounded;
-  const pennants = Math.floor(remaining / 50);
-  remaining -= pennants * 50;
-  const fullBarbs = Math.floor(remaining / 10);
-  remaining -= fullBarbs * 10;
-  const halfBarb = remaining >= 5 ? 1 : 0;
-
-  const rotated = parent.append("g").attr("transform", `rotate(${theta})`);
-
-  rotated.append("circle").attr("r", sizes.dotR).attr("fill", t.palette[0]);
-  rotated
-    .append("line")
-    .attr("x1", 0)
-    .attr("y1", 0)
-    .attr("x2", 0)
-    .attr("y2", -sizes.staffLen)
-    .attr("stroke", t.palette[0])
-    .attr("stroke-width", 2.5)
-    .attr("stroke-linecap", "round");
-
-  let y = -sizes.staffLen;
-  for (let k = 0; k < pennants; k++) {
-    const yTip = y;
-    const yBase = y + sizes.step;
-    const [ox, oy] = barbTip(sizes.pennantLen);
-    const apex = [ox, (yTip + yBase) / 2 + oy];
-    rotated.append("path").attr("d", `M0,${yTip} L0,${yBase} L${apex[0]},${apex[1]} Z`).attr("fill", t.palette[0]);
-    y += sizes.step + sizes.gap;
-  }
-  for (let k = 0; k < fullBarbs; k++) {
-    const [ox, oy] = barbTip(sizes.barbLen);
-    rotated
-      .append("line")
-      .attr("x1", 0)
-      .attr("y1", y)
-      .attr("x2", ox)
-      .attr("y2", y + oy)
-      .attr("stroke", t.palette[0])
-      .attr("stroke-width", 2.5)
-      .attr("stroke-linecap", "round");
-    y += sizes.step + sizes.gap;
-  }
-  if (halfBarb) {
-    const [ox, oy] = barbTip(sizes.halfLen);
-    rotated
-      .append("line")
-      .attr("x1", 0)
-      .attr("y1", y)
-      .attr("x2", ox)
-      .attr("y2", y + oy)
-      .attr("stroke", t.palette[0])
-      .attr("stroke-width", 2.5)
-      .attr("stroke-linecap", "round");
-  }
+  return {
+    calm: speed < CALM_KNOTS,
+    theta: (Math.atan2(-u, -v) * 180) / Math.PI,
+    pennants: Math.floor(rounded / 50),
+    fullBarbs: Math.floor((rounded % 50) / 10),
+    halfBarb: rounded % 10 >= 5,
+  };
 }
 
 const MAP_SIZES = { staffLen: 68, barbLen: 22, halfLen: 11, pennantLen: 22, step: 9, gap: 3, dotR: 3.5, calmR: 9 };
 
+// Every glyph (map stations and key entries) is collected as {parent, u, v, sizes}
+// and drawn by the single loop at the end of the legend section.
+const glyphs = [];
 const stationLayer = g.append("g");
 for (const d of data.filter((r) => [r[LON], r[LAT], r[U], r[V]].every((val) => val != null))) {
-  const stationGroup = stationLayer.append("g").attr("transform", `translate(${xScale(d[LON])},${yScale(d[LAT])})`);
-  drawBarb(stationGroup, d[U], d[V], MAP_SIZES);
+  const parent = stationLayer.append("g").attr("transform", `translate(${xScale(d[LON])},${yScale(d[LAT])})`);
+  glyphs.push({ parent, u: d[U], v: d[V], sizes: MAP_SIZES });
 }
 
 // --- Legend: symbol key -------------------------------------------------
 // A north-pointing staff (u=0, v=-knots) rotates to theta=0, so the same
-// drawBarb routine used on the map also renders clean, upright legend glyphs.
+// glyph loop used on the map also renders clean, upright legend glyphs.
 const LEGEND_SIZES = { staffLen: 46, barbLen: 18, halfLen: 9, pennantLen: 18, step: 8, gap: 3, dotR: 3, calmR: 7 };
 const legendEntries = [
   { knots: 0, label: "Calm (< 2.5 kt)" },
@@ -211,7 +158,7 @@ legend.append("text").attr("x", -10).attr("y", -6).attr("text-anchor", "start").
 legendEntries.forEach((entry, idx) => {
   const rowY = idx * legendRowH + 28;
   const glyph = legend.append("g").attr("transform", `translate(20,${rowY})`);
-  drawBarb(glyph, 0, entry.knots === 0 ? 0 : -entry.knots, LEGEND_SIZES);
+  glyphs.push({ parent: glyph, u: 0, v: -entry.knots, sizes: LEGEND_SIZES });
   legend
     .append("text")
     .attr("x", 56)
@@ -220,6 +167,33 @@ legendEntries.forEach((entry, idx) => {
     .style("font-size", "13px")
     .text(entry.label);
 });
+
+// --- Glyphs: dot + staff + pennants + barbs ---------------------------------
+for (const { parent, u, v, sizes } of glyphs) {
+  const n = barbNotation(u, v);
+  if (n.calm) {
+    parent.append("circle").attr("r", sizes.calmR).attr("fill", "none").attr("stroke", t.palette[0]).attr("stroke-width", 2.5);
+    continue;
+  }
+  const rotated = parent.append("g").attr("transform", `rotate(${n.theta})`);
+  rotated.append("circle").attr("r", sizes.dotR).attr("fill", t.palette[0]);
+  rotated.append("line").attr("y2", -sizes.staffLen).attr("stroke", t.palette[0]).attr("stroke-width", 2.5).attr("stroke-linecap", "round");
+  let y = -sizes.staffLen;
+  const barbs = [
+    ...Array(n.pennants).fill(sizes.pennantLen),
+    ...Array(n.fullBarbs).fill(sizes.barbLen),
+    ...(n.halfBarb ? [sizes.halfLen] : []),
+  ];
+  barbs.forEach((len, k) => {
+    const [ox, oy] = barbTip(len);
+    if (k < n.pennants) {
+      rotated.append("path").attr("d", `M0,${y} L0,${y + sizes.step} L${ox},${y + sizes.step / 2 + oy} Z`).attr("fill", t.palette[0]);
+    } else {
+      rotated.append("line").attr("y1", y).attr("x2", ox).attr("y2", y + oy).attr("stroke", t.palette[0]).attr("stroke-width", 2.5).attr("stroke-linecap", "round");
+    }
+    y += sizes.step + sizes.gap;
+  });
+}
 
 // --- Title --------------------------------------------------------------
 svg
