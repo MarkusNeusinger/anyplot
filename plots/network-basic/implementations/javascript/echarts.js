@@ -196,23 +196,11 @@ function sizeForDegree(d) {
   return MIN_SIZE + ((d - minDeg) / (maxDeg - minDeg)) * (MAX_SIZE - MIN_SIZE);
 }
 
-// Labels default to the node's right side; the rightmost nodes flip their
-// label to the left so the text stays inside the canvas instead of running
-// off the right edge.
-const LABEL_FLIP_X = LAYOUT_W * 0.74;
-const labelSide = {};
-NODES.forEach((n) => {
-  labelSide[n.name] = positions[n.name].x > LABEL_FLIP_X ? "left" : "right";
-});
-
-// Second pass: two same-side labels on vertically close nodes can land close
-// enough horizontally that their background chips touch with no gap (reads
-// as one run-on phrase). echarts' graph "view" coordinate system stretches
-// our layout-space x/y independently (non-uniform, no aspect preservation)
-// to fill the series' left/right/top/bottom box, so the collision check
-// below re-derives real screen-pixel positions the same way before
-// estimating label chip spans — checking in raw layout units would miss
-// collisions the horizontal stretch factor closes up.
+// Label placement: each node tries right, left, top and bottom and takes the
+// side whose chip crosses none of its own edges, no other label and no other
+// node, and stays inside the canvas. echarts' graph "view" stretches the
+// layout-space x/y independently to fill the series box, so the check works
+// in real screen pixels derived the same way.
 const GRID_LEFT = 70;
 const GRID_RIGHT = 110;
 const GRID_TOP = 150;
@@ -221,62 +209,98 @@ const DATA_W = LAYOUT_W - 2 * EDGE_PAD;
 const DATA_H = LAYOUT_H - 2 * EDGE_PAD;
 const drawW = window.ANYPLOT_SIZE.width - GRID_LEFT - GRID_RIGHT;
 const drawH = window.ANYPLOT_SIZE.height - GRID_TOP - GRID_BOTTOM;
-const SCALE_X = drawW / DATA_W;
-const SCALE_Y = drawH / DATA_H;
 function screenX(x) {
-  return GRID_LEFT + (x - EDGE_PAD) * SCALE_X;
+  return GRID_LEFT + (x - EDGE_PAD) * (drawW / DATA_W);
 }
 function screenY(y) {
-  return GRID_TOP + (y - EDGE_PAD) * SCALE_Y;
+  return GRID_TOP + (y - EDGE_PAD) * (drawH / DATA_H);
 }
 
 const LABEL_DISTANCE = 6;
-const LABEL_CHAR_W = 7.2;
-const LABEL_PAD_X = 10;
-const LABEL_ROW_GAP = 18;
-// Require a real visible gap between two chips, not just non-overlap — a
-// few px of clearance still reads as "touching" once anti-aliasing and the
-// chip's rounded corners are rendered.
-const LABEL_MIN_GAP = 18;
-function labelSpan(n, side) {
-  const sx = screenX(positions[n.name].x);
-  const half = sizeForDegree(degree[n.name]) / 2;
-  const width = n.name.length * LABEL_CHAR_W + LABEL_PAD_X;
-  if (side === "right") {
-    const start = sx + half + LABEL_DISTANCE;
-    return { start, end: start + width };
-  }
-  const end = sx - half - LABEL_DISTANCE;
-  return { start: end - width, end };
+const LABEL_CHAR_W = 7.6;
+const LABEL_PAD_X = 12;
+const LABEL_H = 24;
+const LABEL_GAP = 6;
+const SIDES = ["right", "left", "top", "bottom"];
+const screen = {};
+NODES.forEach((n) => {
+  screen[n.name] = {
+    x: screenX(positions[n.name].x),
+    y: screenY(positions[n.name].y),
+    r: sizeForDegree(degree[n.name]) / 2,
+  };
+});
+function labelRect(name, side) {
+  const { x, y, r } = screen[name];
+  const w = name.length * LABEL_CHAR_W + LABEL_PAD_X;
+  const reach = r + LABEL_DISTANCE;
+  if (side === "right") return { x0: x + reach, y0: y - LABEL_H / 2, w };
+  if (side === "left") return { x0: x - reach - w, y0: y - LABEL_H / 2, w };
+  if (side === "top") return { x0: x - w / 2, y0: y - reach - LABEL_H, w };
+  return { x0: x - w / 2, y0: y + reach, w };
 }
-for (let i = 0; i < NODES.length; i++) {
-  for (let j = i + 1; j < NODES.length; j++) {
-    const a = NODES[i];
-    const b = NODES[j];
-    if (
-      Math.abs(screenY(positions[a.name].y) - screenY(positions[b.name].y)) >
-      LABEL_ROW_GAP
-    )
-      continue;
-    const spanA = labelSpan(a, labelSide[a.name]);
-    const spanB = labelSpan(b, labelSide[b.name]);
-    if (
-      spanA.start >= spanB.end + LABEL_MIN_GAP ||
-      spanB.start >= spanA.end + LABEL_MIN_GAP
-    )
-      continue;
-    // A collision here is most often two nearby nodes whose labels point
-    // *toward* each other into the same gap (e.g. the left node flipped
-    // "right" by the canvas-edge rule while the right node is naturally
-    // "left"). Point both labels away from each other instead — the
-    // leftward node's label goes left, the rightward node's label goes
-    // right — which is also the direction that opens the most free space.
-    const [leftNode, rightNode] =
-      positions[a.name].x <= positions[b.name].x ? [a, b] : [b, a];
-    labelSide[leftNode.name] = "left";
-    labelSide[rightNode.name] = "right";
-  }
+function rectsOverlap(a, b) {
+  return (
+    a.x0 < b.x0 + b.w + LABEL_GAP &&
+    b.x0 < a.x0 + a.w + LABEL_GAP &&
+    a.y0 < b.y0 + LABEL_H + LABEL_GAP &&
+    b.y0 < a.y0 + LABEL_H + LABEL_GAP
+  );
 }
+function segmentHitsRect(p, q, rect) {
+  const steps = Math.ceil(Math.hypot(q.x - p.x, q.y - p.y) / 3);
+  for (let i = 0; i <= steps; i++) {
+    const x = p.x + ((q.x - p.x) * i) / steps;
+    const y = p.y + ((q.y - p.y) * i) / steps;
+    if (
+      x > rect.x0 - 2 &&
+      x < rect.x0 + rect.w + 2 &&
+      y > rect.y0 - 2 &&
+      y < rect.y0 + LABEL_H + 2
+    )
+      return true;
+  }
+  return false;
+}
+function circleHitsRect(c, rect) {
+  const nx = Math.min(Math.max(c.x, rect.x0), rect.x0 + rect.w);
+  const ny = Math.min(Math.max(c.y, rect.y0), rect.y0 + LABEL_H);
+  return Math.hypot(c.x - nx, c.y - ny) < c.r + 2;
+}
+const labelSide = {};
+const placed = [];
+[...NODES]
+  .sort((a, b) => degree[b.name] - degree[a.name])
+  .forEach((n) => {
+    const own = EDGES.filter(([a, b]) => a === n.name || b === n.name).map(
+      ([a, b]) => screen[a === n.name ? b : a],
+    );
+    let best = null;
+    SIDES.forEach((side, order) => {
+      const rect = labelRect(n.name, side);
+      let cost = order;
+      if (
+        rect.x0 < 8 ||
+        rect.x0 + rect.w > window.ANYPLOT_SIZE.width - 8 ||
+        rect.y0 < GRID_TOP - 62 ||
+        rect.y0 + LABEL_H > window.ANYPLOT_SIZE.height - 8
+      )
+        cost += 10000;
+      own.forEach((q) => {
+        if (segmentHitsRect(screen[n.name], q, rect)) cost += 1000;
+      });
+      placed.forEach((p) => {
+        if (rectsOverlap(rect, p)) cost += 1000;
+      });
+      NODES.forEach((m) => {
+        if (m.name !== n.name && circleHitsRect(screen[m.name], rect))
+          cost += 500;
+      });
+      if (best === null || cost < best.cost) best = { side, rect, cost };
+    });
+    labelSide[n.name] = best.side;
+    placed.push(best.rect);
+  });
 
 const graphNodes = NODES.map((n) => ({
   name: n.name,
