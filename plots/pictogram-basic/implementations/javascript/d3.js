@@ -1,7 +1,7 @@
 // anyplot.ai
 // pictogram-basic: Pictogram Chart (Isotype Visualization)
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 82/100 | Updated: 2026-12-13
+// Quality: 83/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -34,15 +34,16 @@ const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.t
 
 // Layout
 const rowH = ih / data.length;
-const iconR = Math.min(rowH * 0.26, 26);
-const iconSpacing = iconR * 2.6;
 const maxIcons = Math.ceil(d3.max(data, (d) => d[PRODUCTION]) / UNIT);
+const labelRoom = 110; // space right of the icon grid for the value labels
+const iconSpacing = (iw - labelRoom) / maxIcons;
+const iconR = Math.min(rowH * 0.32, iconSpacing * 0.4);
 
 // Row separators (subtle)
 for (let i = 1; i < data.length; i++) {
   g.append("line")
     .attr("x1", -margin.left * 0.1).attr("y1", i * rowH)
-    .attr("x2", maxIcons * iconSpacing + iconR * 2.5).attr("y2", i * rowH)
+    .attr("x2", iw).attr("y2", i * rowH)
     .attr("stroke", t.grid).attr("stroke-width", 1);
 }
 
@@ -50,7 +51,6 @@ for (let i = 1; i < data.length; i++) {
 data.forEach((d, i) => {
   const fullIcons = Math.floor(d[PRODUCTION] / UNIT);
   const frac = (d[PRODUCTION] % UNIT) / UNIT;
-  const totalIcons = fullIcons + (frac > 0 ? 1 : 0);
   const color = t.palette[i % t.palette.length];
   const cy = i * rowH + rowH / 2;
 
@@ -108,7 +108,7 @@ data.forEach((d, i) => {
   }
 
   // Value label after icon row
-  const labelX = maxIcons * iconSpacing + iconR + 14;
+  const labelX = (maxIcons - 1) * iconSpacing + iconR * 2 + 16;
   g.append("text")
     .attr("x", labelX)
     .attr("y", cy)
