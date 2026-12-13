@@ -12,104 +12,101 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-t
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-transport-static/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/network-transport-static/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/network-transport-static/javascript/echarts/plot-dark.html
-quality_score: 89
+quality_score: 82
 review:
   strengths:
-  - Edge labels now render the full route id plus departure/arrival times (e.g. "RE10
-    | 06:20 → 06:38"), satisfying the spec's explicit static-label requirement
-  - '`category` is now assigned per link and a custom `legendselectchanged` handler
-    drives visibility/opacity, so the tier legend actually filters edges in the interactive
-    HTML (fixes the dead legend from attempt 1)'
-  - 'Correct Imprint palette: Regional (primary/most-frequent tier) uses brand green
-    #009E73, Local and Express follow canonical positions 2 and 3, identical between
-    light and dark renders'
-  - 'Idiomatic ECharts graph series (layout: ''none'') with directed edgeSymbol arrows
-    and per-pair curveness offsets so bidirectional/parallel routes stay visually
-    separated'
-  - 'Realistic, neutral regional-rail scenario: hub-and-spoke topology, plausible
-    hourly-morning timetable, 10 stations / 22 routes within spec range'
-  - Clean theme-adaptive chrome in both renders (elevated-background label pills,
-    correct backgrounds, no dark-on-dark or light-on-light failures)
-  - 'Deterministic in-memory data, correct mount-node contract (animation: false,
-    no explicit init size/dpr)'
+  - 'Idiomatic ECharts graph series with layout ''none'': every station sits at its
+    provided coordinates, with edgeSymbol arrows marking travel direction'
+  - Per-pair curveness keeps opposite-direction services between the same stations
+    apart as separate arcs, each with its own arrowhead
+  - 'Route types coloured in Imprint order (Regional #009E73, Local, Express) and
+    named in a legend; identical in both themes'
+  - 'Theme-adaptive chrome: elevated-background pills behind station names and page-colored
+    backings behind edge labels keep text readable in both renders'
+  - Edge-aware tooltip and a legendselectchanged handler that filters edges by type
+    in the HTML view
   weaknesses:
-  - Edge route/time labels (13px) are still noticeably smaller than node labels (16px)
-    and legend text (15px) — readable at full 3200×1800 size but the first to disappear
-    at the ~400px mobile thumbnail
-  - The hub area around Central Station stays visually dense with six-plus converging
-    curved edges; existing curveness variance helps but doesn't fully declutter the
-    busiest node
-  - 'Design execution is solid but not yet publication-grade: tier coloring and curve
-    offsets create structure, but there''s no additional emphasis (e.g. highlighting
-    the busiest route or station) to give the diagram a clearer focal point'
+  - 'VQ-01 (both): edge route/time labels at 13 px, below the 14 px tick-label reference,
+    read small beside the 16 px station labels although they carry the route data
+    → 14-15 px (+1 to +2 px). Likely cause: edge label fontSize 13.'
+  - 'VQ-02 (both): the EX5 Riverside→Parkway label crosses the S1 Hillcrest→Central
+    label near ''06:40'' → no label crossing another. Likely cause: both labels at
+    the midpoints of two crossing edges; place one off the crossing (edge label position
+    or distance for that link).'
+  - 'SC-02 (both): only 11 of 22 routes carry a route/time label: the reverse direction
+    of every bidirectional pair (e.g. RE10 Central→North Junction 06:45 → 07:03) is
+    unlabeled, so its times are not shown → label every route along its own arc (C4,
+    C5). Likely cause: the labeledPairs set that sets label.show false for the second
+    direction of a pair.'
+  - 'Suggestion: a focal emphasis on the Central Station hub (e.g. a larger node)
+    would give the diagram a clearer entry point.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 - not pure white, not dark.
-      Chrome: Title "network-transport-static · javascript · echarts · anyplot.ai" centered at top in dark ink, fully readable. Three-item legend (Regional/Local/Express) sits just below the title with color swatches matching the edge colors. Ten station nodes render as bordered circles (dark-ink border, page-background fill) with dark-ink labels on light elevated-background pills, positioned to the right of each node. All title/legend/node-label text is clearly readable against the light background.
-      Data: Directed, curved edges connect stations with arrowheads, colored by tier (green #009E73 = Regional, lavender = Local, blue = Express) — first series is confirmed brand green. Each edge carries a label with route id and departure/arrival times (e.g. "RE10 | 06:20 → 06:38"), readable though smaller (13px) than the surrounding chrome. Curveness offsets keep bidirectional/parallel routes between the same station pair visually separated.
+      Background: warm off-white #FAF8F1.
+      Chrome: centered title 'network-transport-static · javascript · echarts · anyplot.ai' in dark ink; Regional/Local/Express legend below it; ten hollow bordered station nodes with dark station names on light pills to their right. All readable.
+      Data: curved directed edges with arrowheads, Regional #009E73, Local lavender, Express blue; 11 edge labels 'ID | dep → arr' in 13 px soft ink on page-colored backings. The EX5 label near Riverside crosses the S1 Hillcrest label near '06:40', which stays mostly legible. Reverse directions of each pair are unlabeled.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 - not pure black, not light.
-      Chrome: Same title/legend/node layout as light render, now in light-ink text on dark elevated-background pills. No dark-on-dark or light-on-light failures — all chrome text is clearly visible against the dark background.
-      Data: Green/lavender/blue edge colors and route/time edge labels are pixel-identical to the light render — only chrome (background, text, pill fills) flips between themes, as required.
+      Background: warm near-black #1A1A17.
+      Chrome: same layout, light title, legend and station names on dark pills; no dark-on-dark text.
+      Data: edge colours identical to the light render; same EX5/S1 label crossing.
       Legibility verdict: PASS
-
-    Both renders pass the theme-readability check with no clipped elements at either canvas edge (AR-09 not triggered). The remaining legibility concern shared by both renders is the relatively small edge-label font size (13px) versus the rest of the chrome (15–16px), which affects mobile-thumbnail legibility of the fine-print route/time labels rather than the core diagram structure.
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
         score: 7
         max: 8
-        passed: true
-        comment: All chrome text explicitly sized and readable in both themes; edge
-          route/time labels bumped from 11px to 13px since attempt 1 but still smaller
-          than node/legend text
+        passed: false
+        comment: Edge route/time labels at 13 px, below the 14 px tick-label reference,
+          read small beside the 16 px station labels (defect line)
       - id: VQ-02
         name: No Overlap
         score: 5
         max: 6
-        passed: true
-        comment: No text-on-text overlap; the hub around Central Station is visually
-          dense with converging curved edges but stays readable
+        passed: false
+        comment: The EX5 Riverside→Parkway label crosses the S1 Hillcrest→Central
+          label near '06:40'; both stay mostly legible (defect line)
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Node/line/arrow sizes reasonable for 22 routes; hub not optimally
-          decluttered
+        comment: 30 px bordered nodes, 2.5 px edges and 13 px arrowheads are well
+          sized for 10 stations / 22 routes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Three well-separated Imprint hues, no red-green-only encoding
+        comment: Green, lavender and blue Imprint hues are well separated; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Balanced margins, nothing clipped, canvas gate passed
+        comment: Network fills the landscape canvas with balanced margins; nothing
+          clipped (canvas gate passed)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes needed for graph type; title format correct
+        comment: No axes for a network; title in the mandated format
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Regional (primary tier) is brand green #009E73, Local/Express follow
-          canonical order, theme-correct chrome in both renders'
+        comment: 'Regional = #009E73, Local and Express follow Imprint positions 2
+          and 3, identical in both themes; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 13
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -117,24 +114,24 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Bordered nodes, elevated label pills, and tier legend are above defaults
-          but not fully publication-ready
+        comment: Elevated-background pills behind station labels and hollow bordered
+          nodes go a step beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: false
-        comment: Curved multi-edge offsets and alpha-blended lines show attention
-          to detail; dense hub convergence limits full refinement
+        comment: Curveness spread for same-pair services and page-colored backings
+          on edge labels show care in label placement
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: false
-        comment: Hub-and-spoke topology and tier coloring create visual hierarchy;
-          no further explicit emphasis on a focal route/station
+        comment: 'Default: data displayed with tier colours; no focal point chosen
+          beyond the Notes'
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -142,27 +139,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct directed network diagram
+        comment: Directed transport network (ECharts graph, layout none)
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 2
         max: 4
-        passed: true
-        comment: Edge labels now show route id AND departure/arrival times as required;
-          directed arrows, curved offsets for multi-route pairs, tier color-coding,
-          tooltips all present
+        passed: false
+        comment: 'Only 11 of 22 routes carry a label: the reverse direction of every
+          bidirectional pair is unlabeled, missing C4/C5 (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Station x/y coordinates correctly drive node positions
+        comment: Stations at their provided x/y coordinates, linearly mapped into
+          the mount; no layout algorithm
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct, legend labels correspond to tier colors
+        comment: Title format correct; legend names Regional / Local / Express matching
+          the edge colours
     data_quality:
       score: 15
       max: 15
@@ -172,21 +170,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Directionality, parallel/bidirectional routes, three tiers, and times
-          all shown statically
+        comment: Shows directionality, bidirectional pairs, a hub, three route types
+          and times
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible regional-rail scenario
+        comment: Neutral, plausible regional rail scenario with RE/S/EX route ids
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 10 stations / 22 routes within spec range, internally consistent
-          timetable
+        comment: 'Checked: every arrival is after its departure, 15-28 min legs, 10
+          stations / 22 routes within the spec range'
     code_quality:
       score: 10
       max: 10
@@ -196,7 +194,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No unnecessary functions/classes
+        comment: Reads top to bottom; short helpers (pairKey, typeColor) and the legend
+          handler are allowed
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -208,41 +207,48 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the echarts global
+        comment: Uses only the echarts global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI, appropriate complexity for curve-offset and category
-          logic
+        comment: Appropriate complexity; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Correct mount-node contract, animation: false, current API'
+        comment: Mount-node contract, animation false, no explicit size/dpr
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: 'graph series with layout: none, edgeSymbol arrows, curveness, and
-          now correctly wired categories with a custom legendselectchanged handler
-          that actually filters edges'
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
-        passed: true
-        comment: Directed edgeSymbol arrows, per-pair curveness offsets, edge-aware
-          tooltip formatter, and a hand-rolled legend-filter workaround for ECharts'
-          node-only category limitation
+        passed: false
+        comment: graph series with layout none, edgeSymbol arrows, per-link lineStyle
+          curveness and categories
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Edge-aware tooltip formatter and a legendselectchanged handler that
+          filters edges by type in the HTML
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  last_kept:
+    pr: 21083
+    code: regression
+    note: '#21083 was kept because the review found it worse than the live version
+      here: The enlarged EX5 Riverside→Parkway label now covers the route id of the
+      S1 Hillcrest→Central label, which reads ''· | 06:40 → 06:58'' instead of ''S1
+      | 06:40 → 06:58'' (left of Central Station near Hillcr. Keep these as the live
+      version has them.'
 impl_tags:
   dependencies: []
   techniques:
