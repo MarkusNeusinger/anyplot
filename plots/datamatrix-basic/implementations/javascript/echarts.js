@@ -1,7 +1,7 @@
 // anyplot.ai
 // datamatrix-basic: Basic Data Matrix 2D Barcode
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 80/100 | Updated: 2026-12-13
+// Quality: pending | Updated: 2026-12-13
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
