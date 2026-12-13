@@ -2,9 +2,9 @@ library: echarts
 language: javascript
 specification_id: curve-oc
 created: '2026-06-20T11:27:06Z'
-updated: '2026-12-13T17:35:47Z'
+updated: '2026-12-13T17:43:39Z'
 generated_by: claude-sonnet
-workflow_run: 49140682096
+workflow_run: 49141523473
 issue: 4553
 language_version: 22.23.5
 library_version: 6.1.0
@@ -12,55 +12,44 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/curve-oc/
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/curve-oc/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/curve-oc/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/curve-oc/javascript/echarts/plot-dark.html
-quality_score: 82
+quality_score: 85
 review:
   strengths:
-  - 'The binomial CDF is computed in the file and checked against the render: for
-    n=50, c=1 at AQL 2% the curve reads about 74% (0.98^50 + 50·0.02·0.98^49 = 0.736),
-    and every curve starts at 100% and only falls'
-  - A single native markLine on the first series draws AQL, LTPD, 1−α and β as dashed
-    references with the label at the end of each line. The AQL and LTPD names sit
-    above the plot area at 16 px, clear of every curve, in both themes
-  - Four plans in Imprint order (green, lavender, blue, ochre) with identical data
-    colors in both themes. Chrome is threaded through ink/inkSoft/grid tokens, so
-    nothing is dark-on-dark
-  - The x axis is cut at 20% with percentage tick formatters on both axes, so the
-    falling part of the curves fills the plot
-  - The axis-trigger tooltip with an HTML formatter lists every plan's acceptance
-    probability at the hovered p in the HTML output
-  - The data block now follows the role constants (FRACTION, PROBABILITY, PLAN) and
-    the plan labels are built from n and c
+  - 'The binomial CDF is computed in the file and the render matches it: for n=50,
+    c=1 the risk points read α = 26% at AQL 2% (computed 1 − 0.736) and β = 3% at
+    LTPD 10% (computed 0.034); every curve starts at 100% and only falls'
+  - Producer's and consumer's risk are native markPoint entries at [AQL, Pa] and [LTPD,
+    Pa] on the first series, ringed in the page color, read off the plotted rows rather
+    than hard-coded
+  - A native markLine draws the AQL and LTPD references with their names above the
+    plot area, clear of every curve, dashed at 0.65 opacity so they recede
+  - Four plans in Imprint order with identical data colors in both themes; chrome
+    threaded through ink/inkSoft/grid tokens, nothing dark-on-dark
+  - x axis cut at 20% with percentage formatters on both axes, so the falling part
+    of the curves fills the plot
+  - Axis-trigger tooltip with an HTML formatter lists every plan's acceptance probability
+    at the hovered p (HTML output)
   weaknesses:
-  - 'SC-02 (both): producer''s and consumer''s risk are drawn only as full-width horizontal
-    lines at 95% and 10%, so no risk is marked as a point read off a curve at AQL
-    or LTPD (spec bullet C5) → mark the curve''s value at AQL (the gap below 100%)
-    and at LTPD (its height) with labeled points or a shaded region on at least one
-    plan. Likely cause: markLine yAxis entries 0.95 and 0.10 instead of markPoint
-    coords at [AQL, P(AQL)] and [LTPD, P(LTPD)].'
-  - 'VQ-05 (both): an empty band about 90 px tall (display scale) sits between the
-    title and the plot area because the space for the subtitle is reserved but the
-    subtitle never renders → close the gap, about grid.top 100 (−45). Likely cause:
-    grid.top 145 sized for a `subtitle` that is not drawn.'
-  - 'CQ-04 (code): the top-level `subtitle` option (lines 92–97) is not an ECharts
-    component and does nothing in either render → delete it, or move its text to `title.subtext`
-    with `subtextStyle`. Likely cause: `subtitle` used instead of `title.subtext`.'
-  - 'Suggestion: colour each risk point''s label to match its plan, so the reader
-    can tell which curve the risk refers to.'
+  - 'Suggestion: place the β label next to its point at LTPD (it currently floats
+    about 60 px above it, nearer the lavender n=50, c=2 curve), so its link to the
+    green point reads at a glance.'
+  - 'Suggestion: name the plan the risk points belong to in their labels (e.g. ''α
+    = 26% (n=50, c=1)'').'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 (transparent over the page). Correct.
-      Chrome: The title "curve-oc · javascript · echarts · anyplot.ai" is centered at the top in dark ink. The axis titles are "Fraction Defective (p)" and "Probability of Acceptance", and the ticks are 0–20% and 0–100% in inkSoft. All of it is readable. The vertical legend at the top right reads n=50 c=1, n=50 c=2, n=100 c=2, n=100 c=3. The gray labels "AQL (2%)" and "LTPD (10%)" sit above the plot area over their dashed vertical lines, and "1−α = 95%" and "β = 10%" sit at the right ends of the dashed horizontal lines. Grid lines are subtle. An empty band separates the title from the plot area.
-      Data: Four smooth S-shaped OC curves, 3.5 px wide and without markers: #009E73 green (n=50,c=1), lavender (n=50,c=2), blue (n=100,c=2), ochre (n=100,c=3). All start at 100% and fall to a tail that hugs zero by 20%.
+      Background: Warm off-white #FAF8F1. Correct.
+      Chrome: Title 'curve-oc · javascript · echarts · anyplot.ai' centered in dark ink, close above the plot area. Axis titles 'Fraction Defective (p)' and 'Probability of Acceptance' in ink; ticks 0–20% and 0–100% in inkSoft; subtle grid. Vertical legend top right (n=50, c=1 / n=50, c=2 / n=100, c=2 / n=100, c=3). Gray 'AQL (2%)' and 'LTPD (10%)' above the plot area over dashed vertical lines. Dark 'α = 26%' right of a green point at (2%, 74%); 'β = 3%' floats above-right of a green point at (10%, 3%). All text readable.
+      Data: Four smooth OC curves, 3.5 px, no markers: #009E73 green (n=50,c=1), lavender, blue, ochre, all from 100% falling to a tail near zero by 20%; green and ochre cross near 4.5%.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: Warm near-black #1A1A17. Correct.
-      Chrome: The title, axis titles and legend are in light ink, and the ticks and reference labels are in a soft gray. All are readable and nothing is dark-on-dark. Grid lines are subtle but visible. The layout and the empty band under the title match the light render.
-      Data: The four curve colors are identical to the light render. Brand green is clearly visible on the dark surface.
+      Chrome: Title, axis titles, legend and the α/β labels in light ink; ticks and AQL/LTPD names in soft gray; grid subtle but visible. No dark-on-dark text.
+      Data: Curve and risk-point colors identical to the light render; brand green clearly visible; the risk points' halo uses the dark page color.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -68,48 +57,52 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: The title is 22 px, the axis titles 18, the ticks 14, the legend
-          and the AQL/LTPD labels 16. All are readable in both themes.
+        comment: Title 22 px, axis titles 18, ticks 14, legend, AQL/LTPD names and
+          risk labels 16. All readable in both themes; nothing dark-on-dark.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: The AQL and LTPD labels sit above the plot area and are clear of
-          the curves. The risk labels sit at the line ends. No collisions.
+        comment: AQL/LTPD names sit above the plot area; the α label sits right of
+          its point clear of the curves; the β label sits in empty space above the
+          tail. No collisions.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: There are 201 points per curve, drawn as 3.5 px lines without markers,
-          as continuous curves should be. Legend glyphs match the lines in both themes.
+        comment: 201 points per curve drawn as 3.5 px lines without markers; the 16
+          px risk points have a page-colored halo and stand out; legend glyphs match
+          the lines in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green, lavender, blue and ochre are well separated and CVD-safe.
+        comment: Green, lavender, blue, ochre are well separated and CVD-safe; plans
+          also carry a legend.
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Space reserved for a subtitle that never renders leaves an empty
-          band between the title and the plot (defect line).
+        passed: true
+        comment: The plot fills the canvas; the title-to-plot gap is tight, legend
+          in the right margin, nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles with percentage ticks.
+        comment: '''Fraction Defective (p)'' and ''Probability of Acceptance'' with
+          percentage ticks.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'The first series is #009E73, followed by the other Imprint colors
-          in order. The theme backgrounds are correct in both renders.'
+        comment: 'First series #009E73, then Imprint order; #FAF8F1 / #1A1A17 backgrounds;
+          data colors identical in both renders.'
     design_excellence:
       score: 9
       max: 20
@@ -125,18 +118,18 @@ review:
         score: 3
         max: 6
         passed: true
-        comment: The AQL/LTPD names are placed above the plot area, out of the data,
-          and the reference lines are dashed at 0.65 opacity so they recede behind
-          the curves.
+        comment: AQL/LTPD names placed above the plot area out of the data, reference
+          lines dashed at 0.65 opacity so they recede, risk points ringed in the page
+          color.
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
-        comment: The data is displayed with no hierarchy chosen beyond the Notes.
-          All four plans carry equal weight.
+        passed: false
+        comment: Data displayed with the risk marks the Notes require; no hierarchy
+          chosen beyond the Notes.
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -147,24 +140,25 @@ review:
         comment: OC curves from the binomial CDF.
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'C1–C4 are met. C5 is missed: the risks are horizontal threshold
-          lines, not points or regions read off a curve at AQL and LTPD (defect line).'
+        passed: true
+        comment: C1 four plans in a legend; C2 smooth, monotone curves from 100%;
+          C3 x axis 0–20%; C4 AQL and LTPD dashed lines named; C5 labeled points at
+          [AQL, Pa] (α = 26%) and [LTPD, Pa] (β = 3%) on the first plan.
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x is the fraction defective from 0 to 20%, y the acceptance probability
-          from 0 to 100%. The curves sit at their computed values.
+        comment: x fraction defective 0–20%, y acceptance 0–100%; curves and risk
+          points sit at their computed values.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: The title has the mandated format, and the legend names each plan.
+        comment: Mandated title format; legend names each plan as 'n=50, c=1' etc.
     data_quality:
       score: 15
       max: 15
@@ -174,24 +168,25 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: The four plans show both the effect of n and the effect of c, including
-          a crossover.
+        comment: Four plans show the effect of n and of c, including a crossover,
+          shoulder and tail.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Acceptance sampling with AQL 2% and LTPD 10% is a neutral, standard
-          setting.
+        comment: 'Acceptance sampling with AQL 2% and LTPD 10%: neutral, standard
+          setting.'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: The spec has no Check values. I checked by hand that n=50, c=1 at
-          p=0.02 gives 0.736, and the render reads about 74%.
+        comment: 'No Check values in the spec. Checked by hand for n=50, c=1: Pa(0.02)
+          = 0.98^50 + 50·0.02·0.98^49 = 0.736 → α = 26% (label and point match); Pa(0.10)
+          = 0.0052 + 0.0286 = 0.034 → β = 3% (label and point match).'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -199,34 +194,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Two short math helpers, then the constants, the data block and the
+        comment: Two short math helpers and a one-line lookup, then constants, data,
           plot, top to bottom.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic.
+        comment: Deterministic computation.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports. The file uses only the harness globals.
+        comment: No imports; harness globals only.
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: The dead top-level `subtitle` option (lines 92–97) has no effect
-          (defect line).
+        passed: true
+        comment: No dead options; the risk values are read off the plotted rows, so
+          they follow the data.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'animation is false, and echarts.init is called on #container without
-          a size or DPR.'
+        comment: 'animation false, echarts.init on #container, harness saves the files.'
     library_mastery:
       score: 6
       max: 10
@@ -236,29 +230,31 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: A single markLine with both xAxis and yAxis entries and per-item
-          label positions, value axes with formatters, and the color array.
+        comment: Native markLine (xAxis entries with per-item labels) and markPoint
+          (coord entries with per-item formatters) attached to the series, value axes
+          with formatters.
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: true
-        comment: The axis-trigger tooltip with an HTML formatter lists every plan
-          at the hovered p (in the HTML output).
+        comment: Axis-trigger tooltip with an HTML formatter lists every plan's acceptance
+          at the hovered p (HTML output).
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-13T17:32:17Z'
+  rendered_at: '2026-12-13T17:39:55Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - layer-composition
-  - hover-tooltips
+  - reference-lines
+  - custom-tooltip
   - html-export
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - cdf
   styling:
-  - grid-styling
+  - publication-ready
