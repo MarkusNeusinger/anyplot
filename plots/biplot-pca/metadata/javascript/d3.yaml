@@ -2,139 +2,132 @@ library: d3
 language: javascript
 specification_id: biplot-pca
 created: '2026-09-01T18:38:45Z'
-updated: '2026-09-01T19:01:33Z'
+updated: '2026-12-13T07:49:01Z'
 generated_by: claude-sonnet
-workflow_run: 33543741805
+workflow_run: 49083190506
 issue: 3417
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/biplot-pca/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/biplot-pca/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/biplot-pca/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/biplot-pca/javascript/d3/plot-dark.html
-quality_score: 90
+quality_score: 88
 review:
   strengths:
-  - 'Correct correlation-biplot construction from scratch: standardizes columns, builds
-    the correlation matrix, and diagonalizes it with a Jacobi eigenvalue routine —
-    a legitimate approach given d3 has no linear-algebra library'
-  - Dashed unit circle correctly scaled to the same arrowScale as the loading vectors,
-    giving a real reference for loading magnitude as the spec suggests
-  - 'Data storytelling: the italic subtitle names the strongest PC1 driver and the
-    corresponding arrow is rendered bolder/thicker than the rest — a genuine visual
-    hierarchy, not just a data dump'
-  - Text halos (paint-order stroke in page-bg color) behind loading labels keep them
-    legible where they cross arrows or the unit circle, in both themes
-  - 'Imprint palette applied in canonical order (#009E73, #C475FD, #4467A3) and fully
-    theme-correct chrome in both renders (warm off-white / warm near-black backgrounds,
-    ink-adaptive arrows and axis text)'
-  - Axis labels include variance-explained percentages per PC, matching the spec's
-    example format
-  - Square canvas is the right call here — an equal-aspect plot area is required for
-    loading-vector angles to read correctly, and the layout code explicitly computes
-    a square plotSize before scaling
+  - 'Correlation biplot built correctly: standardized columns, correlation matrix,
+    Jacobi eigendecomposition; loadings are variable-PC correlations so the dashed
+    unit circle is a true magnitude reference'
+  - Equal-aspect square plot area keeps loading angles true; unit circle is round
+    and centered on the origin
+  - 'Visual hierarchy: the top PC1 driver (Sepal Length) gets a thicker arrow and
+    bolder label, named by the subtitle'
+  - 'Idiomatic d3: selection.join for points, arrows and labels; SVG marker defs for
+    arrowheads; paint-order halos keep labels legible in both themes'
+  - Imprint palette in canonical order and fully theme-correct chrome in both renders
   weaknesses:
-  - Title occupies only ~50% of canvas width at 26px — on the low end of the 50-70%
-    target for a short, non-prefixed mandated title; a touch more font size would
-    use the whitespace better without risking overflow
-  - PCA helper functions (lcg, gaussian, jacobiEigen) push the file structure away
-    from strict flat KISS Imports->Data->Plot->Save shape; justified since d3 has
-    no eigen-decomposition primitive, but still a minor deviation from the ideal
-  - Only one loading arrow (top PC1 driver) gets visual emphasis — a second callout
-    on the top PC2 driver, or direct percentage labels on the loading arrows, would
-    deepen the storytelling further
-  - No axis grid lines; acceptable minimalist choice for a biplot with many arrows
-    already crossing the origin, but a very faint y-axis-only or both-axes grid at
-    10-15% opacity could help readers line up score points against the axis ticks
-    without competing with the arrows
+  - 'VQ-05 (both): the axes run to ±1.3× the largest score radius (about ±5.7) while
+    scores, arrows and labels fill roughly −3..+4.5, leaving the band below −3 and
+    above +3.5 empty, about a third of the plot area → a domain near ±1.1× the largest
+    radius plus room for the arrow labels (about −1.1 units per side). Likely cause:
+    `extent = maxScoreRadius * 1.3`.'
+  - 'Suggestion: draw the legend keys as translucent circles like the score points
+    instead of opaque squares.'
+  - 'Suggestion: the band between subtitle and plot (about 140 px) could be given
+    to the plot.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Bold dark title "biplot-pca · javascript · d3 · anyplot.ai" centered at top, italic dark-gray subtitle below it calling out the top PC1 driver ("Sepal Length loads most strongly on PC1 — the axis separating growth-habit groups"). Axis titles "PC1 (65.1%)" and "PC2 (20.0%)" in dark ink, tick labels in soft dark gray, L-shaped axis frame (only left/bottom domain lines). A "Growth habit" legend with three color swatches (Compact/Standard/Vigorous) sits to the right of the plot, vertically centered. All text is clearly readable against the light background — no light-on-light failures observed.
-      Data: Six black arrows radiate from the origin (Sepal Length, Petal Length, Petal Width, Sepal Width, Leaf Area, Stem Height), each labeled with a halo-stroked text label; the Sepal Length arrow is visibly thicker/bolder than the others per the top-driver emphasis. A dashed gray unit circle surrounds the arrows as a magnitude reference. ~90 semi-transparent circular score points are colored by group: green (#009E73, Compact), lavender/purple (Standard), and blue (Vigorous) — first series is the mandated brand green.
+      Background: warm off-white, #FAF8F1.
+      Chrome: bold dark title 'biplot-pca · javascript · d3 · anyplot.ai', italic soft-ink subtitle naming Sepal Length as the top PC1 driver, axis titles 'PC1 (65.1%)' and 'PC2 (20.0%)', soft-ink ticks −4..4, left/bottom domain lines only, 'Growth habit' legend at right with square swatches. All text readable.
+      Data: ~90 translucent score points — Compact #009E73, Standard lavender #C475FD, Vigorous blue #4467A3; six dark loading arrows from the origin with bold haloed labels, Sepal Length thicker; dashed grey unit circle. Plot domain about ±5.7 leaves the lower and upper bands empty.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Same title/subtitle/axis titles/tick labels, now rendered in light ink (white/off-white) and soft light gray for secondary text and legend labels. Axis frame lines are light-colored. All text is clearly readable against the dark background — no dark-on-dark failures; tick labels, axis titles, legend text, and arrow labels all flip correctly to light ink.
-      Data: The six loading arrows and their halo-stroked labels flip to white/light ink (chrome), while the unit circle stays a subtle light-gray dash. The three group colors (green, lavender, blue) are visually identical to the light render — confirming the Imprint categorical palette data colors are constant across themes, only chrome flipped.
+      Background: warm near-black, #1A1A17.
+      Chrome: title, subtitle, axis titles, ticks and legend flip to light ink; no dark-on-dark text.
+      Data: group colors identical to the light render; arrows and labels flip to light ink; unit circle a subtle dashed grey.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicit; readable in both themes; title fits without
-          clipping though on the low end of target width
+        comment: All font sizes explicit (title 26px, axis titles 17px, ticks 14px,
+          arrow labels 15/17px); every text reads cleanly in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlap between arrow labels, points, axis text, or legend
+        comment: No text collisions; arrow labels carry a page-colored halo where
+          they cross the unit circle; point overlap is light and handled with alpha
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Score points and arrows clearly visible and reasonably sized for
-          ~90 points; not perfectly optimized
+        comment: 90 points at r=6 with 0.65 alpha and a page-colored outline; arrows
+          2.5-3.5px with arrowheads; legend swatches visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/lavender/blue groups distinguishable, no red-green reliance
+        comment: Green / lavender / blue groups separate without relying on red-green
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Equal-aspect square plot fills a good share of canvas, legend near
-          plot, balanced margins
+        comment: Square canvas and equal-aspect plot area, but the ±1.3×max-radius
+          domain leaves the bottom fifth and a band above the data empty (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: PC1/PC2 axis titles include variance-explained percentages
+        comment: PC1 (65.1%) and PC2 (20.0%) name each component with its variance
+          share
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, canonical Imprint order, theme-correct chrome
-          in both renders'
+        comment: 'Imprint palette in canonical order from #009E73; #FAF8F1 / #1A1A17
+          backgrounds; chrome flips correctly'
     design_excellence:
-      score: 16
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Unit circle, halo-stroked labels, emphasized top-driver arrow — clearly
-          above configured defaults
+        comment: 'Beyond the baseline: a typographic hierarchy that sets the top-driver
+          label in 17px/700 against 15px/600 for the others, an italic inkSoft subtitle
+          under the title, haloed arrow labels'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: L-shaped spines, no competing grid, generous whitespace, subtle dashed
-          reference circle
+        comment: 'Beyond the baseline: paint-order halos on the arrow labels, a faint
+          dashed reference circle, legend vertically centered on the plot; held back
+          by the unused band of the plot area'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 4
         max: 6
         passed: true
-        comment: Subtitle names the driving variable and the corresponding arrow is
-          bolded — clear visual hierarchy
+        comment: 'Focal point chosen by the implementation: the strongest PC1 driver
+          gets a thicker arrow and bolder label, and the subtitle names it as the
+          axis separating the groups'
     spec_compliance:
       score: 15
       max: 15
@@ -144,86 +137,95 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct PCA biplot: scores as points, loadings as arrows'
+        comment: 'Correct PCA biplot: scores as points, loadings as arrows from the
+          origin'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: PC1 vs PC2 default view, grouped scores, labeled loading arrows scaled
-          to be visible, variance-explained axis labels, unit circle reference
+        comment: 'All Notes and C1-C5 met: PC1 vs PC2, grouped scores with a legend,
+          six labeled arrows from the origin scaled by one common factor, variance-labeled
+          axes, round unit circle centered on the origin'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: PC1 on x, PC2 on y, all data visible
+        comment: PC1 on x, PC2 on y, equal-aspect scales, marks at their computed
+          scores, every point inside the axes
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format; legend labels match group names
+        comment: Title in the mandated format; legend titled 'Growth habit' with the
+          three group names
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Six loading vectors fanned at distinct angles, three groups separated
-          mainly along PC1
+        comment: Six loadings fanned at distinct angles (one nearly orthogonal), three
+          groups separating along PC1 with overlap between neighbors
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plant morphology survey — real, neutral scientific scenario
+        comment: 'Plant morphology survey with growth-habit groups: plausible and
+          neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Plausible feature means/spreads and variance-explained percentages
+        comment: 'Checked: feature means and spreads plausible (sepal ~5 cm, stem
+          ~40 cm); variance shares 65.1% / 20.0% fall out of the eigendecomposition;
+          correlation loadings within the unit circle'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Overall linear script, but includes lcg/gaussian/jacobiEigen helper
-          functions (necessary for PCA without a linear-algebra library)
+        comment: Top to bottom; jacobiEigen is a pure math helper (no deduction for
+          length) and lcg is the allowed seeded generator
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG (seed=42)
+        comment: Fixed-seed LCG (42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the d3 global
+        comment: Only the d3 global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for a from-scratch PCA, no fake functionality
+        comment: Column means, deviations and sums via d3.mean / d3.deviation / d3.sum;
+          Jacobi eigen solver written out because d3 has no linear algebra
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Single svg mounted to #container, current d3 API'
+        comment: 'Single svg in #container sized from ANYPLOT_SIZE; harness writes
+          PNG + HTML; current d3 7 API'
     library_mastery:
-      score: 8
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -231,28 +233,33 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Idiomatic selection/data/join, scales, axes
+        comment: Idiomatic selection.join for scores, arrows and labels, scaleLinear/scaleOrdinal,
+          axisBottom/axisLeft generators
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: Custom SVG marker defs for arrowheads and paint-order text halos
-          — low-level SVG control distinctive to d3
+        comment: 'SVG <marker> defs with orient auto-start-reverse for arrowheads
+          and paint-order stroke halos: low-level SVG control characteristic of d3'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T07:45:46Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - custom-legend
+  - layer-composition
+  - html-export
   patterns:
   - data-generation
   - matrix-construction
-  - iteration-over-groups
   dataprep:
-  - pca
-  - correlation-matrix
   - normalization
+  - correlation-matrix
+  - pca
   styling:
   - alpha-blending
   - edge-highlighting
