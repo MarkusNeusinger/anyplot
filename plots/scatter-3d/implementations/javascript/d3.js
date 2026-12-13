@@ -133,6 +133,8 @@ cubeCorners.forEach((c0, i) => {
 });
 
 const axisGroup = svg.append("g");
+// Tick labels live in their own group, raised above the points after they are drawn.
+const tickGroup = svg.append("g");
 axes.forEach((axis, i) => {
   const { x0, y0, x1, y1 } = axisEndsPx[i];
   const dx = x1 - x0;
@@ -169,7 +171,7 @@ axes.forEach((axis, i) => {
       .attr("fill", t.grid);
     const lx = px + perp.x * 16;
     const ly = py + perp.y * 16;
-    axisGroup
+    tickGroup
       .append("text")
       .attr("x", lx)
       .attr("y", ly)
@@ -177,14 +179,19 @@ axes.forEach((axis, i) => {
       .attr("text-anchor", anchorFor(perp.x))
       .attr("fill", t.inkSoft)
       .style("font-size", "15px")
+      .attr("stroke", t.pageBg)
+      .attr("stroke-width", 4)
+      .attr("paint-order", "stroke")
       .text(axis.format(value));
   });
 
   // Titles stay "middle"-anchored (long strings would overflow the canvas
   // edge under a directional anchor near the tripod's outer corners) and are
   // only nudged perpendicular to the axis, clear of the last tick label.
-  const tx = Math.min(width - 120, Math.max(120, x1 + perp.x * 24));
-  const ty = y1 + perp.y * 24;
+  // A steep axis gets its title beyond its end, along the axis, so the line never crosses it.
+  const steep = Math.abs(dir.y) > Math.abs(dir.x);
+  const tx = steep ? x1 + dir.x * 30 : Math.min(width - 120, Math.max(120, x1 + perp.x * 24));
+  const ty = steep ? y1 + dir.y * 30 : y1 + perp.y * 24;
   axisGroup
     .append("text")
     .attr("x", tx)
@@ -211,6 +218,7 @@ svg
   .attr("fill-opacity", (d) => opacityScale(d.depth) * emphasis(d[SEGMENT]))
   .attr("stroke", t.pageBg)
   .attr("stroke-width", 0.75);
+tickGroup.raise();
 
 // --- Legend -------------------------------------------------------------------
 // Placed inside the plot's own empty upper-mid-right region (above the "At
