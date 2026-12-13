@@ -9,7 +9,10 @@ const margin = { top: 80, right: 220, bottom: 80, left: 90 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
+// Columns: set these to your data's column names
+const MONTH = "Month";  // role: x
+const REGIONS = ["North America", "Europe", "Asia-Pacific", "Latin America"];  // role: y_
+
 // Fixed-seed LCG — the browser has no seeded RNG.
 let seed = 42;
 function rand() {
@@ -17,38 +20,48 @@ function rand() {
   return seed / 4294967296;
 }
 
-const months = 36;
-const series = [
-  { name: "North America", start: 82, drift: 0.55, noise: 2.2, dash: null },
-  { name: "Europe", start: 68, drift: 0.35, noise: 2.0, dash: "8,6" },
-  { name: "Asia-Pacific", start: 45, drift: 0.9, noise: 2.6, dash: "1,7" },
-  { name: "Latin America", start: 30, drift: 0.4, noise: 1.6, dash: "10,5,3,5" },
+// Data: replace this block with your own records, one object per row
+const params = [
+  { start: 82, drift: 0.55, noise: 2.2 },
+  { start: 68, drift: 0.35, noise: 2.0 },
+  { start: 45, drift: 0.9, noise: 2.6 },
+  { start: 30, drift: 0.4, noise: 1.6 },
 ];
-
-const data = series.map((s) => {
+const levels = params.map((s) => {
   let value = s.start;
-  const points = [];
-  for (let i = 0; i < months; i += 1) {
-    value += s.drift + (rand() - 0.5) * s.noise;
-    value = Math.max(5, value);
-    points.push({ month: i, value });
-  }
-  return { name: s.name, dash: s.dash, points };
+  return d3.range(36).map(() => (value = Math.max(5, value + s.drift + (rand() - 0.5) * s.noise)));
 });
+const data = d3.range(36).map((i) => ({
+  [MONTH]: i,
+  ...Object.fromEntries(REGIONS.map((name, k) => [name, levels[k][i]])),
+}));
 
-// --- SVG mount ---------------------------------------------------------------
+// Plot: reads only data and the constants above
+// Line styles in series order: solid, dashed, dotted, dash-dot (cycled for more series)
+const dashes = [null, "8,6", "1,7", "10,5,3,5"];
+const VOLUME = "Shipment Volume (thousand units)";
+const names = REGIONS;
+const seriesList = names.map((name, i) => ({
+  name,
+  dash: dashes[i % dashes.length],
+  points: data
+    .filter((d) => Number.isFinite(d[name]) && Number.isFinite(d[MONTH]))
+    .map((d) => ({ [MONTH]: d[MONTH], [VOLUME]: d[name] }))
+    .sort((a, b) => a[MONTH] - b[MONTH]),
+}));
+
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
 const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
 
-// --- Scales --------------------------------------------------------------------
-const x = d3.scaleLinear().domain([0, months - 1]).range([0, iw]);
+// Scales
+const x = d3.scaleLinear().domain(d3.extent(data, (d) => d[MONTH])).range([0, iw]);
 const y = d3
   .scaleLinear()
-  .domain([0, d3.max(data, (s) => d3.max(s.points, (p) => p.value))])
+  .domain([0, d3.max(seriesList, (s) => d3.max(s.points, (p) => p[VOLUME]))])
   .nice()
   .range([ih, 0]);
 
-// --- Gridlines (y-axis only, subtle) --------------------------------------------
+// Gridlines (y-axis only, subtle)
 g.append("g")
   .attr("class", "grid")
   .call(d3.axisLeft(y).tickSize(-iw).tickFormat(""))
@@ -56,7 +69,7 @@ g.append("g")
   .selectAll("line")
   .attr("stroke", t.grid);
 
-// --- Axes ------------------------------------------------------------------
+// Axes
 const xAxis = g
   .append("g")
   .attr("transform", `translate(0,${ih})`)
@@ -73,14 +86,14 @@ for (const ax of [xAxis, yAxis]) {
   ax.select(".domain").attr("stroke", t.inkSoft);
 }
 
-// --- Axis labels -------------------------------------------------------------
+// Axis labels
 g.append("text")
   .attr("x", iw / 2)
   .attr("y", ih + 56)
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "16px")
-  .text("Month");
+  .text(MONTH);
 
 g.append("text")
   .attr("transform", "rotate(-90)")
@@ -89,18 +102,18 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "16px")
-  .text("Shipment Volume (thousand units)");
+  .text(VOLUME);
 
-// --- Lines — distinguished by style, not just color -----------------------------
-const color = d3.scaleOrdinal().domain(series.map((s) => s.name)).range(t.palette);
+// Lines — distinguished by style, not just color
+const color = d3.scaleOrdinal().domain(names).range(t.palette);
 const line = d3
   .line()
-  .x((d) => x(d.month))
-  .y((d) => y(d.value))
+  .x((d) => x(d[MONTH]))
+  .y((d) => y(d[VOLUME]))
   .curve(d3.curveMonotoneX);
 
 g.selectAll(".series-line")
-  .data(data)
+  .data(seriesList)
   .join("path")
   .attr("class", "series-line")
   .attr("fill", "none")
@@ -110,58 +123,57 @@ g.selectAll(".series-line")
   .attr("stroke-linecap", "round")
   .attr("d", (d) => line(d.points));
 
-// --- Data-driven focal annotation (storytelling) ----------------------------
-// Highlight whichever series actually grew the fastest (relative to its own
-// start), computed from the generated points rather than hard-coded.
-const relativeGrowth = (d) =>
-  (d.points[d.points.length - 1].value - d.points[0].value) / d.points[0].value;
-const focalSeries = d3.greatest(data, (d) => relativeGrowth(d));
-const focal = { series: focalSeries, growth: relativeGrowth(focalSeries) };
-const focalEnd = focal.series.points[focal.series.points.length - 1];
-const focalColor = color(focal.series.name);
+// Data-driven focal annotation: the series that grew fastest relative to its own start
+const relativeGrowth = (s) => (s.points[s.points.length - 1][VOLUME] - s.points[0][VOLUME]) / s.points[0][VOLUME];
+const focalSeries = d3.greatest(seriesList, relativeGrowth);
+const focalEnd = focalSeries.points[focalSeries.points.length - 1];
+const focalColor = color(focalSeries.name);
 
-// Soft halo behind the focal line only — draws the eye without changing its
-// stroke width, keeping "consistent line width across styles" intact.
+// Soft halo behind the focal line only; the stroke width of the lines stays equal
 g.insert("path", ".series-line")
   .attr("fill", "none")
   .attr("stroke", focalColor)
   .attr("stroke-opacity", 0.18)
   .attr("stroke-width", 11)
-  .attr("d", line(focal.series.points));
+  .attr("d", line(focalSeries.points));
 
 g.append("circle")
-  .attr("cx", x(focalEnd.month))
-  .attr("cy", y(focalEnd.value))
+  .attr("cx", x(focalEnd[MONTH]))
+  .attr("cy", y(focalEnd[VOLUME]))
   .attr("r", 5)
   .attr("fill", focalColor);
 
-const calloutX = iw * 0.14;
-const calloutY = ih * 0.1;
+// Callout sits in the open band below the focal endpoint, so its short leader crosses no other line
+const lowerEnds = seriesList
+  .map((s) => s.points[s.points.length - 1][VOLUME])
+  .filter((v) => v < focalEnd[VOLUME]);
+const calloutY = y((focalEnd[VOLUME] + (d3.max(lowerEnds) ?? 0)) / 2);
 g.append("line")
-  .attr("x1", calloutX)
-  .attr("y1", calloutY + 12)
-  .attr("x2", x(focalEnd.month) - 8)
-  .attr("y2", y(focalEnd.value))
+  .attr("x1", x(focalEnd[MONTH]))
+  .attr("y1", y(focalEnd[VOLUME]) + 12)
+  .attr("x2", x(focalEnd[MONTH]))
+  .attr("y2", calloutY - 22)
   .attr("stroke", t.inkSoft)
-  .attr("stroke-width", 1)
+  .attr("stroke-width", 1.5)
   .attr("stroke-dasharray", "2,3");
 
 g.append("text")
-  .attr("x", calloutX)
+  .attr("x", x(focalEnd[MONTH]))
   .attr("y", calloutY)
+  .attr("text-anchor", "end")
   .attr("fill", t.ink)
-  .style("font-size", "15px")
+  .style("font-size", "16px")
   .style("font-weight", "600")
-  .text(`Fastest growth: ${focal.series.name} +${Math.round(focal.growth * 100)}%`);
+  .text(`Fastest growth: ${focalSeries.name} +${Math.round(relativeGrowth(focalSeries) * 100)}%`);
 
-// --- Legend (style + color mapping) --------------------------------------------
+// Legend (style + color mapping)
 const legend = svg
   .append("g")
   .attr("transform", `translate(${margin.left + iw + 40},${margin.top + 20})`);
 
 const legendRows = legend
   .selectAll(".legend-row")
-  .data(data)
+  .data(seriesList)
   .join("g")
   .attr("class", "legend-row")
   .attr("transform", (d, i) => `translate(0,${i * 44})`);
@@ -185,7 +197,7 @@ legendRows
   .style("font-size", "14px")
   .text((d) => d.name);
 
-// --- Title -------------------------------------------------------------------
+// Title
 svg
   .append("text")
   .attr("x", width / 2)
