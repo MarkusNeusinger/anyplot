@@ -2,9 +2,9 @@ library: d3
 language: javascript
 specification_id: polar-bar
 created: '2026-09-05T11:12:01Z'
-updated: '2026-12-01T08:35:25Z'
+updated: '2026-12-13T12:33:24Z'
 generated_by: claude-sonnet
-workflow_run: 46607373855
+workflow_run: 49109495268
 issue: 2693
 language_version: 22.23.5
 library_version: 7.9.2
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/polar-bar
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/polar-bar/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/polar-bar/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/polar-bar/javascript/d3/plot-dark.html
-quality_score: 89
+quality_score: 88
 review:
   strengths:
   - 'Each bar is centered on its compass bearing with even gaps all round: the band
@@ -21,30 +21,27 @@ review:
   - d3.stack feeds d3.arc through a data join, with d3.scaleRadial keeping the radial
     scale area-true from zero
   - Ordered speed bins step through the imprint_seq marks ramp at each theme's stops,
-    so the dark render runs olive to pale blue and every step stands out from its
-    page
+    so every step stands out from its page in both renders
   - 'Cardinal points in bold ink, intercardinals in ink-soft: a typographic hierarchy
     that makes the compass readable at a glance'
-  - Ring labels placed in the gap between the two shortest bars (ENE/NE) with a page-colored
-    halo, clear of every bar
+  - Ring labels placed in the quietest gap, found with d3.least over adjacent bar
+    totals, with a page-colored halo
   - 'Realistic, deterministic wind data: Gaussian falloff around a prevailing SW direction,
     with faster speeds where the wind prevails'
   weaknesses:
-  - 'Suggestion: a short subtitle naming the station and period would give the rose
-    a reading context.'
   - 'Suggestion: a legend title such as ''Wind speed'' would name the variable the
     five swatches step through.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the square 2400x2400 canvas.
-      Chrome: bold dark title 'Wind Rose · polar-bar · javascript · d3 · anyplot.ai' centered at the top; 16 compass labels around the rim, N/E/S/W bold in ink at top/right/bottom/left, intercardinals in ink-soft; four light grey rings labeled 25/50/75/100 obs in the ENE-NE gap with a page halo, clear of the bars; legend of five rounded swatches (0-5 kt ... 20+ kt) along the bottom. All text readable.
-      Data: 16 stacked wedges, each centered on its bearing with equal gaps; five speed bins as steps of the light marks ramp: #009E73 green (0-5 kt) through teal and blue to deep navy and dark violet (20+ kt); longest toward SW/SSW/WSW, shortest toward NE/ENE.
+      Chrome: bold dark title 'Wind Rose · polar-bar · javascript · d3 · anyplot.ai' centered at the top; 16 compass labels at the rim, N/E/S/W bold in ink, intercardinals in ink-soft; four light grey rings labeled 25/50/75/100 obs in the NNE-NE gap with a page halo; legend of five rounded swatches (0-5 kt ... 20+ kt) along the bottom. All text readable.
+      Data: 16 stacked wedges centered on their bearings with equal gaps; five speed bins as steps of the light marks ramp, #009E73 green (0-5 kt) through teal and blue to navy and dark violet (20+ kt); longest toward SW/SSW/WSW, shortest toward NE/ENE.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title and cardinal labels in light ink, intercardinals and ring labels in light ink-soft, rings in a subtle grey; no dark-on-dark text; segment strokes switch to the dark page color.
-      Data: the ordered speed bins take the dark marks ramp stops (olive 0-5 kt, brand green #009E73 5-10 kt, teal, light blue, pale lavender 20+ kt), running dark to bright as the style guide prescribes; legend swatches match. Same geometry as the light render.
+      Data: the ordered speed bins take the dark stops of the marks ramp (olive, green, teal, pale blue, pale lavender), as ordered categories should; same geometry as the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -56,30 +53,29 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes set explicitly (title 22 px, compass and legend 15
-          px, ring labels 14 px); all text readable in both themes
+        comment: Font sizes set explicitly (title 22 px, compass and legend 15 px,
+          ring labels 14 px); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; ring labels sit in the ENE-NE gap beside the
-          shortest bars, clear of every bar
+        comment: No text collisions; ring labels sit in the NNE-NE gap (picked with
+          d3.least over adjacent totals) with a page-colored halo, clear of the bars
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 16 x 5 stacked segments clearly separated by page-colored strokes;
-          thin outer segments still visible; legend swatches match the marks in both
-          themes
+        comment: 16 x 5 stacked segments separated by page-colored strokes; thin outer
+          segments still visible; legend swatches match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Ordered single-direction ramp with clear lightness steps between
-          neighbours; no red-green signal
+        comment: Ordered single-direction ramp with clear lightness steps; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -99,11 +95,11 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Ordered speed bins in steps of the imprint_seq marks ramp with the
-          theme''s stops (light: green to deep blue to violet; dark: olive to green
-          to pale blue); backgrounds and chrome theme-correct'
+        comment: 'Ordered speed bins in steps of the imprint_seq marks ramp at each
+          theme''s stops (light: green to navy to violet; dark: olive to green to
+          pale blue); backgrounds and chrome theme-correct'
     design_excellence:
-      score: 12
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -111,23 +107,23 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Beyond the baseline: compass hierarchy with cardinal points bold
-          in ink and intercardinals regular in ink-soft'
+        comment: 'One point above the default: compass hierarchy with cardinal points
+          bold in ink and intercardinals regular in ink-soft'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: false
-        comment: Page-colored segment strokes, rounded arc corners, haloed ring labels
-          placed in the gap between the two shortest bars, four rings only
+        comment: 'Two points above the default: page-colored segment strokes, rounded
+          arc corners (cornerRadius 2), haloed ring labels in a gap between bars,
+          four rings only'
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
         passed: false
-        comment: 'Data choice tells the story: the fastest bins concentrate in the
-          prevailing SW sector, so the darkest/brightest outer bands point at it;
-          no further focal point'
+        comment: 'Default: the prevailing-SW story comes from the data choice; no
+          hierarchy or focal point chosen beyond it'
     spec_compliance:
       score: 15
       max: 15
@@ -144,9 +140,9 @@ review:
         max: 4
         passed: true
         comment: 'All Notes and A-good-version bullets met: bars from the center on
-          a zero-based scaleRadial, 16 equal-width bars evenly spaced in compass order,
-          every direction labeled at the rim, four rings lighter than the bars with
-          value labels, stack order fixed and named in a legend'
+          a zero-based radial scale, 16 equal-width bars evenly spaced in compass
+          order, each direction labeled at the rim, four rings lighter than the bars
+          with value labels, fixed stack order named in a legend'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -195,8 +191,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-to-bottom script; the lcg() seeded generator and the short
-          toPoint helper cost nothing
+        comment: Flat top-to-bottom script with Columns, Data and Plot blocks; the
+          lcg() seeded generator and the short toPoint helper cost nothing
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -231,19 +227,19 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: 'Data join over d3.stack output into d3.arc paths, scaleBand for
-          angles: idiomatic D3'
+        comment: 'One above the default: data join over d3.stack output into d3.arc
+          paths, scaleBand for the angles'
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: false
-        comment: d3.scaleRadial for area-true radial lengths and d3.arc cornerRadius
-          go beyond the mandated baseline
+        comment: 'Two above the default: d3.scaleRadial for an area-true radial scale
+          and d3.arc cornerRadius'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-66bbdd3ada
-  rendered_at: '2026-12-01T08:31:44Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T12:30:21Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -253,8 +249,9 @@ impl_tags:
   - html-export
   patterns:
   - data-generation
-  - iteration-over-groups
+  - long-to-wide
   dataprep:
-  - normalization
+  - cumulative-sum
   styling:
   - edge-highlighting
+  - minimal-chrome
