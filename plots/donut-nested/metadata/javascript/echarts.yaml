@@ -2,147 +2,142 @@ library: echarts
 language: javascript
 specification_id: donut-nested
 created: '2026-08-18T07:08:34Z'
-updated: '2026-08-18T07:12:52Z'
+updated: '2026-12-13T17:50:28Z'
 generated_by: claude-sonnet
-workflow_run: 32109483373
+workflow_run: 49142292499
 issue: 2015
-language_version: 22.23.2
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/donut-nested/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/donut-nested/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/donut-nested/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/donut-nested/javascript/echarts/plot-dark.html
-quality_score: 91
+quality_score: 85
 review:
   strengths:
-  - 'Genuine hierarchical aggregation: inner-ring department totals are computed by
-    summing outer-ring category values (not hardcoded twice), so the two rings are
-    always mathematically consistent.'
-  - Custom color-family algorithm (echarts.color.lift with lightness steps [0, 0.22,
-    0.42]) gives each department a shared hue and each of its categories a distinct
-    lightness — a direct, well-executed answer to the spec's 'consistent color families
-    per parent category' note.
-  - Label contrast is computed per-segment via relative luminance (WCAG formula) rather
-    than a fixed color, so inner-ring labels stay readable regardless of which palette
-    color they land on.
-  - Rings are radially aligned and gapped (inner 0-30%, outer 40-68%, padAngle on
-    both) exactly per the spec's alignment and spacing notes, and the gap gives clear
-    part-to-whole separation.
-  - 'Sensible label strategy: larger outer segments get external labels with leader
-    lines, `minShowLabelAngle: 12` + `labelLayout.hideOverlap` suppress labels on
-    tiny slices (CRM Tools) in favor of the legend, matching the spec''s ''labels
-    on larger segments, legend for smaller ones'' guidance.'
-  - First categorical series is Imprint green (#009E73), data colors are pixel-identical
-    between light and dark renders, and only chrome (background, borders, label ink)
-    flips with theme — correct token usage throughout.
-  - Title auto-scales font size to the descriptive-prefixed length, keeping it within
-    a well-proportioned ~55% of plot width instead of overflowing.
+  - Nested donut built idiomatically from two concentric ECharts pie series sharing
+    one center, with inner department totals computed from the outer category records
+    so the rings always add up.
+  - 'Color families via echarts.color.lift: each department keeps its Imprint hue
+    and its categories step lighter in value order, so lightness tracks size within
+    each family.'
+  - Child segments sit exactly over their parent's arc in both rings (same order,
+    shared start angle), and padAngle plus pageBg borders give clean, even separation
+    all the way around.
+  - 'Label strategy matches the spec: larger outer segments get leader-line labels,
+    minShowLabelAngle plus labelLayout.hideOverlap leave the thin CRM Tools slice
+    to the legend, and nothing collides.'
+  - 'Theme handling is correct: categorical fills identical across themes, title/labels/legend
+    on ink and inkSoft tokens, leader lines on the grid token; inner labels pick light
+    or dark text from the fill.'
+  - Records-based data block with role constants makes the chart adaptable to other
+    hierarchies without touching the plot code.
   weaknesses:
-  - The lightest color-family shades (CRM Tools in the Sales/blue family, IT Support
-    in the Operations/tan family) sit fairly close in lightness to the warm off-white
-    light-theme background (#FAF8F1) — still distinguishable via the border gap, but
-    contrast margin is tighter than the rest of the palette. Consider capping the
-    max lightness step slightly lower than 0.42 so the lightest wedge never approaches
-    page-background luminance.
-  - Several small pure helper functions (relativeLuminance, labelColorFor, departmentColor,
-    categoryColor) are justified by the luminance-contrast logic but push slightly
-    past a minimal KISS structure — could be inlined or reduced if a future pass wants
-    a leaner script.
-  - Visual hierarchy is correct but fairly neutral (no single emphasized department/category);
-    a subtle emphasis technique (e.g. slightly larger radius or bolder label on the
-    largest department) could sharpen the storytelling focal point.
+  - 'SC-02 (both): the inner ring is drawn as a full pie (radius 0–30 %) whose wedges
+    meet at the center, so the rings do not surround an empty center as the spec''s
+    first characteristic bullet asks → give the inner ring an inner radius (for example
+    [''14%'', ''30%'']) so both rings sit around an empty hole. Likely cause: the
+    inner series'' radius: [''0%'', ''30%''].'
+  - 'VQ-01 (both): outer-ring segment labels and legend text at 13 px sit below the
+    echarts reference (legend text 14–16 px, labels about 14 px) and read small beside
+    the 16 px inner labels → 14–16 px (+1 to +3 px). Likely cause: the outer series''
+    label.fontSize: 13 and legend.textStyle.fontSize: 13.'
+  - 'CQ-04 (code): relativeLuminance() (lines 38–43) writes out a luminance computation
+    that echarts.color.lum(color) provides → use echarts.color.lum in labelColorFor
+    and delete the helper. Likely cause: a hand-rolled WCAG formula.'
+  - 'Suggestion: the drawing leaves a wide empty band between the title and the top
+    label; a slightly larger outer radius or a center nearer 50 % would use the square
+    canvas more fully.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Title "Operating Budget by Department · donut-nested · javascript · echarts · anyplot.ai" in bold dark ink, clearly legible, ~55% of canvas width. Outer-ring leader-line labels and legend text render in a softer gray-brown ink, fully legible against the light background. Thin cream borders separate every wedge and cleanly split the inner and outer rings.
-      Data: Inner ring shows 4 department wedges (Engineering = Imprint green #009E73, Marketing = purple, Sales = blue, Operations = amber) each with a bold white/dark label sized for legibility per computed luminance contrast. Outer ring shows 11 category wedges, each a lighter tint of its parent department's hue, arranged so categories align radially under their parent. Legend at the bottom lists all 11 outer-ring category names in two rows, swatches match wedge colors.
-      Legibility verdict: PASS — no dark-on-dark or light-on-light collisions observed; the lightest tint wedges (CRM Tools, IT Support) have a somewhat tight contrast margin against the background but remain distinguishable via wedge borders.
+      Background: warm off-white, #FAF8F1 — not pure white.
+      Chrome: bold dark title "Operating Budget by Department · donut-nested · javascript · echarts · anyplot.ai" centered at top (~58 % of width); outer-ring labels with thin leader lines and a two-row legend of the 12 categories at the bottom, all in soft dark ink and readable.
+      Data: inner ring of 4 departments drawn as a full pie (Engineering #009E73, Marketing purple, Sales blue, Operations bronze) with bold light labels inside; outer ring of 12 categories in tints of the parent hue, aligned to the parent arcs, separated from the inner ring by a page-colored gap. CRM Tools is unlabeled and named only in the legend. No empty center.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Title renders in white/light ink, clearly legible. Outer-ring labels and legend text render in light gray, legible against the dark background. Wedge borders flip to near-black (following the theme's pageBg token), maintaining the same ring-separation effect seen in the light render.
-      Data: All wedge colors (department base hues and category tint shades) are pixel-identical to the light render — confirmed the same green/purple/blue/amber families and lightness gradations are used, only chrome flipped as required. Inner-ring labels remain legible against their respective fills via the same luminance-based contrast logic.
-      Legibility verdict: PASS — no dark-on-dark failures; all title, label, tick, and legend text is clearly readable against the near-black surface.
+      Background: warm near-black, #1A1A17 — not pure black.
+      Chrome: title in light ink, outer labels and legend in light gray, leader lines in a subtle dark grid tone; no dark-on-dark text.
+      Data: every fill identical to the light render; segment borders flip to the dark page color. Inner labels stay light on the fills.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
         score: 7
         max: 8
-        passed: true
-        comment: Explicit font sizes throughout, auto-scaling title, readable in both
-          themes via computed label contrast
+        passed: false
+        comment: Title, inner labels and outer labels readable in both themes; outer
+          labels and legend at 13 px sit below the 14–16 px reference (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: labelLayout.hideOverlap + minShowLabelAngle prevent label collisions;
-          none observed
+        comment: No label collisions; hideOverlap suppresses the one crowded label
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Wedges well-separated by padAngle and borders; lightest tints (CRM
-          Tools, IT Support) have tighter contrast margin vs light background
+        comment: All segments visible, lightest tints distinct from page and neighbors
+          in both themes; legend swatches match fills
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette, luminance-computed label contrast, no red-green-only
-          signal
+        comment: Families differ in hue and lightness; no red-green-only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas gate passed; title well-proportioned, no
-          overflow or clipping
+        comment: Square canvas gate passed; ring, labels and legend fit with nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes (pie chart); title descriptive and correctly formatted
+        comment: N/A axes (ring layout); descriptive title
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73, data colors identical across themes, backgrounds
-          theme-correct'
+        comment: 'First family #009E73, Imprint order, tints of palette hues, theme-correct
+          backgrounds'
     design_excellence:
-      score: 15
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Custom HSL-lift color-family algorithm plus luminance-based label
-          contrast is genuine sophistication beyond defaults
+        passed: false
+        comment: Fill-aware inner label color and a bold inner/regular outer type
+          hierarchy go beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Minimal chrome inherent to donut form, generous ring spacing, clean
-          legend
+        passed: false
+        comment: Page-colored borders with padAngle and leader lines in the grid tone
+          give tidy separation
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Clear parent-to-child radial hierarchy; no single emphasized focal
-          point beyond structure
+        passed: false
+        comment: Categories ordered largest-first so lightness encodes rank inside
+          each family; no further focal point
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -150,27 +145,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct nested donut (two concentric pie series)
+        comment: Two concentric rings of a nested donut
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Color families, ring alignment, label/legend split, ring spacing,
-          2 levels — all present
+        passed: false
+        comment: Color families, alignment, label/legend split and ring spacing present;
+          C1's empty center missing — the inner ring is a full pie (defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Inner totals correctly derived by summing outer category values
+        comment: Angles proportional to values; parents are sums of their children
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct with descriptive prefix; legend matches outer-ring
-          names
+        comment: Title format correct with descriptive prefix; legend names the outer
+          categories, parents labelled directly
     data_quality:
       score: 15
       max: 15
@@ -180,80 +175,86 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 4 departments x 3 categories, within spec's 3-6 parent / 2-5 child
-          range
+        comment: 4 parents x 3 children with very unequal shares shows the part-to-whole
+          hierarchy
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral company operating budget
+        comment: Plausible, neutral company operating budget with real-sounding expense
+          lines
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Sensible $k values across departments
+        comment: Budget values in $ thousand sensible; no Check values in the spec
     code_quality:
       score: 9
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: A few small pure helper functions (luminance/color-lift) are justified
-          but move slightly past minimal KISS
+        comment: Top-to-bottom; two short helpers above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic in-memory data
+        comment: Hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports needed; only used globals
+        comment: No imports; only harness globals
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Appropriate complexity, no fake UI/interactivity
+        passed: false
+        comment: relativeLuminance (lines 38–43) hand-writes what echarts.color.lum
+          provides (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation:false, no explicit size/devicePixelRatio
+        comment: Mount-node contract, animation:false, no explicit size or devicePixelRatio
     library_mastery:
-      score: 9
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Nested pie series is the idiomatic ECharts pattern for donut nesting
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
-        passed: true
-        comment: echarts.color.lift, labelLayout.hideOverlap, minShowLabelAngle, padAngle
-          all used purposefully
+        passed: false
+        comment: Nested pie series with shared center, per-item itemStyle/label, minShowLabelAngle
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: false
+        comment: echarts.color.lift for tint families, padAngle, labelLayout.hideOverlap
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-13T17:46:55Z'
 impl_tags:
   dependencies: []
   techniques:
-  - nested-donut
+  - layer-composition
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   - groupby-aggregation
   dataprep: []
   styling:
-  - publication-ready
+  - minimal-chrome
+  - edge-highlighting
