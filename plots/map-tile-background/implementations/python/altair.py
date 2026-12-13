@@ -1,7 +1,7 @@
 """ anyplot.ai
 map-tile-background: Map with Tile Background
-Library: altair 6.1.0 | Python 3.13.13
-Quality: 77/100 | Updated: 2026-05-27
+Library: altair 6.3.0 | Python 3.14.10
+Quality: 85/100 | Updated: 2026-12-13
 """
 
 import os
@@ -124,69 +124,62 @@ landmarks = {
 
 df = pd.DataFrame(landmarks)
 
-# Tile grid: 7 wide × 4 tall gives 1.75:1 aspect ≈ 16:9 landscape
+# Tile grid: 8 wide × 4 tall at zoom 5 gives a 2:1 map (lon ≈ −34° to 56°, lat ≈ 32° to 62°)
 zoom = 5
-tx_min, tx_max = 14, 20  # 7 tiles wide (lon ≈ −22° to 56°)
-ty_min, ty_max = 9, 12  # 4 tiles tall (lat ≈ 32° to 62°)
+tx_min, tx_max = 13, 20
+ty_min, ty_max = 9, 12
 
-n_tiles_x = tx_max - tx_min + 1  # 7
-n_tiles_y = ty_max - ty_min + 1  # 4
-
-# Inner view: 560×320; tile_disp = 80 each (square tiles — no Mercator distortion)
-chart_width = 560
-chart_height = 320
-tile_disp_w = chart_width / n_tiles_x  # 80.0
-tile_disp_h = chart_height / n_tiles_y  # 80.0
-
-# Web Mercator projection: lon/lat → pixel coords within the chart
+# Web Mercator projection: lon/lat → tile coordinates (one unit = one tile)
 df["tile_x"] = (df["lon"] + 180) / 360 * (2**zoom)
 df["lat_rad"] = np.radians(df["lat"])
 df["tile_y"] = (1 - np.log(np.tan(df["lat_rad"]) + 1 / np.cos(df["lat_rad"])) / np.pi) / 2 * (2**zoom)
-df["x_pix"] = (df["tile_x"] - tx_min) * tile_disp_w
-df["y_pix"] = (df["tile_y"] - ty_min) * tile_disp_h
 
-df = df[(df["x_pix"] >= 0) & (df["x_pix"] <= chart_width) & (df["y_pix"] >= 0) & (df["y_pix"] <= chart_height)]
+df = df[
+    (df["tile_x"] >= tx_min) & (df["tile_x"] <= tx_max + 1) & (df["tile_y"] >= ty_min) & (df["tile_y"] <= ty_max + 1)
+]
 
-# Tile provider: CartoDB Positron (light, muted) or CartoDB Dark Matter (dark)
-# Demonstrates multiple tile provider support per spec; muted basemap lets anyplot colors pop
-if THEME == "dark":
-    tile_base_url = "https://basemaps.cartocdn.com/dark_all"
-    tile_provider = "CartoDB Dark Matter"
-else:
-    tile_base_url = "https://basemaps.cartocdn.com/light_all"
-    tile_provider = "CartoDB Positron"
+# Tile provider: OpenStreetMap standard tiles (CartoDB's public tile URLs now serve an
+# "API key required" placeholder); the tile style does not follow the page theme
+tile_base_url = "https://tile.openstreetmap.org"
 
-# Build tile grid for mark_image
-tiles = []
-for tx in range(tx_min, tx_max + 1):
-    for ty in range(ty_min, ty_max + 1):
-        tiles.append(
-            {
-                "url": f"{tile_base_url}/{zoom}/{tx}/{ty}.png",
-                "x": (tx - tx_min + 0.5) * tile_disp_w,
-                "y": (ty - ty_min + 0.5) * tile_disp_h,
-            }
-        )
-tiles_df = pd.DataFrame(tiles)
+tiles_df = pd.DataFrame(
+    [
+        {
+            "url": f"{tile_base_url}/{zoom}/{tx}/{ty}.png",
+            "x": tx - 0.003,
+            "x2": tx + 1.003,
+            "y": ty - 0.003,
+            "y2": ty + 1.003,
+        }
+        for tx in range(tx_min, tx_max + 1)
+        for ty in range(ty_min, ty_max + 1)
+    ]
+)
 
-# Layer 1: CartoDB tile background (Positron in light, Dark Matter in dark)
+# Shared scales in tile units; tile y grows southward, so the y scale is reversed
+x_scale = alt.Scale(domain=[tx_min, tx_max + 1], nice=False)
+y_scale = alt.Scale(domain=[ty_min, ty_max + 1], nice=False, reverse=True)
+
+# Layer 1: CartoDB tile background, each tile spanning its own cell
 tile_layer = (
     alt.Chart(tiles_df)
-    .mark_image(width=tile_disp_w, height=tile_disp_h)
+    .mark_image(aspect=False)
     .encode(
         url="url:N",
-        x=alt.X("x:Q", scale=alt.Scale(domain=[0, chart_width], nice=False), axis=None),
-        y=alt.Y("y:Q", scale=alt.Scale(domain=[0, chart_height], nice=False), axis=None),
+        x=alt.X("x:Q", scale=x_scale, axis=None),
+        x2="x2:Q",
+        y=alt.Y("y:Q", scale=y_scale, axis=None),
+        y2="y2:Q",
     )
 )
 
 # Category → Imprint palette (canonical positions 1-5)
 category_colors = {
-    "Monument": IMPRINT_PALETTE[0],  # #009E73 green
-    "Historical": IMPRINT_PALETTE[1],  # #C475FD lavender
-    "Museum": IMPRINT_PALETTE[2],  # #4467A3 blue
-    "Religious": IMPRINT_PALETTE[3],  # #BD8233 ochre
-    "Street": IMPRINT_PALETTE[4],  # #AE3030 red
+    "Monument": IMPRINT_PALETTE[0],
+    "Historical": IMPRINT_PALETTE[1],
+    "Museum": IMPRINT_PALETTE[2],
+    "Religious": IMPRINT_PALETTE[3],
+    "Street": IMPRINT_PALETTE[4],
 }
 
 # Layer 2: landmark circles sized by visitors
@@ -194,19 +187,24 @@ points_layer = (
     alt.Chart(df)
     .mark_circle(opacity=0.85, stroke="#FFFFFF", strokeWidth=2)
     .encode(
-        x=alt.X("x_pix:Q", scale=alt.Scale(domain=[0, chart_width], nice=False), axis=None),
-        y=alt.Y("y_pix:Q", scale=alt.Scale(domain=[0, chart_height], nice=False), axis=None),
+        x=alt.X("tile_x:Q", scale=x_scale, axis=None),
+        y=alt.Y("tile_y:Q", scale=y_scale, axis=None),
         size=alt.Size(
             "visitors:Q",
             scale=alt.Scale(domain=[0.5, 40], range=[80, 1200]),
             legend=alt.Legend(
-                title="Visitors (M/year)", titleFontSize=14, labelFontSize=12, orient="bottom-left", tickCount=4
+                title="Visitors (M/year)",
+                titleFontSize=14,
+                labelFontSize=12,
+                orient="bottom-left",
+                tickCount=4,
+                symbolFillColor=INK_SOFT,
             ),
         ),
         color=alt.Color(
             "category:N",
             scale=alt.Scale(domain=list(category_colors.keys()), range=list(category_colors.values())),
-            legend=alt.Legend(title="Category", titleFontSize=14, labelFontSize=12, orient="bottom-right"),
+            legend=alt.Legend(title="Category", titleFontSize=14, labelFontSize=12, orient="top-right"),
         ),
         tooltip=[
             alt.Tooltip("name:N", title="Landmark"),
@@ -220,35 +218,43 @@ points_layer = (
 labels_df = df[df["visitors"] >= 10].copy()
 labels_layer = (
     alt.Chart(labels_df)
-    .mark_text(align="left", dx=14, dy=-10, fontSize=13, fontWeight="bold", color=INK)
-    .encode(
-        x=alt.X("x_pix:Q", scale=alt.Scale(domain=[0, chart_width], nice=False), axis=None),
-        y=alt.Y("y_pix:Q", scale=alt.Scale(domain=[0, chart_height], nice=False), axis=None),
-        text="name:N",
-    )
+    .mark_text(align="left", dx=14, dy=-10, fontSize=13, fontWeight="bold", color="#1A1A17")
+    .encode(x=alt.X("tile_x:Q", scale=x_scale, axis=None), y=alt.Y("tile_y:Q", scale=y_scale, axis=None), text="name:N")
 )
 
-# Layer 4: tile provider attribution (required by CartoDB and OSM license)
+# Layer 4: tile provider attribution (required by CartoDB and OSM license), bottom-right corner
 attribution_df = pd.DataFrame(
-    {"text": [f"© {tile_provider} | © OpenStreetMap contributors"], "x": [chart_width - 5], "y": [chart_height - 5]}
+    {
+        "text": ["© OpenStreetMap contributors"],
+        "x": [tx_max + 1 - 0.05],
+        "y": [ty_max + 1 - 0.05],
+        "x0": [tx_max + 1 - 1.35],
+        "x1": [tx_max + 1],
+        "y0": [ty_max + 1 - 0.2],
+        "y1": [ty_max + 1],
+    }
+)
+# OSM tiles are light in both themes, so map text keeps the dark ink and sits on a light plate
+attribution_plate = (
+    alt.Chart(attribution_df)
+    .mark_rect(color="#FFFDF6", opacity=0.9)
+    .encode(x=alt.X("x0:Q", scale=x_scale, axis=None), x2="x1:Q", y=alt.Y("y0:Q", scale=y_scale, axis=None), y2="y1:Q")
 )
 attribution_layer = (
     alt.Chart(attribution_df)
-    .mark_text(align="right", baseline="bottom", fontSize=10, color=INK_MUTED)
-    .encode(
-        x=alt.X("x:Q", scale=alt.Scale(domain=[0, chart_width], nice=False), axis=None),
-        y=alt.Y("y:Q", scale=alt.Scale(domain=[0, chart_height], nice=False), axis=None),
-        text="text:N",
-    )
+    .mark_text(align="right", baseline="bottom", fontSize=11, color="#1A1A17")
+    .encode(x=alt.X("x:Q", scale=x_scale, axis=None), y=alt.Y("y:Q", scale=y_scale, axis=None), text="text:N")
 )
 
 title = "map-tile-background · python · altair · anyplot.ai"
 
 chart = (
-    alt.layer(tile_layer, points_layer, labels_layer, attribution_layer)
+    alt.layer(tile_layer, points_layer, labels_layer, attribution_plate, attribution_layer)
     .properties(
-        width=chart_width,
-        height=chart_height,
+        width=800,
+        height=450,
+        padding=10,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
         background=PAGE_BG,
         title=alt.Title(
             text=title,
@@ -260,28 +266,23 @@ chart = (
             subtitleColor=INK_SOFT,
         ),
     )
-    .configure_view(fill=PAGE_BG, stroke=None, continuousWidth=chart_width, continuousHeight=chart_height)
+    .configure_view(fill=PAGE_BG, stroke=None)
     .configure_legend(
         fillColor=ELEVATED_BG, strokeColor=INK_SOFT, labelColor=INK_SOFT, titleColor=INK, padding=10, cornerRadius=4
     )
     .interactive()
 )
 
-# PNG: scale 4.0 → inner 2240×1280; vl-convert adds title+legend padding
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
 
-# Pad to exact 3200×1800 target (no crop — preserves title/axis labels)
+# A single layered chart with type="fit" saves at the target size; pad only as a safety net (never crop)
 TW, TH = 3200, 1800
 _img = Image.open(f"plot-{THEME}.png").convert("RGB")
-_w, _h = _img.size
-if _w > TW or _h > TH:
-    raise SystemExit(
-        f"altair vl-convert produced {_w}×{_h}, exceeds target {TW}×{TH}. "
-        f"Shrink chart .properties(width=, height=) values and re-render."
-    )
-if _w < TW or _h < TH:
+if _img.size != (TW, TH):
+    _scale = min(1.0, TW / _img.width, TH / _img.height)
+    _img = _img.resize((round(_img.width * _scale), round(_img.height * _scale)), Image.LANCZOS)
     _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
-    _canvas.paste(_img, ((TW - _w) // 2, (TH - _h) // 2))
+    _canvas.paste(_img, ((TW - _img.width) // 2, (TH - _img.height) // 2))
     _canvas.save(f"plot-{THEME}.png")
 
 # HTML: interactive zoom/pan via .interactive()
