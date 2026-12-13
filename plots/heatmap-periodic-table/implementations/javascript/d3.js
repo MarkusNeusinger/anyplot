@@ -1,7 +1,7 @@
 // anyplot.ai
 // heatmap-periodic-table: Periodic Table Property Heatmap
-// Library: d3 7.9.0 | JavaScript 22.22.3
-// Quality: pending | Created: 2026-06-15
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
