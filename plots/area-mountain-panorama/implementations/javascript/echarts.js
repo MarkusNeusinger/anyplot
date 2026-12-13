@@ -94,8 +94,8 @@ const yMax = Math.ceil((Math.max(...elevations) + 200) / 100) * 100;
 const skyTopColor = THEME === 'dark' ? 'rgba(68,103,163,0.75)' : 'rgba(68,103,163,0.32)';
 const skyMidColor = THEME === 'dark' ? 'rgba(68,103,163,0.30)' : 'rgba(68,103,163,0.08)';
 
-// Mountain silhouette — theme-adaptive ink tokens (no custom hex values)
-const fillColor = t.ink;
+// Mountain silhouette — a dark solid in both themes (darker than the dark page so it still reads as rock)
+const fillColor = THEME === 'dark' ? '#0C0C0A' : t.ink;
 const ridgeColor = t.inkSoft;
 
 // Imprint palette position 1 — highlight the focal Matterhorn peak
@@ -117,7 +117,7 @@ chart.setOption({
     textStyle: { color: t.ink, fontSize: titleFontSize, fontWeight: 'normal' },
   },
   grid: {
-    left: 95,
+    left: 105,
     right: 50,
     top: 230,
     bottom: 65,
@@ -134,11 +134,11 @@ chart.setOption({
     max: yMax,
     name: 'Elevation (m)',
     nameLocation: 'middle',
-    nameGap: 60,
-    nameTextStyle: { color: t.inkSoft, fontSize: 14 },
+    nameGap: 68,
+    nameTextStyle: { color: t.inkSoft, fontSize: 16 },
     axisLabel: {
       color: t.inkSoft,
-      fontSize: 13,
+      fontSize: 14,
       formatter: (v) => `${v} m`,
     },
     axisLine: { show: false },
@@ -211,7 +211,7 @@ peaks.forEach((d, i) => {
   graphics.push({
     type: 'line',
     z: 20,
-    shape: { x1: px, y1: py - dotR - 1, x2: lx, y2: ly + 16 },
+    shape: { x1: px, y1: py - dotR - 1, x2: lx, y2: ly + 36 },
     style: { stroke: lineStroke, lineWidth, opacity: 0.7 },
   });
 
@@ -239,18 +239,18 @@ peaks.forEach((d, i) => {
     },
   });
 
-  // Elevation — 14px gap below name baseline for breathing room
+  // Elevation — gap below name baseline; the leader line ends beneath it
   graphics.push({
     type: 'text',
     z: 20,
     x: lx,
-    y: ly + 14,
+    y: ly + 15,
     style: {
       text: `${elev} m`,
       textAlign: 'center',
       textBaseline: 'top',
       fill: t.inkSoft,
-      fontSize: 12,
+      fontSize: 14,
     },
   });
 });
