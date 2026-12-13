@@ -42,9 +42,12 @@ const maxSpeed = d3.max(data, (d) => d3.max(RADIUS, (name) => d[name]));
 
 // --- Layout -------------------------------------------------------------------
 const centerX = width / 2;
-const centerY = 620;
-const outerRadius = 420;
 const labelOffset = 34;
+// Room reserved for the title above and the legend below; the rings fill the rest
+const topRoom = 95;
+const bottomRoom = 85;
+const outerRadius = Math.min((width / 2 - 70), (height - topRoom - bottomRoom) / 2 - labelOffset - 10);
+const centerY = topRoom + (height - topRoom - bottomRoom) / 2;
 
 const angle = d3.scaleLinear().domain([0, directions.length]).range([0, 2 * Math.PI]);
 const radius = d3.scaleLinear().domain([0, maxSpeed]).nice().range([0, outerRadius]);
