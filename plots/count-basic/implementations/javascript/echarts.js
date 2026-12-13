@@ -1,7 +1,7 @@
 // anyplot.ai
 // count-basic: Basic Count Plot
-// Library: echarts 6.1.0 | JavaScript 22.23.1
-// Quality: pending | Created: 2026-08-11
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-13
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
