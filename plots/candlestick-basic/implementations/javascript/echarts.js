@@ -1,7 +1,7 @@
 // anyplot.ai
 // candlestick-basic: Basic Candlestick Chart
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 83/100 | Updated: 2026-12-13
+// Quality: 84/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const UP = t.palette[0]; // #009E73 — bullish (price up)
@@ -63,12 +63,16 @@ chart.setOption({
     left: "center",
     textStyle: { color: t.ink, fontSize: 22 },
   },
-  grid: { left: 90, right: 60, top: 100, bottom: 70 },
+  grid: { left: 90, right: 60, top: 100, bottom: 95 },
   tooltip: { trigger: "axis" },
   xAxis: {
     type: "category",
     data: data.map((d) => labelOf(d[DATE])),
     boundaryGap: true,
+    name: `Trading day (${new Date(data[0][DATE]).getUTCFullYear()})`,
+    nameLocation: "middle",
+    nameGap: 40,
+    nameTextStyle: { color: t.inkSoft, fontSize: 14 },
     axisLabel: { color: t.inkSoft, fontSize: 14, interval: 2 },
     axisLine: { lineStyle: { color: t.inkSoft } },
     splitLine: { show: false },
@@ -76,8 +80,8 @@ chart.setOption({
   yAxis: {
     type: "value",
     scale: true,
-    name: "Price (USD)",
-    nameTextStyle: { color: t.inkSoft, fontSize: 14 },
+    name: "ACME Corp. share price (USD)",
+    nameTextStyle: { color: t.inkSoft, fontSize: 14, align: "left" },
     axisLabel: { color: t.inkSoft, fontSize: 14, formatter: "${value}" },
     axisLine: { show: false },
     splitLine: { lineStyle: { color: t.grid } },
