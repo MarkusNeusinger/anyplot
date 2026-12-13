@@ -1,7 +1,7 @@
 // anyplot.ai
 // curve-oc: Operating Characteristic (OC) Curve
-// Library: d3 7.9.0 | JavaScript 22.22.3
-// Quality: 91/100 | Created: 2026-06-20
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-13
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
@@ -30,19 +30,30 @@ function binomialCDF(n, c, p) {
   return Math.min(1, sum);
 }
 
-// --- Data ---------------------------------------------------------------------
-const plans = [
-  { label: "n=50,  c=1", n: 50,  c: 1, color: t.palette[0] },
-  { label: "n=50,  c=2", n: 50,  c: 2, color: t.palette[1] },
-  { label: "n=100, c=2", n: 100, c: 2, color: t.palette[2] },
-  { label: "n=100, c=3", n: 100, c: 3, color: t.palette[3] },
-];
+// Columns: set these to your data's column names
+const FRACTION = "Fraction defective (p)";  // role: fraction_defective
+const PROB_ACCEPT = "Probability of acceptance Pa(p)";  // role: probability_acceptance
+const PLAN = "Sample plan";  // role: sample_plan
 
-const X_MAX = 0.15;
-const fracs = d3.range(201).map(i => (i * X_MAX) / 200);
-for (const plan of plans) {
-  plan.pts = fracs.map(p => ({ p, pa: binomialCDF(plan.n, plan.c, p) }));
-}
+// Constants: quality levels the plan is judged against
+const AQL = 0.02;
+const LTPD = 0.08;
+const PRODUCER_RISK = 0.05;
+const CONSUMER_RISK = 0.10;
+
+// Data: replace this block with your own records, one object per row
+const data = [[50, 1], [50, 2], [100, 2], [100, 3]].flatMap(([n, c]) =>
+  d3.range(201).map((i) => ({
+    [FRACTION]: (i * 0.15) / 200,
+    [PROB_ACCEPT]: binomialCDF(n, c, (i * 0.15) / 200),
+    [PLAN]: `n=${n}, c=${c}`,
+  })));
+
+// Plot: reads only data and the constants above
+const valid = data.filter((d) => d[FRACTION] != null && d[PROB_ACCEPT] != null);
+const plans = Array.from(new Set(data.map((d) => d[PLAN])));
+const color = d3.scaleOrdinal().domain(plans).range(t.palette);
+const X_MAX = d3.max(valid, (d) => d[FRACTION]);
 
 // --- SVG mount ----------------------------------------------------------------
 const svg = d3.select("#container")
@@ -69,8 +80,8 @@ g.append("g")
 
 // --- Vertical reference lines: AQL and LTPD -----------------------------------
 const vRefs = [
-  { px: 0.02, label: "AQL = 2%" },
-  { px: 0.08, label: "LTPD = 8%" },
+  { px: AQL, label: `AQL = ${d3.format(".0%")(AQL)}` },
+  { px: LTPD, label: `LTPD = ${d3.format(".0%")(LTPD)}` },
 ];
 for (const { px, label } of vRefs) {
   g.append("line")
@@ -89,8 +100,8 @@ for (const { px, label } of vRefs) {
 
 // --- Horizontal reference lines: producer / consumer risk ---------------------
 const hRefs = [
-  { pa: 0.95, label: "1−α = 95%" },
-  { pa: 0.10, label: "β = 10%" },
+  { pa: 1 - PRODUCER_RISK, label: `1−α = ${d3.format(".0%")(1 - PRODUCER_RISK)}` },
+  { pa: CONSUMER_RISK, label: `β = ${d3.format(".0%")(CONSUMER_RISK)}` },
 ];
 for (const { pa, label } of hRefs) {
   g.append("line")
@@ -109,15 +120,15 @@ for (const { pa, label } of hRefs) {
 
 // --- OC curves ----------------------------------------------------------------
 const lineGen = d3.line()
-  .x(d => x(d.p))
-  .y(d => y(d.pa))
+  .x(d => x(d[FRACTION]))
+  .y(d => y(d[PROB_ACCEPT]))
   .curve(d3.curveMonotoneX);
 
 for (const plan of plans) {
   g.append("path")
-    .datum(plan.pts)
+    .datum(valid.filter((d) => d[PLAN] === plan))
     .attr("fill", "none")
-    .attr("stroke", plan.color)
+    .attr("stroke", color(plan))
     .attr("stroke-width", 3)
     .attr("d", lineGen);
 }
@@ -143,7 +154,7 @@ svg.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
   .style("font-size", "16px")
-  .text("Fraction Defective (p)");
+  .text(FRACTION);
 
 svg.append("text")
   .attr("transform", "rotate(-90)")
@@ -152,7 +163,7 @@ svg.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
   .style("font-size", "16px")
-  .text("Probability of Acceptance Pa(p)");
+  .text(PROB_ACCEPT);
 
 // --- Legend (right margin) ---------------------------------------------------
 const lgX = iw + 18;
@@ -173,14 +184,14 @@ for (let i = 0; i < plans.length; i++) {
   g.append("line")
     .attr("x1", lgX).attr("x2", lgX + 28)
     .attr("y1", ly + 7).attr("y2", ly + 7)
-    .attr("stroke", plans[i].color)
+    .attr("stroke", color(plans[i]))
     .attr("stroke-width", 3);
   g.append("text")
     .attr("x", lgX + 36).attr("y", ly + 12)
     .attr("fill", t.ink)
     .style("font-size", "14px")
     .style("font-family", "monospace")
-    .text(plans[i].label);
+    .text(plans[i]);
 }
 
 // --- Title --------------------------------------------------------------------
