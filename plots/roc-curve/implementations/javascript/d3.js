@@ -5,16 +5,20 @@
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
-const isDark = window.ANYPLOT_THEME === "dark";
-const muted = isDark ? "#A8A79F" : "#6B6A63"; // Imprint semantic anchor: muted
 const { width, height } = window.ANYPLOT_SIZE;
 const margin = { top: 110, right: 90, bottom: 100, left: 120 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data: three synthetic diagnostic-test classifiers of varying skill, each
-// built from a deterministic LCG (own seed per model, so runs stay reproducible
-// and independent of each other) ---------------------------------------------
+// Columns: set these to your data's column names
+const MODEL = "Model"; // role: extra
+const FPR = "False Positive Rate"; // role: fpr
+const TPR = "True Positive Rate"; // role: tpr
+const AUC = "AUC"; // role: auc
+
+// Data: replace this block with your own records, one object per ROC point
+// (three synthetic diagnostic-test classifiers of varying skill, each built from
+// a deterministic LCG with its own seed)
 function makeLcg(seed) {
   let state = seed >>> 0;
   return () => {
@@ -24,7 +28,7 @@ function makeLcg(seed) {
 }
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
 
-function buildRoc({ seed, muDiseased, muHealthy, sd }) {
+function buildRoc({ name, seed, muDiseased, muHealthy, sd }) {
   const rand = makeLcg(seed);
   function randNormal() {
     const u1 = Math.max(rand(), 1e-9);
@@ -55,18 +59,23 @@ function buildRoc({ seed, muDiseased, muHealthy, sd }) {
 
   let auc = 0;
   for (let i = 1; i < points.length; i++) {
-    const a = points[i - 1];
-    const b = points[i];
-    auc += ((b.fpr - a.fpr) * (a.tpr + b.tpr)) / 2;
+    auc += ((points[i].fpr - points[i - 1].fpr) * (points[i - 1].tpr + points[i].tpr)) / 2;
   }
-  return { points, auc };
+  return points.map((p) => ({ [MODEL]: name, [FPR]: p.fpr, [TPR]: p.tpr, [AUC]: auc }));
 }
 
-const models = [
+const data = [
   { name: "Strong classifier", seed: 42, muDiseased: 0.66, muHealthy: 0.34, sd: 0.16 },
   { name: "Moderate classifier", seed: 7, muDiseased: 0.6, muHealthy: 0.4, sd: 0.2 },
   { name: "Weak classifier", seed: 99, muDiseased: 0.56, muHealthy: 0.44, sd: 0.24 },
-].map((spec) => ({ ...spec, ...buildRoc(spec) }));
+].flatMap(buildRoc);
+
+// Plot: reads only data and the constants above
+const models = Array.from(d3.group(data, (d) => d[MODEL]), ([name, rows]) => ({
+  name,
+  rows,
+  auc: rows[0][AUC],
+}));
 
 const color = d3
   .scaleOrdinal()
@@ -108,7 +117,7 @@ g.append("line")
   .attr("y1", y(0))
   .attr("x2", x(1))
   .attr("y2", y(1))
-  .attr("stroke", muted)
+  .attr("stroke", t.ink)
   .attr("stroke-width", 2.5)
   .attr("stroke-dasharray", "10,8");
 
@@ -116,15 +125,17 @@ g.append("line")
 // then the ROC curve for each model in its own Imprint color -----------------
 const area = d3
   .area()
-  .x((d) => x(d.fpr))
+  .defined((d) => d[FPR] != null && d[TPR] != null)
+  .x((d) => x(d[FPR]))
   .y0(ih)
-  .y1((d) => y(d.tpr));
-g.append("path").datum(models[0].points).attr("fill", color(models[0].name)).attr("opacity", 0.1).attr("d", area);
+  .y1((d) => y(d[TPR]));
+g.append("path").datum(models[0].rows).attr("fill", color(models[0].name)).attr("opacity", 0.1).attr("d", area);
 
 const line = d3
   .line()
-  .x((d) => x(d.fpr))
-  .y((d) => y(d.tpr));
+  .defined((d) => d[FPR] != null && d[TPR] != null)
+  .x((d) => x(d[FPR]))
+  .y((d) => y(d[TPR]));
 g.selectAll(".roc-line")
   .data(models)
   .join("path")
@@ -134,7 +145,7 @@ g.selectAll(".roc-line")
   .attr("stroke-width", 4)
   .attr("stroke-linejoin", "round")
   .attr("stroke-linecap", "round")
-  .attr("d", (d) => line(d.points));
+  .attr("d", (d) => line(d.rows));
 
 // --- Axes -------------------------------------------------------------------
 const xAxis = g
@@ -155,7 +166,7 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "18px")
-  .text("False Positive Rate");
+  .text(FPR);
 g.append("text")
   .attr("transform", "rotate(-90)")
   .attr("x", -ih / 2)
@@ -163,13 +174,13 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "18px")
-  .text("True Positive Rate");
+  .text(TPR);
 
 // --- Legend (bottom-right — every ROC curve stays at/above the diagonal, so
 // the low-TPR/high-FPR corner below it stays clear of the data) --------------
 const legendEntries = [
-  ...models.map((m) => ({ label: `${m.name} (AUC = ${m.auc.toFixed(2)})`, stroke: color(m.name), dash: null })),
-  { label: "Random classifier (AUC = 0.50)", stroke: muted, dash: "8,6" },
+  ...models.map((m) => ({ label: `${m.name} (${AUC} = ${m.auc.toFixed(2)})`, stroke: color(m.name), dash: null })),
+  { label: `Random classifier (${AUC} = 0.50)`, stroke: t.ink, dash: "8,6" },
 ];
 const legend = g.append("g").attr("transform", `translate(${iw - 460}, ${ih - 160})`);
 const rows = legend
