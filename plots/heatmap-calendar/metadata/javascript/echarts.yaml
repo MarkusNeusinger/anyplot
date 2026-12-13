@@ -2,9 +2,9 @@ library: echarts
 language: javascript
 specification_id: heatmap-calendar
 created: '2026-07-23T22:14:45Z'
-updated: '2026-12-13T18:38:48Z'
+updated: '2026-12-13T18:46:52Z'
 generated_by: claude-sonnet
-workflow_run: 49147385143
+workflow_run: 49148221334
 issue: 1010
 language_version: 22.23.5
 library_version: 6.1.0
@@ -12,128 +12,122 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-c
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-calendar/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-calendar/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-calendar/javascript/echarts/plot-dark.html
-quality_score: 84
+quality_score: 89
 review:
   strengths:
   - 'Idiomatic ECharts calendar coordinate system: one calendar per year, each paired
-    with a heatmap series via calendarIndex and a shared calculable visualMap'
-  - Continuous Imprint ramp sampled from t.seqFields, so the light render runs light
-    to dark and the dark render uses the theme's own field stops
+    with a heatmap series via calendarIndex and a shared visualMap'
+  - Imprint sequential ramp sampled from t.seqFields with rampAt, so the light render
+    runs light to dark and the dark render uses the theme's own field stops
+  - Piecewise visualMap with one labeled piece per daily count lets every cell's value
+    be read back, and its pieces toggle in the HTML
   - Monday-first weeks with page-colored cell gutters give a clean, tiled calendar
     in both themes
-  - Busiest 7-day window per year outlined in amber with a named callout gives each
-    year a focal point
+  - Busiest 7-day window per year outlined in amber and named in an inkSoft callout
+    gives each year a focal point
   - 'Flat, adaptable file: role constants, one Data block of ISO-date records from
     a fixed-seed LCG, plot code that reads only data'
   weaknesses:
-  - 'VQ-01 (light): the amber ''Busiest week'' callouts (#DDCC77, about 1.5:1 contrast
-    on #FAF8F1) read washed out → text in an ink token (t.ink or t.inkSoft), keeping
-    amber for the cell outlines. Likely cause: textStyle color t.amber on the callout
-    titles.'
-  - 'VQ-05 (both): a fixed 260 px calendar height leaves an empty band of about 10
-    % of the canvas height between the 2024 block and the small color bar → grow the
-    calendars to use it (about +40 px per block). Likely cause: calendarHeight = 260.'
-  - 'SC-03 (both): the color bar is labeled only at 0 and 8, so a mid value cannot
-    be read off a cell → labeled round steps across the range, e.g. a piecewise visualMap
-    with one piece per count. Likely cause: continuous visualMap without intermediate
-    labels.'
-  - 'Suggestion: place each busiest-week callout near its highlighted week rather
-    than at the top right of the block.'
+  - 'VQ-01 (both): the color-scale caption ''Commits per day'' is set at 12 px, below
+    the 14 px legend-text reference for ECharts, and reads small beside the 14 px
+    legend labels → 14 px (+2 px). Likely cause: textStyle fontSize: 12 on the caption
+    title.'
+  - 'Suggestion: give the busiest-week callouts a few px more clearance above the
+    Oct month label they sit over.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: dark-ink centered title 'heatmap-calendar · javascript · echarts · anyplot.ai'; bold 2023/2024 year headers; gray Jan-Dec month labels at month starts; gray Mon-Sun weekday labels; horizontal color bar 0-8 with 'Commits per day' caption below it. All readable, except the pale amber 'Busiest week' callouts at top right of each block, which are low-contrast.
-      Data: 731 day cells in the Imprint sequential field ramp running from pale mint (low) through #009E73 and blue to deep violet (high); weekends visibly paler (stripes); busiest week per year outlined in amber.
-      Legibility verdict: PASS (amber callouts weak, deducted).
+      Chrome: dark-ink centered title 'heatmap-calendar · javascript · echarts · anyplot.ai'; bold 2023/2024 year headers with an inkSoft 'Busiest week: …' callout right-aligned on the same row; gray Jan-Dec month labels and Mon-Sun weekday labels; a piecewise legend of nine swatches labeled 0-8 with the caption 'Commits per day' below. All text readable; the caption is small (12 px).
+      Data: 731 day cells (2023 and 2024 blocks, Monday-first) in the Imprint sequential field ramp from pale mint (0) through #009E73 and blue to deep violet (8); weekends paler (stripes); busiest week per year outlined in amber; page-colored gutters.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, year headers, month and weekday labels and color bar labels in light ink, all readable; amber callouts readable; no dark-on-dark text.
-      Data: continuous ramp uses the dark theme's field stops (dark olive low → green → pale lavender high), as a continuous ramp should; amber outlines identical in position; cell gutters in the page color.
+      Chrome: title, year headers, callouts, month, weekday and legend labels in light ink, all readable; no dark-on-dark text.
+      Data: the continuous ramp uses the dark theme's field stops (dark olive at 0 through green to pale lavender at 8), as a continuous ramp should; legend swatches match; amber outlines at the same weeks; gutters in the page color.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 7
         max: 8
         passed: false
-        comment: 'All font sizes set; chrome readable in both themes, but the amber
-          ''Busiest week'' callouts (#DDCC77, about 1.5:1 on #FAF8F1) read washed
-          out in the light render (defect line)'
+        comment: Sizes set and readable in both themes; callouts now in inkSoft, but
+          the 'Commits per day' caption at 12 px sits below the 14 px legend reference
+          (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 'No collisions: ''Commits per day'' caption now sits below the color
-          bar; callouts clear the month labels'
+        comment: No text collisions; the busiest-week callouts sit just above the
+          Oct month labels without touching them
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 731 equal cells with page-colored gutters, clearly visible in both
-          themes; amber outlines visible
+        comment: 731 equal cells with 3 px page-colored gutters, clearly visible in
+          both themes; amber week outlines visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single-hue-family sequential ramp with strong lightness change; no
-          red-green signal
+        comment: Sequential ramp with a strong lightness change; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Calendars span the width, but a fixed 260 px calendar height leaves
-          an empty band of about 10 % of the height between the 2024 block and a small
-          color bar (defect line)
+        passed: true
+        comment: Calendars at 300 px each fill the canvas down to a full-width stepped
+          legend; no empty band
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Year headers, weekday and month labels, color-scale caption 'Commits
+        comment: Year headers, Mon-Sun and Jan-Dec labels, value caption 'Commits
           per day'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Continuous Imprint ramp from t.seqFields sampled at 256 steps (theme''s
-          field stops); backgrounds #FAF8F1 / #1A1A17'
+        comment: 'Imprint sequential ramp from t.seqFields sampled at 256 steps with
+          rampAt; theme''s own field stops; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 11
+      score: 13
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
-        passed: true
-        comment: 'Style-guide baseline: clean typography hierarchy (bold year headers
-          over soft month labels), nothing distinctive beyond it'
+        passed: false
+        comment: 'Clear type hierarchy beyond baseline: bold year headers and quiet
+          inkSoft callouts on one row, legend swatches sized like calendar cells'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
-        passed: true
-        comment: Page-colored 3 px cell gutters turn the grid into separated tiles
-          and Monday-first weeks; refinement beyond the spine/grid baseline
+        passed: false
+        comment: 'Page-colored 3 px cell gutters turn the grid into separated tiles,
+          Monday-first weeks, year header on the label row: refinement beyond the
+          spine/grid baseline'
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
-        passed: true
-        comment: 'Self-chosen focal point: the busiest 7-day window per year is outlined
-          in amber and named in a callout'
+        passed: false
+        comment: 'Self-chosen focal point: the busiest 7-day window per year outlined
+          in amber and named in a callout beside the year header'
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -147,23 +141,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Mon-Sun weekday labels, month labels at month starts, years labeled
-          (C2), light-to-dark sequential ramp in light render (C3), color scale legend;
-          no missing days in the data so C4 has nothing to show
+        comment: Mon-Sun weekday labels (C1), month labels at month starts and years
+          labeled (C2), light-to-dark ramp and color legend (C3); the data has no
+          missing days, so C4 has nothing to show
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Dates at their cells, value to color; but the color bar is labeled
-          only at 0 and 8, so a mid value cannot be read off (defect line)
+        passed: true
+        comment: Dates at their cells; piecewise visualMap with one labeled piece
+          per count 0-8, so every cell's value reads back
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'heatmap-calendar · javascript · echarts · anyplot.ai'; color
-          scale captioned
+          scale captioned 'Commits per day'
     data_quality:
       score: 15
       max: 15
@@ -186,8 +180,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 0-8 commits per day, lower on weekends; plausible for one developer.
-          No Check values in the spec
+        comment: '0-8 commits per day, fewer on weekends: plausible for one developer.
+          No Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -197,8 +191,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Top to bottom: tokens, ramp sampler (library prompt''s own), role
-          constants, Data block with LCG, Plot; no builder functions'
+        comment: 'Top to bottom: tokens, the library prompt''s rampAt sampler, role
+          constants, Data block with LCG, Plot; no builder function'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -216,8 +210,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Proportionate; uses toLocaleDateString instead of a month table;
-          no fake UI
+        comment: Proportionate; toLocaleDateString instead of a month table; no fake
+          UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -233,27 +227,27 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: 'One calendar component per year paired with a heatmap series via
           calendarIndex and a shared visualMap: the recommended ECharts pattern'
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
-        passed: true
+        passed: false
         comment: Calendar coordinate system with dayLabel.firstDay/nameMap, per-item
-          itemStyle overrides, calculable visualMap handles for range filtering in
-          the HTML
+          itemStyle overrides, piecewise visualMap whose pieces toggle in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-13T18:34:59Z'
+  rendered_at: '2026-12-13T18:43:33Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
-  - annotations
   - subplots
+  - annotations
+  - hover-tooltips
   - html-export
   patterns:
   - data-generation

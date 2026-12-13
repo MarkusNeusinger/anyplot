@@ -1,313 +1,262 @@
 // anyplot.ai
 // heatmap-periodic-table: Periodic Table Property Heatmap
-// Library: echarts 5.5.1 | JavaScript 22.22.3
-// Quality: 92/100 | Created: 2026-06-15
-//# anyplot-orientation: square
-
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 79/100 | Updated: 2026-12-13
 const t = window.ANYPLOT_TOKENS;
 const W = window.ANYPLOT_SIZE.width;
 const H = window.ANYPLOT_SIZE.height;
 
-// --- Data: First Ionization Energy (kJ/mol) --------------------------------
-// col 0-17 = groups 1-18; row 0-6 = periods 1-7; lanthanides=7.5; actinides=8.5
-const ELEMENTS = [
-  // Period 1
-  {s:"H",  z:1,   col:0,  row:0,   v:1312.0},
-  {s:"He", z:2,   col:17, row:0,   v:2372.3},
-  // Period 2
-  {s:"Li", z:3,   col:0,  row:1,   v:520.2},
-  {s:"Be", z:4,   col:1,  row:1,   v:899.5},
-  {s:"B",  z:5,   col:12, row:1,   v:800.6},
-  {s:"C",  z:6,   col:13, row:1,   v:1086.5},
-  {s:"N",  z:7,   col:14, row:1,   v:1402.3},
-  {s:"O",  z:8,   col:15, row:1,   v:1313.9},
-  {s:"F",  z:9,   col:16, row:1,   v:1681.0},
-  {s:"Ne", z:10,  col:17, row:1,   v:2080.7},
-  // Period 3
-  {s:"Na", z:11,  col:0,  row:2,   v:495.8},
-  {s:"Mg", z:12,  col:1,  row:2,   v:737.7},
-  {s:"Al", z:13,  col:12, row:2,   v:577.5},
-  {s:"Si", z:14,  col:13, row:2,   v:786.5},
-  {s:"P",  z:15,  col:14, row:2,   v:1011.8},
-  {s:"S",  z:16,  col:15, row:2,   v:999.6},
-  {s:"Cl", z:17,  col:16, row:2,   v:1251.2},
-  {s:"Ar", z:18,  col:17, row:2,   v:1520.6},
-  // Period 4
-  {s:"K",  z:19,  col:0,  row:3,   v:418.8},
-  {s:"Ca", z:20,  col:1,  row:3,   v:589.8},
-  {s:"Sc", z:21,  col:2,  row:3,   v:633.1},
-  {s:"Ti", z:22,  col:3,  row:3,   v:658.8},
-  {s:"V",  z:23,  col:4,  row:3,   v:650.9},
-  {s:"Cr", z:24,  col:5,  row:3,   v:652.9},
-  {s:"Mn", z:25,  col:6,  row:3,   v:717.3},
-  {s:"Fe", z:26,  col:7,  row:3,   v:762.5},
-  {s:"Co", z:27,  col:8,  row:3,   v:760.4},
-  {s:"Ni", z:28,  col:9,  row:3,   v:737.1},
-  {s:"Cu", z:29,  col:10, row:3,   v:745.5},
-  {s:"Zn", z:30,  col:11, row:3,   v:906.4},
-  {s:"Ga", z:31,  col:12, row:3,   v:578.8},
-  {s:"Ge", z:32,  col:13, row:3,   v:762.0},
-  {s:"As", z:33,  col:14, row:3,   v:947.0},
-  {s:"Se", z:34,  col:15, row:3,   v:941.0},
-  {s:"Br", z:35,  col:16, row:3,   v:1139.9},
-  {s:"Kr", z:36,  col:17, row:3,   v:1350.8},
-  // Period 5
-  {s:"Rb", z:37,  col:0,  row:4,   v:403.0},
-  {s:"Sr", z:38,  col:1,  row:4,   v:549.5},
-  {s:"Y",  z:39,  col:2,  row:4,   v:600.0},
-  {s:"Zr", z:40,  col:3,  row:4,   v:640.1},
-  {s:"Nb", z:41,  col:4,  row:4,   v:652.1},
-  {s:"Mo", z:42,  col:5,  row:4,   v:684.3},
-  {s:"Tc", z:43,  col:6,  row:4,   v:702.0},
-  {s:"Ru", z:44,  col:7,  row:4,   v:710.2},
-  {s:"Rh", z:45,  col:8,  row:4,   v:719.7},
-  {s:"Pd", z:46,  col:9,  row:4,   v:804.4},
-  {s:"Ag", z:47,  col:10, row:4,   v:731.0},
-  {s:"Cd", z:48,  col:11, row:4,   v:867.8},
-  {s:"In", z:49,  col:12, row:4,   v:558.3},
-  {s:"Sn", z:50,  col:13, row:4,   v:708.6},
-  {s:"Sb", z:51,  col:14, row:4,   v:834.0},
-  {s:"Te", z:52,  col:15, row:4,   v:869.3},
-  {s:"I",  z:53,  col:16, row:4,   v:1008.4},
-  {s:"Xe", z:54,  col:17, row:4,   v:1170.4},
-  // Period 6 (col 2 gap = lanthanide reference tile)
-  {s:"Cs", z:55,  col:0,  row:5,   v:375.7},
-  {s:"Ba", z:56,  col:1,  row:5,   v:502.9},
-  {s:"Hf", z:72,  col:3,  row:5,   v:658.5},
-  {s:"Ta", z:73,  col:4,  row:5,   v:761.0},
-  {s:"W",  z:74,  col:5,  row:5,   v:770.0},
-  {s:"Re", z:75,  col:6,  row:5,   v:760.0},
-  {s:"Os", z:76,  col:7,  row:5,   v:840.0},
-  {s:"Ir", z:77,  col:8,  row:5,   v:880.0},
-  {s:"Pt", z:78,  col:9,  row:5,   v:870.0},
-  {s:"Au", z:79,  col:10, row:5,   v:890.1},
-  {s:"Hg", z:80,  col:11, row:5,   v:1007.1},
-  {s:"Tl", z:81,  col:12, row:5,   v:589.4},
-  {s:"Pb", z:82,  col:13, row:5,   v:715.6},
-  {s:"Bi", z:83,  col:14, row:5,   v:703.0},
-  {s:"Po", z:84,  col:15, row:5,   v:812.1},
-  {s:"At", z:85,  col:16, row:5,   v:920.0},
-  {s:"Rn", z:86,  col:17, row:5,   v:1037.0},
-  // Period 7 (col 2 gap = actinide reference tile)
-  {s:"Fr", z:87,  col:0,  row:6,   v:380.0},
-  {s:"Ra", z:88,  col:1,  row:6,   v:509.3},
-  {s:"Rf", z:104, col:3,  row:6,   v:null},
-  {s:"Db", z:105, col:4,  row:6,   v:null},
-  {s:"Sg", z:106, col:5,  row:6,   v:null},
-  {s:"Bh", z:107, col:6,  row:6,   v:null},
-  {s:"Hs", z:108, col:7,  row:6,   v:null},
-  {s:"Mt", z:109, col:8,  row:6,   v:null},
-  {s:"Ds", z:110, col:9,  row:6,   v:null},
-  {s:"Rg", z:111, col:10, row:6,   v:null},
-  {s:"Cn", z:112, col:11, row:6,   v:null},
-  {s:"Nh", z:113, col:12, row:6,   v:null},
-  {s:"Fl", z:114, col:13, row:6,   v:null},
-  {s:"Mc", z:115, col:14, row:6,   v:null},
-  {s:"Lv", z:116, col:15, row:6,   v:null},
-  {s:"Ts", z:117, col:16, row:6,   v:null},
-  {s:"Og", z:118, col:17, row:6,   v:null},
-  // Lanthanides (row 7.5)
-  {s:"La", z:57,  col:2,  row:7.5, v:538.1},
-  {s:"Ce", z:58,  col:3,  row:7.5, v:534.4},
-  {s:"Pr", z:59,  col:4,  row:7.5, v:527.0},
-  {s:"Nd", z:60,  col:5,  row:7.5, v:533.1},
-  {s:"Pm", z:61,  col:6,  row:7.5, v:540.0},
-  {s:"Sm", z:62,  col:7,  row:7.5, v:544.5},
-  {s:"Eu", z:63,  col:8,  row:7.5, v:547.1},
-  {s:"Gd", z:64,  col:9,  row:7.5, v:593.4},
-  {s:"Tb", z:65,  col:10, row:7.5, v:565.8},
-  {s:"Dy", z:66,  col:11, row:7.5, v:573.0},
-  {s:"Ho", z:67,  col:12, row:7.5, v:581.0},
-  {s:"Er", z:68,  col:13, row:7.5, v:589.3},
-  {s:"Tm", z:69,  col:14, row:7.5, v:596.7},
-  {s:"Yb", z:70,  col:15, row:7.5, v:603.4},
-  {s:"Lu", z:71,  col:16, row:7.5, v:523.5},
-  // Actinides (row 8.5)
-  {s:"Ac", z:89,  col:2,  row:8.5, v:499.0},
-  {s:"Th", z:90,  col:3,  row:8.5, v:587.0},
-  {s:"Pa", z:91,  col:4,  row:8.5, v:568.0},
-  {s:"U",  z:92,  col:5,  row:8.5, v:597.6},
-  {s:"Np", z:93,  col:6,  row:8.5, v:604.5},
-  {s:"Pu", z:94,  col:7,  row:8.5, v:584.7},
-  {s:"Am", z:95,  col:8,  row:8.5, v:578.0},
-  {s:"Cm", z:96,  col:9,  row:8.5, v:581.0},
-  {s:"Bk", z:97,  col:10, row:8.5, v:601.0},
-  {s:"Cf", z:98,  col:11, row:8.5, v:608.0},
-  {s:"Es", z:99,  col:12, row:8.5, v:619.0},
-  {s:"Fm", z:100, col:13, row:8.5, v:627.0},
-  {s:"Md", z:101, col:14, row:8.5, v:635.0},
-  {s:"No", z:102, col:15, row:8.5, v:642.0},
-  {s:"Lr", z:103, col:16, row:8.5, v:470.0},
-];
+// Constants: the canonical table layout, true for any element property
+const N_GROUPS = 18;
+const LANTHANIDE_FIRST = 57; // La; 15 elements, detached below the main body
+const ACTINIDE_FIRST = 89; // Ac; 15 elements
+const F_BLOCK_LENGTH = 15;
+const F_ROW_LANTHANIDE = 7.5; // rows below period 7, after a half-row gap
+const F_ROW_ACTINIDE = 8.5;
+const N_ROWS = 9.5;
 
-// --- Color utilities (4 functions, all essential) --------------------------
-function lerpColor(h1, h2, f) {
-  const r1=parseInt(h1.slice(1,3),16), g1=parseInt(h1.slice(3,5),16), b1=parseInt(h1.slice(5,7),16);
-  const r2=parseInt(h2.slice(1,3),16), g2=parseInt(h2.slice(3,5),16), b2=parseInt(h2.slice(5,7),16);
-  return `rgb(${Math.round(r1+(r2-r1)*f)},${Math.round(g1+(g2-g1)*f)},${Math.round(b1+(b2-b1)*f)})`;
-}
+// Columns: set these to your data's column names
+const SYMBOL = "Symbol"; // role: symbol
+const ATOMIC_NUMBER = "Atomic number"; // role: atomic_number
+const GROUP = "Group"; // role: group
+const PERIOD = "Period"; // role: period
+const IONIZATION = "First ionization energy (kJ/mol)"; // role: value
 
-function getTextColor(bg) {
-  const m = bg.startsWith('#')
-    ? [parseInt(bg.slice(1,3),16), parseInt(bg.slice(3,5),16), parseInt(bg.slice(5,7),16)]
-    : bg.match(/\d+/g).map(Number);
-  const lin = c => { const s=c/255; return s<=0.03928 ? s/12.92 : Math.pow((s+0.055)/1.055, 2.4); };
-  return 0.2126*lin(m[0])+0.7152*lin(m[1])+0.0722*lin(m[2]) > 0.30 ? '#1A1A17' : '#F0EFE8';
-}
+// Data: replace this block with your own records, one object per element (NIST values)
+const data = [
+  { [SYMBOL]: "H", [ATOMIC_NUMBER]: 1, [GROUP]: 1, [PERIOD]: 1, [IONIZATION]: 1312.0 },
+  { [SYMBOL]: "He", [ATOMIC_NUMBER]: 2, [GROUP]: 18, [PERIOD]: 1, [IONIZATION]: 2372.3 },
+  { [SYMBOL]: "Li", [ATOMIC_NUMBER]: 3, [GROUP]: 1, [PERIOD]: 2, [IONIZATION]: 520.2 },
+  { [SYMBOL]: "Be", [ATOMIC_NUMBER]: 4, [GROUP]: 2, [PERIOD]: 2, [IONIZATION]: 899.5 },
+  { [SYMBOL]: "B", [ATOMIC_NUMBER]: 5, [GROUP]: 13, [PERIOD]: 2, [IONIZATION]: 800.6 },
+  { [SYMBOL]: "C", [ATOMIC_NUMBER]: 6, [GROUP]: 14, [PERIOD]: 2, [IONIZATION]: 1086.5 },
+  { [SYMBOL]: "N", [ATOMIC_NUMBER]: 7, [GROUP]: 15, [PERIOD]: 2, [IONIZATION]: 1402.3 },
+  { [SYMBOL]: "O", [ATOMIC_NUMBER]: 8, [GROUP]: 16, [PERIOD]: 2, [IONIZATION]: 1313.9 },
+  { [SYMBOL]: "F", [ATOMIC_NUMBER]: 9, [GROUP]: 17, [PERIOD]: 2, [IONIZATION]: 1681.0 },
+  { [SYMBOL]: "Ne", [ATOMIC_NUMBER]: 10, [GROUP]: 18, [PERIOD]: 2, [IONIZATION]: 2080.7 },
+  { [SYMBOL]: "Na", [ATOMIC_NUMBER]: 11, [GROUP]: 1, [PERIOD]: 3, [IONIZATION]: 495.8 },
+  { [SYMBOL]: "Mg", [ATOMIC_NUMBER]: 12, [GROUP]: 2, [PERIOD]: 3, [IONIZATION]: 737.7 },
+  { [SYMBOL]: "Al", [ATOMIC_NUMBER]: 13, [GROUP]: 13, [PERIOD]: 3, [IONIZATION]: 577.5 },
+  { [SYMBOL]: "Si", [ATOMIC_NUMBER]: 14, [GROUP]: 14, [PERIOD]: 3, [IONIZATION]: 786.5 },
+  { [SYMBOL]: "P", [ATOMIC_NUMBER]: 15, [GROUP]: 15, [PERIOD]: 3, [IONIZATION]: 1011.8 },
+  { [SYMBOL]: "S", [ATOMIC_NUMBER]: 16, [GROUP]: 16, [PERIOD]: 3, [IONIZATION]: 999.6 },
+  { [SYMBOL]: "Cl", [ATOMIC_NUMBER]: 17, [GROUP]: 17, [PERIOD]: 3, [IONIZATION]: 1251.2 },
+  { [SYMBOL]: "Ar", [ATOMIC_NUMBER]: 18, [GROUP]: 18, [PERIOD]: 3, [IONIZATION]: 1520.6 },
+  { [SYMBOL]: "K", [ATOMIC_NUMBER]: 19, [GROUP]: 1, [PERIOD]: 4, [IONIZATION]: 418.8 },
+  { [SYMBOL]: "Ca", [ATOMIC_NUMBER]: 20, [GROUP]: 2, [PERIOD]: 4, [IONIZATION]: 589.8 },
+  { [SYMBOL]: "Sc", [ATOMIC_NUMBER]: 21, [GROUP]: 3, [PERIOD]: 4, [IONIZATION]: 633.1 },
+  { [SYMBOL]: "Ti", [ATOMIC_NUMBER]: 22, [GROUP]: 4, [PERIOD]: 4, [IONIZATION]: 658.8 },
+  { [SYMBOL]: "V", [ATOMIC_NUMBER]: 23, [GROUP]: 5, [PERIOD]: 4, [IONIZATION]: 650.9 },
+  { [SYMBOL]: "Cr", [ATOMIC_NUMBER]: 24, [GROUP]: 6, [PERIOD]: 4, [IONIZATION]: 652.9 },
+  { [SYMBOL]: "Mn", [ATOMIC_NUMBER]: 25, [GROUP]: 7, [PERIOD]: 4, [IONIZATION]: 717.3 },
+  { [SYMBOL]: "Fe", [ATOMIC_NUMBER]: 26, [GROUP]: 8, [PERIOD]: 4, [IONIZATION]: 762.5 },
+  { [SYMBOL]: "Co", [ATOMIC_NUMBER]: 27, [GROUP]: 9, [PERIOD]: 4, [IONIZATION]: 760.4 },
+  { [SYMBOL]: "Ni", [ATOMIC_NUMBER]: 28, [GROUP]: 10, [PERIOD]: 4, [IONIZATION]: 737.1 },
+  { [SYMBOL]: "Cu", [ATOMIC_NUMBER]: 29, [GROUP]: 11, [PERIOD]: 4, [IONIZATION]: 745.5 },
+  { [SYMBOL]: "Zn", [ATOMIC_NUMBER]: 30, [GROUP]: 12, [PERIOD]: 4, [IONIZATION]: 906.4 },
+  { [SYMBOL]: "Ga", [ATOMIC_NUMBER]: 31, [GROUP]: 13, [PERIOD]: 4, [IONIZATION]: 578.8 },
+  { [SYMBOL]: "Ge", [ATOMIC_NUMBER]: 32, [GROUP]: 14, [PERIOD]: 4, [IONIZATION]: 762.0 },
+  { [SYMBOL]: "As", [ATOMIC_NUMBER]: 33, [GROUP]: 15, [PERIOD]: 4, [IONIZATION]: 947.0 },
+  { [SYMBOL]: "Se", [ATOMIC_NUMBER]: 34, [GROUP]: 16, [PERIOD]: 4, [IONIZATION]: 941.0 },
+  { [SYMBOL]: "Br", [ATOMIC_NUMBER]: 35, [GROUP]: 17, [PERIOD]: 4, [IONIZATION]: 1139.9 },
+  { [SYMBOL]: "Kr", [ATOMIC_NUMBER]: 36, [GROUP]: 18, [PERIOD]: 4, [IONIZATION]: 1350.8 },
+  { [SYMBOL]: "Rb", [ATOMIC_NUMBER]: 37, [GROUP]: 1, [PERIOD]: 5, [IONIZATION]: 403.0 },
+  { [SYMBOL]: "Sr", [ATOMIC_NUMBER]: 38, [GROUP]: 2, [PERIOD]: 5, [IONIZATION]: 549.5 },
+  { [SYMBOL]: "Y", [ATOMIC_NUMBER]: 39, [GROUP]: 3, [PERIOD]: 5, [IONIZATION]: 600.0 },
+  { [SYMBOL]: "Zr", [ATOMIC_NUMBER]: 40, [GROUP]: 4, [PERIOD]: 5, [IONIZATION]: 640.1 },
+  { [SYMBOL]: "Nb", [ATOMIC_NUMBER]: 41, [GROUP]: 5, [PERIOD]: 5, [IONIZATION]: 652.1 },
+  { [SYMBOL]: "Mo", [ATOMIC_NUMBER]: 42, [GROUP]: 6, [PERIOD]: 5, [IONIZATION]: 684.3 },
+  { [SYMBOL]: "Tc", [ATOMIC_NUMBER]: 43, [GROUP]: 7, [PERIOD]: 5, [IONIZATION]: 702.0 },
+  { [SYMBOL]: "Ru", [ATOMIC_NUMBER]: 44, [GROUP]: 8, [PERIOD]: 5, [IONIZATION]: 710.2 },
+  { [SYMBOL]: "Rh", [ATOMIC_NUMBER]: 45, [GROUP]: 9, [PERIOD]: 5, [IONIZATION]: 719.7 },
+  { [SYMBOL]: "Pd", [ATOMIC_NUMBER]: 46, [GROUP]: 10, [PERIOD]: 5, [IONIZATION]: 804.4 },
+  { [SYMBOL]: "Ag", [ATOMIC_NUMBER]: 47, [GROUP]: 11, [PERIOD]: 5, [IONIZATION]: 731.0 },
+  { [SYMBOL]: "Cd", [ATOMIC_NUMBER]: 48, [GROUP]: 12, [PERIOD]: 5, [IONIZATION]: 867.8 },
+  { [SYMBOL]: "In", [ATOMIC_NUMBER]: 49, [GROUP]: 13, [PERIOD]: 5, [IONIZATION]: 558.3 },
+  { [SYMBOL]: "Sn", [ATOMIC_NUMBER]: 50, [GROUP]: 14, [PERIOD]: 5, [IONIZATION]: 708.6 },
+  { [SYMBOL]: "Sb", [ATOMIC_NUMBER]: 51, [GROUP]: 15, [PERIOD]: 5, [IONIZATION]: 834.0 },
+  { [SYMBOL]: "Te", [ATOMIC_NUMBER]: 52, [GROUP]: 16, [PERIOD]: 5, [IONIZATION]: 869.3 },
+  { [SYMBOL]: "I", [ATOMIC_NUMBER]: 53, [GROUP]: 17, [PERIOD]: 5, [IONIZATION]: 1008.4 },
+  { [SYMBOL]: "Xe", [ATOMIC_NUMBER]: 54, [GROUP]: 18, [PERIOD]: 5, [IONIZATION]: 1170.4 },
+  { [SYMBOL]: "Cs", [ATOMIC_NUMBER]: 55, [GROUP]: 1, [PERIOD]: 6, [IONIZATION]: 375.7 },
+  { [SYMBOL]: "Ba", [ATOMIC_NUMBER]: 56, [GROUP]: 2, [PERIOD]: 6, [IONIZATION]: 502.9 },
+  { [SYMBOL]: "Hf", [ATOMIC_NUMBER]: 72, [GROUP]: 4, [PERIOD]: 6, [IONIZATION]: 658.5 },
+  { [SYMBOL]: "Ta", [ATOMIC_NUMBER]: 73, [GROUP]: 5, [PERIOD]: 6, [IONIZATION]: 761.0 },
+  { [SYMBOL]: "W", [ATOMIC_NUMBER]: 74, [GROUP]: 6, [PERIOD]: 6, [IONIZATION]: 770.0 },
+  { [SYMBOL]: "Re", [ATOMIC_NUMBER]: 75, [GROUP]: 7, [PERIOD]: 6, [IONIZATION]: 760.0 },
+  { [SYMBOL]: "Os", [ATOMIC_NUMBER]: 76, [GROUP]: 8, [PERIOD]: 6, [IONIZATION]: 840.0 },
+  { [SYMBOL]: "Ir", [ATOMIC_NUMBER]: 77, [GROUP]: 9, [PERIOD]: 6, [IONIZATION]: 880.0 },
+  { [SYMBOL]: "Pt", [ATOMIC_NUMBER]: 78, [GROUP]: 10, [PERIOD]: 6, [IONIZATION]: 870.0 },
+  { [SYMBOL]: "Au", [ATOMIC_NUMBER]: 79, [GROUP]: 11, [PERIOD]: 6, [IONIZATION]: 890.1 },
+  { [SYMBOL]: "Hg", [ATOMIC_NUMBER]: 80, [GROUP]: 12, [PERIOD]: 6, [IONIZATION]: 1007.1 },
+  { [SYMBOL]: "Tl", [ATOMIC_NUMBER]: 81, [GROUP]: 13, [PERIOD]: 6, [IONIZATION]: 589.4 },
+  { [SYMBOL]: "Pb", [ATOMIC_NUMBER]: 82, [GROUP]: 14, [PERIOD]: 6, [IONIZATION]: 715.6 },
+  { [SYMBOL]: "Bi", [ATOMIC_NUMBER]: 83, [GROUP]: 15, [PERIOD]: 6, [IONIZATION]: 703.0 },
+  { [SYMBOL]: "Po", [ATOMIC_NUMBER]: 84, [GROUP]: 16, [PERIOD]: 6, [IONIZATION]: 812.1 },
+  { [SYMBOL]: "At", [ATOMIC_NUMBER]: 85, [GROUP]: 17, [PERIOD]: 6, [IONIZATION]: 920.0 },
+  { [SYMBOL]: "Rn", [ATOMIC_NUMBER]: 86, [GROUP]: 18, [PERIOD]: 6, [IONIZATION]: 1037.0 },
+  { [SYMBOL]: "Fr", [ATOMIC_NUMBER]: 87, [GROUP]: 1, [PERIOD]: 7, [IONIZATION]: 380.0 },
+  { [SYMBOL]: "Ra", [ATOMIC_NUMBER]: 88, [GROUP]: 2, [PERIOD]: 7, [IONIZATION]: 509.3 },
+  { [SYMBOL]: "Rf", [ATOMIC_NUMBER]: 104, [GROUP]: 4, [PERIOD]: 7, [IONIZATION]: null },
+  { [SYMBOL]: "Db", [ATOMIC_NUMBER]: 105, [GROUP]: 5, [PERIOD]: 7, [IONIZATION]: null },
+  { [SYMBOL]: "Sg", [ATOMIC_NUMBER]: 106, [GROUP]: 6, [PERIOD]: 7, [IONIZATION]: null },
+  { [SYMBOL]: "Bh", [ATOMIC_NUMBER]: 107, [GROUP]: 7, [PERIOD]: 7, [IONIZATION]: null },
+  { [SYMBOL]: "Hs", [ATOMIC_NUMBER]: 108, [GROUP]: 8, [PERIOD]: 7, [IONIZATION]: null },
+  { [SYMBOL]: "Mt", [ATOMIC_NUMBER]: 109, [GROUP]: 9, [PERIOD]: 7, [IONIZATION]: null },
+  { [SYMBOL]: "Ds", [ATOMIC_NUMBER]: 110, [GROUP]: 10, [PERIOD]: 7, [IONIZATION]: null },
+  { [SYMBOL]: "Rg", [ATOMIC_NUMBER]: 111, [GROUP]: 11, [PERIOD]: 7, [IONIZATION]: null },
+  { [SYMBOL]: "Cn", [ATOMIC_NUMBER]: 112, [GROUP]: 12, [PERIOD]: 7, [IONIZATION]: null },
+  { [SYMBOL]: "Nh", [ATOMIC_NUMBER]: 113, [GROUP]: 13, [PERIOD]: 7, [IONIZATION]: null },
+  { [SYMBOL]: "Fl", [ATOMIC_NUMBER]: 114, [GROUP]: 14, [PERIOD]: 7, [IONIZATION]: null },
+  { [SYMBOL]: "Mc", [ATOMIC_NUMBER]: 115, [GROUP]: 15, [PERIOD]: 7, [IONIZATION]: null },
+  { [SYMBOL]: "Lv", [ATOMIC_NUMBER]: 116, [GROUP]: 16, [PERIOD]: 7, [IONIZATION]: null },
+  { [SYMBOL]: "Ts", [ATOMIC_NUMBER]: 117, [GROUP]: 17, [PERIOD]: 7, [IONIZATION]: null },
+  { [SYMBOL]: "Og", [ATOMIC_NUMBER]: 118, [GROUP]: 18, [PERIOD]: 7, [IONIZATION]: null },
+  { [SYMBOL]: "La", [ATOMIC_NUMBER]: 57, [GROUP]: null, [PERIOD]: 6, [IONIZATION]: 538.1 },
+  { [SYMBOL]: "Ce", [ATOMIC_NUMBER]: 58, [GROUP]: null, [PERIOD]: 6, [IONIZATION]: 534.4 },
+  { [SYMBOL]: "Pr", [ATOMIC_NUMBER]: 59, [GROUP]: null, [PERIOD]: 6, [IONIZATION]: 527.0 },
+  { [SYMBOL]: "Nd", [ATOMIC_NUMBER]: 60, [GROUP]: null, [PERIOD]: 6, [IONIZATION]: 533.1 },
+  { [SYMBOL]: "Pm", [ATOMIC_NUMBER]: 61, [GROUP]: null, [PERIOD]: 6, [IONIZATION]: 540.0 },
+  { [SYMBOL]: "Sm", [ATOMIC_NUMBER]: 62, [GROUP]: null, [PERIOD]: 6, [IONIZATION]: 544.5 },
+  { [SYMBOL]: "Eu", [ATOMIC_NUMBER]: 63, [GROUP]: null, [PERIOD]: 6, [IONIZATION]: 547.1 },
+  { [SYMBOL]: "Gd", [ATOMIC_NUMBER]: 64, [GROUP]: null, [PERIOD]: 6, [IONIZATION]: 593.4 },
+  { [SYMBOL]: "Tb", [ATOMIC_NUMBER]: 65, [GROUP]: null, [PERIOD]: 6, [IONIZATION]: 565.8 },
+  { [SYMBOL]: "Dy", [ATOMIC_NUMBER]: 66, [GROUP]: null, [PERIOD]: 6, [IONIZATION]: 573.0 },
+  { [SYMBOL]: "Ho", [ATOMIC_NUMBER]: 67, [GROUP]: null, [PERIOD]: 6, [IONIZATION]: 581.0 },
+  { [SYMBOL]: "Er", [ATOMIC_NUMBER]: 68, [GROUP]: null, [PERIOD]: 6, [IONIZATION]: 589.3 },
+  { [SYMBOL]: "Tm", [ATOMIC_NUMBER]: 69, [GROUP]: null, [PERIOD]: 6, [IONIZATION]: 596.7 },
+  { [SYMBOL]: "Yb", [ATOMIC_NUMBER]: 70, [GROUP]: null, [PERIOD]: 6, [IONIZATION]: 603.4 },
+  { [SYMBOL]: "Lu", [ATOMIC_NUMBER]: 71, [GROUP]: null, [PERIOD]: 6, [IONIZATION]: 523.5 },
+  { [SYMBOL]: "Ac", [ATOMIC_NUMBER]: 89, [GROUP]: null, [PERIOD]: 7, [IONIZATION]: 499.0 },
+  { [SYMBOL]: "Th", [ATOMIC_NUMBER]: 90, [GROUP]: null, [PERIOD]: 7, [IONIZATION]: 587.0 },
+  { [SYMBOL]: "Pa", [ATOMIC_NUMBER]: 91, [GROUP]: null, [PERIOD]: 7, [IONIZATION]: 568.0 },
+  { [SYMBOL]: "U", [ATOMIC_NUMBER]: 92, [GROUP]: null, [PERIOD]: 7, [IONIZATION]: 597.6 },
+  { [SYMBOL]: "Np", [ATOMIC_NUMBER]: 93, [GROUP]: null, [PERIOD]: 7, [IONIZATION]: 604.5 },
+  { [SYMBOL]: "Pu", [ATOMIC_NUMBER]: 94, [GROUP]: null, [PERIOD]: 7, [IONIZATION]: 584.7 },
+  { [SYMBOL]: "Am", [ATOMIC_NUMBER]: 95, [GROUP]: null, [PERIOD]: 7, [IONIZATION]: 578.0 },
+  { [SYMBOL]: "Cm", [ATOMIC_NUMBER]: 96, [GROUP]: null, [PERIOD]: 7, [IONIZATION]: 581.0 },
+  { [SYMBOL]: "Bk", [ATOMIC_NUMBER]: 97, [GROUP]: null, [PERIOD]: 7, [IONIZATION]: 601.0 },
+  { [SYMBOL]: "Cf", [ATOMIC_NUMBER]: 98, [GROUP]: null, [PERIOD]: 7, [IONIZATION]: 608.0 },
+  { [SYMBOL]: "Es", [ATOMIC_NUMBER]: 99, [GROUP]: null, [PERIOD]: 7, [IONIZATION]: 619.0 },
+  { [SYMBOL]: "Fm", [ATOMIC_NUMBER]: 100, [GROUP]: null, [PERIOD]: 7, [IONIZATION]: 627.0 },
+  { [SYMBOL]: "Md", [ATOMIC_NUMBER]: 101, [GROUP]: null, [PERIOD]: 7, [IONIZATION]: 635.0 },
+  { [SYMBOL]: "No", [ATOMIC_NUMBER]: 102, [GROUP]: null, [PERIOD]: 7, [IONIZATION]: 642.0 },
+  { [SYMBOL]: "Lr", [ATOMIC_NUMBER]: 103, [GROUP]: null, [PERIOD]: 7, [IONIZATION]: 470.0 },];
 
-// --- Value range -----------------------------------------------------------
-const vals = ELEMENTS.filter(e => e.v != null).map(e => e.v);
-const vMin = Math.min(...vals);
-const vMax = Math.max(...vals);
-const GREY_TILE = window.ANYPLOT_THEME === 'light' ? '#C4C3BC' : '#3C3C38';
+// Plot: reads only data and the constants above
+const GREY_TILE = window.ANYPLOT_THEME === "light" ? "#C4C3BC" : "#3C3C38";
+const stops = t.seqFields; // [position, hex] stops of the Imprint sequential ramp for filled cells
 
-function tileColor(v) {
-  return v == null ? GREY_TILE : lerpColor(t.seq[0], t.seq[1], (v-vMin)/(vMax-vMin));
-}
+const values = data.map((d) => d[IONIZATION]).filter((v) => v != null);
+const vMin = Math.min(...values);
+const vMax = Math.max(...values);
 
-// --- Layout: rectangular tiles fill the full square canvas ----------------
-// TW from width, TH from height — separating axes avoids the 30% bottom gap
-const NCOLS = 18;
-const NROWS = 9.5; // 7 main periods + 0.5 gap + 2 f-block rows
-const ML = 46, MR = 16, MT = 86, MB = 10;
-const CB_H = 22, CB_LABEL = 20, CB_GAP = 16; // colorbar section height
-const gridAvailH = H - MT - MB - CB_GAP - CB_H - CB_LABEL;
-const gridAvailW = W - ML - MR;
-const TW = Math.floor(gridAvailW / NCOLS);
-const TH = Math.floor(gridAvailH / NROWS);
-const GAP = Math.max(2, Math.round(Math.min(TW, TH) * 0.04));
-const ox = ML + Math.floor((gridAvailW - TW * NCOLS) / 2);
+// Samples the ramp at x in [0, 1]
+const rampAt = (x) => {
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
+
+// Dark ink on light tiles, light ink on dark tiles, by relative luminance
+const textOn = (hex) => {
+  const lin = (k) => {
+    const s = parseInt(hex.slice(1 + 2 * k, 3 + 2 * k), 16) / 255;
+    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+  };
+  return 0.2126 * lin(0) + 0.7152 * lin(1) + 0.0722 * lin(2) > 0.3 ? "#1A1A17" : "#F0EFE8";
+};
+
+// Square tiles: the table is 18 wide and 9.5 rows tall, so the height sets the size on a landscape canvas
+const ML = 56, MR = 16, MT = 76, MB = 14;
+const TS = Math.floor(Math.min((W - ML - MR) / N_GROUPS, (H - MT - MB) / N_ROWS));
+const GAP = Math.max(2, Math.round(TS * 0.04));
+const ox = ML + Math.floor((W - ML - MR - TS * N_GROUPS) / 2);
 const oy = MT;
 
-function tilePx(col, row) {
-  return {
-    x:  ox + col*TW + GAP,
-    y:  oy + row*TH + GAP,
-    w:  TW - 2*GAP,
-    h:  TH - 2*GAP,
-    cx: ox + col*TW + TW*0.5,
-    cy: oy + row*TH + TH*0.5,
-  };
-}
+// Column and row of an element: f-block members by atomic number, the rest by group and period
+const place = (d) => {
+  const z = d[ATOMIC_NUMBER];
+  if (z >= LANTHANIDE_FIRST && z < LANTHANIDE_FIRST + F_BLOCK_LENGTH) return { col: z - LANTHANIDE_FIRST + 2, row: F_ROW_LANTHANIDE };
+  if (z >= ACTINIDE_FIRST && z < ACTINIDE_FIRST + F_BLOCK_LENGTH) return { col: z - ACTINIDE_FIRST + 2, row: F_ROW_ACTINIDE };
+  return { col: d[GROUP] - 1, row: d[PERIOD] - 1 };
+};
+const tileBox = (col, row) => ({
+  x: ox + col * TS + GAP,
+  y: oy + row * TS + GAP,
+  w: TS - 2 * GAP,
+  h: TS - 2 * GAP,
+  cx: ox + col * TS + TS / 2,
+  cy: oy + row * TS + TS / 2,
+});
 
-const symFont = `bold ${Math.floor(TH * 0.30)}px sans-serif`;
-const znFont  = `${Math.floor(TH * 0.17)}px sans-serif`;
-const valFont = `${Math.max(9, Math.floor(TH * 0.17))}px sans-serif`;
+const symFont = `bold ${Math.floor(TS * 0.34)}px sans-serif`;
+const smallFont = `${Math.floor(TS * 0.18)}px sans-serif`;
+const labelFont = `${Math.floor(TS * 0.2)}px sans-serif`;
 
-// --- Build graphic elements ------------------------------------------------
 const graphic = [];
+graphic.push({ type: "rect", left: 0, top: 0, right: 0, bottom: 0, style: { fill: t.pageBg } });
+graphic.push({ type: "text", left: "center", top: 16,
+  style: { text: "heatmap-periodic-table · javascript · echarts · anyplot.ai", font: "bold 28px sans-serif", fill: t.ink, textAlign: "center", textBaseline: "top" } });
 
-graphic.push({type:'rect', left:0, top:0, right:0, bottom:0, style:{fill:t.pageBg}});
-
-// Title & subtitle
-graphic.push({type:'text', left:'center', top:18,
-  style:{text:'heatmap-periodic-table · javascript · echarts · anyplot.ai',
-         font:'bold 20px sans-serif', fill:t.ink, textAlign:'center', textBaseline:'top'}});
-graphic.push({type:'text', left:'center', top:46,
-  style:{text:'First Ionization Energy (kJ/mol)',
-         font:'14px sans-serif', fill:t.inkSoft, textAlign:'center', textBaseline:'top'}});
-
-// Period labels (1–7) left of main grid — show periodic trend direction
-const pLabelFont = `${Math.max(10, Math.floor(TH * 0.20))}px sans-serif`;
-for (let p = 0; p < 7; p++) {
-  graphic.push({type:'text', style:{
-    x: ox - 6,
-    y: oy + p*TH + TH*0.5,
-    text: String(p+1),
-    font: pLabelFont, fill: t.inkSoft, textAlign:'right', textBaseline:'middle',
-  }});
+// Period numbers and f-block row names on the left
+const rowLabels = [0, 1, 2, 3, 4, 5, 6].map((p) => ({ text: String(p + 1), row: p }))
+  .concat([{ text: "Ln", row: F_ROW_LANTHANIDE }, { text: "Ac", row: F_ROW_ACTINIDE }]);
+for (const { text, row } of rowLabels) {
+  graphic.push({ type: "text", style: { x: ox - 8, y: oy + row * TS + TS / 2, text, font: labelFont, fill: t.inkSoft, textAlign: "right", textBaseline: "middle" } });
 }
 
-// Lanthanide / actinide row labels on left margin
-const fLabelFont = `${Math.max(8, Math.floor(TH * 0.15))}px sans-serif`;
-[{label:'Ln', row:7.5}, {label:'Ac', row:8.5}].forEach(({label, row}) => {
-  graphic.push({type:'text', style:{
-    x: ox - 6,
-    y: oy + row*TH + TH*0.5,
-    text: label, font: fLabelFont, fill: t.inkSoft, textAlign:'right', textBaseline:'middle', opacity:0.75,
-  }});
-});
-
-// Group category annotations in the 0.5-TH gap between period 7 and lanthanides
-// These name the three major blocks to explain the IE trend pattern
-const gapY = oy + 7.25 * TH; // center of 0.5-row gap
-const gAnnotFont = `${Math.max(8, Math.floor(TH * 0.14))}px sans-serif`;
-[
-  {col0:0,  col1:0,  label:'Alkali'},
-  {col0:1,  col1:1,  label:'Alk. Earth'},
-  {col0:2,  col1:11, label:'Transition Metals'},
-  {col0:12, col1:16, label:'p-block'},
-  {col0:17, col1:17, label:'Noble Gases'},
-].forEach(({col0, col1, label}) => {
-  const cx = ox + col0*TW + (col1-col0+1)*TW*0.5;
-  graphic.push({type:'text', style:{
-    x: cx, y: gapY, text: label,
-    font: gAnnotFont, fill: t.inkSoft, textAlign:'center', textBaseline:'middle', opacity:0.70,
-  }});
-});
+// Block names in the half-row gap above the lanthanides
+const blocks = [
+  { c0: 0, c1: 0, label: "Alkali" },
+  { c0: 1, c1: 1, label: "Alk. Earth" },
+  { c0: 2, c1: 11, label: "Transition Metals" },
+  { c0: 12, c1: 16, label: "p-block" },
+  { c0: 17, c1: 17, label: "Noble Gases" },
+];
+for (const { c0, c1, label } of blocks) {
+  graphic.push({ type: "text", style: { x: ox + (c0 + c1 + 1) * TS / 2, y: oy + 7.25 * TS, text: label, font: `${Math.floor(TS * 0.16)}px sans-serif`, fill: t.inkSoft, textAlign: "center", textBaseline: "middle" } });
+}
 
 // Element tiles
-for (const el of ELEMENTS) {
-  const {x, y, w, h, cx, cy} = tilePx(el.col, el.row);
-  const bgColor = tileColor(el.v);
-  const textCol = getTextColor(bgColor);
-
-  graphic.push({type:'rect', shape:{x, y, width:w, height:h}, style:{fill:bgColor, lineWidth:0}});
-
-  graphic.push({type:'text', style:{
-    x: x+3, y: y+2, text: String(el.z),
-    font: znFont, fill: textCol, opacity:0.85, textAlign:'left', textBaseline:'top',
-  }});
-
-  graphic.push({type:'text', style:{
-    x: cx, y: cy, text: el.s,
-    font: symFont, fill: textCol, textAlign:'center', textBaseline:'middle',
-  }});
-
-  if (el.v != null) {
-    graphic.push({type:'text', style:{
-      x: cx, y: y+h-2, text: el.v.toFixed(0),
-      font: valFont, fill: textCol, opacity:0.80, textAlign:'center', textBaseline:'bottom',
-    }});
+for (const d of data) {
+  const { col, row } = place(d);
+  const { x, y, w, h, cx, cy } = tileBox(col, row);
+  const v = d[IONIZATION];
+  const fill = v == null ? GREY_TILE : rampAt((v - vMin) / (vMax - vMin));
+  const ink = textOn(fill);
+  graphic.push({ type: "rect", shape: { x, y, width: w, height: h }, style: { fill } });
+  graphic.push({ type: "text", style: { x: x + 3, y: y + 2, text: String(d[ATOMIC_NUMBER]), font: smallFont, fill: ink, textAlign: "left", textBaseline: "top" } });
+  graphic.push({ type: "text", style: { x: cx, y: cy, text: d[SYMBOL], font: symFont, fill: ink, textAlign: "center", textBaseline: "middle" } });
+  if (v != null) {
+    graphic.push({ type: "text", style: { x: cx, y: y + h - TS * 0.13, text: v.toFixed(0), font: smallFont, fill: ink, textAlign: "center", textBaseline: "middle" } });
   }
 }
 
-// f-block reference tiles (dashed border, atomic-number range)
-const refFont = `${Math.max(8, Math.floor(TH * 0.17))}px sans-serif`;
-[{col:2, row:5, label:'57–71'}, {col:2, row:6, label:'89–103'}].forEach(({col, row, label}) => {
-  const {x, y, w, h, cx, cy} = tilePx(col, row);
-  graphic.push({type:'rect', shape:{x, y, width:w, height:h},
-    style:{fill:'none', stroke:t.inkSoft, lineWidth:1, lineDash:[3,2]}});
-  graphic.push({type:'text', style:{
-    x: cx, y: cy, text: label, font: refFont, fill: t.inkSoft, textAlign:'center', textBaseline:'middle',
-  }});
-});
-
-// --- Colorbar -------------------------------------------------------------
-const cbBarY = oy + NROWS * TH + CB_GAP;
-const cbBarW = Math.floor(TW * NCOLS * 0.65);
-const cbBarX = ox + Math.floor((TW * NCOLS - cbBarW) / 2);
-const cbSteps = 160;
-
-for (let i = 0; i < cbSteps; i++) {
-  const f = i / cbSteps;
-  graphic.push({type:'rect',
-    shape:{x: cbBarX + f*cbBarW, y: cbBarY, width: Math.ceil(cbBarW/cbSteps)+1, height: CB_H},
-    style:{fill: lerpColor(t.seq[0], t.seq[1], f), lineWidth:0}});
+// Dashed reference tiles at group 3 of periods 6 and 7 stand in for the detached rows
+const refs = [
+  { row: 5, label: `${LANTHANIDE_FIRST}–${LANTHANIDE_FIRST + F_BLOCK_LENGTH - 1}` },
+  { row: 6, label: `${ACTINIDE_FIRST}–${ACTINIDE_FIRST + F_BLOCK_LENGTH - 1}` },
+];
+for (const { row, label } of refs) {
+  const { x, y, w, h, cx, cy } = tileBox(2, row);
+  graphic.push({ type: "rect", shape: { x, y, width: w, height: h }, style: { fill: "none", stroke: t.inkSoft, lineWidth: 1.5, lineDash: [4, 3] } });
+  graphic.push({ type: "text", style: { x: cx, y: cy, text: label, font: smallFont, fill: t.inkSoft, textAlign: "center", textBaseline: "middle" } });
 }
-graphic.push({type:'rect', shape:{x:cbBarX, y:cbBarY, width:cbBarW, height:CB_H},
-  style:{fill:'none', stroke:t.inkSoft, lineWidth:1}});
 
-const cbFont = `${Math.max(10, Math.floor(TH * 0.18))}px sans-serif`;
-const cbLabelY = cbBarY + CB_H + 5;
-graphic.push({type:'text', style:{x:cbBarX,           y:cbLabelY, text:vMin.toFixed(0), font:cbFont, fill:t.inkSoft, textAlign:'left',   textBaseline:'top'}});
-graphic.push({type:'text', style:{x:cbBarX+cbBarW,    y:cbLabelY, text:vMax.toFixed(0), font:cbFont, fill:t.inkSoft, textAlign:'right',  textBaseline:'top'}});
-graphic.push({type:'text', style:{x:cbBarX+cbBarW*0.5,y:cbLabelY, text:'kJ/mol',         font:cbFont, fill:t.inkSoft, textAlign:'center', textBaseline:'top'}});
+// Colorbar in the empty top of the table (groups 4 to 11), titled with the property and its unit
+const cbX = ox + 3 * TS;
+const cbW = 8 * TS;
+const cbY = oy + 0.6 * TS;
+const cbH = Math.round(TS * 0.3);
+graphic.push({ type: "text", style: { x: cbX + cbW / 2, y: oy + 0.2 * TS, text: IONIZATION, font: `bold ${Math.floor(TS * 0.22)}px sans-serif`, fill: t.ink, textAlign: "center", textBaseline: "middle" } });
+graphic.push({ type: "rect", shape: { x: cbX, y: cbY, width: cbW, height: cbH },
+  style: { fill: new echarts.graphic.LinearGradient(0, 0, 1, 0, stops.map(([offset, color]) => ({ offset, color }))), stroke: t.inkSoft, lineWidth: 1 } });
+for (const f of [0, 0.25, 0.5, 0.75, 1]) {
+  graphic.push({ type: "text", style: { x: cbX + f * cbW, y: cbY + cbH + 6, text: (vMin + f * (vMax - vMin)).toFixed(0), font: labelFont, fill: t.inkSoft, textAlign: f === 0 ? "left" : f === 1 ? "right" : "center", textBaseline: "top" } });
+}
 
-const cbAnnotFont = `${Math.max(9, Math.floor(TH * 0.15))}px sans-serif`;
-graphic.push({type:'text', style:{x:cbBarX,        y:cbBarY-5, text:'low IE',  font:cbAnnotFont, fill:t.inkSoft, textAlign:'left',  textBaseline:'bottom', opacity:0.70}});
-graphic.push({type:'text', style:{x:cbBarX+cbBarW, y:cbBarY-5, text:'high IE', font:cbAnnotFont, fill:t.inkSoft, textAlign:'right', textBaseline:'bottom', opacity:0.70}});
-
-// --- Render ---------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
-chart.setOption({animation:false, backgroundColor:t.pageBg, graphic});
+chart.setOption({ animation: false, backgroundColor: t.pageBg, graphic });

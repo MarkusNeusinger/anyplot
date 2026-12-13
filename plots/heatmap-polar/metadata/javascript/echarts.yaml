@@ -2,122 +2,107 @@ library: echarts
 language: javascript
 specification_id: heatmap-polar
 created: '2026-09-05T03:38:06Z'
-updated: '2026-09-05T04:16:26Z'
+updated: '2026-12-13T18:51:04Z'
 generated_by: claude-sonnet
-workflow_run: 33941746271
+workflow_run: 49148466516
 issue: 5244
-language_version: 22.23.2
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-polar/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-polar/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-polar/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-polar/javascript/echarts/plot-dark.html
-quality_score: 81
+quality_score: 86
 review:
   strengths:
-  - 'Critical data-color mapping bug from Attempt 1 is verifiably fixed: pixel-sampling
-    both plot-light.png and plot-dark.png at the exact (day, hour) coordinates implied
-    by the chart''s own polar geometry confirms weekday business hours (Mon 9am-5pm,
-    peak at 12-13) and weekend evening hours (Sat/Sun 6pm-11pm) now render as the
-    most saturated blue at their correct clock position, with the lunchtime bump (12-13)
-    clearly the darkest cell on weekday rings.'
-  - Data colors are byte-for-byte identical between light and dark renders at every
-    sampled coordinate - only chrome (background, text, chip fill) flips, exactly
-    as required.
-  - 'Correct colormap choice: sequential imprint_seq (green-to-blue) for single-polarity
-    visit-count data, with a clear High/Low visualMap colorbar legend.'
-  - 'Clean theme-adaptive chrome: day-label chips use an elevated-background box so
-    Mon..Sun text stays legible over any underlying cell color, in both themes.'
-  - Deterministic seeded data generation (small LCG), minimal single-purpose code,
-    and correct idiomatic use of a custom polar series (renderItem + api.coord/api.size)
-    - the documented ECharts workaround for a coordinate system with no native heatmap
-    support.
+  - 'Idiomatic ECharts custom series on the polar coordinate system: renderItem builds
+    one sector per (day, hour) from api.coord/api.size and takes its fill from the
+    visualMap via api.visual(''color'')'
+  - Correct imprint_seq fields stops per theme (t.seqFields sampled to 256 even steps),
+    so the business-hours wedge and weekend-evening band stand out in both renders
+  - Angular axis closes on itself with no seam at 12am, Mon innermost, labels every
+    6 h in cyclic order
+  - Haloed bold day labels identify every ring while leaving the cells under them
+    visible
+  - Data block with role constants and records; categories derived from the data
   weaknesses:
-  - 'The radial-axis day-label chips (Mon..Sun) sit directly on top of and visually
-    hide real data cells around the ~22:00-23:00 hour position on their own ring.
-    Pixel-sampling confirms this in both renders: e.g. light render Mon@22h=(255,253,246)
-    and Mon@23h=(255,253,246) (elevated-bg white, not a data color), dark render Mon@22h=(36,36,32)
-    and Mon@23h=(36,36,32) (elevated-bg dark, not a data color) - same pattern repeats
-    for Wed and Thu. About 7-8% of the 168 cells are fully obscured behind the chip
-    artwork. Fix: shrink the chip padding/width, or move the radial-axis labels outward
-    into the empty margin beyond r_max instead of overlapping the outermost edge of
-    the actual cell ring, so no data pixel is ever covered by chrome.'
-  - The angleAxis '6am' tick label (right side of the circle) sits very close to the
-    visualMap's own 'Low' text, both landing near the same height on the right edge
-    of the canvas - crowds that corner even though the glyphs themselves don't collide.
-    Consider widening the visualMap's `right` offset or nudging the polar radius/center
-    slightly to add breathing room between the two label groups.
-  - Visit counts (roughly 15-660 per cell) read a bit low for 'website visits' by
-    hour; a few hundred to a few thousand at peak would feel more realistic for a
-    site with a visible daily/weekly rhythm, though the current scale is not implausible
-    for a small site.
+  - 'SC-03, VQ-06 (both): the color bar is labelled only ''High'' and ''Low'' and
+    nothing names the value, so no visit count can be read off a cell color → show
+    numeric ends (about 15 and 710) and name the quantity, e.g. ''Website visits per
+    hour''. Likely cause: visualMap text: [''High'', ''Low''] without a numeric formatter
+    or title from the VISITS constant.'
+  - 'Suggestion: angular labels every 3 h (12am, 3am, 6am, ...) would make individual
+    hours easier to locate.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1.
-      Chrome: Title "Website Traffic by Hour & Day · heatmap-polar · javascript · echarts · anyplot.ai" is centered, dark ink, clearly readable. Angular tick labels (12am top, 6am right, 12pm bottom, 6pm left) are soft dark gray and legible. Radial day labels (Mon innermost through Sun outermost) sit in white elevated-background chip boxes with bold dark text, legible over any cell color. The "High"/"Low" visualMap legend at the right shows a vertical blue(top)-to-green(bottom) gradient bar with soft dark gray text.
-      Data: 7x24 grid of annular sector cells on the green(low)->blue(high) sequential imprint_seq scale, separated by thin light dividers. Pixel-sampling at the geometrically-implied (day, hour) coordinates confirms the weekday business-hours band (Mon-Fri, ~9am-5pm, peak at 12-13) and the weekend evening band (Sat/Sun, ~6pm-11pm) now render as the most saturated blue at their CORRECT clock position - the Attempt-1 angular-mapping bug is fixed. One real defect found: the Mon/Wed/Thu day-label chips visually cover the actual data cells at ~22:00-23:00 on their own ring (sampled pixel = near-white chip background, not a data color) - roughly 7-8% of the 168 cells are hidden behind chrome.
-      Legibility verdict: PASS (all text readable; the chip/data overlap is a data-visibility defect, not a text-legibility one)
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'Website Traffic by Hour & Day · heatmap-polar · javascript · echarts · anyplot.ai' centered in dark ink; hour labels 12am (top), 6am (right), 12pm (bottom), 6pm (left) in soft ink; bold dark day labels Mon (innermost) to Sun (outermost) with a page-colored halo along the 11pm wedge; vertical color bar right with 'High'/'Low' text. All readable.
+      Data: 7 rings x 24 sectors on the imprint_seq light fields ramp - pale mint overnight, brand green mornings, deep blue/violet weekday business hours peaking at 12-1pm, blue weekend-evening band in the Sat/Sun rings; thin off-white borders between cells; no seam at 12am.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17.
-      Chrome: Title and tick labels render in light ink/gray, clearly readable. Day-label chips use a dark elevated-background box with light text, legible over any cell color. Legend text is light gray.
-      Data: Direct pixel comparison confirms the data-layer colors are byte-for-byte identical to the light render at every sampled (day, hour) coordinate - only chrome flipped, as required. The same chip-over-data occlusion defect reproduces here (Mon/Wed/Thu ~22:00-23:00 sampled as the dark elevated-bg color, not a data color).
-      Legibility verdict: PASS (no dark-on-dark failures; same chip/data overlap defect as light render)
+      Background: warm near-black #1A1A17.
+      Chrome: title, hour labels and color-bar text in light ink; day labels light with a dark halo; no dark-on-dark text.
+      Data: same layout on the dark fields stops - dark olive overnight, brand green mid values, pale blue/lavender peaks; borders in the dark page color. Continuous ramp correctly takes its dark stops.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 25
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes, readable in both themes, hourly labels shown
-          only at readable 6h intervals
+        comment: All sizes set explicitly (title 18, ticks/day labels/color-bar text
+          15); title fits ~53% of width; bold haloed day labels readable over every
+          cell in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: No text-on-text overlap; the day-label chips do sit on top of data
-          cells (see VQ-03) but the text itself never collides
+        comment: No text collides; the 6am label sits well clear of the color bar
       - id: VQ-03
         name: Element Visibility
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: Cells well-sized overall, but the day-label chips fully hide ~7-8%
-          of cells (confirmed via pixel sampling at ~22:00-23:00 on Mon/Wed/Thu rings)
+        comment: 168 opaque sectors with 1.5 px page-colored borders; day labels are
+          outlined text that hides only its own glyph pixels, cells stay visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green-blue sequential gradient, good contrast, not red-green sole
+        comment: Fields ramp changes strongly in lightness as well as hue; no red-green
           signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Good canvas utilization; minor crowding between the angleAxis '6am'
-          label and the visualMap 'Low' text on the right edge
+        comment: Square canvas for a round chart; polar center shifted to 46% to balance
+          the color bar; corners around the circle are expected
       - id: VQ-06
         name: Axis Labels & Title
-        score: 2
+        score: 1
         max: 2
         passed: true
-        comment: Descriptive title and self-explanatory hour/day tick labels
+        comment: Hour and day tick labels are self-explanatory and the title names
+          traffic, but nothing names the value or its unit (visits per hour) (defect
+          line)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Correct imprint_seq for single-polarity data, theme-correct backgrounds,
-          data colors byte-identical across themes
+        comment: 'imprint_seq fields stops of each theme (t.seqFields: pale mint→green→deep
+          blue→violet light; dark olive→green→pale blue dark), backgrounds and chrome
+          theme-correct'
     design_excellence:
-      score: 12
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -125,24 +110,26 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Custom-crafted polar heatmap with thoughtful chip labeling, above
-          a configured-default look
+        comment: 'Beyond baseline: a deliberate label hierarchy - bold ink day labels
+          with a page-colored halo against soft-ink hour labels - instead of boxed
+          chips'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Subtle dividers and generous whitespace, undercut by the chip/data
-          occlusion defect
+        comment: 'Beyond baseline: polar center offset to balance the color bar, page-colored
+          cell borders that stay subordinate to the fills'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Now that the mapping bug is fixed, the blue peak wedge against the
-          green baseline clearly tells the business-hours/evening-peak story
+        comment: 'Data chosen to tell a story: weekday business-hours wedge with a
+          lunch peak and a weekend-evening band read at once against the quiet overnight
+          cells'
     spec_compliance:
-      score: 13
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -150,52 +137,53 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct polar heatmap with continuous cyclic angular axis
+        comment: 'Correct polar heatmap: ring segments per (day, hour)'
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Cyclic wrap, radial rings, colorbar, and readable hour labels all
-          present; a handful of cells lose their color encoding behind label chips
+        comment: Cyclic wrap with no seam at 12am, Mon innermost, labelled rings,
+          hour labels every 6 h in cyclic order, color bar, thin borders - all present
       - id: SC-03
         name: Data Mapping
         score: 2
         max: 3
         passed: true
-        comment: Angular/radial mapping is now correct for all cells; ~7-8% are visually
-          inaccessible due to chip overlap
+        comment: Mapping correct (business-hours peak at 12pm, weekend evening at
+          6pm-12am), but the color bar reads only High/Low, so no value can be read
+          off a color (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct with descriptive prefix; colorbar legend labels
-          correct
+        comment: Title in the required format with a descriptive prefix; the one encoding
+          has its color bar
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Business-hours bump, lunch bump, weekend-evening bump, and overnight
-          dip are all present and distinguishable
+        comment: Business bump, lunch bump, weekend-evening bump and overnight dip
+          all visible
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Website traffic by hour/day is a real, neutral, comprehensible scenario
+        comment: 'Website traffic by hour and day: real, neutral scenario'
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Values (15-660) are plausible for a small site but a little low for
-          'website visits' framing
+        comment: 'Checked: values 15-~710 per hour, weekday peak at 12-13, weekend
+          evening 18-23 - plausible for a small site; no check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -205,36 +193,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-to-bottom structure, renderItem is the required custom-series
-          callback
+        comment: Flat top-to-bottom; makeLcg, rampAt and renderItem are harness/library-asked
+          forms
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seeded LCG produces deterministic data
+        comment: Seeded LCG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only the echarts global is used
+        comment: Only the echarts global and tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for a polar custom series, well-commented
-          on the non-obvious angle-sign quirk
+        comment: Lean; rampAt is the library prompt's mandated sampler
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation disabled, chart.on('finished')
-          signal
+        comment: Mount-node contract, animation off, finished signal
     library_mastery:
-      score: 8
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -242,24 +228,29 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Correct documented workaround (custom series + api.coord/api.size)
-          for a coordinate system ECharts has no native heatmap for
+        comment: Custom series on the polar coordinate system with api.coord/api.size
+          and api.visual('color') - the idiomatic ECharts path where no polar heatmap
+          series exists
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: Polar coordinateSystem + continuous visualMap + manual sector rendering
-          are genuinely ECharts-specific
+        comment: Continuous visualMap driving a custom polar series through api.visual
+          - ECharts-specific coupling
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-13T18:47:30Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - polar-projection
+  - patches
+  - html-export
   patterns:
   - data-generation
-  - iteration-over-groups
   dataprep: []
   styling:
-  - custom-colormap
+  - edge-highlighting
