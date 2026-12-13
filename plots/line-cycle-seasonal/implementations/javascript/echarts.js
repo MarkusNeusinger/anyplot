@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-cycle-seasonal: Cycle Plot (Seasonal Subseries)
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-13
+// Quality: 87/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -96,7 +96,7 @@ chart.setOption({
     name: DEMAND,
     nameLocation: "middle",
     nameGap: 58,
-    nameTextStyle: { color: t.inkSoft, fontSize: 14 },
+    nameTextStyle: { color: t.inkSoft, fontSize: 16 },
     axisLabel: { color: t.inkSoft, fontSize: 14 },
     axisLine: { show: false },
     axisTick: { show: false },
