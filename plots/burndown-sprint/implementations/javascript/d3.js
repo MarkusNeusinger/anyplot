@@ -9,32 +9,34 @@ const margin = { top: 98, right: 165, bottom: 85, left: 92 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data: 10-working-day sprint Jun 1–12 2026 (weekends Jun 6–7) ---
-// Initial scope: 40 story points; scope change +8 on Jun 4 (burned 5, added 8 → net +3)
-const parseDate = d3.timeParse("%Y-%m-%d");
+// Columns: set these to your data's column names
+const DAY = "Day";  // role: day
+const REMAINING = "Remaining story points";  // role: remaining
+const IDEAL = "Ideal story points";  // role: ideal
+const SCOPE_CHANGE = "Scope change (story points)";  // role: scope_change
 
-const actualData = [
-  { date: parseDate("2026-06-01"), value: 40 },
-  { date: parseDate("2026-06-02"), value: 34 },
-  { date: parseDate("2026-06-03"), value: 28 },
-  { date: parseDate("2026-06-04"), value: 31 },
-  { date: parseDate("2026-06-05"), value: 25 },
-  { date: parseDate("2026-06-08"), value: 17 },
-  { date: parseDate("2026-06-09"), value: 11 },
-  { date: parseDate("2026-06-10"), value: 6 },
-  { date: parseDate("2026-06-11"), value: 2 },
-  { date: parseDate("2026-06-12"), value: 0 },
+// Data: 10-working-day sprint Jun 1-12 2026 (weekend Jun 6-7), 40 points committed, +8 added on Jun 4
+const data = [
+  { [DAY]: "2026-06-01", [REMAINING]: 40, [IDEAL]: 40.0, [SCOPE_CHANGE]: null },
+  { [DAY]: "2026-06-02", [REMAINING]: 34, [IDEAL]: 36.4, [SCOPE_CHANGE]: null },
+  { [DAY]: "2026-06-03", [REMAINING]: 28, [IDEAL]: 32.7, [SCOPE_CHANGE]: null },
+  { [DAY]: "2026-06-04", [REMAINING]: 31, [IDEAL]: 29.1, [SCOPE_CHANGE]: 8 },
+  { [DAY]: "2026-06-05", [REMAINING]: 25, [IDEAL]: 25.5, [SCOPE_CHANGE]: null },
+  { [DAY]: "2026-06-08", [REMAINING]: 17, [IDEAL]: 16.4, [SCOPE_CHANGE]: null },
+  { [DAY]: "2026-06-09", [REMAINING]: 11, [IDEAL]: 12.7, [SCOPE_CHANGE]: null },
+  { [DAY]: "2026-06-10", [REMAINING]: 6, [IDEAL]: 9.1, [SCOPE_CHANGE]: null },
+  { [DAY]: "2026-06-11", [REMAINING]: 2, [IDEAL]: 5.5, [SCOPE_CHANGE]: null },
+  { [DAY]: "2026-06-12", [REMAINING]: 0, [IDEAL]: 0.0, [SCOPE_CHANGE]: null },
 ];
 
-// Ideal line: straight from (Jun 1, 40) to (Jun 12, 0)
-const idealData = [
-  { date: parseDate("2026-06-01"), value: 40 },
-  { date: parseDate("2026-06-12"), value: 0 },
-];
-
-const scopeChangeDate = parseDate("2026-06-04");
-const weekendStart = parseDate("2026-06-06");
-const weekendEnd = parseDate("2026-06-08");
+// Plot: reads only data and the constants above
+const rows = data.filter((d) => d[DAY] != null).map((d) => ({ ...d, date: new Date(d[DAY]) }));
+const firstDay = rows[0].date;
+const lastDay = rows[rows.length - 1].date;
+const dayMs = 86400000;
+const fmtDay = d3.utcFormat("%b %-d");
+const scopeRows = rows.filter((d) => d[SCOPE_CHANGE] != null);
+const idealLine = [rows[0], rows[rows.length - 1]].map((d) => ({ date: d.date, value: rows[0][REMAINING] * (lastDay - d.date) / (lastDay - firstDay) }));
 
 // --- SVG mount ---
 const svg = d3.select("#container").append("svg")
@@ -42,29 +44,39 @@ const svg = d3.select("#container").append("svg")
 const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
 
 // --- Scales ---
-const x = d3.scaleTime()
-  .domain([parseDate("2026-06-01"), parseDate("2026-06-12")])
+const x = d3.scaleUtc()
+  .domain([firstDay, lastDay])
   .range([0, iw]);
+const yMax = d3.max(rows, (d) => Math.max(d[REMAINING], d[IDEAL])) * 1.2;
 const y = d3.scaleLinear()
-  .domain([0, 48])
+  .domain([0, yMax])
   .range([ih, 0]);
 
 // --- Weekend band ---
 const isLight = window.ANYPLOT_THEME === "light";
-g.append("rect")
-  .attr("x", x(weekendStart))
-  .attr("y", 0)
-  .attr("width", x(weekendEnd) - x(weekendStart))
-  .attr("height", ih)
-  .attr("fill", isLight ? "rgba(0,0,0,0.045)" : "rgba(255,255,255,0.07)");
+const weekendDays = d3.utcDays(firstDay, new Date(+lastDay + dayMs)).filter((d) => d.getUTCDay() % 6 === 0);
+const weekendBands = [];
+for (const d of weekendDays) {
+  const last = weekendBands[weekendBands.length - 1];
+  if (last && +last[1] === +d) last[1] = new Date(+d + dayMs);
+  else weekendBands.push([d, new Date(+d + dayMs)]);
+}
+for (const [start, end] of weekendBands) {
+  g.append("rect")
+    .attr("x", x(start))
+    .attr("y", 0)
+    .attr("width", x(end) - x(start))
+    .attr("height", ih)
+    .attr("fill", isLight ? "rgba(0,0,0,0.045)" : "rgba(255,255,255,0.07)");
 
-g.append("text")
-  .attr("x", (x(weekendStart) + x(weekendEnd)) / 2)
-  .attr("y", y(8))
-  .attr("text-anchor", "middle")
-  .attr("fill", t.inkSoft)
-  .style("font-size", "13px")
-  .text("Weekend");
+  g.append("text")
+    .attr("x", (x(start) + x(end)) / 2)
+    .attr("y", y(yMax / 6))
+    .attr("text-anchor", "middle")
+    .attr("fill", t.inkSoft)
+    .style("font-size", "14px")
+    .text("Weekend");
+}
 
 // --- Horizontal gridlines ---
 g.append("g")
@@ -76,7 +88,7 @@ g.append("g")
 
 // --- Ideal burndown line (dashed, muted) ---
 g.append("path")
-  .datum(idealData)
+  .datum(idealLine)
   .attr("fill", "none")
   .attr("stroke", t.inkSoft)
   .attr("stroke-width", 2.5)
@@ -85,57 +97,57 @@ g.append("path")
 
 // --- Actual remaining (step-after curve, brand green) ---
 g.append("path")
-  .datum(actualData)
+  .datum(rows.filter((d) => d[REMAINING] != null))
   .attr("fill", "none")
   .attr("stroke", t.palette[0])
   .attr("stroke-width", 3.5)
   .attr("d", d3.line()
     .x(d => x(d.date))
-    .y(d => y(d.value))
+    .y(d => y(d[REMAINING]))
     .curve(d3.curveStepAfter));
 
 // Data point markers
 g.selectAll(".dot")
-  .data(actualData)
+  .data(rows.filter((d) => d[REMAINING] != null))
   .join("circle")
   .attr("class", "dot")
   .attr("cx", d => x(d.date))
-  .attr("cy", d => y(d.value))
+  .attr("cy", d => y(d[REMAINING]))
   .attr("r", 5)
   .attr("fill", t.palette[0])
   .attr("stroke", t.pageBg)
   .attr("stroke-width", 2.5);
 
 // --- Scope change marker (matte red vertical dashed line + D3 triangle tip) ---
-g.append("line")
-  .attr("x1", x(scopeChangeDate)).attr("x2", x(scopeChangeDate))
-  .attr("y1", 0).attr("y2", ih)
-  .attr("stroke", t.palette[4])
-  .attr("stroke-width", 2)
-  .attr("stroke-dasharray", "6,4");
+for (const s of scopeRows) {
+  g.append("line")
+    .attr("x1", x(s.date)).attr("x2", x(s.date))
+    .attr("y1", 0).attr("y2", ih)
+    .attr("stroke", t.palette[4])
+    .attr("stroke-width", 2)
+    .attr("stroke-dasharray", "6,4");
 
-// Triangle arrowhead at the top of the scope-change line (pointing down = event occurred here)
-g.append("path")
-  .attr("d", d3.symbol().type(d3.symbolTriangle).size(80)())
-  .attr("transform", `translate(${x(scopeChangeDate)}, 8) rotate(180)`)
-  .attr("fill", t.palette[4]);
+  // Triangle arrowhead at the top of the line (pointing down = event occurred here)
+  g.append("path")
+    .attr("d", d3.symbol().type(d3.symbolTriangle).size(80)())
+    .attr("transform", `translate(${x(s.date)}, 8) rotate(180)`)
+    .attr("fill", t.palette[4]);
 
-// Scope change annotation
-const scx = x(scopeChangeDate) + 8;
-g.append("text")
-  .attr("x", scx).attr("y", y(44))
-  .attr("fill", t.palette[4])
-  .style("font-size", "13px")
-  .style("font-weight", "600")
-  .text("+8 pts added");
+  g.append("text")
+    .attr("x", x(s.date) + 8).attr("y", y(yMax * 0.92))
+    .attr("fill", t.palette[4])
+    .style("font-size", "14px")
+    .style("font-weight", "600")
+    .text(`${s[SCOPE_CHANGE] > 0 ? "+" : ""}${s[SCOPE_CHANGE]} pts ${s[SCOPE_CHANGE] > 0 ? "added" : "removed"}`);
+}
 
 // --- X axis ---
 const xAxis = g.append("g")
   .attr("transform", `translate(0,${ih})`)
   .call(
     d3.axisBottom(x)
-      .tickValues(actualData.map(d => d.date))
-      .tickFormat(d => `${d3.timeFormat("%b")(d)} ${d.getDate()}`)
+      .tickValues(rows.map(d => d.date))
+      .tickFormat(fmtDay)
   );
 xAxis.selectAll("text")
   .attr("fill", t.inkSoft)
@@ -161,14 +173,14 @@ svg.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "15px")
-  .text("Sprint Day");
+  .text("Sprint day");
 
 svg.append("text")
   .attr("transform", `translate(20,${margin.top + ih / 2}) rotate(-90)`)
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "15px")
-  .text("Remaining Story Points");
+  .text(REMAINING);
 
 // --- Legend (top-right of plot area) ---
 const lx = iw - 210;
@@ -221,4 +233,4 @@ svg.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
   .style("font-size", "14px")
-  .text("Below ideal = ahead of schedule · 10-day sprint, Jun 1–12 2026");
+  .text(`Below ideal = ahead of schedule · 10-day sprint, ${fmtDay(firstDay)}–${fmtDay(lastDay)} ${firstDay.getUTCFullYear()}`);
