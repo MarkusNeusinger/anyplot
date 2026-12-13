@@ -1,7 +1,7 @@
 // anyplot.ai
 // histogram-kde: Histogram with KDE Overlay
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 82/100 | Updated: 2026-12-13
+// Quality: 84/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -109,14 +109,17 @@ chart.setOption({
     textStyle: { color: t.ink, fontSize: 22 },
   },
   legend: {
-    data: ["Histogram", "KDE"],
-    top: 100,
+    data: [
+      { name: "Histogram", icon: "rect" },
+      { name: "KDE", icon: "path://M0,0 L100,0 L100,12 L0,12 Z" },
+    ],
+    top: 60,
     right: 80,
     textStyle: { color: t.inkSoft, fontSize: 16 },
     itemWidth: 22,
     itemHeight: 14,
   },
-  grid: { left: 110, right: 70, top: 160, bottom: 110 },
+  grid: { left: 110, right: 70, top: 120, bottom: 110 },
   xAxis: {
     type: "value",
     name: DURATION,

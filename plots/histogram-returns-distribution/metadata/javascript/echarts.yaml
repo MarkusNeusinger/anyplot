@@ -2,128 +2,148 @@ library: echarts
 language: javascript
 specification_id: histogram-returns-distribution
 created: '2026-09-02T01:22:33Z'
-updated: '2026-09-02T01:37:05Z'
+updated: '2026-12-13T19:12:47Z'
 generated_by: claude-sonnet
-workflow_run: 33578737720
+workflow_run: 49151038949
 issue: 3751
-language_version: 22.23.2
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/histogram-returns-distribution/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-returns-distribution/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/histogram-returns-distribution/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-returns-distribution/javascript/echarts/plot-dark.html
-quality_score: 91
+quality_score: 78
 review:
   strengths:
-  - Tail regions (|z| > 2) are highlighted with distinct amber coloring per-bar, directly
-    serving the spec's fat-tail/skewness analysis purpose
-  - Density-normalized histogram and normal PDF overlay are on comparable scales,
-    exactly as the spec recommends
-  - Custom rounded stats box (graphic API) cleanly surfaces mean, std dev, skewness,
-    and kurtosis without cluttering the plot area
-  - Deterministic fixed-seed LCG data generation includes a realistic downside-skewed
-    volatility-cluster shock, producing plausible negative skew and excess kurtosis
-    for an equity ETF
-  - 'Minimal chrome: x-axis split lines and tick marks hidden, y-axis-only subtle
-    grid, matching the style guide''s grid guidelines'
-  - First categorical series is Imprint brand green (#009E73), normal-fit line uses
-    palette[1] (#C475FD), both confirmed identical across light/dark renders
-  - Title font size scales down for the long mandated title, avoiding overflow while
-    staying centered and fully legible
+  - Density-normalized bars (count / (n · bin width)) and the normal PDF fitted to
+    the sample mean and std share one scale, so the peaked center and fat tails read
+    directly against the curve
+  - Tail bins beyond mean ± 2σ are colored per datum with the amber caution anchor
+    and keyed inside the stats box
+  - Stats box with observations, mean, std dev, skewness and kurtosis sits in the
+    empty upper right, clear of bars and curve, with theme-correct elevated fill in
+    both renders
+  - Data block with column constants and ISO date strings makes the file adaptable
+    to the user's own return series
+  - Title font size scales with title length so the prefixed mandated title fits comfortably
+  - Axis-triggered tooltip in the HTML view for inspecting bin densities and the fitted
+    value
   weaknesses:
-  - Stats box and tail-region legend swatch styling, while clean, reuse standard echarts
-    graphic primitives rather than pushing further into distinctive echarts-only features
-    (e.g. markArea/markLine for the tail bands) — LM-02 headroom remains
-  - x-axis tick label interval (every 3rd bin) is a reasonable density tradeoff but
-    could use markLine to annotate the +/-2 std tail boundaries directly on the axis
-    for extra clarity
+  - 'SC-02 (both): the histogram bars stand apart with visible gaps (barCategoryGap
+    "10%") instead of the contiguous bars over equal-width bins that C1 asks for →
+    contiguous bars (gap 0 %, at most a 1 px page-colored edge). Likely cause: barCategoryGap:
+    "10%" on the bar series.'
+  - 'SC-03 (both): the x ticks sit at non-round bin centers (-7.2 %, -5.7 %, -4.3
+    %, -2.8 %, -1.4 %, 0.1 %, 1.6 %, 3.0 %, 4.5 %), so a return cannot be read off
+    at a round value → ticks at round values (e.g. -6 %, -4 %, -2 %, 0 %, 2 %, 4 %).
+    Likely cause: a category x axis labelled with bin centers at interval 2 instead
+    of a value axis with the bars placed at their bin edges.'
+  - 'VQ-02 (both): the 0.4 y grid line runs across the stats box and strikes through
+    the "Std dev: 1.461%" line → the box opaque above the grid, no line through its
+    text. Likely cause: the graphic rect has no z above the grid''s splitLine, or
+    its elevatedBg fill is translucent.'
+  - 'VQ-01 (both): tick labels at 13 px and the "Tail region (|z| > 2)" key at 13
+    px, and the legend at 15 px, sit below the ECharts reference sizes (14 px ticks,
+    16 px legend) and read small beside the 16 px axis titles → 14 px ticks and key
+    (+1 px), 16 px legend (+1 px). Likely cause: axisLabel fontSize 13, legend textStyle
+    fontSize 15, key text fontSize 13.'
+  - 'Suggestion: mark the ±2σ boundaries with a native markLine on the bar series
+    so the tail split reads off the axis directly.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Title "Equity ETF Daily Returns · histogram-returns-distribution · javascript · echarts · anyplot.ai" is dark, centered, fully visible, not clipped. Legend ("Daily returns", "Normal fit") is dark text, clearly readable. X-axis label "Daily return" and y-axis label "Density" are dark and legible. Tick labels (percent values, density values) are readable dark-gray. Only a subtle horizontal (y-axis) grid is shown; x-axis split lines and tick marks are hidden per style guide.
-      Data: Histogram bars are Imprint brand green (#009E73); bars beyond |z|>2 are amber/gold, matching the "Tail region (|z| > 2)" legend swatch in the stats box. The smooth normal-fit curve is a light purple/lavender (Imprint palette[1], #C475FD). Stats box (top right, rounded rect, light elevated fill) lists Observations, Mean, Std dev, Skewness, Kurtosis in dark text — fully readable, no overlap with the histogram.
+      Background: warm off-white consistent with #FAF8F1, not pure white.
+      Chrome: centered dark title "Equity ETF Daily Returns · histogram-returns-distribution · javascript · echarts · anyplot.ai", fully visible; legend "Daily returns" (green swatch) and "Normal fit" (lavender line) below it; x-axis title "Daily return (%)", y-axis title "Density"; tick labels -7.2 % … 4.5 % (every third bin center) and 0–0.5; subtle horizontal grid only. The 0.4 grid line runs through the stats box behind "Std dev: 1.461%". All text dark and readable.
+      Data: 25 density bars in #009E73 with small gaps between them; bins beyond mean ± 2σ in amber #DDCC77 (several isolated left-tail bars from -7.2 %, three on the right); smooth lavender normal curve peaking near 0.27 while the central bar reaches ~0.47. Rounded stats box top right: Observations 252, Mean 0.115 %, Std dev 1.461 %, Skewness -0.92, Kurtosis 4.77, plus an amber "Tail region (|z| > 2)" key.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Title is white/light and fully visible. Legend text is light and readable. Axis labels ("Daily return", "Density") are light-colored and clear. Tick labels are light gray, easily readable against the dark background. Grid remains the same subtle y-axis-only pattern, adapted to a lighter, low-opacity line on dark background.
-      Data: Bar green, tail amber, and normal-curve lavender are visually identical to the light render — only the surrounding chrome (background, text, box fill, grid) flipped. Stats box uses a dark elevated fill with light text, and remains fully legible — no dark-on-dark text failures observed anywhere (title, axis labels, tick labels, legend, and stats box all pass contrast).
+      Background: warm near-black consistent with #1A1A17, not pure black.
+      Chrome: title, legend, axis titles and tick labels are light on dark and readable; no dark-on-dark text; stats box has a dark elevated fill with light text; the same grid line crosses it at 0.4.
+      Data: green bars, amber tail bars and lavender curve are identical to the light render; only chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
         score: 7
         max: 8
-        passed: true
-        comment: All text readable in both themes; font sizes explicit and scale with
-          title length
+        passed: false
+        comment: All text readable in both themes; tick labels at 13 px, the stats-box
+          key label at 13 px and the legend at 15 px sit below the ECharts reference
+          sizes (14 px ticks, 16 px legend) and read small next to the 16 px axis
+          titles (defect line)
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: No collisions between text, stats box, and data elements
+        passed: false
+        comment: 'The 0.4 grid line runs through the stats box and strikes through
+          the "Std dev: 1.461%" line in both renders (defect line); no other collisions'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bars, tail highlighting, and normal curve all clearly visible
+        comment: Bars, amber tail bars and the 3 px normal curve are all clearly visible
+          in both themes; the key swatch matches the tail bars
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/lavender/amber trio has good contrast, no red-green sole signal
+        comment: Green / lavender / amber are CVD-distinct; no red-green sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; nothing clipped or overflowing
+        comment: Canvas gate passed (3200x1800); drawing fills the canvas, nothing
+          clipped, title at ~43 % of width after length scaling
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis labels with units (%), title follows mandated format
+        comment: '"Daily return (%)" with unit and "Density"; mandated title with
+          descriptive prefix'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, palette[1] for normal fit, backgrounds theme-correct
-          in both renders'
+        comment: 'Bars #009E73, normal fit palette[1] lavender, tails in the amber
+          anchor (caution role fits tail risk); #FAF8F1 / #1A1A17 surfaces, chrome
+          flips correctly'
     design_excellence:
-      score: 15
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: true
-        comment: Custom rounded stats box, per-bar conditional tail coloring; uses
-          token palette as instructed rather than a bespoke scheme
+        passed: false
+        comment: 'The style-guide baseline: theme tokens, explicit sizes, rounded
+          elevated stats box; nothing beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Spines/ticks hidden, y-axis-only subtle grid, generous whitespace
+        passed: false
+        comment: Spine and grid rules met (y-only subtle grid, no ticks); nothing
+          beyond
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Tail highlighting draws the eye directly to the spec's fat-tail narrative;
-          normal overlay supports comparison
+        passed: false
+        comment: Tail coloring and stats box are what the Notes prescribe; no hierarchy
+          chosen beyond them
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -131,27 +151,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Histogram with normal-distribution overlay, correct chart type
+        comment: Density histogram with normal overlay, the requested type
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Normal overlay, stats box (mean/std/skew/kurtosis), tail highlighting,
-          density normalization all present
+        passed: false
+        comment: 'Normal fit (C2), stats box with mean/std/skew/kurtosis clear of
+          bars and curve (C4), |z|>2 tails in amber with boundary at whole bars (C3)
+          all present; C1 missed: the bars are separated by visible gaps instead of
+          contiguous (defect line)'
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: X=return bins (%), Y=density, correctly mapped
+        passed: false
+        comment: X = return bins, Y = density, bars at their values; the x ticks sit
+          at non-round bin centers (-7.2 %, -5.7 %, -4.3 %, -2.8 % …) from which a
+          value cannot be read off cleanly (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format with descriptive prefix; legend labels
-          match series names
+        comment: Title format correct with descriptive prefix; legend for bars and
+          fit, tail coloring keyed inside the stats box
     data_quality:
       score: 15
       max: 15
@@ -161,20 +185,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Histogram, overlay, tail highlight, and stats box all shown
+        comment: Fat tails, negative skew, extreme isolated bars and the peaked center
+          all visible against the normal fit
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Equity ETF daily returns with plausible ~0.115% mean / 1.46% std
-          and downside-skewed shocks; neutral subject
+        comment: Equity ETF daily returns over 252 trading days, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Percent-scale daily returns are sensible for the domain
+        comment: Mean 0.115 %, std 1.461 %, range -7.2 % to +4.5 %, skew -0.92, excess
+          kurtosis 4.77 are sensible for daily equity returns; no Check values in
+          the spec
     code_quality:
       score: 10
       max: 10
@@ -184,59 +210,68 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, small helper functions only (rand, randNormal, normalPdf)
+        comment: 'Top-to-bottom: constants, Data block, statistics, binning, option;
+          only the LCG and normalPdf helpers'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG (seed=42)
+        comment: Fixed-seed LCG (seed 42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; uses browser globals only, per the mount-node contract
+        comment: No imports; browser globals only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI, appropriate complexity
+        comment: ECharts has no histogram or moment computation, so the short written-out
+          binning and moments are appropriate; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: echarts.init with no explicit size/devicePixelRatio, animation:false
-          set
+        comment: 'echarts.init on #container without size/DPR, animation:false; harness
+          writes PNG + HTML'
     library_mastery:
-      score: 7
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Standard bar+line combo series, correct category/value axis pairing
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
-        passed: true
-        comment: graphic API for custom stats box and per-datapoint conditional itemStyle;
-          could push further with markArea/markLine for tail bands
+        passed: false
+        comment: Standard bar + line series on a category/value grid with per-datum
+          itemStyle; the default
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Nothing beyond what the library prompt mandates; the graphic stats
+          box is a plain annotation layer
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-13T19:09:10Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - custom-legend
   - layer-composition
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   dataprep:
   - binning
+  - normalization
   styling:
-  - minimal-chrome
   - grid-styling
