@@ -12,7 +12,7 @@ const MAX_LAG = 30; // number of lags shown
 const CI_Z = 1.96; // two-sided 95% confidence bound: CI_Z / sqrt(N)
 
 // Columns: set these to your data's column names
-const VALUE = "Retail sales index"; // role: value
+const VALUE = "Retail sales growth, deseasonalized (%)"; // role: value
 
 // Data: replace this block with your own records, one object per row
 // AR(2) series: x_t = 0.7·x_{t-1} − 0.3·x_{t-2} + ε_t (stationary; PACF cuts off after lag 2)
@@ -190,7 +190,7 @@ panels.forEach((panel, idx) => {
     .attr("transform", `translate(${-60},${panelH / 2}) rotate(-90)`)
     .attr("text-anchor", "middle")
     .attr("fill", t.ink)
-    .style("font-size", "15px")
+    .style("font-size", "16px")
     .style("font-weight", "600")
     .text(panel.label);
 });
@@ -201,8 +201,8 @@ svg
   .attr("x", margin.left + iw / 2)
   .attr("y", height - 22)
   .attr("text-anchor", "middle")
-  .attr("fill", t.inkSoft)
-  .style("font-size", "14px")
+  .attr("fill", t.ink)
+  .style("font-size", "16px")
   .text("Lag");
 
 // Title
@@ -214,4 +214,4 @@ svg
   .attr("fill", t.ink)
   .style("font-size", "22px")
   .style("font-weight", "600")
-  .text("Monthly Retail Sales · acf-pacf · javascript · d3 · anyplot.ai");
+  .text("Deseasonalized Retail Sales Growth · acf-pacf · javascript · d3 · anyplot.ai");
