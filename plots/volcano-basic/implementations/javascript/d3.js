@@ -1,7 +1,7 @@
 // anyplot.ai
 // volcano-basic: Volcano Plot for Statistical Significance
-// Library: d3 7.9.0 | JavaScript 22.23.2
-// Quality: 88/100 | Created: 2026-09-09
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 83/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -9,47 +9,55 @@ const margin = { top: 90, right: 60, bottom: 90, left: 100 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data (in-memory, deterministic RNA-seq differential expression) -------
-// Small fixed-seed LCG — the browser has no seeded RNG.
-let seed = 42;
-function rand() {
-  seed = (seed * 1103515245 + 12345) & 0x7fffffff;
-  return seed / 0x7fffffff;
-}
-function randn() {
-  const u1 = Math.max(rand(), 1e-9);
-  const u2 = rand();
-  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-}
+// Constants
+const P_THRESHOLD = 1.3; // -log10(0.05), the significance cutoff
+const FC_THRESHOLD = 1; // |log2 fold change| of 1, a 2-fold change
 
-const N_GENES = 2200;
-const FC_SIG = 1.6;
-const P_THRESHOLD = 1.3; // -log10(0.05)
-const FC_THRESHOLD = 1;
+// Columns: set these to your data's column names
+const LOG_FC = "log2 Fold Change"; // role: log2_fold_change
+const NEG_LOG_P = "-log10(p-value)"; // role: neg_log10_pvalue
+const GENE = "Gene"; // role: label
 
-const genes = [];
-for (let i = 0; i < N_GENES; i += 1) {
-  const logFc = randn() * FC_SIG;
-  // stronger fold changes tend to carry lower p-values (more significant)
-  const base = Math.abs(logFc) * 1.55 + Math.abs(randn()) * 0.9;
-  const negLogP = Math.max(0.02, base + (rand() - 0.5) * 1.3);
-  genes.push({ logFc, negLogP });
-}
+// Data: replace this block with your own records, one object per row
+// (deterministic RNA-seq differential expression; the browser has no seeded RNG)
+const data = (() => {
+  let seed = 42;
+  const rand = () => {
+    seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+    return seed / 0x7fffffff;
+  };
+  const randn = () => {
+    const u1 = Math.max(rand(), 1e-9);
+    const u2 = rand();
+    return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+  };
+  const rows = [];
+  for (let i = 0; i < 2200; i += 1) {
+    const logFc = randn() * 1.6;
+    // stronger fold changes tend to carry lower p-values (more significant)
+    const base = Math.abs(logFc) * 1.55 + Math.abs(randn()) * 0.9;
+    const negLogP = Math.max(0.02, base + (rand() - 0.5) * 1.3);
+    rows.push({ [LOG_FC]: logFc, [NEG_LOG_P]: negLogP, [GENE]: null });
+  }
+  rows.push({ [LOG_FC]: 3.4, [NEG_LOG_P]: 6.3, [GENE]: "TP53" });
+  rows.push({ [LOG_FC]: -3.1, [NEG_LOG_P]: 5.6, [GENE]: "MYC" });
+  rows.push({ [LOG_FC]: 2.6, [NEG_LOG_P]: 4.8, [GENE]: "BRCA1" });
+  rows.push({ [LOG_FC]: -2.4, [NEG_LOG_P]: 4.2, [GENE]: "EGFR" });
+  return rows;
+})();
 
-const topHits = [
-  { label: "TP53", logFc: 3.4, negLogP: 6.3 },
-  { label: "MYC", logFc: -3.1, negLogP: 5.6 },
-  { label: "BRCA1", logFc: 2.6, negLogP: 4.8 },
-  { label: "EGFR", logFc: -2.4, negLogP: 4.2 },
-];
-for (const hit of topHits) genes.push({ ...hit });
+// Plot: reads only data and the constants above
+const genes = data.filter((d) => d[LOG_FC] != null && d[NEG_LOG_P] != null);
+const topHits = genes.filter((d) => d[GENE] != null);
 
 function status(d) {
-  if (d.negLogP < P_THRESHOLD || Math.abs(d.logFc) < FC_THRESHOLD) return "ns";
-  return d.logFc > 0 ? "up" : "down";
+  if (d[NEG_LOG_P] < P_THRESHOLD || Math.abs(d[LOG_FC]) < FC_THRESHOLD) return "ns";
+  return d[LOG_FC] > 0 ? "up" : "down";
 }
 
 const colorFor = { ns: t.inkSoft, up: t.palette[4], down: t.palette[2] };
+// the gray mass is fainter than the significant points, so density reads through it
+const opacityFor = { ns: 0.35, up: 0.75, down: 0.75 };
 
 // --- SVG mount ---------------------------------------------------------------
 const svg = d3
@@ -62,9 +70,9 @@ const g = svg
   .attr("transform", `translate(${margin.left},${margin.top})`);
 
 // --- Scales -------------------------------------------------------------------
-const fcExtent = d3.max(genes, (d) => Math.abs(d.logFc)) * 1.15;
+const fcExtent = d3.max(genes, (d) => Math.abs(d[LOG_FC])) * 1.15;
 const x = d3.scaleLinear().domain([-fcExtent, fcExtent]).nice().range([0, iw]);
-const yMax = d3.max(genes, (d) => d.negLogP) * 1.1;
+const yMax = d3.max(genes, (d) => d[NEG_LOG_P]) * 1.1;
 const y = d3.scaleLinear().domain([0, yMax]).nice().range([ih, 0]);
 
 // --- Gridlines (both axes — scatter plot) --------------------------------------
@@ -113,11 +121,11 @@ for (const fc of [-FC_THRESHOLD, FC_THRESHOLD]) {
 g.selectAll("circle")
   .data(genes)
   .join("circle")
-  .attr("cx", (d) => x(d.logFc))
-  .attr("cy", (d) => y(d.negLogP))
+  .attr("cx", (d) => x(d[LOG_FC]))
+  .attr("cy", (d) => y(d[NEG_LOG_P]))
   .attr("r", 6)
   .attr("fill", (d) => colorFor[status(d)])
-  .attr("fill-opacity", (d) => (status(d) === "ns" ? 0.35 : 0.75))
+  .attr("fill-opacity", (d) => opacityFor[status(d)])
   .attr("stroke", t.pageBg)
   .attr("stroke-width", 0.6);
 
@@ -126,8 +134,8 @@ g.selectAll(".hit-ring")
   .data(topHits)
   .join("circle")
   .attr("class", "hit-ring")
-  .attr("cx", (d) => x(d.logFc))
-  .attr("cy", (d) => y(d.negLogP))
+  .attr("cx", (d) => x(d[LOG_FC]))
+  .attr("cy", (d) => y(d[NEG_LOG_P]))
   .attr("r", 10)
   .attr("fill", "none")
   .attr("stroke", t.ink)
@@ -138,9 +146,9 @@ g.selectAll(".hit-label")
   .data(topHits)
   .join("text")
   .attr("class", "hit-label")
-  .attr("x", (d) => x(d.logFc) + (d.logFc > 0 ? 20 : -20))
-  .attr("y", (d) => y(d.negLogP) - 18)
-  .attr("text-anchor", (d) => (d.logFc > 0 ? "start" : "end"))
+  .attr("x", (d) => x(d[LOG_FC]) + (d[LOG_FC] > 0 ? 20 : -20))
+  .attr("y", (d) => y(d[NEG_LOG_P]) - 18)
+  .attr("text-anchor", (d) => (d[LOG_FC] > 0 ? "start" : "end"))
   .attr("fill", t.ink)
   .attr("stroke", t.pageBg)
   .attr("stroke-width", 3)
@@ -148,7 +156,7 @@ g.selectAll(".hit-label")
   .style("paint-order", "stroke")
   .style("font-size", "16px")
   .style("font-weight", "600")
-  .text((d) => d.label);
+  .text((d) => d[GENE]);
 
 // --- Axes ----------------------------------------------------------------------
 const xAxis = g
@@ -169,7 +177,7 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "18px")
-  .text("log2 Fold Change");
+  .text(LOG_FC);
 
 g.append("text")
   .attr("transform", "rotate(-90)")
@@ -178,7 +186,7 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "18px")
-  .text("-log10(p-value)");
+  .text(NEG_LOG_P);
 
 // --- Legend -----------------------------------------------------------------
 const legendItems = [

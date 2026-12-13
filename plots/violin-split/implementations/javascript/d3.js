@@ -1,7 +1,7 @@
 // anyplot.ai
 // violin-split: Split Violin Plot
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-13
+// Quality: 88/100 | Updated: 2026-12-13
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
@@ -10,7 +10,7 @@ const { width, height } = window.ANYPLOT_SIZE;
 // Constants
 const SCORE_MIN = 0; // exam scores are percentages, so the density is reflected at both bounds
 const SCORE_MAX = 100;
-const GRID = d3.range(SCORE_MIN, SCORE_MAX + 0.001, (SCORE_MAX - SCORE_MIN) / 140);
+let GRID = []; // evaluation grid, fitted to the data extent below
 
 // Gaussian KDE with Silverman bandwidth, boundary-corrected via the reflection
 // method: samples are mirrored across the bounds so the estimate does not taper
@@ -70,6 +70,11 @@ const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
 const rows = data.filter((d) => d[SCORE] != null);
+const [scoreLo, scoreHi] = d3.extent(rows, (d) => d[SCORE]);
+const scorePad = 0.05 * (scoreHi - scoreLo);
+const gridLo = Math.max(SCORE_MIN, scoreLo - scorePad);
+const gridHi = Math.min(SCORE_MAX, scoreHi + scorePad);
+GRID = d3.range(gridLo, gridHi + 0.001, (gridHi - gridLo) / 140);
 const courseNames = Array.from(new Set(rows.map((d) => d[COURSE])));
 const exams = Array.from(new Set(rows.map((d) => d[EXAM]))).slice(0, 2); // first = left half, second = right half
 const courses = courseNames.map((name) => ({
@@ -92,7 +97,7 @@ const maxDensity = d3.max(courses, (c) => d3.max(c.halves, (h) => d3.max(h.kde, 
 
 // Scales
 const x = d3.scaleBand().domain(courseNames).range([0, iw]).padding(0.38);
-const y = d3.scaleLinear().domain([SCORE_MIN, SCORE_MAX]).nice().range([ih, 0]);
+const y = d3.scaleLinear().domain([gridLo, gridHi]).nice().range([ih, 0]);
 const halfWidth = (x.bandwidth() / 2) * 0.88;
 const widthScale = d3.scaleLinear().domain([0, maxDensity]).range([0, halfWidth]);
 
@@ -182,21 +187,11 @@ const gains = courses.map((c) => ({ course: c, gain: c.halves[1].median - c.halv
 const best = d3.greatest(gains, (d) => d.gain);
 if (exams.length === 2 && best && best.gain > 0) {
   const calloutX = x(best.course.name) + x.bandwidth() / 2;
-  const calloutTopY = Math.max(20, y(d3.max(best.course.halves, (h) => h.q3)) - 34);
   const callout = g.append("g").attr("class", "callout");
-  callout
-    .append("line")
-    .attr("x1", calloutX)
-    .attr("x2", calloutX)
-    .attr("y1", calloutTopY + 18)
-    .attr("y2", calloutTopY + 32)
-    .attr("stroke", t.inkSoft)
-    .attr("stroke-width", 1.5)
-    .attr("stroke-dasharray", "2,2");
   callout
     .append("text")
     .attr("x", calloutX)
-    .attr("y", calloutTopY)
+    .attr("y", -18) // clear band between the title and the plot area
     .attr("text-anchor", "middle")
     .attr("fill", t.ink)
     .style("font-size", "14px")
