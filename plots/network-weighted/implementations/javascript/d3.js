@@ -107,13 +107,13 @@ const simulation = d3
       .forceLink(links)
       .id((d) => d.id)
       .distance((d) => linkDistance(d.weight))
-      .strength(0.55),
+      .strength(0.7),
   )
   .force("charge", d3.forceManyBody().strength(-1500))
   .force("center", d3.forceCenter(chartLeft + iw / 2, chartTop + ih / 2))
   .force(
     "collide",
-    d3.forceCollide().radius((d) => radius(d.weightedDegree) + 22),
+    d3.forceCollide().radius((d) => radius(d.weightedDegree) + 26),
   )
   .stop();
 
