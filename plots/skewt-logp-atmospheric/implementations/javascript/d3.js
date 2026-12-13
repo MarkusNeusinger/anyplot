@@ -11,71 +11,38 @@ const margin = { top: 120, right: 120, bottom: 110, left: 150 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data: radiosonde sounding (in-memory, deterministic) ------------------
-// Classic "dry mid-level" convective sounding shape: dewpoint tracks the
-// temperature closely near the surface, then diverges sharply around 700 hPa
-// (a dry layer), and both cool through the troposphere toward the tropopause.
-const sounding = [
-  { p: 1000, temp: 24.0, dew: 19.0 },
-  { p: 975, temp: 22.2, dew: 17.0 },
-  { p: 950, temp: 20.5, dew: 15.0 },
-  { p: 900, temp: 17.0, dew: 10.0 },
-  { p: 850, temp: 13.0, dew: 4.0 },
-  { p: 800, temp: 9.0, dew: -2.0 },
-  { p: 750, temp: 5.0, dew: -8.0 },
-  { p: 700, temp: 2.0, dew: -15.0 },
-  { p: 650, temp: -2.5, dew: -20.0 },
-  { p: 600, temp: -7.0, dew: -22.0 },
-  { p: 550, temp: -12.5, dew: -25.0 },
-  { p: 500, temp: -18.0, dew: -30.0 },
-  { p: 450, temp: -24.5, dew: -37.0 },
-  { p: 400, temp: -31.5, dew: -45.0 },
-  { p: 350, temp: -39.5, dew: -52.0 },
-  { p: 300, temp: -48.0, dew: -60.0 },
-  { p: 250, temp: -56.5, dew: -68.0 },
-  { p: 200, temp: -56.0, dew: -70.0 },
-  { p: 150, temp: -54.0, dew: -72.0 },
-  { p: 100, temp: -56.0, dew: -75.0 },
-];
-
-// --- Scales & skew transform -------------------------------------------------
-// Pressure: logarithmic, inverted (1000 hPa surface at bottom, 100 hPa at top)
-const yScale = d3.scaleLog().domain([1000, 100]).range([ih, 0]);
-// Temperature: linear reference axis, evaluated at the surface (p = 1000 hPa)
-const xScale = d3.scaleLinear().domain([-40, 45]).range([0, iw]);
+// --- Constants: physics of the Skew-T Log-P chart, true for any sounding -----
+const P_BASE = 1000; // hPa, reference level of the adiabats and the skew
+const P_TOP = 100; // hPa, top of the chart
+const T_LEFT = -40; // °C, temperature at the left edge along the 1000 hPa line
+const T_RIGHT = 45; // °C, temperature at the right edge along the 1000 hPa line
 const SKEW = 1; // 1 px right-shift per 1 px of height climbed -> 45-degree isotherms
-function toX(tempC, p) {
-  return xScale(tempC) + (ih - yScale(p)) * SKEW;
-}
-function toY(p) {
-  return yScale(p);
-}
-const skewLine = d3.line().x((d) => toX(d[1], d[0])).y((d) => toY(d[0]));
+const ISOBARS = [1000, 850, 700, 500, 400, 300, 250, 200, 150, 100]; // hPa, labelled levels
+const P_MIXING_TOP = 400; // hPa, mixing-ratio lines stop here and carry their labels
+const RD = 287.05;
+const CP = 1005.7;
+const LV = 2.501e6;
+const EPS = 0.622;
 
-// --- Thermodynamic reference curves -----------------------------------------
 // Dry adiabat: constant potential temperature theta, T(p) = theta_K * (p/1000)^0.286
 function dryAdiabatPoints(thetaC) {
   const thetaK = thetaC + 273.15;
   const pts = [];
-  for (let p = 1000; p >= 100; p -= 20) pts.push([p, thetaK * Math.pow(p / 1000, 0.286) - 273.15]);
+  for (let p = P_BASE; p >= P_TOP; p -= 20) pts.push([p, thetaK * Math.pow(p / P_BASE, 0.286) - 273.15]);
   return pts;
 }
 
 // Moist (pseudo-)adiabat: integrate the saturated-adiabatic lapse rate upward
 // from a surface temperature, conserving equivalent potential temperature.
-const RD = 287.05;
-const CP = 1005.7;
-const LV = 2.501e6;
-const EPS = 0.622;
 function saturationVaporPressure(tempC) {
   return 6.112 * Math.exp((17.67 * tempC) / (tempC + 243.5)); // Bolton (1980), hPa
 }
 function moistAdiabatPoints(startTempC) {
-  const pts = [[1000, startTempC]];
+  const pts = [[P_BASE, startTempC]];
   let tempK = startTempC + 273.15;
-  let p = 1000;
+  let p = P_BASE;
   const dp = -4;
-  while (p > 100) {
+  while (p > P_TOP) {
     const es = saturationVaporPressure(tempK - 273.15);
     const ws = (EPS * es) / (p - es);
     const numerator = RD * tempK + LV * ws;
@@ -95,11 +62,57 @@ function mixingRatioT(w, p) {
 }
 function mixingRatioPoints(w) {
   const pts = [];
-  for (let p = 1000; p >= 400; p -= 20) pts.push([p, mixingRatioT(w, p)]);
+  for (let p = P_BASE; p >= P_MIXING_TOP; p -= 20) pts.push([p, mixingRatioT(w, p)]);
   return pts;
 }
 
-// --- SVG mount ---------------------------------------------------------------
+// Columns: set these to your sounding's column names
+const PRESSURE = "Pressure (hPa)"; // role: pressure
+const TEMPERATURE = "Temperature (°C)"; // role: temperature
+const DEWPOINT = "Dewpoint (°C)"; // role: dewpoint
+
+// Data: replace this block with your own sounding, one object per pressure level.
+// Classic "dry mid-level" convective sounding shape: dewpoint tracks the
+// temperature closely near the surface, then diverges sharply around 700 hPa
+// (a dry layer), and both cool through the troposphere toward the tropopause.
+const data = [
+  [1000, 24.0, 19.0],
+  [975, 22.2, 17.0],
+  [950, 20.5, 15.0],
+  [900, 17.0, 10.0],
+  [850, 13.0, 4.0],
+  [800, 9.0, -2.0],
+  [750, 5.0, -8.0],
+  [700, 2.0, -15.0],
+  [650, -2.5, -20.0],
+  [600, -7.0, -22.0],
+  [550, -12.5, -25.0],
+  [500, -18.0, -30.0],
+  [450, -24.5, -37.0],
+  [400, -31.5, -45.0],
+  [350, -39.5, -52.0],
+  [300, -48.0, -60.0],
+  [250, -56.5, -68.0],
+  [200, -56.0, -70.0],
+  [150, -54.0, -72.0],
+  [100, -56.0, -75.0],
+].map(([p, temp, dew]) => ({ [PRESSURE]: p, [TEMPERATURE]: temp, [DEWPOINT]: dew }));
+
+// Plot: reads only data and the constants above
+// Scales & skew transform: pressure is logarithmic and inverted (surface at the bottom)
+const [pMax, pMin] = [d3.max(data, (d) => d[PRESSURE]), d3.min(data, (d) => d[PRESSURE])];
+const yScale = d3.scaleLog().domain([pMax, pMin]).range([ih, 0]);
+// Temperature: linear reference axis, evaluated at the surface (p = 1000 hPa)
+const xScale = d3.scaleLinear().domain([T_LEFT, T_RIGHT]).range([0, iw]);
+function toX(tempC, p) {
+  return xScale(tempC) + (ih - yScale(p)) * SKEW;
+}
+function toY(p) {
+  return yScale(p);
+}
+const skewLine = d3.line().defined((d) => d[0] != null && d[1] != null).x((d) => toX(d[1], d[0])).y((d) => toY(d[0]));
+
+// SVG mount
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
 const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
 
@@ -114,7 +127,7 @@ svg
 const clipped = g.append("g").attr("clip-path", "url(#plot-clip)");
 
 // --- Isobars (horizontal pressure gridlines) ---------------------------------
-const isobarLevels = [1000, 850, 700, 500, 400, 300, 250, 200, 150, 100];
+const isobarLevels = ISOBARS;
 g.append("g")
   .selectAll("line")
   .data(isobarLevels)
@@ -144,16 +157,16 @@ clipped
   .data(isotherms)
   .join("path")
   .attr("class", "isotherm")
-  .attr("d", (tempC) => skewLine([[1000, tempC], [100, tempC]]))
+  .attr("d", (tempC) => skewLine([[pMax, tempC], [pMin, tempC]]))
   .attr("fill", "none")
   .attr("stroke", t.grid)
   .attr("stroke-width", 1);
 clipped
   .selectAll("text.isotherm-label")
-  .data(d3.range(-40, 41, 10))
+  .data(d3.range(T_LEFT, 41, 10))
   .join("text")
   .attr("class", "isotherm-label")
-  .attr("x", (tempC) => toX(tempC, 1000) + 6)
+  .attr("x", (tempC) => toX(tempC, pMax) + 6)
   .attr("y", ih - 8)
   .attr("fill", t.inkSoft)
   .style("font-size", "13px")
@@ -204,8 +217,8 @@ clipped
   .data(mixingRatios)
   .join("text")
   .attr("class", "mixing-ratio-label")
-  .attr("x", (w) => toX(mixingRatioT(w, 400), 400))
-  .attr("y", toY(400) - 6)
+  .attr("x", (w) => toX(mixingRatioT(w, P_MIXING_TOP), P_MIXING_TOP))
+  .attr("y", toY(P_MIXING_TOP) - 6)
   .attr("text-anchor", "middle")
   .attr("fill", t.palette[5])
   .style("font-size", "13px")
@@ -214,7 +227,7 @@ clipped
 // --- Temperature & dewpoint profiles --------------------------------------------
 clipped
   .append("path")
-  .attr("d", skewLine(sounding.map((d) => [d.p, d.temp])))
+  .attr("d", skewLine(data.map((d) => [d[PRESSURE], d[TEMPERATURE]])))
   .attr("fill", "none")
   .attr("stroke", t.palette[0]) // brand green — ALWAYS the first series
   .attr("stroke-width", 4)
@@ -222,7 +235,7 @@ clipped
 
 clipped
   .append("path")
-  .attr("d", skewLine(sounding.map((d) => [d.p, d.dew])))
+  .attr("d", skewLine(data.map((d) => [d[PRESSURE], d[DEWPOINT]])))
   .attr("fill", "none")
   .attr("stroke", t.palette[2]) // blue — dewpoint tracks atmospheric moisture
   .attr("stroke-width", 4)
@@ -246,14 +259,14 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "16px")
-  .text("Temperature (°C)");
+  .text(TEMPERATURE);
 
 g.append("text")
   .attr("transform", `translate(${-104},${ih / 2}) rotate(-90)`)
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "16px")
-  .text("Pressure (hPa)");
+  .text(PRESSURE);
 
 // --- Legend ---------------------------------------------------------------
 const legendItems = [
