@@ -1,7 +1,7 @@
 // anyplot.ai
 // scatter-ashby-material: Ashby Material Selection Chart
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-13
+// Quality: 85/100 | Updated: 2026-12-13
 
 //# anyplot-orientation: landscape
 
@@ -92,8 +92,8 @@ const colorScale = d3.scaleOrdinal().domain(families).range(t.palette);
 // Log-log scales: the data's extent with room around the outer regions
 const [rhoMin, rhoMax] = d3.extent(rows, (d) => d[DENSITY]);
 const [eMin, eMax] = d3.extent(rows, (d) => d[MODULUS]);
-const xDomain = [rhoMin / 1.4, rhoMax * 1.3];
-const yDomain = [eMin * 0.8, eMax * 1.8];
+const xDomain = [rhoMin / 2, rhoMax * 1.3];
+const yDomain = [eMin / 2, eMax * 1.8];
 const x = d3.scaleLog().domain(xDomain).range([0, iw]);
 const y = d3.scaleLog().domain(yDomain).range([ih, 0]);
 
@@ -134,7 +134,7 @@ for (const { k, label } of GUIDES) {
   guideGroup.append("text")
     .attr("x", x(guideLabelRho)).attr("y", y(k * guideLabelRho) + 20)
     .attr("text-anchor", "end").attr("fill", t.inkSoft)
-    .style("font-size", "13px").style("font-style", "italic")
+    .style("font-size", "14px").style("font-style", "italic")
     .text(label);
 }
 
@@ -149,12 +149,14 @@ const blobLine = d3.line().curve(d3.curveCatmullRomClosed.alpha(0.5));
 const byFamily = d3.group(rows, (d) => d[FAMILY]);
 const hullGroup = g.append("g").attr("clip-path", "url(#plot-area)");
 
+const hulls = new Map();
 for (const [fam, pts] of byFamily) {
   const sc = pts.map((d) => [x(d[DENSITY]), y(d[MODULUS])]);
-  const hull = d3.polygonHull(sc) ?? sc;
+  const hull = expandHull(d3.polygonHull(sc) ?? sc, 1.14);
+  hulls.set(fam, hull);
   const col = colorScale(fam);
   hullGroup.append("path")
-    .datum(expandHull(hull, 1.14)).attr("d", blobLine)
+    .datum(hull).attr("d", blobLine)
     .attr("fill", col).attr("fill-opacity", 0.13)
     .attr("stroke", col).attr("stroke-width", 2).attr("stroke-opacity", 0.7)
     .attr("stroke-linejoin", "round");
@@ -169,17 +171,43 @@ g.append("g").attr("clip-path", "url(#plot-area)")
   .attr("fill-opacity", 0.9)
   .attr("stroke", t.pageBg).attr("stroke-width", 1.2);
 
-// Family labels at the centroid of each family's points; multi-word names wrap
-for (const [fam, pts] of byFamily) {
-  const cx = d3.mean(pts, (d) => x(d[DENSITY]));
-  const cy = d3.mean(pts, (d) => y(d[MODULUS]));
+// Family labels sit at the emptiest spot inside each family's envelope: the candidate
+// whose text box stays farthest (in box units) from every point and earlier label.
+// Multi-word names wrap.
+const allPoints = rows.map((d) => [x(d[DENSITY]), y(d[MODULUS])]);
+const placed = [];
+for (const [fam] of byFamily) {
   const lines = fam.split(" ");
+  const w = Math.max(...lines.map((l) => l.length)) * 10.5;
+  const h = lines.length * 19;
+  const hull = hulls.get(fam);
+  const [[x0, x1], [y0, y1]] = [d3.extent(hull, (p) => p[0]), d3.extent(hull, (p) => p[1])];
+  const clearance = (px, py, [qx, qy, qw, qh]) =>
+    Math.max(Math.abs(px - qx) / ((w + qw) / 2 + 6), Math.abs(py - qy) / ((h + qh) / 2 + 6));
+  let best = { score: -Infinity, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2 };
+  // Narrow envelopes have no clear room inside: the label may sit just beside them
+  for (let px = Math.max(x0 - w, w / 2); px <= Math.min(x1 + w, iw - w / 2); px += 4) {
+    for (let py = Math.max(y0 - h, h / 2); py <= Math.min(y1 + h, ih - h / 2); py += 4) {
+      const corners = [[-1, -1], [1, -1], [-1, 1], [1, 1]];
+      const inside = corners.every(([sx, sy]) => d3.polygonContains(hull, [px + sx * w / 2, py + sy * h / 2]));
+      const spill = d3.polygonContains(hull, [px, py]) ? 0.3 : 0.6;
+      const away = Math.min(...hull.map(([hx, hy]) => Math.hypot(px - hx, py - hy)));
+      const score = Math.min(
+        2,
+        ...allPoints.map(([qx, qy]) => clearance(px, py, [qx, qy, 10, 10])),
+        ...placed.map((q) => clearance(px, py, q))
+      ) - (inside ? 0 : spill + away / 150);
+      if (score > best.score) best = { score, cx: px, cy: py };
+    }
+  }
+  const { cx, cy } = best;
+  placed.push([cx, cy, w, h]);
   const label = g.append("text")
     .attr("x", cx).attr("text-anchor", "middle")
     .attr("fill", colorScale(fam)).style("font-size", "16px").style("font-weight", "700");
   lines.forEach((line, i) =>
     label.append("tspan")
-      .attr("x", cx).attr("y", cy + (i - (lines.length - 1) / 2) * 19)
+      .attr("x", cx).attr("y", cy + 6 + (i - (lines.length - 1) / 2) * 19)
       .text(line)
   );
 }
@@ -193,7 +221,7 @@ const yAxis = g.append("g")
     .tickFormat(d3.format("~g")).tickSize(5));
 
 for (const ax of [xAxis, yAxis]) {
-  ax.selectAll("text").attr("fill", t.inkSoft).style("font-size", "13px");
+  ax.selectAll("text").attr("fill", t.inkSoft).style("font-size", "14px");
   ax.selectAll("line").attr("stroke", t.inkSoft);
   ax.select(".domain").attr("stroke", t.inkSoft);
 }
