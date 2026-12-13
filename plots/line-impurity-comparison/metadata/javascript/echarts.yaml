@@ -2,66 +2,52 @@ library: echarts
 language: javascript
 specification_id: line-impurity-comparison
 created: '2026-08-26T06:57:25Z'
-updated: '2026-08-26T07:11:15Z'
+updated: '2026-12-13T19:56:18Z'
 generated_by: claude-sonnet
-workflow_run: 32939838040
+workflow_run: 49155693999
 issue: 4133
-language_version: 22.23.2
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-impurity-comparison/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-impurity-comparison/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-impurity-comparison/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-impurity-comparison/javascript/echarts/plot-dark.html
-quality_score: 92
+quality_score: 89
 review:
   strengths:
-  - 'Fixed the attempt-1 weakness: y-axis now uses max=1.25 with interval=0.25, producing
-    five perfectly even tick gaps instead of the previous uneven 1.0-to-1.15 final
-    gap'
-  - New gradient area fill (echarts.graphic.LinearGradient) under the Gini curve adds
-    visual depth and creates an asymmetric hierarchy against the unfilled Entropy
-    curve, directly answering the attempt-1 request for an extra design refinement
-  - Both maxima at p=0.5 are marked with matching-color circle markers plus a shared
-    dashed vertical markLine, with a text annotation pinpointing the shared max-impurity
-    insight the spec explicitly asks for
-  - Legend labels embed the actual formulas (Gini = 2p(1-p), Entropy = -p*log2 p -
-    (1-p)*log2(1-p)), directly satisfying the spec's legend requirement
-  - Correct edge-case handling for entropy at p=0 and p=1 via the 0*log(0):=0 convention
-  - First series is Imprint brand green (#009E73), second is canonical-order lavender
-    (#C475FD), identical across light/dark renders; theme chrome (backgrounds, text,
-    grid) is correctly adaptive in both
-  - Y-axis-only grid (x splitLine disabled) matches the style guide's line-chart grid
-    guidance
-  - Clean, dependency-free, deterministic code with correct mount-node/animation:false
-    contract
+  - Both curves computed from their formulas with the 0·log₂0 := 0 convention, so
+    the entropy arch reaches 0 cleanly at p = 0 and p = 1
+  - Legend entries carry the formulas as readable Unicode mathematics (log₂, −, ·),
+    meeting the spec's legend requirement
+  - Peak markers on both curves at p = 0.5 with a bold ink annotation above the entropy
+    peak; the dashed guide stops at the peak so it never crosses the label
+  - Gradient areaStyle via echarts.graphic.LinearGradient under the Gini curve separates
+    the two arches beyond hue alone
+  - Peak position, axis limit and annotation text are derived from the data rather
+    than typed in
+  - 'Theme-correct chrome in both renders with identical Imprint data colors (#009E73,
+    #C475FD)'
   weaknesses:
-  - The 'p = 0.5 — max impurity' annotation label sits directly on top of the dashed
-    vertical markLine at p=0.5 in both renders — the line visibly crosses through
-    the text; nudge the label's x-offset or increase the y-offset so the dashed line
-    doesn't intersect the label glyphs
-  - 'Design excellence is strong but not yet top-tier: the area fill is a nice touch,
-    but typographic weight/hierarchy is otherwise standard (title/legend/axis all
-    similar visual treatment) — consider a stronger size or weight contrast between
-    primary and secondary text'
-  - Library-distinctive-feature usage is still fairly basic beyond the new gradient
-    fill (markLine + markPoint + LinearGradient) — could showcase further idiomatic
-    echarts capabilities (e.g. rich-text label formatting, emphasis focus states)
-    to raise Library Mastery further
+  - 'Suggestion: the 1.0 entropy peak and the 0.5 Gini peak could carry their values
+    in the peak marker labels (e.g. via ECharts rich text) so the 2:1 ratio reads
+    without the axis.'
+  - 'Suggestion: a slightly tighter gap between the legend and the plot top would
+    use the vertical space a little better.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1-like), not pure white, not dark.
-      Chrome: Title "line-impurity-comparison · javascript · echarts · anyplot.ai" in bold dark ink, centered top, ~45% of canvas width (well within the expected range for a short custom-length title). Legend directly below the title with two entries showing the full Gini/Entropy formulas, dark ink text. Axis labels "Probability p" (x, bottom) and "Impurity" (y, left, rotated) in dark ink. Tick labels in a slightly softer ink-soft gray, evenly spaced (x: 0-1 by 0.1; y: 0-1.25 by 0.25 — five even intervals, the uneven-gap issue from the prior review is fixed). Horizontal-only grid lines, subtle light gray. Dashed vertical reference line at p=0.5 in soft ink color running from bottom to top of the plot area.
-      Data: First series (Gini) in Imprint brand green (#009E73) with a soft green-to-transparent gradient area fill beneath it; second series (Entropy) in Imprint lavender (#C475FD), unfilled line. Both are smooth curves peaking near p=0.5, each with a matching-color circular marker at their respective peak (Gini at 0.5, Entropy at 1.0), and a text annotation "p = 0.5 — max impurity" positioned above the Entropy peak. Minor issue: the dashed vertical line visibly passes through the annotation text.
-      Legibility verdict: PASS — all text (title, legend, axis labels, tick labels, annotation) is clearly readable against the light background; no light-on-light issues.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'line-impurity-comparison · javascript · echarts · anyplot.ai' centered at top (~38% width); legend below with 'Gini = 2p(1−p)' and 'Entropy = −p·log₂p − (1−p)·log₂(1−p)' in dark ink; axis names 'Probability p' and 'Impurity'; soft-ink ticks 0–1 by 0.1 and 0–1.25 by 0.25; subtle horizontal grid only.
+      Data: Gini in #009E73 with a green-to-transparent gradient fill, peaking at 0.5; Entropy in #C475FD peaking at 1.0; both reach 0 at p = 0 and p = 1. Ringed markers at both peaks, a dashed soft-ink guide from the x-axis up to the entropy peak only, and the bold label 'p = 0.5 — max impurity' above the entropy peak, clear of the line.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17-like), not pure black, not light.
-      Chrome: Same title, legend, and axis labels now rendered in light/off-white ink; tick labels in a lighter soft gray. Grid lines subtle light-on-dark. Dashed vertical reference line still visible in soft light gray, same crossing-through-annotation issue as the light render.
-      Data: Data colors are pixel-identical to the light render — same brand green (#009E73) and lavender (#C475FD) hues and the same green gradient fill under Gini, confirming only chrome flips between themes.
-      Legibility verdict: PASS — no dark-on-dark issues; all title, legend, axis, tick, and annotation text is clearly visible against the near-black background.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, legend, axis names in light ink, ticks in lighter soft gray, subtle dark grid; annotation label in light bold ink; no dark-on-dark text.
+      Data: identical green and lavender curves and markers as the light render; the gradient fill reads as a faint dark-green wash; dashed guide in light gray ending at the entropy peak.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -69,80 +55,78 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes (title 22px, legend/axis-name 16px, ticks/annotation
-          14px); fully readable in both themes, well-proportioned, no overflow
+        comment: Explicit CSS-px sizes at the JavaScript reference (title 22, legend
+          and axis names 16, ticks 14); every element readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Dashed markLine at p=0.5 visibly crosses through the 'p = 0.5 — max
-          impurity' annotation text in both renders; otherwise no collisions
+        comment: 'No collisions: the dashed guide stops at the entropy peak, so the
+          annotation above it is clear'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 4px line width prominent for a 2-series comparison; symbols hidden
-          except at highlighted max points; gradient fill differentiates curves without
-          clutter
+        comment: 4 px lines for two smooth curves, symbols hidden except the two peak
+          markers with a page-colored ring; legend line glyphs visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/lavender pairing is CVD-safe; area fill adds a redundant shape
-          cue beyond hue alone
+        comment: Green and lavender differ in hue and lightness, CVD-safe; the area
+          fill under Gini is a second cue besides hue
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot area fills the large majority of the canvas with balanced margins;
-          y-axis max=1.25/interval=0.25 now gives five even tick gaps, fixing the
-          prior uneven-gap issue
+        comment: Plot area fills the landscape canvas with balanced margins; headroom
+          to 1.25 holds the peak annotation; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive 'Probability p' / 'Impurity' labels; units not applicable
-          to dimensionless probability/impurity values
+        comment: '''Probability p'' and ''Impurity'' are descriptive; both quantities
+          are dimensionless'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: First series brand green (#009E73), second matches canonical Imprint
-          order (#C475FD); correct theme-adaptive backgrounds and text in both renders
+        comment: 'Gini #009E73 first, Entropy #C475FD second in Imprint order, identical
+          in both renders; #FAF8F1 / #1A1A17 surfaces with theme-correct chrome'
     design_excellence:
-      score: 16
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Gradient area fill, dashed reference line, marked shared maxima,
-          and a formula-bearing legend show thoughtful design clearly above library
-          defaults
+        comment: 'Beyond the baseline: a green-to-transparent gradient fill under
+          Gini that sets the two curves apart, formula-bearing legend entries set
+          with Unicode subscripts'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 4
         max: 6
         passed: true
-        comment: L-shaped implicit spines, subtle horizontal-only grid, generous whitespace,
-          new gradient fill; the annotation/markLine overlap is the one un-polished
-          detail
+        comment: 'Decided details: x grid off with a subtle y grid, headroom chosen
+          for the annotation, the guide line ended at the peak so it never touches
+          the label'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Dashed line + matching-color markers + annotation immediately draw
-          the eye to the shared p=0.5 maximum; the asymmetric area fill under Gini
-          adds an extra layer of visual hierarchy between the two curves
+        comment: The gradient fill gives Gini visual weight against the unfilled entropy
+          arch, a hierarchy the Notes do not prescribe; the p = 0.5 annotation itself
+          is required
     spec_compliance:
       score: 15
       max: 15
@@ -152,27 +136,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct line chart
+        comment: Correct two-curve line chart on shared axes
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Legend with formulas, max-impurity annotation at p=0.5 for both curves,
-          edge-case handling, light grid all present
+        comment: Legend with formulas, annotated maximum at p = 0.5 with markers on
+          both peaks, 0·log 0 := 0 edge handling, light horizontal grid; C1–C5 all
+          met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=probability p in [0,1], Y=impurity, full range shown for both curves
+        comment: x = p over [0, 1], y = impurity from 0; both curves fully visible,
+          axes fitted, readable ticks every 0.1 and 0.25
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format; legend labels match the plotted
-          formulas
+        comment: Mandated title format exact; legend entries carry the readable formulas
     data_quality:
       score: 15
       max: 15
@@ -182,22 +167,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full [0,1] range with 101 points, both endpoints handled, shared
-          maximum highlighted
+        comment: Full range 0–1 in 101 points including both endpoints, both arches
+          and the shared maximum shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Theoretical ML-education comparison exactly as the spec requests;
-          neutral, non-controversial
+        comment: Theoretical ML-education comparison exactly as the spec asks; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Gini correctly peaks at 0.5, entropy correctly peaks at 1.0 — factually
-          correct values for the domain
+        comment: 'Read off the y-axis: Gini peaks at 0.5 and entropy at 1.0 at p =
+          0.5, both reach 0 at p = 0 and 1; computed from the formulas, not placed'
     code_quality:
       score: 10
       max: 10
@@ -207,32 +191,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No classes, only a tiny inline arrow-function helper
+        comment: Top-to-bottom script with one tiny `term` helper; no entry-point
+          function; data block marked and read through role constants
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic, no RNG needed
+        comment: Fully deterministic, no randomness
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the global echarts
+        comment: Uses only the provided echarts global and tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI or interactivity
+        comment: Peak position, axis limits and label text derived from the data;
+          no hand-rolled algorithm
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation:false, no explicit size/devicePixelRatio
-          passed
+        comment: 'Mount-node contract, animation: false, no explicit size or devicePixelRatio;
+          current ECharts 6 API'
     library_mastery:
       score: 7
       max: 10
@@ -242,24 +228,30 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Value-type axes for continuous data, correct [p, value] pairs, proper
-          markLine/markPoint and LinearGradient usage
+        comment: Value axes with [x, y] pairs, series built from the metric list,
+          palette handed in whole, markPoint/markLine with coord
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
-        passed: false
-        comment: markLine + markPoint + gradient areaStyle is a reasonable echarts-specific
-          combo, addressing the prior 'fairly basic' feedback, but still leaves room
-          for more distinctive features
+        passed: true
+        comment: 'echarts.graphic.LinearGradient areaStyle on the required Gini curve,
+          a two-point coord markLine segment and markPoint labels: ECharts-specific
+          mark components'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-13T19:52:48Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - layer-composition
+  - html-export
   patterns:
   - data-generation
+  - iteration-over-groups
   dataprep: []
   styling:
-  - grid-styling
   - gradient-fill
+  - grid-styling
