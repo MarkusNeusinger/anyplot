@@ -9,7 +9,7 @@ const margin = { top: 110, right: 50, bottom: 90, left: 100 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data (in-memory, deterministic LCG) ------------------------------------
+// Seeded generator: the browser has no seedable Math.random
 function makeLcg(seed) {
   let state = seed % 2147483647;
   if (state <= 0) state += 2147483646;
@@ -18,37 +18,35 @@ function makeLcg(seed) {
     return (state - 1) / 2147483646;
   };
 }
+
+// Columns: set these to your data's column names
+const CATEGORY = "Task Complexity"; // role: category
+const GROUP = "Expertise"; // role: group
+const VALUE = "Response Time (ms)"; // role: value
+
+// Data: replace this block with your own records, one object per row
 const rand = makeLcg(42);
-function randNormal() {
-  const u1 = Math.max(rand(), 1e-9);
-  const u2 = rand();
-  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-}
+const data = ["Simple", "Moderate", "Complex"].flatMap((category) =>
+  ["Novice", "Expert"].flatMap((group) => {
+    const mean = { Simple: 320, Moderate: 480, Complex: 650 }[category] + (group === "Novice" ? 95 : 0);
+    const spread = (group === "Novice" ? 75 : 45) * { Simple: 1, Moderate: 1.1, Complex: 1.3 }[category];
+    return Array.from({ length: 35 }, () => {
+      const u1 = Math.max(rand(), 1e-9);
+      const u2 = rand();
+      const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+      return { [CATEGORY]: category, [GROUP]: group, [VALUE]: Math.max(80, mean + z * spread) };
+    });
+  }),
+);
 
-const categories = ["Simple", "Moderate", "Complex"];
-const groups = ["Novice", "Expert"];
-const meanByCategory = { Simple: 320, Moderate: 480, Complex: 650 };
-const groupOffsetMs = { Novice: 95, Expert: 0 };
-const groupSpreadMs = { Novice: 75, Expert: 45 };
-const spreadFactor = { Simple: 1, Moderate: 1.1, Complex: 1.3 };
-const samplesPerCombo = 35;
-
-const data = [];
-for (const category of categories) {
-  for (const group of groups) {
-    const mean = meanByCategory[category] + groupOffsetMs[group];
-    const spread = groupSpreadMs[group] * spreadFactor[category];
-    for (let i = 0; i < samplesPerCombo; i++) {
-      const value = Math.max(80, mean + randNormal() * spread);
-      data.push({ category, group, value });
-    }
-  }
-}
+// Plot: reads only data and the constants above
+const categories = [...new Set(data.map((d) => d[CATEGORY]))];
+const groups = [...new Set(data.map((d) => d[GROUP]))];
 
 // --- Scales -------------------------------------------------------------
 const x0 = d3.scaleBand().domain(categories).range([0, iw]).paddingInner(0.35).paddingOuter(0.15);
 const x1 = d3.scaleBand().domain(groups).range([0, x0.bandwidth()]).padding(0.18);
-const y = d3.scaleLinear().domain([0, d3.max(data, (d) => d.value)]).nice().range([ih, 0]);
+const y = d3.scaleLinear().domain([0, d3.max(data, (d) => d[VALUE])]).nice().range([ih, 0]);
 const color = d3.scaleOrdinal().domain(groups).range(t.palette);
 
 // --- Kernel density estimation (per category-group violin) ------------------
@@ -75,7 +73,8 @@ const halfWidth = subBandwidth * 0.46;
 const bandwidth = yMax * 0.07;
 const violins = categories.flatMap((category) =>
   groups.map((group) => {
-    const sample = data.filter((d) => d.category === category && d.group === group).map((d) => d.value);
+    const sample = data.filter((d) => d[CATEGORY] === category && d[GROUP] === group).map((d) => d[VALUE])
+      .filter((v) => v != null);
     const [sampleMin, sampleMax] = d3.extent(sample);
     const lo = Math.max(0, sampleMin - bandwidth * 3);
     const hi = Math.min(yMax, sampleMax + bandwidth * 3);
@@ -169,7 +168,7 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "16px")
-  .text("Response Time (ms)");
+  .text(VALUE);
 
 g.append("text")
   .attr("x", iw / 2)
@@ -177,12 +176,12 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "16px")
-  .text("Task Complexity");
+  .text(CATEGORY);
 
 // --- Legend (group hue) --------------------------------------------------
-const legendW = 260;
-const legendH = 40;
 const legendSwatchStart = 104;
+const legendW = legendSwatchStart + groups.length * 78;
+const legendH = 40;
 const legend = svg.append("g").attr("transform", `translate(${width - margin.right - legendW},46)`);
 
 legend
@@ -202,7 +201,7 @@ legend
   .style("font-size", "12px")
   .style("font-weight", "600")
   .style("letter-spacing", "0.04em")
-  .text("EXPERTISE");
+  .text(GROUP.toUpperCase());
 
 groups.forEach((group, i) => {
   const row = legend.append("g").attr("transform", `translate(${legendSwatchStart + i * 78},${legendH / 2 - 8})`);
