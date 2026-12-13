@@ -175,26 +175,58 @@ svg
   .attr("stroke-width", 1)
   .attr("d", line);
 
-// --- Kamb-style density contours over all poles -----------------------------
-const contours = d3
-  .contourDensity()
-  .x((d) => d.x)
-  .y((d) => d.y)
-  .size([width, height])
-  .cellSize(4)
-  .bandwidth(26)
-  .thresholds(9)(poles);
+// --- Kamb density contours over all poles -----------------------------------
+// Kamb (1959) counting: at every grid node, count the poles inside a counting
+// circle of area fraction A = k²/(N+k²) (k = 3) of the hemisphere; poles are
+// axial, so a pole and its antipode count alike. Contours are drawn in
+// multiples of sigma above the count expected for a uniform distribution.
+const poleVecs = data.map((d) => poleVec(d[DIP_DIRECTION], d[DIP]));
+const nPoles = poleVecs.length;
+const kambK = 3;
+const kambA = (kambK * kambK) / (nPoles + kambK * kambK);
+const cosAlpha = 1 - kambA;
+const expected = nPoles * kambA;
+const sigma = Math.sqrt(nPoles * kambA * (1 - kambA));
+const step = 6;
+const gx = Math.ceil(width / step) + 1;
+const gy = Math.ceil(height / step) + 1;
+const grid = new Float64Array(gx * gy);
+for (let j = 0; j < gy; j++) {
+  for (let i = 0; i < gx; i++) {
+    const dx = i * step - cx;
+    const dy = cy - j * step;
+    const rr = Math.hypot(dx, dy);
+    if (rr > R * 1.0) continue;
+    const phi = 2 * Math.asin(Math.min(1, rr / (R * Math.SQRT2)));
+    const tr = Math.atan2(dx, dy);
+    const g0 = [Math.sin(phi) * Math.cos(tr), Math.sin(phi) * Math.sin(tr), Math.cos(phi)];
+    let count = 0;
+    for (const v of poleVecs) {
+      if (Math.abs(v[0] * g0[0] + v[1] * g0[1] + v[2] * g0[2]) >= cosAlpha) count++;
+    }
+    grid[j * gx + i] = (count - expected) / sigma;
+  }
+}
+const sigmaMax = d3.max(grid) || 1;
+const sigmaLevels = d3.range(2, sigmaMax, 2);
+const contours = d3.contours().size([gx, gy]).thresholds(sigmaLevels)(grid);
+const toScreen = d3.geoPath(
+  d3.geoTransform({
+    point(x, y) {
+      this.stream.point(x * step, y * step);
+    },
+  }),
+);
 // Graduated neutral shading: denser inner contours read darker so the three
 // "preferred orientation" focal points pop, while strokes stay crisp.
-const densityMax = d3.max(contours, (c) => c.value) || 1;
-const densityFill = d3.scaleLinear().domain([0, densityMax]).range([0.02, 0.24]);
+const densityFill = d3.scaleLinear().domain([0, sigmaMax]).range([0.03, 0.26]);
 svg
   .append("g")
   .attr("clip-path", "url(#primitive)")
   .selectAll("path")
   .data(contours)
   .join("path")
-  .attr("d", d3.geoPath())
+  .attr("d", toScreen)
   .attr("fill", t.inkSoft)
   .attr("fill-opacity", (c) => densityFill(c.value))
   .attr("stroke", t.inkSoft)
@@ -225,7 +257,20 @@ for (let az = 0; az < 360; az += 10) {
     .attr("stroke-width", az % 90 === 0 ? 2.2 : 1);
 }
 
-// --- Great circles of each set's mean plane ---------------------------------
+// --- One great circle per measured plane (thin, translucent) ---------------
+svg
+  .append("g")
+  .attr("clip-path", "url(#primitive)")
+  .selectAll("path")
+  .data(data)
+  .join("path")
+  .attr("fill", "none")
+  .attr("stroke", (d) => typeColor(d[FEATURE_TYPE]))
+  .attr("stroke-width", 1.1)
+  .attr("opacity", 0.3)
+  .attr("d", (d) => line(greatCircle(poleVec(d[DIP_DIRECTION], d[DIP]))));
+
+// --- Mean plane of each set (heavier line) ---------------------------------
 svg
   .append("g")
   .attr("clip-path", "url(#primitive)")
@@ -279,14 +324,14 @@ for (const [label, az, rr] of cardinals) {
 // --- Legend (top-left corner, on an elevated panel) -------------------------
 const legendItems = [
   ...sets.map((s) => ({ label: s.name, color: s.color, kind: "plane" })),
-  { label: "Pole density (Kamb)", color: t.inkSoft, kind: "contour" },
+  { label: "Pole density (Kamb, σ)", color: t.inkSoft, kind: "contour" },
 ];
 const legend = svg.append("g").attr("transform", "translate(44, 110)");
 legend
   .append("rect")
   .attr("x", -20)
   .attr("y", -26)
-  .attr("width", 304)
+  .attr("width", 290)
   .attr("height", legendItems.length * 40 + 8)
   .attr("rx", 10)
   .attr("fill", t.elevatedBg)
