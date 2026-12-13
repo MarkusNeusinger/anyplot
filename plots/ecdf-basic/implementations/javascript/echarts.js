@@ -1,7 +1,7 @@
 // anyplot.ai
 // ecdf-basic: Basic ECDF Plot
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 81/100 | Updated: 2026-12-13
+// Quality: 83/100 | Updated: 2026-12-13
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
@@ -25,7 +25,8 @@ const data = Array.from({ length: 200 }, () => {
   const u1 = Math.max(rng(), 1e-10);
   const u2 = rng();
   const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-  return { [SCORE]: +(75 + 12 * z).toFixed(2) };
+  // an exam score cannot exceed the 100-point maximum
+  return { [SCORE]: +Math.min(100, 75 + 12 * z).toFixed(2) };
 });
 
 // Plot: reads only data and the constants above
@@ -33,7 +34,6 @@ const sorted = data.map((d) => d[SCORE]).filter((v) => v != null).sort((a, b) =>
 const n = sorted.length;
 // The curve leaves 0 at the smallest observation and steps up by 1/n at each value
 const points = [[sorted[0], 0], ...sorted.map((x, i) => [x, (i + 1) / n])];
-const span = sorted[n - 1] - sorted[0];
 
 const chart = echarts.init(document.getElementById("container"));
 
@@ -62,8 +62,10 @@ chart.setOption({
     axisLine: { lineStyle: { color: t.inkSoft } },
     axisTick: { show: false },
     splitLine: { lineStyle: { color: t.grid } },
-    min: Math.floor((sorted[0] - span * 0.05) / 10) * 10,
-    max: Math.ceil((sorted[n - 1] + span * 0.05) / 10) * 10,
+    // limits on multiples of the tick interval, so the ticks are evenly spaced
+    interval: 10,
+    min: Math.floor(sorted[0] / 10) * 10,
+    max: Math.ceil(sorted[n - 1] / 10) * 10,
   },
   yAxis: {
     type: "value",
