@@ -10,47 +10,71 @@ const margin = { top: 100, right: 96, bottom: 110, left: 130 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data: synthetic Emax dose-response model, one ICE curve per patient ---
-// Simulates a black-box model's prediction of symptom reduction as drug
-// dosage varies, holding each patient's latent response profile fixed —
-// patients differ in metabolism rate (curve steepness) and effect ceiling.
-function lcg(seed) {
-  let state = seed >>> 0;
-  return () => {
+// Columns: set these to your data's column names
+const DOSE = "Drug Dosage (mg)"; // role: feature_value
+const EFFECT = "Symptom Reduction (%)"; // role: prediction
+const PATIENT = "Patient"; // role: observation_id
+const SENSITIVITY = "Sensitivity"; // role: extra
+const OBSERVED_DOSE = "Prescribed dose (mg)"; // role: extra
+
+// Data: replace this block with your own records, one object per patient and grid value
+// Synthetic Emax dose-response model: a black-box model's predicted symptom
+// reduction as the dosage varies, one patient's profile held fixed per curve.
+const data = (() => {
+  let state = 42;
+  const rand = () => {
     state = (state * 1664525 + 1013904223) >>> 0;
     return state / 4294967296;
   };
-}
-const rand = lcg(42);
+  const grid = d3.range(60).map((i) => (i / 59) * 400);
+  return d3.range(90).flatMap((id) => {
+    const sensitivity = 0.4 + rand() * 1.2; // response rate
+    const maxEffect = 45 + rand() * 40; // ceiling symptom reduction (%)
+    const noise = rand() * 5; // per-patient baseline jitter
+    const observedDose = 20 + rand() * 360; // this patient's actual dose
+    return grid.map((dose) => ({
+      [PATIENT]: id,
+      [DOSE]: dose,
+      [EFFECT]: maxEffect * (1 - Math.exp((-sensitivity * dose) / 130)) + noise,
+      [SENSITIVITY]: sensitivity,
+      [OBSERVED_DOSE]: observedDose,
+    }));
+  });
+})();
 
-const nPatients = 90;
-const doseGrid = d3.range(60).map((i) => (i / 59) * 400);
-
-const patients = d3.range(nPatients).map((id) => {
-  const sensitivity = 0.4 + rand() * 1.2; // response rate — fast vs slow metabolizers
-  const maxEffect = 45 + rand() * 40; // ceiling symptom reduction (%)
-  const noise = rand() * 5; // small per-patient baseline jitter
-  const observedDose = 20 + rand() * 360; // this patient's actual prescribed dose
-  const curve = doseGrid.map(
-    (dose) => maxEffect * (1 - Math.exp((-sensitivity * dose) / 130)) + noise,
-  );
-  return { id, observedDose, sensitivity, curve };
-});
-
-const pdpCurve = doseGrid.map((_, j) => d3.mean(patients, (p) => p.curve[j]));
+// Plot: reads only data and the constants above
+const patients = d3.group(
+  data.filter((d) => d[EFFECT] != null),
+  (d) => d[PATIENT],
+);
+const pdpCurve = Array.from(
+  d3.rollup(
+    data.filter((d) => Number.isFinite(d[DOSE])),
+    (rows) => d3.mean(rows, (d) => d[EFFECT]),
+    (d) => d[DOSE],
+  ),
+  ([dose, effect]) => ({ [DOSE]: dose, [EFFECT]: effect }),
+).sort((a, b) => a[DOSE] - b[DOSE]);
 
 // --- Scales ------------------------------------------------------------
-const x = d3.scaleLinear().domain(d3.extent(doseGrid)).range([0, iw]);
-const yMax = d3.max(patients, (p) => d3.max(p.curve));
-const y = d3.scaleLinear().domain([0, yMax]).nice().range([ih, 0]);
+const x = d3
+  .scaleLinear()
+  .domain(d3.extent(data, (d) => d[DOSE]))
+  .range([0, iw]);
+const y = d3
+  .scaleLinear()
+  .domain(d3.extent(data, (d) => d[EFFECT]))
+  .nice()
+  .range([ih, 0]);
 
-// Continuous color encoding: ICE-line hue reveals sensitivity (metabolism
-// rate) as a second feature, exposing which patient subgroup drives the
-// steepest early response — an interaction effect hidden by the flat PDP.
-const sensitivityExtent = d3.extent(patients, (p) => p.sensitivity);
+// Continuous color encoding: line hue reveals sensitivity as a second
+// feature; the stops are the Imprint marks ramp (lines on the page).
+const sensitivityExtent = d3.extent(data, (d) => d[SENSITIVITY]);
 const seqColor = d3
-  .scaleSequential(d3.interpolateRgbBasis(t.seq))
-  .domain(sensitivityExtent);
+  .scaleLinear()
+  .domain(t.seqMarks.map(([p]) => sensitivityExtent[0] + p * (sensitivityExtent[1] - sensitivityExtent[0])))
+  .range(t.seqMarks.map(([, c]) => c))
+  .clamp(true);
 
 // --- SVG mount -----------------------------------------------------------
 const svg = d3
@@ -94,17 +118,18 @@ for (const axis of [xAxis, yAxis]) {
 // --- Individual ICE curves — low alpha to reveal density and divergence ----
 const lineGen = d3
   .line()
-  .x((d, i) => x(doseGrid[i]))
-  .y((d) => y(d));
+  .defined((d) => Number.isFinite(d[EFFECT]) && Number.isFinite(d[DOSE]))
+  .x((d) => x(d[DOSE]))
+  .y((d) => y(d[EFFECT]));
 g.selectAll(".ice-line")
-  .data(patients)
+  .data(Array.from(patients.values()))
   .join("path")
   .attr("class", "ice-line")
   .attr("fill", "none")
-  .attr("stroke", (p) => seqColor(p.sensitivity))
+  .attr("stroke", (rows) => seqColor(rows[0][SENSITIVITY]))
   .attr("stroke-width", 1.2)
-  .attr("stroke-opacity", 0.3)
-  .attr("d", (p) => lineGen(p.curve));
+  .attr("stroke-opacity", 0.4)
+  .attr("d", (rows) => lineGen(rows));
 
 // --- PDP average overlay — bold, opaque -------------------------------------
 g.append("path")
@@ -114,74 +139,38 @@ g.append("path")
   .attr("stroke-width", 4)
   .attr("d", lineGen);
 
-// --- Divergence annotation — bracket calling out the spread at max dose ----
-const lastIdx = doseGrid.length - 1;
-const finalValues = patients.map((p) => p.curve[lastIdx]);
-const [spreadMin, spreadMax] = d3.extent(finalValues);
-const bracketX = iw + 14;
-const bracket = g.append("g");
-bracket
-  .append("line")
-  .attr("x1", bracketX)
-  .attr("x2", bracketX)
-  .attr("y1", y(spreadMin))
-  .attr("y2", y(spreadMax))
-  .attr("stroke", t.inkSoft)
-  .attr("stroke-width", 1.5);
-for (const v of [spreadMin, spreadMax]) {
-  bracket
-    .append("line")
-    .attr("x1", bracketX - 5)
-    .attr("x2", bracketX + 5)
-    .attr("y1", y(v))
-    .attr("y2", y(v))
-    .attr("stroke", t.inkSoft)
-    .attr("stroke-width", 1.5);
-}
-bracket
-  .append("text")
-  .attr("x", bracketX + 9)
-  .attr("y", (y(spreadMin) + y(spreadMax)) / 2)
-  .attr("dy", "0.35em")
-  .attr("fill", t.inkSoft)
-  .style("font-size", "12px")
-  .text(`Δ${Math.round(spreadMax - spreadMin)}pp`);
-
 // --- Rug plot: distribution of observed dosages along the x-axis -----------
 g.selectAll(".rug")
-  .data(patients)
+  .data(Array.from(patients.values(), (rows) => rows[0][OBSERVED_DOSE]))
   .join("line")
   .attr("class", "rug")
-  .attr("x1", (p) => x(p.observedDose))
-  .attr("x2", (p) => x(p.observedDose))
+  .attr("x1", (v) => x(v))
+  .attr("x2", (v) => x(v))
   .attr("y1", ih)
   .attr("y2", ih - 12)
   .attr("stroke", t.inkSoft)
   .attr("stroke-opacity", 0.5)
   .attr("stroke-width", 1);
 
-// --- Legend — placed in the empty low-dose/low-effect corner ---------------
+// --- Legend — placed in the empty low-dose/high-effect corner ---------------
 const gradientId = "ice-sensitivity-gradient";
 svg
   .append("defs")
   .append("linearGradient")
   .attr("id", gradientId)
-  .attr("x1", "0%")
-  .attr("x2", "100%")
+  .attr("gradientUnits", "userSpaceOnUse")
+  .attr("x1", 0)
+  .attr("x2", 30)
   .selectAll("stop")
-  .data(d3.range(0, 1.001, 0.1))
+  .data(t.seqMarks)
   .join("stop")
-  .attr("offset", (d) => `${d * 100}%`)
-  .attr("stop-color", (d) =>
-    seqColor(
-      sensitivityExtent[0] + d * (sensitivityExtent[1] - sensitivityExtent[0]),
-    ),
-  );
+  .attr("offset", ([p]) => `${p * 100}%`)
+  .attr("stop-color", ([, c]) => c);
 
 const legend = g.append("g").attr("transform", "translate(16, 14)");
 const legendItems = [
   {
-    label: "Individual patients (by sensitivity)",
+    label: `Individual patients (by ${SENSITIVITY.toLowerCase()})`,
     color: `url(#${gradientId})`,
     opacity: 0.8,
     width: 3,
@@ -220,7 +209,7 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "16px")
-  .text("Drug Dosage (mg)");
+  .text(DOSE);
 
 g.append("text")
   .attr("transform", "rotate(-90)")
@@ -229,7 +218,7 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "16px")
-  .text("Symptom Reduction (%)");
+  .text(EFFECT);
 
 // --- Title -------------------------------------------------------------
 svg
