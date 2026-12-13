@@ -8,30 +8,23 @@ const { width, height } = window.ANYPLOT_SIZE;
 
 // Theme: the pitch is a semantic green in both themes (Imprint palette for the events)
 const isDark = window.ANYPLOT_THEME === "dark";
-const PITCH_BG       = isDark ? "#1e3a28" : "#3a7d44";
+const PITCH_BG       = isDark ? "#1e3a28" : "#24492f";
 const PITCH_LINE_CLR = isDark ? "rgba(255,255,255,0.82)" : "rgba(255,255,255,0.92)";
-const GOAL_BG        = isDark ? "#152b1e" : "#2d5e34";
+const GOAL_BG        = isDark ? "#152b1e" : "#1a3321";
 
 // Constants
 const PITCH_L = 105; // FIFA pitch length in metres
 const PITCH_W = 68;  // FIFA pitch width in metres
 const SUCCESS = "successful"; // outcome drawn filled; any other outcome is drawn hollow
 
-// Marker shapes by event-type position: circle, star, triangle, diamond (path centred on cx, cy)
+// Marker shapes by event-type position: circle, star, triangle, diamond (area scale per shape)
 const SHAPES = [
-  { scale: 0.85, path: (cx, cy, r) => `M${cx - r},${cy}a${r},${r} 0 1,0 ${2 * r},0a${r},${r} 0 1,0 ${-2 * r},0Z` },
-  { scale: 1.1, path: (cx, cy, r) => {
-    let d = "";
-    for (let i = 0; i < 10; i++) {
-      const a = i * Math.PI / 5 - Math.PI / 2;
-      const rad = i % 2 === 0 ? r : r * 0.42;
-      d += (i === 0 ? "M" : "L") + (cx + rad * Math.cos(a)) + "," + (cy + rad * Math.sin(a));
-    }
-    return d + "Z";
-  } },
-  { scale: 1.05, path: (cx, cy, r) => `M${cx},${cy - r}L${cx + r * 0.866},${cy + r * 0.5}L${cx - r * 0.866},${cy + r * 0.5}Z` },
-  { scale: 1.1, path: (cx, cy, r) => `M${cx},${cy - r}L${cx + r * 0.65},${cy}L${cx},${cy + r}L${cx - r * 0.65},${cy}Z` },
+  { type: d3.symbolCircle, scale: 1.0 },
+  { type: d3.symbolStar, scale: 1.0 },
+  { type: d3.symbolTriangle, scale: 1.0 },
+  { type: d3.symbolDiamond, scale: 1.0 },
 ];
+const symbolPath = (shape, r) => d3.symbol().type(shape.type).size(Math.PI * r * r * shape.scale)();
 
 // Columns: set these to your data's column names
 const X = "x (m)";                // role: x
@@ -212,7 +205,7 @@ g.selectAll(".ev-arr")
   .attr("x2", (d) => px(d[END_X])).attr("y2", (d) => py(d[END_Y]))
   .attr("stroke", (d) => color(d[EVENT]))
   .attr("stroke-width", 1.2)
-  .attr("opacity", (d) => (d[OUTCOME] === SUCCESS ? 0.7 : 0.18))
+  .attr("opacity", (d) => (d[OUTCOME] === SUCCESS ? 0.7 : 0.4))
   .attr("marker-end", (d) => `url(#arr-${eventTypes.indexOf(d[EVENT])})`);
 
 // Event markers — filled = successful, hollow = unsuccessful
@@ -220,11 +213,12 @@ const MR = mPx * 0.9;
 g.selectAll(".ev-mark")
   .data(data.filter((d) => d[X] != null && d[Y] != null && d[EVENT] != null))
   .join("path").attr("class", "ev-mark")
-  .attr("d", (d) => shapeOf(d).path(px(d[X]), py(d[Y]), MR * shapeOf(d).scale))
+  .attr("transform", (d) => `translate(${px(d[X])},${py(d[Y])})`)
+  .attr("d", (d) => symbolPath(shapeOf(d), MR))
   .attr("fill", (d) => (d[OUTCOME] === SUCCESS ? color(d[EVENT]) : "none"))
   .attr("stroke", (d) => color(d[EVENT]))
-  .attr("stroke-width", 1.8)
-  .attr("opacity", (d) => (d[OUTCOME] === SUCCESS ? 0.9 : 0.55));
+  .attr("stroke-width", 2.4)
+  .attr("opacity", (d) => (d[OUTCOME] === SUCCESS ? 0.9 : 0.85));
 
 // Legend — two rows centred under the pitch
 const pitchLeft = margin.left + offX;
@@ -239,7 +233,8 @@ const tX0       = pcX - tSp * (eventTypes.length - 1) / 2;
 eventTypes.forEach((tp, i) => {
   const lx = tX0 + i * tSp;
   const lg = svg.append("g");
-  lg.append("path").attr("d", SHAPES[i % SHAPES.length].path(lx, lgY1, LR))
+  lg.append("path").attr("d", symbolPath(SHAPES[i % SHAPES.length], LR))
+    .attr("transform", `translate(${lx},${lgY1})`)
     .attr("fill", color(tp)).attr("opacity", 0.9);
   lg.append("text").attr("x", lx + LR + 7).attr("y", lgY1 + 5)
     .attr("fill", t.ink).style("font-size", "14px").text(label(tp));
