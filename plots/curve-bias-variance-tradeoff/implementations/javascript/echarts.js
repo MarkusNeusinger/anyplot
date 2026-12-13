@@ -1,7 +1,7 @@
 // anyplot.ai
 // curve-bias-variance-tradeoff: Bias-Variance Tradeoff Curve
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-13
+// Quality: 89/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -94,6 +94,7 @@ chart.setOption({
       data: curve(BIAS),
       showSymbol: false,
       lineStyle: { width: 3.5, color: t.palette[0] },
+      itemStyle: { color: t.palette[0] },
       endLabel: endLabel(t.palette[0], { offset: [0, -16] }),
       z: 3,
       markArea: {
@@ -109,6 +110,7 @@ chart.setOption({
       data: curve(VARIANCE),
       showSymbol: false,
       lineStyle: { width: 3.5, color: t.palette[1] },
+      itemStyle: { color: t.palette[1] },
       endLabel: endLabel(t.palette[1]),
       z: 3,
       markArea: {
@@ -124,6 +126,7 @@ chart.setOption({
       data: curve(NOISE),
       showSymbol: false,
       lineStyle: { width: 2.5, color: t.palette[3], type: "dashed" },
+      itemStyle: { color: t.palette[3] },
       endLabel: endLabel(t.palette[3], { offset: [0, 16] }),
       z: 2,
     },
@@ -133,6 +136,7 @@ chart.setOption({
       data: curve(TOTAL),
       showSymbol: false,
       lineStyle: { width: 4, color: t.palette[2] },
+      itemStyle: { color: t.palette[2] },
       endLabel: endLabel(t.palette[2], { fontWeight: 600 }),
       z: 4,
       markLine: {
