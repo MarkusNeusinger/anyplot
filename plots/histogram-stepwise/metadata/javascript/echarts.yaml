@@ -2,62 +2,46 @@ library: echarts
 language: javascript
 specification_id: histogram-stepwise
 created: '2026-09-05T04:53:37Z'
-updated: '2026-09-05T05:07:13Z'
+updated: '2026-12-13T19:15:49Z'
 generated_by: claude-sonnet
-workflow_run: 33945609980
+workflow_run: 49151395097
 issue: 2645
-language_version: 22.23.2
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/histogram-stepwise/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-stepwise/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/histogram-stepwise/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-stepwise/javascript/echarts/plot-dark.html
-quality_score: 90
+quality_score: 84
 review:
   strengths:
-  - 'Fixed: step outline now uses ECharts'' native `step: "end"` line option instead
-    of manually pushing paired left/right-edge points — idiomatic, simpler code, and
-    a library-distinctive rendering path.'
-  - 'Fixed: reaction-time data is now generated as an ex-Gaussian (normal + exponential
-    tail) instead of a symmetric normal, producing the correct sharp-rise/long-right-tail
-    shape real reaction-time distributions have.'
-  - 'Fixed: a `markLine` annotation now marks the distribution''s peak ("Peak: 249
-    ms"), giving the chart a clear focal point and visual hierarchy instead of leaving
-    the viewer to find the mode unaided.'
-  - 'Correct step-histogram semantics preserved: outline-only line (`showSymbol: false`,
-    no `areaStyle`), closed to zero at both ends, exactly matching the spec''s "no
-    fill, only outline" requirement.'
-  - 'Clean, refined chrome: horizontal-only split lines, no axis ticks, no y-axis
-    line — minimal-chrome styling above library defaults.'
-  - 'Palette and theme compliance: the single series is `#009E73` in both renders;
-    backgrounds are `#FAF8F1`/`#1A1A17`; all text uses theme-correct tokens with no
-    dark-on-dark or light-on-light failures, and no edge clipping.'
-  - Deterministic, reproducible data generation via a fixed-seed LCG (seed=42), n=1500,
-    realistic and neutral scenario.
-  - Title format matches the mandated `{spec-id} · {language} · {library} · anyplot.ai`
-    convention exactly.
+  - 'Uses ECharts'' native line-series option step: ''end'' on [bin edge, count] points,
+    closed to zero at both ends, so the library draws the stepped outline itself'
+  - 'Outline-only step histogram exactly as the Notes ask: no fill, horizontal segment
+    per bin, vertical joins at the bin edges, count axis from zero'
+  - Ex-Gaussian reaction-time data (n=1500, seeded LCG) gives a realistic sharp rise
+    and long right tail with an honestly jagged staircase
+  - 'Theme tokens threaded through every chrome element; #009E73 outline and all text
+    read cleanly on both #FAF8F1 and #1A1A17'
+  - 'Adaptable data block: role constant REACTION above a // Data block of records,
+    plot code reading d[REACTION]'
   weaknesses:
-  - Overall aesthetic is still a single default-weight green line with one annotation
-    — polished and correct, but not yet an exceptional, highly art-directed look (DE-01
-    headroom).
-  - Only one distinctive ECharts feature (markLine) is leveraged; a second touch (e.g.
-    a subtle low-alpha area fill strictly secondary to the stroke, or a second markLine/markArea
-    for the mean or a percentile band) would further raise Library Mastery and Data
-    Storytelling.
-  - The step still shows a fairly sharp single-bin drop right after the peak (~215
-    to ~130 count) — plausible for an ex-Gaussian tail, but slightly more bins or
-    a touch more smoothing would soften the transition and read less abruptly.
+  - 'Suggestion: overlay a second reaction-time condition (for example a choice-reaction
+    task) on shared bin edges with a legend to show the comparison use case the Notes
+    call ideal'
+  - 'Suggestion: set x-axis ticks on an even interval (for example min 150, max 650)
+    so the 160 and 620 end labels do not break the 100 ms rhythm'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Title "histogram-stepwise · javascript · echarts · anyplot.ai" centered near the top in dark ink, fully visible with no clipping. X-axis title "Reaction Time (ms)" and rotated y-axis title "Count" are both legible in dark ink. Tick labels (160-620 on x, 0-250 on y) are legible in secondary gray. Only horizontal grid lines are drawn; no axis ticks, no y-axis line — clean minimal-chrome treatment. A dashed vertical markLine with rotated label "Peak: 249 ms" sits just below the title, fully within the canvas (verified via pixel crop — no clipping at the top edge).
-      Data: Single green (#009E73) step-line, ~3px stroke, no fill, no markers, tracing a right-skewed (ex-Gaussian) distribution: sharp rise to a peak near 220-250 ms then a long tail out past 600 ms.
+      Background: Warm off-white #FAF8F1, not pure white.
+      Chrome: Title 'histogram-stepwise · javascript · echarts · anyplot.ai' centered at the top in dark ink; x-axis title 'Reaction Time (ms)' and rotated 'Count' in dark ink; tick labels 160-620 and 0-250 in soft gray; horizontal-only subtle gridlines; no axis ticks, no y-axis line; a thin dashed vertical marker at 249 ms with a rotated 'Peak: 249 ms' label near the top. All text readable, nothing clipped.
+      Data: Single #009E73 step outline (~3 px), no fill, no markers: 24 contiguous bins rising from 12 to a 220 peak near 250 ms, a plateau to ~295 ms, then a long jagged right tail down to ~2 at 600 ms, closed to zero at both ends.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Same title, axis titles, tick labels, and peak annotation, now rendered in light ink tones — fully legible, no dark-on-dark failures anywhere (title, ticks, peak label all confirmed readable via pixel crop).
-      Data: Step-line is the identical #009E73 green, same shape and position as the light render — confirming only chrome (background + text) flips between themes, not data colors.
+      Background: Warm near-black #1A1A17, not pure black.
+      Chrome: Same title, axis titles, ticks and peak label in light ink; gridlines subtle dark gray but visible; no dark-on-dark text anywhere.
+      Data: Identical #009E73 outline and shape as the light render; only the chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -69,49 +53,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text (title, axis titles, ticks, peak label) explicitly sized
-          and readable in both themes; no clipping
+        comment: Title 22, axis titles 16, ticks 14, peak label 13 set explicitly;
+          all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between text, data, or annotation
+        comment: No text collides with text or data; the 600 and 620 end ticks sit
+          apart
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 3px step-line clearly visible against both backgrounds; density appropriate
-          for n=1500 binned data
+        comment: 3 px step outline clearly visible on both surfaces and against the
+          gridlines
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Brand green reads with strong contrast on both surfaces; single-hue
-          encoding, no red-green reliance
+        comment: Single brand-green outline with strong contrast on both surfaces;
+          no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); good proportions, nothing cut off
+        comment: 3200x1800, plot fills the canvas with balanced margins; nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles with units (Reaction Time (ms), Count)
+        comment: '''Reaction Time (ms)'' with unit and ''Count'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First/only series is #009E73; backgrounds #FAF8F1/#1A1A17 correct
-          in both themes'
+        comment: 'Series is #009E73 in both themes; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 12
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -119,22 +104,22 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: Clean, well-configured, but still a single default-weight line plus
-          one annotation — not yet exceptional polish
+        comment: The style-guide baseline (theme tokens, explicit sizes, medium-weight
+          title), nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
         passed: false
-        comment: Horizontal-only subtle grid, no ticks, no y-axis line — above bare
-          defaults but not fully refined
+        comment: Horizontal-only subtle grid and removed ticks meet the spine and
+          grid rules, nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: 'Fixed: markLine now marks the peak (249 ms), giving the chart a
-          clear focal point that guides the viewer'
+        passed: false
+        comment: 'A dashed peak marker with ''Peak: 249 ms'' gives the right-skewed
+          distribution a focal point the implementation chose itself'
     spec_compliance:
       score: 15
       max: 15
@@ -144,26 +129,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct step histogram via native step line
+        comment: Step histogram, outline only
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Outline-only (no fill), horizontal bin segments, vertical connectors,
-          closed to zero at both ends
+        comment: No fill; horizontal segment per bin at its count; vertical joins
+          at the bin edges; closed to zero at both ends (C1, C2, C3 met; C4 conditional,
+          single distribution)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = reaction time, Y = count, full data range shown
+        comment: X = reaction time over the full data range, y count axis from zero;
+          readable ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format exactly; single series, no legend needed
+        comment: Title in the mandated format; single series, legend N/A
     data_quality:
       score: 15
       max: 15
@@ -173,20 +160,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full distribution shape shown across 24 bins plus a peak annotation
+        comment: 24 contiguous bins show the sharp rise, plateau and long right tail
+          with uneven steps
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Simulated cognitive-test reaction times, realistic and neutral domain
+        comment: Cognitive-test reaction times, n=1500, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Fixed: ex-Gaussian (normal + exponential tail) produces the correct
-          right-skewed reaction-time shape instead of a symmetric normal'
+        comment: Ex-Gaussian (mu 230, sigma 28, tau 55) gives 160-620 ms with a mode
+          near 250 ms, plausible for simple reaction times; no Check values in the
+          spec
     code_quality:
       score: 10
       max: 10
@@ -196,50 +185,56 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Only small, necessary helper functions (lcg, randNormal, randExponential)
+        comment: Top to bottom; only the seeded LCG and two one-line draw helpers
+          above the Data block
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG (seed=42), fully deterministic
+        comment: Fixed-seed LCG(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the echarts global
+        comment: No imports; echarts global only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI/interactivity, appropriate complexity
+        comment: Binning written out; ECharts has no histogram transform, so nothing
+          an available call replaces
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Uses mount-node contract correctly, animation: false'
+        comment: 'Mount-node contract, echarts.init without size or DPR, animation:
+          false'
     library_mastery:
-      score: 8
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: 'Fixed: uses ECharts'' native series.step: ''end'' instead of manually
-          constructed step points'
-      - id: LM-02
-        name: Distinctive Features
-        score: 3
+        score: 4
         max: 5
         passed: false
-        comment: One distinctive feature used (markLine peak annotation); room for
-          a second (e.g. markArea/percentile band) to fully showcase the library
+        comment: 'The step outline is ECharts'' native line series option step: ''end''
+          on [x, count] points instead of hand-built corner points'
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Nothing beyond the library prompt; the peak markLine is a small extra
+          and earns no LM credit
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-13T19:12:39Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -248,5 +243,4 @@ impl_tags:
   - data-generation
   dataprep:
   - binning
-  styling:
-  - minimal-chrome
+  styling: []
