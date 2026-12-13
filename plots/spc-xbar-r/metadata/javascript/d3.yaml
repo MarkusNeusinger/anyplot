@@ -2,142 +2,136 @@ library: d3
 language: javascript
 specification_id: spc-xbar-r
 created: '2026-06-20T13:21:47Z'
-updated: '2026-06-20T13:45:36Z'
+updated: '2026-12-13T14:11:08Z'
 generated_by: claude-sonnet
-workflow_run: 27872037473
+workflow_run: 49119112599
 issue: 4551
-language_version: 22.22.3
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/spc-xbar-r/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/spc-xbar-r/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/spc-xbar-r/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/spc-xbar-r/javascript/d3/plot-dark.html
-quality_score: 90
+quality_score: 86
 review:
   strengths:
-  - Correct dual-panel SPC layout (X̄ + R) with shared x-axis and proper panel spacing
-  - 'Semantic color assignment: green (#009E73) for in-control, red (#AE3030) for
-    OOC — appropriate semantic exception with redundant encoding (size + annotations)'
-  - Deterministic LCG seeded at 42 produces reproducible data without Math.random()
-  - 'Realistic CNC machining context: shaft diameter 25mm, n=5 subgroups, uses standard
-    A2/D4 constants — factually correct'
-  - Horizontal legend with elevated background pill is a polished D3-specific detail
-  - Right-side control limit labels (UCL, +2σ, CL, -2σ, LCL) follow SPC chart conventions
-    precisely
-  - OOC annotations (▲ UCL / ▼ LCL) directly identify which limit was breached
-  - 'Full Imprint palette compliance: t.palette[0/2/3/4], theme-adaptive chrome via
-    tokens throughout'
+  - Correct stacked X̄/R pair on one shared d3.scalePoint sample axis, so each sample
+    lines up vertically across both panels
+  - Center line solid in ink, UCL/LCL dashed in Imprint blue and labelled at the right
+    edge, ±2σ warning limits lighter dashed in ochre and visibly subordinate — all
+    readable in both themes
+  - Out-of-control samples redundantly encoded (larger radius, matte red, and a ▲
+    UCL / ▼ LCL tag naming the breached limit), so the three signals read without
+    relying on hue alone
+  - Text sizes follow the d3 prompt's references (title 22 px, axis titles and panel
+    headers 16 px, ticks, legend and limit labels 14 px), so every label reads cleanly
+    in both renders
+  - 'Idiomatic D3: records keyed by role constants, d3.mean for X̄̄ and R̄, d3.line
+    for the trace, .data().join() for in-control and out-of-control circles, d3.axisLeft/axisBottom
+    with d3.format(''.4f'') ticks'
+  - Panels drawn in a top-level loop over a two-entry panel config; seeded Park-Miller
+    LCG keeps the data deterministic; the data block adapts to user data (smoke checks
+    all pass)
+  - Realistic CNC shaft-diameter scenario (25 mm, σ 0.012 mm, n=5, 30 subgroups) with
+    correct A2 = 0.577 and D4 = 2.114 and the R-chart LCL omitted because D3 = 0
   weaknesses:
-  - Right-side control limit labels and OOC annotations at 12px CSS (24 source-px)
-    fall below the recommended 14px minimum from the D3 prompt — slightly small at
-    scale
-  - drawPanel helper function deviates from the no-functions KISS principle (though
-    justified by the near-identical two-panel structure)
-  - 'LM-02: Core visualization techniques (scalePoint, line generator, axis generators)
-    are standard D3 — no use of distinctively advanced D3 capabilities such as d3-brush,
-    zoom behaviors, or custom path interpolators'
-  - 'DE-02: Grid lines present but no explicit spine removal beyond D3 defaults; legend
-    elevated background is good but the panels themselves have no border refinement'
+  - 'Suggestion: the X̄ panel''s y-axis domain ends below its last labelled tick (24.9700),
+    leaving a short unlabelled stub at the panel floor; a domain that ends on a tick
+    would look tidier.'
+  - 'Suggestion: the R chart could carry a muted ''LCL = 0'' note at the axis floor
+    so readers see the lower limit was considered, not forgotten.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct
-      Chrome: Title "spc-xbar-r · javascript · d3 · anyplot.ai" at 22px, dark ink (#1A1A17) — fully readable. X-axis label "Sample Number" at 14px and Y-axis labels "X̄ (mm)" / "R (mm)" at 14px both readable. Tick labels at 13px readable. Right-side control limit labels (UCL, +2σ, CL, -2σ, LCL) and OOC annotations at 12px — slightly below the 14px recommendation but still readable at full size.
-      Data: In-control data series rendered in brand green (#009E73) connected by green line. OOC points rendered in matte red (#AE3030) at larger radius with directional annotations. UCL/LCL lines in blue (#4467A3) dashed. Warning limits in ochre (#BD8233) lighter dashed. Center line in ink color (solid). Horizontal legend row with elevated (#FFFDF6) background between title and panels.
+      Background: warm off-white #FAF8F1 across the canvas; the legend row sits on a slightly lighter elevated pill.
+      Chrome: title "spc-xbar-r · javascript · d3 · anyplot.ai" bold dark ink, centred, ~60 % of the width; panel headers "X̄ Chart" / "R Chart", y-axis titles "X̄ (mm)" / "R (mm)", x-axis title "Sample Number", ticks (25.0300…24.9700, 0.0800…0.0000, 1…30 every 3rd) all dark and clearly readable. Right-edge labels UCL/LCL (blue, bold), +2σ/−2σ (ochre), CL (soft ink) readable. Subtle horizontal grid.
+      Data: 30 samples per panel as brand-green #009E73 points joined by a green line; samples 8 (above UCL) and 19 (below LCL) in the X̄ panel and sample 25 (above UCL) in the R panel are larger matte-red #AE3030 dots with ▲ UCL / ▼ LCL tags. Center lines solid ink, UCL/LCL dashed blue #4467A3, warning limits lighter dashed ochre #BD8233. R chart starts at 0 with no LCL (D3 = 0).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct
-      Chrome: Title, axis labels, and tick labels all flip to light colors (ink/#F0EFE8, inkSoft/#B8B7B0) via token mapping. All text is clearly visible against the dark background. No dark-on-dark failures observed. Legend background flips to elevated dark (#242420). Grid lines remain subtle.
-      Data: Data colors are identical to light render — brand green (#009E73) in-control series, matte red (#AE3030) OOC points, blue UCL/LCL, ochre warning limits. Only chrome flips, data palette is theme-invariant.
+      Background: warm near-black #1A1A17; legend pill on the darker elevated surface.
+      Chrome: title, axis titles, panel headers and tick labels flip to light ink/inkSoft and read clearly; no dark-on-dark text anywhere. Center lines flip to light ink and stay distinct from the green trace. Grid lines subtle but visible.
+      Data: green trace and points, red out-of-control dots, blue control limits and ochre warning limits are identical to the light render — only chrome flipped. Red tags and blue limit labels remain readable on the dark surface.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set; title 22px, axis labels 14px, ticks
-          13px readable in both themes. Right-side control limit labels and OOC annotations
-          at 12px CSS (24 source-px) are slightly below the 14px recommendation but
-          remain readable.
+        comment: 'Explicit px sizes at the d3 references: title 22, axis titles/panel
+          headers 16, ticks, legend, limit labels and signal tags 14; all readable
+          in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text elements; right-side labels (UCL, +2σ, CL, -2σ,
-          LCL) well-spaced; OOC annotations clear of data line.
+        comment: Right-edge limit labels well separated; signal tags clear of the
+          trace and limit lines; legend clear of the panels
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: In-control circles r=5, OOC circles r=7.5 (larger for emphasis),
-          data line stroke-width 2.5 — all clearly visible. 30 data points with appropriate
-          sizing.
+        comment: 30 sparse points at r=5 with a page-colored outline, trace 2.5 px,
+          out-of-control dots r=7.5; legend glyphs match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/red semantic distinction (in-control vs OOC) reinforced by
-          size difference (r=5 vs r=7.5) and text annotations — redundant encoding
-          saves CVD safety.
+        comment: Red vs green signal reinforced by size and text tags; blue/ochre
+          limits differ by dash and weight
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed. Dual panels fill canvas well. Generous margins,
-          balanced whitespace. Legend between title and panels is well-proportioned.
+        comment: Canvas gate passed (3200×1800); two panels fill the canvas with balanced
+          margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X-axis: ''Sample Number''; Y-axes: ''X̄ (mm)'' and ''R (mm)'' —
-          descriptive with units.'
+        comment: '''X̄ (mm)'', ''R (mm)'', ''Sample Number'' — descriptive with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'In-control series: t.palette[0] (#009E73). UCL/LCL: t.palette[2]
-          (#4467A3). Warning: t.palette[3] (#BD8233). OOC: t.palette[4] (#AE3030)
-          — correct semantic exception. Backgrounds #FAF8F1/#1A1A17. Data colors theme-invariant.'
+        comment: 'Data series #009E73; red #AE3030 for out-of-control is a semantic
+          choice; limits in Imprint blue/ochre; backgrounds #FAF8F1/#1A1A17; data
+          colors theme-invariant'
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Strong design: semantic color assignment, elevated legend background
-          pill, panel headers, directional OOC annotations, right-side limit labels
-          — clearly above library defaults.'
+        comment: Clear typographic hierarchy (bold title, semibold panel headers and
+          limit labels, regular ticks) and an elevated legend pill above the panels
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Good refinement: subtle Y-axis gridlines, elevated legend background,
-          clean two-panel layout, appropriate stroke widths. No explicit spine removal
-          code (D3 defaults don''t add top/right axes, so this is inherent but not
-          deliberate).'
+        comment: Right-edge direct labels aligned on one column for every reference
+          line, giving SPC-convention reading without a cluttered legend
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Visual hierarchy guides reader: OOC points immediately draw the
-          eye via size + color + annotation contrast. Dual panel structure mirrors
-          standard SPC presentation. Three violations clearly identified.'
+        comment: 'Signals form the focal point: larger red dots plus tags naming which
+          limit was breached'
     spec_compliance:
       score: 15
       max: 15
@@ -147,30 +141,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct SPC chart: X-bar panel on top + R panel on bottom, vertically
-          stacked, sharing X-axis.'
+        comment: X̄ chart over R chart, stacked, shared sample axis
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: UCL/LCL dashed and labeled, center line solid and distinct, OOC points
-          highlighted (larger + different color + annotations), warning limits ±2σ
-          shown, A2/D4 constants used, 3 OOC points generated.
+        comment: Dashed labelled UCL/LCL, solid distinct CL, highlighted out-of-control
+          points, lighter dashed warning limits, A2/D4 constants, 3 signals; C1–C5
+          all shown
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'X: sample numbers; Y: X̄ values (mm) and R values (mm). All 30 samples
-          visible.'
+        comment: Every point at its sample number and value; R axis starts at 0; all
+          samples and limits inside the axes; readable 4-decimal ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''spc-xbar-r · javascript · d3 · anyplot.ai'' — exact required
-          format. Legend correctly labels all 5 visual elements.'
+        comment: Mandated title format; legend keys every color and line style
     data_quality:
       score: 15
       max: 15
@@ -180,92 +172,89 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows X̄ chart AND R chart, in-control AND OOC points (3 violations),
-          UCL/LCL/CL/warning limits, R chart LCL correctly omitted for n=5 (D3=0).
+        comment: Both charts, in-control and out-of-control points in each direction,
+          warning limits, R chart without LCL
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Shaft diameter measurements (25mm) from CNC machining process, n=5
-          subgroups of 30 — standard SPC setup. Neutral manufacturing context.
+        comment: CNC shaft diameter, n=5 subgroups — neutral manufacturing scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Process mean 25.0mm, σ=0.012mm → ±0.036mm control limits (3σ). Range
-          values 0.02–0.06mm. Realistic CNC precision tolerances.
+        comment: 'Checked A2=0.577, D4=2.114 (n=5) and limits from d3.mean of the
+          data: X̄ UCL ≈ 25.014, LCL ≈ 24.981, R UCL ≈ 0.061 read off the axes'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Uses drawPanel() helper function, which deviates from the no-functions
-          principle, but is justified to avoid ~80 lines of duplication for the nearly-identical
-          two-panel structure.
+        comment: Top to bottom; panels drawn in a top-level forEach over a config
+          list; the IIFE and LCG live in the Data block
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Park-Miller LCG with fixed seed 42 — fully deterministic in a JS
-          environment without Math.random().
+        comment: Seeded Park-Miller LCG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: d3 is a global; no extra CDN imports or require() calls.
+        comment: Only the d3 global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean idiomatic D3 code. Declarative data binding, line generator,
-          axis generators. No fake UI elements.
+        comment: d3.mean for X̄̄ and R̄; no hand-written algorithm an available call
+          computes
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Harness handles output. Uses d3 7.9.0 idioms, no deprecated functions.
+        comment: Mount-node contract, svg sized to ANYPLOT_SIZE, no animation, D3
+          7 API
     library_mastery:
-      score: 8
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: d3.scalePoint for discrete sample IDs, d3.line generator, d3.axisLeft/Bottom,
-          d3.format('.4f'), data binding with .join() — fully idiomatic.
+        comment: Records keyed by constants, .data().join() for both point classes,
+          d3.line, d3.scalePoint with padding, d3.axis generators with d3.format
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
         passed: true
-        comment: Uses D3-specific scalePoint with tickValues(), datum-binding on path,
-          selective data filtering for OOC points via .filter().join(). Core techniques
-          are standard D3 without advanced features (brush, zoom, custom interpolators).
+        comment: Standard D3 building blocks, nothing beyond what the prompt shows
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T14:07:46Z'
 impl_tags:
   dependencies: []
   techniques:
-  - subplots
   - annotations
   - custom-legend
+  - subplots
   - manual-ticks
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
-  - alpha-blending
-  - edge-highlighting
-  - grid-styling
+  - publication-ready

@@ -2,56 +2,44 @@ library: d3
 language: javascript
 specification_id: spectrum-basic
 created: '2026-09-09T18:17:56Z'
-updated: '2026-09-09T18:32:55Z'
+updated: '2026-12-13T14:15:44Z'
 generated_by: claude-sonnet
-workflow_run: 34387481640
+workflow_run: 49119647391
 issue: 2926
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/spectrum-basic/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/spectrum-basic/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/spectrum-basic/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/spectrum-basic/javascript/d3/plot-dark.html
-quality_score: 94
+quality_score: 87
 review:
   strengths:
-  - Direct numeric harmonic labels ("440 Hz", "880 Hz", ...) positioned above each
-    peak with real getBBox-measured collision avoidance — a genuinely D3-distinctive
-    technique that directly satisfies the spec's "annotate dominant components" note
-    and resolves the prior review's LM-02 weakness.
-  - Peak marker radius is driven by a sqrt scale over linear (not dB) amplitude, so
-    marker area tracks acoustic power — the fundamental reads as the visually dominant
-    peak while higher harmonics taper off, adding a genuine data-storytelling layer.
-  - 'Theme-adaptive chrome is correctly threaded through every element via window.ANYPLOT_TOKENS
-    — both renders are fully legible, backgrounds match #FAF8F1/#1A1A17, and the data
-    color (#009E73) is identical between light and dark.'
-  - Log-scale frequency axis uses sensible, hand-picked tick values (20, 50, 100,
-    200, 500, 1k, 2k, 5k, 10k, 20k) with a custom k-suffix formatter instead of noisy
-    default log ticks.
-  - 'Deterministic seeded data (mulberry32) builds a realistic synthetic audio spectrum:
-    a 440 Hz fundamental with decaying harmonics over a pink-noise-shaped floor with
-    plausible ripple, sized well within the spec''s 256-4096 bin range.'
-  - Title format is exactly correct and the legend is appropriately omitted for a
-    single-series plot.
+  - Log frequency axis with hand-picked 1-2-5 ticks and a k-suffix formatter makes
+    the 20 Hz-20 kHz range readable at a glance
+  - Peak markers sized by a sqrt scale over linear amplitude make the fundamental
+    the focal point while the harmonics taper
+  - Peak labels placed with getBBox measurement stay inside the plot and apart from
+    each other
+  - Theme tokens threaded through every chrome element; both renders fully legible
+    with identical data colour
+  - Realistic, deterministic synthetic audio spectrum (mulberry32 seed) with a sloping
+    noise floor and decaying harmonics
   weaknesses:
-  - The chart is still fundamentally a single flat-color area+line with accent markers;
-    a subtle secondary visual cue (e.g. a faint reference band for the expected noise-floor
-    range) would push Aesthetic Sophistication further toward publication-distinctive.
-  - Title occupies only ~30% of the plot width — not a violation (fully readable,
-    no overflow), but there is headroom to grow it slightly given the short spec-id/library
-    name combination.
+  - 'Suggestion: the 13 px peak labels could match the 14 px tick labels for a more
+    even type scale.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white, not dark.
-      Chrome: Bold dark title "spectrum-basic · javascript · d3 · anyplot.ai" centered at top. Dark axis labels "Frequency (Hz)" and rotated "Amplitude (dB)". Dark tick labels on a log-scale x-axis (20 Hz–20 kHz, hand-picked ticks) and linear y-axis (0 to −100 dB in 20 dB steps). Subtle horizontal-only gridlines, clearly visible but not dominant.
-      Data: Single teal-green (#009E73) filled area + line tracing a pink-noise-shaped floor sloping from ~−70 dB to ~−95 dB, with six sharp harmonic peaks (440, 880, 1320, 1760, 2200, 2640 Hz), each marked by a circle (radius scaled by acoustic prominence) outlined in the page-background color, and each directly labeled with its frequency in Hz. Labels are cleanly positioned above their markers with no overlap between neighboring labels (e.g. 2200 Hz / 2640 Hz are vertically staggered).
-      Legibility verdict: PASS — all text is clearly readable against the light background, no light-on-light issues.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'spectrum-basic · javascript · d3 · anyplot.ai' centred at top; dark axis titles 'Frequency (Hz)' and rotated 'Amplitude (dB)'; soft-ink ticks on a log x axis (20, 50, 100, 200, 500, 1k, 2k, 5k, 10k, 20k) and a linear y axis 0 to -100 dB in 20 dB steps; subtle horizontal grid only.
+      Data: one #009E73 spectrum line with a translucent green fill to the bottom; a jagged pink-noise floor sloping from about -70 dB to -96 dB; six narrow harmonic peaks from about -5 dB down to -40 dB, each with a green dot sized by amplitude (page-colour outline) and a semibold label: 441, 883, 1316, 1759, 2198 and 2638 Hz.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black, not light.
-      Chrome: Same title, axis labels, and tick labels now rendered in light/off-white ink, fully legible against the dark surface. Gridlines remain subtle and visible without competing with the data.
-      Data: The teal-green area/line/markers are identical in hue to the light render (only chrome flips) — confirming the Imprint data-color rule. Peak labels remain in light ink, clearly legible against the near-black background, with the same non-overlapping placement as the light render.
-      Legibility verdict: PASS — no dark-on-dark failures observed; brand green #009E73 reads clearly on the dark surface.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles, ticks and peak labels in light ink, all readable; grid subtle but visible; no dark-on-dark text.
+      Data: same #009E73 line, markers and fill hue as the light render (fill reads darker over the dark page through its opacity); identical layout and labels.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -62,70 +50,73 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicit (13/14/17/22px), fully readable in both themes
+        comment: All sizes explicit (13/14/17/22 px); title, axis titles, ticks and
+          peak labels readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: getBBox-based collision avoidance keeps peak labels from overlapping
-          each other or the axes
+        comment: No text collisions; peak labels sit clear above their markers, measured
+          with getBBox
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Line/area/markers clearly visible; marker size scales with harmonic
-          prominence
+        comment: 3 px line plus translucent fill suits 1024 bins; peak markers visible
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single series, strong contrast, no red-green reliance
+        comment: Single hue, strong contrast on both surfaces, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Good proportions, nothing cut off, no canvas gate failure
+        comment: Plot area fills the 3200x1800 canvas with balanced margins; nothing
+          clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '"Frequency (Hz)" and "Amplitude (dB)" are descriptive with units'
+        comment: Frequency (Hz) and Amplitude (dB) with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, correct theme-adaptive backgrounds in both
-          renders'
+        comment: 'Spectrum, fill and markers in #009E73 in both renders; backgrounds
+          #FAF8F1 / #1A1A17; chrome from theme tokens'
     design_excellence:
-      score: 15
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Prominence-scaled markers + numeric peak labels elevate beyond flat
-          default, but still a single-hue area+line composition
+        comment: 'Beyond baseline: semibold peak labels as a second type tier and
+          a translucent area under a heavier line give clear hierarchy'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Subtle y-only grid, clean L-shaped axis frame, generous whitespace
+        comment: 'Beyond baseline: hand-picked 1-2-5 log ticks with a k suffix and
+          a 20 dB grid matched to the ticks'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Direct numeric labels plus prominence-scaled markers create a clear,
-          explicit visual hierarchy toward the six harmonics
+        comment: 'Beyond the Notes: marker area scaled by linear peak amplitude, so
+          the fundamental reads as the focal point and harmonics taper'
     spec_compliance:
       score: 15
       max: 15
@@ -135,28 +126,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct frequency spectrum plot
+        comment: Correct frequency spectrum (filled line); only the Notes-sanctioned
+          peak annotations
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Log frequency axis, dB amplitude, units on both axes, dominant-component
-          annotation all present
+        comment: Log frequency axis, dB amplitude, units, peak annotations naming
+          their frequency (C1-C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Frequency on x, amplitude on y, full 20 Hz-20 kHz / -100 to 0 dB
-          range shown
+        comment: Every bin at its frequency and amplitude; monotone curve has no overshoot;
+          axes 20 Hz-20 kHz and -100-0 dB show peaks and floor
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format exactly; legend correctly omitted for
-          single series
+        comment: Title format exact; legend N/A for a single series
     data_quality:
       score: 15
       max: 15
@@ -166,20 +157,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Noise floor, harmonic peaks, and per-peak prominence all represented
+        comment: Noise floor, sloping pink-noise shape, fundamental and five harmonics
+          with decaying amplitude
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral synthetic audio spectrum (A4 fundamental + harmonics
-          + pink-noise floor)
+        comment: Neutral, plausible audio spectrum of an A4 note with harmonics
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 1024 bins within typical FFT range, dB values realistic
+        comment: 1024 bins within 256-4096; dB levels plausible; labels 441, 883,
+          1316, 1759, 2198, 2638 Hz match the peak positions on the log axis
     code_quality:
       score: 10
       max: 10
@@ -189,59 +181,66 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Only a small seeded-RNG helper; otherwise flat script
+        comment: Flat top-down script; only the seeded mulberry32 generator as a helper
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: mulberry32(42) fixed-seed PRNG
+        comment: mulberry32(42) fixed seed
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only the d3 global is used
+        comment: Only the d3 global used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI/interactivity, appropriate complexity
+        comment: Appropriate complexity; peaks found from the data as the maximum
+          of each run of bins above a median-based threshold; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Correctly mounts svg into #container per the harness contract'
+        comment: 'Mounts the SVG into #container sized from ANYPLOT_SIZE per the harness
+          contract'
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: scaleLog/scaleSqrt/scaleLinear, data joins, curveMonotoneX, idiomatic
-          axis calls
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: Runtime getBBox-based label placement/collision resolution is a real
-          D3-specific capability (browser text measurement), not replicable as-is
-          in a declarative charting library
+        comment: 'Idiomatic d3: scaleLog/scaleSqrt/scaleLinear, d3.area and d3.line
+          with curveMonotoneX, data joins, axis generators with tickValues/tickFormat'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Runtime getBBox text measurement to keep peak labels inside the plot
+          and apart from neighbours
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T14:12:56Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - manual-ticks
+  - layer-composition
+  - html-export
   patterns:
   - data-generation
   dataprep: []
   styling:
   - alpha-blending
   - edge-highlighting
+  - grid-styling
