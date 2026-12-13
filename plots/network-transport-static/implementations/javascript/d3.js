@@ -124,7 +124,9 @@ for (const [key, color] of Object.entries(typeColor)) {
 // --- Station nodes (drawn first so their footprint can repel edge labels;
 // raised above the edges/labels layers at the very end for correct z-order) --
 const nodeLayer = g.append("g").attr("class", "nodes");
-const nodeObstacles = [];
+// stations above the busiest station name themselves on top, so names stay off the edges running to it
+const hubId = d3.greatest(d3.rollup(routes.flatMap((r) => [r.source, r.target]), (v) => v.length, (id) => id), (e) => e[1])[0];
+const hubY = stationById.get(hubId).cy;
 
 const nodeCircles = nodeLayer
   .selectAll("circle.station")
@@ -138,14 +140,13 @@ const nodeCircles = nodeLayer
   .attr("stroke", t.ink)
   .attr("stroke-width", 3);
 nodeCircles.append("title").text((d) => d.label);
-stations.forEach((s) => nodeObstacles.push({ x: s.cx, y: s.cy, hw: nodeRadius + 10, hh: nodeRadius + 10 }));
 
 const nodeLabelGroups = nodeLayer
   .selectAll("g.station-label")
   .data(stations)
   .join("g")
   .attr("class", "station-label")
-  .attr("transform", (d) => `translate(${d.cx},${d.cy + nodeRadius + 22})`);
+  .attr("transform", (d) => `translate(${d.cx},${d.cy + (d.cy < hubY ? -1 : 1) * (nodeRadius + 22)})`);
 nodeLabelGroups
   .append("text")
   .attr("text-anchor", "middle")
@@ -166,7 +167,6 @@ nodeLabelGroups.each(function (d) {
     .attr("rx", 4)
     .attr("fill", t.pageBg)
     .attr("opacity", 0.85);
-  nodeObstacles.push({ x: d.cx, y: d.cy + nodeRadius + 22, hw: bbox.width / 2 + 8, hh: bbox.height / 2 + 5 });
 });
 
 // --- Group routes by unordered station pair, so parallel routes fan out;
@@ -180,6 +180,11 @@ const trim = (p, towards) => {
 
 const pairGroups = d3.group(routes, (r) => [r.source, r.target].sort().join("|"));
 const routeGeometry = [];
+const degree = d3.rollup(
+  routes.flatMap((r) => [r.source, r.target]),
+  (v) => v.length,
+  (id) => id,
+);
 for (const [key, group] of pairGroups) {
   const [aId, bId] = key.split("|");
   const a = stationById.get(aId);
@@ -189,7 +194,7 @@ for (const [key, group] of pairGroups) {
   const dist = Math.sqrt(dx * dx + dy * dy) || 1;
   const nx = -dy / dist;
   const ny = dx / dist;
-  const step = 46;
+  const step = 84;
 
   group.forEach((route, i) => {
     const offset = (i - (group.length - 1) / 2) * step;
@@ -198,11 +203,21 @@ for (const [key, group] of pairGroups) {
     const mid = { x: (src.cx + tgt.cx) / 2 + nx * offset, y: (src.cy + tgt.cy) / 2 + ny * offset };
     const start = trim({ x: src.cx, y: src.cy }, mid);
     const end = trim({ x: tgt.cx, y: tgt.cy }, mid);
-    // label anchored at the curve's midpoint (t=0.5 on the quadratic Bezier);
-    // exact placement is resolved below by the collision-avoidance pass, since
-    // labels from unrelated edges meeting at the same hub can also collide
-    const labelPoint = { x: 0.25 * src.cx + 0.5 * mid.x + 0.25 * tgt.cx, y: 0.25 * src.cy + 0.5 * mid.y + 0.25 * tgt.cy };
-    routeGeometry.push({ route, src, tgt, start, mid, end, labelPoint });
+    // label sits on its own drawn curve at t=0.5 of the quadratic Bezier and
+    // follows its tangent, so it is plain which edge it belongs to
+    // (a hub's own edges bunch up near the hub, so the label moves slightly toward the outer end)
+    // the shift is limited by the room the edge leaves around a ~200 px label
+    const room = Math.max(0, dist - 2 * nodeRadius - 200) / (dist - 2 * nodeRadius) / 2;
+    const shift = Math.min(0.2, room);
+    const lt = 0.5 + Math.sign(degree.get(route.source) - degree.get(route.target)) * shift;
+    const labelPoint = {
+      x: (1 - lt) ** 2 * start.x + 2 * lt * (1 - lt) * mid.x + lt ** 2 * end.x,
+      y: (1 - lt) ** 2 * start.y + 2 * lt * (1 - lt) * mid.y + lt ** 2 * end.y,
+    };
+    let angle = (Math.atan2(end.y - start.y, end.x - start.x) * 180) / Math.PI;
+    if (angle > 90) angle -= 180;
+    if (angle < -90) angle += 180;
+    routeGeometry.push({ route, src, tgt, start, mid, end, labelPoint, angle });
   });
 }
 
@@ -236,7 +251,6 @@ edgeLabelGroups
   .attr("fill", t.inkSoft)
   .text((d) => `${d.route.routeId} | ${d.route.dep} → ${d.route.arr}`);
 
-const edgeLabels = [];
 edgeLabelGroups.each(function (d) {
   const group = d3.select(this);
   const bbox = group.select("text").node().getBBox();
@@ -249,66 +263,8 @@ edgeLabelGroups.each(function (d) {
     .attr("rx", 4)
     .attr("fill", t.elevatedBg)
     .attr("opacity", 0.92);
-  edgeLabels.push({ el: group, x: d.labelPoint.x, y: d.labelPoint.y, hw: bbox.width / 2 + 6, hh: bbox.height / 2 + 4 });
+  group.attr("transform", `translate(${d.labelPoint.x},${d.labelPoint.y}) rotate(${d.angle})`);
 });
-
-// declutter: nudge apart any edge labels whose padded boxes still overlap —
-// happens when several edges from the same hub meet at similar angles — and
-// push edge labels away from the (fixed) station circles/labels they land on.
-// Run as separate phases (not interleaved) so obstacle pushes can't undo a
-// pairwise fix (or vice versa) before the system settles.
-const declutterPairs = () => {
-  for (let iter = 0; iter < 60; iter += 1) {
-    for (let i = 0; i < edgeLabels.length; i += 1) {
-      for (let j = i + 1; j < edgeLabels.length; j += 1) {
-        const p = edgeLabels[i];
-        const q = edgeLabels[j];
-        const dx = q.x - p.x || 1;
-        const dy = q.y - p.y || 1;
-        const overlapX = p.hw + q.hw - Math.abs(dx);
-        const overlapY = p.hh + q.hh - Math.abs(dy);
-        if (overlapX > 0 && overlapY > 0) {
-          if (overlapX < overlapY) {
-            const shift = (overlapX / 2) * Math.sign(dx);
-            p.x -= shift;
-            q.x += shift;
-          } else {
-            const shift = (overlapY / 2) * Math.sign(dy);
-            p.y -= shift;
-            q.y += shift;
-          }
-        }
-      }
-    }
-  }
-};
-const declutterObstacles = () => {
-  for (let iter = 0; iter < 20; iter += 1) {
-    for (const p of edgeLabels) {
-      for (const obstacle of nodeObstacles) {
-        const dx = p.x - obstacle.x || 1;
-        const dy = p.y - obstacle.y || 1;
-        const overlapX = p.hw + obstacle.hw - Math.abs(dx);
-        const overlapY = p.hh + obstacle.hh - Math.abs(dy);
-        if (overlapX > 0 && overlapY > 0) {
-          if (overlapX < overlapY) {
-            p.x += overlapX * Math.sign(dx);
-          } else {
-            p.y += overlapY * Math.sign(dy);
-          }
-        }
-      }
-    }
-  }
-};
-for (let round = 0; round < 5; round += 1) {
-  declutterPairs();
-  declutterObstacles();
-}
-
-for (const label of edgeLabels) {
-  label.el.attr("transform", `translate(${label.x},${label.y})`);
-}
 nodeLayer.raise();
 
 // --- Legend: route type -> color, centered below the network ----------------
