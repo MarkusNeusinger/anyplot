@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-arrhenius: Arrhenius Plot for Reaction Kinetics
-// Library: d3 7.9.0 | JavaScript 22.22.3
-// Quality: 90/100 | Created: 2026-06-24
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -10,30 +10,50 @@ const margin = { top: 120, right: 60, bottom: 80, left: 88 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// N2O decomposition kinetics — 10 experimental measurements (Ea ≈ 80 kJ/mol, A ≈ 1×10¹³ s⁻¹)
-// x = 1000/T (10⁻³ K⁻¹), y = ln(k / s⁻¹); noise added to simulate real experiments
+// Constants
+const GAS_CONSTANT = 8.314; // J mol⁻¹ K⁻¹
+
+// Columns: set these to your data's column names
+const TEMPERATURE = "Temperature (K)"; // role: temperature_K
+const RATE = "Rate constant k (s⁻¹)"; // role: rate_constant_k
+
+// Data: replace this block with your own records, one object per row
+// N2O decomposition kinetics, 10 measurements (Ea ≈ 80 kJ/mol) with experimental scatter
 const data = [
-  { temp: 300, x: 1000 / 300, y: -2.006 },
-  { temp: 320, x: 1000 / 320, y: -0.366 },
-  { temp: 340, x: 1000 / 340, y:  1.834 },
-  { temp: 370, x: 1000 / 370, y:  3.804 },
-  { temp: 400, x: 1000 / 400, y:  6.114 },
-  { temp: 430, x: 1000 / 430, y:  7.464 },
-  { temp: 470, x: 1000 / 470, y:  9.634 },
-  { temp: 510, x: 1000 / 510, y: 10.904 },
-  { temp: 550, x: 1000 / 550, y: 12.554 },
-  { temp: 600, x: 1000 / 600, y: 13.744 },
+  { [TEMPERATURE]: 300, [RATE]: 0.1345 },
+  { [TEMPERATURE]: 320, [RATE]: 0.6935 },
+  { [TEMPERATURE]: 340, [RATE]: 6.259 },
+  { [TEMPERATURE]: 370, [RATE]: 44.88 },
+  { [TEMPERATURE]: 400, [RATE]: 452.1 },
+  { [TEMPERATURE]: 430, [RATE]: 1744 },
+  { [TEMPERATURE]: 470, [RATE]: 15275 },
+  { [TEMPERATURE]: 510, [RATE]: 54394 },
+  { [TEMPERATURE]: 550, [RATE]: 283226 },
+  { [TEMPERATURE]: 600, [RATE]: 930986 },
 ];
 
-// Pre-computed Arrhenius linear regression: ln(k) = slope·(1000/T) + intercept
-const regSlope     = -9.607;   // units: (10⁻³ K⁻¹)⁻¹
-const regIntercept = 29.915;   // ln(A)
-const r2           = 0.999;
-const eaOverR      = 9607;     // K  (= −slope × 1000)
-const ea_kJmol     = 80;       // kJ mol⁻¹
+// Plot: reads only data and the constants above
+// Arrhenius transform: x = 1000/T (10⁻³ K⁻¹), y = ln(k)
+const points = data
+  .filter((d) => d[TEMPERATURE] != null && d[RATE] != null && d[RATE] > 0)
+  .map((d) => ({ temp: d[TEMPERATURE], x: 1000 / d[TEMPERATURE], y: Math.log(d[RATE]) }));
 
-const xDomain = [1.55, 3.45];
-const yDomain = [-4, 16];
+// Least-squares fit ln(k) = slope·x + intercept, and R²
+const xMean = d3.mean(points, (d) => d.x);
+const yMean = d3.mean(points, (d) => d.y);
+const sxy = d3.sum(points, (d) => (d.x - xMean) * (d.y - yMean));
+const sxx = d3.sum(points, (d) => (d.x - xMean) ** 2);
+const syy = d3.sum(points, (d) => (d.y - yMean) ** 2);
+const regSlope = sxy / sxx;
+const regIntercept = yMean - regSlope * xMean;
+const r2 = (sxy * sxy) / (sxx * syy);
+const eaOverR = -regSlope * 1000; // K
+const eaKJmol = (eaOverR * GAS_CONSTANT) / 1000;
+
+const [xLo, xHi] = d3.extent(points, (d) => d.x);
+const [yLo, yHi] = d3.extent(points, (d) => d.y);
+const xDomain = [xLo - 0.12, xHi + 0.12];
+const yDomain = [yLo - 2, yHi + 2];
 
 // SVG
 const svg = d3.select("#container")
@@ -49,7 +69,7 @@ const xScale = d3.scaleLinear().domain(xDomain).range([0, iw]);
 const yScale = d3.scaleLinear().domain(yDomain).range([ih, 0]);
 
 // Y-axis grid lines (horizontal, subtle)
-yScale.ticks(10).forEach(tick => {
+yScale.ticks(10).forEach((tick) => {
   g.append("line")
     .attr("x1", 0).attr("x2", iw)
     .attr("y1", yScale(tick)).attr("y2", yScale(tick))
@@ -57,24 +77,21 @@ yScale.ticks(10).forEach(tick => {
     .attr("stroke-width", 1);
 });
 
-// Regression line — Imprint blue (palette[2]), dashed
+// Regression line: Imprint palette position 2, dashed
 g.append("path")
-  .datum([
-    [xDomain[0], regSlope * xDomain[0] + regIntercept],
-    [xDomain[1], regSlope * xDomain[1] + regIntercept],
-  ])
-  .attr("d", d3.line().x(d => xScale(d[0])).y(d => yScale(d[1])))
+  .datum(xDomain.map((x) => [x, regSlope * x + regIntercept]))
+  .attr("d", d3.line().x((d) => xScale(d[0])).y((d) => yScale(d[1])))
   .attr("fill", "none")
-  .attr("stroke", t.palette[2])
+  .attr("stroke", t.palette[1])
   .attr("stroke-width", 2.5)
   .attr("stroke-dasharray", "10,5");
 
-// Data points — Imprint brand green (palette[0]), drawn on top of regression line
+// Data points: Imprint brand green (palette[0]), drawn on top of the regression line
 g.selectAll(".dot")
-  .data(data)
+  .data(points)
   .join("circle")
-  .attr("cx", d => xScale(d.x))
-  .attr("cy", d => yScale(d.y))
+  .attr("cx", (d) => xScale(d.x))
+  .attr("cy", (d) => yScale(d.y))
   .attr("r", 9)
   .attr("fill", t.palette[0])
   .attr("stroke", t.pageBg)
@@ -95,8 +112,8 @@ yAxisEl.selectAll("text").attr("fill", t.inkSoft).style("font-size", "14px");
 yAxisEl.selectAll("line").attr("stroke", t.inkSoft);
 yAxisEl.select(".domain").attr("stroke", t.inkSoft);
 
-// Secondary x-axis at top of plot area — Temperature (K) reference ticks
-const tempTicks = [300, 350, 400, 500, 600];
+// Secondary x-axis at top of plot area: temperature (K) reference ticks
+const tempTicks = d3.ticks(d3.min(points, (d) => d.temp), d3.max(points, (d) => d.temp), 6);
 const secG = g.append("g");
 
 secG.append("line")
@@ -105,7 +122,7 @@ secG.append("line")
   .attr("stroke", t.inkSoft)
   .attr("stroke-width", 1);
 
-tempTicks.forEach(temp => {
+tempTicks.forEach((temp) => {
   const xp = xScale(1000 / temp);
   secG.append("line")
     .attr("x1", xp).attr("x2", xp)
@@ -116,7 +133,7 @@ tempTicks.forEach(temp => {
     .attr("x", xp).attr("y", -16)
     .attr("text-anchor", "middle")
     .attr("fill", t.inkSoft)
-    .style("font-size", "13px")
+    .style("font-size", "14px")
     .text(`${temp} K`);
 });
 
@@ -127,7 +144,7 @@ svg.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
   .style("font-size", "14px")
-  .text("Temperature (K)");
+  .text(TEMPERATURE);
 
 // X axis label
 svg.append("text")
@@ -148,11 +165,23 @@ svg.append("text")
   .style("font-size", "16px")
   .text("ln(k / s⁻¹)");
 
-// Annotation box — upper-right area of plot (empty: high 1/T region, high y is unoccupied)
-const boxX = xScale(2.65);
-const boxY = yScale(14.0);
+// Annotation box: just above the fit line at its midpoint, tied to the line by a leader
 const boxW = 255;
 const boxH = 90;
+const anchorX = xScale((xDomain[0] + xDomain[1]) / 2);
+const anchorY = yScale(regSlope * ((xDomain[0] + xDomain[1]) / 2) + regIntercept);
+const boxX = anchorX + 40;
+const boxY = anchorY - boxH - 40;
+
+g.append("line")
+  .attr("x1", anchorX).attr("y1", anchorY)
+  .attr("x2", boxX).attr("y2", boxY + boxH)
+  .attr("stroke", t.palette[1])
+  .attr("stroke-width", 1.5);
+g.append("circle")
+  .attr("cx", anchorX).attr("cy", anchorY)
+  .attr("r", 4)
+  .attr("fill", t.palette[1]);
 
 g.append("rect")
   .attr("x", boxX).attr("y", boxY)
@@ -173,17 +202,17 @@ g.append("text")
   .attr("x", boxX + 14).attr("y", boxY + 52)
   .attr("fill", t.ink)
   .style("font-size", "15px")
-  .text(`Ea/R = ${eaOverR.toLocaleString()} K`);
+  .text(`slope = −Ea/R = −${Math.round(eaOverR).toLocaleString("en-US")} K`);
 
 g.append("text")
   .attr("x", boxX + 14).attr("y", boxY + 74)
   .attr("fill", t.inkSoft)
-  .style("font-size", "13px")
-  .text(`Ea ≈ ${ea_kJmol} kJ mol⁻¹`);
+  .style("font-size", "14px")
+  .text(`Ea ≈ ${Math.round(eaKJmol)} kJ mol⁻¹`);
 
-// Small legend in bottom-left (T≈590K region, ln(k)≈−1 — no data or line here)
-const legX = xScale(1.7);
-const legY = yScale(-1.0);
+// Legend in the bottom-left, where neither data nor line reach
+const legX = iw * 0.079;
+const legY = ih * 0.85;
 
 g.append("circle")
   .attr("cx", legX + 10).attr("cy", legY)
@@ -194,19 +223,19 @@ g.append("circle")
 g.append("text")
   .attr("x", legX + 24).attr("y", legY + 5)
   .attr("fill", t.inkSoft)
-  .style("font-size", "13px")
+  .style("font-size", "14px")
   .text("Experimental data");
 
 g.append("line")
   .attr("x1", legX + 2).attr("x2", legX + 18)
   .attr("y1", legY + 22).attr("y2", legY + 22)
-  .attr("stroke", t.palette[2])
+  .attr("stroke", t.palette[1])
   .attr("stroke-width", 2.5)
   .attr("stroke-dasharray", "6,3");
 g.append("text")
   .attr("x", legX + 24).attr("y", legY + 27)
   .attr("fill", t.inkSoft)
-  .style("font-size", "13px")
+  .style("font-size", "14px")
   .text("Arrhenius fit");
 
 // Title
