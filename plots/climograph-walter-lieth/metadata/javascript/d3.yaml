@@ -2,139 +2,123 @@ library: d3
 language: javascript
 specification_id: climograph-walter-lieth
 created: '2026-06-15T01:29:04Z'
-updated: '2026-06-15T01:35:42Z'
+updated: '2026-12-13T08:30:53Z'
 generated_by: claude-sonnet
-workflow_run: 27518273851
+workflow_run: 49086847181
 issue: 8656
-language_version: 22.22.3
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/climograph-walter-lieth/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/climograph-walter-lieth/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/climograph-walter-lieth/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/climograph-walter-lieth/javascript/d3/plot-dark.html
-quality_score: 93
+quality_score: 87
 review:
   strengths:
-  - Technically sophisticated SVG pattern + mask approach for arid/humid fill areas
-    — a distinctly D3/SVG technique not easily replicated in higher-level libraries
-  - Perfect Walter-Lieth scaling convention (10°C ↔ 20mm) with perhumid compression
-    coded and the 2:1 axis ratio visually exact
-  - 'Excellent data choice: Palermo, Sicily shows a textbook Mediterranean climate
-    with clearly visible arid summer and humid winter periods'
-  - Complete spec compliance — dual axes, hatched/dotted pattern fills, header with
-    station metadata, color-coded annual statistics, correct tick values
-  - Theme-adaptive chrome properly implemented using Imprint tokens (t.ink, t.inkSoft,
-    t.grid) in both light and dark renders
-  - Semantic color choice (red=temperature, blue=precipitation) correctly uses Imprint
-    palette positions 5 and 3 per the scientific convention
+  - SVG <pattern> + <mask> composition draws the dotted arid and hatched humid fills
+    exactly between the curves, switching at the crossings, readable in both themes
+  - Walter-Lieth scaling built as one pEq mapping (2:1 up to 100 mm, 10:1 above) with
+    the right axis labelled through its inverse, so 10 °C sits on 20 mm on a shared
+    zero
+  - Header figures (18.3 °C, 551 mm/yr) computed from the data with d3.mean/d3.sum
+    and colored to match their series
+  - Theme tokens threaded through all chrome; Imprint red/blue data colors identical
+    across both renders
   weaknesses:
-  - Vertical month dividers add minor visual clutter — they are not part of the standard
-    Walter-Lieth form; removing them or reducing opacity to 0.2 would clean up the
-    plot
-  - Legend font size (13px) is slightly smaller than the 14px tick labels; raise to
-    14px for consistent sizing
-  - Station name 'Palermo' (26px bold) is visually larger than the mandated anyplot
-    title (20px) — inverted typographic hierarchy; either raise the title to 22px
-    or reduce station name to 22px
-  - Frost month indicator logic is absent from the code — while Palermo has no frost
-    months, future reuse or adaptation of the snippet would silently omit this required
-    feature; add a conditional rendering block even if it produces no visual output
-    for this data
+  - 'Suggestion: build the temperature and precipitation paths with d3.line() and
+    the fills with d3.area() instead of concatenating path strings by hand.'
+  - 'Suggestion: a slightly lighter arid ground on the dark render would lift the
+    dotted fill off the #1A1A17 page.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white consistent with #FAF8F1 — correct, not pure white.
-      Chrome: Mandated title "climograph-walter-lieth · javascript · d3 · anyplot.ai" in dark text at ~20px, centered, occupying ~55% of width. Header below shows "Palermo" in large bold dark text (26px), location subtitle "Sicily, Italy | 15 m a.s.l. | 1991–2020" in secondary text. Annual mean temperature "18.3 °C" in red (#AE3030) and "551 mm/yr" in blue (#4467A3) on the right side of the header. A thin separator line divides the header from the plot area. Left axis ticks (0–50°C) and right axis ticks (0–100mm) with labels in dark secondary text. Month labels (Jan–Dec) along the bottom. Legend in upper-right of plot area with "Arid (T > P/2)" and "Humid (P > 2T)" entries.
-      Data: Temperature line in #AE3030 (Imprint red, position 5), precipitation line in #4467A3 (Imprint blue, position 3). Arid period (May–Sep) filled with semi-transparent red dots on light red ground. Humid periods (Jan–Apr, Oct–Dec) filled with diagonal hatching on light blue ground. Data curves are crisp at 2.5px stroke-width.
-      Legibility verdict: PASS — all text readable at full and thumbnail scale against the warm off-white background.
+      Background: warm off-white #FAF8F1.
+      Chrome: centered mandated title 'climograph-walter-lieth · javascript · d3 · anyplot.ai' in dark ink; header with bold 'Palermo', muted 'Sicily, Italy | 15 m a.s.l. | 1991–2020', and right-aligned '18.3 °C' (red) / '551 mm/yr' (blue) above a thin separator. Left axis 0–50 (Temperature (°C)), right axis 0–100 (Precipitation (mm)), months Jan–Dec below; subtle horizontal grid; plot border. Legend top-center: Arid (T > P/2) dotted red swatch, Humid (P > 2T) hatched blue swatch. All text readable.
+      Data: temperature line #AE3030 and precipitation line #4467A3; hatched blue humid fill Jan–Apr and mid-Sep–Dec, dotted red arid fill late Apr–mid Sep, switching at the crossings. No frost months, no month above 100 mm.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black consistent with #1A1A17 — correct, not pure black.
-      Chrome: All text adapts to light color correctly. Title in near-white, station name "Palermo" and subtitle in light text. Annual stats retain semantic colors (red/blue). Axis tick labels and axis labels in light secondary color — no dark-on-dark failures detected. Separator line in theme-adaptive grid color, subtle but visible.
-      Data: Temperature line still #AE3030 and precipitation line still #4467A3 — identical to light render as required. Arid dotted fill adapts to dark surface (pattern now shows as dark-red dots visible against the near-black background). Humid hatched fill remains distinguishable. Both fills rendered correctly in dark context.
-      Legibility verdict: PASS — all text readable against the dark background; no dark-on-dark failures; data colors identical to light render; only chrome flipped.
+      Background: warm near-black #1A1A17.
+      Chrome: title, station name and axis titles in light ink, ticks and metadata in light soft ink; no dark-on-dark text. Separator and grid subtle but visible.
+      Data: same #AE3030 and #4467A3 lines and pattern fills as light; arid fill reads as dark-red dotted ground, humid as blue hatch, both visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set; readable in both themes. Minor: station
-          name (26px) > mandated title (20px) creates slight hierarchy inversion;
-          legend at 13px slightly below tick label size of 14px.'
+        comment: Explicit px sizes (22 title/station, 16 subtitle, 15 axis titles,
+          14 ticks and legend); all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text or element collisions in either render.
+        comment: Legend sits in the empty band above the summer curves, clear of both
+          lines; no text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Lines at 2.5px stroke-width clearly visible; pattern fills distinguishable
-          in both themes.
+        comment: 2.5 px lines and pattern fills clearly visible in both themes; legend
+          swatches use the same patterns as the fills
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Pattern redundancy (dots vs. hatching) provides encoding beyond color
-          alone, addressing CVD concerns for red-blue pairing.
+        comment: Red/blue pair plus dots vs hatching gives a non-color redundancy
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed. Plot fills good proportion of canvas; balanced
-          margins; header and plot area well-proportioned. No content cut off.
+        comment: Canvas gate passed; plot fills the canvas, header balanced, nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Left axis 'Temperature (°C)', right axis 'Precipitation (mm)' — both
-          descriptive with units.
+        comment: Temperature (°C) and Precipitation (mm) with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Semantic exception applied correctly: #AE3030 (Imprint red) for
-          temperature and #4467A3 (Imprint blue) for precipitation per scientific
-          convention. Chrome theme-adaptive via ANYPLOT_TOKENS. Background #FAF8F1
-          light / #1A1A17 dark. Data colors identical across themes.'
+        comment: 'Semantic Imprint red #AE3030 for temperature and blue #4467A3 for
+          precipitation; backgrounds #FAF8F1/#1A1A17; data colors identical across
+          themes'
     design_excellence:
-      score: 15
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Strong design: SVG pattern fills (dots + diagonal hatching) and
-          color-coded header statistics are well above defaults. Not quite FiveThirtyEight-level
-          but clearly a professional-looking scientific chart.'
+        comment: 'Header typography beyond baseline: bold station name, muted metadata
+          line, annual stats colored to match their series'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Good refinement: subtle grid, header separator line, and plot border
-          are thoughtful. Vertical month dividers add minor unnecessary clutter.'
+        comment: Header separator rule, legend placed in the empty upper band, no
+          vertical clutter
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: The Walter-Lieth fills immediately reveal Palermo's large arid summer
-          (May–Sep) and humid winter. Color-coded header statistics reinforce the
-          story. Slightly below max because no direct period annotations.
+        comment: Series-colored annual figures in the header tie the summary to the
+          curves
     spec_compliance:
       score: 15
       max: 15
@@ -144,31 +128,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Walter-Lieth climograph with dual axes, pattern fills, and
-          header.
+        comment: Walter-Lieth climograph with dual axes and period fills
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All features present: 2:1 scaling, perhumid compression (coded),
-          arid/humid fills, header with station metadata, color-coded annual statistics.
-          Frost months N/A for Palermo (all temps > 0°C).'
+        comment: 2:1 scaling, humid hatch/arid dots switching at crossings, header
+          with station, elevation, mean T, total P; perhumid band and frost blocks
+          coded (N/A for Palermo)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Months on x, temperature on left y (°C), precipitation on right y
-          (mm) at 2:1 ratio. All 12 months shown.
+        comment: 10 °C aligns with 20 mm, shared zero baseline, every month at its
+          value
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'climograph-walter-lieth · javascript · d3 · anyplot.ai' —
-          correct format. Legend labels 'Arid (T > P/2)' and 'Humid (P > 2T)' correctly
-          describe the two periods.
+        comment: Mandated title; legend names Arid and Humid fills
     data_quality:
       score: 15
       max: 15
@@ -178,22 +159,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows both arid (summer drought) and humid (winter rains) periods
-          — all defining features of the Walter-Lieth diagram.
+        comment: Shows both humid winter and arid summer periods with two crossings
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Palermo, Sicily — real Mediterranean climate station with 1991–2020
-          normals. Neutral scientific context.
+        comment: Palermo 1991–2020 normals, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Temperatures 11–27°C and precipitation 3–91mm are realistic for Palermo.
-          Annual mean 18.3°C and total 551mm are factually correct.
+        comment: 'Checked header: mean of the 12 temps = 18.3 °C, sum of precips =
+          551 mm, both computed from data'
     code_quality:
       score: 10
       max: 10
@@ -203,63 +182,67 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Helper arrow functions (belowPath, addMask, extLinePath) are concise
-          and necessary for the SVG mask approach — appropriate for the complexity.
+        comment: Top-to-bottom; belowPath/addMask/extLinePath are short helpers
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: All data hard-coded; fully deterministic.
+        comment: Hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only d3 global used; no unnecessary imports.
+        comment: Only the d3 global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, readable D3 code; no fake UI elements; complexity appropriate
-          for the visualization.
+        comment: Axes styled in one loop; header figures derived with d3.mean/d3.sum
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract; ANYPLOT_SIZE and ANYPLOT_TOKENS properly
-          consumed; no deprecated APIs.
+        comment: Mount-node contract, D3 7 API, no animation
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 3
         max: 5
         passed: true
-        comment: 'Expert D3 usage: scaleBand/scaleLinear, axisLeft/Right/Bottom with
-          tickValues, method chaining, proper data binding, SVG defs.'
+        comment: scaleBand/scaleLinear, axis generators and a data join for frost
+          blocks; but line and fill paths are hand-concatenated strings rather than
+          d3.line/d3.area
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: SVG <pattern> + <mask> combination for the arid/humid fills is distinctly
-          a D3/SVG technique — cannot be easily replicated in matplotlib, plotly,
-          or echarts. Sophisticated and correct.
+        comment: SVG <pattern> + <mask> composition for arid/humid/perhumid fills;
+          right axis via tickFormat over the inverse precipitation mapping
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T08:27:48Z'
 impl_tags:
   dependencies: []
   techniques:
   - twin-axes
-  - manual-ticks
+  - patches
   - custom-legend
+  - manual-ticks
+  - layer-composition
   - html-export
   patterns:
   - data-generation
-  dataprep: []
+  dataprep:
+  - groupby-aggregation
   styling:
   - alpha-blending
+  - publication-ready
