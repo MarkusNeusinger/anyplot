@@ -1,7 +1,7 @@
 // anyplot.ai
 // network-directed: Directed Network Graph
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-13
+// Quality: 87/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -55,19 +55,10 @@ for (const d of edgeRows) {
 const groups = [...new Set(nodeGroup.values())];
 const groupColor = d3.scaleOrdinal().domain(groups).range(t.palette);
 
-// Weight each edge by its target's in-degree: packages many others depend on
-// ("db", "config") read as thicker, more prominent arrows.
-const inDegree = d3.rollup(edgeRows, (v) => v.length, (d) => d[TARGET]);
-const weightScale = d3
-  .scaleLinear()
-  .domain([1, d3.max(inDegree.values())])
-  .range([2, 3.2])
-  .clamp(true);
-const edges = edgeRows.map((d) => ({
-  source: d[SOURCE],
-  target: d[TARGET],
-  weight: weightScale(inDegree.get(d[TARGET])),
-}));
+// The data has no weight column, so every edge shares one stroke width and
+// one arrowhead size.
+const edgeWidth = 2.5;
+const edges = edgeRows.map((d) => ({ source: d[SOURCE], target: d[TARGET] }));
 
 // Layout: one column per group; every column's node row spans the same
 // fraction of the plot height regardless of node count.
@@ -107,10 +98,11 @@ svg
   .append("marker")
   .attr("id", "arrowhead")
   .attr("viewBox", "0 0 10 10")
-  .attr("refX", 9)
+  .attr("refX", 10)
   .attr("refY", 5)
-  .attr("markerWidth", 8)
-  .attr("markerHeight", 8)
+  .attr("markerUnits", "userSpaceOnUse")
+  .attr("markerWidth", 16)
+  .attr("markerHeight", 16)
   .attr("orient", "auto")
   .append("path")
   .attr("d", "M0,0 L10,5 L0,10 Z")
@@ -131,7 +123,7 @@ svg
   .attr("fill", "none")
   .attr("stroke", t.inkSoft)
   .attr("stroke-opacity", 0.85)
-  .attr("stroke-width", (d) => d.weight)
+  .attr("stroke-width", edgeWidth)
   .attr("marker-end", "url(#arrowhead)");
 
 // --- Nodes --------------------------------------------------------------------
