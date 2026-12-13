@@ -2,9 +2,9 @@ library: echarts
 language: javascript
 specification_id: feynman-basic
 created: '2026-06-03T06:36:29Z'
-updated: '2026-12-01T15:12:10Z'
+updated: '2026-12-13T18:10:13Z'
 generated_by: claude-sonnet
-workflow_run: 46674993882
+workflow_run: 49144476156
 issue: 4667
 language_version: 22.23.5
 library_version: 6.1.0
@@ -12,26 +12,24 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/feynman-b
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/feynman-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/feynman-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/feynman-basic/javascript/echarts/plot-dark.html
-quality_score: 85
+quality_score: 86
 review:
   strengths:
-  - 'One gg → H → γγ diagram carries all four line types, each distinguishable by
-    shape alone: solid green top-quark lines with arrows, a dashed ochre Higgs line,
-    wavy blue photons and lavender gluons drawn as true trochoid coils that loop back
-    over themselves, in the diagram and in the key'
+  - 'One gg -> H -> gamma gamma diagram carries all four line types, distinguishable
+    by shape alone: solid green top-quark lines with arrows, a dashed ochre Higgs
+    line, wavy blue photons and lavender gluons drawn as true trochoid coils, in the
+    diagram and in the key'
   - Both top-quark triangles are closed loops whose arrows run around the loop in
     one direction, so the fermion flow is unbroken through every vertex
   - 'The topology lives in an ECharts graph series (layout ''none'' on a hidden cartesian2d
     grid): vertices are graph nodes and the fermion and Higgs propagators are links
-    with a per-link lineStyle (solid, or dash array [16, 10]), so ECharts draws the
-    vertex dots and the straight and dashed lines and joins them exactly at the nodes'
-  - Particle symbols set in italic bold serif (g, t, H, γ) in each line's own colour,
+    with per-link lineStyle (solid, or dash array [16, 10]), so ECharts draws the
+    vertex dots and joins the lines exactly at them'
+  - Particle symbols in italic bold serif (g, t, H, gamma) in each line's own colour,
     following physics typesetting, placed beside their own lines by per-propagator
     offsets
-  - Hidden axes spanning the mount in CSS pixels make graph and graphic coordinates
-    identical, so the hand-drawn coils and waves meet the series vertices exactly
-  - Theme tokens threaded through title, key and vertex dots, so both renders read
-    cleanly
+  - Theme tokens threaded through title, key, time arrow and vertex dots, so both
+    renders read cleanly
   weaknesses:
   - 'Suggestion: the gluon and photon propagators and the fermion arrows still live
     in the graphic layer; a custom series whose renderItem draws each propagator by
@@ -41,13 +39,13 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, landscape 3200x1800.
-      Chrome: title "feynman-basic · javascript · echarts · anyplot.ai" centred at the top in dark ink; key row at the bottom (fermion with arrow, photon wave, gluon coils, dashed scalar boson) with inkSoft labels, plus "time →" arrow at the right. All text clearly readable, nothing clipped.
-      Data: gg → H → γγ bow-tie. Two lavender (#C475FD) gluon lines drawn as looping coils enter from the upper and lower left into the corners of a left top-quark triangle; its three brand-green (#009E73) solid t lines carry mid-line arrows that circulate in one direction (up, down-right, down-left). A dashed ochre (#BD8233) H line joins its right apex to the left apex of a mirrored green triangle whose arrows also circulate in one direction; two wavy blue (#4467A3) photon lines leave to the upper and lower right. Near-black vertex dots with faint green halos at all six vertices, lines meeting exactly at them; every line labelled in italic bold serif in its own colour (g, t, H, γ), each clear of the lines.
+      Chrome: title "feynman-basic · javascript · echarts · anyplot.ai" centred at the top in dark ink; key row at the bottom (fermion with arrow, photon wave, gluon coils, dashed scalar boson) in inkSoft, plus a "time ->" arrow at the right. All text clearly readable, nothing clipped.
+      Data: gg -> H -> gamma gamma bow-tie. Two lavender (#C475FD) gluon coils enter from upper and lower left into the corners of a left top-quark triangle; its three brand-green (#009E73) solid t lines carry mid-line arrows circulating in one direction. A dashed ochre (#BD8233) H line joins its apex to a mirrored green triangle whose arrows also circulate one way; two wavy blue (#4467A3) photons leave to the upper and lower right. Near-black vertex dots with faint green halos at all six vertices, lines meeting exactly at them; every line labelled in italic bold serif in its own colour (g, t, H, gamma), each clear of the lines.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title in light ink; key labels and the time arrow in light inkSoft. No dark-on-dark text.
+      Chrome: title in light ink; key labels and time arrow in light inkSoft. No dark-on-dark text.
       Data: identical layout and identical categorical colours (green, lavender, blue, ochre) to the light render; the vertex dots flip to light ink and stand out; the green halos are dimmer but harmless.
       Legibility verdict: PASS
   criteria_checklist:
@@ -60,22 +58,22 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 28 px, particle symbols 30 px, key 22 px, all explicit and
-          readable in both themes
+        comment: Title 28 px, particle symbols 30 px italic bold serif, key 22 px,
+          all explicit and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Every label clear of the lines and of other labels; coils and waves
-          stay off the labels
+        comment: Every particle symbol sits clear of its line and of the other labels;
+          coils and waves stay off the text
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 5 px lines, prominent vertex dots, key glyphs match the marks in
-          both themes
+        comment: 5 px lines, 22 px vertex dots, 26 px arrowheads; key glyphs match
+          the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -87,8 +85,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; the bow-tie spans the canvas with a balanced
-          key row; empty space is permitted
+        comment: Canvas gate passed; the bow-tie spans the width with a balanced key
+          row; empty space is permitted (C6)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -101,8 +99,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Fermions #009E73, then Imprint positions 2–4; correct page backgrounds;
-          data colours identical across themes'
+        comment: 'Fermions #009E73, then Imprint positions 2-4; #FAF8F1 / #1A1A17
+          backgrounds; data colours identical across themes'
     design_excellence:
       score: 10
       max: 20
@@ -111,22 +109,22 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Italic bold serif particle symbols in each line's colour follow physics
-          typesetting, beyond the style-guide baseline
+        passed: false
+        comment: Particle symbols set in italic bold serif in each line's own colour,
+          following physics typesetting, beyond the style-guide baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
+        passed: false
         comment: Per-propagator label offsets place each symbol beside its own line;
-          mirrored layout and key row aligned
+          mirrored triangles and an aligned key row with the time arrow
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Process displayed clearly; no hierarchy chosen beyond the Notes
+        comment: The process reads clearly; no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -136,22 +134,23 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: One standard Feynman diagram; only the key and time label besides
-          the required elements
+        comment: One standard Feynman diagram; only the line-style key and the time
+          label besides the required elements
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: C1 met (gluons now looped coils), C2 one-direction loop arrows, C3
-          dots and labels, C4 time left to right, C5 no extras
+        comment: C1 four line styles incl. looped gluon coils, C2 one-direction loop
+          arrows in both triangles, C3 dots at all six vertices and every line labelled,
+          C4 time left to right, C5 no extras
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Topology matches gg → H → γγ; lines meet exactly at the vertices;
-          positions schematic as permitted
+        comment: Topology matches gg -> H -> gamma gamma; lines meet exactly at the
+          vertex dots; positions schematic as permitted
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -167,21 +166,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All four types, two closed fermion loops, 6 vertices and 11 propagators
-          as in the spec example
+        comment: All four particle types, two closed fermion loops, 6 vertices and
+          11 propagators as in the spec example
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: gg → H → γγ through top loops, the Higgs discovery channel; neutral
+        comment: gg -> H -> gamma gamma through top-quark loops, the Higgs discovery
+          channel; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: No Check values in the spec; checked vertex count 6, line count 11
-          and loop arrow direction in code and render
+        comment: No Check values in the spec; checked 6 vertices, 11 propagators and
+          the loop arrow directions in code and render
     code_quality:
       score: 10
       max: 10
@@ -191,8 +191,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; short geometry helpers above first use; drawing loop
-          at top level
+        comment: Top to bottom; short geometry helpers (wavy, curly, arrow, solid
+          line) each reused in diagram and key; drawing loop at top level
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -211,45 +211,48 @@ review:
         max: 2
         passed: true
         comment: Propagator table plus one loop; dashes use the native lineStyle dash
-          array instead of a hand-rolled dash generator
+          array
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Mounts into #container, animation:false, harness saves outputs'
+        comment: 'Mounts into #container, animation:false, harness saves PNG and HTML'
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
-        passed: true
-        comment: Graph series takes the vertices and the straight and dashed propagators;
-          the wavy and curly lines remain graphic primitives
+        passed: false
+        comment: Graph series takes the vertices as nodes and the straight and dashed
+          propagators as links with per-link lineStyle; wavy and curly lines remain
+          graphic primitives
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Graph series with layout 'none' on a hidden cartesian2d grid and
-          per-link lineStyle dash arrays
+        comment: Graph series with layout 'none' on a hidden cartesian2d grid so graph
+          and graphic coordinates coincide; per-link dash arrays
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-0a49a9de81
-  rendered_at: '2026-12-01T15:08:53Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-13T18:06:57Z'
 impl_tags:
   dependencies: []
   techniques:
-  - custom-legend
   - annotations
+  - custom-legend
   - bezier-curves
   - layer-composition
   - html-export
   patterns:
+  - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
   - minimal-chrome
+  - alpha-blending
