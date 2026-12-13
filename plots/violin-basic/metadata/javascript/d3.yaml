@@ -2,138 +2,124 @@ library: d3
 language: javascript
 specification_id: violin-basic
 created: '2026-08-26T17:04:28Z'
-updated: '2026-08-26T17:36:57Z'
+updated: '2026-12-13T15:12:58Z'
 generated_by: claude-sonnet
-workflow_run: 32991466994
+workflow_run: 49125578343
 issue: 722
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/violin-basic/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/violin-basic/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/violin-basic/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/violin-basic/javascript/d3/plot-dark.html
-quality_score: 93
+quality_score: 86
 review:
   strengths:
-  - ProSeries tail is now smooth after the bandwidth increase (1.06 → 1.35× Silverman)
-    — the earlier bumpy KDE artifact is gone, and the wider bimodal Workstation dip
-    is still preserved.
-  - New dashed-leader annotation ('bimodal — two usage clusters') on the Workstation
-    violin gives the plot a genuine focal point and directly demonstrates a violin's
-    advantage over a box plot.
-  - 'Typographic hierarchy sharpened: y-axis title dropped 18px→15px and tick labels
-    16px→14px, now clearly subordinate to the 22px chart title.'
-  - Quartile and median lines are drawn at the violin's local width at that quantile
-    rather than a fixed-width overlay — more correct and more polished than most violin
-    implementations.
-  - 'Genuinely diverse, story-driven synthetic data: tight normal (UltraLight), wide
-    normal (ProSeries), a deliberately bimodal mixture (Workstation), a right-skewed
-    exponential-like shape (Budget), and a clipped/skewed normal (Gaming).'
-  - Correct Imprint palette in canonical order (positions 1–5), identical data colors
-    across themes, correct theme-adaptive backgrounds/chrome in both renders.
-  - Deterministic seeded LCG RNG, clean minimal chrome, legend correctly omitted since
-    categories already label the x-axis.
+  - Quartile and median lines are cut to the violin's local width at each quantile,
+    so they sit exactly inside the shape in both themes
+  - 'Clear line hierarchy: heavy full-ink median, thinner translucent quartiles; the
+    ink token flips them to light strokes on dark'
+  - 'Diverse, purposeful data: tight, wide, bimodal (Workstation), right-skewed (Budget)
+    and clipped (Gaming) battery-life distributions'
+  - 'Idiomatic D3: d3.area with mirrored x0/x1 and curveBasis, scaleBand/scaleLinear,
+    d3.group/d3.extent over records, quantileSorted'
+  - Imprint palette in canonical order, identical across themes, with theme-token
+    chrome; value axis derived from the data extent
   weaknesses:
-  - The 'bimodal — two usage clusters' annotation is set at 12px CSS — at the 400px
-    mobile thumbnail it shrinks to an illegible smudge; bump it a point or two, or
-    accept it's a secondary/tertiary element (primary title/axis/tick text all stay
-    legible at mobile scale).
-  - Design Excellence is strong but still short of publication/FiveThirtyEight-level
-    polish — spines are only partially removed (x-domain gone, y-domain kept) and
-    the grid/whitespace treatment is functional rather than deliberately refined.
-  - A handful of small helper functions (kernel, KDE estimator, RNG) deviate from
-    strict KISS/no-functions structure — acceptable here since they're the standard,
-    necessary idiom for a KDE-based violin plot, not over-engineering.
+  - 'Suggestion: gridlines come from y.ticks(6) (every 5 h) while the axis ticks every
+    2 h, so the 5 h and 15 h gridlines meet no tick label; drawing the grid from the
+    axis''s own ticks would align them'
+  - 'Suggestion: an x-axis title from the CATEGORY constant (''Product line'') would
+    name what the category labels are'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1), not pure white, not dark.
-      Chrome: Bold dark title "Laptop Battery Life · violin-basic · javascript · d3 · anyplot.ai" centered at top; rotated y-axis title "Battery Life (hours)" on the left; x-axis category labels (UltraLight, ProSeries, Workstation, Budget, Gaming) below each violin; subtle horizontal gridlines every ~5 units; a dashed leader line + italic annotation ("bimodal — two usage clusters") pointing into the Workstation violin. All chrome text is dark ink on the cream background — clearly readable.
-      Data: Five mirrored violins in canonical Imprint order — #009E73 green (UltraLight), #C475FD lavender (ProSeries), #4467A3 blue (Workstation), #BD8233 ochre (Budget), #AE3030 red (Gaming) — each with a dark quartile-line pair and a thicker dark median line sized to the violin's local width at that quantile.
-      Legibility verdict: PASS (title/axis/tick text all legible at full size and at the 400px mobile thumbnail; the 12px annotation is the one element that gets hard to read at 400px, but it's a secondary/tertiary callout, not primary chart text).
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'Laptop Battery Life · violin-basic · javascript · d3 · anyplot.ai' centered on top; rotated y-axis title 'Battery Life (hours)'; y ticks 0-22 every 2 h; x category labels UltraLight, ProSeries, Workstation, Budget, Gaming; subtle horizontal gridlines at 0/5/10/15/20; no x-domain line. All text dark and readable.
+      Data: five mirrored violins in Imprint order #009E73, #C475FD, #4467A3, #BD8233, #AE3030 at ~0.72 opacity with same-hue outlines; thin translucent dark quartile lines and a thick dark median line in each, cut to the local violin width. Workstation shows a clear bimodal waist, Budget a long upper tail, Gaming a flat floor at 1.6 h.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17), not pure black, not light.
-      Chrome: Same title/labels now rendered in light ink/inkSoft tones, clearly legible against the dark surface — no dark-on-dark failures anywhere. Gridlines are faint light lines at the same intervals. Quartile/median lines flip to a light stroke, still clearly visible against each violin's fill.
-      Data: The five violin fill colors are pixel-identical to the light render — only chrome (background, text, gridlines, quartile/median stroke color) flips via theme tokens, confirming Imprint palette compliance.
-      Legibility verdict: PASS (same legibility profile as the light render, including the same minor mobile-scale annotation caveat).
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis title and tick labels in light ink tones, all readable; gridlines faint light lines; no dark-on-dark text.
+      Data: violin fill colors identical to the light render; quartile and median lines flip to light strokes and stay clearly visible on every fill; brand green reads well.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Explicit sizes throughout (22/15/14/12px), well-proportioned, readable
-          in both themes; the 12px annotation gets hard to read at the 400px mobile
-          thumbnail, primary text stays legible
+        comment: Title 22px, axis title 16px, ticks 14px (library reference sizes);
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between text, violins, or the new annotation/leader
-          line
+        comment: No text collisions; quartile and median lines sit inside their violins
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Violins, quartile lines, and median lines all clearly visible and
-          appropriately sized for n=160 points/category
+        comment: Violins at 0.72 fill opacity with same-hue outline; quartile and
+          median lines visible on every fill in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 5 hue-distinct categorical colors, good contrast in both themes,
-          no red-green-only signaling
+        comment: Five distinct Imprint hues, no red-green-only signal; categories
+          also labelled on the x-axis
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: No canvas-gate flag; balanced plot area, nothing cut off or clipped
+        comment: No canvas-gate flag; plot area uses the canvas well, nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Y-axis labeled 'Battery Life (hours)' with units
+        comment: Y-axis 'Battery Life (hours)' with units; category labels are self-explanatory
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Canonical Imprint order (#009E73, #C475FD, #4467A3, #BD8233, #AE3030),
-          identical data colors across themes, correct theme-adaptive chrome/backgrounds'
+        comment: 'Imprint canonical order #009E73, #C475FD, #4467A3, #BD8233, #AE3030;
+          identical across themes; #FAF8F1 / #1A1A17 backgrounds; theme-token chrome'
     design_excellence:
-      score: 16
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Thoughtful palette use and local-width quartile/median lines are
-          above default, but not yet FiveThirtyEight-level polish
+        comment: 'Beyond baseline: weight hierarchy between a heavy full-ink median
+          and translucent thin quartile lines, translucent fills with same-hue outlines'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Subtle single-axis gridlines, generous whitespace, x-domain spine
-          removed; y-domain spine still present
+        comment: 'Beyond baseline: quartile and median lines cut to the violin''s
+          local width at that value; x-domain and x tick marks removed'
       - id: DE-03
         name: Data Storytelling
-        score: 6
+        score: 2
         max: 6
         passed: true
-        comment: New explicit annotation makes the bimodal Workstation insight immediately
-          obvious, on top of the already story-driven distribution choices
+        comment: Data displayed with distinct shapes per category; no hierarchy chosen
+          beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -143,27 +129,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct mirrored-density violin plot
+        comment: Mirrored violin plot with only the basic variant's elements
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Quartile markers (Q1/Q3), mirrored density both sides, median line
-          — all present
+        comment: Quartile markers, mirrored density and median line present in every
+          violin; C1, C3, C4 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Category on x, value on y, all data represented
+        comment: Category on x, value on y, shared value axis; tails end at each category's
+          data range
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches '{Descriptive Title} · violin-basic · javascript ·
-          d3 · anyplot.ai'; legend correctly omitted (categories self-label on x-axis)
+        comment: Title 'Laptop Battery Life · violin-basic · javascript · d3 · anyplot.ai';
+          legend N/A, categories labelled on the axis
     data_quality:
       score: 15
       max: 15
@@ -173,80 +160,82 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Tight, wide, bimodal, right-skewed, and clipped-skewed distribution
-          shapes all present
+        comment: Tight normal, wide normal, bimodal, right-skewed and clipped shapes
+          show what a violin reveals
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Laptop battery life by product line — real, neutral, business/tech
-          scenario
+        comment: 'Laptop battery life by product line: neutral, plausible'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Battery-life ranges (1.5–20.5h) are plausible across the product
-          tiers depicted
+        comment: Battery life about 1.6–20.6 h, plausible per tier; no Check values
+          in the spec
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: A few small helper functions (RNG, kernel, KDE estimator) — standard/necessary
-          for KDE, not over-engineering
+        comment: Top-to-bottom script; only the seeded RNG and pure-math KDE helpers
+          above their use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic seeded LCG
+        comment: Fixed-seed LCG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only the d3 global used, no extraneous imports
+        comment: Only the d3 global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake functionality
+        comment: d3.quantileSorted / d3.deviation / d3.mean used; 1-D KDE written
+          out, which d3 lacks
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Mounts into #container per the harness contract; no animation/transitions'
+        comment: Mount-node contract followed, svg sized from ANYPLOT_SIZE, no transitions
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Scales, area generator with curveBasis, d3-array (deviation/quantileSorted/mean),
-          and data joins for gridlines are all idiomatic D3
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: Hand-built Epanechnikov-kernel KDE + mirrored d3.area is a technique
-          that plays directly to D3's build-from-primitives strength
+        comment: scaleBand/scaleLinear with .nice(), axisLeft/axisBottom, data join
+          for gridlines, d3.group and d3.extent over records
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: d3.area with x0/x1 mirrored around the band center and curveBasis
+          interpolation build the violin from D3 shape primitives
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T15:09:31Z'
 impl_tags:
   dependencies: []
-  techniques:
-  - annotations
+  techniques: []
   patterns:
   - data-generation
   - iteration-over-groups
