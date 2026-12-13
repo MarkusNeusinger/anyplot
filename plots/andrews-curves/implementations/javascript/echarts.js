@@ -5,10 +5,22 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Synthetic iris-like measurements: sepal length/width, petal length/width (cm),
-// plus derived sepal/petal area, per species cluster, generated with a
-// fixed-seed PRNG for reproducibility.
+// Columns: set these to your data's column names
+const SPECIES = "Species"; // role: category
+const VARIABLES = [
+  "Sepal length (cm)",
+  "Sepal width (cm)",
+  "Petal length (cm)",
+  "Petal width (cm)",
+  "Sepal area (cm²)",
+  "Petal area (cm²)",
+]; // role: variable_
+
+// Constants
+const T_STEPS = 120; // samples per curve along t in [-π, π]
+
+// Data: replace this block with your own records, one object per row
+// Synthetic iris-like measurements generated with a fixed-seed PRNG.
 function mulberry32(seed) {
   let a = seed;
   return function () {
@@ -25,67 +37,51 @@ function randNormal() {
   const u2 = rand();
   return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
 }
-
-const SPECIES = [
+const clusters = [
   { name: "setosa", means: [5.0, 3.4, 1.5, 0.25], stds: [0.35, 0.38, 0.17, 0.11] },
   { name: "versicolor", means: [5.9, 2.8, 4.3, 1.3], stds: [0.52, 0.31, 0.47, 0.2] },
   { name: "virginica", means: [6.6, 3.0, 5.6, 2.0], stds: [0.64, 0.32, 0.55, 0.27] },
 ];
-const SAMPLES_PER_SPECIES = 15;
+const data = clusters.flatMap((cluster) =>
+  Array.from({ length: 15 }, () => {
+    const [sl, sw, pl, pw] = cluster.means.map((mean, j) => mean + randNormal() * cluster.stds[j]);
+    const values = [sl, sw, pl, pw, sl * sw, pl * pw];
+    return { [SPECIES]: cluster.name, ...Object.fromEntries(VARIABLES.map((v, j) => [v, values[j]])) };
+  })
+);
 
-const observations = [];
-SPECIES.forEach((species) => {
-  for (let i = 0; i < SAMPLES_PER_SPECIES; i++) {
-    const [sepalLength, sepalWidth, petalLength, petalWidth] = species.means.map(
-      (mean, j) => mean + randNormal() * species.stds[j]
-    );
-    const features = [
-      sepalLength,
-      sepalWidth,
-      petalLength,
-      petalWidth,
-      sepalLength * sepalWidth,
-      petalLength * petalWidth,
-    ];
-    observations.push({ category: species.name, features });
-  }
-});
+// Plot: reads only data and the constants above
+const species = [...new Set(data.map((d) => d[SPECIES]))];
+const categoryColors = Object.fromEntries(species.map((name, i) => [name, t.palette[i]]));
 
-// Standardize each dimension (z-score) so no single variable dominates the curve
-const numDims = observations[0].features.length;
-const dimMeans = [];
-const dimStds = [];
-for (let j = 0; j < numDims; j++) {
-  const values = observations.map((o) => o.features[j]);
+// Standardize each variable (z-score) so no single variable dominates the curve
+const dimStats = VARIABLES.map((v) => {
+  const values = data.map((d) => d[v]).filter((x) => x != null);
   const mean = values.reduce((a, b) => a + b, 0) / values.length;
   const variance = values.reduce((a, b) => a + (b - mean) ** 2, 0) / values.length;
-  dimMeans.push(mean);
-  dimStds.push(Math.sqrt(variance));
-}
-observations.forEach((o) => {
-  o.z = o.features.map((v, j) => (v - dimMeans[j]) / dimStds[j]);
+  return { mean, std: Math.sqrt(variance) || 1 };
 });
+const observations = data.map((d) => ({
+  category: d[SPECIES],
+  z: VARIABLES.map((v, j) => (d[v] == null ? 0 : (d[v] - dimStats[j].mean) / dimStats[j].std)),
+}));
 
 // Andrews curve: f(t) = z1/sqrt(2) + z2 sin(t) + z3 cos(t) + z4 sin(2t) + ...
-function andrewsCurve(z, t) {
+function andrewsCurve(z, tv) {
   let value = z[0] / Math.SQRT2;
   for (let k = 1; k < z.length; k++) {
     const harmonic = Math.ceil(k / 2);
-    value += k % 2 === 1 ? z[k] * Math.sin(harmonic * t) : z[k] * Math.cos(harmonic * t);
+    value += k % 2 === 1 ? z[k] * Math.sin(harmonic * tv) : z[k] * Math.cos(harmonic * tv);
   }
   return value;
 }
 
-const T_STEPS = 120;
 const tValues = Array.from({ length: T_STEPS + 1 }, (_, i) => -Math.PI + (2 * Math.PI * i) / T_STEPS);
 
-const categoryColors = { setosa: t.palette[0], versicolor: t.palette[1], virginica: t.palette[2] };
-
 // Mark, per species, the curve closest to its cluster centroid (in z-space) as
-// the representative curve — drawn bolder and more opaque to sharpen the
-// cluster storytelling amid the 45 overplotted curves.
-SPECIES.forEach((species) => {
-  const members = observations.filter((o) => o.category === species.name);
+// the representative curve, drawn bolder and more opaque amid the overplot.
+species.forEach((name) => {
+  const members = observations.filter((o) => o.category === name);
   const centroid = members[0].z.map((_, j) => members.reduce((sum, o) => sum + o.z[j], 0) / members.length);
   let closest = members[0];
   let closestDist = Infinity;
@@ -115,10 +111,8 @@ const series = orderedObservations.map((o) => ({
   emphasis: { disabled: true },
 }));
 
-// --- Init --------------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option --------------------------------------------------------------------
 chart.setOption({
   animation: false,
   backgroundColor: "transparent",
@@ -129,7 +123,7 @@ chart.setOption({
     textStyle: { color: t.ink, fontSize: 19, fontWeight: 500 },
   },
   legend: {
-    data: SPECIES.map((s) => s.name),
+    data: species,
     top: 90,
     left: "center",
     textStyle: { color: t.ink, fontSize: 16 },
