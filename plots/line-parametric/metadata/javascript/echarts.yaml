@@ -2,115 +2,109 @@ library: echarts
 language: javascript
 specification_id: line-parametric
 created: '2026-06-20T23:06:29Z'
-updated: '2026-06-20T23:31:44Z'
+updated: '2026-12-13T20:06:27Z'
 generated_by: claude-sonnet
-workflow_run: 27886455914
+workflow_run: 49156408053
 issue: 4424
-language_version: 22.22.3
-library_version: 5.5.1
+language_version: 22.23.5
+library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-parametric/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-parametric/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-parametric/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-parametric/javascript/echarts/plot-dark.html
-quality_score: 89
+quality_score: 86
 review:
   strengths:
-  - 'Uses ECharts visualMap component with per-point dimension encoding (dimension:
-    2) for a t-direction gradient — idiomatic and sophisticated'
-  - Two-panel multi-grid layout shows Lissajous and Archimedean spiral side by side,
-    each with correct equal aspect ratio
-  - Imprint sequential colormap (t.seq) correctly applied for continuous direction
-    encoding — data colors identical between light and dark
-  - Mathematical formula annotations as subtitle components provide excellent context
-    for each curve
-  - Start/end markers using circle vs. diamond symbols clearly show traversal direction;
-    caption explains the encoding
-  - Deterministic in-memory data generation using pure math functions — no random
-    state
-  - 'All ANYPLOT_TOKENS used correctly: ink, inkSoft, grid, seq, palette; background
-    transparent to inherit page background'
+  - 'visualMap bound to a hidden normalized-t dimension (dimension: 2) gives each
+    curve a per-point gradient in the theme''s Imprint sequential marks ramp, sampled
+    with rampAt'
+  - Square grids computed from ANYPLOT_SIZE with shared symmetric limits per panel
+    give a true equal aspect and round, evenly spaced ticks on both axes
+  - Start circle and end diamond sit on the true first/last points, filled with the
+    ramp's end colors; the closed Lissajous gets one combined 't = 0, 2π' marker
+  - Marker labels on elevatedBg chips stay legible over the curves in both themes
+  - Panels, grids, axes and series are generated from the records, so the file adapts
+    to other curves
   weaknesses:
-  - 'DE-02: Grid could be removed or further reduced — the smooth parametric curves
-    are sufficiently prominent without a full X+Y grid on both panels; removing grid
-    would add visual clarity'
-  - 'VQ-02: The ''t = 0, 2π'' label at the Lissajous origin sits in the densest crossing
-    area where multiple curve segments overlap — mild text-on-data overlap; consider
-    positioning the label outside the curve at an offset'
-  - 'DE-01: Annotation marker labels (t=0, t=4π) could be styled with a subtle background
-    fill (elevatedBg token) for better legibility against dense curve data'
-  - 'VQ-05: The header area (155px of 900px CSS height) is slightly generous — tightening
-    top offsets would allow larger plot panels'
+  - 'VQ-02 (both): the ''t = 0'' label chip on the spiral panel sits on the upper
+    end of the spiral''s innermost arc and hides a short stretch of it → place the
+    label where no curve runs (e.g. position ''left'' or ''bottom'' of the start marker,
+    clear of the inner turn). Likely cause: markerLabel uses position ''top'' with
+    distance 10 for every marker.'
+  - 'Suggestion: the Lissajous diagonals, where points are sparsest, show a slightly
+    beaded edge from the 8 px scatter dots; a higher N_POINTS would smooth them further.'
+  - 'Suggestion: a slim visualMap color bar named t would key the gradient beside
+    the caption.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct theme surface
-      Chrome: Title "line-parametric · javascript · echarts · anyplot.ai" bold dark (#1A1A17) centered at top (fontSize 22). Panel subtitles "Lissajous Figure / x = sin(3t) y = sin(2t)" and "Archimedean Spiral / x = t·cos(t) y = t·sin(t)" in inkSoft at fontSize 14 — clearly readable. Caption "Color encodes direction of increasing t" centered at fontSize 12 — readable. Axis labels x(t)/y(t) in inkSoft at fontSize 14. Tick labels at fontSize 12. All text reads well against the light background.
-      Data: Left panel — Lissajous figure rendered as 1200 scatter points colored by Imprint sequential gradient (green #009E73 → blue #4467A3) encoding direction of increasing t. Green circle with dark border marks origin (start/end at t=0,2π). Right panel — Archimedean spiral with same gradient; green circle at origin (t=0), blue diamond at endpoint (t=4π). Both curves are smooth and well-defined. Grid lines subtle using t.grid color.
-      Legibility verdict: PASS — all text clearly readable, no light-on-light issues, gradient direction encoding clearly visible
+      Background: warm off-white #FAF8F1.
+      Chrome: bold dark title "line-parametric · javascript · echarts · anyplot.ai" centered; panel headers "Lissajous Figure / x = sin(3t)  y = sin(2t)" and "Archimedean Spiral / x = t·cos(t)  y = t·sin(t)" in inkSoft; caption "Color encodes direction of increasing t" centered above the panels; axis titles x(t)/y(t), ticks -1.2…1.2 step 0.4 (left) and -16…16 step 4 (right); subtle grid, axis lines through the origin. All text readable.
+      Data: two square panels. Lissajous traced with 1200 points colored along t from Imprint green through teal and blue to dark indigo; a single outlined green circle at the origin labelled "t = 0, 2π" on a chip. Spiral starts at the origin (green circle, "t = 0" chip — the chip covers part of the innermost arc) and ends at (12.57, 0) with a dark diamond labelled "t = 4π". Continuous ramp, so no categorical first-series check applies; the ramp starts on #009E73.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct dark surface
-      Chrome: Title, axis labels, panel subtitles, and caption all rendered in light colors and clearly readable against the dark background. No dark-on-dark failures. Grid lines adapt to the lighter theme-grid token and remain subtle but visible. Axis lines and tick-label colors use inkSoft token correctly.
-      Data: Data colors are identical to the light render — the green-to-blue Imprint sequential gradient is theme-independent as required. Both Lissajous and spiral curves show the same color progression. Start and end markers retain their colors. No color drift between themes.
-      Legibility verdict: PASS — all text readable on dark background, no dark-on-dark failures, data colors correctly theme-invariant
+      Background: warm near-black #1A1A17.
+      Chrome: title in light ink, panel headers, caption, axis titles and ticks in light inkSoft, grid subtle; no dark-on-dark text. Marker chips switch to the dark elevated surface with light text.
+      Data: same geometry; the sequential ramp uses its dark-theme marks stops (olive-green start, Imprint green, teal, light blue, pale lavender end), as a continuous ramp should. Start marker filled olive-green, end diamond pale lavender, both outlined in light ink.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set (title 22px, panel labels 14px, caption
-          12px, axis labels 14px, ticks 12px). Readable in both themes. Minor: caption
-          at 12px is on the small side for the canvas size.'
+        comment: All sizes set at the ECharts references (title 22, panel subtitles
+          16, axis titles 16, ticks 14, marker labels 14 on elevatedBg chips); readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 5
         max: 6
         passed: true
-        comment: Mild overlap of 't = 0, 2π' label with dense curve crossings at Lissajous
-          origin. Label is still readable. No text-on-text overlap.
+        comment: The 't = 0' chip on the spiral panel sits on the inner arc of the
+          spiral (defect line); 't = 0, 2π' chip sits just clear of the Lissajous
+          diagonals
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 1200 scatter points at symbolSize 8 create smooth dense curves. Gradient
-          clearly visible. Start/end markers appropriately prominent (size 20/16).
+        comment: 1200 points per curve at symbolSize 8 read as continuous strokes;
+          start circle and end diamond outlined in ink, visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint sequential colormap (green to blue) is CVD-safe. Both ends
-          of the gradient are distinguishable under deuteranopia/protanopia.
+        comment: Sequential ramp is monotone in lightness in both themes, so t direction
+          reads without hue discrimination
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Two-panel layout well proportioned. Header area (155/900 CSS px)
-          slightly generous. 't = 4π' label near right edge but not clipped. Both
-          panels have equal aspect ratios as required.
+        comment: Two square panels computed from the mount size fill the canvas; balanced
+          margins; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title in correct format. Axis labels x(t)/y(t) are appropriate mathematical
-          notation for parametric curves.
+        comment: x(t) / y(t) are the correct notation for dimensionless parametric
+          coordinates; formulas named in the panel subtitles
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 't.seq (Imprint sequential green→blue) correctly used for continuous
-          direction encoding. Background transparent inheriting #FAF8F1 (light) /
-          #1A1A17 (dark). Data colors theme-invariant. Chrome fully adaptive.'
+        comment: 'Continuous t uses t.seqMarks (theme stops for marks) sampled with
+          rampAt for visualMap; backgrounds #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -118,25 +112,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above defaults: uses continuous gradient for direction encoding,
-          two-panel layout, mathematical formula subtitles, and distinctive markers.
-          Not FiveThirtyEight-level but clearly thoughtful design.'
+        comment: 'Beyond baseline: a clear three-level header hierarchy (title, bold
+          panel name + formula, small caption) and marker labels set on elevatedBg
+          chips with a hairline border'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Tick marks hidden, grid uses theme-adaptive color, transparent background,
-          clean axis lines. Grid present on both axes of both panels — could be removed
-          for a cleaner look.
+        comment: 'Beyond baseline: symmetric round tick grids computed per panel (±1.2
+          step 0.4, ±16 step 4) so both axes share ticks, axis lines through the origin,
+          ticks hidden'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Good storytelling: gradient direction encoding is the key insight,
-          start/end markers show traversal, caption explains the encoding. Two curve
-          types contrast closed vs. open behavior. Visual hierarchy guides the viewer.'
+        comment: Start and end markers filled with the ramp's own end colors tie the
+          markers to the gradient, so the color key reads off the curve itself
     spec_compliance:
       score: 15
       max: 15
@@ -146,30 +139,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct parametric curve plot. Both Lissajous and spiral present
-          as required by spec.
+        comment: Parametric curves traced in t order
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec requirements met: equal aspect ratios (symmetric min/max
-          on both axes), direction encoding via t.seq gradient, two curve examples,
-          start/end point labels, 1200 points for smooth rendering.'
+        comment: Equal aspect (square grids, same limits per panel), t gradient, Lissajous
+          + spiral each labelled, start/end marked on true first/last points, 1200
+          points per curve
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Correct encode {x:0, y:1} with third dimension for visualMap. Axis
-          ranges encompass all data points.
+        comment: Marks at their data values; round, evenly spaced ticks over the whole
+          range
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''line-parametric · javascript · echarts · anyplot.ai'' —
-          correct format. Caption replaces legend for the continuous encoding.'
+        comment: Title format correct; gradient keyed by the caption and the t-labelled
+          start/end markers
     data_quality:
       score: 15
       max: 15
@@ -179,24 +171,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all parametric curve aspects: self-intersecting closed curve
-          (Lissajous), open expanding curve (spiral), direction encoding, start/end
-          markers, sufficient point density.'
+        comment: Closed self-intersecting Lissajous and open spiral both shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real mathematical curves with scientific applications (physics, signal
-          analysis, antenna design). Neutral context.
+        comment: The classical curves the spec names; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Lissajous bounded by [-1,1] (correct for sin functions). Spiral extends
-          to ±4π ≈ ±12.57, axis range ±14 appropriate. 1200 points well within the
-          200-2000 spec range.
+        comment: 'Checked: Lissajous spans ±1 on both axes; spiral end at x = 4π ≈
+          12.57, y = 0 in the render; 2 spiral turns for t ∈ [0, 4π]'
     code_quality:
       score: 10
       max: 10
@@ -206,57 +194,55 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear structure: Data → Chart init → setOption. No functions or
-          classes.'
+        comment: Columns → Data → Plot → setOption; short helpers (rampAt, limitOf,
+          axisStyle, markerLabel) above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic — data computed from pure math functions (sin,
-          cos, Array.from). No random state.
+        comment: Deterministic math
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports needed; echarts is a global. All globals (t, chart) used.
+        comment: No imports; every constant used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, well-commented code. Good separation of Lissajous vs spiral
-          data sections. Appropriate complexity.
+        comment: limitOf is needed to give both axes of a panel the same limits with
+          even ticks, which ECharts' auto scale does not
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Harness handles PNG and HTML output. Chart initialized on #container
-          with animation: false. No deprecated APIs.'
+        comment: 'echarts.init on #container, animation: false, no size/devicePixelRatio'
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Expertly uses multi-grid panels, xAxisIndex/yAxisIndex coordination,
-          encode-based data dimension mapping, z-index layering, and visualMap for
-          per-point color — all idiomatic ECharts patterns.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: 'Uses ECharts-specific visualMap dimension binding (dimension: 2)
-          for per-point color encoding, and multi-grid with coordinated axes. These
-          are distinctive ECharts capabilities. Stop short of 5 as the encode+visualMap
-          pattern, while distinctive, is the standard way to do this in ECharts.'
+        comment: Multi-grid layout with gridIndex/xAxisIndex/yAxisIndex generated
+          per group, encode for the point dimensions, z layering
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: 'visualMap bound to a hidden third data dimension (dimension: 2)
+          per series for per-point color'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-13T20:02:05Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -265,6 +251,10 @@ impl_tags:
   - html-export
   patterns:
   - data-generation
-  dataprep: []
+  - iteration-over-groups
+  dataprep:
+  - normalization
   styling:
   - custom-colormap
+  - gradient-fill
+  - edge-highlighting

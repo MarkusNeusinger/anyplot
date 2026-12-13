@@ -2,9 +2,9 @@ library: echarts
 language: javascript
 specification_id: line-growth-percentile
 created: '2026-06-20T09:49:55Z'
-updated: '2026-12-13T19:55:03Z'
+updated: '2026-12-13T20:01:54Z'
 generated_by: claude-sonnet
-workflow_run: 49155518580
+workflow_run: 49156338137
 issue: 4555
 language_version: 22.23.5
 library_version: 6.1.0
@@ -12,14 +12,15 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-grow
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-growth-percentile/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-growth-percentile/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-growth-percentile/javascript/echarts/plot-dark.html
-quality_score: 87
+quality_score: 89
 review:
   strengths:
   - 'Stacked line series with areaStyle at graduated #4467A3 opacities (0.45/0.28/0.13)
     draw the percentile bands darker at the extremes and lighter at the median, in
-    the boys-blue convention'
-  - ECharts endLabel places P3–P97 at the right end of each curve, so every label
-    reads as belonging to its curve
+    the boys-blue convention, with steps distinguishable in both themes'
+  - ECharts endLabel places P3–P97 at the right end of each curve in the theme's inkSoft
+    token, with the P50 label bold in the ink token, so every label reads as belonging
+    to its curve and is readable on both backgrounds
   - 'Patient trajectory in Imprint #009E73 with page-colored marker borders and connectNulls
     across missed visits stands out against the blue reference field in both themes'
   - The data block follows the record contract (role constants, one data array) and
@@ -28,40 +29,36 @@ review:
   - Theme tokens drive all chrome; both renders are theme-correct with identical data
     colors
   weaknesses:
-  - 'VQ-01 (dark): the P3–P97 end labels are drawn in #4467A3 at opacity 0.9 and reach
-    only about 3:1 against #1A1A17, so they read dim next to the inkSoft tick labels
-    → at least 4.5:1, e.g. t.inkSoft for the label text (or a lighter blue step),
-    keeping the P50 label bold. Likely cause: endLabel color boyBlue with opacity
-    0.9 in every percentile series.'
   - 'Suggestion: generate the six band series and seven percentile line series from
     PERCENTILE with a small style table instead of thirteen hand-written objects,
     so the plot follows the column constants.'
+  - 'Suggestion: start the weight axis near 2 kg instead of 0 so the empty strip below
+    the P3 curve gives its space to the curves.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: bold dark title 'line-growth-percentile · javascript · echarts · anyplot.ai' with subtitle 'WHO Weight-for-Age Reference · Boys 0–36 Months'; y-axis 'Weight (kg)' 0–20 in 2 kg steps, x-axis 'Age (months)' 0–36 every 3 months; legend at the bottom ('Patient (Boy, 2024)', '50th Percentile (Median)') sits clear below the axis title. All readable.
-      Data: six stacked blue (#4467A3) bands, darker outer bands and a light P25–P75 core; seven percentile lines, P3/P97 dashed, P50 thick; end labels P3–P97 at the right of each curve, P50 bold. Patient line and markers in #009E73 with white borders, tracking between P50 and P90.
+      Chrome: bold dark title 'line-growth-percentile · javascript · echarts · anyplot.ai' with subtitle 'WHO Weight-for-Age Reference · Boys 0–36 Months'; y-axis 'Weight (kg)' 0–20 in 2 kg steps, x-axis 'Age (months)' 0–36 every 3 months; subtle horizontal grid only; legend at the bottom ('Patient (Boy, 2024)', '50th Percentile (Median)') clear below the axis title. All readable.
+      Data: six stacked blue (#4467A3) bands, darker outer bands and a light P25–P75 core; seven percentile lines, P3/P97 dashed, P50 thick; end labels P3–P97 at the right end of each curve in dark-grey inkSoft, P50 bold in ink. Patient line and markers in #009E73 (first series) with page-colored borders, tracking between P50 and P90.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, subtitle, axis names, ticks and legend in light ink, all readable; grid subtle.
-      Data: identical colors to light — #009E73 patient, #4467A3 bands and lines; bands distinguishable in steps. The blue P3–P97 end labels are readable but dim (about 3:1 on the dark page).
-      Legibility verdict: PASS (end labels dim)
+      Chrome: title, subtitle, axis names, ticks and legend in light ink, all readable; grid subtle. No dark-on-dark text.
+      Data: identical data colors to light — #009E73 patient, #4467A3 bands and lines; the band steps stay distinguishable. The P3–P97 end labels are now light-grey inkSoft and read as clearly as the tick labels; P50 bold in light ink.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: 'All sizes set explicitly (title 22, axis names 16, ticks 14, legend
-          15, end labels 14). Light render fully readable; in the dark render the
-          P3–P97 end labels in #4467A3 sit at about 3:1 on #1A1A17 and read dim (defect
-          line).'
+        passed: true
+        comment: All sizes set explicitly (title 22, axis names 16, ticks 14, legend
+          15, end labels 14). All text readable in both themes; the end labels use
+          inkSoft/ink tokens and read as clearly as the tick labels on the dark page.
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -191,10 +188,10 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked against WHO boys weight-for-age: P50 3.3 kg at birth, 7.9
-          kg at 6 m, 12.5 kg at 24 m, 14.4 kg at 36 m match the standard within about
-          0.3 kg; the 12 m median of 10.2 kg runs about 0.6 kg above WHO''s 9.6 but
-          stays a plausible approximation as the spec allows.'
+        comment: 'No Check values in the Notes. Checked against WHO boys weight-for-age:
+          P50 3.3 kg at birth, 7.9 kg at 6 m, 12.5 kg at 24 m, 14.4 kg at 36 m match
+          within about 0.3 kg; the 12 m median of 10.2 kg runs about 0.6 kg above
+          WHO''s 9.6, a plausible approximation as the spec allows.'
     code_quality:
       score: 10
       max: 10
@@ -204,8 +201,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Columns → Data records → Plot → init/setOption, top to bottom; col()
-          and diff() are short helpers above first use.
+        comment: Columns -> Data records -> Plot -> init/setOption, top to bottom;
+          col() and diff() are short helpers above first use.
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -233,7 +230,7 @@ review:
         comment: 'Mount-node contract kept: echarts.init on #container without size
           or DPR, animation:false; the harness writes plot-{theme}.png/html.'
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -246,7 +243,7 @@ review:
           series.'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: true
         comment: 'Above default: endLabel labels each percentile curve at its terminus,
@@ -254,14 +251,15 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-13T19:51:31Z'
+  rendered_at: '2026-12-13T19:58:43Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - layer-composition
+  - annotations
   - html-export
-  patterns: []
+  patterns:
+  - data-generation
   dataprep: []
   styling:
   - alpha-blending
