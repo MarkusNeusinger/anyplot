@@ -2,51 +2,51 @@ library: d3
 language: javascript
 specification_id: curve-oc
 created: '2026-06-20T11:27:14Z'
-updated: '2026-06-20T11:35:07Z'
+updated: '2026-12-13T08:51:56Z'
 generated_by: claude-sonnet
-workflow_run: 27869530755
+workflow_run: 49088854641
 issue: 4553
-language_version: 22.22.3
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/curve-oc/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/curve-oc/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/curve-oc/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/curve-oc/javascript/d3/plot-dark.html
-quality_score: 91
+quality_score: 85
 review:
   strengths:
-  - 'Full spec compliance: all required OC curve features (AQL/LTPD refs, producer/consumer
-    risk lines, four sampling plans, correct x-range, binomial CDF)'
-  - 'Perfect Imprint palette and theme adaptation: first series #009E73, canonical
-    palette order for all 4 series, correct pageBg in both themes, all chrome tokens
-    theme-adaptive'
-  - Numerically correct binomial CDF using log-space summation — robust for small
-    p values near 0
-  - 'Strong data storytelling via reference lines: viewer immediately interprets which
-    plan meets the alpha/beta requirements'
-  - KISS code structure with fully deterministic mathematical data generation — no
-    RNG needed
+  - Numerically robust binomial CDF in log space, matching the spec's formula (n=50,c=1
+    at 2 % gives 74 %, visible in the render)
+  - d3.curveMonotoneX keeps every interpolated OC curve non-increasing, so the line
+    never shows values the data lacks
+  - AQL and LTPD named vertical reference lines with labels placed above the plot
+    frame, clear of all curves
+  - A 2x2 plan design separates the effect of the sample size from that of the acceptance
+    number
+  - Fully theme-adaptive chrome via ANYPLOT_TOKENS with the Imprint palette in canonical
+    order
   weaknesses:
-  - 'DE-01 below 6: typography hierarchy is minimal — no weight differentiation between
-    main context (plan curves) vs. supporting annotations; a bolder axis label weight
-    or larger legend font would create clearer visual hierarchy'
-  - 'DE-02 below 6: axis domain lines keep the same weight as tick lines; removing
-    or lightening the axis domain line weight vs. the axis spine would add further
-    visual refinement'
-  - 'LM-02 at 3: core patterns are standard D3 line chart; adding clip-path for clean
-    curve boundaries at x=0 or bisector-based intersection markers at AQL/LTPD crossing
-    points would leverage more distinctive D3 capabilities'
+  - 'SC-02 (both): producer''s and consumer''s risk appear only as horizontal target
+    lines at 1−α = 95 % and β = 10 %, which no curve''s value at AQL or LTPD is marked
+    against, so the actual risk of a plan cannot be read off → mark a labeled point
+    (or shaded gap) on a curve at AQL showing 1 − Pa(AQL) and at LTPD showing Pa(LTPD),
+    as the spec''s C5 bullet asks. Likely cause: the hRefs loop draws target lines
+    instead of points at (AQL, Pa) and (LTPD, Pa).'
+  - 'Suggestion: the legend frame leaves an empty row-height slot below the last entry;
+    fit the box to its four entries.'
+  - 'Suggestion: the monospace legend face differs from every other text element;
+    the shared sans face would unify the typography.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct, not pure white
-      Chrome: Title "curve-oc · javascript · d3 · anyplot.ai" in bold dark ink (#1A1A17), clearly readable. Axis labels "Fraction Defective (p)" and "Probability of Acceptance Pa(p)" in dark ink, clearly readable. Tick labels in secondary dark ink, readable. AQL/LTPD annotation labels above inner plot in inkSoft token — readable. Risk-level labels "1−α = 95%" and "β = 10%" right-anchored inside plot — readable.
-      Data: Four OC curves — brand green (#009E73), lavender (#C475FD), blue (#4467A3), ochre (#BD8233) — as Imprint palette positions 1–4. Vertical dashed refs at AQL=2% and LTPD=8%. Horizontal dashed refs at 95% and 10% probability. Legend box with elevated background.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'curve-oc · javascript · d3 · anyplot.ai' centered; axis titles 'Fraction defective (p)' and 'Probability of acceptance Pa(p)' and percent tick labels (0-14 %, 0-100 %) in dark secondary ink; dashed AQL = 2 % and LTPD = 8 % verticals labeled above the plot; dashed 1−α = 95 % and β = 10 % horizontals labeled at the right end; framed legend in the right margin with four plans in monospace. All readable.
+      Data: four smooth OC curves: n=50,c=1 in #009E73, n=50,c=2 lavender, n=100,c=2 blue, n=100,c=3 ochre; all start at 100 % and fall monotonically, curves cross around 1.2 % and 4.5 %.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct, not pure black
-      Chrome: Title in light ink (#F0EFE8 range), clearly readable against dark background. Axis labels in light ink, readable. Tick labels in secondary light ink (#B8B7B0 range), readable. AQL/LTPD and risk-level annotation labels in light inkSoft token — readable. Legend box uses elevated dark surface (#242420). No dark-on-dark failures observed anywhere.
-      Data: All four OC curve colors are identical to light render — green, lavender, blue, ochre — confirming palette is theme-independent. Reference lines adapt correctly to dark chrome.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title in light ink, tick labels, axis titles and reference labels in light secondary ink, dashed reference lines light grey, legend box on the elevated dark fill. No dark-on-dark text.
+      Data: the four curve colors are identical to the light render; #009E73 stays clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -58,83 +58,76 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set: 22px title, 16px axis labels, 14px
-          tick labels, 13px annotation labels. Balanced X/Y label sizes. Readable
-          in both themes at desktop and mobile widths.'
+        comment: Explicit px sizes at the d3 prompt's reference (title 22, axis titles
+          16, ticks 14, legend 14, reference labels 13); readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions. AQL/LTPD labels above inner plot and risk-level
-          labels right-anchored inside the plot are well-separated from all other
-          elements.
+        comment: 'No text collisions: AQL/LTPD labels sit above the plot area, risk
+          labels right-anchored above their lines.'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All four OC curves clearly visible with stroke-width=3. Reference
-          lines use distinct dash patterns. No element visibility issues.
+        comment: Four 3px lines over 201 points each, legend line samples match the
+          curves in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette positions 1-4 used; CVD-safe by design. Lines distinguishable
-          by color and horizontal position.
+        comment: Imprint positions 1-4, CVD-safe; curves also separate by position.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Well-proportioned landscape layout. Legend fits cleanly in right
-          margin (190px CSS). No clipping, balanced whitespace.
+        comment: Landscape canvas well used, legend in the right margin, nothing cut
+          off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X: ''Fraction Defective (p)'', Y: ''Probability of Acceptance Pa(p)''
-          — both descriptive with domain notation.'
+        comment: '''Fraction defective (p)'' and ''Probability of acceptance Pa(p)'':
+          descriptive with notation.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73. Canonical Imprint order for all 4 series.
-          Background #FAF8F1 light / #1A1A17 dark. Chrome fully theme-adaptive via
-          t.ink / t.inkSoft / t.grid / t.elevatedBg tokens.'
+        comment: 'First series #009E73, canonical Imprint order, #FAF8F1 / #1A1A17
+          backgrounds, chrome from tokens.'
     design_excellence:
-      score: 13
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: true
-        comment: 'Above configured default: monospace font for plan labels, distinct
-          dash patterns for different reference line types. Clean and professional,
-          not yet at publication level — typography hierarchy is minimal.'
+        passed: false
+        comment: Style-guide baseline; nothing beyond it.
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Horizontal-only gridlines, L-shaped axes (no top/right spines), elevated
-          legend background, subtle grid color via t.grid token. Clearly above library
-          defaults.
+        passed: false
+        comment: 'Reference-line labels placed outside the data: AQL/LTPD above the
+          plot frame, risk labels right-anchored at the line ends, so no label sits
+          on a curve.'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: AQL/LTPD and risk-level reference lines actively guide viewer to
-          key QC insights. Viewer immediately sees which plan meets the desired risk
-          thresholds. Above default data display.
+        passed: false
+        comment: A 2x2 plan design (n=50/100 x c) chosen beyond the Notes' two curves,
+          so the effect of n and of c reads separately.
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -142,28 +135,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: OC curves implemented as smooth S-shaped lines using d3.curveMonotoneX.
+        comment: Smooth OC curves from the binomial CDF.
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: AQL and LTPD vertical reference lines, producer/consumer risk horizontal
-          refs, four sampling plans, binomial CDF log-space computation, x-range 0-15%.
+        passed: false
+        comment: 'C5 missed: producer''s and consumer''s risk are drawn as horizontal
+          target lines at 95 % and 10 %, not as labeled points or regions read off
+          a curve at AQL and LTPD (defect line).'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'X: fraction defective 0-15%; Y: acceptance probability 0-100%. All
-          data visible.'
+        comment: x 0-15 %, y 0-100 %; curveMonotoneX cannot overshoot, so the curves
+          never rise.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'curve-oc · javascript · d3 · anyplot.ai' matches required
-          format. Legend labels match sampling plans.
+        comment: Mandated title format; legend names every plan.
     data_quality:
       score: 15
       max: 15
@@ -173,22 +166,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Four OC curves spanning two sample sizes and two acceptance numbers.
-          All key OC features shown: S-shape, AQL/LTPD, producer/consumer risk.'
+        comment: Four plans show the shoulder, the fall and the tail, and how n and
+          c change discrimination.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Standard QC scenario: AQL=2%, LTPD=8%, alpha=5%, beta=10% — realistic
-          industry values for acceptance sampling (MIL-STD/ISO 2859 range).'
+        comment: 'AQL 2 %, LTPD 8 %, alpha 5 %, beta 10 %: typical acceptance-sampling
+          values.'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: X range 0-15% appropriate for practical inspection; risk thresholds
-          match industry standards.
+        comment: 'Checked n=50,c=1 at p=0.02: Pa = 0.736, render about 74 %; n=100,c=2
+          at p=0.08: Pa = 0.011, render about 1 %.'
     code_quality:
       score: 10
       max: 10
@@ -198,63 +191,61 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear flow: helpers -> data -> SVG -> scales -> gridlines -> reference
-          lines -> curves -> axes -> labels -> legend -> title. No classes or unnecessary
-          abstraction.'
+        comment: Top to bottom; logFact/binomialCDF are short math helpers above their
+          first use.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: 'Fully deterministic: binomial CDF computed analytically from fixed
-          parameters, no RNG.'
+        comment: Deterministic analytic computation.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only d3 global used. All ANYPLOT_TOKENS properties referenced are
-          actually used.
+        comment: Only the d3 global.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: logFact and binomialCDF helpers justified for numerical stability.
-          No fake UI elements.
+        comment: d3 has no binomial CDF, so the short log-space version is justified.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Harness emits plot-{theme}.png and plot-{theme}.html. Uses D3 7.9.0
-          current API.
+        comment: Mount-node contract, D3 7 API, no animation.
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: 'Canonical D3 patterns: selections, .join(), d3.line() with .datum(),
-          d3.scaleLinear, d3.axisBottom/Left, d3.format(''.0%''), d3.range(). Reads
-          window.ANYPLOT_SIZE and appends one SVG to #container.'
+        passed: false
+        comment: d3.line with .datum(), axis generators with d3.format('.0%'), .join()
+          for the gridlines.
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Uses d3.curveMonotoneX (D3-specific monotone cubic interpolation),
-          d3.format('.0%') for percentage axes, fine-grained SVG attribute control
-          for reference line styling. Core pattern is still standard D3 line chart.
+        passed: false
+        comment: d3.curveMonotoneX is chosen so the interpolated curve keeps the OC
+          curve monotone.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T08:48:49Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - custom-legend
+  - layer-composition
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
