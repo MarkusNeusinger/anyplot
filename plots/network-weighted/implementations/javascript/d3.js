@@ -1,7 +1,7 @@
 // anyplot.ai
 // network-weighted: Weighted Network Graph with Edge Thickness
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 88/100 | Updated: 2026-12-13
+// Quality: 89/100 | Updated: 2026-12-13
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -107,13 +107,13 @@ const simulation = d3
       .forceLink(links)
       .id((d) => d.id)
       .distance((d) => linkDistance(d.weight))
-      .strength(0.55),
+      .strength(0.7),
   )
   .force("charge", d3.forceManyBody().strength(-1500))
   .force("center", d3.forceCenter(chartLeft + iw / 2, chartTop + ih / 2))
   .force(
     "collide",
-    d3.forceCollide().radius((d) => radius(d.weightedDegree) + 22),
+    d3.forceCollide().radius((d) => radius(d.weightedDegree) + 26),
   )
   .stop();
 
