@@ -61,9 +61,9 @@ const data = (() => {
   // F: top referral sources (visits), small metric panel
   const referrers = [
     ["google.com", 420],
-    ["news-example.com", 310],
+    ["dailybrief.com", 310],
     ["socialhub.io", 260],
-    ["partner.co", 180],
+    ["partnerhub.co", 180],
   ].map(([x, y]) => ({ [PANEL]: "F", [X]: null, [LABEL]: x, [Y]: y }));
   return [...pageViews, ...channels, ...sessions, ...devices, ...conversion, ...referrers];
 })();
@@ -106,7 +106,7 @@ function cellRect(key) {
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
 
 function stylePanelAxis(sel) {
-  sel.selectAll(".tick text").attr("fill", t.inkSoft).style("font-size", "12px");
+  sel.selectAll(".tick text").attr("fill", t.inkSoft).style("font-size", "14px");
   sel.selectAll(".tick line").attr("stroke", t.grid);
   sel.select(".domain").remove();
 }
@@ -120,7 +120,7 @@ function axisTitle(cg, text, axis, iw, ih, offset) {
   } else {
     label.attr("x", iw / 2).attr("y", ih + offset);
   }
-  label.style("font-size", "12px").style("font-weight", "600").text(text);
+  label.style("font-size", "16px").style("font-weight", "600").text(text);
 }
 
 function panel(key, title, titleSize = "16px") {
@@ -230,14 +230,13 @@ function panel(key, title, titleSize = "16px") {
 
   const xAxis = cg.append("g").attr("transform", `translate(0,${ih})`).call(d3.axisBottom(x));
   stylePanelAxis(xAxis);
-  xAxis.selectAll("text").style("font-size", "11px");
 }
 
 // --- Panel C: session duration vs. pages viewed (scatter) --------------------
 {
   const rows = rowsOf("C", X);
   const { g, w, h } = panel("C", "Session Duration vs. Pages Viewed");
-  const m = { top: 44, right: 24, bottom: 50, left: 76 };
+  const m = { top: 44, right: 24, bottom: 58, left: 80 };
   const iw = w - m.left - m.right;
   const ih = h - m.top - m.bottom;
   const cg = g.append("g").attr("transform", `translate(${m.left},${m.top})`);
@@ -254,7 +253,7 @@ function panel(key, title, titleSize = "16px") {
     .range([ih, 0]);
 
   cg.append("g")
-    .call(d3.axisLeft(y).ticks(4).tickSize(-iw))
+    .call(d3.axisLeft(y).ticks(3).tickSize(-iw))
     .call((sel) => sel.selectAll("line").attr("stroke", t.grid))
     .call(stylePanelAxis);
   cg.append("g")
@@ -262,8 +261,8 @@ function panel(key, title, titleSize = "16px") {
     .attr("transform", `translate(0,${ih})`)
     .call((sel) => sel.selectAll("line").attr("stroke", t.grid))
     .call(stylePanelAxis);
-  axisTitle(cg, "Pages", "y", iw, ih, 54);
-  axisTitle(cg, "Duration (min)", "x", iw, ih, 40);
+  axisTitle(cg, "Pages", "y", iw, ih, 56);
+  axisTitle(cg, "Duration (min)", "x", iw, ih, 46);
 
   cg.selectAll("circle")
     .data(rows)
@@ -313,7 +312,7 @@ function panel(key, title, titleSize = "16px") {
     .attr("dy", "0.35em")
     .attr("text-anchor", "end")
     .attr("fill", t.inkSoft)
-    .style("font-size", "12px")
+    .style("font-size", "14px")
     .text((d) => d[LABEL]);
 
   cg.selectAll("text.value")
@@ -324,7 +323,7 @@ function panel(key, title, titleSize = "16px") {
     .attr("y", (d) => y(d[LABEL]) + y.bandwidth() / 2)
     .attr("dy", "0.35em")
     .attr("fill", t.ink)
-    .style("font-size", "12px")
+    .style("font-size", "14px")
     .style("font-weight", "600")
     .text((d) => `${d[Y]}%`);
 }
@@ -428,7 +427,7 @@ function panel(key, title, titleSize = "16px") {
     .attr("dy", "0.35em")
     .attr("text-anchor", "end")
     .attr("fill", t.inkSoft)
-    .style("font-size", "12px")
+    .style("font-size", "14px")
     .text((d) => d[LABEL]);
 }
 
