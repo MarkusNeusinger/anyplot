@@ -1,7 +1,7 @@
 // anyplot.ai
 // indicator-bollinger: Bollinger Bands Indicator Chart
-// Library: d3 7.9.0 | JavaScript 22.23.2
-// Quality: 94/100 | Created: 2026-09-02
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -9,84 +9,82 @@ const margin = { top: 100, right: 240, bottom: 80, left: 100 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// 120 trading days of a synthetic equity close price, generated with a fixed-
-// seed LCG random walk. A 20-day SMA + 2 stdev Bollinger envelope is computed
-// on top, with a deliberate volatility squeeze mid-series (day 55-70) so the
-// band-width contraction/expansion pattern called out in the spec is visible.
+// Constants
+const WINDOW = 20; // standard Bollinger period
+const K = 2; // standard deviation multiple
+const SQUEEZE_SPAN = 11; // trading days highlighted around the narrowest band
+
+// Columns: set these to your data's column names
+const DATE = "Trading Date"; // role: date
+const CLOSE = "Closing Price (USD)"; // role: close
+
+// Data: replace this block with your own records, one object per row
 let seed = 20260902;
 function lcg() {
   seed = (seed * 1664525 + 1013904223) % 4294967296;
   return seed / 4294967296;
 }
-
-const WINDOW = 20;
-const N = 120;
-const startDate = new Date(2024, 2, 1);
-const dates = Array.from({ length: N }, (_, i) => {
-  const d = new Date(startDate);
-  d.setDate(d.getDate() + i);
-  return d;
-});
-
-const close = [186.4];
-for (let i = 1; i < N; i += 1) {
-  const squeeze = i >= 55 && i < 70 ? 0.35 : 1; // narrower shocks during the squeeze window
+const closes = [186.4];
+for (let i = 1; i < 120; i += 1) {
+  const squeeze = i >= 55 && i < 70 ? 0.35 : 1; // narrower shocks mid-series
   const drift = 0.12 + 0.35 * Math.sin(i / 22);
-  const shock = (lcg() - 0.5) * 5.5 * squeeze;
-  close.push(Math.max(60, close[i - 1] + drift + shock));
+  closes.push(Math.max(60, closes[i - 1] + drift + (lcg() - 0.5) * 5.5 * squeeze));
 }
+const data = closes.map((c, i) => ({
+  [DATE]: new Date(Date.UTC(2024, 2, 1 + i)).toISOString().slice(0, 10),
+  [CLOSE]: c,
+}));
 
-const sma = new Array(N).fill(null);
-const upper = new Array(N).fill(null);
-const lower = new Array(N).fill(null);
-for (let i = WINDOW - 1; i < N; i += 1) {
-  const windowSlice = close.slice(i - WINDOW + 1, i + 1);
+// Plot: reads only data and the constants above
+const rows = data
+  .filter((d) => d[DATE] != null && d[CLOSE] != null)
+  .map((d) => ({ date: new Date(d[DATE]), close: d[CLOSE] }));
+const dates = rows.map((d) => d.date);
+for (let i = WINDOW - 1; i < rows.length; i += 1) {
+  const windowSlice = rows.slice(i - WINDOW + 1, i + 1).map((d) => d.close);
   const mean = d3.mean(windowSlice);
   const std = d3.deviation(windowSlice);
-  sma[i] = mean;
-  upper[i] = mean + 2 * std;
-  lower[i] = mean - 2 * std;
+  Object.assign(rows[i], { sma: mean, upper: mean + K * std, lower: mean - K * std });
 }
-
-const data = dates.map((date, i) => ({ date, close: close[i], sma: sma[i], upper: upper[i], lower: lower[i] }));
-const bandData = data.filter((d) => d.sma !== null);
+const bandData = rows.filter((d) => d.sma !== undefined);
 
 // --- SVG mount ---------------------------------------------------------------
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
 const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
 
 // --- Scales --------------------------------------------------------------------
-const x = d3.scaleTime().domain(d3.extent(dates)).range([0, iw]);
+const x = d3.scaleUtc().domain(d3.extent(dates)).range([0, iw]);
 const y = d3
   .scaleLinear()
-  .domain([d3.min(bandData, (d) => d.lower), d3.max(bandData, (d) => d.upper)])
+  .domain([d3.min(rows, (d) => d.lower ?? d.close), d3.max(rows, (d) => d.upper ?? d.close)])
   .nice()
   .range([ih, 0]);
 
 // --- Volatility squeeze annotation (spec-sanctioned callout) -------------------
-// The narrowed-shock window (day 55-69) feeds a trailing 20-day rolling stdev,
-// so the band itself doesn't visibly pinch until that window is fully inside
-// the trailing lookback — around day 67-77. Highlight where the band is
-// actually visibly narrow, not where the underlying shocks were dampened.
-const squeezeX0 = x(dates[67]);
-const squeezeX1 = x(dates[77]);
-g.append("rect")
-  .attr("x", squeezeX0)
-  .attr("y", 0)
-  .attr("width", squeezeX1 - squeezeX0)
-  .attr("height", ih)
-  .attr("fill", t.ink)
-  .attr("fill-opacity", 0.05);
+// Centered on the day with the narrowest band, so it follows the data.
+const narrowest = d3.least(bandData, (d) => d.upper - d.lower);
+if (narrowest) {
+  const squeezeIdx = rows.indexOf(narrowest);
+  const half = Math.floor(SQUEEZE_SPAN / 2);
+  const squeezeX0 = x(dates[Math.max(WINDOW - 1, squeezeIdx - half)]);
+  const squeezeX1 = x(dates[Math.min(rows.length - 1, squeezeIdx + half)]);
+  g.append("rect")
+    .attr("x", squeezeX0)
+    .attr("y", 0)
+    .attr("width", squeezeX1 - squeezeX0)
+    .attr("height", ih)
+    .attr("fill", t.ink)
+    .attr("fill-opacity", 0.05);
 
-g.append("text")
-  .attr("x", (squeezeX0 + squeezeX1) / 2)
-  .attr("y", 18)
-  .attr("text-anchor", "middle")
-  .attr("fill", t.inkSoft)
-  .style("font-size", "13px")
-  .style("font-style", "italic")
-  .text("Volatility squeeze");
+  g.append("text")
+    .attr("x", (squeezeX0 + squeezeX1) / 2)
+    .attr("y", 18)
+    .attr("text-anchor", "middle")
+    .attr("fill", t.inkSoft)
+    .style("font-size", "13px")
+    .style("font-style", "italic")
+    .text("Volatility squeeze");
+}
 
 // --- Gridlines -----------------------------------------------------------------
 g.append("g")
@@ -140,13 +138,13 @@ const closeLine = d3
   .y((d) => y(d.close))
   .curve(d3.curveMonotoneX);
 
-g.append("path").datum(data).attr("fill", "none").attr("stroke", t.palette[0]).attr("stroke-width", 3).attr("d", closeLine);
+g.append("path").datum(rows).attr("fill", "none").attr("stroke", t.palette[0]).attr("stroke-width", 3).attr("d", closeLine);
 
 // --- Axes ------------------------------------------------------------------
 const xAxis = g
   .append("g")
   .attr("transform", `translate(0,${ih})`)
-  .call(d3.axisBottom(x).ticks(d3.timeWeek.every(2)).tickFormat(d3.timeFormat("%b %d")));
+  .call(d3.axisBottom(x).ticks(d3.utcWeek.every(2)).tickFormat(d3.utcFormat("%b %d")));
 const yAxis = g.append("g").call(d3.axisLeft(y).ticks(6).tickFormat((d) => `$${d}`));
 
 for (const ax of [xAxis, yAxis]) {
@@ -163,7 +161,7 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
   .style("font-size", "16px")
-  .text("Trading Date");
+  .text(DATE);
 
 g.append("text")
   .attr("transform", "rotate(-90)")
@@ -172,13 +170,13 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
   .style("font-size", "16px")
-  .text("Closing Price (USD)");
+  .text(CLOSE);
 
 // --- Legend --------------------------------------------------------------------
 const legendItems = [
   { label: "Close price", color: t.palette[0], dash: null },
-  { label: "20-day SMA", color: t.ink, dash: "7,5" },
-  { label: "±2σ band", color: t.palette[1], dash: null },
+  { label: `${WINDOW}-day SMA`, color: t.ink, dash: "7,5" },
+  { label: `±${K}σ band`, color: t.palette[1], dash: null },
 ];
 
 const legend = svg.append("g").attr("transform", `translate(${margin.left + iw + 30}, ${margin.top + 20})`);
