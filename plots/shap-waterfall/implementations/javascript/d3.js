@@ -1,7 +1,7 @@
 // anyplot.ai
 // shap-waterfall: SHAP Waterfall Plot for Feature Attribution
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-13
+// Quality: 88/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -117,7 +117,20 @@ g.selectAll("text.value").data(rows).join("text").attr("class", "value")
   .attr("text-anchor", (d) => (d.shapValue >= 0 ? "start" : "end"))
   .attr("fill", t.ink)
   .style("font-size", "14px")
-  .text((d) => `${d.shapValue >= 0 ? "+" : ""}${d.shapValue.toFixed(3)}`);
+  .text((d) => `${d.shapValue >= 0 ? "+" : ""}${d.shapValue.toFixed(3)}`)
+  .each(function (d) {
+    // Keep each value label clear of the final-prediction line: when the line
+    // would cross the label, move the label to the far side of the line.
+    const gap = 12;
+    const xf = x(finalValue);
+    const { x: bx, width: bw } = this.getBBox();
+    if (xf > bx - gap && xf < bx + bw + gap) {
+      const toRight = d.shapValue >= 0;
+      d3.select(this)
+        .attr("x", toRight ? xf + gap : xf - gap)
+        .attr("text-anchor", toRight ? "start" : "end");
+    }
+  });
 
 // Axes
 const xAxis = g.append("g")
