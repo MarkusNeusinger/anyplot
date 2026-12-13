@@ -10,32 +10,48 @@ const margin = { top: 95, right: 130, bottom: 90, left: 175 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// Employee satisfaction scores (0–100) before and after flexible work policy
-const rawData = [
-  { dept: "Research",         before: 57, after: 79 },
-  { dept: "Engineering",      before: 72, after: 91 },
-  { dept: "Product",          before: 63, after: 81 },
-  { dept: "IT Support",       before: 65, after: 82 },
-  { dept: "Design",           before: 68, after: 84 },
-  { dept: "Operations",       before: 71, after: 83 },
-  { dept: "Marketing",        before: 60, after: 71 },
-  { dept: "Customer Success", before: 66, after: 76 },
-  { dept: "HR",               before: 75, after: 83 },
-  { dept: "Finance",          before: 62, after: 69 },
+// Columns: set these to your data's column names
+const DEPT = "Department";  // role: category
+const BEFORE = "Before Policy";  // role: start_value
+const AFTER = "After Policy";  // role: end_value
+
+// Data: employee satisfaction scores (0–100) before and after a flexible work policy
+const data = [
+  { [DEPT]: "Research", [BEFORE]: 57, [AFTER]: 79 },
+  { [DEPT]: "Engineering", [BEFORE]: 72, [AFTER]: 91 },
+  { [DEPT]: "Product", [BEFORE]: 63, [AFTER]: 81 },
+  { [DEPT]: "IT Support", [BEFORE]: 65, [AFTER]: 82 },
+  { [DEPT]: "Design", [BEFORE]: 68, [AFTER]: 84 },
+  { [DEPT]: "Operations", [BEFORE]: 71, [AFTER]: 83 },
+  { [DEPT]: "Marketing", [BEFORE]: 60, [AFTER]: 71 },
+  { [DEPT]: "Customer Success", [BEFORE]: 66, [AFTER]: 76 },
+  { [DEPT]: "HR", [BEFORE]: 75, [AFTER]: 83 },
+  { [DEPT]: "Finance", [BEFORE]: 62, [AFTER]: 69 },
 ];
 
-// Sort by improvement (largest gap at top)
-const data = rawData.slice().sort((a, b) => (b.after - b.before) - (a.after - a.before));
-data.forEach(d => { d.delta = d.after - d.before; });
+// Plot: reads only data and the constants above
+const rows = data
+  .filter((d) => d[BEFORE] != null && d[AFTER] != null)
+  .sort((a, b) => (b[AFTER] - b[BEFORE]) - (a[AFTER] - a[BEFORE]));
 
 const svg = d3.select("#container").append("svg")
   .attr("width", width)
   .attr("height", height);
 
-// --- D3 SVG defs: linear gradient for connecting lines (green → lavender) ---
-// Defined in SVG user-space so position tracks the data scale exactly
-const defs = svg.append("defs");
-const grad = defs.append("linearGradient")
+const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
+
+// Scales
+const x = d3.scaleLinear()
+  .domain(d3.extent(rows.flatMap((d) => [d[BEFORE], d[AFTER]])))
+  .nice()
+  .range([0, iw]);
+const y = d3.scaleBand()
+  .domain(rows.map((d) => d[DEPT]))
+  .range([0, ih])
+  .padding(0.4);
+
+// Gradient for the connecting lines (start colour → end colour), in user space so it tracks the value axis
+const grad = svg.append("defs").append("linearGradient")
   .attr("id", "line-grad")
   .attr("gradientUnits", "userSpaceOnUse")
   .attr("x1", margin.left)
@@ -43,111 +59,74 @@ const grad = defs.append("linearGradient")
   .attr("y1", 0)
   .attr("y2", 0);
 grad.append("stop").attr("offset", "0%")
-  .attr("stop-color", t.palette[0]).attr("stop-opacity", 0.65);
+  .attr("stop-color", t.palette[0]).attr("stop-opacity", 0.8);
 grad.append("stop").attr("offset", "100%")
-  .attr("stop-color", t.palette[1]).attr("stop-opacity", 0.65);
-
-const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
-
-// Scales
-const x = d3.scaleLinear().domain([50, 100]).range([0, iw]);
-const y = d3.scaleBand()
-  .domain(data.map(d => d.dept))
-  .range([0, ih])
-  .padding(0.4);
+  .attr("stop-color", t.palette[1]).attr("stop-opacity", 0.8);
 
 // Vertical gridlines
 g.selectAll(".vgrid")
   .data(x.ticks(6))
   .join("line")
-  .attr("x1", d => x(d))
-  .attr("x2", d => x(d))
+  .attr("x1", (d) => x(d))
+  .attr("x2", (d) => x(d))
   .attr("y1", 0)
   .attr("y2", ih)
   .attr("stroke", t.grid)
   .attr("stroke-width", 1);
 
-// X-axis — d3.format("d") produces clean integers with no decimal noise
+// X-axis
 const xAxisG = g.append("g")
   .attr("transform", `translate(0,${ih})`)
   .call(d3.axisBottom(x).ticks(6).tickSize(0).tickFormat(d3.format("d")));
-
 xAxisG.select(".domain").attr("stroke", t.inkSoft);
 xAxisG.selectAll(".tick text")
   .attr("fill", t.inkSoft)
   .style("font-size", "14px")
   .attr("dy", "1.3em");
-xAxisG.selectAll(".tick line").remove();
 
-// Y-axis (no domain line — categories self-label)
-const yAxisG = g.append("g")
-  .call(d3.axisLeft(y).tickSize(0));
-
+// Y-axis (no domain line, categories self-label)
+const yAxisG = g.append("g").call(d3.axisLeft(y).tickSize(0));
 yAxisG.select(".domain").remove();
 yAxisG.selectAll(".tick text")
   .attr("fill", t.inkSoft)
   .style("font-size", "14px")
   .attr("dx", "-0.6em");
 
-// Connecting lines — gradient stroke encodes before→after direction
+// Connecting lines
 g.selectAll(".dumbbell-line")
-  .data(data)
+  .data(rows)
   .join("line")
-  .attr("x1", d => x(d.before))
-  .attr("x2", d => x(d.after))
-  .attr("y1", d => y(d.dept) + y.bandwidth() / 2)
-  .attr("y2", d => y(d.dept) + y.bandwidth() / 2)
+  .attr("x1", (d) => x(d[BEFORE]))
+  .attr("x2", (d) => x(d[AFTER]))
+  .attr("y1", (d) => y(d[DEPT]) + y.bandwidth() / 2)
+  .attr("y2", (d) => y(d[DEPT]) + y.bandwidth() / 2)
   .attr("stroke", "url(#line-grad)")
   .attr("stroke-width", 3);
 
-// Before dots (Imprint palette[0] — brand green)
-g.selectAll(".dot-before")
-  .data(data)
-  .join("circle")
-  .attr("cx", d => x(d.before))
-  .attr("cy", d => y(d.dept) + y.bandwidth() / 2)
-  .attr("r", 10)
-  .attr("fill", t.palette[0])
-  .attr("stroke", t.pageBg)
-  .attr("stroke-width", 2);
+// Start and end dots
+const dotSeries = [{ key: BEFORE, color: t.palette[0] }, { key: AFTER, color: t.palette[1] }];
+for (const s of dotSeries) {
+  g.selectAll(null)
+    .data(rows)
+    .join("circle")
+    .attr("cx", (d) => x(d[s.key]))
+    .attr("cy", (d) => y(d[DEPT]) + y.bandwidth() / 2)
+    .attr("r", 10)
+    .attr("fill", s.color)
+    .attr("stroke", t.pageBg)
+    .attr("stroke-width", 2);
+}
 
-// After dots (Imprint palette[1] — lavender)
-g.selectAll(".dot-after")
-  .data(data)
-  .join("circle")
-  .attr("cx", d => x(d.after))
-  .attr("cy", d => y(d.dept) + y.bandwidth() / 2)
-  .attr("r", 10)
-  .attr("fill", t.palette[1])
-  .attr("stroke", t.pageBg)
-  .attr("stroke-width", 2);
-
-// Delta labels — d3.format("+d") shows signed improvement for each row
+// Difference labels
 const deltaFmt = d3.format("+d");
 g.selectAll(".delta-label")
-  .data(data)
+  .data(rows)
   .join("text")
   .attr("x", iw + 14)
-  .attr("y", d => y(d.dept) + y.bandwidth() / 2 + 5)
-  .attr("fill", (d, i) => i < 2 ? t.palette[1] : t.inkSoft)
+  .attr("y", (d) => y(d[DEPT]) + y.bandwidth() / 2 + 5)
+  .attr("fill", t.inkSoft)
   .style("font-size", "14px")
-  .style("font-weight", (d, i) => i < 2 ? "700" : "400")
-  .text(d => deltaFmt(d.delta) + " pts");
-
-// Callout annotations for top 2 improvements — placed in the gap below each band
-const annLabels = ["▲ Highest gain", "▲ Runner-up"];
-data.slice(0, 2).forEach((d, i) => {
-  const xMid = (x(d.before) + x(d.after)) / 2;
-  const yAnn = y(d.dept) + y.bandwidth() + 6;
-  g.append("text")
-    .attr("x", xMid)
-    .attr("y", yAnn + 10)
-    .attr("text-anchor", "middle")
-    .attr("fill", t.amber)
-    .style("font-size", "12px")
-    .style("font-weight", "600")
-    .text(annLabels[i]);
-});
+  .text((d) => deltaFmt(d[AFTER] - d[BEFORE]) + " pts");
 
 // X-axis label
 g.append("text")
@@ -158,34 +137,28 @@ g.append("text")
   .style("font-size", "14px")
   .text("Satisfaction Score (0–100)");
 
-// Legend (horizontal, centered below title in top margin)
-const legendItems = [
-  { label: "Before Policy", color: t.palette[0] },
-  { label: "After Policy",  color: t.palette[1] },
-];
+// Legend (horizontal, centered below the title)
 const legendSpacing = 170;
-const legendStartX = (width - legendItems.length * legendSpacing) / 2;
+const legendStartX = (width - dotSeries.length * legendSpacing) / 2;
 const legendY = 72;
-
-legendItems.forEach((item, i) => {
+dotSeries.forEach((s, i) => {
   const lx = legendStartX + i * legendSpacing;
   svg.append("circle")
     .attr("cx", lx + 10).attr("cy", legendY)
     .attr("r", 10)
-    .attr("fill", item.color)
+    .attr("fill", s.color)
     .attr("stroke", t.pageBg)
     .attr("stroke-width", 1.5);
   svg.append("text")
     .attr("x", lx + 26).attr("y", legendY + 5)
     .attr("fill", t.inkSoft)
-    .style("font-size", "13px")
-    .text(item.label);
+    .style("font-size", "14px")
+    .text(s.key);
 });
 
-// Title — font-size scaled for long descriptive title
+// Title, font-size scaled for the long descriptive title
 const title = "Employee Satisfaction · dumbbell-basic · javascript · d3 · anyplot.ai";
 const titleFontSize = title.length > 67 ? Math.round(22 * 67 / title.length) : 22;
-
 svg.append("text")
   .attr("x", width / 2)
   .attr("y", 42)
