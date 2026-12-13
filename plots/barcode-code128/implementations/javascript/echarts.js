@@ -87,11 +87,14 @@ const segments = [
 // --- Layout (1600x900 CSS mount -> 3200x1800 px) ------------------------------
 const AREA_LEFT = 220;
 const AREA_RIGHT = 220;
-const BAR_TOP = 220;
+const BAR_TOP = 150;
 const BAR_BOTTOM_GAP = 250; // grid "bottom" = distance from mount bottom to bar baseline
 const barBaselineY = 900 - BAR_BOTTOM_GAP;
 const pxPerModule = (1600 - AREA_LEFT - AREA_RIGHT) / totalModules;
 const toPx = (moduleValue) => AREA_LEFT + moduleValue * pxPerModule;
+// Light tile behind the symbol (bars, quiet zones, human-readable text): dark bars on a light ground in both themes
+const TILE_BG = "#FAF8F1";
+const BAR_INK = "#1A1A17";
 
 const chart = echarts.init(document.getElementById("container"));
 
@@ -116,10 +119,16 @@ chart.setOption({
   yAxis: { type: "value", min: 0, max: 1, show: false },
   graphic: [
     {
+      type: "rect",
+      shape: { x: toPx(0), y: BAR_TOP - 20, width: toPx(totalModules) - toPx(0), height: barBaselineY + 95 - (BAR_TOP - 20) },
+      style: { fill: TILE_BG, stroke: t.grid, lineWidth: 1.5 },
+      z: 1,
+    },
+    {
       type: "text",
       bounding: "raw",
       x: toPx(QUIET_MODULES / 2),
-      y: BAR_TOP - 24,
+      y: BAR_TOP - 44,
       style: { text: "quiet zone", fill: t.inkSoft, fontSize: 13, fontStyle: "italic", textAlign: "center" },
       z: 40,
     },
@@ -127,7 +136,7 @@ chart.setOption({
       type: "text",
       bounding: "raw",
       x: toPx(totalModules - QUIET_MODULES / 2),
-      y: BAR_TOP - 24,
+      y: BAR_TOP - 44,
       style: { text: "quiet zone", fill: t.inkSoft, fontSize: 13, fontStyle: "italic", textAlign: "center" },
       z: 40,
     },
@@ -135,10 +144,10 @@ chart.setOption({
       type: "text",
       bounding: "raw",
       x: 800,
-      y: barBaselineY + 40,
+      y: barBaselineY + 36,
       style: {
         text: content.split("").join(" "),
-        fill: t.ink,
+        fill: BAR_INK,
         fontSize: 30,
         fontWeight: "bold",
         fontFamily: "monospace",
@@ -152,7 +161,7 @@ chart.setOption({
     ...segments.flatMap(({ label, start, end }) => {
       const x1 = toPx(start);
       const x2 = toPx(end);
-      const bracketY = barBaselineY + 96;
+      const bracketY = barBaselineY + 140;
       const tickTop = bracketY - 10;
       return [
         {
@@ -201,7 +210,7 @@ chart.setOption({
             width: bottomRight[0] - topLeft[0],
             height: bottomRight[1] - topLeft[1],
           },
-          style: { fill: t.ink },
+          style: { fill: BAR_INK },
         };
       },
       data: bars,
