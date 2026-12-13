@@ -101,41 +101,14 @@ function buildBars(bitString) {
   return bars;
 }
 
-const barRects = buildBars(bits).map((bar) => ({
-  type: "rect",
-  shape: {
-    x: barsLeft + (QUIET + bar.start) * MODULE_W,
-    y: barsTop,
-    width: bar.width * MODULE_W,
-    height: bar.tall ? GUARD_BAR_H : DIGIT_BAR_H,
-  },
-  style: { fill: BAR_COLOR },
-}));
+// Series data: one row per black bar [start module, width in modules, tall guard flag]
+const barData = buildBars(bits).map((bar) => [bar.start, bar.width, bar.tall ? 1 : 0]);
 
-function digitText(x, text) {
-  return {
-    type: "text",
-    x,
-    y: textY,
-    style: {
-      text,
-      fill: BAR_COLOR,
-      fontSize: 32,
-      fontFamily: "Menlo, Consolas, monospace",
-      textAlign: "center",
-      textVerticalAlign: "top",
-    },
-  };
-}
-
-const digitTexts = [
-  digitText(barsLeft + (QUIET / 2) * MODULE_W, String(firstDigit)),
-  ...leftDigits.map((d, i) =>
-    digitText(barsLeft + (QUIET + 3 + i * 7 + 3.5) * MODULE_W, String(d))
-  ),
-  ...rightDigits.map((d, i) =>
-    digitText(barsLeft + (QUIET + 50 + i * 7 + 3.5) * MODULE_W, String(d))
-  ),
+// Series data: one row per printed digit [x centre in px, digit]
+const digitData = [
+  [barsLeft + (QUIET / 2) * MODULE_W, firstDigit],
+  ...leftDigits.map((d, i) => [barsLeft + (QUIET + 3 + i * 7 + 3.5) * MODULE_W, d]),
+  ...rightDigits.map((d, i) => [barsLeft + (QUIET + 50 + i * 7 + 3.5) * MODULE_W, d]),
 ];
 
 // --- Init -----------------------------------------------------------------
@@ -169,8 +142,45 @@ chart.setOption({
         // invisible to the static screenshot.
         tooltip: { show: true, formatter: `GTIN: ${gtin}` },
       },
-      ...barRects,
-      ...digitTexts,
     ],
   },
+  series: [
+    {
+      type: "custom",
+      name: "bars",
+      coordinateSystem: "none",
+      silent: true,
+      data: barData,
+      renderItem: (params, api) => ({
+        type: "rect",
+        shape: {
+          x: barsLeft + (QUIET + api.value(0)) * MODULE_W,
+          y: barsTop,
+          width: api.value(1) * MODULE_W,
+          height: api.value(2) ? GUARD_BAR_H : DIGIT_BAR_H,
+        },
+        style: { fill: BAR_COLOR },
+      }),
+    },
+    {
+      type: "custom",
+      name: "digits",
+      coordinateSystem: "none",
+      silent: true,
+      data: digitData,
+      renderItem: (params, api) => ({
+        type: "text",
+        x: api.value(0),
+        y: textY,
+        style: {
+          text: String(api.value(1)),
+          fill: BAR_COLOR,
+          fontSize: 32,
+          fontFamily: "Menlo, Consolas, monospace",
+          textAlign: "center",
+          textVerticalAlign: "top",
+        },
+      }),
+    },
+  ],
 });
