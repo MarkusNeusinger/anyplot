@@ -1,25 +1,32 @@
 // anyplot.ai
 // bar-error: Bar Chart with Error Bars
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 89/100 | Created: 2026-09-02
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Mean crop yield by fertilizer treatment, kg per plot (n = 30 plots each),
-// with error bars showing ±1 standard deviation.
-const categories = ["Control", "Nitrogen", "Phosphorus", "Potassium", "N+P+K", "Compost"];
-const means = [18.4, 24.7, 21.3, 22.9, 29.6, 26.1];
-const sds = [2.1, 2.8, 2.4, 2.5, 3.1, 2.7];
-const rows = categories.map((category, idx) => ({
-  idx,
-  category,
-  low: means[idx] - sds[idx],
-  high: means[idx] + sds[idx],
-}));
-const maxWithError = Math.max(...means.map((m, i) => m + sds[i]));
+// Columns: set these to your data's column names
+const TREATMENT = "Treatment"; // role: category
+const YIELD = "Yield (kg per plot)"; // role: value
+const SD = "Standard deviation (kg)"; // role: error
 
-// --- Custom-series renderer for vertical error-bar whiskers -----------------
+// Data: mean crop yield by fertilizer treatment (n = 30 plots each), ±1 standard deviation
+const data = [
+  { [TREATMENT]: "Control", [YIELD]: 18.4, [SD]: 2.1 },
+  { [TREATMENT]: "Nitrogen", [YIELD]: 24.7, [SD]: 2.8 },
+  { [TREATMENT]: "Phosphorus", [YIELD]: 21.3, [SD]: 2.4 },
+  { [TREATMENT]: "Potassium", [YIELD]: 22.9, [SD]: 2.5 },
+  { [TREATMENT]: "N+P+K", [YIELD]: 29.6, [SD]: 3.1 },
+  { [TREATMENT]: "Compost", [YIELD]: 26.1, [SD]: 2.7 },
+];
+
+// Plot: reads only data and the constants above
+const categories = data.map((d) => d[TREATMENT]);
+const values = data.map((d) => d[YIELD]);
+const whiskers = data.map((d, idx) => [idx, d[YIELD] - d[SD], d[YIELD] + d[SD]]);
+const maxWithError = Math.max(...whiskers.map((w) => w[2]));
+
+// Custom-series renderer for vertical error-bar whiskers with caps
 function whiskerRenderItem(params, api) {
   const categoryIndex = api.value(0);
   const low = api.coord([categoryIndex, api.value(1)]);
@@ -36,12 +43,11 @@ function whiskerRenderItem(params, api) {
   };
 }
 
-// --- Init ---------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option ---------------------------------------------------------------
 chart.setOption({
   animation: false,
+  color: t.palette,
   backgroundColor: "transparent",
   title: {
     text: "bar-error · javascript · echarts · anyplot.ai",
@@ -55,7 +61,7 @@ chart.setOption({
   xAxis: {
     type: "category",
     data: categories,
-    name: "Treatment",
+    name: TREATMENT,
     nameLocation: "center",
     nameGap: 48,
     nameTextStyle: { color: t.ink, fontSize: 16 },
@@ -67,8 +73,8 @@ chart.setOption({
   yAxis: {
     type: "value",
     min: 0,
-    max: Math.ceil(maxWithError * 1.15),
-    name: "Yield (kg per plot)",
+    max: Math.ceil((maxWithError * 1.1) / 10) * 10,
+    name: YIELD,
     nameLocation: "center",
     nameGap: 60,
     nameTextStyle: { color: t.ink, fontSize: 16 },
@@ -80,10 +86,10 @@ chart.setOption({
   series: [
     {
       type: "bar",
-      name: "Mean yield",
+      name: YIELD,
       barWidth: "48%",
       itemStyle: { color: t.palette[0] },
-      data: means,
+      data: values,
       z: 2,
       markLine: {
         symbol: "none",
@@ -92,7 +98,7 @@ chart.setOption({
           formatter: "Average: {c} kg",
           color: t.inkSoft,
           fontSize: 13,
-          position: "insideEndTop",
+          position: "insideStartTop",
         },
         lineStyle: { color: t.inkSoft, type: "dashed", width: 1.5 },
         data: [{ type: "average", name: "Average yield" }],
@@ -104,7 +110,7 @@ chart.setOption({
       silent: true,
       renderItem: whiskerRenderItem,
       encode: { x: 0, y: [1, 2] },
-      data: rows.map((r) => [r.idx, r.low, r.high]),
+      data: whiskers,
       z: 3,
     },
   ],
