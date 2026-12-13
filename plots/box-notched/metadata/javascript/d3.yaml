@@ -2,137 +2,130 @@ library: d3
 language: javascript
 specification_id: box-notched
 created: '2026-08-18T05:03:14Z'
-updated: '2026-08-18T05:18:14Z'
+updated: '2026-12-13T07:58:32Z'
 generated_by: claude-sonnet
-workflow_run: 32101053912
+workflow_run: 49084050387
 issue: 2019
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/box-notched/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/box-notched/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/box-notched/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/box-notched/javascript/d3/plot-dark.html
-quality_score: 92
+quality_score: 88
 review:
   strengths:
-  - 'Repair directly addressed attempt 1''s DE-03 weakness: a d3.cross/d3.greatest-computed
-    significance bracket now connects the most extreme non-overlapping notch pair
-    (Control vs NPK Blend) with an explicit ''non-overlapping notches → medians differ
-    significantly'' annotation, making the spec''s core ''quick visual hypothesis
-    testing'' insight explicit instead of leaving the reader to spot it'
-  - Correct notch formula (±1.57 × IQR / √n) with proper clamping to box bounds (notchTop/notchBottom
-    clipped to q3/q1), matching the specification exactly
-  - 'All required box plot elements present: median, quartiles, whiskers at 1.5×IQR,
-    capped whisker ends, hollow-circle outliers, and notched median confidence interval'
-  - 'Clean theme-adaptive chrome: spines/tick lines removed, subtle single-axis gridlines,
-    identical data colors between light and dark renders (only chrome and median-line
-    color flip)'
-  - 'Correct mandated title format and canonical Imprint palette order across all
-    5 categories (Control = #009E73 green, then lavender/blue/ochre/matte-red)'
-  - Deterministic LCG + Box-Muller PRNG for reproducible synthetic data, appropriate
-    sample sizes (n=42-60) matching the spec's n>20 reliability note
+  - 'Correct notch statistics: half-width 1.57·IQR/√n from d3.quantileSorted quartiles,
+    with the median line at the narrowest point of each pinched box'
+  - 'All standard box elements present: Q1-Q3 box, whiskers to the most extreme values
+    within 1.5·IQR with caps, hollow outlier rings at their values'
+  - 'Theme-adaptive chrome and median line from ANYPLOT_TOKENS, with identical Imprint
+    category colors (Control = #009E73) in both renders'
+  - 'Idiomatic d3: d3.group for the per-category stats, band/linear scales, axis generators
+    and data joins (nested join for outliers)'
+  - Data block now reads from named column constants (TREATMENT, YIELD), so the plot
+    code works on swapped-in data
   weaknesses:
-  - Significance-bracket annotation text is set at 13px italic, noticeably smaller
-    than the 16-18px used for axis/tick text — still legible on the 3200px canvas
-    but slightly under-weighted relative to how central this callout is to the plot's
-    message
-  - Notch geometry and PRNG remain hand-built via manual functions (uniform/normal/boxPath)
-    rather than d3-shape generators; justified by the browser having no seeded RNG
-    and D3 having no built-in notched-box shape, but keeps CQ-01/LM-01 just short
-    of a perfect score
-  - Design still reads as a well-executed standard notched box plot rather than a
-    highly bespoke composition — DE-01 has room for further visual distinction (e.g.
-    a subtle per-box sample-size label) beyond the bracket annotation
+  - 'Suggestion: a small n= label under each category tick would explain why the notches
+    differ in length.'
+  - 'Suggestion: a slightly higher fill opacity in the dark render would separate
+    the Phosphorus box from the page a little more.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Bold dark title "Grain Yield by Fertilizer Treatment · box-notched · javascript · d3 · anyplot.ai" centered at top, fully legible. X-axis title "Fertilizer Treatment" and Y-axis title "Grain Yield (bushels/acre)" both dark and legible. Tick labels (category names, y-axis numbers) dark gray, all readable. Subtle horizontal gridlines behind the boxes. A thin bracket connects Control and NPK Blend at the top of the plot with italic caption "non-overlapping notches → medians differ significantly," rendered in soft ink and clearly readable.
-      Data: Five notched boxes (Control, Nitrogen, Phosphorus, Potassium, NPK Blend) in the canonical Imprint hues with translucent fills (~28% opacity) and matching strokes — Control is #009E73 green as required, followed by lavender, blue, ochre, and matte red in canonical order. Each box pinches inward at the median with a solid black median line, capped whiskers at the 1.5×IQR fences, and two hollow green outlier circles below Control's lower whisker.
-      Legibility verdict: PASS — no light-on-light issues, no clipped text, all elements clearly visible.
+      Background: Warm off-white, #FAF8F1, not pure white.
+      Chrome: Bold dark title 'Grain Yield by Fertilizer Treatment · box-notched · javascript · d3 · anyplot.ai' centered at top; axis titles 'Fertilizer Treatment' and 'Grain Yield (bushels/acre)' in dark ink; tick labels 100-220 and the five category names in soft ink; subtle horizontal grid; a thin bracket from Control to NPK Blend with the italic caption 'non-overlapping notches → medians differ significantly' at 16px, all readable.
+      Data: Five notched boxes in Imprint order — Control #009E73 green, Nitrogen lavender, Phosphorus blue, Potassium ochre, NPK Blend red — translucent fills with matching outlines, black median line at each notch waist, capped whiskers, two hollow green outliers below Control (~93 and ~97).
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Same title now rendered in light/white text, fully legible. Axis titles and tick labels in light gray, clearly readable against the dark surface. Gridlines remain subtle but visible. The significance bracket and its annotation text render in light ink and stay legible.
-      Data: Colors are identical to the light render (same green/lavender/blue/ochre/red hues at the same opacity) — only chrome flipped, including the median line switching from black to white and outlier circle fill switching to the dark page background.
-      Legibility verdict: PASS — no dark-on-dark failures; all text and data elements read cleanly.
-
-    Both renders pass the theme-readability check; the significance bracket and annotation are correctly readable in both themes.
+      Background: Warm near-black, #1A1A17, not pure black.
+      Chrome: Title, axis titles, ticks and the bracket caption flip to light ink and are clearly readable; grid subtle but visible; no dark-on-dark text.
+      Data: The same five category hues as the light render; only fills darken through the page underneath, and the median lines flip to light ink; outlier rings filled with the dark page color.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All chrome text readable in both themes; bracket annotation at 13px
-          is smaller than other text but still legible on the 3200px canvas
+        comment: 'Explicit px sizes: title ~18px bold (scaled to fit the long title),
+          axis titles 18px, ticks and the bracket caption 16px, all at or above the
+          14px tick reference; readable in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between text, boxes, bracket, or outliers
+        comment: No text collides with text or marks; the bracket legs stop 10px above
+          the tallest whisker
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Boxes, whiskers, median lines, and outlier circles all clearly visible
-          and appropriately sized for the data density
+        comment: Boxes, 2.5px notched outlines, whiskers with caps and hollow outlier
+          circles all clearly visible for 42-60 points per group
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Distinct CVD-safe Imprint hues per category, no red-green-only signal
+        comment: Five distinct Imprint hues plus position on the x axis; no red-green-only
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas dimension gate passed; good proportions, nothing cut off
+        comment: Canvas gate passed; plot area fills the 3200x1800 canvas with balanced
+          margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles with units (bushels/acre)
+        comment: '''Fertilizer Treatment'' and ''Grain Yield (bushels/acre)'' with
+          units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Canonical Imprint order, #009E73 first series, theme-correct backgrounds
-          in both renders'
+        comment: 'Imprint palette in canonical order, Control = #009E73 first; #FAF8F1
+          / #1A1A17 backgrounds; data colors identical across themes, median line
+          flips ink'
     design_excellence:
-      score: 16
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Alpha-blended notch fills, rounded joins, capped whiskers, and the
-          new significance bracket add real polish beyond generic defaults
+        comment: 'Beyond the baseline: translucent 0.28 fills under full-strength
+          matching outlines with rounded joins, hollow page-filled outlier rings,
+          theme-ink median line that stands out from the colored box'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Spines and tick lines removed, subtle single-axis grid, generous
-          whitespace
+        comment: 'Beyond the baseline: tick lines removed, y-only grid at 6 ticks,
+          notch inset (28% of box) and whisker caps (40%) proportioned so the waist
+          reads clearly'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 4
         max: 6
         passed: true
-        comment: New bracket + annotation explicitly calls out the non-overlapping
-          notch pair, directly fixing attempt 1's flagged weakness and delivering
-          the spec's core hypothesis-testing insight
+        comment: 'A computed focal point: the code tests all notch pairs and brackets
+          the most extreme non-overlapping pair (Control vs NPK Blend) with a caption
+          naming the inference; the spec does not prescribe it'
     spec_compliance:
       score: 15
       max: 15
@@ -148,21 +141,24 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Median, quartiles, 1.5xIQR whiskers, outliers, and 95% CI notches
-          all present
+        comment: 95% CI notches (±1.57·IQR/√n), median, quartile box, 1.5·IQR whiskers,
+          outliers as points, a different color per category — all present; C1-C4
+          met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Category on x, value on y, all groups shown
+        comment: Category on x, yield on y; axis fitted to the data and not forced
+          to zero; outliers at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format with descriptive prefix; category axis
-          serves as the implicit legend
+        comment: Title 'Grain Yield by Fertilizer Treatment · box-notched · javascript
+          · d3 · anyplot.ai'; categories are labelled on the axis, so no legend is
+          needed
     data_quality:
       score: 15
       max: 15
@@ -172,58 +168,62 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows every notched box plot element required by the spec
+        comment: Shows notches, overlapping and non-overlapping notch pairs, whiskers
+          and outliers
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Grain yield across fertilizer treatments is plausible and neutral
+        comment: 'Grain yield across fertilizer treatments: plausible, neutral, concrete
+          labels'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Yield values (100-220 bushels/acre) and sample sizes (n=42-60) are
-          sensible for the domain and satisfy the spec's n>20 note
+        comment: Yields of ~95-225 bushels/acre and n=42-60 per group are realistic;
+          no Check values in the spec; checked that the notch half-width is 1.57·IQR/√n
+          from the computed quartiles
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Helper functions (LCG PRNG, boxPath, notchOverlaps) are justified
-          by browser having no seeded RNG and D3 needing a custom notch path, but
-          strict KISS deducts a point
+        comment: 'Reads top to bottom: columns -> Data block -> stats -> scales ->
+          drawing -> titles; boxPath is a short path helper passed to attr'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG
+        comment: Seeded LCG (seed 42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only the d3 global used
+        comment: Only the d3 global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake functionality
+        comment: Appropriate complexity; d3 has no notched-box shape, so the path
+          is needed; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, no animation
+        comment: 'Renders into #container via the harness, no animation, current D3
+          7 API'
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -231,23 +231,29 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Proper scales, axis generators, and data joins
+        comment: d3.group, d3.quantileSorted, scaleBand/scaleLinear with nice(), axis
+          generators, a data join per box group and a nested join for outliers
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: d3.cross + d3.greatest for pairwise notch-overlap detection, d3.quantileSorted
-          for robust statistics, plus a custom SVG path generator for the notch geometry
-          — more distinctive than a typical bar/line submission
+        passed: false
+        comment: d3.cross plus d3.greatest to search the notch pairs is a compact
+          d3-array idiom; otherwise standard SVG drawing
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T07:55:08Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - layer-composition
+  - html-export
   patterns:
   - data-generation
-  - iteration-over-groups
+  - groupby-aggregation
   dataprep: []
   styling:
   - alpha-blending
+  - grid-styling
