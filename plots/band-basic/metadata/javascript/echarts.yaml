@@ -2,53 +2,53 @@ library: echarts
 language: javascript
 specification_id: band-basic
 created: '2026-08-24T15:51:38Z'
-updated: '2026-08-24T16:05:04Z'
+updated: '2026-12-13T15:59:26Z'
 generated_by: claude-sonnet
-workflow_run: 32746751620
+workflow_run: 49130474070
 issue: 979
-language_version: 22.23.2
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/band-basic/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/band-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/band-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/band-basic/javascript/echarts/plot-dark.html
-quality_score: 90
+quality_score: 82
 review:
   strengths:
-  - 'Idiomatic ECharts stacked-area technique for the confidence band (hidden lower-bound
-    line + non-negative span series stacked with stack: "confidence-band") — the correct
-    native ECharts recipe for a range/band chart'
-  - 'Realistic, neutral weather-forecast scenario that tells a clear story: uncertainty
-    widens with lead time (classic forecast-skill decay), diurnal cycle plus mild
-    warming drift on the central trend'
-  - 'Theme-correct chrome in both renders — background, ink, inkSoft, and grid all
-    sourced from ANYPLOT_TOKENS; brand green #009E73 identical across light and dark'
-  - Custom tooltip formatter computes the live 90% range per hour, adding real value
-    in the interactive HTML detail view
-  - Deterministic in-memory data via a seeded LCG (seed=42), no fetch/network calls,
-    reproducible across runs
+  - 'Native ECharts stacked-area band: a silent hidden lower-bound series plus a span
+    series in one stack, with the forecast line layered on top via z'
+  - Central line uses straight segments through every hourly value with 9 px markers,
+    so boundaries and center read at their data values
+  - Band legend entry uses a rect icon, so the key reads as an area rather than a
+    point series
+  - Neutral 48-hour temperature forecast whose 90% band widens with lead time; seeded
+    LCG keeps it reproducible
+  - Theme-correct chrome in both renders from ANYPLOT_TOKENS; Imprint green identical
+    across themes
+  - Axis tooltip formatter reports forecast and 90% range per hour in the HTML view
   weaknesses:
-  - 'Band boundary series ("Lower bound", "90% confidence band") don''t set smooth,
-    while the center line uses smooth: 0.3 — a minor inconsistency between the smoothed
-    trend line and the linearly-interpolated band edges; not very visible at 48pt
-    density but worth aligning for polish'
-  - 'Center-line markers (symbolSize: 6) are modest for a ~48-point series; per the
-    style guide''s density heuristic, slightly larger markers (8-10) would be more
-    prominent without crowding'
-  - x-axis max is pinned to HOURS-1 (47), producing an uneven last tick interval (40
-    to 47) versus the even 10-unit steps before it — minor tick-spacing imbalance
+  - 'VQ-01 (both): axis titles at fontSize 14 and tick labels at 13 sit below the
+    ECharts reference of 16 and 14 and read small beside the 22 px title → axis titles
+    16 (+2), tick labels 14 (+1). Likely cause: nameTextStyle.fontSize 14 and axisLabel.fontSize
+    13 on both axes.'
+  - 'VQ-03 (both): the ''90% confidence band'' legend swatch is solid #009E73 while
+    the band is drawn at opacity 0.22, so the key does not match the mark''s alpha
+    → swatch at the band''s fill opacity. Likely cause: the band series'' itemStyle.color
+    is the opaque palette[0] with no itemStyle.opacity matching areaStyle.opacity.'
+  - 'Suggestion: pin the x-axis max to the last hour or use an interval that ends
+    at the data, so no empty 47–50 strip trails the band.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white, not dark.
-      Chrome: Title "band-basic · javascript · echarts · anyplot.ai" centered at top in dark ink, clearly legible. Legend ("90% confidence band", "Forecast temperature") sits just below the title with dark text and green swatches. X-axis "Hours Since Forecast Issued" and Y-axis "Temperature (°C)" are dark, readable, well-balanced in size. Tick labels are legible gray-ink. Subtle horizontal gridlines only (y-axis), no vertical gridlines.
-      Data: Brand green (#009E73) used for both the center forecast line (with circular markers, smooth curve) and the semi-transparent confidence band (~0.22 alpha fill) beneath/around it. Band widens visibly from hour 0 toward hour 47, and narrows again mid-forecast — matches the forecast-skill-decay pattern from the spec.
-      Legibility verdict: PASS — all text is clearly readable against the light background, no light-on-light issues.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'band-basic · javascript · echarts · anyplot.ai' centered in dark ink; legend below it with a solid green rect for '90% confidence band' and a line-with-dot for 'Forecast temperature'; y-axis 'Temperature (°C)' 6–30 and x-axis 'Hours Since Forecast Issued' 0–50 in soft ink; subtle horizontal gridlines only. All readable.
+      Data: pale #009E73 band (opacity 0.22) between lower and upper bounds that widens from ±0.4 °C at hour 0 to about ±4.6 °C at hour 47; central forecast line in #009E73, 3 px with 9 px circle markers, straight segments through every hourly value, drawn on top of the band; two diurnal peaks near hours 12 and 37.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black, not light.
-      Chrome: Title, legend, and axis text all render in light ink/gray tones, fully legible against the dark surface. Gridlines remain subtle. No dark-on-dark failures observed — every text element (title, legend, axis names, tick labels) is clearly visible.
-      Data: Data colors are identical to the light render — the forecast line and confidence band both use the same brand green #009E73, only the chrome (background/text/grid) flipped to the dark theme tokens, as required.
-      Legibility verdict: PASS — all text is clearly readable against the dark background; no dark-on-dark failures found.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title and legend text in light ink, axis titles and ticks in light soft ink, gridlines subtle; no dark-on-dark text.
+      Data: identical #009E73 line, markers and band (band reads as a dark green fill on the dark page, still distinct); only chrome flipped.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 28
@@ -58,73 +58,75 @@ review:
         name: Text Legibility
         score: 7
         max: 8
-        passed: true
-        comment: All font sizes explicitly set (title 22, legend 16, axis name 14,
-          tick 13), readable in both themes; minor uneven x-tick spacing at the end
-          (40->47) keeps this just short of perfect
+        passed: false
+        comment: Readable in both themes, but axis titles at 14 and ticks at 13 sit
+          below the ECharts reference 16/14 (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text or data elements in either render
+        comment: No text collisions; the center line sits inside the band without
+          hiding anything
       - id: VQ-03
         name: Element Visibility
         score: 5
         max: 6
-        passed: true
-        comment: Line and band clearly visible; center-line markers (size 6) are a
-          bit modest for ~48 points, could be slightly larger
+        passed: false
+        comment: Line and 9 px markers clearly visible for 48 points; band legend
+          swatch is solid green while the band is a pale 0.22 fill (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Good contrast between line, band fill, and background in both themes;
-          no red-green reliance
+        comment: Single hue, line vs pale fill reads by lightness; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the canvas well with balanced margins, legend near the
-          plot, nothing cut off
+        comment: Plot area fills the landscape canvas with balanced margins; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Temperature (°C) includes unit; Hours Since Forecast Issued is descriptive
+        comment: '''Temperature (°C)'' with unit, ''Hours Since Forecast Issued''
+          descriptive'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is Imprint brand green #009E73, identical across themes;
-          backgrounds and chrome are theme-correct in both renders'
+        comment: 'Band and line in Imprint #009E73, identical in both renders; backgrounds
+          #FAF8F1 / #1A1A17, chrome from theme tokens'
     design_excellence:
-      score: 14
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        comment: Single-hue band design is clean and intentional for the forecast-uncertainty
-          use case, above a bare default but not publication-level custom design
+        passed: false
+        comment: 'Style-guide baseline: Imprint green, theme tokens, explicit sizes;
+          nothing beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 2
         max: 6
-        comment: Y-axis line and tick marks removed, grid limited to subtle horizontal
-          lines, generous whitespace, no legend box
+        passed: false
+        comment: Spine/tick removal and horizontal-only grid are the style-guide baseline;
+          nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        comment: Visual hierarchy via line weight/markers vs. band alpha guides the
-          eye to the widening-uncertainty story, though no explicit annotation calls
-          it out
+        passed: false
+        comment: Widening band is in the data itself; no hierarchy chosen beyond the
+          Notes
     spec_compliance:
       score: 15
       max: 15
@@ -133,26 +135,30 @@ review:
         name: Plot Type
         score: 5
         max: 5
-        comment: 'Correct band plot: filled region between lower/upper bounds plus
-          a central trend line'
+        passed: true
+        comment: 'Correct band plot: one filled band between lower/upper bounds plus
+          central line; no additions'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
-        comment: Semi-transparent fill (alpha 0.22, within 0.2-0.4 spec range), contrasting-weight
-          central line, dense hourly points read as smooth
+        passed: true
+        comment: Semi-transparent fill (0.22), contrasting central line on top, straight
+          segments through every value (C1–C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
-        comment: X = hours since issue, Y = temperature; full 0-47 range and full
-          band range visible
+        passed: true
+        comment: x = hours, y = temperature; band and line at their data values; full
+          data range visible
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
-        comment: Title matches the mandated format exactly; legend labels describe
-          the band and center line accurately
+        passed: true
+        comment: Mandated title format exact; legend names band and forecast line
+          in reader text
     data_quality:
       score: 15
       max: 15
@@ -161,19 +167,22 @@ review:
         name: Feature Coverage
         score: 6
         max: 6
-        comment: Shows band widening with lead time, diurnal center-line oscillation,
-          and warming drift — full feature set of a forecast band
+        passed: true
+        comment: 'Band that varies in width, central line with a diurnal cycle: all
+          aspects of a band plot'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
-        comment: Neutral, comprehensible weather-forecast scenario
+        passed: true
+        comment: Neutral, plausible 48-hour temperature forecast with a 90% interval
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
-        comment: Temperature range and diurnal amplitude are realistic; band growth
-          with lead time matches real forecast-skill decay
+        passed: true
+        comment: No Check values in the Notes; checked that temperatures 12–25 °C
+          and a band growing from ±0.4 to ±4.6 °C are plausible for a 2-day forecast
     code_quality:
       score: 10
       max: 10
@@ -182,54 +191,64 @@ review:
         name: KISS Structure
         score: 3
         max: 3
-        comment: Flat data -> init -> option script, no functions/classes
+        passed: true
+        comment: 'Top to bottom: column constants, Data block, Plot; only the LCG
+          arrow helper'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
-        comment: Seeded LCG (seed=42) for deterministic data
+        passed: true
+        comment: Seeded LCG (seed 42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
-        comment: No unused imports; echarts global used directly
+        passed: true
+        comment: No imports; echarts global used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
-        comment: Clean, appropriately complex, no fake UI or fake-interactivity code
+        passed: true
+        comment: Appropriate complexity; no hand-rolled algorithm or fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
-        comment: 'Follows the mount-node contract correctly: no explicit width/height,
-          no devicePixelRatio, animation: false set'
+        passed: true
+        comment: 'Mount-node contract followed, animation: false, current ECharts
+          API'
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
-        comment: Textbook ECharts stacked-area band technique with silent hidden series,
-          z-layering, and axis-trigger tooltip
+        passed: false
+        comment: Native ECharts stacked-area band (hidden base series + span series
+          in one stack) with z-layering and axis-trigger tooltip
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        comment: Stack-based band construction plus a custom range-computing tooltip
-          formatter are echarts-specific touches, though the overall pattern is a
-          well-known recipe rather than a rare feature
+        passed: false
+        comment: Custom axis tooltip formatter reporting the per-hour 90% range in
+          the HTML view
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-13T15:55:51Z'
 impl_tags:
   dependencies: []
   techniques:
-  - hover-tooltips
   - layer-composition
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
-  dataprep:
-  - time-series
+  dataprep: []
   styling:
   - alpha-blending
