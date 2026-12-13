@@ -2,53 +2,45 @@ library: echarts
 language: javascript
 specification_id: indicator-rsi
 created: '2026-09-05T06:02:18Z'
-updated: '2026-09-05T06:14:54Z'
+updated: '2026-12-13T19:31:45Z'
 generated_by: claude-sonnet
-workflow_run: 33948472109
+workflow_run: 49153133624
 issue: 3229
-language_version: 22.23.2
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/indicator-rsi/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/indicator-rsi/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/indicator-rsi/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/indicator-rsi/javascript/echarts/plot-dark.html
-quality_score: 91
+quality_score: 85
 review:
   strengths:
-  - Correct 14-period Wilder-style RSI smoothing, matching the spec's standard lookback
-    and calling it out in the subtitle and series name
-  - Fixed 0-100 Y-axis with dashed 30/70 threshold lines plus an optional dotted 50
-    neutral centerline, exceeding the spec's minimum requirements
-  - Overbought zone tinted with a semantic red (palette[4]) and oversold zone now
-    tinted with a neutral inkSoft gray, fixing the prior-attempt issue where the oversold
-    fill shared the RSI line's own green hue
-  - markLine threshold labels ('Overbought'/'Neutral'/'Oversold') now render at the
-    same 14px used elsewhere in the chrome, fixing the prior-attempt font-size inconsistency
-  - Deterministic LCG-seeded price walk drives the RSI through a full round trip across
-    neutral, overbought, and oversold territory
-  - 'Idiomatic, distinctive ECharts usage: markArea + markLine for threshold bands
-    is comparatively hard to replicate cleanly in other libraries'
-  - 'Theme-adaptive chrome correctly threaded through title, subtitle, axes, and markLine
-    labels; first (and only) series is Imprint brand green #009E73 identical across
-    both renders'
+  - Correct Wilder RSI with the standard 14-period lookback, noted in the subtitle
+    and series name; the line starts once the lookback fills
+  - Fixed 0-100 y-axis with dashed 30/70 thresholds and the allowed dotted 50 centerline,
+    labelled directly at the line ends
+  - 'Idiomatic ECharts: series-level markArea for the zones and markLine for the thresholds,
+    time axis, animation disabled'
+  - 'Theme tokens threaded through every text and line; #009E73 line identical in
+    both renders, zone tints adapt per theme'
   weaknesses:
-  - Four small helper functions (hexToRgba, lcg, nextTradingDay, computeRsi) remain;
-    justified by the RSI/trading-calendar math but hexToRgba could be dropped by precomputing
-    the two rgba() strings once
-  - Y-axis name 'RSI' has no unit annotation (e.g. '(0-100)') — minor, since RSI is
-    a dimensionless index, but would nudge VQ-06 to unambiguous
+  - 'CQ-04 (code): lines 79-82 hand-roll a hexToRgba hex parser for the two zone tints
+    → echarts.color.modifyAlpha(t.palette[4], 0.1) and echarts.color.modifyAlpha(t.inkSoft,
+    0.12), and delete the helper. Likely cause: a hand-written color helper.'
+  - 'Suggestion: an optional price panel above the RSI panel on a shared date axis
+    (the Notes allow it) would show what drives the oscillator.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Title "indicator-rsi · javascript · echarts · anyplot.ai" and subtitle "14-period RSI on daily closing prices · overbought > 70 · oversold < 30" render in dark ink and are fully legible. Y-axis shows "RSI" with 0-100 ticks at interval 10; X-axis shows month ticks (Feb-Jul). Dashed "Overbought" (70), dotted "Neutral" (50), and dashed "Oversold" (30) reference-line labels sit clear of the plot area on the right margin, all at consistent 14px sizing, no clipping at the canvas edge.
-      Data: A single brand-green (#009E73) RSI line (3px, no markers/symbols) traces from ~73 down through a full oscillation cycling between ~20 (oversold, mid-March) and ~81 (overbought, early Feb and early May) and back up to ~68 by July. The 70-100 band is tinted a light rose/red (palette[4] at low alpha) and the 0-30 band is tinted a light neutral gray (inkSoft at low alpha) — the two zones are now visually distinct from each other and from the green data line.
-      Legibility verdict: PASS — all text readable against the light background.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'indicator-rsi · javascript · echarts · anyplot.ai' in dark ink, subtitle '14-period RSI on daily closing prices · overbought > 70 · oversold < 30' in soft ink; y-axis name 'RSI' with ticks 0-100 every 10; x-axis month ticks Feb-Jul; subtle horizontal grid. Dashed 'Overbought' (70), dotted 'Neutral' (50), dashed 'Oversold' (30) lines labelled at the right end. All readable.
+      Data: one #009E73 line, 3 px, no markers, swinging from ~72 to ~80 (Feb), down to ~19 (mid-Mar), up to ~78 (end Apr), down to ~21 (mid-Jun) and back to ~69 (Jul). 70-100 tinted pale rose, 0-30 tinted pale grey; the line stays clearly visible inside both.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Title, subtitle, and all axis/tick/threshold-line labels render in light ink and remain fully legible — no dark-on-dark failures anywhere. Threshold-line labels are still 14px, matching the light render.
-      Data: The RSI line is the identical brand green (#009E73) as the light render, confirming data-color consistency across themes. The overbought band is now a dark maroon tint and the oversold band a dark neutral-gray tint, both appropriate for the surface and clearly distinguishable from the green line and from each other.
-      Legibility verdict: PASS — no dark-on-dark issues found; only chrome (background, text, zone tint) flips between renders, data color stays constant as required.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, subtitle, tick labels, axis name and threshold labels all in light ink and readable; grid subtle; no dark-on-dark text.
+      Data: line is the identical #009E73 as in the light render; overbought tint flips to a dark maroon, oversold tint to a dark grey; line clearly visible inside both.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -59,73 +51,77 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicit (title 22, subtitle 15, axis/tick/markLine
-          labels unified at 14px); readable in both themes; no overflow or clipping
+        comment: Explicit sizes at the library-prompt baseline (title 22, subtitle
+          15, ticks/axis name/markLine labels 14); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between text, threshold labels, or data
+        comment: No text collisions; threshold labels sit in the reserved right margin
+          clear of the line
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 3px line width appropriate for ~116-point daily series, clearly visible
+        comment: 3 px symbol-free line suits ~116 daily points; clearly visible inside
+          both shaded zones in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Good contrast, CVD-safe; zone tints distinguishable from data line
-          and each other without relying on hue alone
+        comment: Single green line on light red/neutral tints; zones distinguished
+          by position and labelled lines, not hue alone
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Chart fills the canvas well, balanced margins, right margin sized
-          for threshold labels
+        comment: Plot area fills the 3200x1800 canvas with balanced margins; right
+          margin sized for the threshold labels; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive 'RSI' axis name; dimensionless index so no unit needed
+        comment: '''RSI'' y-axis name (dimensionless 0-100 index); month ticks make
+          the time axis self-explanatory; title and subtitle descriptive'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73 identical in both themes; correct #FAF8F1/#1A1A17
-          backgrounds; zone tints use palette[4] (red) and inkSoft (neutral) as semantic
-          exceptions'
+        comment: 'Line is Imprint #009E73 in both renders; backgrounds #FAF8F1 / #1A1A17;
+          overbought tint from Imprint red, oversold from the neutral ink token'
     design_excellence:
-      score: 15
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Semantic red/neutral zone shading now clearly distinct from the data
-          line, fixing the prior-attempt hue clash; thoughtful color use above defaults
+        comment: 'Beyond baseline: subtitle as a secondary typographic tier carrying
+          lookback and thresholds, semantic red vs neutral zone tints chosen so the
+          zones read differently'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Y-axis line hidden, subtle single-color splitLines, generous grid
-          margins
+        comment: 'Beyond baseline: threshold labels placed at the line ends in a reserved
+          right margin instead of a legend, dashed vs dotted distinction between thresholds
+          and centerline, y-axis line hidden'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
         passed: true
-        comment: Shaded zones plus labeled threshold lines make the overbought/oversold
-          narrative immediately legible
+        comment: 'Default: zones and threshold labels are what the Notes ask for;
+          no further focal point chosen'
     spec_compliance:
       score: 15
       max: 15
@@ -135,28 +131,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct RSI line-oscillator chart
+        comment: Correct RSI line oscillator; the optional 50 centerline is allowed
+          by the Notes
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Fixed 0-100 axis, 30/70 threshold lines, optional 50 centerline,
-          zone shading, 14-period lookback noted in subtitle and series name
+        comment: Fixed 0-100 axis, 30/70 reference lines, both zones shaded, lookback
+          14 noted in the subtitle; C1-C4 all met (C5 optional price panel not drawn)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Time on X, RSI on Y, full data range visible
+        comment: Time on x, RSI on y, all data visible, line at computed values, axis
+          fixed 0-100 as required
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exact; legend correctly omitted for the single series
+        comment: Title format exact; single series needs no legend; threshold lines
+          directly labelled
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -164,59 +163,60 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: RSI cycles through neutral, overbought (~80), and oversold (~20)
-          multiple times
+        comment: RSI crosses into overbought (~80) and oversold (~20) twice each and
+          passes the centerline, showing every aspect of the indicator
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: Plausible generic daily-closing-price scenario, not tied to a named
-          instrument
+        comment: Plausible daily closing-price walk over ~6 months of trading days
+          (weekends skipped)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Wilder RSI math bounded correctly to 0-100, realistic oscillation
+        comment: 'Checked: Wilder smoothing with period 14 computed from the closes;
+          values bounded 19-81 inside 0-100; series starts once the lookback fills'
     code_quality:
       score: 9
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Four small helper functions (hexToRgba, lcg, nextTradingDay, computeRsi)
-          justified by RSI/trading-calendar math but add structure beyond the simplest
-          shape
+        comment: 'Top to bottom: constants, Data block (IIFE with seeded generator
+          and RSI math, nesting inside Data costs nothing), plot'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic LCG(42) seed
+        comment: Seeded LCG(42), deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports; echarts global only
+        comment: No imports; echarts global only
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Clean, no fake functionality
+        passed: false
+        comment: hexToRgba hand-rolls what echarts.color.modifyAlpha computes (defect
+          line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation:false, no explicit size/devicePixelRatio
+        comment: Mount-node contract, animation:false, no explicit size/devicePixelRatio
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -224,20 +224,25 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: markArea + markLine + time-axis line chart is a well-composed, idiomatic
-          ECharts pattern
+        comment: 'Idiomatic: series-level markArea and markLine for bands and thresholds,
+          time axis, theme tokens through option objects'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
         passed: true
-        comment: The markArea/markLine declarative threshold-band combo is genuinely
-          distinctive to ECharts
+        comment: markArea/markLine declarative annotation of the series is an ECharts-specific
+          idiom beyond the mandated baseline
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-13T19:28:04Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   dataprep:
@@ -245,3 +250,4 @@ impl_tags:
   - rolling-window
   styling:
   - alpha-blending
+  - grid-styling
