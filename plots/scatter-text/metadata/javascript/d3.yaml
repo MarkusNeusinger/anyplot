@@ -2,132 +2,130 @@ library: d3
 language: javascript
 specification_id: scatter-text
 created: '2026-09-02T06:05:49Z'
-updated: '2026-09-02T06:27:05Z'
+updated: '2026-12-13T13:51:51Z'
 generated_by: claude-sonnet
-workflow_run: 33596804234
+workflow_run: 49117133199
 issue: 3482
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-text/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-text/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-text/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-text/javascript/d3/plot-dark.html
-quality_score: 92
+quality_score: 87
 review:
   strengths:
-  - Idiomatic use of d3-force (forceX/forceY/forceCollide) to prevent label collisions
-    — a genuinely distinctive D3 technique (LM-02) that a naive port to another library
-    could not easily replicate.
-  - 'Correct Imprint palette in canonical order for the four paradigm categories (green
-    -> lavender -> blue -> ochre), brand green #009E73 first, identical data colors
-    and theme-correct chrome across both renders (VQ-07).'
-  - Prominence-driven typography (font-size 16/18/20px, weight, opacity) creates a
-    clear visual hierarchy so well-known languages read first without needing annotations
-    (DE-03).
-  - 'Clean, KISS-structured code: deterministic fixed-seed LCG, current d3 v7 API
-    (.join(), forceSimulation().stop() + manual ticks), no fake interactivity.'
+  - Text labels are centered on their exact scaled (x, y) values with text-anchor
+    middle and dominant-baseline central, so each word marks its position (C1)
+  - Prominence drives font size, weight and opacity through d3 linear scales, giving
+    a clear typographic hierarchy that puts Python, JavaScript, Rust and Go first
+  - 'Imprint palette in canonical order with #009E73 first, identical data colors
+    and theme-correct chrome in both renders'
+  - 'Idiomatic d3 v7: data join with .join(), scales and extents read from the records,
+    getBBox-measured centered legend'
   weaknesses:
-  - A large empty band cuts across the middle of the canvas between the four paradigm
-    islands; it matches the 'embedding gaps' concept but leaves roughly a third of
-    the canvas visually inert — consider a slightly larger jitter radius or pulling
-    cluster centers a bit closer to tighten the composition.
-  - Title occupies only ~25% of canvas width at 22px, noticeably lighter than the
-    strong typographic hierarchy used for the data labels themselves — a touch more
-    size or weight would balance the composition.
-  - No visual callout (e.g. a faint island outline or subtle background tint) ties
-    each color-coded cluster back to its category name beyond the legend swatch —
-    a nice-to-have for data storytelling, not required by the spec.
+  - 'VQ-01 (dark): the low-prominence Data Science labels (SAS, SPSS, Mathematica,
+    Stata) in the Imprint blue at 0.8 opacity read dim on the #1A1A17 page → full
+    opacity (or a floor of about 0.95) in the dark render (+0.15). Likely cause: the
+    opacity scale range [0.8, 1] applied unchanged in both themes.'
+  - 'Suggestion: draw the prominence-3 labels beneath the lighter ones (sort the join
+    by prominence) so smaller words like Ada and Ruby stay on top where they touch
+    Rust and TypeScript.'
+  - 'Suggestion: a slightly larger title would match the weight of the bold data labels.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white.
-      Chrome: Bold dark title "scatter-text · javascript · d3 · anyplot.ai" centered at top; a horizontally-centered category legend (Systems/Web/Data Science/Functional) with color swatches directly beneath it; small "Component 1" / "Component 2" axis captions in soft gray. All chrome text is clearly legible against the light background — no light-on-light issues.
-      Data: 40 programming-language names function as the markers themselves, colored by paradigm category and arranged in four loosely separated clusters (Systems bottom-left-ish, Web upper-right, Data Science lower-left, Functional lower-right). Well-known languages (Python, JavaScript, Rust, TypeScript, C++, Go) render larger, bolder, and fully opaque; niche languages (Zig, Ada, SPSS, Prolog) render smaller and semi-transparent. First category (Systems) uses brand green #009E73; the other three use the next Imprint palette hues in canonical order.
-      Legibility verdict: PASS — all title, legend, axis-caption, and data-label text is readable; no overlapping labels observed.
+      Background: warm off-white #FAF8F1.
+      Chrome: bold dark title 'scatter-text · javascript · d3 · anyplot.ai' centered at top, centered legend (Systems, Web, Data Science, Functional) with color dots below it, 16 px soft-ink captions 'Component 1' (bottom) and 'Component 2' (left, rotated). No ticks or grid. All readable.
+      Data: 40 programming-language names as the marks, four islands: Systems green #009E73 upper left, Web lavender upper right, Data Science blue lower left, Functional ochre lower right. Prominent languages bold/larger. Partial overlaps at Ada/Rust, MATLAB/R/Stata and Ruby/TypeScript, each still legible.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black.
-      Chrome: Title, legend labels, and axis captions all flip to light tones (white/light-gray) and remain fully readable — no dark-on-dark failures found.
-      Data: Same 40 language labels at the same coordinates with identical colors to the light render (Systems green, Web lavender, Data Science blue, Functional ochre) — only the chrome (background/text) flips; the data-color layer is unchanged between themes, as required.
-      Legibility verdict: PASS — all chrome and data text is clearly readable against the dark surface; brand green #009E73 remains vivid on both backgrounds.
+      Background: warm near-black #1A1A17.
+      Chrome: title, legend text and captions flip to light ink and are readable; no dark-on-dark text.
+      Data: identical positions and categorical colors to the light render. The small 0.8-opacity Data Science labels (SAS, SPSS, Mathematica) are dim in blue on the dark page but still readable.
+      Legibility verdict: PASS (minor dimness of low-prominence blue labels)
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
         score: 7
         max: 8
-        passed: true
-        comment: Explicit font sizes (16/18/20px), fully readable in both themes;
-          title comfortably fits without overflow though small relative to canvas
+        passed: false
+        comment: Every size set in px (title 22, labels 16-20, axis titles 16, legend
+          15); all chrome readable in both themes, but the low-prominence Data Science
+          labels (SAS, SPSS, Mathematica, Stata) at 0.8 opacity read dim in the dark
+          render (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: forceCollide keeps all 40 labels non-overlapping in both renders
+        comment: No text collides with chrome; the partial overlaps Ada/Rust, MATLAB/R/Stata
+          and Ruby/TypeScript are labels at their own nearby coordinates, which the
+          spec's Expected-not-a-defect bullet permits, and each word can still be
+          made out
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Prominence tiers (size/weight/opacity) make labels visible and hierarchical;
-          not a classic marker-density scenario so not a perfect match to the sizing
-          table
+        comment: 40 labels at 16-20 px suit the count; legend dots match the label
+          colors in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Four CVD-safe Imprint hues, no red-green-only signal
+        comment: Four Imprint hues, CVD-safe, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Bounding box spans most of the canvas and margins are balanced, but
-          a large dead zone sits between the four clusters
+        comment: Padded domains keep edge labels whole; drawing fills the canvas with
+          balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Component 1''/''Component 2'' are the correct convention for a
-          latent embedding space where literal units don''t apply'
+        comment: '''Component 1'' / ''Component 2'' is the right naming for latent
+          embedding axes'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Canonical Imprint order (green/lavender/blue/ochre), brand green
-          first, theme-correct chrome and backgrounds in both renders
+        comment: 'Systems #009E73 first, Imprint canonical order, theme-correct backgrounds
+          and chrome; categorical colors identical across themes'
     design_excellence:
-      score: 15
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Force-directed layout plus a deliberate prominence hierarchy is clearly
-          above a configured default
+        comment: Prominence-driven typographic hierarchy (16-20 px size, 600 weight
+          for top tier, opacity ramp) chosen beyond the style guide
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: No spines, no grid, generous whitespace; the mid-canvas dead zone
-          keeps this from a perfect score
+        comment: Axes deliberately reduced to two orienting captions with letter-spacing,
+          legend measured with getBBox and centered under the title
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: Size/weight/opacity hierarchy guides the eye to well-known languages,
-          but there is no direct callout tying each cluster to its category beyond
-          the legend
+        comment: The well-known languages (Python, JavaScript, Rust, Go, C++) stand
+          out bold and opaque as focal points within each island
     spec_compliance:
       score: 15
       max: 15
@@ -137,27 +135,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Text labels stand in for markers exactly as specified
+        comment: Text labels serve as the markers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Font-size/opacity adjustment by prominence, collision-avoided dense
-          regions, legible labels
+        comment: 'C1-C4 met: labels centered on exact (x, y), legible sizes, translucency
+          for less prominent labels in crowded areas, categorical legend for color'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x/y correctly scaled from data extent, all points shown
+        comment: Labels sit at their exact scaled data values, no displacement; padded
+          extents fit the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exactly matches the mandated pattern; legend labels
-          match the four categories
+        comment: Title in mandated format; legend entries match the paradigms
     data_quality:
       score: 15
       max: 15
@@ -167,21 +165,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 40 labels across 4 categories and 3 prominence tiers show the full
-          range of the plot type
+        comment: 40 labels across four clusters with partial crowding shows every
+          aspect of the plot type
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real, neutral, comprehensible domain (programming languages by paradigm)
+        comment: 'Programming languages grouped by paradigm: neutral, plausible embedding
+          scenario'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Paradigm groupings (Rust/Go/C in Systems, Python/R/SQL in Data Science,
-          etc.) are factually sound
+        comment: 40 points within the spec's 20-100 range; groupings factually sound
     code_quality:
       score: 10
       max: 10
@@ -191,55 +189,58 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat imports -> data -> scales -> draw structure
+        comment: Flat columns -> data -> plot; small rand and padded helpers only
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG (seed=42)
+        comment: Fixed-seed LCG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only the d3 global is used, no extraneous packages
+        comment: Only the d3 global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No over-engineering, no fake UI/interactivity
+        comment: Concise, no dead code or fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Renders into #container per the mount-node contract, current d3
-          v7 API'
+        comment: Mount-node contract, d3 v7 API, no animation
     library_mastery:
-      score: 10
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: Textbook d3 data-join + scale + force-simulation usage
+        comment: Data join with .join(), scaleLinear/scaleOrdinal, d3.extent, scales
+          driving font size and opacity
       - id: LM-02
         name: Distinctive Features
-        score: 5
+        score: 2
         max: 5
         passed: true
-        comment: d3-force collision avoidance for label declutter is a distinctive
-          D3 capability, hard to replicate in higher-level charting libraries
+        comment: getBBox-measured legend layout is a DOM-native idiom; nothing else
+          distinctive
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T13:48:23Z'
 impl_tags:
   dependencies: []
   techniques:
-  - force-simulation
   - custom-legend
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
