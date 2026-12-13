@@ -6,8 +6,8 @@
 library(ggplot2)
 library(dplyr)
 library(ragg)
-
-set.seed(42)
+# map_data() reads the state outlines from the maps package, which the runtime omits
+if (!requireNamespace("maps", quietly = TRUE)) install.packages("maps", repos = "https://cran.r-project.org")
 
 # --- Theme tokens -----------------------------------------------------------
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
@@ -19,14 +19,19 @@ INK_MUTED   <- if (THEME == "light") "#6B6A63" else "#A8A79F"
 WATER_BG    <- if (THEME == "light") "#CDDFF0" else "#101E2A"
 LAND_FILL   <- if (THEME == "light") "#E0EBD5" else "#263322"
 
-IMPRINT <- c(
-    "#009E73",  # 1: Music venues
-    "#C475FD",  # 2: Sports venues
-    "#AE3030"   # 3: Arts venues
+# Imprint palette, all eight positions in canonical order
+IMPRINT_PALETTE <- c(
+    "#009E73", "#C475FD", "#4467A3", "#BD8233",
+    "#AE3030", "#2ABCCD", "#954477", "#99B314"
 )
-categories <- c("Music", "Sports", "Arts")
 
-# --- Data -------------------------------------------------------------------
+# Columns: set these to your table's column names
+LAT      <- "Latitude (°)"   # role: lat
+LON      <- "Longitude (°)"  # role: lon
+CATEGORY <- "Venue type"     # role: category
+
+# Data: replace this block with your own table, for example df <- read.csv("venues.csv", check.names = FALSE)
+set.seed(42)
 metro_areas <- data.frame(
     lat = c(
         40.71, 34.05, 41.88, 29.76, 33.45, 39.95, 29.42,
@@ -40,37 +45,46 @@ metro_areas <- data.frame(
     ),
     weight = c(15, 12, 10, 7, 7, 6, 5, 5, 5, 5, 4, 4, 4, 3, 3, 2, 2, 2, 2, 2)
 )
-
 n_venues <- 460
 city_idx <- sample(
     nrow(metro_areas), n_venues,
     replace = TRUE,
     prob    = metro_areas$weight / sum(metro_areas$weight)
 )
-
-venues <- data.frame(
-    lat      = metro_areas$lat[city_idx] + rnorm(n_venues, 0, 0.55),
-    lon      = metro_areas$lon[city_idx] + rnorm(n_venues, 0, 0.75),
-    category = sample(categories, n_venues, replace = TRUE, prob = c(0.40, 0.35, 0.25))
+df <- tibble::tibble(
+    !!LAT      := metro_areas$lat[city_idx] + rnorm(n_venues, 0, 0.55),
+    !!LON      := metro_areas$lon[city_idx] + rnorm(n_venues, 0, 0.75),
+    !!CATEGORY := factor(
+        sample(c("Music", "Sports", "Arts"), n_venues, replace = TRUE, prob = c(0.40, 0.35, 0.25)),
+        levels = c("Music", "Sports", "Arts")
+    )
 )
 
-# Grid-based pre-clustering — simulates a fixed zoom-level snapshot
-grid_res <- 3.5
-clusters <- venues %>%
+# Plot: reads only df and the constants above
+# Grid-based pre-clustering simulates one fixed zoom-level snapshot; each
+# cluster sits at the mean position of its members, a lone venue at its own.
+levels_cat <- if (is.factor(df[[CATEGORY]])) levels(df[[CATEGORY]]) else unique(df[[CATEGORY]])
+df[[CATEGORY]] <- factor(df[[CATEGORY]], levels = levels_cat)
+grid_res <- 4.5
+clusters <- df %>%
     mutate(
-        clat = round(lat / grid_res) * grid_res,
-        clon = round(lon / grid_res) * grid_res
+        cell_lat = round(.data[[LAT]] / grid_res),
+        cell_lon = round(.data[[LON]] / grid_res)
     ) %>%
-    group_by(clat, clon) %>%
+    group_by(cell_lat, cell_lon) %>%
     summarize(
+        clat     = mean(.data[[LAT]]),
+        clon     = mean(.data[[LON]]),
         count    = dplyr::n(),
-        category = names(sort(table(category), decreasing = TRUE))[1],
+        category = names(which.max(table(.data[[CATEGORY]]))),
         .groups  = "drop"
-    )
+    ) %>%
+    mutate(category = factor(category, levels = levels_cat))
+# Text color per marker fill: white on dark hues, dark ink on the light lavender
+label_cols <- ifelse(clusters$category == levels_cat[2], "#1A1A17", "white")
 
 us_states <- map_data("state")
 
-# --- Plot -------------------------------------------------------------------
 p <- ggplot() +
     geom_polygon(
         data      = us_states,
@@ -84,25 +98,27 @@ p <- ggplot() +
         aes(x = clon, y = clat, size = count, fill = category),
         shape  = 21,
         color  = PAGE_BG,
-        alpha  = 0.90,
+        alpha  = 0.92,
         stroke = 0.5
     ) +
     geom_text(
         data     = clusters,
         aes(x = clon, y = clat, label = count),
-        size     = 2.5,
-        color    = "white",
+        size     = 2.4,
+        color    = label_cols,
         fontface = "bold"
     ) +
     scale_fill_manual(
-        values = setNames(IMPRINT, categories),
-        name   = "Venue Type"
+        values = setNames(IMPRINT_PALETTE[seq_along(levels_cat)], levels_cat),
+        name   = CATEGORY,
+        guide  = guide_legend(order = 1, override.aes = list(size = 5))
     ) +
-    scale_size_area(
-        max_size = 18,
-        name     = "Venues",
-        breaks   = c(5, 20, 50, 80),
-        guide    = guide_legend(
+    scale_size(
+        range  = c(4, 11),
+        name   = "Venues",
+        breaks = c(5, 20, 50),
+        guide  = guide_legend(
+            order        = 2,
             override.aes = list(fill = INK_SOFT, color = PAGE_BG, stroke = 0.5)
         )
     ) +
@@ -113,8 +129,8 @@ p <- ggplot() +
     ) +
     labs(
         title = "Venue Clusters · map-marker-clustered · r · ggplot2 · anyplot.ai",
-        x     = "Longitude",
-        y     = "Latitude"
+        x     = LON,
+        y     = LAT
     ) +
     theme_minimal(base_size = 8) +
     theme(
