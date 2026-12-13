@@ -1,42 +1,44 @@
 // anyplot.ai
 // bar-horizontal: Horizontal Bar Chart
-// Library: echarts 6.1.0 | JavaScript 22.23.1
-// Quality: 93/100 | Created: 2026-08-05
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Survey: reasons customers cited for choosing a software subscription (n=500,
-// multi-select, so shares don't sum to 100). Sorted descending for ranking.
-const reasons = [
-  "Ease of use and onboarding",
-  "Price and value for money",
-  "Customer support quality",
-  "Integration with existing tools",
-  "Feature completeness",
-  "Data security and compliance",
-  "Recommendation from a colleague",
-  "Brand reputation",
-];
-const shares = [68, 61, 54, 47, 41, 35, 24, 18];
+// Columns: set these to your data's column names
+const REASON = "Reason for choosing the subscription"; // role: category
+const SHARE = "Respondents citing this reason (%)"; // role: value
 
-// Top-ranked reason (index 0, since shares are sorted descending) keeps
-// full-strength brand green and a bold value label as the focal point; the
-// rest are softened so the ranking hierarchy reads at a glance, not just
-// from sort order.
-const barData = shares.map((value, i) => ({
-  value,
+// Data: survey of reasons customers cited for choosing a software subscription
+// (n=500, multi-select, so shares don't sum to 100), sorted descending for ranking
+const data = [
+  { [REASON]: "Ease of use and onboarding", [SHARE]: 68 },
+  { [REASON]: "Price and value for money", [SHARE]: 61 },
+  { [REASON]: "Customer support quality", [SHARE]: 54 },
+  { [REASON]: "Integration with existing tools", [SHARE]: 47 },
+  { [REASON]: "Feature completeness", [SHARE]: 41 },
+  { [REASON]: "Data security and compliance", [SHARE]: 35 },
+  { [REASON]: "Recommendation from a colleague", [SHARE]: 24 },
+  { [REASON]: "Brand reputation", [SHARE]: 18 },
+];
+
+// Plot: reads only data and the constants above
+const values = data.map((d) => d[SHARE]).filter((v) => v != null);
+const topValue = Math.max(...values);
+
+// The top-ranked reason keeps full-strength brand green and a bold value label as
+// the focal point; the rest are softened so the ranking reads at a glance.
+const barData = data.map((d) => ({
+  value: d[SHARE],
   itemStyle: {
     borderRadius: [0, 4, 4, 0],
-    color: i === 0 ? t.palette[0] : `${t.palette[0]}99`,
+    color: d[SHARE] === topValue ? t.palette[0] : `${t.palette[0]}99`,
   },
-  label: i === 0 ? { fontWeight: 700 } : undefined,
+  label: d[SHARE] === topValue ? { fontWeight: 700 } : undefined,
 }));
 
-// --- Init --------------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option --------------------------------------------------------------------
 chart.setOption({
   animation: false,
   color: t.palette,
@@ -49,11 +51,11 @@ chart.setOption({
   grid: { left: 24, right: 90, top: 90, bottom: 70, containLabel: true },
   xAxis: {
     type: "value",
-    name: "Respondents citing this reason (%)",
+    name: SHARE,
     nameLocation: "middle",
     nameGap: 40,
     nameTextStyle: { color: t.inkSoft, fontSize: 14 },
-    max: 80,
+    max: Math.ceil(topValue / 10) * 10 + 10,
     axisLabel: { color: t.inkSoft, fontSize: 14, formatter: "{value}%" },
     axisLine: { lineStyle: { color: t.inkSoft } },
     axisTick: { show: false },
@@ -61,7 +63,7 @@ chart.setOption({
   },
   yAxis: {
     type: "category",
-    data: reasons,
+    data: data.map((d) => d[REASON]),
     inverse: true,
     axisLabel: { color: t.inkSoft, fontSize: 14 },
     axisLine: { lineStyle: { color: t.inkSoft } },
@@ -71,6 +73,7 @@ chart.setOption({
   series: [
     {
       type: "bar",
+      name: SHARE,
       data: barData,
       barCategoryGap: "35%",
       label: {
@@ -80,8 +83,7 @@ chart.setOption({
         color: t.ink,
         fontSize: 14,
       },
-      // ECharts-distinctive touch: an auto-computed average markLine gives
-      // viewers an at-a-glance benchmark beyond the raw ranking.
+      // An auto-computed average markLine gives an at-a-glance benchmark.
       markLine: {
         silent: true,
         symbol: "none",
