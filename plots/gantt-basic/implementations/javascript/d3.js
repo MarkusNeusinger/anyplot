@@ -18,7 +18,7 @@ const CATEGORY = "Category"; // role: category
 // The current-date marker
 const TODAY = "2026-03-16";
 
-// Data: website redesign project schedule, ordered by start date (earliest on top)
+// Data: website redesign project schedule, grouped by category, then by start date (earliest on top)
 const data = [
   { [TASK]: "Requirements Gathering", [START]: "2026-01-05", [END]: "2026-01-16", [CATEGORY]: "Planning" },
   { [TASK]: "Stakeholder Interviews", [START]: "2026-01-12", [END]: "2026-01-23", [CATEGORY]: "Planning" },
