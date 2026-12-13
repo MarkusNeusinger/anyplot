@@ -2,9 +2,9 @@ library: echarts
 language: javascript
 specification_id: calibration-beer-lambert
 created: '2026-06-03T08:38:02Z'
-updated: '2026-12-13T16:54:01Z'
+updated: '2026-12-13T17:01:19Z'
 generated_by: claude-sonnet
-workflow_run: 49136190220
+workflow_run: 49137067401
 issue: 4410
 language_version: 22.23.5
 library_version: 6.1.0
@@ -12,83 +12,67 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/calibrati
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/calibration-beer-lambert/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/calibration-beer-lambert/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/calibration-beer-lambert/javascript/echarts/plot-dark.html
-quality_score: 81
+quality_score: 85
 review:
   strengths:
-  - 95% prediction interval computed with the proper formula and t-critical value,
-    tapering toward the range ends
+  - 95% prediction interval computed with the t-critical value and the full prediction
+    formula, tapering toward the range ends as the spec permits
   - markLine coordinate pairs on the unknown series draw the dashed guides to both
     axes natively
-  - Unknown sample told apart from the standards by shape (diamond) and Imprint ochre
-  - Equation and R² card themed with the elevated surface token, readable in both
-    themes
-  - Chrome threads ANYPLOT_TOKENS through every text element; data colors identical
-    across themes
+  - Per-item legend icons (a path:// line for the fit, a dashed-edged band swatch
+    for the interval) make every legend glyph match its mark
+  - Unknown sample told apart from the standards by shape (diamond) and the Imprint
+    ochre
+  - 'Axis lines at the grid edges (onZero: false) and showMinLabel/showMaxLabel off
+    keep the equation card clear and the ticks at regular unit steps'
+  - Every chrome element threads ANYPLOT_TOKENS; data colors identical across themes
   weaknesses:
-  - 'VQ-01 (both): legend entries at 14 px in the soft ink read small beside the 16
-    px axis titles and sit below the library prompt''s 16 px legend reference → 16
-    px (+2 px). Likely cause: legend.textStyle fontSize: 14.'
-  - 'VQ-02 (both): the y-axis line, drawn at concentration 0, runs vertically through
-    the equation box and cuts through the "A" of the equation and the "R²" glyphs
-    → keep the box clear of the axis line (about +50 px to the right, or move the
-    axis line to the grid edge). Likely cause: graphic group at fixed left: 122 while
-    the x minimum is negative, so the yAxis axisLine sits on x = 0 (onZero).'
-  - 'VQ-03 (both): the legend glyphs of "Linear Fit" and "95% Prediction Interval"
-    show a filled circle on the line sample that the drawn lines do not carry, and
-    the interval entry shows a dashed line instead of the shaded band → glyphs that
-    match the marks (a plain line; a band swatch). Likely cause: default line-series
-    legend icon; no per-item icon/itemStyle in legend.data.'
-  - 'SC-03 (both): the x axis ends in irregular ticks "-0.1" and "3.7" beside the
-    unit ticks 0–3, with "-0.1" crowding "0" → only the regular unit ticks labelled.
-    Likely cause: explicit xAxis min/max with the default showMinLabel/showMaxLabel.'
   - 'Suggestion: draw the prediction band as a stacked line series with areaStyle
-    (lower bound + width) instead of a graphic polygon from convertToPixel, so it
-    stays aligned when the HTML chart is resized.'
+    (lower bound + width) instead of a graphic polygon computed with convertToPixel,
+    so it stays aligned when the HTML chart is resized.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold centered title "calibration-beer-lambert · javascript · echarts · anyplot.ai" in dark ink (~70% width); axis titles "Concentration (mg/L)" and "Absorbance" in dark ink; tick labels 0–1 (y) and -0.1, 0, 1, 2, 3, 3.7 (x) in soft ink; subtle grid; equation card top-left "A = 0.2498 · c − 0.0001 / R² = 0.9998" in monospace on the elevated surface, crossed by the y-axis line at x = 0; legend at the bottom with four entries.
-      Data: eight #009E73 standards with page-colored rings, #009E73 fit line, translucent green prediction band with dashed edges, ochre diamond unknown at about (2.32, 0.58) with gray dashed guides to both axes.
+      Chrome: bold centered title "calibration-beer-lambert · javascript · echarts · anyplot.ai" in dark ink (~37% of width); axis titles "Concentration (mg/L)" and "Absorbance" in dark ink; tick labels 0–1 (y) and 0, 1, 2, 3 (x) in soft ink; subtle grid; axis lines at the grid's left and bottom edges; equation card top-left "A = 0.2498 · c − 0.0001 / R² = 0.9998" in monospace on the elevated surface, no line crossing it; legend at the bottom with four entries at 16 px.
+      Data: eight #009E73 standards with page-colored rings (blank at 0 included), #009E73 fit line, translucent green prediction band with dashed edges behind line and markers, ochre diamond unknown at about (2.32, 0.58) with gray dashed guides to both axes. Legend glyphs match: dot, plain line, band swatch with dashed edge, diamond.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, axis titles and ticks in light ink, all readable; no dark-on-dark text; equation card on the dark elevated surface with light text, also crossed by the y-axis line; grid subtle.
-      Data: same #009E73 standards, line and band and the same ochre diamond as the light render; band still visible as a band; guides in light gray.
+      Chrome: title, axis titles and ticks in light ink, all readable; no dark-on-dark text; equation card on the dark elevated surface with light text; grid subtle.
+      Data: same #009E73 standards, line and band and the same ochre diamond as the light render; band visible as a band; guides in light gray; legend glyphs identical in color to the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: Font sizes explicit (title 22, axis titles 16, ticks 14, equation
-          15); all readable in both themes; legend at 14 px below its 16 px reference
-          (defect line)
+        passed: true
+        comment: Explicit sizes (title 22, axis titles 16, ticks 14, legend 16, equation
+          15); all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Y-axis line at concentration 0 cuts through the equation box text
-          (defect line); otherwise no collisions
+        passed: true
+        comment: No collisions; equation card clear of the axis line
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: 8 standards at 18 px, line width 3, diamond 22 px all clear; legend
-          glyphs for fit and interval do not match the marks (defect line)
+        passed: true
+        comment: 8 standards at 18 px, line width 3, diamond 22 px; legend glyphs
+          match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green standards vs ochre diamond with distinct shape; CVD-safe
+        comment: Green standards vs ochre diamond with a distinct shape; CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -125,17 +109,16 @@ review:
         score: 3
         max: 6
         passed: false
-        comment: Band with translucent fill plus dashed edges layered behind line
-          and markers; grid at default density in both directions
+        comment: Translucent band with dashed edges layered behind line and markers
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Unknown highlighting and guide lines are what the Notes prescribe;
-          no hierarchy chosen beyond them
+        comment: Unknown highlighting and guides are what the Notes prescribe; no
+          hierarchy chosen beyond them
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -150,14 +133,14 @@ review:
         max: 4
         passed: true
         comment: Equation and R² text, prediction band, unknown with dashed lines
-          to both axes, units on x label; C1–C4 all met
+          to both axes, unit on x label; C1–C4 met
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Marks at their values, line matches the stated slope/intercept; irregular
-          end ticks -0.1 and 3.7 (defect line)
+        passed: true
+        comment: Marks at their values, line matches the stated slope/intercept, regular
+          unit ticks only
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -173,7 +156,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Blank, 7 standards, fit, tapered PI, unknown determination
+        comment: Blank plus 7 standards, fit, tapered PI, unknown determination
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -185,8 +168,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: No Check values in Notes; checked slope 0.2498 against the data (~0.25
-          AU per mg/L), absorbances 0–0.88 within linear range, t(0.975, 6 df)=2.447
+        comment: No Check values in Notes; checked slope 0.2498 AU per mg/L against
+          the data, intercept −0.0001, absorbances 0–0.88 in the linear range, t(0.975,
+          6 df)=2.447; unknown at ~2.32 mg/L reads on the line
     code_quality:
       score: 10
       max: 10
@@ -202,7 +186,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Hard-coded data
+        comment: Hard-coded data, deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -220,7 +204,7 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: 'echarts.init on #container, animation: false, harness writes PNG
+        comment: 'echarts.init on #container, animation: false; harness writes PNG
           + HTML'
     library_mastery:
       score: 5
@@ -239,23 +223,23 @@ review:
         score: 2
         max: 5
         passed: false
-        comment: markLine coordinate pairs on the unknown series and convertToPixel;
-          graphic used for a required band is no showcase
+        comment: Per-item path:// and dashed-border legend icons, markLine coordinate
+          pairs, convertToPixel
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-13T16:50:34Z'
+  rendered_at: '2026-12-13T16:58:18Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - layer-composition
-  - patches
-  - hover-tooltips
+  - custom-legend
   - html-export
-  patterns: []
+  patterns:
+  - data-generation
   dataprep:
   - regression
   styling:
+  - publication-ready
   - alpha-blending
-  - edge-highlighting
