@@ -5,7 +5,7 @@
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
-const margin = { top: 130, right: 280, bottom: 70, left: 90 };
+const margin = { top: 130, right: 200, bottom: 70, left: 90 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
@@ -60,8 +60,8 @@ const clusters = topics.map((name) => {
 // --- Scales -------------------------------------------------------------
 const xExtent = d3.extent(data, (d) => d[DIM_X]);
 const yExtent = d3.extent(data, (d) => d[DIM_Y]);
-const xPad = (xExtent[1] - xExtent[0]) * 0.1;
-const yPad = (yExtent[1] - yExtent[0]) * 0.1;
+const xPad = (xExtent[1] - xExtent[0]) * 0.04;
+const yPad = (yExtent[1] - yExtent[0]) * 0.04;
 
 const x = d3.scaleLinear().domain([xExtent[0] - xPad, xExtent[1] + xPad]).range([0, iw]);
 const y = d3.scaleLinear().domain([yExtent[0] - yPad, yExtent[1] + yPad]).range([ih, 0]);
@@ -143,20 +143,20 @@ g.append("text")
   .attr("y", ih + 44)
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
-  .style("font-size", "14px")
+  .style("font-size", "16px")
   .text(DIM_X);
 
 g.append("text")
   .attr("transform", `translate(${-56},${ih / 2}) rotate(-90)`)
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
-  .style("font-size", "14px")
+  .style("font-size", "16px")
   .text(DIM_Y);
 
 // --- Legend -----------------------------------------------------------------
 const legend = svg
   .append("g")
-  .attr("transform", `translate(${margin.left + iw + 50},${margin.top + 30})`);
+  .attr("transform", `translate(${margin.left + iw + 30},${margin.top + 30})`);
 
 const legendItems = legend
   .selectAll(".legend-item")
