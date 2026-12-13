@@ -1,39 +1,40 @@
 // anyplot.ai
 // scatter-complex-plane: Complex Plane Visualization (Argand Diagram)
-// Library: d3 7.9.0 | JavaScript 22.23.2
-// Quality: 87/100 | Created: 2026-08-26
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-13
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// 5th roots of unity: z_k = e^(i*2*pi*k/5) — foundational for FFT / number theory,
-// all sitting exactly on the unit circle by construction.
-const subscripts = ["₀", "₁", "₂", "₃", "₄"];
-const rootsOfUnity = d3.range(5).map((k) => {
-  const theta = (2 * Math.PI * k) / 5;
-  return {
-    label: `z${subscripts[k]}`,
-    re: Math.cos(theta),
-    im: Math.sin(theta),
-    category: "5th roots of unity",
-  };
-});
+// Columns: set these to your data's column names
+const LABEL = "Label"; // role: label
+const REAL = "Re"; // role: real
+const IMAGINARY = "Im"; // role: imaginary
+const KIND = "Kind"; // role: extra
 
-// A few arbitrary complex numbers, well outside the unit circle and spaced
-// away from the roots' angles so vectors and annotations stay uncluttered
-const arbitraryPoints = [
-  { label: "w₁", re: 1.88, im: 0.68, category: "Arbitrary points" },
-  { label: "w₂", re: -0.36, im: -2.07, category: "Arbitrary points" },
-  { label: "w₃", re: 1.72, im: -0.8, category: "Arbitrary points" },
+// Data: replace this block with your own records, one object per complex number
+// 5th roots of unity: z_k = e^(i*2*pi*k/5), foundational for FFT / number theory,
+// all sitting exactly on the unit circle by construction. Three arbitrary points
+// lie well outside it, away from the roots' angles, so annotations stay uncluttered.
+const subscripts = ["₀", "₁", "₂", "₃", "₄"];
+const data = [
+  ...d3.range(5).map((k) => ({
+    [LABEL]: `z${subscripts[k]}`,
+    [REAL]: Math.cos((2 * Math.PI * k) / 5),
+    [IMAGINARY]: Math.sin((2 * Math.PI * k) / 5),
+    [KIND]: "5th roots of unity",
+  })),
+  { [LABEL]: "w₁", [REAL]: 1.88, [IMAGINARY]: 0.68, [KIND]: "Arbitrary points" },
+  { [LABEL]: "w₂", [REAL]: -0.36, [IMAGINARY]: -2.07, [KIND]: "Arbitrary points" },
+  { [LABEL]: "w₃", [REAL]: 1.72, [IMAGINARY]: -0.8, [KIND]: "Arbitrary points" },
 ];
 
-const points = [...rootsOfUnity, ...arbitraryPoints];
-
-const categories = ["5th roots of unity", "Arbitrary points"];
-const color = d3.scaleOrdinal().domain(categories).range([t.palette[0], t.palette[1]]);
-const shapeOf = { "5th roots of unity": "circle", "Arbitrary points": "square" };
+// Plot: reads only data and the constants above
+const points = data.filter((d) => d[REAL] != null && d[IMAGINARY] != null);
+const categories = Array.from(new Set(points.map((d) => d[KIND])));
+const color = d3.scaleOrdinal().domain(categories).range(t.palette);
+const isRound = (cat) => categories.indexOf(cat) === 0; // first category circles, the rest squares
 
 // --- Layout: force a true square plot area so the unit circle stays circular
 const margin = { top: 160, right: 110, bottom: 90, left: 110 };
@@ -43,9 +44,9 @@ const side = Math.min(availW, availH);
 const plotX = margin.left + (availW - side) / 2;
 const plotY = margin.top + (availH - side) / 2;
 
-const maxAbs = d3.max(points, (d) => Math.hypot(d.re, d.im));
+const maxAbs = d3.max(points, (d) => Math.hypot(d[REAL], d[IMAGINARY]));
 const lim = Math.ceil(maxAbs * 1.35 * 2) / 2; // round outward to nearest 0.5
-const gridTicks = d3.range(-Math.floor(lim), Math.floor(lim) + 1);
+const gridTicks = d3.ticks(-lim, lim, 6); // nice steps, so any scale of data stays a handful of lines
 
 const xScale = d3.scaleLinear().domain([-lim, lim]).range([0, side]);
 const yScale = d3.scaleLinear().domain([-lim, lim]).range([side, 0]);
@@ -92,8 +93,18 @@ const xAxis = g
       .axisBottom(xScale)
       .tickValues(gridTicks.filter((v) => v !== 0))
       .tickSize(8)
+      .tickPadding(12) // clears the z0 marker that sits on the x=1 tick
   );
-xAxis.selectAll("text").attr("fill", t.inkSoft).style("font-size", "15px");
+// A page-colored halo keeps a grid line that crosses a tick label (z0 sits on the x=1 tick) from cutting the glyph
+const haloText = (sel) =>
+  sel
+    .attr("fill", t.inkSoft)
+    .attr("stroke", t.pageBg)
+    .attr("stroke-width", 6)
+    .attr("stroke-linejoin", "round")
+    .attr("paint-order", "stroke")
+    .style("font-size", "15px");
+haloText(xAxis.selectAll("text"));
 xAxis.selectAll("line").attr("stroke", t.inkSoft);
 xAxis.select(".domain").attr("stroke", t.inkSoft).attr("stroke-width", 1.5);
 
@@ -107,7 +118,7 @@ const yAxis = g
       .tickFormat((d) => `${d}i`)
       .tickSize(8)
   );
-yAxis.selectAll("text").attr("fill", t.inkSoft).style("font-size", "15px");
+haloText(yAxis.selectAll("text"));
 yAxis.selectAll("line").attr("stroke", t.inkSoft);
 yAxis.select(".domain").attr("stroke", t.inkSoft).attr("stroke-width", 1.5);
 
@@ -118,7 +129,7 @@ g.append("text")
   .attr("fill", t.ink)
   .style("font-size", "18px")
   .style("font-weight", "600")
-  .text("Re");
+  .text(REAL);
 g.append("text")
   .attr("x", xScale(0))
   .attr("y", -18)
@@ -126,7 +137,7 @@ g.append("text")
   .attr("fill", t.ink)
   .style("font-size", "18px")
   .style("font-weight", "600")
-  .text("Im");
+  .text(IMAGINARY);
 g.append("text")
   .attr("x", xScale(0) - 12)
   .attr("y", yScale(0) + 22)
@@ -158,17 +169,17 @@ const ox = xScale(0);
 const oy = yScale(0);
 
 points.forEach((d) => {
-  const px = xScale(d.re);
-  const py = yScale(d.im);
+  const px = xScale(d[REAL]);
+  const py = yScale(d[IMAGINARY]);
   const dist = Math.hypot(px - ox, py - oy);
   const shrink = dist > 0 ? (dist - markerRadius - 5) / dist : 0;
-  const catIndex = categories.indexOf(d.category);
+  const catIndex = categories.indexOf(d[KIND]);
   g.append("line")
     .attr("x1", ox)
     .attr("y1", oy)
     .attr("x2", ox + (px - ox) * shrink)
     .attr("y2", oy + (py - oy) * shrink)
-    .attr("stroke", color(d.category))
+    .attr("stroke", color(d[KIND]))
     .attr("stroke-width", 3)
     .attr("opacity", 0.85)
     .attr("marker-end", `url(#arrow-cat-${catIndex})`);
@@ -177,18 +188,18 @@ points.forEach((d) => {
 // --- Points + rectangular/polar annotations ------------------------------------
 const labelOffset = 56;
 points.forEach((d) => {
-  const px = xScale(d.re);
-  const py = yScale(d.im);
+  const px = xScale(d[REAL]);
+  const py = yScale(d[IMAGINARY]);
   const dirLen = Math.hypot(px - ox, py - oy) || 1;
   const ux = (px - ox) / dirLen;
   const uy = (py - oy) / dirLen;
 
   const marker = g.append("g").attr("transform", `translate(${px},${py})`);
-  if (shapeOf[d.category] === "circle") {
+  if (isRound(d[KIND])) {
     marker
       .append("circle")
       .attr("r", markerRadius)
-      .attr("fill", color(d.category))
+      .attr("fill", color(d[KIND]))
       .attr("stroke", t.pageBg)
       .attr("stroke-width", 2.5);
   } else {
@@ -199,15 +210,15 @@ points.forEach((d) => {
       .attr("y", -s / 2)
       .attr("width", s)
       .attr("height", s)
-      .attr("fill", color(d.category))
+      .attr("fill", color(d[KIND]))
       .attr("stroke", t.pageBg)
       .attr("stroke-width", 2.5);
   }
 
-  const r = Math.hypot(d.re, d.im);
-  const thetaDeg = (Math.atan2(d.im, d.re) * 180) / Math.PI;
-  const sign = d.im >= 0 ? "+" : "−";
-  const rectForm = `${d.label}  ${d.re.toFixed(2)}${sign}${Math.abs(d.im).toFixed(2)}i`;
+  const r = Math.hypot(d[REAL], d[IMAGINARY]);
+  const thetaDeg = (Math.atan2(d[IMAGINARY], d[REAL]) * 180) / Math.PI;
+  const sign = d[IMAGINARY] >= 0 ? "+" : "−";
+  const rectForm = `${d[LABEL]}  ${d[REAL].toFixed(2)}${sign}${Math.abs(d[IMAGINARY]).toFixed(2)}i`;
   const polarForm = `r=${r.toFixed(2)}, θ=${thetaDeg.toFixed(0)}°`;
   const anchor = ux >= 0 ? "start" : "end";
   // Near-horizontal vectors (point sits close to the real axis) always go up:
@@ -241,7 +252,7 @@ const legend = svg.append("g").attr("transform", `translate(${plotX},${margin.to
 let legendX = 0;
 categories.forEach((cat, i) => {
   const item = legend.append("g").attr("transform", `translate(${legendX},0)`);
-  if (shapeOf[cat] === "circle") {
+  if (isRound(cat)) {
     item.append("circle").attr("r", 9).attr("cy", -5).attr("fill", color(cat));
   } else {
     item.append("rect").attr("x", -9).attr("y", -14).attr("width", 18).attr("height", 18).attr("fill", color(cat));
