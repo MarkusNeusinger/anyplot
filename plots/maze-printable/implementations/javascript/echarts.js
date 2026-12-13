@@ -7,51 +7,71 @@
 const t = window.ANYPLOT_TOKENS;
 const size = window.ANYPLOT_SIZE;
 
-// --- Deterministic RNG (LCG — the browser has no seeded Math.random) --------
-function makeLcg(seed) {
-  let state = seed >>> 0;
-  return () => {
-    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
-    return state / 4294967296;
+// Columns: set these to your cells' field names
+const ROW = "row"; // role: extra
+const COL = "col"; // role: extra
+const WALL_N = "north wall"; // role: extra
+const WALL_S = "south wall"; // role: extra
+const WALL_E = "east wall"; // role: extra
+const WALL_W = "west wall"; // role: extra
+
+// Data: a perfect maze generated in memory; replace this block with your own
+// cells, one record per cell with its four walls (true = wall present)
+const data = (() => {
+  // Deterministic RNG (LCG — the browser has no seeded Math.random)
+  const makeLcg = (seed) => {
+    let state = seed >>> 0;
+    return () => {
+      state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+      return state / 4294967296;
+    };
   };
-}
-
-// --- Maze generation: recursive backtracker (guarantees a perfect maze — --
-// --- exactly one simple path between any two cells, incl. start -> goal) --
-const cols = 26;
-const rows = 26;
-const rng = makeLcg(20260905);
-
-const index = (r, c) => r * cols + c;
-const cells = Array.from({ length: rows * cols }, () => ({ N: true, S: true, E: true, W: true }));
-const visited = new Array(rows * cols).fill(false);
-
-const DIRECTIONS = [
-  { key: "N", opposite: "S", dr: -1, dc: 0 },
-  { key: "S", opposite: "N", dr: 1, dc: 0 },
-  { key: "E", opposite: "W", dr: 0, dc: 1 },
-  { key: "W", opposite: "E", dr: 0, dc: -1 },
-];
-
-const stack = [[0, 0]];
-visited[index(0, 0)] = true;
-while (stack.length > 0) {
-  const [r, c] = stack[stack.length - 1];
-  const unvisitedNeighbors = DIRECTIONS.map((d) => ({ ...d, nr: r + d.dr, nc: c + d.dc })).filter(
-    (d) => d.nr >= 0 && d.nr < rows && d.nc >= 0 && d.nc < cols && !visited[index(d.nr, d.nc)]
-  );
-
-  if (unvisitedNeighbors.length === 0) {
-    stack.pop();
-    continue;
+  const mazeCols = 26;
+  const mazeRows = 26;
+  const rng = makeLcg(20260905);
+  const at = (r, c) => r * mazeCols + c;
+  const grid = Array.from({ length: mazeRows * mazeCols }, (_, i) => ({
+    [ROW]: Math.floor(i / mazeCols),
+    [COL]: i % mazeCols,
+    [WALL_N]: true,
+    [WALL_S]: true,
+    [WALL_E]: true,
+    [WALL_W]: true,
+  }));
+  const visited = new Array(mazeRows * mazeCols).fill(false);
+  const steps = [
+    { key: WALL_N, opposite: WALL_S, dr: -1, dc: 0 },
+    { key: WALL_S, opposite: WALL_N, dr: 1, dc: 0 },
+    { key: WALL_E, opposite: WALL_W, dr: 0, dc: 1 },
+    { key: WALL_W, opposite: WALL_E, dr: 0, dc: -1 },
+  ];
+  // Recursive backtracker: carves a perfect maze (exactly one simple path
+  // between any two cells, including start -> goal)
+  const stack = [[0, 0]];
+  visited[at(0, 0)] = true;
+  while (stack.length > 0) {
+    const [r, c] = stack[stack.length - 1];
+    const open = steps
+      .map((d) => ({ ...d, nr: r + d.dr, nc: c + d.dc }))
+      .filter((d) => d.nr >= 0 && d.nr < mazeRows && d.nc >= 0 && d.nc < mazeCols && !visited[at(d.nr, d.nc)]);
+    if (open.length === 0) {
+      stack.pop();
+      continue;
+    }
+    const next = open[Math.floor(rng() * open.length)];
+    grid[at(r, c)][next.key] = false;
+    grid[at(next.nr, next.nc)][next.opposite] = false;
+    visited[at(next.nr, next.nc)] = true;
+    stack.push([next.nr, next.nc]);
   }
+  return grid;
+})();
 
-  const next = unvisitedNeighbors[Math.floor(rng() * unvisitedNeighbors.length)];
-  cells[index(r, c)][next.key] = false;
-  cells[index(next.nr, next.nc)][next.opposite] = false;
-  visited[index(next.nr, next.nc)] = true;
-  stack.push([next.nr, next.nc]);
-}
+// Plot: reads only data and the constants above
+const rows = Math.max(...data.map((d) => d[ROW])) + 1;
+const cols = Math.max(...data.map((d) => d[COL])) + 1;
+const cells = data;
+const index = (r, c) => r * cols + c;
 
 // --- Layout: fit the cell grid inside the mount, below the title/caption ---
 const margin = { top: 150, bottom: 60, left: 60, right: 60 };
@@ -77,10 +97,10 @@ for (let r = 0; r < rows; r += 1) {
     const y0 = cellTop(r);
     const x1 = x0 + cellSize;
     const y1 = y0 + cellSize;
-    if (cell.N) wallSegments.push([x0, y0, x1, y0]);
-    if (cell.W) wallSegments.push([x0, y0, x0, y1]);
-    if (r === rows - 1 && cell.S) wallSegments.push([x0, y1, x1, y1]);
-    if (c === cols - 1 && cell.E) wallSegments.push([x1, y0, x1, y1]);
+    if (cell[WALL_N]) wallSegments.push([x0, y0, x1, y0]);
+    if (cell[WALL_W]) wallSegments.push([x0, y0, x0, y1]);
+    if (r === rows - 1 && cell[WALL_S]) wallSegments.push([x0, y1, x1, y1]);
+    if (c === cols - 1 && cell[WALL_E]) wallSegments.push([x1, y0, x1, y1]);
   }
 }
 
