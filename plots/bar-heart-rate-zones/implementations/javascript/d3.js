@@ -26,11 +26,11 @@ const HR_RANGE = "Heart rate range";  // role: hr_low
 
 // Data: 60-minute tempo run
 const data = [
-  { [ZONE]: "Z1", [NAME]: "Recovery",  [MINUTES]: 8,  [HR_RANGE]: "< 50% max HR"  },
-  { [ZONE]: "Z2", [NAME]: "Endurance", [MINUTES]: 22, [HR_RANGE]: "50–60% max HR" },
-  { [ZONE]: "Z3", [NAME]: "Aerobic",   [MINUTES]: 15, [HR_RANGE]: "60–70% max HR" },
-  { [ZONE]: "Z4", [NAME]: "Threshold", [MINUTES]: 12, [HR_RANGE]: "70–80% max HR" },
-  { [ZONE]: "Z5", [NAME]: "Maximum",   [MINUTES]: 3,  [HR_RANGE]: "80%+ max HR"   },
+  { [ZONE]: "Z1", [NAME]: "Recovery",  [MINUTES]: 8,  [HR_RANGE]: "50–60% max HR" },
+  { [ZONE]: "Z2", [NAME]: "Endurance", [MINUTES]: 22, [HR_RANGE]: "60–70% max HR" },
+  { [ZONE]: "Z3", [NAME]: "Aerobic",   [MINUTES]: 15, [HR_RANGE]: "70–80% max HR" },
+  { [ZONE]: "Z4", [NAME]: "Threshold", [MINUTES]: 12, [HR_RANGE]: "80–90% max HR" },
+  { [ZONE]: "Z5", [NAME]: "Maximum",   [MINUTES]: 3,  [HR_RANGE]: "90–100% max HR" },
 ];
 
 // Plot
