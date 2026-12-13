@@ -1,7 +1,7 @@
 // anyplot.ai
 // circos-basic: Circos Plot
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 77/100 | Updated: 2026-12-13
+// Quality: 86/100 | Updated: 2026-12-13
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -68,245 +68,44 @@ const outerLimit = Math.min(W, H) / 2 - 60;
 const labelBand = 80;
 const segmentOuter = outerLimit - labelBand;
 const ringWidth = segmentOuter * 0.09;
-const segmentInner = segmentOuter - ringWidth;
-const trackOuter = segmentInner - 8;
-const trackBandHeight = ringWidth;
-const trackBase = trackOuter - trackBandHeight;
+const trackOuter = segmentOuter - ringWidth - 8;
+const trackBase = trackOuter - ringWidth;
 const ribbonRadius = trackBase - 10;
 
 const GAP_DEG = 4;
-const moduleColor = Object.fromEntries(
-  modules.map((m, i) => [m, t.palette[i % t.palette.length]]),
-);
+const moduleColor = modules.map((m, i) => t.palette[i % t.palette.length]);
 
-// --- Angle allocation (chord-diagram convention: arc span ∝ total connection
-// value touching each module) --------------------------------------------
+// Angle allocation for the track (same convention as the chord series: arc span
+// is proportional to the total connection value touching each module).
 const segmentTotal = Object.fromEntries(modules.map((m) => [m, 0]));
 connections.forEach(([source, target, value]) => {
   segmentTotal[source] += value;
   segmentTotal[target] += value;
 });
-
-const totalGap = GAP_DEG * modules.length;
 const totalValue = modules.reduce((sum, m) => sum + segmentTotal[m], 0);
-const degPerValue = (360 - totalGap) / totalValue;
-
-const segmentAngle = {};
+const degPerValue = (360 - GAP_DEG * modules.length) / totalValue;
 let cursor = 0;
-modules.forEach((m) => {
-  const span = segmentTotal[m] * degPerValue;
-  segmentAngle[m] = { start: cursor, end: cursor + span };
-  cursor += span + GAP_DEG;
+const trackData = modules.map((m) => {
+  const start = cursor;
+  cursor += segmentTotal[m] * degPerValue;
+  const row = [start, cursor, coverage[m], m];
+  cursor += GAP_DEG;
+  return row;
 });
 
-const segmentCursor = Object.fromEntries(
-  modules.map((m) => [m, segmentAngle[m].start]),
-);
-const ribbons = connections.map(([source, target, value]) => {
-  const width = value * degPerValue;
-  const sStart = segmentCursor[source];
-  const sEnd = sStart + width;
-  segmentCursor[source] = sEnd;
-  const tStart = segmentCursor[target];
-  const tEnd = tStart + width;
-  segmentCursor[target] = tEnd;
-  return { source, target, value, sStart, sEnd, tStart, tEnd };
-});
-
-// --- Geometry helpers --------------------------------------------------------
-function polar(r, deg) {
-  const rad = (deg * Math.PI) / 180;
-  return [cx + r * Math.sin(rad), cy - r * Math.cos(rad)];
-}
-
-// The declarative `graphic` component only ships a handful of registered shape
-// types (circle/sector/ring/polygon/polyline/rect/line/bezierCurve/arc/text) —
-// no generic SVG-path type. Donut wedges and chord ribbons are built instead as
-// sampled-point polygons, dense enough to read as smooth curves.
-function arcPoints(r, startDeg, endDeg, steps) {
-  const pts = [];
-  for (let i = 0; i <= steps; i++) {
-    pts.push(polar(r, startDeg + (endDeg - startDeg) * (i / steps)));
-  }
-  return pts;
-}
-
-function quadBezierPoints(p0, pControl, p1, steps) {
-  const pts = [];
-  for (let i = 1; i <= steps; i++) {
-    const u = i / steps;
-    const x =
-      (1 - u) * (1 - u) * p0[0] + 2 * (1 - u) * u * pControl[0] + u * u * p1[0];
-    const y =
-      (1 - u) * (1 - u) * p0[1] + 2 * (1 - u) * u * pControl[1] + u * u * p1[1];
-    pts.push([x, y]);
-  }
-  return pts;
-}
-
-function sectorPoints(rOuter, rInner, startDeg, endDeg) {
-  const steps = Math.max(4, Math.round((endDeg - startDeg) / 3));
-  return arcPoints(rOuter, startDeg, endDeg, steps).concat(
-    arcPoints(rInner, endDeg, startDeg, steps),
-  );
-}
-
-function ribbonPoints(r, sStart, sEnd, tStart, tEnd) {
-  const curveSteps = 20;
-  const arcS = arcPoints(
-    r,
-    sStart,
-    sEnd,
-    Math.max(4, Math.round((sEnd - sStart) / 3)),
-  );
-  const arcT = arcPoints(
-    r,
-    tStart,
-    tEnd,
-    Math.max(4, Math.round((tEnd - tStart) / 3)),
-  );
-  const curve1 = quadBezierPoints(
-    arcS[arcS.length - 1],
-    [cx, cy],
-    arcT[0],
-    curveSteps,
-  );
-  const curve2 = quadBezierPoints(
-    arcT[arcT.length - 1],
-    [cx, cy],
-    arcS[0],
-    curveSteps,
-  );
-  return arcS.concat(curve1, arcT, curve2);
-}
-
-function hexToRgb(hex) {
-  const n = parseInt(hex.slice(1), 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-}
-
-function lerpColor(a, b, frac) {
-  const [r1, g1, b1] = hexToRgb(a);
-  const [r2, g2, b2] = hexToRgb(b);
-  const r = Math.round(r1 + (r2 - r1) * frac);
-  const g = Math.round(g1 + (g2 - g1) * frac);
-  const bl = Math.round(b1 + (b2 - b1) * frac);
-  return `rgb(${r}, ${g}, ${bl})`;
-}
-
-// --- Graphic elements: ribbons (bottom) → track → segment ring → labels -----
+// Imprint marks ramp, sampled at 256 even steps for the visualMap.
+const rampAt = (stops, v) => {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
+const rampColors = Array.from({ length: 256 }, (_, k) => rampAt(t.seqMarks, k / 255));
 const covValues = Object.values(coverage);
 const covMin = Math.min(...covValues);
 const covMax = Math.max(...covValues);
-
-const ribbonElements = [...ribbons]
-  .sort((a, b) => a.value - b.value)
-  .map((rb) => ({
-    type: "polygon",
-    shape: {
-      points: ribbonPoints(ribbonRadius, rb.sStart, rb.sEnd, rb.tStart, rb.tEnd),
-    },
-    style: {
-      fill: moduleColor[rb.source],
-      opacity: 0.5,
-      stroke: t.pageBg,
-      lineWidth: 1,
-    },
-    silent: true,
-  }));
-
-const trackBaseline = {
-  type: "ring",
-  shape: { cx, cy, r: trackBase + 1.5, r0: trackBase - 1.5 },
-  style: { fill: t.grid },
-  silent: true,
-};
-
-const trackElements = modules.map((m) => {
-  const { start, end } = segmentAngle[m];
-  const frac = (coverage[m] - covMin) / (covMax - covMin);
-  const barOuter = trackBase + trackBandHeight * Math.max(frac, 0.3);
-  return {
-    type: "polygon",
-    shape: { points: sectorPoints(barOuter, trackBase, start, end) },
-    style: {
-      fill: lerpColor(t.seq[0], t.seq[1], frac),
-      stroke: t.pageBg,
-      lineWidth: 1,
-    },
-    silent: true,
-  };
-});
-
-const segmentElements = modules.map((m) => {
-  const { start, end } = segmentAngle[m];
-  return {
-    type: "polygon",
-    shape: { points: sectorPoints(segmentOuter, segmentInner, start, end) },
-    style: { fill: moduleColor[m], stroke: t.pageBg, lineWidth: 2 },
-    silent: true,
-  };
-});
-
-const labelElements = modules.map((m) => {
-  const { start, end } = segmentAngle[m];
-  const mid = (start + end) / 2;
-  const [lx, ly] = polar(segmentOuter + 18, mid);
-  const rightHalf = mid < 180;
-  return {
-    type: "text",
-    style: {
-      text: m,
-      x: lx,
-      y: ly,
-      fill: t.ink,
-      fontSize: 18,
-      fontWeight: 500,
-      align: rightHalf ? "left" : "right",
-      verticalAlign: "middle",
-    },
-    silent: true,
-  };
-});
-
-// A small swatch + caption identifying the inner ring, so its meaning reads
-// from the static image alone (no need to inspect the source for what the
-// green→blue gradient track encodes).
-const circleTop = cy - segmentOuter;
-const legendSwatchY = Math.max(70, circleTop / 2 - 7);
-const legendSwatchWidth = 120;
-const legendSwatchHeight = 14;
-const coverageGradient = new echarts.graphic.LinearGradient(0, 0, 1, 0, [
-  { offset: 0, color: t.seq[0] },
-  { offset: 1, color: t.seq[1] },
-]);
-
-const legendElements = [
-  {
-    type: "rect",
-    shape: {
-      x: cx - legendSwatchWidth / 2,
-      y: legendSwatchY,
-      width: legendSwatchWidth,
-      height: legendSwatchHeight,
-    },
-    style: { fill: coverageGradient, stroke: t.grid, lineWidth: 1 },
-    silent: true,
-  },
-  {
-    type: "text",
-    style: {
-      text: "Inner track: test coverage % (low → high)",
-      x: cx,
-      y: legendSwatchY + legendSwatchHeight + 16,
-      fill: t.inkSoft,
-      fontSize: 14,
-      align: "center",
-      verticalAlign: "middle",
-    },
-    silent: true,
-  },
-];
 
 // --- Init & option ------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
@@ -314,19 +113,75 @@ const chart = echarts.init(document.getElementById("container"));
 chart.setOption({
   animation: false,
   backgroundColor: "transparent",
+  color: moduleColor,
   title: {
     text: "circos-basic · javascript · echarts · anyplot.ai",
     left: "center",
     top: 30,
     textStyle: { color: t.ink, fontSize: 22 },
   },
-  graphic: [
-    ...ribbonElements,
-    trackBaseline,
-    ...trackElements,
-    ...segmentElements,
-    ...labelElements,
-    ...legendElements,
+  visualMap: {
+    type: "continuous",
+    min: covMin,
+    max: covMax,
+    dimension: 2,
+    seriesIndex: 1,
+    calculable: false,
+    orient: "horizontal",
+    left: "center",
+    top: 76,
+    itemWidth: 14,
+    itemHeight: 150,
+    text: [`${covMax} %`, `Inner track: test coverage  ${covMin} %`],
+    textGap: 12,
+    textStyle: { color: t.inkSoft, fontSize: 16 },
+    inRange: { color: rampColors },
+  },
+  series: [
+    {
+      type: "chord",
+      center: [cx, cy],
+      radius: [ribbonRadius, segmentOuter],
+      startAngle: 90,
+      padAngle: GAP_DEG,
+      silent: true,
+      data: modules.map((m) => ({ name: m })),
+      links: connections.map(([source, target, value]) => ({ source, target, value })),
+      itemStyle: { borderColor: t.pageBg, borderWidth: 2, borderRadius: 0 },
+      lineStyle: { color: "source", opacity: 0.5, width: 1, borderColor: t.pageBg, borderWidth: 1 },
+      label: { show: true, position: "outside", distance: 14, color: t.ink, fontSize: 18, fontWeight: 500 },
+    },
+    {
+      // Inner track: one sector per module over its segment span; height and
+      // color encode test coverage. A page-colored backing hides the ribbon
+      // ends and the inner part of the segment ring beneath the track band.
+      type: "custom",
+      coordinateSystem: "none",
+      silent: true,
+      z: 5,
+      data: trackData,
+      encode: { tooltip: [2] },
+      renderItem: (params, api) => {
+        const start = ((api.value(0) - 90) * Math.PI) / 180;
+        const end = ((api.value(1) - 90) * Math.PI) / 180;
+        const height = (ringWidth * api.value(2)) / covMax;
+        return {
+          type: "group",
+          children: [
+            {
+              type: "sector",
+              shape: { cx, cy, r0: ribbonRadius - 2, r: trackOuter, startAngle: start, endAngle: end },
+              style: { fill: t.pageBg, stroke: t.pageBg, lineWidth: 2 },
+            },
+            {
+              type: "sector",
+              shape: { cx, cy, r0: trackBase, r: trackBase + height, startAngle: start, endAngle: end },
+              style: { fill: api.visual("color"), stroke: t.pageBg, lineWidth: 1 },
+            },
+          ],
+        };
+      },
+    },
   ],
 });
 
