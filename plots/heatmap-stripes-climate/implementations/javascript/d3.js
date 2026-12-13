@@ -7,51 +7,53 @@ const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 const titleArea = 64;
 
-// --- Data: global mean temperature anomaly, 1850-2024, °C vs 1961-1990 baseline
-// Deterministic LCG (browser has no seeded Math.random) -----------------------
+// Columns: set these to your data's column names
+const YEAR = "Year"; // role: year
+const ANOMALY = "Temperature anomaly (°C vs 1961-1990)"; // role: anomaly
+
+// Data: global mean temperature anomaly, 1850-2024, one record per year.
+// Deterministic LCG (the browser has no seeded Math.random).
 let seed = 42;
-function lcgNoise() {
+const lcgNoise = () => {
   seed = (seed * 1664525 + 1013904223) % 4294967296;
   return seed / 4294967296 - 0.5;
-}
-
+};
 const startYear = 1850;
 const endYear = 2024;
-const years = d3.range(startYear, endYear + 1);
-const anomalies = years.map((year) => {
+const data = d3.range(startYear, endYear + 1).map((year) => {
   const progress = (year - startYear) / (endYear - startYear);
   // Long-term warming trend: slow pre-industrial drift, sharp post-1980 rise.
   const trend = -0.35 + 1.55 * Math.pow(progress, 1.7);
-  const noise = lcgNoise() * 0.24;
-  return trend + noise;
+  return { [YEAR]: year, [ANOMALY]: trend + lcgNoise() * 0.24 };
 });
 
-// --- SVG mount ----------------------------------------------------------------
+// Plot: reads only data and the constants above
+const rows = data.filter((d) => d[ANOMALY] != null).sort((a, b) => d3.ascending(a[YEAR], b[YEAR]));
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
 
-// --- Color scale: symmetric diverging, cold->blue, warm->red (Imprint stops) --
-// Semantic exception (temperature hot->red / cold->blue) — reorder the Imprint
-// diverging stops so negative anomalies read blue and positive anomalies read red.
-const extent = d3.max(anomalies, (d) => Math.abs(d));
+// Symmetric diverging scale centred on zero (Imprint divergent field stops).
+// Semantic exception (temperature): cold -> blue, warm -> red, so the stops run reversed.
+const extent = d3.max(rows, (d) => Math.abs(d[ANOMALY]));
 const stripeColor = d3
-  .scaleSequential(d3.interpolateRgbBasis([t.div[2], t.div[1], t.div[0]]))
-  .domain([-extent, extent]);
+  .scaleLinear()
+  .domain([-extent, 0, extent])
+  .range(t.divFields.map(([, c]) => c).reverse())
+  .clamp(true);
 
-// --- Stripes: equal-width bands, no gaps, edge-to-edge --------------------------
-// Rendered as a single defs-based linearGradient (D3 data-join of <stop>
-// elements) rather than per-bar solid fills — a more SVG/D3-native way to
-// express a continuous, data-driven color transition.
-const x = d3.scaleBand().domain(years).range([0, width]).padding(0);
+// Equal-width bands, no gaps, edge to edge, drawn as one gradient of hard stops.
+const x = d3
+  .scaleBand()
+  .domain(rows.map((d) => d[YEAR]))
+  .range([0, width])
+  .padding(0);
 const stripeTop = titleArea;
 const stripeHeight = height - titleArea;
 
-const stops = years.flatMap((year, i) => {
-  const color = stripeColor(anomalies[i]);
-  const startPct = (x(year) / width) * 100;
-  const endPct = ((x(year) + x.bandwidth()) / width) * 100;
+const stops = rows.flatMap((d) => {
+  const color = stripeColor(d[ANOMALY]);
   return [
-    { offset: startPct, color },
-    { offset: endPct, color },
+    { offset: (x(d[YEAR]) / width) * 100, color },
+    { offset: ((x(d[YEAR]) + x.bandwidth()) / width) * 100, color },
   ];
 });
 
@@ -77,15 +79,11 @@ svg
   .attr("height", stripeHeight)
   .attr("fill", "url(#stripe-gradient)");
 
-// --- Record-warmest emphasis: subtle chrome-only outline, no new data encoding -
-// Adds a light storytelling layer (the single hottest year on record) without
-// introducing axes, labels, or gridlines; the outline uses theme ink, so it
-// flips between light/dark like the rest of the chrome while the data fill
-// underneath stays pixel-identical across themes.
-const recordHotIndex = d3.maxIndex(anomalies);
+// Record-warmest year: a theme-ink outline, no new data encoding.
+const recordYear = rows[d3.maxIndex(rows, (d) => d[ANOMALY])][YEAR];
 svg
   .append("rect")
-  .attr("x", x(years[recordHotIndex]))
+  .attr("x", x(recordYear))
   .attr("y", stripeTop)
   .attr("width", x.bandwidth())
   .attr("height", stripeHeight)
@@ -94,13 +92,13 @@ svg
   .attr("stroke-opacity", 0.35)
   .attr("stroke-width", 2);
 
-// --- Title ----------------------------------------------------------------------
+// Title
 svg
   .append("text")
   .attr("x", width / 2)
   .attr("y", 40)
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
-  .style("font-size", "20px")
+  .style("font-size", "22px")
   .style("font-weight", "600")
   .text("heatmap-stripes-climate · javascript · d3 · anyplot.ai");
