@@ -1,13 +1,18 @@
 // anyplot.ai
 // horizon-basic: Horizon Chart
-// Library: d3 7.9.0 | JavaScript 22.23.2
-// Quality: 92/100 | Created: 2026-08-20
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-13
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 
-// --- Data (in-memory, deterministic mean-reverting random walk) ------------
+// Columns: set these to your data's column names
+const STATION = "Station"; // role: series
+const DAY = "Date"; // role: date
+const ANOMALY = "Anomaly (°C)"; // role: value
+
+// Data: replace this block with your own records, one row per station and day
 function lcg(seed) {
   let state = seed;
   return function next() {
@@ -21,23 +26,27 @@ const stations = [
   "Nairobi", "Lima", "Perth", "Toronto", "Mumbai",
 ];
 const numPoints = 120;
-const startDate = new Date(2025, 5, 1);
-const dates = Array.from({ length: numPoints }, (_, i) => new Date(startDate.getTime() + i * 86400000));
+const startMs = Date.UTC(2025, 5, 1);
 
-const series = stations.map((name, si) => {
+const data = stations.flatMap((name, si) => {
   const rand = lcg(1000 + si * 37);
   let anomaly = 0;
-  const values = dates.map(() => {
-    const noise = (rand() - 0.5) * 1.6;
-    anomaly = anomaly * 0.9 + noise;
-    return anomaly;
+  return Array.from({ length: numPoints }, (_, i) => {
+    anomaly = anomaly * 0.9 + (rand() - 0.5) * 1.6;
+    return {
+      [STATION]: name,
+      [DAY]: new Date(startMs + i * 86400000).toISOString().slice(0, 10),
+      [ANOMALY]: anomaly,
+    };
   });
-  return { name, values };
 });
 
-const maxAbs = d3.max(series, (s) => d3.max(s.values, (v) => Math.abs(v)));
+// Plot: reads only data and the constants above
+const rows = data.filter((d) => d[DAY] != null && d[ANOMALY] != null);
+const series = d3.group(rows, (d) => d[STATION]);
+const maxAbs = d3.max(rows, (d) => Math.abs(d[ANOMALY]));
+const bands = 3;
 
-// --- SVG mount ---------------------------------------------------------------
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
 
 const margin = { top: 110, right: 50, bottom: 60, left: 150 };
@@ -45,94 +54,83 @@ const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
 const laneGap = 6;
-const laneHeight = (ih - laneGap * (series.length - 1)) / series.length;
-const bands = 3;
+const laneHeight = (ih - laneGap * (series.size - 1)) / series.size;
 
-const x = d3.scaleTime().domain(d3.extent(dates)).range([0, iw]);
+const x = d3.scaleUtc().domain(d3.extent(rows, (d) => new Date(d[DAY]))).range([0, iw]);
 // magnitude -> pixel distance folded across `bands` lanes of height laneHeight
 const yBand = d3.scaleLinear().domain([0, maxAbs]).range([0, bands * laneHeight]);
 
-// Temperature anomaly is signed/diverging continuous data, so it must use the
-// Imprint diverging colormap (t.div = [red, theme-adaptive midpoint, blue]),
-// not the categorical palette — and red maps to warm (positive), blue to cold
-// (negative), matching the standard NOAA/IPCC temperature-anomaly convention.
-const positiveColor = t.div[0]; // "#AE3030" matte red — warm anomaly
-const negativeColor = t.div[2]; // "#4467A3" blue — cold anomaly
+// Signed anomaly: the ends of the Imprint diverging ramp, red = warm (positive),
+// blue = cold (negative), the NOAA/IPCC convention.
+const positiveColor = t.divFields[0][1];
+const negativeColor = t.divFields[2][1];
 
 const root = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
 
-// --- Horizon lanes -----------------------------------------------------------
-const areaFor = (accessor) =>
+// Horizon lanes
+const areaFor = (sign) =>
   d3.area()
-    .x((d) => x(d.date))
+    .x((d) => x(new Date(d[DAY])))
     .y0(laneHeight)
-    .y1((d) => laneHeight - yBand(accessor(d)));
+    .y1((d) => laneHeight - yBand(Math.max(sign * d[ANOMALY], 0)));
 
-series.forEach((s, si) => {
-  const rows = dates.map((date, di) => ({ date, value: s.values[di] }));
-  const lane = root.append("g").attr("transform", `translate(0,${si * (laneHeight + laneGap)})`);
+const bandSpecs = d3.range(bands).flatMap((i) => [
+  { i, area: areaFor(1), color: positiveColor },
+  { i, area: areaFor(-1), color: negativeColor },
+]);
 
-  lane.append("clipPath")
-    .attr("id", `horizon-clip-${si}`)
-    .append("rect")
-    .attr("width", iw)
-    .attr("height", laneHeight);
+const lanes = root.selectAll("g.lane")
+  .data(Array.from(series, ([name, values]) => ({ name, values })))
+  .join("g")
+  .attr("class", "lane")
+  .attr("transform", (_, si) => `translate(0,${si * (laneHeight + laneGap)})`);
 
-  // Fold the (band-shifted) path inside a clipped group whose own frame stays
-  // fixed to the lane window — the clip must NOT inherit the fold transform,
-  // otherwise the visible window would slide along with the data and nothing
-  // would ever be cropped into bands.
-  const clippedLane = lane.append("g").attr("clip-path", `url(#horizon-clip-${si})`);
+lanes.append("clipPath")
+  .attr("id", (_, si) => `horizon-clip-${si}`)
+  .append("rect")
+  .attr("width", iw)
+  .attr("height", laneHeight);
 
-  const positiveArea = areaFor((d) => Math.max(d.value, 0));
-  const negativeArea = areaFor((d) => Math.max(-d.value, 0));
+// The clip sits on an untransformed group so its window stays fixed while each
+// band path is shifted up by one lane height inside it.
+lanes.append("g")
+  .attr("clip-path", (_, si) => `url(#horizon-clip-${si})`)
+  .selectAll("path")
+  .data((lane) => bandSpecs.map((b) => ({ ...b, values: lane.values })))
+  .join("path")
+  .attr("transform", (b) => `translate(0,${b.i * laneHeight})`)
+  .attr("d", (b) => b.area(b.values))
+  .attr("fill", (b) => b.color)
+  .attr("fill-opacity", (b) => (b.i + 1) / bands);
 
-  for (let i = 0; i < bands; i++) {
-    const opacity = (i + 1) / bands;
-    clippedLane.append("path")
-      .attr("transform", `translate(0,${i * laneHeight})`)
-      .datum(rows)
-      .attr("d", positiveArea)
-      .attr("fill", positiveColor)
-      .attr("fill-opacity", opacity);
+lanes.append("line")
+  .attr("x1", 0).attr("x2", iw)
+  .attr("y1", laneHeight).attr("y2", laneHeight)
+  .attr("stroke", t.grid).attr("stroke-width", 1);
 
-    clippedLane.append("path")
-      .attr("transform", `translate(0,${i * laneHeight})`)
-      .datum(rows)
-      .attr("d", negativeArea)
-      .attr("fill", negativeColor)
-      .attr("fill-opacity", opacity);
-  }
+lanes.append("text")
+  .attr("x", -12).attr("y", laneHeight / 2)
+  .attr("text-anchor", "end").attr("dominant-baseline", "middle")
+  .attr("fill", t.inkSoft).style("font-size", "15px")
+  .text((lane) => lane.name);
 
-  lane.append("line")
-    .attr("x1", 0).attr("x2", iw)
-    .attr("y1", laneHeight).attr("y2", laneHeight)
-    .attr("stroke", t.grid).attr("stroke-width", 1);
-
-  lane.append("text")
-    .attr("x", -12).attr("y", laneHeight / 2)
-    .attr("text-anchor", "end").attr("dominant-baseline", "middle")
-    .attr("fill", t.inkSoft).style("font-size", "15px")
-    .text(s.name);
-});
-
-// --- X axis (below the last lane) --------------------------------------------
+// X axis (below the last lane)
 const xAxisGroup = root.append("g")
   .attr("transform", `translate(0,${ih})`)
-  .call(d3.axisBottom(x).ticks(6).tickFormat(d3.timeFormat("%b %d")));
+  .call(d3.axisBottom(x).ticks(6).tickFormat(d3.utcFormat("%b %d")));
 xAxisGroup.selectAll("text").attr("fill", t.inkSoft).style("font-size", "14px");
 xAxisGroup.selectAll("line").attr("stroke", t.grid);
 xAxisGroup.select(".domain").attr("stroke", t.inkSoft);
 
-// --- Intensity legend (top-right, explains the color-to-magnitude mapping) ---
+// Intensity legend (top-right, explains the color-to-magnitude mapping)
 const legend = svg.append("g").attr("transform", `translate(${width - margin.right - 300},34)`);
 const swatchW = 34;
 const swatchH = 16;
 
 legend.append("text")
   .attr("x", 0).attr("y", -8)
-  .attr("fill", t.inkSoft).style("font-size", "13px")
-  .text(`Anomaly (°C) · ${bands} bands per side`);
+  .attr("fill", t.inkSoft).style("font-size", "14px")
+  .text(`${ANOMALY} · ${bands} bands per side`);
 
 for (let i = 0; i < bands; i++) {
   legend.append("rect")
@@ -145,23 +143,20 @@ for (let i = 0; i < bands; i++) {
     .attr("fill", positiveColor).attr("fill-opacity", (i + 1) / bands);
 }
 legend.append("text")
-  .attr("x", 0).attr("y", swatchH + 16)
-  .attr("fill", t.inkSoft).style("font-size", "12px")
+  .attr("x", 0).attr("y", swatchH + 18)
+  .attr("fill", t.inkSoft).style("font-size", "14px")
   .text(`-${maxAbs.toFixed(1)}`);
 legend.append("text")
-  .attr("x", bands * swatchW).attr("y", swatchH + 16)
-  .attr("fill", t.inkSoft).style("font-size", "12px")
+  .attr("x", bands * swatchW).attr("y", swatchH + 18)
+  .attr("fill", t.inkSoft).style("font-size", "14px")
   .text("0");
 legend.append("text")
-  .attr("x", (2 * bands + 1) * swatchW).attr("y", swatchH + 16)
+  .attr("x", (2 * bands + 1) * swatchW).attr("y", swatchH + 18)
   .attr("text-anchor", "end")
-  .attr("fill", t.inkSoft).style("font-size", "12px")
+  .attr("fill", t.inkSoft).style("font-size", "14px")
   .text(`+${maxAbs.toFixed(1)}`);
 
-// --- Title ---------------------------------------------------------------------
-// Title fontsize scales linearly off the 67-char mandated-title baseline
-// (default 26px @ 67 chars) so the descriptive prefix never overflows while
-// still filling a healthy share of the plot width.
+// Title: fontsize scales off the 67-char mandated-title baseline (26px)
 const titleText = "Regional Temperature Anomalies · horizon-basic · javascript · d3 · anyplot.ai";
 const titleFontSize = Math.round(26 * Math.min(1, 67 / titleText.length));
 svg.append("text")
