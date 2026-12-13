@@ -46,7 +46,12 @@ const g = svg
   .attr("transform", `translate(${margin.left},${margin.top})`);
 
 // --- Scales --------------------------------------------------------------
-const x = d3.scaleLinear().domain([0, Math.ceil(maxUpper + 0.5)]).nice().range([0, iw]);
+const minLower = d3.min(rowsData, (d) => d[LOWER]);
+const x = d3
+  .scaleLinear()
+  .domain([minLower - 0.4, maxUpper + 0.4])
+  .nice()
+  .range([0, iw]);
 const y = d3
   .scaleBand()
   .domain(rowsData.map((d) => d[CATEGORY]))
