@@ -1,7 +1,7 @@
 // anyplot.ai
 // scatter-embedding: t-SNE and UMAP Embedding Visualization
-// Library: d3 7.9.0 | JavaScript 22.23.1
-// Quality: 93/100 | Created: 2026-08-11
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -9,7 +9,13 @@ const margin = { top: 130, right: 280, bottom: 70, left: 90 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Deterministic RNG (LCG + Box-Muller) -----------------------------------
+// Columns: set these to your data's column names
+const DIM_X = "t-SNE dimension 1"; // role: x
+const DIM_Y = "t-SNE dimension 2"; // role: y
+const TOPIC = "Topic"; // role: label
+
+// Data: synthetic NLP document embeddings, projected via t-SNE
+// Deterministic RNG (LCG + Box-Muller)
 let seed = 42;
 const rand = () => {
   seed = (seed * 1103515245 + 12345) & 0x7fffffff;
@@ -20,13 +26,8 @@ const randNormal = () => {
   const u2 = rand();
   return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
 };
-
-// --- Data: synthetic NLP document embeddings, projected via t-SNE ----------
 // Each topic cluster gets its own center, elongation, and rotation so the
 // blobs read like genuine t-SNE output rather than perfect circles.
-// Centers pushed further from the origin (vs. a tighter first draft) and the
-// Technology/Finance ellipses de-aligned + slimmed so their spreads no longer
-// bleed into one another near the top of the ring.
 const clusterDefs = [
   { name: "Technology", n: 120, cx: -9.1, cy: 7.7, sx: 1.3, sy: 0.9, angle: -0.15 },
   { name: "Sports", n: 95, cx: 9.1, cy: 7.7, sx: 1.1, sy: 1.4, angle: -0.3 },
@@ -35,36 +36,36 @@ const clusterDefs = [
   { name: "Finance", n: 100, cx: 0, cy: 11.9, sx: 1.5, sy: 0.8, angle: 0.1 },
   { name: "Entertainment", n: 90, cx: 0, cy: -11.9, sx: 1.5, sy: 0.9, angle: -0.2 },
 ];
-
-const points = [];
-for (const c of clusterDefs) {
-  for (let i = 0; i < c.n; i++) {
+const data = clusterDefs.flatMap((c) =>
+  Array.from({ length: c.n }, () => {
     const rx = randNormal() * c.sx;
     const ry = randNormal() * c.sy;
-    const px = c.cx + rx * Math.cos(c.angle) - ry * Math.sin(c.angle);
-    const py = c.cy + rx * Math.sin(c.angle) + ry * Math.cos(c.angle);
-    points.push({ x: px, y: py, cluster: c.name });
-  }
-}
+    return {
+      [DIM_X]: c.cx + rx * Math.cos(c.angle) - ry * Math.sin(c.angle),
+      [DIM_Y]: c.cy + rx * Math.sin(c.angle) + ry * Math.cos(c.angle),
+      [TOPIC]: c.name,
+    };
+  })
+);
 
-const clusters = clusterDefs.map((c) => {
-  const pts = points.filter((p) => p.cluster === c.name);
-  return {
-    name: c.name,
-    cx: d3.mean(pts, (p) => p.x),
-    cy: d3.mean(pts, (p) => p.y),
-  };
+// Plot: reads only data and the constants above
+// Rows with a missing coordinate cannot be placed, so they are left out
+const rows = data.filter((d) => d[DIM_X] != null && d[DIM_Y] != null);
+const topics = Array.from(new Set(data.map((d) => d[TOPIC])));
+const clusters = topics.map((name) => {
+  const pts = rows.filter((d) => d[TOPIC] === name);
+  return { name, cx: d3.mean(pts, (d) => d[DIM_X]), cy: d3.mean(pts, (d) => d[DIM_Y]) };
 });
 
 // --- Scales -------------------------------------------------------------
-const xExtent = d3.extent(points, (p) => p.x);
-const yExtent = d3.extent(points, (p) => p.y);
+const xExtent = d3.extent(data, (d) => d[DIM_X]);
+const yExtent = d3.extent(data, (d) => d[DIM_Y]);
 const xPad = (xExtent[1] - xExtent[0]) * 0.1;
 const yPad = (yExtent[1] - yExtent[0]) * 0.1;
 
 const x = d3.scaleLinear().domain([xExtent[0] - xPad, xExtent[1] + xPad]).range([0, iw]);
 const y = d3.scaleLinear().domain([yExtent[0] - yPad, yExtent[1] + yPad]).range([ih, 0]);
-const color = d3.scaleOrdinal().domain(clusterDefs.map((c) => c.name)).range(t.palette);
+const color = d3.scaleOrdinal().domain(topics).range(t.palette);
 
 // --- SVG mount ------------------------------------------------------------
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
@@ -75,17 +76,17 @@ const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.t
 // pixel space to give the grouping a deliberate visual boundary/focal shape
 // beyond color alone, drawn beneath the points so markers stay on top.
 const hullG = g.append("g").attr("class", "hulls");
-for (const c of clusterDefs) {
+for (const name of topics) {
   const hull = d3.polygonHull(
-    points.filter((p) => p.cluster === c.name).map((p) => [x(p.x), y(p.y)])
+    rows.filter((d) => d[TOPIC] === name).map((d) => [x(d[DIM_X]), y(d[DIM_Y])])
   );
   if (!hull) continue;
   hullG
     .append("path")
     .attr("d", `M${hull.map((p) => p.join(",")).join("L")}Z`)
-    .attr("fill", color(c.name))
+    .attr("fill", color(name))
     .attr("fill-opacity", 0.08)
-    .attr("stroke", color(c.name))
+    .attr("stroke", color(name))
     .attr("stroke-opacity", 0.4)
     .attr("stroke-width", 1.5)
     .attr("stroke-linejoin", "round");
@@ -93,12 +94,12 @@ for (const c of clusterDefs) {
 
 // --- Points (moderate size + alpha to handle overlap at n=600) -------------
 g.selectAll("circle")
-  .data(points)
+  .data(rows)
   .join("circle")
-  .attr("cx", (d) => x(d.x))
-  .attr("cy", (d) => y(d.y))
+  .attr("cx", (d) => x(d[DIM_X]))
+  .attr("cy", (d) => y(d[DIM_Y]))
   .attr("r", 5.5)
-  .attr("fill", (d) => color(d.cluster))
+  .attr("fill", (d) => color(d[TOPIC]))
   .attr("fill-opacity", 0.62)
   .attr("stroke", t.pageBg)
   .attr("stroke-width", 0.6);
@@ -143,14 +144,14 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
   .style("font-size", "14px")
-  .text("t-SNE dimension 1");
+  .text(DIM_X);
 
 g.append("text")
   .attr("transform", `translate(${-56},${ih / 2}) rotate(-90)`)
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
   .style("font-size", "14px")
-  .text("t-SNE dimension 2");
+  .text(DIM_Y);
 
 // --- Legend -----------------------------------------------------------------
 const legend = svg
@@ -159,7 +160,7 @@ const legend = svg
 
 const legendItems = legend
   .selectAll(".legend-item")
-  .data(clusterDefs)
+  .data(topics)
   .join("g")
   .attr("class", "legend-item")
   .attr("transform", (d, i) => `translate(0,${i * 40})`);
@@ -169,7 +170,7 @@ legendItems
   .attr("r", 8)
   .attr("cx", 8)
   .attr("cy", 0)
-  .attr("fill", (d) => color(d.name))
+  .attr("fill", (d) => color(d))
   .attr("fill-opacity", 0.62);
 
 legendItems
@@ -179,7 +180,7 @@ legendItems
   .attr("dy", "0.35em")
   .attr("fill", t.inkSoft)
   .style("font-size", "15px")
-  .text((d) => d.name);
+  .text((d) => d);
 
 // --- Title + subtitle --------------------------------------------------------
 svg
