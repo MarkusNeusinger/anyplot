@@ -2,9 +2,9 @@ library: d3
 language: javascript
 specification_id: subplot-mosaic
 created: '2026-09-09T19:39:02Z'
-updated: '2026-12-13T14:40:49Z'
+updated: '2026-12-13T14:48:02Z'
 generated_by: claude-sonnet
-workflow_run: 49122076049
+workflow_run: 49123030061
 issue: 3002
 language_version: 22.23.5
 library_version: 7.9.2
@@ -12,37 +12,30 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/subplot-m
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/subplot-mosaic/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/subplot-mosaic/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/subplot-mosaic/javascript/d3/plot-dark.html
-quality_score: 85
+quality_score: 88
 review:
   strengths:
   - 'Faithful ASCII-pattern mosaic parser: the PATTERN constant alone places and spans
-    every panel, with even gutters and flush spanning edges'
-  - Six distinct plot types (area, bar, scatter, horizontal bar, sparkline, lollipop)
-    each suited to its cell's shape
-  - 'Imprint palette in canonical order with #009E73 first; chrome threaded through
+    every panel, with even 24 px gutters and flush spanning edges'
+  - Six plot types (area, bar, scatter, horizontal bar, sparkline, lollipop), each
+    suited to its cell's shape, with the 90-day overview in the largest panel
+  - 'Imprint palette in canonical order with #009E73 first; all chrome threaded through
     theme tokens with no dark-on-dark or light-on-light text'
   - 'Idiomatic d3: data joins, band/linear scales, d3.area/d3.line with curveMonotoneX,
-    axis tickSize(-iw) gridlines'
+    axis tickSize(-iw) gridlines and d3.format(''~s'') ticks'
   - Title sized from a measured getBBox() width in the real browser layout engine
   weaknesses:
-  - 'VQ-01 (both): panel axis titles (''Page Views'', ''Visits'', ''Pages'', ''Duration
-    (min)'') at 12 px and tick/category labels at 12 px (11 px on panel B''s x axis)
-    sit below the d3 references of ~16 px for axis titles and ~14 px for tick labels
-    → axis titles about 16 px (+4 px), tick and category labels about 14 px (+2 to
-    +3 px). Likely cause: axisTitle() font-size ''12px'', stylePanelAxis() ''12px''
-    and the ''11px'' override on panel B''s x axis.'
-  - 'DQ-02 (both): the referral sources ''news-example.com'' and ''partner.co'' read
-    as placeholder names → plausible fictional site names. Likely cause: the referrers
-    list in the data block.'
   - 'Suggestion: the conversion sparkline has no scale, so only its last value can
     be read; a min/max label pair would let the trend be quantified.'
-  - 'Suggestion: the layout could exercise the ''.'' gap placeholder the Notes allow.'
+  - 'Suggestion: the scatter panel''s y and x ''0'' tick labels sit very close at
+    the corner; starting the x axis tick labels after 0 or nudging the panel margin
+    would give them air.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1; six rounded panel cards on the slightly lighter elevated token in a 4-row x 6-column mosaic (A spans two rows and all columns; B and C three columns each; D, E, F two columns each).
-      Chrome: main title 'Website Analytics Dashboard · subplot-mosaic · javascript · d3 · anyplot.ai' in dark ink at about 62 % of the width; panel titles bold dark ink; tick labels, axis titles (Page Views, Visits, Pages, Duration (min)) and category labels in soft dark ink, all readable; subtle gridlines.
-      Data: A green #009E73 line over a light green area (90 days, 7-13k views); B bars green/purple/blue/ochre/red for Organic..Email; C 60 green translucent scatter points; D horizontal bars green/purple/blue with % value labels; E green sparkline ending in a dot labelled 2.6%; F green lollipop dots on grey stems for four referrers.
-      Legibility verdict: PASS (small panel text at 11-12 px reads small but is legible)
+      Background: warm off-white #FAF8F1; six rounded panel cards on the slightly lighter elevated token in a 4-row x 6-column mosaic (A spans two rows and all columns; B and C three columns each; D, E, F two columns each), even gutters, flush edges.
+      Chrome: main title 'Website Analytics Dashboard · subplot-mosaic · javascript · d3 · anyplot.ai' in dark ink at about 62 % of the width; bold dark panel titles; tick labels (14 px), axis titles (16 px: Page Views, Visits, Pages, Duration (min)) and category labels in soft dark ink, all clearly readable; subtle gridlines.
+      Data: A green #009E73 line over a light green area (90 days, 7-13k views); B bars green/purple/blue/ochre/red for Organic..Email; C 60 green translucent scatter points with 0/5/10 y ticks; D horizontal bars green/purple/blue with % value labels; E green sparkline ending in a dot labelled 2.6%; F green lollipop dots on grey stems for google.com, dailybrief.com, socialhub.io, partnerhub.co.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 with dark-grey elevated cards.
@@ -51,31 +44,31 @@ review:
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
         passed: true
-        comment: Panel axis titles, tick labels and category labels at 11-12 px, below
-          the d3 references (tick labels ~14 px, axis titles ~16 px); readable in
-          both themes (defect line)
+        comment: 'Tick and category labels at 14 px, axis titles at 16 px, panel titles
+          16-18 px, main title about 28 px: at the d3 references and readable in both
+          themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or data in any of the six panels; scatter
-          overlap is handled with alpha and a card-colored outline
+        comment: No text collides with text or data in any panel; scatter overlap
+          handled with alpha 0.75 and a card-colored outline
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Line, bars, 60 scatter markers (r=6, alpha 0.75), lollipop dots and
-          the sparkline end dot are all clearly visible in both themes
+        comment: Line, bars, 60 scatter markers (r=6), lollipop dots and the sparkline
+          end dot all clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -88,8 +81,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: The mosaic fills the canvas with even 24 px gutters; title at about
-          62 % of the width; nothing overflows
+        comment: The mosaic fills the 3200x1800 canvas with even 24 px gutters; title
+          at about 62 % of the width; nothing overflows
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -102,8 +95,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: '#009E73 first everywhere; B and D follow the canonical Imprint order;
-          #FAF8F1 / #1A1A17 backgrounds, cards on the elevated token'
+        comment: '#009E73 first everywhere; panels B and D follow the canonical Imprint
+          order; #FAF8F1 / #1A1A17 backgrounds with cards on the elevated token'
     design_excellence:
       score: 12
       max: 20
@@ -146,9 +139,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Spanning (C1), hierarchy with the overview largest (C2), consistent
-          gutters with flush edges (C3), every panel titled (C4), different plot types
-          per cell; no empty cell, so C5 does not apply
+        comment: Spanning (C1), overview largest (C2), consistent gutters with flush
+          edges (C3), every panel titled (C4), different plot types per cell; no empty
+          cell, so C5 does not apply
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -162,10 +155,9 @@ review:
         max: 3
         passed: true
         comment: Title 'Website Analytics Dashboard · subplot-mosaic · javascript
-          · d3 · anyplot.ai' is correct; categories are named on the axes, so no legend
-          is needed
+          · d3 · anyplot.ai' is correct; categories named on the axes, no legend needed
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -177,19 +169,18 @@ review:
           as the spec's example describes
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral web-analytics dashboard; the referral sources
-          'news-example.com' and 'partner.co' read as placeholders (defect line)
+        comment: Plausible, neutral web-analytics dashboard with plausible fictional
+          referrer names (dailybrief.com, partnerhub.co)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Daily views 7-13k, bounce rates 38-54 %, conversion about 2-3 %,
-          sessions 1-10 min: sensible web-analytics values; the spec has no Check
-          values'
+        comment: 'Daily views 7-13k, bounce 38-54 %, conversion about 2-3 %, sessions
+          1-10 min: sensible web-analytics values; the spec has no Check values'
     code_quality:
       score: 10
       max: 10
@@ -200,7 +191,7 @@ review:
         max: 3
         passed: true
         comment: 'Top to bottom: data block, layout parser, one inline block per panel;
-          panel(), axisTitle(), stylePanelAxis() are short chrome helpers'
+          cellRect(), panel(), axisTitle(), stylePanelAxis() are short chrome helpers'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -246,7 +237,7 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  rendered_at: '2026-12-13T14:37:21Z'
+  rendered_at: '2026-12-13T14:44:39Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -256,9 +247,8 @@ impl_tags:
   - html-export
   patterns:
   - data-generation
+  - iteration-over-groups
   dataprep: []
   styling:
   - alpha-blending
-  - edge-highlighting
-  - grid-styling
-  - publication-ready
+  - minimal-chrome
