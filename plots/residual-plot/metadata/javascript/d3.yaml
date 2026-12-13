@@ -2,52 +2,57 @@ library: d3
 language: javascript
 specification_id: residual-plot
 created: '2026-09-05T12:29:56Z'
-updated: '2026-09-05T12:35:13Z'
+updated: '2026-12-13T13:08:04Z'
 generated_by: claude-sonnet
-workflow_run: 33965860468
+workflow_run: 49112704832
 issue: 2332
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/residual-plot/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/residual-plot/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/residual-plot/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/residual-plot/javascript/d3/plot-dark.html
-quality_score: 90
+quality_score: 87
 review:
   strengths:
-  - 'Complete feature set: zero-reference line, ±2σ outlier bands, binned local-mean
-    smoother, and color+size-coded outliers are all present per spec'
-  - Theme-adaptive chrome is correct in both renders — all text and grid elements
-    read clearly on both surfaces, and the Imprint data colors (green/blue/red) are
-    pixel-identical between light and dark
-  - Realistic, neutral energy-consumption regression scenario that visibly demonstrates
-    the classic residual-plot diagnostic pattern (variance fanning out as the fitted
-    value grows)
-  - 'Idiomatic D3 axis handling: a separate floating-grid group (domain removed, tick
-    lines used as gridlines) versus the labeled tick-axis group (domain kept, tick
-    marks removed) — clean L-shaped spines with no chartjunk'
+  - 'All spec features present and readable in both themes: a dashed zero line across
+    the full fitted range, symmetric ±2σ bands with dotted edges computed from the
+    plotted residuals, a binned local-mean smoother and outliers recolored and enlarged'
+  - Reference lines are directly labelled at their right ends (y = 0, +2σ, −2σ) in
+    theme tokens, so the thresholds read without a legend lookup
+  - Neutral, realistic energy-consumption scenario whose heteroscedastic noise makes
+    the residual fan the visible diagnostic finding
+  - 'Idiomatic d3: selection.join data joins, axis generators reused as a floating
+    grid via tickSize(-ih), and d3.curveMonotoneX so the smoother does not overshoot
+    its bin means'
+  - 'Adaptable structure: role constants above a single Data block, with residuals
+    computed from y_true − y_pred in the plot code and missing values filtered'
   weaknesses:
-  - Design is solid but fairly standard — the ±2σ band is a flat uniform gray rectangle
-    and the legend is unboxed plain text; a touch more visual refinement (e.g. a softer
-    band edge, a subtle backdrop behind the legend) would lift Design Excellence further
-  - The 'Local mean (binned)' smoother is a simple per-bin average rather than a true
-    LOWESS/kernel fit; acceptable under the spec's 'LOWESS-style' allowance, but a
-    real kernel smoother would read even cleaner
-  - lcgRand/lcgRandn are small standalone helper functions, a minor deviation from
-    the strict KISS 'no functions' guidance — necessary here for seeded randomness
-    in the browser, so only a small deduction
+  - 'VQ-07 (dark): the ±2σ band fill reads t.muted, which ANYPLOT_TOKENS does not
+    define, so it falls back to black at 10 % opacity and draws a dark-on-dark shade
+    on #1A1A17 that barely separates from the page → a theme token fill (for example
+    t.inkSoft at fill-opacity 0.08). Likely cause: `.attr("fill", t.muted)` on the
+    band rect (line 88).'
+  - 'CQ-04 (code): lines 48–58 bin the fitted values by hand (Array.from buckets,
+    Math.floor index, per-bin mean, null filter), about 11 lines → `d3.bin().value((d)
+    => d.fitted).domain([0, fittedMax]).thresholds(d3.range(1, N_BINS).map((i) =>
+    i * binWidth))(points)` then `d3.mean(bin, (d) => d.residual)` per non-empty bin.
+    Likely cause: binning written out although the d3 prompt''s Computation line names
+    d3.bin.'
+  - 'Suggestion: a light halo behind the y = 0 label would keep it clear of points
+    that may sit near the right end of the zero line with other data.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Title "residual-plot · javascript · d3 · anyplot.ai" in bold dark ink at top-center; x-axis label "Fitted Value — Predicted Energy Consumption (kWh)" and rotated y-axis label "Residual — Actual − Predicted (kWh)" in dark-soft ink; tick labels dark and legible; subtle gray gridlines on both axes; all clearly readable against the light background.
-      Data: ~400 green (#009E73) circles scattered around a dashed "y = 0" reference line, fanning out (heteroscedastic spread) as fitted value increases; a muted gray band marks the ±2σ zone with dashed boundary lines labeled "+2σ"/"−2σ"; a blue smoothed trend line tracks the local mean; red-colored, slightly larger circles mark points outside ±2σ as outliers; a top-left legend labels "Residual", "Outlier (|residual| > 2σ)", and "Local mean (binned)".
-      Legibility verdict: PASS — no light-on-light text, all chrome and data clearly distinguishable.
+      Background: warm off-white, consistent with #FAF8F1.
+      Chrome: bold dark title "residual-plot · javascript · d3 · anyplot.ai" at top center; x-axis title "Fitted Value — Predicted Energy Consumption (kWh)", rotated y-axis title "Residual — Actual − Predicted (kWh)"; tick labels 0–5,000 and −1,000–1,000 with separators; subtle grid on both axes; all text dark and readable.
+      Data: ~400 green (#009E73) translucent circles with page-colored outlines, fanning out as the fitted value grows; dashed dark zero line labelled "y = 0" at the right; a light gray ±2σ band at about ±545 with dotted edges labelled "+2σ"/"−2σ"; red, larger outlier circles above and below the band (mostly at high fitted values); a blue monotone local-mean line wandering around zero and rising at the right end; top-left legend Residual / Outlier (|residual| > 2σ) / Local mean (binned).
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Same title, axis labels, and tick labels now rendered in light ink/off-white, fully legible against the dark background; gridlines rendered as faint light lines, still subtle but visible.
-      Data: Same green residual points, blue smoother line, and red outlier points as the light render — colors are identical (only chrome flipped), confirming the Imprint palette is theme-invariant for data. The ±2σ band and its dashed boundary lines / labels remain visible and legible.
-      Legibility verdict: PASS — no dark-on-dark text; every title, axis label, tick label, and legend entry is clearly readable against the near-black surface.
+      Background: warm near-black, consistent with #1A1A17.
+      Chrome: title, axis titles, tick labels, legend text, "y = 0" and "+2σ"/"−2σ" all light and readable; grid faint but visible; dashed zero line light gray.
+      Data: green points, red outliers and blue smoother identical to the light render. The ±2σ band edges are visible as light dotted lines, but the band fill renders as a slightly darker shade than the page (black fallback for an undefined token), so the band area itself is barely distinguishable.
+      Legibility verdict: PASS (no dark-on-dark text; the band fill is the one off chrome element, scored under VQ-07)
   criteria_checklist:
     visual_quality:
       score: 29
@@ -55,74 +60,85 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (14-26px); readable in both themes;
-          title comfortably sized (~35% of width)
+        comment: All sizes set explicitly (title 26px, axis titles 20px, ticks 15px,
+          legend 15px, reference labels 14px), all at or above the d3 references;
+          every label, including +2σ/−2σ and y = 0, reads clearly in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Legend, tick labels, and data markers do not collide
+        comment: Legend sits in the empty upper-left corner, reference labels at the
+          right end clear of points; point overlap in the dense middle is handled
+          by alpha and a page-colored outline (permitted by the spec)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 400-point scatter uses r=6/8 with density-appropriate 0.55/0.85 fill-opacity
+        comment: 400 points at r=6 with fill-opacity 0.55 and page outline; outliers
+          larger at r=8; band edges drawn as dotted lines visible in both themes;
+          legend glyphs match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Outliers distinguished by both color and size, plus legend text —
-          not relying on hue alone
+        comment: Outliers differ from the bulk by size and by position beyond the
+          dotted band, not by red vs green hue alone
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot area ~70% of canvas, balanced margins, nothing cut off
+        comment: Plot fills the landscape canvas with balanced margins; nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis labels with units (kWh)
+        comment: Both axis titles descriptive with kWh units
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'First series #009E73; outliers use semantic red (palette[4]); backgrounds
-          theme-correct in both renders'
+        passed: false
+        comment: Imprint palette correct (#009E73 first, red outliers, blue smoother)
+          and backgrounds correct, but the ±2σ band fill reads the non-existent t.muted
+          token and falls back to black, a dark-on-dark shade in the dark render (defect
+          line)
     design_excellence:
-      score: 14
+      score: 13
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Sigma bands, semantic outlier color, and smoother trend go clearly
-          beyond default scatter styling
+        comment: 'Beyond baseline: clear ink/inkSoft hierarchy between title and chrome,
+          reference lines differentiated by weight and dash (bold dashed zero line
+          vs light dotted band edges)'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Tick marks removed, L-shaped spines, subtle floating grid, generous
-          whitespace; band/legend styling is plain
+        comment: Direct labels at the right end of each reference line (y = 0, +2σ,
+          −2σ), tick marks removed with a floating grid, legend placed in the low-variance
+          corner where no data sits
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: Color+size contrast on outliers and the smoother line create a clear
-          focal point without needing annotations
+        comment: 'Self-chosen emphasis: outliers enlarged as well as recolored, and
+          heteroscedastic data that makes the fan shape and the late upturn of the
+          local mean the focal finding'
     spec_compliance:
       score: 15
       max: 15
@@ -132,26 +148,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Standard residual plot: residuals vs. fitted values'
+        comment: Standard residual plot, residuals vs fitted values
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Zero line, alpha transparency, smoother, ±2σ bands, and outlier coloring
-          all present
+        comment: Zero line across the full range (C2), alpha on points (C3), outliers
+          colored (C4), optional smoother and symmetric ±2σ bands computed from the
+          residuals (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Fitted value on x, residual on y, per spec convention
+        comment: Fitted on x, residual on y, every point at its computed value (C1);
+          monotone curve avoids overshoot; round ticks with separators
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exact; legend labels accurately describe the series
+        comment: Title format exact; legend keys residual, outlier and local mean;
+          reference lines directly labelled
     data_quality:
       score: 15
       max: 15
@@ -161,31 +180,33 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows heteroscedasticity, outliers, and near-zero central tendency
+        comment: Shows centring on zero, heteroscedastic widening, outliers on both
+          sides and local drift of the mean
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible energy-consumption regression scenario
+        comment: Neutral energy-consumption regression scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Fitted values and residual magnitudes are sensible for monthly kWh
-          consumption
+        comment: 'Checked: fitted 400–4600 kWh plausible monthly consumption; ±2σ
+          band at about ±545 on the axis matches 2×RMS of the plotted residuals computed
+          in code (line 42-43); outliers coincide with points outside the band'
     code_quality:
       score: 9
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Mostly linear data→plot flow; two small LCG helper functions are
-          a minor deviation, needed for seeded randomness in-browser
+        comment: Top to bottom; lcgRand/lcgRandn are the seeded generator the language
+          lacks (exempt)
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -197,46 +218,55 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Only the global d3 is used
+        comment: Only the d3 global
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: No fake functionality, appropriate complexity
+        passed: false
+        comment: Hand-written binning in lines 48–58 that d3.bin computes (defect
+          line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract respected; current d3 v7 join API
+        comment: Mount-node contract respected, current d3 v7 API, no animation
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: Scales, axes, selection.join, d3.line/curve all used idiomatically
+        comment: selection.join data joins, scaleLinear().nice(), axis generators,
+          d3.line with an accessor pair
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: true
-        comment: Hand-built floating grid and manual legend show d3's low-level control,
-          though the binned-mean smoother itself is generic logic
+        comment: 'd3 idioms: axis generators reused as a floating grid via tickSize(-ih)
+          with the domain removed, and d3.curveMonotoneX to keep the smoother from
+          overshooting'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T13:03:55Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - custom-legend
+  - layer-composition
   patterns:
   - data-generation
   dataprep:
   - binning
+  - regression
   styling:
   - alpha-blending
+  - edge-highlighting
   - grid-styling
