@@ -12,36 +12,33 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/waveform-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/waveform-audio/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/waveform-audio/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/waveform-audio/javascript/d3/plot-dark.html
-quality_score: 87
+quality_score: 86
 review:
   strengths:
   - Min/max envelope per pixel column (lines 46-58) feeds d3.area().y0/y1, so every
-    cycle's true peak survives the downsampling without moiré or dropped peaks
-  - Envelope overlay is scaled to the signal's true peak (d3.max of |rawAmp|), so
-    the outline traces the real ±0.75 level and headroom to full scale reads correctly
-  - Three voiced syllables with attack/release ramps and silent gaps give the waveform
-    realistic speech dynamics with plausible 130-155 Hz fundamentals
+    true peak survives downsampling without moiré or dropped peaks
+  - Envelope overlay scaled to the signal's true peak (d3.max of |rawAmp|) draws smooth
+    ramps that sit on the fill's peaks
   - Theme tokens throughout (t.palette[0], t.ink, t.inkSoft, t.grid); both renders
-    are fully legible and the green data is identical across themes
-  - line.defined() breaks the envelope arms cleanly in the silent gaps, and d3.curveCatmullRom.alpha(0.5)
-    keeps the outline smooth
+    fully legible and the green data identical across themes
+  - line.defined() breaks the envelope arms cleanly in the silent gaps
   weaknesses:
-  - 'Suggestion: lines 52-56 could take each bin''s min and max with d3.extent(rawAmp.subarray(s0,
-    e0)) instead of the hand-written loop.'
-  - 'Suggestion: the trapezoidal envelope formula is written twice (lines 31-34 and
-    69-72); computing it once into an array during synthesis would keep the overlay
-    and the signal in step.'
+  - 'CQ-04 (code): lines 52-56 write out a per-bin min/max loop that d3.extent computes
+    → const [lo, hi] = d3.extent(rawAmp.subarray(s0, e0)). Likely cause: the hand-written
+    lo/hi loop in the binning block.'
+  - 'Suggestion: the trapezoidal envelope formula is written twice (synthesis and
+    overlay); computing it once would keep the two in step.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the whole canvas.
-      Chrome: bold dark title 'waveform-audio · javascript · d3 · anyplot.ai' centred at top; muted row 'Syl. 1 · 130 Hz', 'Syl. 2 · 155 Hz', 'Syl. 3 · 145 Hz' above the plot with small connector ticks; y ticks -1.0 to 1.0 at 0.5 steps, x ticks 0.0-1.6 s; axis titles 'Time (s)' and 'Amplitude'. All text dark and readable.
-      Data: three green (#009E73) waveform bursts from 0.10-0.55 s, 0.65-1.10 s and 1.20-1.60 s drawn as a semi-transparent min/max area; individual cycles visible as dense vertical strokes; a solid green envelope outline sits exactly on the ±0.75 peaks with linear attack and release ramps; dark ink zero line crosses the full width and is visible through the bursts; faint dashed onset guides at each syllable start; subtle horizontal grid at the five amplitude ticks.
+      Chrome: bold dark title 'waveform-audio · javascript · d3 · anyplot.ai' centred at top; muted row 'Syl. 1 · 130 Hz', 'Syl. 2 · 155 Hz', 'Syl. 3 · 145 Hz' above the plot with small connector ticks; y ticks -1.0 to 1.0 in 0.5 steps, x ticks 0.0-1.6; axis titles 'Time (s)' and 'Amplitude'. All text dark and readable.
+      Data: three #009E73 waveform bursts (0.10-0.55 s, 0.65-1.10 s, 1.20-1.60 s) as a semi-transparent min/max area with individual cycles visible as vertical strokes; a 2px green envelope outline at the ±0.75 peaks with smooth straight attack and release ramps; dark ink zero line visible through the bursts; faint dashed onset guides; subtle grid at the five amplitude ticks.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title and axis titles in light ink, ticks and syllable labels in light soft ink, all readable; no dark-on-dark text; grid and onset guides subtle but visible.
-      Data: same #009E73 green waveform and envelope outline as the light render (categorical color identical); light zero line clearly visible through the dense bursts.
+      Data: same #009E73 waveform and outline as the light render (categorical color identical); light zero line clearly visible through the bursts.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -53,48 +50,48 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'All font sizes set in px: title 28px bold, axis titles 20px, ticks
-          16px, syllable labels 17px; all readable in both themes'
+        comment: 'Font sizes set in px: title 28px bold, axis titles 20px, ticks 16px,
+          syllable labels 17px; readable in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: No text collides with text or data; syllable labels sit in the top
-          margin clear of the plot
+          margin
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Waveform, zero line, envelope outline and subtle grid all visible
-          in both themes; N/A legend (single series)
+        comment: Waveform, envelope outline, zero line and grid visible in both themes;
+          single series, legend N/A
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single green series with ink zero line; no red-green reliance
+        comment: Single green series with an ink zero line; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas; plot area fills the canvas with balanced margins,
-          nothing cut off
+        comment: 3200x1800 canvas, plot fills it with balanced margins, nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Time (s)'' with unit, ''Amplitude'' for normalized amplitude'
+        comment: '''Time (s)'' with unit and ''Amplitude'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 't.palette[0] #009E73 for data, ink/inkSoft/grid tokens for chrome;
-          backgrounds #FAF8F1 / #1A1A17'
+        comment: 't.palette[0] #009E73 for data; ink/inkSoft/grid tokens; backgrounds
+          #FAF8F1 / #1A1A17'
     design_excellence:
       score: 11
       max: 20
@@ -103,25 +100,23 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Above baseline: a deliberate type hierarchy (bold 28px title, 20px
-          axis titles, 17px muted syllable row with connector ticks in the top margin)
-          decided for this chart'
+        passed: false
+        comment: 'Type hierarchy decided for this chart: bold 28px title, 20px axis
+          titles, a muted 17px syllable row with connector ticks in the top margin'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Grid limited to the five amplitude ticks at 0.5px, faint dashed onset
-          guides in the grid tone, label row aligned to syllable centres; axis tick
-          marks kept
+        passed: false
+        comment: Grid limited to the five amplitude ticks, faint dashed onset guides,
+          smooth envelope outline aligned to the fill peaks
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: Data choice (three voiced syllables with attack/release and silent
-          gaps) gives the waveform a readable rhythm; modest hierarchy
+        passed: false
+        comment: Syllable row with fundamental pitch gives the waveform a readable
+          rhythm and a focus on the three voiced segments
     spec_compliance:
       score: 15
       max: 15
@@ -131,30 +126,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Filled min/max waveform area mirrored around zero, the plot type
-          the spec names
+        comment: Filled min/max waveform area mirrored around zero
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Semi-transparent fill (0.72), zero line, time axis in seconds, amplitude
-          axis -1.0..1.0, min/max envelope per pixel column, synthetic data — all
-          present
+        comment: Semi-transparent fill (0.72), zero line, time in seconds, -1.0..1.0
+          amplitude axis, min/max envelope per pixel column, synthetic data; C1-C5
+          all shown
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Time on x, amplitude on y; envelope overlay scaled to the signal's
-          true peak (d3.max of |rawAmp|), so every drawn value is one the data has
+        comment: Time on x, amplitude on y, y domain ±1.05 shows full scale; outline
+          is analytic trapezoid envelope scaled by the true peak, drawn as smooth
+          ramps
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'waveform-audio · javascript · d3 · anyplot.ai' correct; single
-          series, no legend needed (N/A)
+          series, legend N/A
     data_quality:
       score: 15
       max: 15
@@ -164,25 +159,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows dense cycles, attack and release ramps, silent gaps on the
-          zero line and peaks inside full scale
+        comment: Dense cycles, attack and release ramps, silent gaps on the zero line,
+          peaks inside full scale
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Synthetic three-syllable voiced utterance, a neutral speech-analysis
+        comment: Synthetic three-syllable voiced utterance at 8 kHz, a neutral speech-analysis
           scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: f0 labels 130/155/145 Hz match SYLS (lines 17-19), harmonic
-          weights sum to 1.0 so peaks ~0.75 stay inside ±1, 8 kHz x 1.7 s = 13600
-          samples inside the 5000-50000 range'
+        comment: 'Checked: f0 labels 130/155/145 Hz come from SYLS; harmonic weights
+          sum to 1.0, peaks ~0.75; 13600 samples inside 5000-50000'
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -190,33 +184,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Top to bottom: tokens, synthesis, binning, svg, scales, layers,
-          axes, labels; no functions'
+        comment: 'Top to bottom: tokens, data, binning, svg, scales, layers, axes,
+          labels; no functions'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic, no randomness
+        comment: Deterministic, no randomness
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; d3 global as required
+        comment: No imports; d3 global
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Appropriate complexity; no fake UI
+        passed: false
+        comment: Hand-written per-bin min/max loop (lines 52-56) where d3.extent computes
+          it (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract followed (#container, ANYPLOT_SIZE); harness
-          writes png/html; D3 7 API
+        comment: '#container mount, ANYPLOT_SIZE, D3 7 API; harness writes png/html'
     library_mastery:
       score: 6
       max: 10
@@ -225,20 +219,27 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: d3.area with y0/y1 over a min/max envelope, .datum binding, selection.join
-          for grids and labels, d3.axisBottom/axisLeft with tickValues/tickFormat
+        passed: false
+        comment: d3.area with y0/y1 over the min/max bins, .datum binding, selection.join
+          for grid, guides and labels, axisBottom/axisLeft with tickValues/tickFormat
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: line.defined() to break the envelope arms in silence and d3.curveCatmullRom.alpha(0.5)
+        comment: line.defined() breaks the envelope arms in silence; d3.curveCatmullRom.alpha(0.5)
           centripetal interpolation
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-66bbdd3ada
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
   rendered_at: '2026-12-12T02:40:23Z'
+  last_kept:
+    pr: 20758
+    code: regression
+    note: '#20758 was kept because the review found it worse than the live version
+      here: The envelope outline''s attack and release ramps are now stair-stepped
+      instead of smooth straight ramps that match the fill (envelope outline on all
+      three syllables, both renders). Keep these as the live version has them.'
 impl_tags:
   dependencies: []
   techniques:
