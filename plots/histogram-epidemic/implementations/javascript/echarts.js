@@ -5,62 +5,66 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic LCG) ------------------------------------
-// Simulated foodborine-illness outbreak, daily symptom-onset counts over 60 days.
-let seed = 42;
-function lcg() {
-  seed = (seed * 1103515245 + 12345) & 0x7fffffff;
-  return seed / 0x7fffffff;
+// Columns: set these to your data's column names
+const ONSET_DATE = "Symptom onset date"; // role: onset_date
+const CASE_TYPE = "Case type"; // role: case_type
+const CASES = "New cases"; // role: case_count
+const EVENT_DATE = "Event date"; // role: events
+const EVENT_LABEL = "Event label"; // label of the event above
+
+// Key interventions: date and what happened
+const events = [{ [EVENT_DATE]: "2026-03-25", [EVENT_LABEL]: "Advisory issued" }];
+
+// Seeded generator: the browser has no seeded RNG
+function makeLcg(seed) {
+  let s = seed;
+  return () => {
+    s = (s * 1103515245 + 12345) & 0x7fffffff;
+    return s / 0x7fffffff;
+  };
 }
+const lcg = makeLcg(42);
 
-const DAYS = 60;
-const LOCKDOWN_DAY = 24; // intervention: public health advisory issued
+// Data: replace this block with your own records, one object per row
+// Simulated foodborne-illness outbreak, daily onset counts over 60 days,
+// split into confirmed / probable / suspect cases. The intervention day is 24.
+const data = Array.from({ length: 60 }, (_, day) => {
+  const iso = new Date(Date.UTC(2026, 2, 1 + day)).toISOString().slice(0, 10);
+  // Point-source outbreak: sharp rise, peak, decay; the intervention speeds the decline.
+  const rise = 42 * Math.exp(-((day - 14) * (day - 14)) / 60);
+  const decay = day > 24 ? Math.exp(-(day - 24) / 6) : 1;
+  const noiseScale = day > 24 ? Math.max(0, 1 - (day - 24) / 25) : 1;
+  const total = Math.round(Math.max(0, rise * decay) + (lcg() - 0.5) * 6 * noiseScale);
+  const confirmed = Math.max(0, Math.round(total * (0.55 + lcg() * 0.1)));
+  const probable = Math.max(0, Math.round(total * (0.25 + lcg() * 0.1)));
+  const suspect = Math.max(0, total - confirmed - probable);
+  return [
+    { [ONSET_DATE]: iso, [CASE_TYPE]: "Confirmed", [CASES]: confirmed },
+    { [ONSET_DATE]: iso, [CASE_TYPE]: "Probable", [CASES]: probable },
+    { [ONSET_DATE]: iso, [CASE_TYPE]: "Suspect", [CASES]: suspect },
+  ];
+}).flat();
 
-const dates = [];
-const confirmed = [];
-const probable = [];
-const suspect = [];
-
-for (let day = 0; day < DAYS; day++) {
-  const d = new Date(2026, 2, 1 + day); // Mar 1 2026 start
-  dates.push(`${d.getMonth() + 1}/${d.getDate()}`);
-
-  // Point-source outbreak: sharp rise, peak, decay; intervention accelerates the decline.
-  const peakDistance = day - 14;
-  const preIntervention = 42 * Math.exp(-(peakDistance * peakDistance) / 60);
-  const decayBoost = day > LOCKDOWN_DAY ? Math.exp(-(day - LOCKDOWN_DAY) / 6) : 1;
-  const base = Math.max(0, preIntervention * decayBoost);
-
-  // Taper the post-intervention noise to zero so the resolved outbreak's tail
-  // reads as genuinely over, instead of a sporadic near-zero background rate.
-  const noiseScale = day > LOCKDOWN_DAY ? Math.max(0, 1 - (day - LOCKDOWN_DAY) / 25) : 1;
-  const total = Math.round(base + (lcg() - 0.5) * 6 * noiseScale);
-  const c = Math.max(0, Math.round(total * (0.55 + lcg() * 0.1)));
-  const p = Math.max(0, Math.round(total * (0.25 + lcg() * 0.1)));
-  const s = Math.max(0, total - c - p);
-
-  confirmed.push(c);
-  probable.push(p);
-  suspect.push(Math.max(0, s));
-}
-
-const cumulative = [];
+// Plot: reads only data and the constants above
+const CUMULATIVE = "Cumulative cases";
+const dates = [...new Set(data.map((d) => d[ONSET_DATE]))];
+const caseTypes = [...new Set(data.map((d) => d[CASE_TYPE]))];
+const dailyTotals = dates.map((day) =>
+  data.filter((d) => d[ONSET_DATE] === day).reduce((sum, d) => sum + (d[CASES] ?? 0), 0),
+);
 let running = 0;
-for (let day = 0; day < DAYS; day++) {
-  running += confirmed[day] + probable[day] + suspect[day];
-  cumulative.push(running);
-}
-// Headroom on the secondary axis keeps the intervention markLine label clear
-// of the cumulative line's own inflection point near the top of the chart.
-const cumulativeMax = Math.ceil((cumulative[cumulative.length - 1] * 1.2) / 50) * 50;
+const cumulative = dailyTotals.map((v) => (running += v));
+// Headroom keeps the event label clear of the cumulative line
+const cumulativeMax = Math.ceil((running * 1.2) / 50) * 50;
+const monthDay = (iso) => {
+  const d = new Date(iso);
+  return `${d.getUTCMonth() + 1}/${d.getUTCDate()}`;
+};
 
-// --- Init ---------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
-
-// --- Option ---------------------------------------------------------------
 chart.setOption({
   animation: false,
-  color: [t.palette[0], t.palette[1], t.palette[2]],
+  color: t.palette,
   backgroundColor: "transparent",
   title: {
     text: "histogram-epidemic · javascript · echarts · anyplot.ai",
@@ -69,18 +73,18 @@ chart.setOption({
   },
   legend: {
     top: 50,
-    data: ["Confirmed", "Probable", "Suspect", "Cumulative cases"],
+    data: [...caseTypes, CUMULATIVE],
     textStyle: { color: t.ink, fontSize: 16 },
   },
   grid: { left: 90, right: 100, top: 110, bottom: 90 },
   xAxis: {
     type: "category",
     data: dates,
-    name: "Symptom onset date",
+    name: ONSET_DATE,
     nameLocation: "middle",
     nameGap: 46,
     nameTextStyle: { color: t.ink, fontSize: 16 },
-    axisLabel: { color: t.inkSoft, fontSize: 13, interval: 4, rotate: 0 },
+    axisLabel: { color: t.inkSoft, fontSize: 14, interval: 4, rotate: 0, formatter: monthDay },
     axisLine: { lineStyle: { color: t.inkSoft } },
     axisTick: { show: false },
     splitLine: { show: false },
@@ -88,7 +92,7 @@ chart.setOption({
   yAxis: [
     {
       type: "value",
-      name: "New cases",
+      name: CASES,
       nameLocation: "middle",
       nameGap: 60,
       nameTextStyle: { color: t.ink, fontSize: 16 },
@@ -99,7 +103,7 @@ chart.setOption({
     },
     {
       type: "value",
-      name: "Cumulative cases",
+      name: CUMULATIVE,
       nameLocation: "middle",
       nameGap: 70,
       max: cumulativeMax,
@@ -111,43 +115,33 @@ chart.setOption({
     },
   ],
   series: [
-    {
-      name: "Confirmed",
+    ...caseTypes.map((type, i) => ({
+      name: type,
       type: "bar",
       stack: "cases",
       barCategoryGap: "10%",
-      data: confirmed,
-      itemStyle: { color: t.palette[0] },
-    },
+      data: dates.map((day) => data.find((d) => d[ONSET_DATE] === day && d[CASE_TYPE] === type)?.[CASES] ?? null),
+      itemStyle: { color: t.palette[i] },
+      ...(i === caseTypes.length - 1
+        ? {
+            markLine: {
+              symbol: "none",
+              silent: true,
+              label: {
+                formatter: (p) => p.name,
+                color: t.inkSoft,
+                fontSize: 13,
+                position: "insideEndTop",
+                distance: 6,
+              },
+              lineStyle: { color: t.amber, type: "dashed", width: 2 },
+              data: events.map((e) => ({ xAxis: e[EVENT_DATE], name: e[EVENT_LABEL] })),
+            },
+          }
+        : {}),
+    })),
     {
-      name: "Probable",
-      type: "bar",
-      stack: "cases",
-      data: probable,
-      itemStyle: { color: t.palette[1] },
-    },
-    {
-      name: "Suspect",
-      type: "bar",
-      stack: "cases",
-      data: suspect,
-      itemStyle: { color: t.palette[2] },
-      markLine: {
-        symbol: "none",
-        silent: true,
-        label: {
-          formatter: "Advisory issued",
-          color: t.inkSoft,
-          fontSize: 13,
-          position: "insideEndTop",
-          distance: 6,
-        },
-        lineStyle: { color: t.amber, type: "dashed", width: 2 },
-        data: [{ xAxis: LOCKDOWN_DAY }],
-      },
-    },
-    {
-      name: "Cumulative cases",
+      name: CUMULATIVE,
       type: "line",
       yAxisIndex: 1,
       data: cumulative,
