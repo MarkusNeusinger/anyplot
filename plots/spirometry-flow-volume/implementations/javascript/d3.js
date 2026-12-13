@@ -1,7 +1,7 @@
 // anyplot.ai
 // spirometry-flow-volume: Spirometry Flow-Volume Loop
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-13
+// Quality: 88/100 | Updated: 2026-12-13
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
@@ -183,9 +183,17 @@ g.append("circle")
   .attr("fill", t.palette[0])
   .attr("stroke", t.pageBg)
   .attr("stroke-width", 2.5);
+// The label sits inside the loop, below the measured limb, clear of both curves.
+g.append("line")
+  .attr("x1", x(pefPoint.v))
+  .attr("x2", x(pefPoint.v))
+  .attr("y1", y(pefPoint.f) + 9)
+  .attr("y2", y(pefPoint.f) + 44)
+  .attr("stroke", t.inkSoft)
+  .attr("stroke-width", 1.5);
 g.append("text")
-  .attr("x", x(pefPoint.v) + 18)
-  .attr("y", y(pefPoint.f) - 6)
+  .attr("x", x(pefPoint.v) - 6)
+  .attr("y", y(pefPoint.f) + 62)
   .attr("fill", t.ink)
   .style("font-size", "16px")
   .style("font-weight", "600")
