@@ -11,13 +11,13 @@ const { width, height } = window.ANYPLOT_SIZE;
 const SERVICE = "Service"; // role: category
 const SHARE = "Share (%)"; // role: value
 
-// Data — Streaming subscriber share (illustrative, 2024)
+// Data — Subscriber share of five fictional streaming services
 const data = [
-  { [SERVICE]: "Netflix", [SHARE]: 30 },
-  { [SERVICE]: "Disney+", [SHARE]: 22 },
-  { [SERVICE]: "Amazon Prime", [SHARE]: 18 },
-  { [SERVICE]: "HBO Max", [SHARE]: 16 },
-  { [SERVICE]: "Hulu", [SHARE]: 14 },
+  { [SERVICE]: "Streamly", [SHARE]: 30 },
+  { [SERVICE]: "Cinewave", [SHARE]: 22 },
+  { [SERVICE]: "Primeo", [SHARE]: 18 },
+  { [SERVICE]: "Nightreel", [SHARE]: 16 },
+  { [SERVICE]: "Hulora", [SHARE]: 14 },
 ];
 
 // Plot
@@ -38,7 +38,7 @@ const pieAreaY0 = titleY + 60;
 const pieAreaX1 = width - legendW;
 const pieAreaY1 = height - 60;
 const radius =
-  (Math.min(pieAreaX1 - pieAreaX0, pieAreaY1 - pieAreaY0) / 2) * 0.82;
+  (Math.min(pieAreaX1 - pieAreaX0, pieAreaY1 - pieAreaY0) / 2) * 0.92;
 const cx = (pieAreaX0 + pieAreaX1) / 2;
 const cy = (pieAreaY0 + pieAreaY1) / 2;
 
@@ -82,6 +82,19 @@ g.selectAll("path.slice")
   .attr("stroke-width", 3);
 
 // --- Percentage labels inside slices -----------------------------------------
+const lum = (c) => {
+  const { r, g, b } = d3.rgb(c);
+  const lin = [r, g, b].map((v) => {
+    v /= 255;
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
+};
+const labelInk = (fill) =>
+  (lum(fill) + 0.05) / (lum("#1A1A17") + 0.05) >
+  (lum("#FAF8F1") + 0.05) / (lum(fill) + 0.05)
+    ? "#1A1A17"
+    : "#FAF8F1";
 // Leader slice (Netflix 30%) gets a larger/heavier label so the hierarchy
 // reinforces the explosion focal point.
 g.selectAll("text.pct")
@@ -96,10 +109,9 @@ g.selectAll("text.pct")
   })
   .attr("text-anchor", "middle")
   .attr("dominant-baseline", "central")
-  // Always-light label on saturated slices: dark theme's near-black `pageBg`
-  // tanks contrast on the matte-red and blue slots. The Imprint cream reads
-  // cleanly against every palette member in either theme.
-  .attr("fill", "#FAF8F1")
+  // Label ink follows the slice fill: whichever of the two Imprint page colors
+  // contrasts more, so it reads on light and dark slices in either theme.
+  .attr("fill", (a) => labelInk(color(a.data[SERVICE])))
   .style("font-size", (a) => (a.index === maxIdx ? "44px" : "30px"))
   .style("font-weight", (a) => (a.index === maxIdx ? "700" : "600"))
   .text((a) => `${Math.round((a.data[SHARE] / total) * 100)}%`);
