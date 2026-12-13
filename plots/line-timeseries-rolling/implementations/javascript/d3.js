@@ -9,39 +9,42 @@ const margin = { top: 90, right: 60, bottom: 70, left: 90 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Daily website engagement score over ~120 days with a 14-day rolling average.
-function lcg(seed) {
+// Seeded generator (deterministic, no network)
+function makeLcg(seed) {
   let s = seed;
   return () => {
     s = (s * 1664525 + 1013904223) % 4294967296;
     return s / 4294967296;
   };
 }
-const rand = lcg(42);
 
-const numDays = 120;
-const windowSize = 14;
-const startDate = new Date(2025, 3, 1);
+// Columns: set these to your data's column names
+const DAY = "Date"; // role: date
+const SCORE = "Engagement Score"; // role: value
+const ROLLING = "Rolling Average"; // role: rolling_avg
 
-const rawSeries = [];
+// Data: replace this block with your own records, one object per row
+const WINDOW = 14;
+const rand = makeLcg(42);
 let level = 62;
-for (let i = 0; i < numDays; i++) {
-  const seasonal = 8 * Math.sin((i / numDays) * Math.PI * 2.4);
+const data = Array.from({ length: 120 }, (_, i) => {
+  const seasonal = 8 * Math.sin((i / 120) * Math.PI * 2.4);
   const noise = (rand() - 0.5) * 14;
   level += (rand() - 0.5) * 1.2;
-  const value = Math.max(5, level + seasonal + noise);
-  const date = new Date(startDate);
-  date.setDate(date.getDate() + i);
-  rawSeries.push({ date, value });
-}
+  return {
+    [DAY]: new Date(Date.UTC(2025, 3, 1 + i)).toISOString().slice(0, 10),
+    [SCORE]: Math.max(5, level + seasonal + noise),
+    [ROLLING]: null,
+  };
+});
+data.forEach((d, i) => {
+  if (i >= WINDOW - 1) d[ROLLING] = d3.mean(data.slice(i - WINDOW + 1, i + 1), (r) => r[SCORE]);
+});
 
-const rollingSeries = [];
-for (let i = windowSize - 1; i < rawSeries.length; i++) {
-  let sum = 0;
-  for (let j = i - windowSize + 1; j <= i; j++) sum += rawSeries[j].value;
-  rollingSeries.push({ date: rawSeries[i].date, value: sum / windowSize });
-}
+// Plot: reads only data and the constants above
+const rawSeries = data.filter((d) => d[DAY] != null && d[SCORE] != null);
+const rollingSeries = data.filter((d) => d[DAY] != null && d[ROLLING] != null);
+const windowSize = data.length - rollingSeries.length + 1;
 
 // --- SVG mount ----------------------------------------------------------------
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
@@ -49,12 +52,12 @@ const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.t
 
 // --- Scales ---------------------------------------------------------------
 const x = d3
-  .scaleTime()
-  .domain(d3.extent(rawSeries, (d) => d.date))
+  .scaleUtc()
+  .domain(d3.extent(rawSeries, (d) => new Date(d[DAY])))
   .range([0, iw]);
 const y = d3
   .scaleLinear()
-  .domain([0, d3.max(rawSeries, (d) => d.value) * 1.08])
+  .domain([0, d3.max(rawSeries, (d) => d[SCORE]) * 1.08])
   .nice()
   .range([ih, 0]);
 
@@ -78,7 +81,7 @@ g.select(".grid-x .domain").remove();
 const xAxis = g
   .append("g")
   .attr("transform", `translate(0,${ih})`)
-  .call(d3.axisBottom(x).ticks(8).tickFormat(d3.timeFormat("%b %d")));
+  .call(d3.axisBottom(x).ticks(8).tickFormat(d3.utcFormat("%b %d")));
 const yAxis = g.append("g").call(d3.axisLeft(y).ticks(6));
 for (const ax of [xAxis, yAxis]) {
   ax.selectAll("text").attr("fill", t.inkSoft).style("font-size", "14px");
@@ -89,8 +92,8 @@ for (const ax of [xAxis, yAxis]) {
 // --- Raw data: thin, semi-transparent line -----------------------------------
 const rawLine = d3
   .line()
-  .x((d) => x(d.date))
-  .y((d) => y(d.value))
+  .x((d) => x(new Date(d[DAY])))
+  .y((d) => y(d[SCORE]))
   .curve(d3.curveMonotoneX);
 
 g.append("path")
@@ -104,8 +107,8 @@ g.append("path")
 // --- Rolling average: prominent, smooth, contrasting color -------------------
 const rollingLine = d3
   .line()
-  .x((d) => x(d.date))
-  .y((d) => y(d.value))
+  .x((d) => x(new Date(d[DAY])))
+  .y((d) => y(d[ROLLING]))
   .curve(d3.curveMonotoneX);
 
 // Subtle halo behind the rolling-average line to lift it further above the noisy raw data.
@@ -166,7 +169,7 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "16px")
-  .text("Date");
+  .text(DAY);
 
 g.append("text")
   .attr("transform", "rotate(-90)")
@@ -175,7 +178,7 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "16px")
-  .text("Engagement Score");
+  .text(SCORE);
 
 // --- Title --------------------------------------------------------------------
 svg
