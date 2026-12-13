@@ -1,7 +1,7 @@
 // anyplot.ai
 // contour-3d: 3D Contour Plot
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: pending | Created: 2026-09-10
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 82/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const size = window.ANYPLOT_SIZE;
