@@ -6,9 +6,13 @@
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 
-// --- Data: customer segments across three RFM behavioral dimensions --------
-// (Recency, Frequency, Monetary — a classic feature space for spotting
-// customer clusters in retention/marketing analysis.)
+// Columns: set these to your data's column names
+const SEGMENT = "Segment"; // role: color
+const RECENCY = "Recency (days)"; // role: x
+const FREQUENCY = "Frequency (orders/yr)"; // role: y
+const MONETARY = "Monetary ($ avg order)"; // role: z
+
+// Data: customer segments across three RFM behavioral dimensions
 function mulberry32(seed) {
   return function () {
     seed |= 0;
@@ -31,23 +35,23 @@ const segments = [
   { name: "New Customers", n: 60, recency: [32, 9], frequency: [3, 1], monetary: [55, 12] },
 ];
 
-const points = [];
-segments.forEach((seg, segIndex) => {
-  for (let i = 0; i < seg.n; i++) {
-    points.push({
-      segment: seg.name,
-      segIndex,
-      recency: Math.max(1, seg.recency[0] + gaussian() * seg.recency[1]),
-      frequency: Math.max(0.5, seg.frequency[0] + gaussian() * seg.frequency[1]),
-      monetary: Math.max(10, seg.monetary[0] + gaussian() * seg.monetary[1]),
-    });
-  }
-});
+const data = segments.flatMap((seg) =>
+  Array.from({ length: seg.n }, () => ({
+    [SEGMENT]: seg.name,
+    [RECENCY]: Math.max(1, seg.recency[0] + gaussian() * seg.recency[1]),
+    [FREQUENCY]: Math.max(0.5, seg.frequency[0] + gaussian() * seg.frequency[1]),
+    [MONETARY]: Math.max(10, seg.monetary[0] + gaussian() * seg.monetary[1]),
+  })),
+);
 
-// --- Normalize each axis into a [-1, 1] cube for the 3D projection ---------
-const normX = d3.scaleLinear().domain(d3.extent(points, (d) => d.recency)).range([-1, 1]);
-const normY = d3.scaleLinear().domain(d3.extent(points, (d) => d.frequency)).range([-1, 1]);
-const normZ = d3.scaleLinear().domain(d3.extent(points, (d) => d.monetary)).range([-1, 1]);
+// Plot: reads only data and the constants above
+const rows = data.filter((d) => [RECENCY, FREQUENCY, MONETARY].every((c) => d[c] != null));
+const groups = Array.from(new Set(rows.map((d) => d[SEGMENT])));
+
+// Normalize each axis into a [-1, 1] cube for the 3D projection
+const normX = d3.scaleLinear().domain(d3.extent(rows, (d) => d[RECENCY])).range([-1, 1]);
+const normY = d3.scaleLinear().domain(d3.extent(rows, (d) => d[FREQUENCY])).range([-1, 1]);
+const normZ = d3.scaleLinear().domain(d3.extent(rows, (d) => d[MONETARY])).range([-1, 1]);
 
 // --- Axonometric projection: fixed camera angle, no interactive rotation ---
 // (D3 has no native 3D scene graph — this rotates the normalized cube with a
@@ -68,28 +72,28 @@ function project(x, y, z) {
 const corners = [];
 for (const cx of [-1, 1]) for (const cy of [-1, 1]) for (const cz of [-1, 1]) corners.push(project(cx, cy, cz));
 
-const margin = { top: 100, right: 180, bottom: 80, left: 90 };
+const margin = { top: 100, right: 180, bottom: 80, left: 130 };
 const screenX = d3.scaleLinear().domain(d3.extent(corners, (c) => c.sx)).range([margin.left, width - margin.right]);
 const screenY = d3.scaleLinear().domain(d3.extent(corners, (c) => c.sy)).range([height - margin.bottom, margin.top]);
 
-const projected = points.map((d) => ({ ...d, ...project(normX(d.recency), normY(d.frequency), normZ(d.monetary)) }));
+const projected = rows.map((d) => ({ ...d, ...project(normX(d[RECENCY]), normY(d[FREQUENCY]), normZ(d[MONETARY])) }));
 const depthExtent = d3.extent(projected, (d) => d.depth);
 const radiusScale = d3.scaleLinear().domain(depthExtent).range([6, 11]);
 const opacityScale = d3.scaleLinear().domain(depthExtent).range([0.55, 0.92]);
 // Push the "Champions" segment forward as the focal cluster by keeping it at
 // full size/opacity while slightly de-emphasizing the two background segments.
-const emphasis = (segIndex) => (segIndex === 0 ? 1 : 0.82);
+const emphasis = (group) => (group === groups[0] ? 1 : 0.82);
 
-const color = d3.scaleOrdinal().domain(segments.map((s) => s.name)).range(t.palette);
+const color = d3.scaleOrdinal().domain(groups).range(t.palette);
 
 // --- SVG mount ---------------------------------------------------------------
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
 
 // --- 3D axes: three edges from the cube's front-bottom-left corner ---------
 const axes = [
-  { label: "Recency (days)", from: [-1, -1, -1], to: [1, -1, -1], scale: normX, format: d3.format(".0f") },
-  { label: "Frequency (orders/yr)", from: [-1, -1, -1], to: [-1, 1, -1], scale: normY, format: d3.format(".0f") },
-  { label: "Monetary ($ avg order)", from: [-1, -1, -1], to: [-1, -1, 1], scale: normZ, format: (v) => `$${d3.format(".0f")(v)}` },
+  { label: RECENCY, from: [-1, -1, -1], to: [1, -1, -1], scale: normX, format: d3.format(".0f") },
+  { label: FREQUENCY, from: [-1, -1, -1], to: [-1, 1, -1], scale: normY, format: d3.format(".0f") },
+  { label: MONETARY, from: [-1, -1, -1], to: [-1, -1, 1], scale: normZ, format: (v) => `$${d3.format(".0f")(v)}` },
 ];
 
 // The three axes share one corner; offset tick labels and axis titles
@@ -104,6 +108,29 @@ const tripodCenter = {
   x: d3.mean([axisEndsPx[0].x0, ...axisEndsPx.map((e) => e.x1)]),
   y: d3.mean([axisEndsPx[0].y0, ...axisEndsPx.map((e) => e.y1)]),
 };
+
+// Back-box edges: the cube's other nine edges, drawn faint as a depth cue.
+const boxGroup = svg.append("g");
+const cubeCorners = [];
+for (const cx of [-1, 1]) for (const cy of [-1, 1]) for (const cz of [-1, 1]) cubeCorners.push([cx, cy, cz]);
+const axisEdgeKeys = new Set(axes.map((a) => a.from.join() + "|" + a.to.join()));
+cubeCorners.forEach((c0, i) => {
+  cubeCorners.forEach((c1, j) => {
+    if (j <= i || c0.filter((v, k) => v !== c1[k]).length !== 1) return;
+    if (axisEdgeKeys.has(c0.join() + "|" + c1.join()) || axisEdgeKeys.has(c1.join() + "|" + c0.join())) return;
+    const p0 = project(...c0);
+    const p1 = project(...c1);
+    boxGroup
+      .append("line")
+      .attr("x1", screenX(p0.sx))
+      .attr("y1", screenY(p0.sy))
+      .attr("x2", screenX(p1.sx))
+      .attr("y2", screenY(p1.sy))
+      .attr("stroke", t.grid)
+      .attr("stroke-width", 1)
+      .attr("stroke-dasharray", "4 4");
+  });
+});
 
 const axisGroup = svg.append("g");
 axes.forEach((axis, i) => {
@@ -149,14 +176,14 @@ axes.forEach((axis, i) => {
       .attr("dy", "0.32em")
       .attr("text-anchor", anchorFor(perp.x))
       .attr("fill", t.inkSoft)
-      .style("font-size", "13px")
+      .style("font-size", "15px")
       .text(axis.format(value));
   });
 
   // Titles stay "middle"-anchored (long strings would overflow the canvas
   // edge under a directional anchor near the tripod's outer corners) and are
   // only nudged perpendicular to the axis, clear of the last tick label.
-  const tx = x1 + perp.x * 24;
+  const tx = Math.min(width - 120, Math.max(120, x1 + perp.x * 24));
   const ty = y1 + perp.y * 24;
   axisGroup
     .append("text")
@@ -165,7 +192,7 @@ axes.forEach((axis, i) => {
     .attr("dy", "0.32em")
     .attr("text-anchor", "middle")
     .attr("fill", t.ink)
-    .style("font-size", "15px")
+    .style("font-size", "18px")
     .style("font-weight", "600")
     .text(axis.label);
 });
@@ -179,9 +206,9 @@ svg
   .attr("class", "point")
   .attr("cx", (d) => screenX(d.sx))
   .attr("cy", (d) => screenY(d.sy))
-  .attr("r", (d) => radiusScale(d.depth) * emphasis(d.segIndex))
-  .attr("fill", (d) => color(d.segment))
-  .attr("fill-opacity", (d) => opacityScale(d.depth) * emphasis(d.segIndex))
+  .attr("r", (d) => radiusScale(d.depth) * emphasis(d[SEGMENT]))
+  .attr("fill", (d) => color(d[SEGMENT]))
+  .attr("fill-opacity", (d) => opacityScale(d.depth) * emphasis(d[SEGMENT]))
   .attr("stroke", t.pageBg)
   .attr("stroke-width", 0.75);
 
@@ -198,15 +225,15 @@ legend
   .attr("x", -16)
   .attr("y", -22)
   .attr("width", 176)
-  .attr("height", segments.length * 34 + 16)
+  .attr("height", groups.length * 34 + 16)
   .attr("rx", 8)
   .attr("fill", t.elevatedBg)
   .attr("stroke", t.grid)
   .attr("stroke-width", 1);
-segments.forEach((seg, i) => {
+groups.forEach((group, i) => {
   const row = legend.append("g").attr("transform", `translate(0, ${i * 34})`);
-  row.append("circle").attr("r", 8).attr("cx", 8).attr("cy", 0).attr("fill", color(seg.name));
-  row.append("text").attr("x", 24).attr("y", 5).attr("fill", t.ink).style("font-size", "15px").text(seg.name);
+  row.append("circle").attr("r", 8).attr("cx", 8).attr("cy", 0).attr("fill", color(group));
+  row.append("text").attr("x", 24).attr("y", 5).attr("fill", t.ink).style("font-size", "15px").text(group);
 });
 
 // --- Title --------------------------------------------------------------------
