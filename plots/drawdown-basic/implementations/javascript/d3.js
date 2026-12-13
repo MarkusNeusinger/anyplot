@@ -28,7 +28,7 @@ const N_DAYS = 756; // ~3 years of trading days
 let nav = 100;
 const data = Array.from({ length: N_DAYS }, (_, i) => {
   if (i > 0) nav *= 1 + 0.0003 + 0.011 * gaussian();
-  const day = new Date(Date.UTC(2023, 0, 2 + Math.floor((i / 5) * 7) + (i % 5)));
+  const day = new Date(Date.UTC(2023, 0, 2 + 7 * Math.floor(i / 5) + (i % 5)));
   return { [DATE]: day.toISOString().slice(0, 10), [PRICE]: nav };
 });
 
@@ -146,7 +146,19 @@ g.append("line")
   .attr("stroke", t.ink)
   .attr("stroke-width", 1.5);
 
-// --- Recovery marker (new-high crossing back through zero) ----------------------
+// --- Recovery markers: every return to zero (new high) after a drawdown ---------
+g.append("g")
+  .selectAll("circle")
+  .data(points.filter((p, i) => i > 0 && i !== recoveryIdx && drawdowns[i] >= -1e-9 && drawdowns[i - 1] < -1e-9))
+  .join("circle")
+  .attr("cx", (d) => x(d.date))
+  .attr("cy", y(0))
+  .attr("r", 4)
+  .attr("fill", t.pageBg)
+  .attr("stroke", t.palette[0])
+  .attr("stroke-width", 2);
+
+// The recovery from the maximum drawdown gets the larger, labelled marker.
 if (recoveryIdx >= 0) {
   g.append("circle")
     .attr("cx", x(points[recoveryIdx].date))
@@ -176,12 +188,10 @@ g.append("circle")
   .attr("stroke-width", 2);
 
 const troughLabel = g.append("g").attr("transform", `translate(${x(points[troughIdx].date)},${y(drawdowns[troughIdx])})`);
-const labelBelow = y(drawdowns[troughIdx]) < ih * 0.35;
-const labelDy = labelBelow ? 34 : -20;
 troughLabel
   .append("text")
   .attr("x", 0)
-  .attr("y", labelDy)
+  .attr("y", 32)
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "16px")
