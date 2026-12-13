@@ -9,88 +9,46 @@ const margin = { left: 70, right: 70 };
 const centerY = height / 2;
 const iw = width - margin.left - margin.right;
 
-// --- Data: product roadmap milestones (in-memory, deterministic) -----------
-// `major: true` flags flagship releases that get an emphasized diamond marker,
-// bolder label, and a longer stem — giving the timeline a focal hierarchy
-// instead of a uniform run of same-weight events.
-const categories = ["Platform", "Mobile", "Analytics", "Security"];
-const events = [
-  {
-    date: new Date(2025, 0, 15),
-    name: "Platform Beta Launch",
-    category: "Platform",
-    major: true,
-  },
-  {
-    date: new Date(2025, 1, 3),
-    name: "Design System v1",
-    category: "Platform",
-  },
-  { date: new Date(2025, 1, 20), name: "Mobile App v1.0", category: "Mobile" },
-  {
-    date: new Date(2025, 2, 10),
-    name: "Analytics Dashboard",
-    category: "Analytics",
-  },
-  {
-    date: new Date(2025, 3, 5),
-    name: "SOC 2 Certification",
-    category: "Security",
-  },
-  {
-    date: new Date(2025, 4, 18),
-    name: "API v2 Release",
-    category: "Platform",
-    major: true,
-  },
-  { date: new Date(2025, 5, 2), name: "Webhook Support", category: "Platform" },
-  { date: new Date(2025, 5, 30), name: "Offline Mode", category: "Mobile" },
-  {
-    date: new Date(2025, 7, 12),
-    name: "Predictive Insights",
-    category: "Analytics",
-    major: true,
-  },
-  {
-    date: new Date(2025, 7, 28),
-    name: "Custom Reports",
-    category: "Analytics",
-  },
-  {
-    date: new Date(2025, 8, 22),
-    name: "SSO Integration",
-    category: "Security",
-  },
-  {
-    date: new Date(2025, 9, 30),
-    name: "Platform GA Release",
-    category: "Platform",
-    major: true,
-  },
-  {
-    date: new Date(2025, 10, 5),
-    name: "Cross-Platform Sync",
-    category: "Mobile",
-  },
-  {
-    date: new Date(2025, 11, 15),
-    name: "Zero-Trust Rollout",
-    category: "Security",
-  },
+// Columns: set these to your data's column names
+const DATE = "Date"; // role: date
+const EVENT = "Event"; // role: event
+const CATEGORY = "Category"; // role: category
+
+// Data: product roadmap milestones (replace with your own records, one object per row)
+const data = [
+  { [DATE]: "2025-01-15", [EVENT]: "Platform Beta Launch", [CATEGORY]: "Platform" },
+  { [DATE]: "2025-02-03", [EVENT]: "Design System v1", [CATEGORY]: "Platform" },
+  { [DATE]: "2025-02-20", [EVENT]: "Mobile App v1.0", [CATEGORY]: "Mobile" },
+  { [DATE]: "2025-03-10", [EVENT]: "Analytics Dashboard", [CATEGORY]: "Analytics" },
+  { [DATE]: "2025-04-05", [EVENT]: "SOC 2 Certification", [CATEGORY]: "Security" },
+  { [DATE]: "2025-05-18", [EVENT]: "API v2 Release", [CATEGORY]: "Platform" },
+  { [DATE]: "2025-06-02", [EVENT]: "Webhook Support", [CATEGORY]: "Platform" },
+  { [DATE]: "2025-06-30", [EVENT]: "Offline Mode", [CATEGORY]: "Mobile" },
+  { [DATE]: "2025-08-12", [EVENT]: "Predictive Insights", [CATEGORY]: "Analytics" },
+  { [DATE]: "2025-08-28", [EVENT]: "Custom Reports", [CATEGORY]: "Analytics" },
+  { [DATE]: "2025-09-22", [EVENT]: "SSO Integration", [CATEGORY]: "Security" },
+  { [DATE]: "2025-10-30", [EVENT]: "Platform GA Release", [CATEGORY]: "Platform" },
+  { [DATE]: "2025-11-05", [EVENT]: "Cross-Platform Sync", [CATEGORY]: "Mobile" },
+  { [DATE]: "2025-12-15", [EVENT]: "Zero-Trust Rollout", [CATEGORY]: "Security" },
 ];
 
+// Plot: reads only data and the constants above
+const events = data
+  .filter((d) => d[DATE] != null)
+  .map((d) => ({ ...d, date: new Date(d[DATE]) }));
+const categories = [...new Set(events.map((d) => d[CATEGORY]))];
 const color = d3.scaleOrdinal().domain(categories).range(t.palette);
-const formatDate = d3.timeFormat("%b %Y");
+const formatDate = d3.utcFormat("%b %Y");
 
-// --- Scale -------------------------------------------------------------------
+// Scale
 const [minDate, maxDate] = d3.extent(events, (d) => d.date);
 const pad = (maxDate - minDate) * 0.08;
 const x = d3
-  .scaleTime()
+  .scaleUtc()
   .domain([new Date(+minDate - pad), new Date(+maxDate + pad)])
   .range([0, iw]);
 
-// --- SVG mount ----------------------------------------------------------------
+// SVG mount
 const svg = d3
   .select("#container")
   .append("svg")
@@ -98,7 +56,7 @@ const svg = d3
   .attr("height", height);
 const g = svg.append("g").attr("transform", `translate(${margin.left},0)`);
 
-// --- Timeline spine + month ticks --------------------------------------------
+// Timeline spine + month ticks
 g.append("line")
   .attr("x1", 0)
   .attr("x2", iw)
@@ -108,7 +66,7 @@ g.append("line")
   .attr("stroke-width", 2);
 
 g.selectAll(".month-tick")
-  .data(x.ticks(d3.timeMonth.every(1)))
+  .data(x.ticks(d3.utcMonth.every(1)))
   .join("line")
   .attr("class", "month-tick")
   .attr("x1", (d) => x(d))
@@ -118,32 +76,22 @@ g.selectAll(".month-tick")
   .attr("stroke", t.grid)
   .attr("stroke-width", 1);
 
-// --- Layout: alternating sides with a deterministic vertical stagger ---------
-// Each side (above/below) gets its own sequence of events in date order. The
-// stem length cycles through 3 fixed tiers by position within that sequence,
-// so any two events that are neighbors on the same side always land on a
-// different tier (guaranteed by construction, not by an estimated text width)
-// and never share a vertical level.
+// Layout: alternating sides; the stem length cycles through 3 fixed tiers per
+// side, so neighbors on the same side never share a vertical level.
 const baseStem = 130;
 const tierStep = 60;
-const majorBonus = 40;
 const tierCount = 3;
-
 const sideIndex = { above: 0, below: 0 };
 
 const laidOut = events.map((d, i) => {
-  const cx = x(d.date);
   const side = i % 2 === 0 ? "above" : "below";
   const tier = sideIndex[side] % tierCount;
   sideIndex[side] += 1;
-
-  const stemLen = baseStem + tier * tierStep + (d.major ? majorBonus : 0);
-  return { ...d, cx, side, stemLen };
+  return { ...d, cx: x(d.date), side, stemLen: baseStem + tier * tierStep };
 });
 
-// --- Event markers: d3-shape symbols distinguish major vs. minor milestones --
-const majorSymbol = d3.symbol().type(d3.symbolDiamond).size(320);
-const minorSymbol = d3.symbol().type(d3.symbolCircle).size(100);
+// Event markers, stems and labels
+const marker = d3.symbol().type(d3.symbolCircle).size(160);
 
 const eventGroups = g
   .selectAll(".event")
@@ -154,10 +102,9 @@ const eventGroups = g
 eventGroups.each(function (d) {
   const eg = d3.select(this);
   const above = d.side === "above";
-  const c = color(d.category);
+  const c = color(d[CATEGORY]);
   const tipY = above ? centerY - d.stemLen : centerY + d.stemLen;
-  const gap = d.major ? 20 : 18;
-  const nameY = above ? tipY - gap : tipY + gap + 4;
+  const nameY = above ? tipY - 18 : tipY + 22;
   const dateY = above ? nameY - 22 : nameY + 22;
 
   eg.append("line")
@@ -166,23 +113,23 @@ eventGroups.each(function (d) {
     .attr("y1", centerY)
     .attr("y2", tipY)
     .attr("stroke", c)
-    .attr("stroke-width", d.major ? 3 : 2);
+    .attr("stroke-width", 2);
 
   eg.append("path")
-    .attr("d", d.major ? majorSymbol() : minorSymbol())
+    .attr("d", marker())
     .attr("transform", `translate(${d.cx},${centerY})`)
     .attr("fill", c)
     .attr("stroke", t.pageBg)
-    .attr("stroke-width", d.major ? 3 : 2);
+    .attr("stroke-width", 2);
 
   eg.append("text")
     .attr("x", d.cx)
     .attr("y", nameY)
     .attr("text-anchor", "middle")
     .attr("fill", t.ink)
-    .style("font-size", d.major ? "18px" : "16px")
-    .style("font-weight", d.major ? "700" : "600")
-    .text(d.name);
+    .style("font-size", "16px")
+    .style("font-weight", "600")
+    .text(d[EVENT]);
 
   eg.append("text")
     .attr("x", d.cx)
@@ -193,7 +140,7 @@ eventGroups.each(function (d) {
     .text(formatDate(d.date));
 });
 
-// --- Legend -------------------------------------------------------------------
+// Legend
 const legendItemWidth = 200;
 const legend = svg
   .append("g")
@@ -224,7 +171,7 @@ legendItems
   .style("font-size", "15px")
   .text((d) => d);
 
-// --- Title ----------------------------------------------------------------
+// Title
 svg
   .append("text")
   .attr("x", width / 2)
