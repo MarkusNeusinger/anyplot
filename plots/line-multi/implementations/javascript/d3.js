@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-multi: Multi-Line Comparison Plot
-// Library: d3 7.9.0 | JavaScript 22.23.1
-// Quality: 91/100 | Created: 2026-08-05
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -10,53 +10,45 @@ const margin = { top: 130, right: 140, bottom: 80, left: 90 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// Average monthly temperature (°C) across four cities with distinct climates
-const months = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-];
+// Columns: set these to your data's column names
+const MONTH = "Month"; // role: x
+const Y_COLUMNS = ["Avg. Temperature (°C)"]; // role: y
+const TEMPERATURE = Y_COLUMNS[0];
+const CITY = "City"; // role: series
 
-const series = [
-  {
-    name: "Reykjavik",
-    color: t.palette[0],
-    values: [0.4, 1.0, 1.9, 4.6, 8.1, 10.8, 12.9, 12.6, 9.7, 5.9, 2.7, 0.9],
-  },
-  {
-    name: "London",
-    color: t.palette[1],
-    values: [5.2, 5.5, 7.8, 10.5, 13.9, 17.0, 19.2, 18.9, 16.1, 12.2, 8.3, 5.7],
-  },
-  {
-    name: "Cairo",
-    color: t.palette[2],
-    values: [
-      14.2, 15.4, 18.1, 22.3, 26.1, 28.3, 29.2, 29.0, 27.1, 24.0, 19.6, 15.3,
-    ],
-  },
-  {
-    name: "Singapore",
-    color: t.palette[3],
-    values: [
-      26.9, 27.3, 27.9, 28.2, 28.4, 28.3, 27.9, 27.8, 27.6, 27.6, 27.2, 26.9,
-    ],
-  },
-];
+// Data: replace this block with your own records, one object per row
+// (average monthly temperature across four cities with distinct climates)
+const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const temperatures = {
+  Reykjavik: [0.4, 1.0, 1.9, 4.6, 8.1, 10.8, 12.9, 12.6, 9.7, 5.9, 2.7, 0.9],
+  London: [5.2, 5.5, 7.8, 10.5, 13.9, 17.0, 19.2, 18.9, 16.1, 12.2, 8.3, 5.7],
+  Cairo: [14.2, 15.4, 18.1, 22.3, 26.1, 28.3, 29.2, 29.0, 27.1, 24.0, 19.6, 15.3],
+  Singapore: [26.9, 27.3, 27.9, 28.2, 28.4, 28.3, 27.9, 27.8, 27.6, 27.6, 27.2, 26.9],
+};
+const data = Object.entries(temperatures).flatMap(([city, values]) =>
+  values.map((value, i) => ({
+    [MONTH]: monthNames[i],
+    [CITY]: city,
+    [TEMPERATURE]: value,
+  })),
+);
 
-const allValues = series.flatMap((s) => s.values);
+// Plot: reads only data and the constants above
+const months = Array.from(new Set(data.map((d) => d[MONTH])));
+const cities = Array.from(new Set(data.map((d) => d[CITY])));
+const color = d3.scaleOrdinal().domain(cities).range(t.palette);
+const series = cities.map((city) => ({
+  name: city,
+  color: color(city),
+  points: data
+    .filter((d) => d[CITY] === city && d[TEMPERATURE] != null)
+    .map((d) => ({ month: d[MONTH], value: d[TEMPERATURE] })),
+}));
+
+const temps = data.map((d) => d[TEMPERATURE]).filter((v) => v != null);
 const yDomain = [
-  Math.floor(Math.min(...allValues)) - 2,
-  Math.ceil(Math.max(...allValues)) + 2,
+  Math.floor(Math.min(...temps)) - 2,
+  Math.ceil(Math.max(...temps)) + 2,
 ];
 
 // Scales
@@ -104,8 +96,8 @@ const line = d3
   .y((d) => y(d.value))
   .curve(d3.curveMonotoneX);
 
-series.forEach((s) => {
-  const points = months.map((m, i) => ({ month: m, value: s.values[i] }));
+series.forEach((s, i) => {
+  const points = s.points;
 
   g.append("path")
     .datum(points)
@@ -116,7 +108,7 @@ series.forEach((s) => {
     .attr("stroke-linejoin", "round")
     .attr("stroke-linecap", "round");
 
-  g.selectAll(`.dot-${s.name}`)
+  g.selectAll(`.dot-${i}`)
     .data(points)
     .join("circle")
     .attr("cx", (d) => x(d.month))
@@ -164,7 +156,7 @@ svg
   .attr("fill", t.ink)
   .style("font-size", "16px")
   .style("font-weight", "500")
-  .text("Avg. Temperature (°C)");
+  .text(TEMPERATURE);
 
 // X axis label
 svg
@@ -175,7 +167,7 @@ svg
   .attr("fill", t.ink)
   .style("font-size", "16px")
   .style("font-weight", "500")
-  .text("Month");
+  .text(MONTH);
 
 // Legend — horizontal row below the title
 const legendY = 92;
