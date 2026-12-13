@@ -1,7 +1,7 @@
 // anyplot.ai
 // calibration-curve: Calibration Curve
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 83/100 | Updated: 2026-12-13
+// Quality: 84/100 | Updated: 2026-12-13
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
@@ -59,11 +59,9 @@ for (const d of rows) {
 const calibrationPoints = [];
 const bubbleSizes = [];
 const histCounts = [];
-const binLabels = [];
 let worstGapIndex = -1;
 let worstGap = 0;
 for (let b = 0; b < BIN_COUNT; b++) {
-  binLabels.push((b / BIN_COUNT).toFixed(1));
   histCounts.push(binN[b]);
   if (binN[b] > 0) {
     const meanPred = binSumProb[b] / binN[b];
@@ -104,7 +102,10 @@ chart.setOption({
     subtextStyle: { color: t.inkSoft, fontSize: 15 },
   },
   legend: {
-    data: ["Model calibration", "Perfect calibration"],
+    data: [
+      { name: "Model calibration", icon: "circle" },
+      { name: "Perfect calibration", icon: "rect" },
+    ],
     top: 70,
     right: 140,
     itemWidth: 22,
@@ -128,13 +129,15 @@ chart.setOption({
     },
     {
       gridIndex: 1,
-      type: "category",
-      data: binLabels,
+      type: "value",
+      min: 0,
+      max: 1,
+      boundaryGap: [0, 0],
       name: "Mean Predicted Probability",
       nameLocation: "middle",
       nameGap: 46,
       nameTextStyle: { color: t.ink, fontSize: 16 },
-      axisLabel: { color: t.inkSoft, fontSize: 13 },
+      axisLabel: { color: t.inkSoft, fontSize: 14 },
       axisLine: { lineStyle: { color: t.inkSoft } },
       axisTick: { show: false },
       splitLine: { show: false },
@@ -162,7 +165,7 @@ chart.setOption({
       nameLocation: "middle",
       nameGap: 45,
       nameTextStyle: { color: t.ink, fontSize: 14 },
-      axisLabel: { color: t.inkSoft, fontSize: 12 },
+      axisLabel: { color: t.inkSoft, fontSize: 14 },
       axisLine: { show: false },
       axisTick: { show: false },
       splitLine: { show: false },
@@ -178,7 +181,8 @@ chart.setOption({
         [0, 0],
         [1, 1],
       ],
-      showSymbol: false,
+      symbol: "none",
+      itemStyle: { color: t.ink },
       lineStyle: { color: t.ink, width: 2, type: "dashed" },
       z: 1,
     },
@@ -211,12 +215,21 @@ chart.setOption({
     },
     {
       name: "Predicted probability distribution",
-      type: "bar",
+      type: "custom",
       xAxisIndex: 1,
       yAxisIndex: 1,
-      data: histCounts,
-      barWidth: "72%",
-      itemStyle: { color: MUTED },
+      data: histCounts.map((n, b) => [b / BIN_COUNT, (b + 1) / BIN_COUNT, n]),
+      encode: { x: [0, 1], y: 2 },
+      renderItem: (params, api) => {
+        const lo = api.coord([api.value(0), api.value(2)]);
+        const hi = api.coord([api.value(1), 0]);
+        const pad = 0.14 * (hi[0] - lo[0]);
+        return {
+          type: "rect",
+          shape: { x: lo[0] + pad, y: lo[1], width: hi[0] - lo[0] - 2 * pad, height: hi[1] - lo[1] },
+          style: { fill: MUTED },
+        };
+      },
     },
   ],
 });
