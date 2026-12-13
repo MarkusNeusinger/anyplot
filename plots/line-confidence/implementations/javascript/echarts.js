@@ -6,7 +6,13 @@
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic LCG) ------------------------------------
+// Columns: set these to your data's column names
+const DAY = "Date";  // role: x
+const PREDICTED = "Predicted Active Users";  // role: y
+const LOWER = "Lower Bound";  // role: y_lower
+const UPPER = "Upper Bound";  // role: y_upper
+
+// Data
 function lcg(seed) {
   let state = seed;
   return () => {
@@ -16,47 +22,39 @@ function lcg(seed) {
 }
 const rand = lcg(42);
 
-const days = 60;
-const startDate = new Date(2026, 0, 1);
-const dates = [];
-for (let i = 0; i < days; i++) {
-  const d = new Date(startDate);
-  d.setDate(d.getDate() + i);
-  dates.push(d.toLocaleDateString("en-US", { month: "short", day: "numeric" }));
-}
-
 // Forecast model: trend + weekly seasonality + noise. Uncertainty is tight
 // over the observed window (days 0-29) and widens across the forecast
 // horizon (days 30-59), matching how prediction intervals grow with lead time.
-const predicted = [];
-const lower = [];
-const upper = [];
-const baseUsers = 4200;
-for (let i = 0; i < days; i++) {
-  const trend = i * 18;
-  const weekly = Math.sin((i / 7) * Math.PI * 2) * 220;
-  const noise = (rand() - 0.5) * 150;
-  const value = baseUsers + trend + weekly + noise;
-  const horizonFactor = i < 30 ? 1 : 1 + (i - 30) * 0.06;
-  const margin = 180 * horizonFactor;
-  predicted.push(Math.round(value));
-  lower.push(Math.round(value - margin));
-  upper.push(Math.round(value + margin));
-}
-const band = upper.map((u, i) => u - lower[i]);
+const data = Array.from({ length: 60 }, (_, i) => {
+  const value = 4200 + i * 18 + Math.sin((i / 7) * Math.PI * 2) * 220 + (rand() - 0.5) * 150;
+  const margin = 180 * (i < 30 ? 1 : 1 + (i - 30) * 0.06);
+  return {
+    [DAY]: new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10),
+    [PREDICTED]: Math.round(value),
+    [LOWER]: Math.round(value - margin),
+    [UPPER]: Math.round(value + margin),
+  };
+});
+
+// Plot
+const BAND = "Prediction Interval";
+const dates = data.map((d) =>
+  new Date(d[DAY]).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }),
+);
+const predicted = data.map((d) => d[PREDICTED]);
+const lower = data.map((d) => d[LOWER]);
+const band = data.map((d) => d[UPPER] - d[LOWER]);
 
 // Zoom the y-axis to the data range (rather than starting at 0) so the trend
 // and the widening confidence band aren't diluted by empty vertical space.
 const yMin = Math.floor((Math.min(...lower) - 100) / 200) * 200;
 
-// Boundary between the observed window (days 0-29) and the forecast horizon
-// (days 30-59), marked on the chart so viewers can see where the forecast begins.
-const forecastStart = 30;
+// The forecast horizon is the second half of the series; marked on the chart
+// so viewers can see where the forecast begins.
+const forecastStart = Math.floor(data.length / 2);
 
-// --- Init --------------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option --------------------------------------------------------------------
 const title = "Daily Active Users Forecast · line-confidence · javascript · echarts · anyplot.ai";
 
 chart.setOption({
@@ -70,8 +68,8 @@ chart.setOption({
   },
   legend: {
     data: [
-      { name: "Predicted Active Users", icon: "roundRect" },
-      { name: "Prediction Interval", icon: "roundRect" },
+      { name: PREDICTED, icon: "roundRect" },
+      { name: BAND, icon: "roundRect" },
     ],
     top: 56,
     textStyle: { color: t.ink, fontSize: 16 },
@@ -80,7 +78,7 @@ chart.setOption({
   tooltip: {
     trigger: "axis",
     formatter: (params) => {
-      const shown = params.filter((p) => p.seriesName !== "Lower Bound");
+      const shown = params.filter((p) => p.seriesName !== LOWER);
       const lines = shown.map((p) => `${p.marker} ${p.seriesName}: ${p.value.toLocaleString()}`);
       return `${params[0].axisValueLabel}<br/>${lines.join("<br/>")}`;
     },
@@ -104,7 +102,7 @@ chart.setOption({
   },
   series: [
     {
-      name: "Lower Bound",
+      name: LOWER,
       type: "line",
       data: lower,
       stack: "confidence-band",
@@ -114,7 +112,7 @@ chart.setOption({
       tooltip: { show: false },
     },
     {
-      name: "Prediction Interval",
+      name: BAND,
       type: "line",
       data: band,
       stack: "confidence-band",
@@ -124,7 +122,7 @@ chart.setOption({
       areaStyle: { color: t.palette[0], opacity: 0.25 },
     },
     {
-      name: "Predicted Active Users",
+      name: PREDICTED,
       type: "line",
       data: predicted,
       symbol: "none",
