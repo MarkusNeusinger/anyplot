@@ -2,59 +2,55 @@ library: d3
 language: javascript
 specification_id: skewt-logp-atmospheric
 created: '2026-08-26T11:51:01Z'
-updated: '2026-08-26T12:10:59Z'
+updated: '2026-12-13T14:00:38Z'
 generated_by: claude-sonnet
-workflow_run: 32964722235
+workflow_run: 49118019895
 issue: 3802
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/skewt-logp-atmospheric/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/skewt-logp-atmospheric/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/skewt-logp-atmospheric/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/skewt-logp-atmospheric/javascript/d3/plot-dark.html
-quality_score: 90
+quality_score: 85
 review:
   strengths:
-  - 'Clip-path bug from attempt 1 fully resolved: the clip rect now uses x=0,y=0 so
-    reference lines and mixing-ratio labels no longer bleed past the frame edges in
-    either render'
-  - 'Physically-correct thermodynamics: dry adiabats via Poisson''s equation, moist
-    adiabats via numerical integration of the saturated-adiabatic lapse rate (Bolton
-    1980), and mixing-ratio lines via the inverted Bolton formula — genuine meteorological
-    correctness rather than decorative curves'
-  - Reference-line palette now follows canonical Imprint slot order (dry adiabat=palette[3],
-    moist adiabat=palette[1], mixing ratio=palette[5]) instead of niche associative
-    colors from attempt 1
-  - Correct 45-degree skew coordinate transform and inverted logarithmic pressure
-    axis built from scratch with d3.scaleLog
-  - 5-way legend distinguishes series by color AND line style (solid/dashed/dotted)
-    for CVD-safe redundant encoding at high series count
-  - Realistic convective sounding (dry mid-level layer around 700 hPa, tropopause
-    isothermal kink near 200-250 hPa) tells a genuine meteorological story
-  - Both renders are theme-correct with no legibility failures; isobar/isotherm/mixing-ratio
-    tick-label sizing is now balanced at 13-14px, up from the uneven 14/12/11px in
-    attempt 1
+  - 'Physically computed reference families: dry adiabats from Poisson''s equation,
+    moist adiabats by integrating the pseudo-adiabatic lapse rate (verified at 400
+    hPa against an independent integration), mixing-ratio lines by inverting Bolton''s
+    formula'
+  - Correct 45-degree skew composed from d3.scaleLog (inverted, surface at the bottom)
+    and a linear temperature scale inside one d3.line accessor
+  - 'Clear hierarchy: 4 px solid green temperature and dashed blue dewpoint over thin
+    translucent ochre, dotted lavender and dashed cyan families'
+  - Every line type is keyed by color and dash pattern in a theme-adaptive legend;
+    both themes flip chrome correctly
+  - SVG clipPath keeps all reference curves and labels inside the frame
+  - Data block with named column constants and scales derived from the data's pressure
+    range
   weaknesses:
-  - 'Minor residual tick-label imbalance: isobar labels are 14px while isotherm and
-    mixing-ratio labels are 13px — a 1px gap left over from the prior 14/12/11 spread;
-    unifying to a single size would perfect axis balance'
-  - 'CQ-01 (KISS): several helper functions (dryAdiabatPoints, moistAdiabatPoints,
-    mixingRatioT, saturationVaporPressure, toX/toY) are used — justified by the domain''s
-    thermodynamic formulas rather than premature abstraction, but it is a departure
-    from the ''no functions'' ideal for simple scripts'
-  - Wind barbs (optional per spec) are omitted — acceptable per spec, but adding them
-    would further differentiate LM-02 distinctive features in a future iteration
+  - 'VQ-02 (both): reference lines run through reference text — the ''10'' g/kg mixing-ratio
+    label at 400 hPa is crossed by the 30 °C moist adiabat, and the bottom isotherm
+    labels ''0'' and ''10'' sit on mixing-ratio dashes → each label on a clear patch,
+    e.g. a page-colored halo (paint-order stroke in t.bg) behind the label text. Likely
+    cause: the mixing-ratio-label and isotherm-label texts drawn inside the clipped
+    group with no background or stroke.'
+  - 'Suggestion: the 24 and 32 g/kg mixing-ratio lines are drawn but their labels
+    at 400 hPa fall outside the frame and are clipped; label them where they leave
+    the frame instead.'
+  - 'Suggestion: optional wind barbs along the right edge would add the spec''s suggested
+    kinematic layer.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white, matches #FAF8F1
-      Chrome: title ("Radiosonde Sounding · skewt-logp-atmospheric · javascript · d3 · anyplot.ai"), axis titles ("Temperature (°C)", "Pressure (hPa)"), isobar tick labels (100-1000 hPa), isotherm tick labels (-40 to 40°C), mixing-ratio labels (1-16 g/kg), and legend text all render in dark ink, clearly readable against the light surface
-      Data: brand green (#009E73) solid temperature line and blue dashed dewpoint line are bold (4px) and prominent against thin, translucent ochre dry-adiabat, lavender moist-adiabat, and cyan mixing-ratio reference families; the clip-path bug from attempt 1 is fixed — no reference lines or labels bleed past the plot frame on any edge (verified via bottom-right, top, and left-edge crops)
+      Background: warm off-white #FAF8F1, square 2400x2400 canvas
+      Chrome: bold title "Radiosonde Sounding · skewt-logp-atmospheric · javascript · d3 · anyplot.ai" at ~60% width; "Pressure (hPa)" rotated on the left with isobar ticks 100-1000 on an inverted log scale; "Temperature (°C)" below with isotherm values -40..40 along the bottom edge; cyan mixing-ratio labels 1-16 at 400 hPa; framed legend top-left. All dark ink, readable
+      Data: brand green #009E73 solid 4 px temperature profile and blue dashed dewpoint profile (dewpoint left of temperature at every level, dry layer near 700 hPa, tropopause kink at 250 hPa); thin translucent ochre dry adiabats, lavender dotted moist adiabats, cyan dashed mixing-ratio lines and grey 45° isotherms behind them
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black, matches #1A1A17
-      Chrome: title, axis titles, tick labels, and legend text all correctly flip to light ink, no dark-on-dark failures anywhere
-      Data: identical colors to the light render (brand green, blue, ochre, lavender, cyan) — only chrome flipped, as required; same clean framing with no clipped or bleeding elements
+      Background: warm near-black #1A1A17
+      Chrome: title, axis titles, tick labels and legend text flip to light ink; legend box uses the elevated dark surface; no dark-on-dark text
+      Data: identical categorical colors to the light render (green, blue, ochre, lavender, cyan); grid and isotherms in the dark grid token
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -63,81 +59,82 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set and readable in both themes; isobar
-          labels (14px) are 1px larger than isotherm/mixing-ratio labels (13px), a
-          minor residual imbalance
+        comment: All text sized explicitly (title ~20 px, axis titles 16 px, isobar
+          ticks 14 px, isotherm/mixing-ratio/legend 13 px) and readable at full size
+          in both themes
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
         passed: true
-        comment: Clip-path bug from attempt 1 fixed — no text/line bleed past the
-          frame; legend box cleanly overlays grid without colliding with data
+        comment: The '10' g/kg mixing-ratio label is crossed by the 30 °C moist adiabat
+          and the bottom isotherm labels '0' and '10' sit on mixing-ratio dashes (defect
+          line); profiles and legend are clear
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bold 4px temperature/dewpoint lines clearly stand out against thin
-          1-1.5px translucent reference-line families, well-adapted to a sparse 20-point
-          sounding
+        comment: 4 px profiles dominate the 1-1.5 px translucent reference families;
+          legend glyphs match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Redundant color+dash-pattern encoding across 5 series; no red-green-only
+        comment: Every family is told apart by color AND dash pattern; no red-green
           signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas gate passed; title comfortably sized, no
-          overflow, nothing cut off (verified via edge crops)
+        comment: Square 2400x2400 canvas, the diagram fills it with balanced margins;
+          title at ~60% width; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Temperature (°C) and Pressure (hPa) both descriptive with units
+        comment: '''Temperature (°C)'' and ''Pressure (hPa)'' with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is brand green #009E73; reference lines now use canonical
-          Imprint slot order (palette[1], [3], [5]) fixed from attempt 1''s niche
-          associative choices; backgrounds correct in both themes'
+        comment: 'Temperature #009E73; dewpoint in Imprint blue (moisture, semantic
+          exception); reference families in Imprint hues; #FAF8F1 / #1A1A17 backgrounds,
+          chrome flips correctly'
     design_excellence:
-      score: 14
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Professional polish with intentional opacity/dash coding per reference-line
-          family and physically-derived curves rather than decorative ones
+        comment: Deliberate weight/opacity hierarchy per reference family (1 px at
+          0.55 for dry adiabats, 1.5 px dotted/dashed at 0.7) under 4 px profiles,
+          beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Subtle grid, appropriate full frame (correct convention for this
-          chart type, not a spine violation), generous whitespace outside the legend
-          box
+        comment: clipPath windows every reference family to the frame, mixing-ratio
+          values placed inline at the 400 hPa terminus, isotherm values tucked along
+          the bottom edge
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: Clear visual hierarchy (bold data lines vs. subtle reference grid)
-          and a genuine focal point in the dry mid-level layer / tropopause kink
+        comment: Profiles are the most prominent lines as the spec asks; no further
+          focal point chosen
     spec_compliance:
       score: 15
       max: 15
@@ -147,29 +144,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Skew-T Log-P diagram with skewed isotherms and inverted log
-          pressure axis
+        comment: Correct Skew-T Log-P diagram
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Dry adiabats, moist adiabats, and mixing-ratio lines all present;
-          wind barbs correctly treated as optional and omitted
+        comment: C1 inverted log pressure, C2 45° isotherms, C3 three distinguishable
+          lighter reference families, C4 solid temperature / dashed dewpoint with
+          dewpoint left of temperature at every level; C5 wind barbs optional and
+          not drawn
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Temperature on skewed X, pressure on inverted log Y; full surface-to-tropopause
-          range shown
+        comment: Every level at its pressure and skewed temperature; 1000-100 hPa
+          shown in full; readable isobar and isotherm ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches '{Descriptive Title} · {spec-id} · javascript · d3
-          · anyplot.ai'; legend labels match all 5 series
+        comment: '''Radiosonde Sounding · skewt-logp-atmospheric · javascript · d3
+          · anyplot.ai''; legend keys all five line types'
     data_quality:
       score: 15
       max: 15
@@ -179,60 +177,60 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows temperature, dewpoint, and all three reference-line families
+        comment: Moist boundary layer, dry mid-level layer, tropopause near 250 hPa
+          and an isothermal stratosphere
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral convective sounding with a realistic dry mid-level
-          layer and tropopause kink
+        comment: Plausible, neutral convective radiosonde sounding
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 1000-100 hPa and -40 to 45°C ranges are sensible for surface-to-stratosphere
-          coverage
+        comment: No Check values in the spec; checked isobar spacing against log10
+          ratios (~1560 px/decade at display scale), the 20 °C and 30 °C moist adiabats
+          at 400 hPa (-19.6 and -0.2 °C) against an independent integration, and dewpoint
+          ≤ temperature at all 20 levels
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Several helper functions used for thermodynamic formulas — justified
-          by domain complexity, not premature abstraction, but a departure from the
-          no-function ideal
+        comment: Constants → physics helpers → columns → Data block → plot; pure math
+          helpers and short toX/toY above first use cost nothing
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded sounding array, no RNG
+        comment: Deterministic hardcoded sounding
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No extraneous imports; only the global d3
+        comment: Only the global d3
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for the domain, no fake UI or simulated interactivity
+        comment: Thermodynamic curves have no d3 call to replace them; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Correctly builds one SVG onto #container sized from window.ANYPLOT_SIZE,
-          no animation'
+        comment: 'One SVG in #container sized from ANYPLOT_SIZE; no transitions'
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -240,26 +238,33 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Idiomatic use of d3.scaleLog, d3.line, d3.range, and the selection.join
-          pattern
+        comment: d3.scaleLog inverted domain, d3.line().defined() with a custom skew
+          accessor, selection.join data joins for every family
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
         passed: true
-        comment: Custom skew transform, clipPath-based windowing, and hand-built thermodynamic
-          curve generators show real mastery beyond boilerplate
+        comment: SVG clipPath windowing and a skewed coordinate system composed from
+          d3 scales
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T13:56:47Z'
 impl_tags:
   dependencies: []
   techniques:
-  - manual-ticks
-  - annotations
+  - custom-coordinate-transform
+  - log-scale
+  - clip-path
   - custom-legend
-  - layer-composition
+  - inline-labels
   patterns:
   - data-generation
-  dataprep: []
+  - iteration-over-groups
+  dataprep:
+  - numerical-integration
   styling:
-  - alpha-blending
   - publication-ready
+  - alpha-blending
+  - dashed-lines
