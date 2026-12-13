@@ -2,9 +2,9 @@ library: d3
 language: javascript
 specification_id: wireframe-3d-basic
 created: '2026-08-04T19:03:40Z'
-updated: '2026-12-13T15:34:37Z'
+updated: '2026-12-13T15:41:41Z'
 generated_by: claude-sonnet
-workflow_run: 49127843956
+workflow_run: 49128656039
 issue: 1015
 language_version: 22.23.5
 library_version: 7.9.2
@@ -12,70 +12,62 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/wireframe
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/wireframe-3d-basic/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/wireframe-3d-basic/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/wireframe-3d-basic/javascript/d3/plot-dark.html
-quality_score: 83
+quality_score: 86
 review:
   strengths:
-  - Strands are rendered through d3 data joins with d3.line; .defined() leaves a gap
-    where a height is missing, so the mesh handles incomplete grids
+  - Strands are drawn by d3 data joins with d3.line; .defined() leaves a gap where
+    a height is missing, so the mesh handles incomplete grids
   - Depth-sorted painting with a 0.3-0.95 opacity scale gives a clear near/far cue
     on the see-through mesh
   - The axis frame is anchored at the floor corner that projects furthest left, so
     it follows the mesh silhouette
-  - 'Theme chrome is set from tokens throughout; the #009E73 mesh is identical in
-    both renders'
+  - 'Theme chrome comes from tokens throughout; the #009E73 mesh is identical in both
+    renders'
   - The Z ticks use the same 1.7 height scale as the mesh, so the boosted relief still
     reads true z values
   weaknesses:
-  - 'VQ-02 (both): the X tick label ''2'' at the shared axis corner is drawn on the
-    mesh''s near-left edge strand, which runs through the digit → place it clear of
-    the mesh silhouette by at least 6 px. Likely cause: the CORNER_PX_RADIUS screen-space
-    guard measures distance to the projected floor corner only, not to the mesh edge
-    at zMin..zMax above it; this label lands 42+ px from the corner yet on the mesh
-    outline.'
-  - 'VQ-01 (both): tick labels at 13 px sit below the library prompt''s 14 px tick
-    reference and read small beside the 19 px axis names → 14 px or more (+1 px or
-    more). Likely cause: .style("font-size", "13px") on the tick-label group.'
+  - 'Suggestion: the X axis now carries ticks only at 0, -2 and -4; moving the tick
+    labels on the positive half clear of the mesh, instead of dropping them, would
+    tick the whole X range.'
   - 'Suggestion: draw the axis frame lines before the mesh, so the X axis line and
     its tick stubs sit behind the near-left hill instead of across it.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white, consistent with #FAF8F1.
-      Chrome: bold near-black title "wireframe-3d-basic · javascript · d3 · anyplot.ai" centered at the top; a dark-grey three-line axis frame meets at the left floor corner; X ticks -4/-2/0/2 run up to the right, Y ticks -2/0/2/4 run down to the right, Z ticks -0.5/0.0/0.5 sit on the vertical axis; bold X, Y, Z axis names. All text is readable. The X tick label "2" at the corner is drawn on the mesh's near-left edge strand, and the tick labels (13 px) are small.
-      Data: one green #009E73 30x30 wireframe of the ripple z = sin(sqrt(x^2+y^2)). It shows a central bump ringed by a trough and an outer rim rising to the four corners, with far strands fading to about 0.3 opacity. Cells stay open.
+      Chrome: bold near-black title "wireframe-3d-basic · javascript · d3 · anyplot.ai" centered at the top. A dark-grey three-line axis frame meets at the left floor corner: X ticks -4/-2/0 run up to the right, Y ticks -2/0/2/4 run down to the right, and Z ticks -0.5/0.0/0.5 sit on the vertical axis. The X, Y and Z axis names are bold. Tick labels are 15 px, and every label stays clear of the mesh lines. All text is readable.
+      Data: one green #009E73 30x30 wireframe of the ripple z = sin(sqrt(x^2+y^2)). A central bump is ringed by a trough, and an outer rim rises to the four corners. Far strands fade to about 0.3 opacity, and the cells stay open.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black, consistent with #1A1A17.
-      Chrome: same layout with a light-grey frame and ticks and an off-white title and axis names; no dark-on-dark text. The same "2" label sits on the mesh edge.
-      Data: the same #009E73 mesh and depth-opacity gradient as the light render; only the chrome flips.
+      Chrome: same layout with a light-grey frame and ticks and an off-white title and axis names. No text is dark on dark.
+      Data: the same #009E73 mesh and depth-opacity gradient as the light render; only the chrome flips. Far strands are dim but visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title 26 px and axis names 19 px read well in both themes; tick labels
-          at 13 px sit below the library prompt's 14 px tick reference and read small
-          beside the 19 px axis names (defect line)
+        comment: Title 26 px, axis names 19 px, tick labels 15 px (above the 14 px
+          reference); readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: The X tick label '2' at the shared corner sits on the mesh's near-left
-          edge strand in both renders (defect line); all other labels are clear
+        comment: All tick and axis labels stay clear of the mesh lines in both renders
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: 1.6 px strokes with 0.3-0.95 depth opacity suit the 30x30 mesh; every
-          strand visible in both themes
+          strand is visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -88,15 +80,15 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Projection fitted into the mount (height-limited), nothing clipped,
-          balanced whitespace; canvas gate passed
+        comment: Projection fitted into the mount (height-limited), nothing clipped;
+          canvas gate passed
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: X, Y, Z axis names as the spec asks for an abstract function; title
-          in the mandated format
+        comment: X, Y, Z axis names for an abstract function; title in the mandated
+          format
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -113,23 +105,21 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond the baseline: a three-level type hierarchy (26/19/13 px,
-          bold axis names) and depth-graded strand opacity that gives the see-through
-          mesh a calm, layered look'
+        comment: 'Beyond the baseline: depth-graded strand opacity gives the see-through
+          mesh a calm, layered look, over a clear 26/19/tick type hierarchy'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Axis frame anchored at the floor corner that projects furthest left
-          so it traces the silhouette; minimal three-line frame with short tick stubs
-          instead of a box
+        comment: Minimal three-line axis frame with short tick stubs, anchored at
+          the floor corner that projects furthest left so it traces the silhouette
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Painter's-order depth opacity puts the near rings in front and lets
+        comment: Painter's-order depth opacity brings the near rings forward and lets
           the far rim recede, so the central ripple reads as the focal point
     spec_compliance:
       score: 15
@@ -140,24 +130,23 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: A line-only 3D wireframe, single mesh, no additions excluded by the
-          basic variant
+        comment: A line-only 3D wireframe, single mesh, no additions the basic variant
+          excludes
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Lines in both x and y (C1), one consistent color (C2), oblique view
-          at elevation 38 / azimuth 42 with all three axes labeled and ticked (C3;
-          the one label touching the mesh is scored in VQ-02), 30x30 density keeps
-          cells open (C4), single mesh (C6)
+        comment: Lines in x and y (C1), one consistent color (C2), oblique view at
+          elevation 38 / azimuth 42 with all three axes labeled and ticked (C3), 30x30
+          density keeps cells open (C4), single mesh (C6)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Every vertex at its z; the 1.7 height boost is applied to the Z ticks
-          too, so the Z axis reads true values; full x/y range shown
+          too; full x/y range shown
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -173,8 +162,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Peak, troughs and outer rising rim show the rise and fall of the
-          surface and the see-through crossings
+        comment: Peak, trough and rising outer rim show the surface's rise and fall
+          and the see-through crossings
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -186,8 +175,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 30x30 grid inside the 20-50 range; x, y in [-5.2, 5.2]; Z ticks -0.5/0.0/0.5
-          within the sine's [-1, 1]; no Check values in the Notes
+        comment: 30x30 grid inside the 20-50 range; x, y in [-5.2, 5.2]; Z ticks within
+          the sine's [-1, 1]; no Check values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -216,7 +205,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Projection math is required because d3 has no 3D; no fake UI
+        comment: The projection math is needed because d3 has no 3D; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -225,16 +214,16 @@ review:
         comment: 'Renders into #container at ANYPLOT_SIZE; the harness saves plot-{theme}.png/.html;
           no animation'
     library_mastery:
-      score: 4
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: true
         comment: Data joins (selectAll/data/join) for strands, axes, ticks and labels;
-          d3.line with .defined() to leave gaps; d3.ticks/format/extent/mean
+          d3.line with .defined() for gaps; d3.ticks/format/extent/mean/scaleLinear
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -245,7 +234,7 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  rendered_at: '2026-12-13T15:30:56Z'
+  rendered_at: '2026-12-13T15:38:39Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -253,9 +242,7 @@ impl_tags:
   - manual-ticks
   patterns:
   - data-generation
-  - long-to-wide
   - matrix-construction
   dataprep: []
   styling:
   - alpha-blending
-  - minimal-chrome

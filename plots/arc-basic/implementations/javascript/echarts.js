@@ -1,36 +1,50 @@
 // anyplot.ai
 // arc-basic: Basic Arc Diagram
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 93/100 | Created: 2026-08-24
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 84/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Stages of a data pipeline, ordered by typical execution sequence
-const stages = [
-  "Ingest", "Validate", "Dedupe", "Enrich", "Normalize", "Transform",
-  "Aggregate", "Score", "Rank", "Filter", "Cache", "Publish",
+// Columns: set these to your data's column names
+const SOURCE = "Source stage";  // role: source
+const TARGET = "Target stage";  // role: target
+const WEIGHT = "Call frequency";  // role: weights
+
+// Data: replace this block with your own records, one row per connection
+const data = [
+  { [SOURCE]: "Ingest", [TARGET]: "Validate", [WEIGHT]: 9 },
+  { [SOURCE]: "Validate", [TARGET]: "Dedupe", [WEIGHT]: 8 },
+  { [SOURCE]: "Dedupe", [TARGET]: "Enrich", [WEIGHT]: 7 },
+  { [SOURCE]: "Enrich", [TARGET]: "Normalize", [WEIGHT]: 6 },
+  { [SOURCE]: "Normalize", [TARGET]: "Transform", [WEIGHT]: 6 },
+  { [SOURCE]: "Transform", [TARGET]: "Aggregate", [WEIGHT]: 5 },
+  { [SOURCE]: "Aggregate", [TARGET]: "Score", [WEIGHT]: 5 },
+  { [SOURCE]: "Score", [TARGET]: "Rank", [WEIGHT]: 4 },
+  { [SOURCE]: "Rank", [TARGET]: "Filter", [WEIGHT]: 4 },
+  { [SOURCE]: "Transform", [TARGET]: "Cache", [WEIGHT]: 4 },
+  { [SOURCE]: "Filter", [TARGET]: "Publish", [WEIGHT]: 7 },
+  { [SOURCE]: "Ingest", [TARGET]: "Dedupe", [WEIGHT]: 3 },
+  { [SOURCE]: "Validate", [TARGET]: "Normalize", [WEIGHT]: 2 },
+  { [SOURCE]: "Enrich", [TARGET]: "Aggregate", [WEIGHT]: 3 },
+  { [SOURCE]: "Aggregate", [TARGET]: "Cache", [WEIGHT]: 3 },
+  { [SOURCE]: "Cache", [TARGET]: "Publish", [WEIGHT]: 6 },
+  { [SOURCE]: "Dedupe", [TARGET]: "Filter", [WEIGHT]: 2 },
+  { [SOURCE]: "Ingest", [TARGET]: "Publish", [WEIGHT]: 1 },
+  { [SOURCE]: "Normalize", [TARGET]: "Rank", [WEIGHT]: 2 },
+  { [SOURCE]: "Score", [TARGET]: "Cache", [WEIGHT]: 3 },
 ];
 
-// [sourceIndex, targetIndex, weight] — weight ~ relative call frequency (1-9)
-const dependencies = [
-  [0, 1, 9], [1, 2, 8], [2, 3, 7], [3, 4, 6], [4, 5, 6], [5, 6, 5],
-  [6, 7, 5], [7, 8, 4], [8, 9, 4], [9, 11, 7], [0, 2, 3], [1, 4, 2],
-  [3, 6, 3], [5, 10, 4], [6, 10, 3], [10, 11, 6], [2, 9, 2], [0, 11, 1],
-  [4, 8, 2], [7, 10, 3],
-];
-
-const degree = stages.map(
-  (_, i) => dependencies.filter(([s, tgt]) => s === i || tgt === i).length,
-);
-const maxDistance = Math.max(...dependencies.map(([s, tgt]) => tgt - s));
+// Plot: reads only data and the constants above
+// Nodes sit on the line in the order they first appear in the data
+const nodes = [...new Set(data.flatMap((d) => [d[SOURCE], d[TARGET]]))];
+const edges = data.map((d) => [nodes.indexOf(d[SOURCE]), nodes.indexOf(d[TARGET]), d[WEIGHT]]);
+const maxDistance = Math.max(...edges.map(([s, tg]) => Math.abs(tg - s)));
+const maxWeight = Math.max(...edges.map(([, , w]) => w));
 // Lift nodes above y=0 so they clear the rotated axis-label row beneath them
 const baseline = maxDistance * 0.12;
 
-// --- Init --------------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option --------------------------------------------------------------------
 chart.setOption({
   animation: false,
   backgroundColor: "transparent",
@@ -43,16 +57,15 @@ chart.setOption({
   grid: { left: 90, right: 90, top: 140, bottom: 140 },
   xAxis: {
     type: "category",
-    data: stages,
+    data: nodes,
     axisLabel: { color: t.inkSoft, fontSize: 15, rotate: 30, margin: 16 },
     axisLine: { show: false },
     axisTick: { show: false },
     splitLine: { show: false },
   },
   // The custom series draws a *quadratic* bezier (single control point), whose
-  // rendered peak sits at the midpoint between baseline and control height —
-  // peak = baseline + (targetIdx - sourceIdx) / 2, not the full control height.
-  // Size the axis off that actual peak so the tallest arc reaches near the top.
+  // rendered peak sits at the midpoint between baseline and control height, so
+  // size the axis off that peak and the tallest arc reaches near the top.
   yAxis: {
     type: "value",
     min: 0,
@@ -65,7 +78,7 @@ chart.setOption({
       coordinateSystem: "cartesian2d",
       silent: true,
       z: 2,
-      data: dependencies,
+      data: edges,
       renderItem: (params, api) => {
         const sourceIdx = api.value(0);
         const targetIdx = api.value(1);
@@ -74,7 +87,7 @@ chart.setOption({
         const end = api.coord([targetIdx, baseline]);
         const control = api.coord([
           (sourceIdx + targetIdx) / 2,
-          baseline + (targetIdx - sourceIdx),
+          baseline + Math.abs(targetIdx - sourceIdx),
         ]);
         return {
           type: "bezierCurve",
@@ -86,8 +99,8 @@ chart.setOption({
           style: {
             stroke: t.palette[0],
             fill: "none",
-            lineWidth: 1.5 + (weight / 9) * 4,
-            opacity: 0.32 + (weight / 9) * 0.4,
+            lineWidth: 1.5 + (weight / maxWeight) * 4,
+            opacity: 0.5 + (weight / maxWeight) * 0.35,
           },
         };
       },
@@ -96,10 +109,8 @@ chart.setOption({
       type: "scatter",
       silent: true,
       z: 3,
-      data: stages.map((_, i) => ({
-        value: [i, baseline],
-        symbolSize: 15 + degree[i] * 3,
-      })),
+      data: nodes.map((_, i) => [i, baseline]),
+      symbolSize: 24,
       itemStyle: { color: t.ink, borderColor: t.pageBg, borderWidth: 2 },
     },
   ],

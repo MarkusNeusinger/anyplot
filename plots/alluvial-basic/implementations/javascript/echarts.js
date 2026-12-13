@@ -1,100 +1,83 @@
 // anyplot.ai
 // alluvial-basic: Basic Alluvial Diagram
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 91/100 | Created: 2026-09-02
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 83/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Student performance tracks followed across four semesters. Each time point
-// is a strict column; every link only connects a category to its immediate
-// successor column, which keeps the ECharts sankey layout aligned into a
-// classic alluvial column structure (no cross-generation links).
-const timePoints = ["Semester 1", "Semester 2", "Semester 3", "Semester 4"];
-const categories = ["Advanced", "Proficient", "Developing", "Needs Support"];
-const categoryColors = [t.palette[0], t.palette[1], t.palette[2], t.palette[3]];
+// Columns: set these to your data's column names
+const TIME_POINT = "Time point"; // role: time_point
+const NEXT_POINT = "Next time point"; // role: time_point
+const FROM = "From category"; // role: category
+const TO = "To category"; // role: category
+const FLOW = "Students"; // role: flow
 
-// Transition matrices: transitions[k][from][to] = students moving from
-// categories[from] at timePoints[k] to categories[to] at timePoints[k + 1].
-const transitions = [
-  [
-    [45, 15, 0, 0],
-    [20, 50, 20, 0],
-    [0, 25, 45, 20],
-    [0, 0, 25, 35],
-  ],
-  [
-    [50, 15, 0, 0],
-    [25, 45, 20, 0],
-    [0, 30, 40, 20],
-    [0, 0, 20, 35],
-  ],
-  [
-    [60, 15, 0, 0],
-    [30, 45, 15, 0],
-    [0, 25, 40, 15],
-    [0, 0, 15, 40],
-  ],
+// Data: students per performance track moving between neighboring semesters
+const data = [
+  { [TIME_POINT]: "Semester 1", [NEXT_POINT]: "Semester 2", [FROM]: "Advanced", [TO]: "Advanced", [FLOW]: 45 },
+  { [TIME_POINT]: "Semester 1", [NEXT_POINT]: "Semester 2", [FROM]: "Advanced", [TO]: "Proficient", [FLOW]: 15 },
+  { [TIME_POINT]: "Semester 1", [NEXT_POINT]: "Semester 2", [FROM]: "Proficient", [TO]: "Advanced", [FLOW]: 20 },
+  { [TIME_POINT]: "Semester 1", [NEXT_POINT]: "Semester 2", [FROM]: "Proficient", [TO]: "Proficient", [FLOW]: 50 },
+  { [TIME_POINT]: "Semester 1", [NEXT_POINT]: "Semester 2", [FROM]: "Proficient", [TO]: "Developing", [FLOW]: 20 },
+  { [TIME_POINT]: "Semester 1", [NEXT_POINT]: "Semester 2", [FROM]: "Developing", [TO]: "Proficient", [FLOW]: 25 },
+  { [TIME_POINT]: "Semester 1", [NEXT_POINT]: "Semester 2", [FROM]: "Developing", [TO]: "Developing", [FLOW]: 45 },
+  { [TIME_POINT]: "Semester 1", [NEXT_POINT]: "Semester 2", [FROM]: "Developing", [TO]: "Needs Support", [FLOW]: 20 },
+  { [TIME_POINT]: "Semester 1", [NEXT_POINT]: "Semester 2", [FROM]: "Needs Support", [TO]: "Developing", [FLOW]: 25 },
+  { [TIME_POINT]: "Semester 1", [NEXT_POINT]: "Semester 2", [FROM]: "Needs Support", [TO]: "Needs Support", [FLOW]: 35 },
+  { [TIME_POINT]: "Semester 2", [NEXT_POINT]: "Semester 3", [FROM]: "Advanced", [TO]: "Advanced", [FLOW]: 50 },
+  { [TIME_POINT]: "Semester 2", [NEXT_POINT]: "Semester 3", [FROM]: "Advanced", [TO]: "Proficient", [FLOW]: 15 },
+  { [TIME_POINT]: "Semester 2", [NEXT_POINT]: "Semester 3", [FROM]: "Proficient", [TO]: "Advanced", [FLOW]: 25 },
+  { [TIME_POINT]: "Semester 2", [NEXT_POINT]: "Semester 3", [FROM]: "Proficient", [TO]: "Proficient", [FLOW]: 45 },
+  { [TIME_POINT]: "Semester 2", [NEXT_POINT]: "Semester 3", [FROM]: "Proficient", [TO]: "Developing", [FLOW]: 20 },
+  { [TIME_POINT]: "Semester 2", [NEXT_POINT]: "Semester 3", [FROM]: "Developing", [TO]: "Proficient", [FLOW]: 30 },
+  { [TIME_POINT]: "Semester 2", [NEXT_POINT]: "Semester 3", [FROM]: "Developing", [TO]: "Developing", [FLOW]: 40 },
+  { [TIME_POINT]: "Semester 2", [NEXT_POINT]: "Semester 3", [FROM]: "Developing", [TO]: "Needs Support", [FLOW]: 20 },
+  { [TIME_POINT]: "Semester 2", [NEXT_POINT]: "Semester 3", [FROM]: "Needs Support", [TO]: "Developing", [FLOW]: 20 },
+  { [TIME_POINT]: "Semester 2", [NEXT_POINT]: "Semester 3", [FROM]: "Needs Support", [TO]: "Needs Support", [FLOW]: 35 },
+  { [TIME_POINT]: "Semester 3", [NEXT_POINT]: "Semester 4", [FROM]: "Advanced", [TO]: "Advanced", [FLOW]: 60 },
+  { [TIME_POINT]: "Semester 3", [NEXT_POINT]: "Semester 4", [FROM]: "Advanced", [TO]: "Proficient", [FLOW]: 15 },
+  { [TIME_POINT]: "Semester 3", [NEXT_POINT]: "Semester 4", [FROM]: "Proficient", [TO]: "Advanced", [FLOW]: 30 },
+  { [TIME_POINT]: "Semester 3", [NEXT_POINT]: "Semester 4", [FROM]: "Proficient", [TO]: "Proficient", [FLOW]: 45 },
+  { [TIME_POINT]: "Semester 3", [NEXT_POINT]: "Semester 4", [FROM]: "Proficient", [TO]: "Developing", [FLOW]: 15 },
+  { [TIME_POINT]: "Semester 3", [NEXT_POINT]: "Semester 4", [FROM]: "Developing", [TO]: "Proficient", [FLOW]: 25 },
+  { [TIME_POINT]: "Semester 3", [NEXT_POINT]: "Semester 4", [FROM]: "Developing", [TO]: "Developing", [FLOW]: 40 },
+  { [TIME_POINT]: "Semester 3", [NEXT_POINT]: "Semester 4", [FROM]: "Developing", [TO]: "Needs Support", [FLOW]: 15 },
+  { [TIME_POINT]: "Semester 3", [NEXT_POINT]: "Semester 4", [FROM]: "Needs Support", [TO]: "Developing", [FLOW]: 15 },
+  { [TIME_POINT]: "Semester 3", [NEXT_POINT]: "Semester 4", [FROM]: "Needs Support", [TO]: "Needs Support", [FLOW]: 40 },
 ];
 
-const nodeName = (timeIdx, catIdx) => `${timeIdx}|${catIdx}`;
+// Plot: reads only data and the constants above
+const timePoints = [...new Set(data.flatMap((d) => [d[TIME_POINT], d[NEXT_POINT]]))];
+const categories = [...new Set(data.flatMap((d) => [d[FROM], d[TO]]))];
+const categoryColor = (name) => t.palette[categories.indexOf(name) % t.palette.length];
 
-const nodes = timePoints.flatMap((_, timeIdx) =>
-  categories.map((_, catIdx) => ({
-    name: nodeName(timeIdx, catIdx),
-    itemStyle: { color: categoryColors[catIdx] },
-  }))
+// Node ids are "timeIdx|catIdx" so every time point gets its own column.
+const nodeName = (timePoint, category) => `${timePoints.indexOf(timePoint)}|${categories.indexOf(category)}`;
+
+const nodes = timePoints.flatMap((time) =>
+  categories.map((cat) => ({ name: nodeName(time, cat), itemStyle: { color: categoryColor(cat) } }))
 );
 
-// Category index 0 (Advanced) is the best outcome and 3 (Needs Support) the
-// worst, so a transition to a lower index is an improvement. Improving flows
-// get a visibility boost and declining flows recede, so the "students
-// improving over time" story reads immediately instead of requiring the
-// viewer to trace individual bands through the crossing pattern.
-const linkOpacity = (fromIdx, toIdx) => {
-  if (toIdx < fromIdx) return 0.72; // improving
-  if (toIdx > fromIdx) return 0.2; // declining
-  return 0.45; // stable
-};
-
-const links = transitions.flatMap((matrix, k) =>
-  matrix.flatMap((row, fromIdx) =>
-    row
-      .map((value, toIdx) => ({ value, fromIdx, toIdx }))
-      .filter((link) => link.value > 0)
-      .map((link) => ({
-        source: nodeName(k, link.fromIdx),
-        target: nodeName(k + 1, link.toIdx),
-        value: link.value,
-        lineStyle: {
-          color: "source",
-          opacity: linkOpacity(link.fromIdx, link.toIdx),
-          curveness: 0.45,
-        },
-      }))
-  )
-);
-
-// --- Init ---------------------------------------------------------------
-const chart = echarts.init(document.getElementById("container"));
-
-// --- Column headers (time points) ----------------------------------------
-// Centers approximate the sankey's four justified column x-positions for the
-// 1600px landscape mount (left: 60, right: 60, nodeWidth: 24).
-const columnCenters = [72, 557, 1043, 1528];
-const headerGraphics = timePoints.map((label, i) => ({
-  type: "text",
-  position: [columnCenters[i], 108],
-  style: {
-    text: label,
-    textAlign: "center",
-    fill: t.ink,
-    fontSize: 16,
-    fontWeight: "bold",
-  },
+const links = data.map((d) => ({
+  source: nodeName(d[TIME_POINT], d[FROM]),
+  target: nodeName(d[NEXT_POINT], d[TO]),
+  value: d[FLOW],
 }));
 
-// --- Option -----------------------------------------------------------------
+const chart = echarts.init(document.getElementById("container"));
+
+// Column headers: node columns are justified between the sankey's left and right
+// margins (60 px each) with a 24 px node width, so centers follow from the width.
+const margin = 60;
+const nodeWidth = 24;
+const first = margin + nodeWidth / 2;
+const last = window.ANYPLOT_SIZE.width - margin - nodeWidth / 2;
+const headerGraphics = timePoints.map((label, i) => ({
+  type: "text",
+  position: [first + (i * (last - first)) / Math.max(1, timePoints.length - 1), 108],
+  style: { text: label, textAlign: "center", fill: t.ink, fontSize: 16, fontWeight: "bold" },
+}));
+
 chart.setOption({
   animation: false,
   color: t.palette,
@@ -109,12 +92,12 @@ chart.setOption({
   series: [
     {
       type: "sankey",
-      left: 60,
-      right: 60,
+      left: margin,
+      right: margin,
       top: 160,
       bottom: 70,
-      nodeWidth: 24,
-      nodeGap: 18,
+      nodeWidth,
+      nodeGap: 36,
       nodeAlign: "justify",
       layoutIterations: 64,
       emphasis: { focus: "adjacency" },
