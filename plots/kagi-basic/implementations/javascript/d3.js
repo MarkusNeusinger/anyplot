@@ -1,7 +1,7 @@
 // anyplot.ai
 // kagi-basic: Basic Kagi Chart
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 82/100 | Updated: 2026-12-13
+// Quality: 84/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -91,13 +91,48 @@ const numColumns = pivots.length - 1;
 // Each pivot-to-pivot transition is one step-line segment: a vertical move
 // to the new pivot, then (except for the final segment) a horizontal
 // shoulder/waist carrying it to the next column.
-const kagiSegments = d3.range(numColumns).map((i) => ({
-  points: [
-    { x: i, y: pivots[i] },
-    { x: i < numColumns - 1 ? i + 1 : i, y: pivots[i + 1] },
-  ],
-  dir: pivots[i + 1] >= pivots[i] ? "up" : "down",
-}));
+// The line turns yang (thick) where it rises above the previous shoulder and
+// yin (thin) where it falls below the previous waist, so a vertical move that
+// crosses that level is split there and the state persists across reversals.
+let yang = pivots[1] >= pivots[0];
+const kagiSegments = d3.range(numColumns).flatMap((i) => {
+  const rising = pivots[i + 1] >= pivots[i];
+  const nextX = i < numColumns - 1 ? i + 1 : i;
+  const prevLevel = i > 0 ? pivots[i - 1] : null;
+  const crosses =
+    prevLevel != null &&
+    ((rising && !yang && pivots[i + 1] > prevLevel) ||
+      (!rising && yang && pivots[i + 1] < prevLevel));
+  if (!crosses) {
+    return [
+      {
+        points: [
+          { x: i, y: pivots[i] },
+          { x: nextX, y: pivots[i + 1] },
+        ],
+        yang,
+      },
+    ];
+  }
+  const before = yang;
+  yang = rising;
+  return [
+    {
+      points: [
+        { x: i, y: pivots[i] },
+        { x: i, y: prevLevel },
+      ],
+      yang: before,
+    },
+    {
+      points: [
+        { x: i, y: prevLevel },
+        { x: nextX, y: pivots[i + 1] },
+      ],
+      yang,
+    },
+  ];
+});
 
 // Scales
 const x = d3
@@ -121,7 +156,7 @@ const g = svg
   .append("g")
   .attr("transform", `translate(${margin.left},${margin.top})`);
 
-// Kagi lines: thick/green for yang (up), thin/red for yin (down)
+// Kagi lines: thick/green for yang, thin/red for yin
 // Semantic exception (default-style-guide.md): profit/up -> green, loss/down -> red.
 const THICK = 6;
 const THIN = 3.5;
@@ -140,8 +175,8 @@ g.selectAll(".kagi-segment")
   .attr("class", "kagi-segment")
   .attr("fill", "none")
   .attr("d", (d) => kagiLine(d.points))
-  .attr("stroke", (d) => (d.dir === "up" ? upColor : downColor))
-  .attr("stroke-width", (d) => (d.dir === "up" ? THICK : THIN))
+  .attr("stroke", (d) => (d.yang ? upColor : downColor))
+  .attr("stroke-width", (d) => (d.yang ? THICK : THIN))
   .attr("stroke-linecap", "round")
   .attr("stroke-linejoin", "round");
 
@@ -180,8 +215,8 @@ g.append("text")
 
 // Legend (rounded color chips, no frame per style guide)
 const legendItems = [
-  { label: "Yang (Up)", color: upColor },
-  { label: "Yin (Down)", color: downColor },
+  { label: "Yang (thick)", color: upColor },
+  { label: "Yin (thin)", color: downColor },
 ];
 const legend = svg
   .append("g")
