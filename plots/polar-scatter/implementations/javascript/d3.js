@@ -67,36 +67,31 @@ const domainMax = radialScale.domain()[1];
 const radialTicks = radialScale.ticks(4).filter((v) => v > 0);
 const markerRadius = d3.scaleLinear().domain([0, domainMax]).range([5, 10]).clamp(true);
 
-function toXY(thetaDeg, r) {
-  const rad = (thetaDeg * Math.PI) / 180;
-  return [cx + r * Math.sin(rad), cy - r * Math.cos(rad)];
-}
+// d3.pointRadial takes radians (clockwise from north); the plot group sits at the center
+const toXY = (thetaDeg, r) => d3.pointRadial((thetaDeg * Math.PI) / 180, r);
 
 // --- SVG mount ------------------------------------------------------------
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
+const plot = svg.append("g").attr("transform", `translate(${cx},${cy})`);
 
 // --- Radial bands (subtle depth cue, outermost ring first) -----------------
-const bandGroup = svg.append("g");
+const bandGroup = plot.append("g");
 bandGroup
   .selectAll("circle.radial-band")
   .data([...radialTicks].reverse())
   .join("circle")
   .attr("class", "radial-band")
-  .attr("cx", cx)
-  .attr("cy", cy)
   .attr("r", (d) => radialScale(d))
   .attr("fill", (d, i) => (i % 2 === 0 ? t.grid : t.pageBg))
   .attr("fill-opacity", (d, i) => (i % 2 === 0 ? 0.08 : 1));
 
 // --- Radial gridlines + tick labels ----------------------------------------
-const gridGroup = svg.append("g");
+const gridGroup = plot.append("g");
 gridGroup
   .selectAll("circle.grid-ring")
   .data(radialTicks)
   .join("circle")
   .attr("class", "grid-ring")
-  .attr("cx", cx)
-  .attr("cy", cy)
   .attr("r", (d) => radialScale(d))
   .attr("fill", "none")
   .attr("stroke", t.grid)
@@ -119,10 +114,8 @@ gridGroup
   .text((d) => `${d3.format(".0f")(d)} m/s`); // unit from RADIUS: "Wind speed (m/s)"
 
 // Outer domain circle
-svg
+plot
   .append("circle")
-  .attr("cx", cx)
-  .attr("cy", cy)
   .attr("r", plotRadius)
   .attr("fill", "none")
   .attr("stroke", t.inkSoft)
@@ -140,14 +133,14 @@ const COMPASS = [
   { deg: 315, label: "NW" },
 ];
 
-const spokeGroup = svg.append("g");
+const spokeGroup = plot.append("g");
 spokeGroup
   .selectAll("line.spoke")
   .data(COMPASS)
   .join("line")
   .attr("class", "spoke")
-  .attr("x1", cx)
-  .attr("y1", cy)
+  .attr("x1", 0)
+  .attr("y1", 0)
   .attr("x2", (d) => toXY(d.deg, plotRadius)[0])
   .attr("y2", (d) => toXY(d.deg, plotRadius)[1])
   .attr("stroke", t.grid)
@@ -171,7 +164,7 @@ spokeGroup
 // Marker radius grows with speed and outlier gusts render slightly larger
 // and more opaque, giving the cluster a subtle visual hierarchy instead of
 // a flat wall of uniform dots.
-svg
+plot
   .selectAll("circle.observation")
   .data(data.filter((d) => d[THETA] != null && d[RADIUS] != null))
   .join("circle")
