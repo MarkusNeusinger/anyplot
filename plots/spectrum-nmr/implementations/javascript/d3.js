@@ -54,10 +54,10 @@ const [ppmMin, ppmMax] = d3.extent(data, (d) => d[CHEMICAL_SHIFT]);
 const maxInt = d3.max(data, (d) => d[INTENSITY]);
 const x = d3.scaleLinear().domain([ppmMax, ppmMin]).range([0, iw]);
 const y = d3.scaleLinear().domain([-0.04 * maxInt, maxInt * 1.18]).range([ih, 0]);
-const yTicks = [0, 0.25, 0.5, 0.75, 1.0].map((f) => f * maxInt);
+const yTicks = d3.ticks(0, maxInt, 5); // round values, so each printed label is exactly where its tick sits
 
 // Horizontal gridlines
-g.selectAll("line.grid").data(yTicks.slice(1, 4)).join("line")
+g.selectAll("line.grid").data(yTicks.filter((v) => v > 0)).join("line")
   .attr("class", "grid")
   .attr("x1", 0).attr("x2", iw)
   .attr("y1", (v) => y(v)).attr("y2", (v) => y(v))
@@ -91,7 +91,7 @@ const xAxis = g.append("g")
   .call(d3.axisBottom(x).ticks(11).tickSize(6));
 
 const yAxis = g.append("g")
-  .call(d3.axisLeft(y).tickValues(yTicks).tickSize(6));
+  .call(d3.axisLeft(y).tickValues(yTicks).tickFormat(d3.format(".1f")).tickSize(6));
 
 for (const ax of [xAxis, yAxis]) {
   ax.selectAll("text").attr("fill", t.inkSoft).style("font-size", "15px");
