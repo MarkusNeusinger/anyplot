@@ -5,65 +5,77 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic LCG) ------------------------------------
-let seed = 42;
-function lcg() {
-  seed = (seed * 1103515245 + 12345) % 2147483648;
-  return seed / 2147483648;
-}
+// Columns: set these to your data's column names
+const OBSERVATION = "House"; // role: observation_id
+const SQFT = "Square Footage (sq ft)"; // role: feature_value
+const PRICE = "Predicted Price ($)"; // role: prediction
+const OBSERVED_SQFT = "Observed square footage (sq ft)"; // role: extra
 
-const N_OBS = 60;
-const N_GRID = 60;
-const SQFT_MIN = 800;
-const SQFT_MAX = 4000;
-
-const grid = [];
-for (let j = 0; j < N_GRID; j++) {
-  grid.push(SQFT_MIN + (j / (N_GRID - 1)) * (SQFT_MAX - SQFT_MIN));
-}
-
+// Data: replace this block with your own records, one object per grid point of each house
 // Simulated GradientBoostingRegressor predictions: each house gets its own
 // baseline value, price-per-sqft slope, and saturation curvature, producing
 // heterogeneous, non-linear individual curves around a shared trend — some
 // houses keep appreciating with size, others hit a price ceiling.
-const curves = [];
-const actualSqft = [];
-for (let i = 0; i < N_OBS; i++) {
-  const base = 180000 + (lcg() - 0.5) * 50000;
-  const slope = 120 + lcg() * 40;
-  const curvature = 0.3 + lcg() * 1.0;
-  actualSqft.push(SQFT_MIN + lcg() * (SQFT_MAX - SQFT_MIN));
-
-  const curve = grid.map((sqft) => {
+let seed = 42;
+const lcg = () => {
+  seed = (seed * 1103515245 + 12345) % 2147483648;
+  return seed / 2147483648;
+};
+const N_OBS = 60;
+const N_GRID = 60;
+const SQFT_MIN = 800;
+const SQFT_MAX = 4000;
+const houseParams = Array.from({ length: N_OBS }, () => ({
+  base: 180000 + (lcg() - 0.5) * 50000,
+  slope: 120 + lcg() * 40,
+  curvature: 0.3 + lcg() * 1.0,
+  observed: SQFT_MIN + lcg() * (SQFT_MAX - SQFT_MIN),
+}));
+const data = houseParams.flatMap((p, i) =>
+  Array.from({ length: N_GRID }, (_, j) => {
+    const sqft = SQFT_MIN + (j / (N_GRID - 1)) * (SQFT_MAX - SQFT_MIN);
     const delta = sqft - SQFT_MIN;
-    return base + slope * delta * (1 - (curvature * delta) / 6000);
-  });
-  curves.push(curve);
-}
+    return {
+      [OBSERVATION]: i + 1,
+      [SQFT]: sqft,
+      [PRICE]: p.base + p.slope * delta * (1 - (p.curvature * delta) / 6000),
+      [OBSERVED_SQFT]: p.observed,
+    };
+  }),
+);
 
-const pdp = grid.map((_, j) => {
-  let sum = 0;
-  for (let i = 0; i < N_OBS; i++) sum += curves[i][j];
-  return sum / N_OBS;
+// Plot: reads only data and the constants above
+const houses = [...new Set(data.map((d) => d[OBSERVATION]))];
+const grid = [...new Set(data.map((d) => d[SQFT]))].sort((a, b) => a - b);
+const curves = houses.map((h) =>
+  data
+    .filter((d) => d[OBSERVATION] === h && d[SQFT] != null && d[PRICE] != null)
+    .sort((a, b) => a[SQFT] - b[SQFT])
+    .map((d) => [d[SQFT], d[PRICE]]),
+);
+
+// Partial dependence: mean prediction over the houses at each grid value
+const pdp = grid.map((x) => {
+  const ys = data.filter((d) => d[SQFT] === x && d[PRICE] != null).map((d) => d[PRICE]);
+  return [x, ys.reduce((a, b) => a + b, 0) / ys.length];
 });
 
-let yMin = Infinity;
-let yMax = -Infinity;
-for (const curve of curves) {
-  for (const v of curve) {
-    if (v < yMin) yMin = v;
-    if (v > yMax) yMax = v;
-  }
-}
-const yRange = yMax - yMin;
+const prices = data.map((d) => d[PRICE]).filter((v) => v != null);
+const yMin = Math.min(...prices);
+const yRange = Math.max(...prices) - yMin;
 const rugY = yMin - yRange * 0.05;
 const yAxisMin = yMin - yRange * 0.14;
+
+// One observed feature value per house for the rug
+const observedSqft = houses
+  .map((h) => data.find((d) => d[OBSERVATION] === h)[OBSERVED_SQFT])
+  .filter((v) => v != null);
 
 // --- Series -------------------------------------------------------------------
 const iceSeries = curves.map((curve) => ({
   name: "Individual houses (ICE)",
   type: "line",
-  data: grid.map((x, j) => [x, curve[j]]),
+  data: curve,
   showSymbol: false,
   silent: true,
   lineStyle: { color: t.palette[0], width: 1.3, opacity: 0.18 },
@@ -74,7 +86,7 @@ const iceSeries = curves.map((curve) => ({
 const pdpSeries = {
   name: "Average prediction (PDP)",
   type: "line",
-  data: grid.map((x, j) => [x, pdp[j]]),
+  data: pdp,
   showSymbol: false,
   lineStyle: { color: t.ink, width: 4 },
   itemStyle: { color: t.ink },
@@ -84,7 +96,7 @@ const pdpSeries = {
 const rugSeries = {
   name: "Observed square footage",
   type: "scatter",
-  data: actualSqft.map((x) => [x, rugY]),
+  data: observedSqft.map((x) => [x, rugY]),
   symbol: "rect",
   symbolSize: [3, 16],
   itemStyle: { color: t.muted, opacity: 0.55 },
@@ -124,9 +136,9 @@ chart.setOption({
   grid: { left: 115, right: 60, top: 130, bottom: 90 },
   xAxis: {
     type: "value",
-    min: SQFT_MIN,
-    max: SQFT_MAX,
-    name: "Square Footage (sq ft)",
+    min: grid[0],
+    max: grid[grid.length - 1],
+    name: SQFT,
     nameLocation: "middle",
     nameGap: 40,
     nameTextStyle: { color: t.ink, fontSize: 16 },
@@ -137,7 +149,7 @@ chart.setOption({
   yAxis: {
     type: "value",
     min: yAxisMin,
-    name: "Predicted Price ($)",
+    name: PRICE,
     nameLocation: "middle",
     nameGap: 70,
     nameRotate: 90,
