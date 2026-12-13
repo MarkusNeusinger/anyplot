@@ -27,27 +27,27 @@ review:
   - 'VQ-02 (both): the LHR, CDG and FRA markers (size 12 with a 2 px outline) overlap
     each other and partly hide one another at the European hub → smaller markers (about
     9, −3) so each endpoint stays distinct. Likely cause: marker size=12.'
-  - 'VQ-07 (dark): the routes use the same two-stop #009E73 → #4467A3 ramp as the
-    light render instead of the dark theme''s imprint_seq marks stops (#007755 → #009E73
-    → #CDD9FF) → take SEQ_MARKS per theme. Likely cause: the hard-coded RGB endpoints
-    in the route loop.'
-  - 'CQ-04 (code): the per-channel RGB interpolation is written out twice (route loop
-    and legend loop) → plotly.colors.sample_colorscale(SEQ_MARKS, t) in both places.
-    Likely cause: hand-rolled rc/gc/bc arithmetic.'
+  - 'VQ-07 (both): the routes use a hand-made two-stop #009E73 → #4467A3 ramp in both
+    themes instead of the theme''s imprint_seq marks stops (light #009E73 → #024582
+    → #351E45, dark #6F7E20 → #009E73 → #CDD9FF) → take SEQ_MARKS per theme. Likely
+    cause: the hard-coded RGB endpoints in the route and legend loops.'
+  - 'CQ-04 (code): the per-channel RGB interpolation is written out twice (lines 78–81
+    and 101–104) → plotly.colors.sample_colorscale(SEQ_MARKS, t) in both places. Likely
+    cause: hand-rolled rc/gc/bc arithmetic.'
+  - 'Suggestion: place the CDG label so it does not sit directly above the FRA marker.'
   - 'Suggestion: raise the opacity floor of the low-volume routes on the dark page
-    so the thin green arcs read against the navy ocean.'
-  - 'Suggestion: wider side margins would give the globe outline more breathing room.'
+    so the thin arcs read against the navy ocean.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 page; full rounded Natural Earth globe with pale blue ocean, light warm-grey land and Antarctica at the bottom.
       Chrome: centered title "Global Flight Routes · map-connection-lines · python · plotly · anyplot.ai" in dark ink; airport codes in dark ink; legend bottom-left on an elevated warm-white box with Low/Medium/High line samples and an Airports dot. All readable.
-      Data: 15 great-circle routes from brand green #009E73 (low) to blue #4467A3 (high), 2-9 px wide, opacity 0.45-0.80; JFK-LHR thickest; LAX-NRT and SYD routes wrap at the globe edge. Ochre #BD8233 airport markers with ink outline; LHR/CDG/FRA markers overlap.
+      Data: 15 great-circle routes on a two-stop #009E73 → #4467A3 ramp, 2-9 px wide, opacity 0.45-0.80; JFK-LHR thickest; Pacific routes wrap at the globe edge. Ochre #BD8233 airport markers (size 12) with ink outline; LHR/CDG/FRA markers overlap.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 page; navy ocean and dark charcoal land on the same full globe.
-      Chrome: title and airport codes in light cream ink, legend on #242420 with soft light text; no dark-on-dark text.
-      Data: same route colors as light (the dark theme's marks stops are not used); low-volume routes at 0.45 opacity are dim but visible against the navy ocean; ochre markers with light outline.
+      Chrome: title, airport codes and legend text in light ink on #242420; no dark-on-dark text.
+      Data: same two-stop route colors as the light render (the dark theme's marks stops are not used); low-volume routes dim but visible; ochre markers with a light outline.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -59,47 +59,51 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text explicitly sized and readable in both themes
+        comment: Title 16 px, airport codes and legend 10 px, all explicitly sized
+          and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 5
         max: 6
-        passed: true
-        comment: LHR, CDG and FRA markers overlap and partly hide one another (defect
-          line)
+        passed: false
+        comment: LHR, CDG and FRA markers at size 12 overlap and partly hide one another
+          (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Routes 2-9 px, markers prominent, legend samples match
+        comment: Routes 2-9 px with opacity 0.45-0.80, outlined airport markers, legend
+          samples match the route styles in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green-blue ramp plus width redundancy; no red-green signal
+        comment: Sequential ramp backed by redundant width encoding; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Full globe fits the canvas with title and legend
+        comment: Full Natural Earth globe fits the canvas with title and legend
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive title prefix and legend title
+        comment: Descriptive title prefix and a 'Passenger volume' legend title with
+          units in the entries; no axes on a map
       - id: VQ-07
         name: Palette Compliance
         score: 1
         max: 2
         passed: false
-        comment: Same two-stop ramp in both themes instead of the theme's imprint_seq
-          marks stops (defect line)
+        comment: 'Same two-stop #009E73 → #4467A3 ramp in both themes, not the imprint_seq
+          marks stops of either theme (defect line)'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -107,19 +111,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Custom theme-adaptive geographic colors and ochre hub markers
+        comment: Custom theme-adaptive land, ocean, coastline and country tones kept
+          quieter than the routes; ochre hub markers with ink outline as a deliberate
+          accent
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Frame removed, light coastline/country weights, tuned label positions
+        comment: Frame removed, thin coastline/country weights, per-airport label
+          positions tuned around the dense European hub
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Width, color and opacity scaling make JFK-LHR the focal corridor
+        comment: Width, color and opacity scale together so the JFK-LHR corridor becomes
+          the focal route
     spec_compliance:
       score: 15
       max: 15
@@ -129,26 +137,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Connection map with great-circle arcs
+        comment: Origin-destination connection map with great-circle lines
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Arcs, value encoding with key, endpoint markers, translucency, base
-          map in Natural Earth
+        comment: Great-circle arcs, value encoded in width and color with a key, markers
+          at every endpoint, translucent lines, coastline/country base map in Natural
+          Earth
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: True coordinates, all routes shown
+        comment: Airports at their true coordinates; all 15 routes shown
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format and legend correct
+        comment: Title '{prefix} · map-connection-lines · python · plotly · anyplot.ai';
+          legend entries readable and matching the routes
     data_quality:
       score: 15
       max: 15
@@ -158,19 +168,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Hubs, crossings, antimeridian routes, value range
+        comment: Hub bundling, crossing corridors, antimeridian-crossing routes and
+          a full value range
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real airports and plausible routes
+        comment: Real airports with plausible annual passenger volumes, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 15 routes, plausible passenger volumes
+        comment: 15 routes (inside 10-100); 1.6-4.2M passengers/year plausible for
+          these city pairs; no Check values in the spec
     code_quality:
       score: 9
       max: 10
@@ -180,13 +192,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script
+        comment: 'Flat script: imports, data, plot, save'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic
+        comment: Deterministic data (seed set)
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -198,33 +210,43 @@ review:
         score: 1
         max: 2
         passed: false
-        comment: RGB interpolation written out twice instead of plotly.colors.sample_colorscale
+        comment: RGB interpolation hand-written twice instead of plotly.colors.sample_colorscale
           (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and .html
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with current API
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: go.Scattergeo geodesic lines, full geo layout, legend-only traces
+        comment: go.Scattergeo geodesic lines and geo layout, but color sampling hand-rolled
+          rather than via plotly.colors
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: true
-        comment: Natural Earth projection with geographic layers and hover text
+        comment: Natural Earth geo projection with geographic layers and route hover
+          text in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-05363de124.aqr-9b09b6afa2.sg-52df7d232a.lib-3ee145f960
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  last_kept:
+    pr: 20312
+    code: regression
+    note: '#20312 was kept because the review found it worse than the live version
+      here: The base map is cropped into an octagonal box: the full Natural Earth
+      globe outline and Antarctica are gone, high-latitude corners are beveled off
+      and the LAX routes run off the cropped edges mid-ocea. Keep these as the live
+      version has them.'
 impl_tags:
   dependencies: []
   techniques:

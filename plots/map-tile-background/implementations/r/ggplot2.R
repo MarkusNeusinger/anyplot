@@ -1,12 +1,10 @@
 #' anyplot.ai
 #' map-tile-background: Map with Tile Background
-#' Library: ggplot2 3.5.1 | R 4.4.1
-#' Quality: 79/100 | Created: 2026-05-27
+#' Library: ggplot2 4.0.3 | R 4.6.1
+#' Quality: 80/100 | Updated: 2026-12-13
 
 library(ggplot2)
 library(ragg)
-
-set.seed(42)
 
 # Theme tokens
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
@@ -15,10 +13,23 @@ ELEVATED_BG <- if (THEME == "light") "#FFFDF6" else "#242420"
 INK         <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
 
+# Imprint marks ramp (colored points on the page), low -> high
+SEQ_MARKS <- if (THEME == "light") {
+  list(colours = c("#009E73", "#024582", "#351E45"), values = c(0, 0.687, 1))
+} else {
+  list(colours = c("#6F7E20", "#009E73", "#CDD9FF"), values = c(0, 0.21, 1))
+}
+
 # Map surface colors (visualization area, not chrome)
 OCEAN_BG    <- if (THEME == "light") "#D3E8F5" else "#1A2835"
 LAND_FILL   <- if (THEME == "light") "#E5DFC8" else "#2D2D25"
 LAND_BORDER <- if (THEME == "light") "#B0A890" else "#4E4C40"
+
+# Columns: set these to your table's column names
+CITY    <- "City"                                    # role: label
+LON     <- "Longitude"                               # role: x
+LAT     <- "Latitude"                                # role: y
+VISITORS <- "International visitors (millions)"      # role: value
 
 # Simplified continental outlines (approximate shapes for geographic context)
 continents <- rbind(
@@ -59,28 +70,29 @@ continents <- rbind(
   )
 )
 
-# 12 major cities with annual international visitor counts (millions)
-cities <- data.frame(
-  city       = c("New York", "London", "Paris", "Tokyo", "Dubai",
-                 "Singapore", "Sydney", "Mumbai", "Sao Paulo", "Toronto",
-                 "Cairo", "Mexico City"),
-  lon        = c(-74.01,  -0.13,   2.35, 139.69,  55.27,
-                 103.82, 151.21,  72.88, -46.63, -79.38,
-                  31.24, -99.13),
-  lat        = c( 40.71,  51.51,  48.85,  35.69,  25.20,
-                   1.35, -33.87,  19.08, -23.55,  43.65,
-                  30.04,  19.43),
-  visitors_m = c(66.6, 19.1, 38.0, 14.2, 21.3,
-                 19.8,  4.7, 10.5,  3.0,  3.1,
-                  3.7,  4.4)
+# Data: 12 major cities with annual international visitor counts (millions)
+df <- tibble::tibble(
+  !!CITY     := c("New York", "London", "Paris", "Tokyo", "Dubai",
+                  "Singapore", "Sydney", "Mumbai", "Sao Paulo", "Toronto",
+                  "Cairo", "Mexico City"),
+  !!LON      := c(-74.01,  -0.13,   2.35, 139.69,  55.27,
+                  103.82, 151.21,  72.88, -46.63, -79.38,
+                   31.24, -99.13),
+  !!LAT      := c( 40.71,  51.51,  48.85,  35.69,  25.20,
+                    1.35, -33.87,  19.08, -23.55,  43.65,
+                   30.04,  19.43),
+  !!VISITORS := c(13.6, 19.1, 38.0, 14.2, 21.3,
+                  19.8,  4.7, 10.5,  3.0,  3.1,
+                   3.7,  4.4)
 )
 
-# Label the top 6 cities (>= 14M visitors); hand-tuned nudges to avoid overlap
-label_cities <- cities[cities$visitors_m >= 14, ]
-label_cities$nudge_x <- c(-9,  -6,   5,   9,   8,   9)
-label_cities$nudge_y <- c( 5,   6,   6,  -6,   6,  -6)
-label_cities$hjust   <- c( 1,   1,   0,   0,   0,   0)
+# Plot: label the six most visited cities; labels sit beside their marker,
+# west of the prime meridian to its left, elsewhere to its right
+top_n        <- min(6, nrow(df))
+label_cities <- df[order(-df[[VISITORS]])[seq_len(top_n)], ]
+label_cities$side <- ifelse(label_cities[[LON]] < 0, -1, 1)
 
+leader <- label_cities[[CITY]][1]
 title_str  <- "Global City Tourism · map-tile-background · r · ggplot2 · anyplot.ai"
 title_size <- max(8, round(12 * 67 / nchar(title_str)))
 
@@ -93,39 +105,41 @@ p <- ggplot() +
     linewidth = 0.25
   ) +
   geom_point(
-    data   = cities,
-    aes(x = lon, y = lat, fill = visitors_m, size = visitors_m),
+    data   = df,
+    aes(x = .data[[LON]], y = .data[[LAT]], fill = .data[[VISITORS]], size = .data[[VISITORS]]),
     color  = PAGE_BG,
     shape  = 21,
-    stroke = 0.5,
-    alpha  = 0.9
+    stroke = 0.5
   ) +
   geom_text(
     data     = label_cities,
-    aes(x = lon + nudge_x, y = lat + nudge_y, label = city, hjust = hjust),
+    aes(x = .data[[LON]] + side * 8, y = .data[[LAT]] + ifelse(side < 0, -5, 4),
+        label = .data[[CITY]], hjust = ifelse(side < 0, 1, 0)),
     color    = INK,
     size     = 2.6,
     fontface = "bold"
   ) +
-  scale_fill_gradient(
-    low  = "#009E73",
-    high = "#4467A3",
-    name = "Annual Visitors\n(millions)"
+  scale_fill_gradientn(
+    colours = SEQ_MARKS$colours,
+    values  = SEQ_MARKS$values,
+    name    = "Annual visitors\n(millions)"
   ) +
   scale_size_continuous(
     range = c(3, 10),
     guide = "none"
   ) +
   coord_cartesian(
-    xlim   = c(-160, 170),
-    ylim   = c(-55, 80),
+    xlim   = c(min(df[[LON]]) - 60, max(df[[LON]]) + 20),
+    ylim   = c(min(df[[LAT]]) - 22, max(df[[LAT]]) + 28),
     expand = FALSE
   ) +
   labs(
     title    = title_str,
-    subtitle = "Top 6 destinations labelled · New York leads at 66.6M visitors/yr",
-    x        = "Longitude",
-    y        = "Latitude"
+    subtitle = sprintf("Top %d destinations labelled · %s leads at %.1fM international visitors/yr",
+                       top_n, leader, label_cities[[VISITORS]][1]),
+    caption  = "Basemap: simplified continent outlines drawn in code (no map tiles, no tile provider)",
+    x        = "Longitude (°)",
+    y        = "Latitude (°)"
   ) +
   theme_minimal(base_size = 8) +
   theme(
@@ -138,6 +152,7 @@ p <- ggplot() +
     axis.text         = element_text(color = INK_SOFT,   size = 8),
     plot.title        = element_text(color = INK,        size = title_size, face = "bold"),
     plot.subtitle     = element_text(color = INK_SOFT,   size = 8),
+    plot.caption      = element_text(color = INK_SOFT,   size = 7),
     legend.background = element_rect(fill = ELEVATED_BG, color = INK_SOFT, linewidth = 0.3),
     legend.text       = element_text(color = INK_SOFT,   size = 8),
     legend.title      = element_text(color = INK,        size = 9),
@@ -145,6 +160,7 @@ p <- ggplot() +
     plot.margin       = unit(c(0.4, 0.4, 0.4, 0.4), "cm")
   )
 
+# Save
 ggsave(
   filename = sprintf("plot-%s.png", THEME),
   plot     = p,
