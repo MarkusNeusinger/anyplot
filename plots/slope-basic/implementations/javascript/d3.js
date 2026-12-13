@@ -1,7 +1,7 @@
 // anyplot.ai
 // slope-basic: Basic Slope Chart (Slopegraph)
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 81/100 | Updated: 2026-12-13
+// Quality: 83/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -34,8 +34,7 @@ const rows = data.filter((d) => d[START] != null && d[END] != null);
 const allValues = rows.flatMap((d) => [d[START], d[END]]);
 const y = d3
   .scaleLinear()
-  .domain([d3.min(allValues) - 5, d3.max(allValues) + 5])
-  .nice()
+  .domain([d3.min(allValues) - 2, d3.max(allValues) + 2])
   .range([ih, 0]);
 
 const increaseColor = t.palette[0]; // brand green, first series, doubles as "improved"
@@ -60,7 +59,7 @@ function declutter(points, minGap) {
   return sorted;
 }
 
-const minGap = 34;
+const minGap = 24;
 const leftLabels = declutter(rows.map((d) => ({ d, trueY: y(d[START]), y: y(d[START]) })), minGap);
 const rightLabels = declutter(rows.map((d) => ({ d, trueY: y(d[END]), y: y(d[END]) })), minGap);
 
@@ -110,7 +109,7 @@ g.selectAll(".leader-left")
   .attr("class", "leader-left")
   .attr("x1", 0).attr("y1", (p) => p.trueY)
   .attr("x2", -16).attr("y2", (p) => p.y)
-  .attr("stroke", t.grid).attr("stroke-width", 1);
+  .attr("stroke", t.inkSoft).attr("stroke-width", 1.5);
 
 g.selectAll(".leader-right")
   .data(rightLabels.filter((p) => Math.abs(p.y - p.trueY) > 1))
@@ -118,7 +117,7 @@ g.selectAll(".leader-right")
   .attr("class", "leader-right")
   .attr("x1", iw).attr("y1", (p) => p.trueY)
   .attr("x2", iw + 16).attr("y2", (p) => p.y)
-  .attr("stroke", t.grid).attr("stroke-width", 1);
+  .attr("stroke", t.inkSoft).attr("stroke-width", 1.5);
 
 // Endpoint labels
 g.selectAll(".label-left")
