@@ -9,17 +9,38 @@ const margin = { top: 150, right: 50, bottom: 90, left: 120 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data: quarterly revenue by product line, in $M ------------------------
-const components = ["Hardware", "Software", "Services"];
+// Columns: set these to your data's column names
+const QUARTER = "Quarter"; // role: category
+const PRODUCT_LINE = "Product line"; // role: component
+const REVENUE = "Revenue ($M)"; // role: value
+
+// Data: replace this block with your own records, one object per row
 const data = [
-  { quarter: "Q1", Hardware: 42, Software: 28, Services: 15 },
-  { quarter: "Q2", Hardware: 38, Software: 34, Services: 19 },
-  { quarter: "Q3", Hardware: 45, Software: 39, Services: 22 },
-  { quarter: "Q4", Hardware: 51, Software: 46, Services: 27 },
+  { [QUARTER]: "Q1", [PRODUCT_LINE]: "Hardware", [REVENUE]: 42 },
+  { [QUARTER]: "Q1", [PRODUCT_LINE]: "Software", [REVENUE]: 28 },
+  { [QUARTER]: "Q1", [PRODUCT_LINE]: "Services", [REVENUE]: 15 },
+  { [QUARTER]: "Q2", [PRODUCT_LINE]: "Hardware", [REVENUE]: 38 },
+  { [QUARTER]: "Q2", [PRODUCT_LINE]: "Software", [REVENUE]: 34 },
+  { [QUARTER]: "Q2", [PRODUCT_LINE]: "Services", [REVENUE]: 19 },
+  { [QUARTER]: "Q3", [PRODUCT_LINE]: "Hardware", [REVENUE]: 45 },
+  { [QUARTER]: "Q3", [PRODUCT_LINE]: "Software", [REVENUE]: 39 },
+  { [QUARTER]: "Q3", [PRODUCT_LINE]: "Services", [REVENUE]: 22 },
+  { [QUARTER]: "Q4", [PRODUCT_LINE]: "Hardware", [REVENUE]: 51 },
+  { [QUARTER]: "Q4", [PRODUCT_LINE]: "Software", [REVENUE]: 46 },
+  { [QUARTER]: "Q4", [PRODUCT_LINE]: "Services", [REVENUE]: 27 },
 ];
-const totals = data.map((d) =>
-  components.reduce((sum, key) => sum + d[key], 0),
+
+// Plot: reads only data and the constants above
+const components = Array.from(new Set(data.map((d) => d[PRODUCT_LINE])));
+// One [quarter, Map(component -> value)] entry per stack, in order of appearance
+const stacks = Array.from(
+  d3.rollup(
+    data.filter((d) => d[REVENUE] != null),
+    (rows) => new Map(rows.map((r) => [r[PRODUCT_LINE], r[REVENUE]])),
+    (d) => d[QUARTER],
+  ),
 );
+const totals = stacks.map(([, values]) => d3.sum(values.values()));
 
 // --- SVG mount ---------------------------------------------------------------
 const svg = d3
@@ -34,7 +55,7 @@ const g = svg
 // --- Scales -------------------------------------------------------------------
 const x = d3
   .scaleBand()
-  .domain(data.map((d) => d.quarter))
+  .domain(stacks.map(([quarter]) => quarter))
   .range([0, iw])
   .padding(0.35);
 const y = d3
@@ -45,7 +66,7 @@ const y = d3
 const color = d3
   .scaleOrdinal()
   .domain(components)
-  .range(t.palette.slice(0, components.length));
+  .range(t.palette);
 
 // --- Y grid (subtle, y-axis only) --------------------------------------------
 g.append("g")
@@ -56,7 +77,10 @@ g.append("g")
   .attr("stroke", t.grid);
 
 // --- Stacked bars ---------------------------------------------------------
-const series = d3.stack().keys(components)(data);
+const series = d3
+  .stack()
+  .keys(components)
+  .value(([, values], key) => values.get(key) ?? 0)(stacks);
 
 const segments = g
   .append("g")
@@ -69,7 +93,7 @@ segments
   .selectAll("rect")
   .data((d) => d)
   .join("rect")
-  .attr("x", (d) => x(d.data.quarter))
+  .attr("x", (d) => x(d.data[0]))
   .attr("y", (d) => y(d[1]))
   .attr("width", x.bandwidth())
   .attr("height", (d) => y(d[0]) - y(d[1]));
@@ -81,7 +105,7 @@ segments
   .data((d) => d.filter((v) => y(v[0]) - y(v[1]) >= MIN_LABEL_SEGMENT_HEIGHT))
   .join("text")
   .attr("class", "segment-label")
-  .attr("x", (d) => x(d.data.quarter) + x.bandwidth() / 2)
+  .attr("x", (d) => x(d.data[0]) + x.bandwidth() / 2)
   .attr("y", (d) => (y(d[0]) + y(d[1])) / 2)
   .attr("text-anchor", "middle")
   .attr("dominant-baseline", "central")
@@ -95,10 +119,10 @@ segments
 
 // --- Total labels above each stack -------------------------------------------
 g.selectAll(".total-label")
-  .data(data)
+  .data(stacks)
   .join("text")
   .attr("class", "total-label")
-  .attr("x", (d) => x(d.quarter) + x.bandwidth() / 2)
+  .attr("x", (d) => x(d[0]) + x.bandwidth() / 2)
   .attr("y", (d, i) => y(totals[i]) - 16)
   .attr("text-anchor", "middle")
   .style("font-size", "20px")
@@ -129,14 +153,14 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "16px")
-  .text("Quarter");
+  .text(QUARTER);
 
 g.append("text")
   .attr("transform", `translate(${-88},${ih / 2}) rotate(-90)`)
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "16px")
-  .text("Revenue ($M)");
+  .text(REVENUE);
 
 // --- Legend --------------------------------------------------------------
 const legendItemWidth = 170;
