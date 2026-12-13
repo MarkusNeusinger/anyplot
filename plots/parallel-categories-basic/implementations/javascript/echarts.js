@@ -1,7 +1,7 @@
 // anyplot.ai
 // parallel-categories-basic: Basic Parallel Categories Plot
 // Library: echarts 6.1.0 | JavaScript 22.23.4
-// Quality: 89/100 | Updated: 2026-11-09
+// Quality: pending | Updated: 2026-11-09
 
 const t = window.ANYPLOT_TOKENS;
 
