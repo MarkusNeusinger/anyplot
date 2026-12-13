@@ -2,150 +2,123 @@ library: d3
 language: javascript
 specification_id: frequency-polygon-basic
 created: '2026-09-02T00:46:40Z'
-updated: '2026-09-02T01:01:28Z'
+updated: '2026-12-13T09:32:14Z'
 generated_by: claude-sonnet
-workflow_run: 33576316854
+workflow_run: 49092610035
 issue: 3418
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/frequency-polygon-basic/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/frequency-polygon-basic/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/frequency-polygon-basic/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/frequency-polygon-basic/javascript/d3/plot-dark.html
-quality_score: 91
+quality_score: 85
 review:
   strengths:
-  - 'Correct frequency-polygon construction: bin midpoints connected with straight
-    segments, extended to zero at both ends to close the polygon, with bin edges aligned
-    across all three groups via a shared d3.bin().thresholds()'
-  - 'High Load group now carries a secondary right-skewed bump (timeout-prone tail)
-    on top of the base slowdown, directly demonstrating the shape/modality differences
-    a frequency polygon is meant to reveal — this was the #1 weakness in Attempt 1
-    and is now fully addressed'
-  - 'New annotation callout (''High Load: timeout-prone tail stretches response times
-    far past the norm'') is located precisely on the tail bump peak using d3.greatest
-    (d3-array) instead of a hard-coded screen position — both a storytelling improvement
-    and a genuinely distinctive d3-specific technique'
-  - 'Imprint categorical palette in canonical order (#009E73 green, #C475FD lavender,
-    #4467A3 blue), identical data colors between light and dark renders with only
-    chrome flipping'
-  - Distinct line styles (solid / dashed / dotted) plus semi-transparent area fills
-    and a thicker/more-opaque focal treatment on the High Load series give CVD-safe
-    redundant encoding and a clear visual hierarchy
-  - Marker halos (stroke = t.pageBg) keep data points legible where the three polygons
-    overlap heavily around 500-650ms; marker radius increased from 4.5 to 5.5 px vs.
-    Attempt 1
-  - Title now uses bold weight + letter-spacing to better balance against the wide
-    canvas, addressing the previous 'visually light' note
-  - 'Theme-adaptive chrome fully correct in both renders: exact #FAF8F1 / #1A1A17
-    backgrounds verified by pixel sampling, readable ink-soft text, subtle Y-only
-    gridlines, no clipping at canvas edges'
-  - Deterministic, seeded LCG random-normal generator compensates for the browser
-    having no built-in seeded RNG
+  - 'Correct frequency-polygon construction: one shared d3.bin (common domain and
+    25 ms thresholds) gives every group vertices at the same bin midpoints, joined
+    by straight curveLinear segments and closed to zero at both ends'
+  - Groups told apart redundantly by Imprint color and solid/dashed/dotted line style,
+    with a legend whose swatches carry the dash pattern, traceable in both themes
+  - Data chosen so High Load carries a secondary timeout bump, showing a modality
+    difference beyond a mean/spread shift
+  - Page-colored marker halos keep overlapping vertices distinct where the three polygons
+    cross
+  - Theme-adaptive chrome correct in both renders via ANYPLOT_TOKENS (ink, inkSoft,
+    grid, pageBg)
+  - 'Adaptable layout: role constants, one Data block of records, plot code reading
+    only data and constants'
   weaknesses:
-  - 'VQ-01: Title has more visual weight now (bold + letter-spacing) but at ~55 chars
-    it still spans only ~35-40% of the 1600px mount width, below the 50-70% comfortable
-    range — a modest fontsize bump would tighten the proportion.'
-  - 'VQ-03: Marker radius (r=5.5 CSS px) is improved from Attempt 1 but still on the
-    moderate side for ~28 bin-midpoint markers per group at 3200px canvas width, especially
-    where three series overlap.'
-  - 'DE-01/DE-02: Aesthetic is polished (focal-series emphasis, marker halos, annotation)
-    but still has headroom versus a fully bespoke composition - e.g. no gradient/emphasis
-    on the fill beneath the focal series'' tail bump.'
-  - 'LM-01: Idiomatic and correct (d3.bin, d3.area/d3.line generators, data-join for
-    markers, d3.greatest for the annotation anchor), but overall usage stays within
-    fairly standard patterns for the library.'
+  - 'Suggestion: a slightly larger title would bring it closer to the 50-70 % width
+    band.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, pixel-sampled at RGB(250,248,241) = #FAF8F1, matching the light-theme spec exactly.
-      Chrome: Title "frequency-polygon-basic · javascript · d3 · anyplot.ai" in bold dark ink with subtle letter-spacing, centered at top. X-axis label "Response Time (ms)" and Y-axis label "Frequency (count)" in dark ink, both unit-labeled. Tick labels in soft ink-gray, fully legible. Subtle Y-axis-only gridlines behind the data. Legend top-right lists "Control" (solid green), "Low Load" (dashed lavender), "High Load" (dotted blue) with matching line-style swatches, positioned clear of any data. A small two-line annotation ("High Load: timeout-prone tail / stretches response times far past the norm") with a thin leader line points precisely at the secondary bump in the High Load curve around x≈810ms. All chrome elements are clearly legible against the light background.
-      Data: Three overlapping frequency polygons with semi-transparent area fills beneath each line, all correctly closing to zero at both ends. First series (Control) renders in Imprint green #009E73 (solid line), second (Low Load) in lavender #C475FD (dashed), third (High Load) in blue #4467A3 (dotted, thicker/more opaque as the focal series) — matches canonical Imprint order. Circular markers with a light halo stroke mark every bin midpoint. Control peaks earliest/narrowest (~450ms), Low Load peaks a bit later and taller (~510ms), High Load is flattest/widest, shifted furthest right, and now shows a distinct secondary bump around 780-850ms representing a timeout-prone tail — a genuine shape/modality difference between groups, not just a mean/sd shift.
+      Background: warm off-white #FAF8F1.
+      Chrome: bold title 'frequency-polygon-basic · javascript · d3 · anyplot.ai' centered at top; axis titles 'Response Time (ms)' and 'Frequency (count)' in dark ink; tick labels 300-900 and 0-100 in soft ink; subtle horizontal gridlines; legend top-right (Control solid, Low Load dashed, High Load dotted). All readable.
+      Data: three translucent-filled polygons: Control in #009E73 (solid, peak ~91 at 462 ms), Low Load in lavender (dashed, peak ~98 at 512 ms), High Load in blue (dotted, broad peak ~54 near 562 ms plus a secondary bump ~30 at 812 ms). Haloed markers at every non-zero bin midpoint; every line runs to zero at both ends. No callouts or reference lines.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, pixel-sampled at RGB(26,26,23) = #1A1A17, matching the dark-theme spec exactly (confirmed not pure black).
-      Chrome: Same title, axis labels, legend, and annotation, now rendered in light ink (near-white / soft ink) against the dark background. Gridlines remain subtle but visible. No dark-on-dark or light-on-light failures observed — every title, label, tick, and annotation string is clearly legible.
-      Data: Data colors are pixel-identical to the light render (#009E73 green, #C475FD lavender, #4467A3 blue) — only the chrome (background, text, grid) flipped, as required. Overlap regions render as darker translucent blends, still distinguishable via line style (solid/dashed/dotted).
+      Background: warm near-black #1A1A17.
+      Chrome: same title, axis titles, ticks and legend in light ink; gridlines subtle but visible; no dark-on-dark text.
+      Data: series colors identical to the light render; only fill blends and marker halos (pageBg) flip. The dotted blue High Load line stays traceable on the dark surface.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes throughout, readable in both themes; title now
-          bold with letter-spacing but still under the 50-70% width guideline
+        comment: Explicit sizes (title 26px bold, axis titles 19px, ticks and legend
+          16px) at or above the JS references; all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text/data collisions in either render, including the new annotation
-          callout
+        comment: No text collisions; legend sits in the empty top-right region; crossing
+          lines stay traceable through line style
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Marker radius increased to r=5.5 with legibility halos; still moderate
-          for ~28-point-per-group density with heavy overlap
+        comment: 4px lines and r=6.5 markers with page-colored halos suit ~25 bins
+          per group; legend swatches show color and dash in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Line style (solid/dashed/dotted) + fill give redundant encoding beyond
-          hue
+        comment: Solid/dashed/dotted line styles back up hue, CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; balanced margins, nothing clipped at any edge
+        comment: Canvas gate passed; plot fills the canvas with balanced margins,
+          nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Both axes labeled with units (ms, count)
+        comment: '''Response Time (ms)'' and ''Frequency (count)'' carry units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Canonical Imprint order, pixel-verified identical data colors and
-          theme backgrounds across both renders
+        comment: 'Imprint positions 1-3 (#009E73, lavender, blue) identical in both
+          renders; #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
-      score: 15
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Focal-series emphasis (thicker stroke, higher opacity), line-style
-          differentiation, marker halos, and a precisely-anchored annotation go clearly
-          beyond a plain default
+        comment: 'Style-guide baseline: clean hierarchy, nothing decided beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Subtle Y-only grid, clean legend, generous whitespace, L-shaped implicit
-          spines; some further polish still possible
+        comment: Page-colored marker halos keep overlapping vertices apart; legend
+          placed in the empty tail region above the data
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Secondary bump on High Load plus a precisely-placed callout now gives
-          an immediate, explicit insight, addressing the prior 'no shape difference
-          / no callout' weakness
+        comment: Data chosen so High Load shows a secondary timeout bump, a shape
+          difference the polygon reveals without any annotation
     spec_compliance:
       score: 15
       max: 15
@@ -155,28 +128,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct frequency polygon connecting bin midpoints
+        comment: One straight-segment polygon per group; no bars, smoothing, reference
+          lines or callouts
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Distinct line styles, legend, markers, zero-closure, aligned bins
-          across groups, semi-transparent fill — all present
+        comment: 'C1-C5 all met: midpoint vertices, zero closure on both ends, shared
+          bin edges via one d3.bin, line color + style with legend, markers and translucent
+          fill'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = response time (continuous), Y = frequency count, full data range
-          shown
+        comment: x fitted to the closed polygons, y from zero with readable ticks;
+          marks at their bin values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format exactly; legend labels match group
-          names
+        comment: Mandated title; legend names Control / Low Load / High Load with
+          matching dash swatches
     data_quality:
       score: 15
       max: 15
@@ -186,23 +161,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Now shows both mean/spread shift AND a shape/modality difference
-          (High Load's secondary bump) — the full range of what a frequency polygon
-          reveals
+        comment: Shows shift in center, spread and a modality difference across three
+          groups
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Response-time-under-load with a retry/timeout tail is a plausible,
-          neutral, well-reasoned experimental scenario
+        comment: Response times under load conditions, plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 250-950ms response times with sensible mean/sd progression and a
-          realistic tail-bump weight (22%) are realistic
+        comment: 250-950 ms response times, 500 obs per group, 25 ms bins; no Check
+          values in the spec
     code_quality:
       score: 10
       max: 10
@@ -212,35 +185,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script; small RNG/sampling helpers are a necessary and minimal
-          browser adaptation
+        comment: 'Top-to-bottom: constants, Data block, Plot; lcg/randNormal are harness-allowed
+          seeded generators'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seeded LCG (seed=42), fully deterministic including the bump-weighted
-          sampling
+        comment: Seeded LCG (42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the d3 global
+        comment: d3 global only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, no fake UI/interactivity, no animation left enabled
+        comment: Binning via d3.bin, no hand-rolled algorithm, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Correctly builds one <svg> into #container per the mount-node contract'
+        comment: 'Single svg into #container sized from ANYPLOT_SIZE; D3 7 API'
     library_mastery:
-      score: 8
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -248,23 +220,23 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Proper use of d3.bin, d3.area/d3.line shape generators, scales, and
-          data-join for markers
+        comment: d3.bin with shared domain/thresholds, d3.area/d3.line generators
+          with curveLinear, data join for markers, axis-generated gridlines
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 1
         max: 5
-        passed: true
-        comment: d3.greatest (d3-array) locates the tail-bump peak precisely instead
-          of a hard-coded screen position — a genuinely distinctive, non-generic d3
-          technique added since Attempt 1
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T09:29:01Z'
 impl_tags:
   dependencies: []
   techniques:
-  - custom-legend
   - layer-composition
-  - annotations
+  - custom-legend
   patterns:
   - data-generation
   - iteration-over-groups
