@@ -5,8 +5,13 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Simple LCG + Box-Muller so the sample data is reproducible without Math.random().
+// Columns: set these to your data's column names
+const DEPARTMENT = "Department"; // role: category
+const LEVEL = "Experience level"; // role: subcategory
+const SCORE = "Performance Score (0-100)"; // role: value
+
+// Data: replace this block with your own records, one object per row
+// (deterministic LCG + Box-Muller, so the sample needs no Math.random())
 let seed = 42;
 function rand() {
   seed = (seed * 1103515245 + 12345) & 0x7fffffff;
@@ -17,7 +22,21 @@ function randNormal(mean, std) {
   const u2 = rand();
   return mean + std * Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
 }
+const N_SAMPLES = 45;
+const levelBaseline = { Junior: 60, Mid: 73, Senior: 84 };
+const levelSpread = { Junior: 16, Mid: 11, Senior: 6 };
+const deptOffset = { Engineering: 4, Sales: -3, Marketing: 1, Support: -6 };
+const data = Object.keys(deptOffset).flatMap((dept) =>
+  Object.keys(levelBaseline).flatMap((level) =>
+    Array.from({ length: N_SAMPLES }, () => ({
+      [DEPARTMENT]: dept,
+      [LEVEL]: level,
+      [SCORE]: Math.min(100, Math.max(0, randNormal(levelBaseline[level] + deptOffset[dept], levelSpread[level]))),
+    })),
+  ),
+);
 
+// Plot: reads only data and the constants above
 // NOTE: echarts.dataTool.prepareBoxplotData is unavailable here -- the harness
 // loads only the core `echarts` bundle, not the separate dataTool extension
 // that mounts it, so quartiles/fences are computed by hand below.
@@ -50,12 +69,8 @@ function boxStats(values) {
   };
 }
 
-const N_SAMPLES = 45;
-const departments = ["Engineering", "Sales", "Marketing", "Support"];
-const levels = ["Junior", "Mid", "Senior"];
-const levelBaseline = { Junior: 60, Mid: 73, Senior: 84 };
-const levelSpread = { Junior: 16, Mid: 11, Senior: 6 };
-const deptOffset = { Engineering: 4, Sales: -3, Marketing: 1, Support: -6 };
+const departments = [...new Set(data.map((d) => d[DEPARTMENT]))];
+const levels = [...new Set(data.map((d) => d[LEVEL]))];
 const middleLevelIndex = Math.floor((levels.length - 1) / 2);
 
 const categories = [];
@@ -68,14 +83,9 @@ const medianTrend = [];
 
 departments.forEach((dept, i) => {
   levels.forEach((level, j) => {
-    const samples = [];
-    for (let k = 0; k < N_SAMPLES; k++) {
-      const raw = randNormal(
-        levelBaseline[level] + deptOffset[dept],
-        levelSpread[level],
-      );
-      samples.push(Math.min(100, Math.max(0, raw)));
-    }
+    const samples = data
+      .filter((d) => d[DEPARTMENT] === dept && d[LEVEL] === level && d[SCORE] != null)
+      .map((d) => d[SCORE]);
     const stats = boxStats(samples);
     const catIndex = categories.length;
     categories.push(j === middleLevelIndex ? dept : "");
@@ -172,7 +182,7 @@ chart.setOption({
   },
   yAxis: {
     type: "value",
-    name: "Performance Score (0-100)",
+    name: SCORE,
     nameLocation: "middle",
     nameGap: 60,
     nameTextStyle: { color: t.ink, fontSize: 16 },
