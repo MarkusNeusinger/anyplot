@@ -3,19 +3,25 @@
 // Library: echarts 6.1.0 | JavaScript 22.23.5
 // Quality: 65/100 | Updated: 2026-12-13
 
-//# anyplot-orientation: square
-// Columns: one trajectory point per row, in sequence order
-const X = "X"; // role: x
-const Y = "Y"; // role: y
-const Z = "Z"; // role: z
+//# anyplot-orientation: landscape
+const t = window.ANYPLOT_TOKENS;
+const size = window.ANYPLOT_SIZE;
 
-// Constants: Lorenz system (sigma, rho, beta) and RK4 step
+// Columns: one trajectory point per row, in sequence order
+const X = "x (convection rate)"; // role: x
+const Y = "y (horizontal ΔT)"; // role: y
+const Z = "z (vertical ΔT)"; // role: z
+const TIME = "time t"; // role: color
+
+// Constants: Lorenz system (sigma, rho, beta), RK4 step, tick spacing
 const SIGMA = 10;
 const RHO = 28;
 const BETA = 8 / 3;
-const DT = 0.008;
+const DT = 0.006;
 const STEPS = 6000;
-const DOWNSAMPLE = 4;
+const DOWNSAMPLE = 3;
+const TICK_STEP = 10;
+const TIME_TICKS = 4;
 
 // Data: Lorenz attractor integrated with RK4, one record per kept step
 const data = (() => {
@@ -32,438 +38,230 @@ const data = (() => {
     ];
   };
   const raw = [[0.1, 0, 0]];
-  for (let i = 1; i < STEPS; i += 1) raw.push(step(...raw[i - 1]));
+  for (let i = 1; i <= STEPS; i += 1) raw.push(step(...raw[i - 1]));
   return raw
-    .filter((_, i) => i % DOWNSAMPLE === 0)
-    .map(([x, y, z]) => ({ [X]: x, [Y]: y, [Z]: z }));
+    .map(([x, y, z], i) => ({ [X]: x, [Y]: y, [Z]: z, [TIME]: i * DT }))
+    .filter((_, i) => i % DOWNSAMPLE === 0);
 })();
 
 // Plot: reads only data and the constants above
-const t = window.ANYPLOT_TOKENS;
-const size = window.ANYPLOT_SIZE;
 const points = data.map((d) => [d[X], d[Y], d[Z]]);
-const N = points.length;
+const timeMax = Math.max(...data.map((d) => d[TIME]));
 
-// --- Camera: orthographic axonometric projection (elevation + azimuth) -----
-// -52/22 keeps the X/Y axis frame corner (xMin, CORNER_X) clear of the
-// trajectory's own coils — steeper azimuths (tried up to -75) square the
-// projected bounding box slightly better but swing that corner into the
-// data. Combined with fitting only to the tick tips (not the old, far larger
-// label-anchor points — see below), this angle already yields a
-// near-square box (~1.11 aspect), filling the canvas well under one
-// isotropic scale without risking a tick landing inside the data.
-const INITIAL_AZIMUTH = (-52 * Math.PI) / 180;
-const INITIAL_ELEVATION = (22 * Math.PI) / 180;
+// Axis box: data extents rounded outward to the tick step
+const lo = [X, Y, Z].map((k) => Math.floor(Math.min(...data.map((d) => d[k])) / TICK_STEP) * TICK_STEP);
+const hi = [X, Y, Z].map((k) => Math.ceil(Math.max(...data.map((d) => d[k])) / TICK_STEP) * TICK_STEP);
+const center = lo.map((v, k) => (v + hi[k]) / 2);
+const half = Math.max(...lo.map((v, k) => (hi[k] - v) / 2));
+const corners = [lo, hi].flatMap((a) => [lo, hi].flatMap((b) => [lo, hi].map((c) => [a[0], b[1], c[2]])));
+const axisNames = [X, Y, Z];
 
-// Data extents and normalization are camera-independent — computed once.
-const xs = points.map((p) => p[0]);
-const ys = points.map((p) => p[1]);
-const zs = points.map((p) => p[2]);
-const xMin = Math.min(...xs);
-const xMax = Math.max(...xs);
-const yMin = Math.min(...ys);
-const yMax = Math.max(...ys);
-const zMin = Math.min(...zs);
-const zMax = Math.max(...zs);
-const xCenter = (xMin + xMax) / 2;
-const yCenter = (yMin + yMax) / 2;
-const zCenter = (zMin + zMax) / 2;
-const maxHalfRange = Math.max((xMax - xMin) / 2, (yMax - yMin) / 2, (zMax - zMin) / 2);
+// Continuous time takes the marks ramp of the theme
+const rampAt = (stops, v) => {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
+const segmentColors = data.map((d) => rampAt(t.seqMarks, d[TIME] / timeMax));
 
-// X/Y axis frame corner (data-only, camera-independent): X and Y axes meet
-// at the box edge farthest from the origin on the screen so their ticks stay
-// clear of the trajectory.
-const CORNER_X = yMax;
+// Camera: orthographic projection from azimuth and elevation, fitted to the axis box
+const MARGIN = { top: 70, bottom: 100, side: 170 };
+const view = { az: (-48 * Math.PI) / 180, el: (16 * Math.PI) / 180, zoom: 1 };
+let frame = [];
 
-// Axis tick spacing (data-only, camera-independent).
-const xTick = (xMax - xMin) * 0.35;
-const yTick = (yMax - yMin) * 0.35;
-const zTick = (zMax - zMin) * 0.35;
+const rawProject = ([x, y, z]) => {
+  const [xn, yn, zn] = [(x - center[0]) / half, (y - center[1]) / half, (z - center[2]) / half];
+  const [sa, ca, se, ce] = [Math.sin(view.az), Math.cos(view.az), Math.sin(view.el), Math.cos(view.el)];
+  return {
+    sx: -xn * sa + yn * ca,
+    sy: -xn * ca * se - yn * sa * se + zn * ce,
+    depth: xn * ce * ca + yn * ce * sa + zn * se,
+  };
+};
+const project = (p) => {
+  const r = rawProject(p);
+  return { px: view.ox + r.sx * view.scale, py: view.oy - r.sy * view.scale, depth: r.depth };
+};
 
-// --- Trajectory color: continuous time takes the Imprint sequential ramp ---
-function lerpColor(hexA, hexB, frac) {
-  const a = [1, 3, 5].map((i) => parseInt(hexA.slice(i, i + 2), 16));
-  const b = [1, 3, 5].map((i) => parseInt(hexB.slice(i, i + 2), 16));
-  const c = a.map((v, i) => Math.round(v + (b[i] - v) * frac));
-  return `rgb(${c[0]}, ${c[1]}, ${c[2]})`;
-}
-const segmentColors = [];
-for (let i = 0; i < N - 1; i += 1) {
-  segmentColors.push(lerpColor(t.seq[0], t.seq[1], i / (N - 2)));
-}
+// Unit vector on the screen, perpendicular to an edge and pointing away from the box center
+const outward = (edge, base) => {
+  const [a, b, c, o] = [project(edge[0]), project(edge[1]), project(base), project(center)];
+  const len = Math.hypot(b.px - a.px, b.py - a.py) || 1;
+  const n = [-(b.py - a.py) / len, (b.px - a.px) / len];
+  const sign = n[0] * (c.px - o.px) + n[1] * (c.py - o.py) < 0 ? -1 : 1;
+  return [n[0] * sign, n[1] * sign];
+};
 
-// --- Time-progression color key (imprint_seq: t=0 -> t=STEPS*DT) -----------
-// Bottom-left, clear of the X/Y/Z axis frame which sits toward the right.
-// Pixel-space only, so it is identical for every camera angle.
-// Margins only need to cover the small fixed-pixel tick-label/axis-title
-// offsets beyond the fitted trajectory+frame box (see TICK_LABEL_OFFSET_PX
-// below) plus glyph size — not a large data-space allowance — so the box
-// itself can fill most of the canvas.
-const TOP_MARGIN = 110;
-const SIDE_MARGIN = 110;
-const BOTTOM_MARGIN = 130;
-const KEY_X = SIDE_MARGIN;
-const KEY_Y = size.height - 56;
-const KEY_W = 200;
-const legendElements = [
-  {
-    type: "text",
-    style: { text: "time", x: KEY_X, y: KEY_Y - 20, fill: t.inkSoft, fontSize: 13, align: "left" },
-    silent: true,
-  },
-  {
-    type: "rect",
-    shape: { x: KEY_X, y: KEY_Y, width: KEY_W, height: 10 },
-    style: {
-      fill: {
-        type: "linear",
-        x: 0,
-        y: 0,
-        x2: 1,
-        y2: 0,
-        colorStops: [
-          { offset: 0, color: t.seq[0] },
-          { offset: 1, color: t.seq[1] },
-        ],
-      },
-    },
-    silent: true,
-  },
-  {
-    type: "text",
-    style: { text: "t=0", x: KEY_X, y: KEY_Y + 24, fill: t.inkSoft, fontSize: 12, align: "left" },
-    silent: true,
-  },
-  {
-    type: "text",
-    style: {
-      text: `t=${((N - 1) * DOWNSAMPLE * DT).toFixed(0)}`,
-      x: KEY_X + KEY_W,
-      y: KEY_Y + 24,
-      fill: t.inkSoft,
-      fontSize: 12,
-      align: "right",
-    },
-    silent: true,
-  },
-];
-
-// --- Build the full scene (trajectory + axis frame) for a given camera -----
-// Rebuilt on every drag-rotate frame, not just once, so the fit and the
-// Z-axis tick placement both stay correct as the viewer rotates the scene.
-function buildOption(azimuth, elevation, zoom) {
-  const sinAz = Math.sin(azimuth);
-  const cosAz = Math.cos(azimuth);
-  const sinEl = Math.sin(elevation);
-  const cosEl = Math.cos(elevation);
-
-  function projectRaw(x, y, z) {
-    const xn = (x - xCenter) / maxHalfRange;
-    const yn = (y - yCenter) / maxHalfRange;
-    const zn = (z - zCenter) / maxHalfRange;
-    const screenX = -xn * sinAz + yn * cosAz;
-    const screenY = -xn * cosAz * sinEl - yn * sinAz * sinEl + zn * cosEl;
-    const depth = xn * cosEl * cosAz + yn * cosEl * sinAz + zn * sinEl;
-    return { screenX, screenY, depth };
-  }
-
-  // Pick the Z-axis screen corner dynamically: of the 3 candidate (x, y)
-  // corners not already occupied by the X/Y axis frame (which meets at
-  // (xMax, CORNER_X)), use whichever projects farthest from the trajectory's
-  // own projected screen centroid, so its ticks/labels never land inside the
-  // data. A fixed corner assumption doesn't hold across all camera angles.
-  let centroidX = 0;
-  let centroidY = 0;
-  for (let i = 0; i < N; i += 1) {
-    const s = projectRaw(points[i][0], points[i][1], points[i][2]);
-    centroidX += s.screenX;
-    centroidY += s.screenY;
-  }
-  centroidX /= N;
-  centroidY /= N;
-  const zCornerCandidates = [
-    [xMin, yMin],
-    [xMin, yMax],
-    [xMax, yMin],
-  ];
-  let Z_CORNER_X = zCornerCandidates[0][0];
-  let Z_CORNER_Y = zCornerCandidates[0][1];
-  let bestDist = -Infinity;
-  zCornerCandidates.forEach(([cx, cy]) => {
-    const s = projectRaw(cx, cy, zMin);
-    const dist = Math.hypot(s.screenX - centroidX, s.screenY - centroidY);
-    if (dist > bestDist) {
-      bestDist = dist;
-      Z_CORNER_X = cx;
-      Z_CORNER_Y = cy;
-    }
-  });
-  // Ticks/labels step outward from the chosen corner, away from the box
-  // center, along whichever of +/-y clears the data (mirrors the fixed
-  // yMin-corner convention, generalized to whichever corner won above).
-  const zOutY = Z_CORNER_Y >= yCenter ? 1 : -1;
-
-  const frameCorners = [
-    [xMin, CORNER_X, zMin],
-    [xMax, CORNER_X, zMin],
-    [xMax, yMin, zMin],
-    [xMax, yMax, zMin],
-    [Z_CORNER_X, Z_CORNER_Y, zMin],
-    [Z_CORNER_X, Z_CORNER_Y, zMax],
-  ];
-
-  // Fit to the union of the trajectory's own footprint, the axis frame, and
-  // the tick marks' own outer tips (the *drawn* tick length, `xTick`/`yTick`/
-  // `zTick`) — NOT the tick-label text, which is placed afterwards as a
-  // small fixed-pixel offset (see TICK_LABEL_OFFSET_PX) rather than folded
-  // into the fit. Baking the label's text position into the fit extent made
-  // the fit (and therefore the whole scene) shrink to accommodate wherever
-  // that text projects, which for some camera angles is very far from the
-  // tick it labels — under-filling the canvas and detaching the label
-  // visually from its tick. A fixed pixel offset, applied after the fit, is
-  // camera-angle independent and keeps labels visually anchored to their tick.
-  const tickTipPoints = [
-    [xMin, CORNER_X + xTick, zMin],
-    [(xMin + xMax) / 2, CORNER_X + xTick, zMin],
-    [xMax, CORNER_X + xTick, zMin],
-    [xMax + yTick, yMin, zMin],
-    [xMax + yTick, (yMin + yMax) / 2, zMin],
-    [xMax + yTick, yMax, zMin],
-    [Z_CORNER_X, Z_CORNER_Y + zOutY * zTick, zMin],
-    [Z_CORNER_X, Z_CORNER_Y + zOutY * zTick, (zMin + zMax) / 2],
-    [Z_CORNER_X, Z_CORNER_Y + zOutY * zTick, zMax],
-  ];
-  const extentPoints = points.concat(frameCorners, tickTipPoints);
-  const extentProjected = extentPoints.map((p) => projectRaw(p[0], p[1], p[2]));
-  const sxs = extentProjected.map((c) => c.screenX);
-  const sys = extentProjected.map((c) => c.screenY);
+// Fit the box to the canvas, order the segments back to front, and pick the three axis edges
+const updateView = () => {
+  const raws = corners.map(rawProject);
+  const sxs = raws.map((r) => r.sx);
+  const sys = raws.map((r) => r.sy);
   const boxW = Math.max(...sxs) - Math.min(...sxs);
   const boxH = Math.max(...sys) - Math.min(...sys);
-  const boxCx = (Math.max(...sxs) + Math.min(...sxs)) / 2;
-  const boxCy = (Math.max(...sys) + Math.min(...sys)) / 2;
+  const drawW = size.width - 2 * MARGIN.side;
+  const drawH = size.height - MARGIN.top - MARGIN.bottom;
+  view.scale = view.zoom * Math.min(drawW / boxW, drawH / boxH);
+  view.ox = size.width / 2 - ((Math.max(...sxs) + Math.min(...sxs)) / 2) * view.scale;
+  view.oy = MARGIN.top + drawH / 2 + ((Math.max(...sys) + Math.min(...sys)) / 2) * view.scale;
+  view.depthMin = Math.min(...raws.map((r) => r.depth));
+  view.depthMax = Math.max(...raws.map((r) => r.depth));
 
-  const drawW = size.width - 2 * SIDE_MARGIN;
-  const drawH = size.height - TOP_MARGIN - BOTTOM_MARGIN;
-  const PAD = 1.03; // small headroom beyond the tick tips for glyph half-width
-  // A single shared scale (not independent X/Y factors) keeps every axis'
-  // true proportions intact; INITIAL_AZIMUTH/INITIAL_ELEVATION above are
-  // chosen so the projected box is already close to square, so this one
-  // scale fills both canvas dimensions without needing to stretch either.
-  const scale = zoom * Math.min(drawW / (boxW * PAD), drawH / (boxH * PAD));
-  const originX = size.width / 2 - boxCx * scale;
-  const originY = TOP_MARGIN + drawH / 2 + boxCy * scale;
-  const TICK_LABEL_OFFSET_PX = 50;
-  const AXIS_TITLE_OFFSET_PX = 82;
+  const mids = points.slice(1).map((p, i) => (project(p).depth + project(points[i]).depth) / 2);
+  view.order = mids.map((_, i) => i).sort((i, j) => mids[i] - mids[j]);
 
-  function toPixel(x, y, z) {
-    const { screenX, screenY, depth } = projectRaw(x, y, z);
-    return { px: originX + screenX * scale, py: originY - screenY * scale, depth };
-  }
-
-  // Places text a small, fixed pixel distance beyond a tick's own tip,
-  // continuing in the SAME screen-space direction the tick stub itself
-  // points (base -> tip). That direction is always "away from the axis
-  // line," regardless of camera angle — unlike offsetting from the box's
-  // overall center, which for some corners points back toward the data.
-  function outwardPixel(basePos, tipPos, offsetPx) {
-    const a = toPixel(...basePos);
-    const b = toPixel(...tipPos);
-    const dx = b.px - a.px;
-    const dy = b.py - a.py;
-    const len = Math.hypot(dx, dy) || 1;
-    return { x: b.px + (dx / len) * offsetPx, y: b.py + (dy / len) * offsetPx };
-  }
-
-  // --- Trajectory: one segment per consecutive pair, colored by elapsed time
-  const screenPoints = points.map((p) => toPixel(p[0], p[1], p[2]));
-  const segments = [];
-  for (let i = 0; i < N - 1; i += 1) {
-    const a = screenPoints[i];
-    const b = screenPoints[i + 1];
-    segments.push({
-      x1: a.px,
-      y1: a.py,
-      x2: b.px,
-      y2: b.py,
-      depth: (a.depth + b.depth) / 2,
-      color: segmentColors[i],
+  // X and Y run along the floor edges lowest on the screen, Z up the leftmost floor corner
+  const edgesX = [lo[1], hi[1]].map((v) => [[lo[0], v, lo[2]], [hi[0], v, lo[2]]]);
+  const edgesY = [lo[0], hi[0]].map((v) => [[v, lo[1], lo[2]], [v, hi[1], lo[2]]]);
+  const lowest = (edges) =>
+    edges.reduce((best, e) => {
+      const m = (edge) => (rawProject(edge[0]).sy + rawProject(edge[1]).sy) / 2;
+      return m(e) < m(best) ? e : best;
     });
+  const edgeX = lowest(edgesX);
+  const edgeY = lowest(edgesY);
+  const floor = [[lo[0], lo[1]], [lo[0], hi[1]], [hi[0], lo[1]], [hi[0], hi[1]]];
+  const [zx, zy] = floor.reduce((best, c) => (rawProject([...c, lo[2]]).sx < rawProject([...best, lo[2]]).sx ? c : best));
+  const edgeZ = [[zx, zy, lo[2]], [zx, zy, hi[2]]];
+
+  frame = [];
+  [edgeX, edgeY, edgeZ].forEach((edge, k) => {
+    frame.push({ kind: "line", edge });
+    const mid = edge[0].map((v, j) => (v + edge[1][j]) / 2);
+    frame.push({ kind: "title", edge, at: mid, text: axisNames[k] });
+    for (let v = Math.ceil(lo[k] / TICK_STEP) * TICK_STEP; v <= hi[k]; v += TICK_STEP) {
+      const at = edge[0].map((c, j) => (j === k ? v : c));
+      // the corner shared with the X axis keeps the X label only
+      if (k === 1 && edgeX.some((end) => end.every((c, j) => c === at[j]))) continue;
+      frame.push({ kind: "tick", edge, at, text: String(v) });
+    }
+  });
+};
+updateView();
+
+// Time key: a ramp bar with ticks, in pixels beside the drawing
+const KEY = { w: 260, h: 14, x: 30, y: 70 };
+const keyElements = [
+  { type: "text", style: { text: TIME, x: KEY.x, y: KEY.y - 26, fill: t.ink, fontSize: 16, fontWeight: "bold", align: "left", verticalAlign: "middle" }, silent: true },
+  {
+    type: "rect",
+    shape: { x: KEY.x, y: KEY.y, width: KEY.w, height: KEY.h },
+    style: { fill: { type: "linear", x: 0, y: 0, x2: 1, y2: 0, colorStops: t.seqMarks.map(([offset, color]) => ({ offset, color })) } },
+    silent: true,
+  },
+  ...Array.from({ length: TIME_TICKS + 1 }, (_, k) => ({
+    type: "text",
+    style: {
+      text: ((timeMax * k) / TIME_TICKS).toFixed(0),
+      x: KEY.x + (KEY.w * k) / TIME_TICKS,
+      y: KEY.y + KEY.h + 20,
+      fill: t.inkSoft,
+      fontSize: 15,
+      align: "center",
+      verticalAlign: "middle",
+    },
+    silent: true,
+  })),
+];
+
+const renderPath = (params, api) => {
+  const i = api.value(0);
+  const [a, b] = [project(points[i]), project(points[i + 1])];
+  const near = ((a.depth + b.depth) / 2 - view.depthMin) / (view.depthMax - view.depthMin);
+  return {
+    type: "line",
+    shape: { x1: a.px, y1: a.py, x2: b.px, y2: b.py },
+    style: { stroke: segmentColors[i], lineWidth: 2.2, lineCap: "round", opacity: 0.4 + 0.55 * near },
+    silent: true,
+  };
+};
+
+const renderFrame = (params, api) => {
+  const item = frame[api.value(0)];
+  if (item.kind === "line") {
+    const [a, b] = item.edge.map(project);
+    return { type: "line", shape: { x1: a.px, y1: a.py, x2: b.px, y2: b.py }, style: { stroke: t.inkSoft, lineWidth: 2.4 }, silent: true };
   }
-  // High point density (N ~ 1500) with heavy self-overlap on a chaotic curve:
-  // thin strokes + depth-faded alpha keep the wings readable instead of a
-  // solid smear. Back-to-front draw order approximates hidden-line depth.
-  segments.sort((s1, s2) => s1.depth - s2.depth);
-  const dMin = Math.min(...segments.map((s) => s.depth));
-  const dMax = Math.max(...segments.map((s) => s.depth));
-  const trajectoryElements = segments.map((s) => {
-    const tDepth = dMax > dMin ? (s.depth - dMin) / (dMax - dMin) : 1;
+  const [dx, dy] = outward(item.edge, item.at);
+  const base = project(item.at);
+  if (item.kind === "title") {
     return {
-      type: "line",
-      shape: { x1: s.x1, y1: s.y1, x2: s.x2, y2: s.y2 },
-      style: { stroke: s.color, lineWidth: 1.7, opacity: 0.45 + 0.5 * tDepth },
+      type: "text",
+      style: { text: item.text, x: base.px + dx * 90, y: base.py + dy * 90, fill: t.ink, fontSize: 19, fontWeight: "bold", align: "center", verticalAlign: "middle" },
       silent: true,
     };
-  });
-
-  // --- Axis frame: three edges of the bounding box, ticks + labels ---------
-  const AXIS_COLOR = t.inkSoft;
-  const axisElements = [];
-
-  function axisLine(p1, p2) {
-    const a = toPixel(...p1);
-    const b = toPixel(...p2);
-    axisElements.push({
-      type: "line",
-      shape: { x1: a.px, y1: a.py, x2: b.px, y2: b.py },
-      style: { stroke: AXIS_COLOR, lineWidth: 2 },
-      silent: true,
-    });
   }
-
-  function tickMark(base, outward) {
-    const a = toPixel(...base);
-    const b = toPixel(...outward);
-    axisElements.push({
-      type: "line",
-      shape: { x1: a.px, y1: a.py, x2: b.px, y2: b.py },
-      style: { stroke: AXIS_COLOR, lineWidth: 2 },
-      silent: true,
-    });
-  }
-
-  function tickLabel(base, tip, text) {
-    const p = outwardPixel(base, tip, TICK_LABEL_OFFSET_PX);
-    axisElements.push({
-      type: "text",
-      style: { text, x: p.x, y: p.y, fill: t.inkSoft, fontSize: 13, align: "center", verticalAlign: "middle" },
-      silent: true,
-    });
-  }
-
-  function axisTitle(base, tip, text) {
-    const p = outwardPixel(base, tip, AXIS_TITLE_OFFSET_PX);
-    axisElements.push({
-      type: "text",
-      style: {
-        text,
-        x: p.x,
-        y: p.y,
-        fill: t.ink,
-        fontSize: 17,
-        fontWeight: "bold",
-        align: "center",
-        verticalAlign: "middle",
-      },
-      silent: true,
-    });
-  }
-
-  axisLine([xMin, CORNER_X, zMin], [xMax, CORNER_X, zMin]);
-  [xMin, (xMin + xMax) / 2, xMax].forEach((v) => {
-    const base = [v, CORNER_X, zMin];
-    const tip = [v, CORNER_X + xTick, zMin];
-    tickMark(base, tip);
-    tickLabel(base, tip, v.toFixed(0));
-  });
-  axisTitle(
-    [(xMin + xMax) / 2, CORNER_X, zMin],
-    [(xMin + xMax) / 2, CORNER_X + xTick, zMin],
-    X
-  );
-
-  axisLine([xMax, yMin, zMin], [xMax, yMax, zMin]);
-  [yMin, (yMin + yMax) / 2, yMax].forEach((v) => {
-    const base = [xMax, v, zMin];
-    const tip = [xMax + yTick, v, zMin];
-    tickMark(base, tip);
-    tickLabel(base, tip, v.toFixed(0));
-  });
-  axisTitle([xMax, (yMin + yMax) / 2, zMin], [xMax + yTick, (yMin + yMax) / 2, zMin], Y);
-
-  axisLine([Z_CORNER_X, Z_CORNER_Y, zMin], [Z_CORNER_X, Z_CORNER_Y, zMax]);
-  [zMin, (zMin + zMax) / 2, zMax].forEach((v) => {
-    const base = [Z_CORNER_X, Z_CORNER_Y, v];
-    const tip = [Z_CORNER_X, Z_CORNER_Y + zOutY * zTick, v];
-    tickMark(base, tip);
-    tickLabel(base, tip, v.toFixed(0));
-  });
-  axisTitle(
-    [Z_CORNER_X, Z_CORNER_Y, zMax],
-    [Z_CORNER_X, Z_CORNER_Y + zOutY * zTick, zMax],
-    Z
-  );
-
   return {
-    animation: false,
-    backgroundColor: "transparent",
-    title: {
-      text: "line-3d-trajectory · javascript · echarts · anyplot.ai",
-      left: "center",
-      top: 24,
-      textStyle: { color: t.ink, fontSize: 22, fontWeight: 500 },
-    },
-    graphic: { elements: [...trajectoryElements, ...axisElements, ...legendElements] },
+    type: "group",
+    silent: true,
+    children: [
+      { type: "line", shape: { x1: base.px, y1: base.py, x2: base.px + dx * 10, y2: base.py + dy * 10 }, style: { stroke: t.inkSoft, lineWidth: 2.4 } },
+      { type: "text", style: { text: item.text, x: base.px + dx * 36, y: base.py + dy * 36, fill: t.inkSoft, fontSize: 16, align: "center", verticalAlign: "middle" } },
+    ],
   };
-}
+};
 
-// --- Init + option -----------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
-chart.setOption(buildOption(INITIAL_AZIMUTH, INITIAL_ELEVATION, 1));
+const seriesData = () => [
+  { id: "path", data: view.order.map((i) => [i]) },
+  { id: "frame", data: frame.map((_, i) => [i]) },
+];
+chart.setOption({
+  animation: false,
+  backgroundColor: "transparent",
+  title: {
+    text: "line-3d-trajectory · javascript · echarts · anyplot.ai",
+    left: "center",
+    top: 24,
+    textStyle: { color: t.ink, fontSize: 22, fontWeight: 500 },
+  },
+  graphic: { elements: keyElements },
+  series: seriesData().map((s, k) => ({ ...s, type: "custom", coordinateSystem: "none", renderItem: k === 0 ? renderPath : renderFrame, silent: true })),
+});
 chart.on("finished", () => {
   window.__anyplotReady = true;
 });
 
-// --- Interactive drag-to-rotate ---------------------------------------------
-// echarts-gl is unavailable, so genuine rotation is implemented by hand: drag
-// deltas update azimuth/elevation and the whole projection is rebuilt and
-// re-rendered. Only affects the HTML output — the harness screenshots before
-// any mouse event fires, so the static PNG is unaffected.
+// Drag to rotate, wheel to zoom: only the camera changes, the series re-read it
 const container = document.getElementById("container");
-let azimuth = INITIAL_AZIMUTH;
-let elevation = INITIAL_ELEVATION;
-let zoomLevel = 1;
 let dragging = false;
-let lastX = 0;
-let lastY = 0;
-let rafPending = false;
-container.style.cursor = "grab";
-
-function scheduleRender() {
-  if (rafPending) return;
-  rafPending = true;
+let last = [0, 0];
+let pending = false;
+const refresh = () => {
+  if (pending) return;
+  pending = true;
   requestAnimationFrame(() => {
-    rafPending = false;
-    chart.setOption(buildOption(azimuth, elevation, zoomLevel), { notMerge: true });
+    pending = false;
+    updateView();
+    chart.setOption({ series: seriesData() });
   });
-}
-
+};
+container.style.cursor = "grab";
 container.addEventListener("mousedown", (e) => {
   dragging = true;
-  lastX = e.clientX;
-  lastY = e.clientY;
+  last = [e.clientX, e.clientY];
   container.style.cursor = "grabbing";
 });
 window.addEventListener("mousemove", (e) => {
   if (!dragging) return;
-  const dx = e.clientX - lastX;
-  const dy = e.clientY - lastY;
-  lastX = e.clientX;
-  lastY = e.clientY;
-  azimuth += dx * 0.006;
-  elevation = Math.max(-1.45, Math.min(1.45, elevation - dy * 0.006));
-  scheduleRender();
+  view.az += (e.clientX - last[0]) * 0.006;
+  view.el = Math.max(-1.45, Math.min(1.45, view.el - (e.clientY - last[1]) * 0.006));
+  last = [e.clientX, e.clientY];
+  refresh();
+});
+window.addEventListener("mouseup", () => {
+  dragging = false;
+  container.style.cursor = "grab";
 });
 container.addEventListener(
   "wheel",
   (e) => {
     e.preventDefault();
-    zoomLevel = Math.max(0.5, Math.min(4, zoomLevel * Math.exp(-e.deltaY * 0.001)));
-    scheduleRender();
+    view.zoom = Math.max(0.5, Math.min(4, view.zoom * Math.exp(-e.deltaY * 0.001)));
+    refresh();
   },
   { passive: false }
 );
-window.addEventListener("mouseup", () => {
-  if (!dragging) return;
-  dragging = false;
-  container.style.cursor = "grab";
-});
