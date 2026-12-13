@@ -1,7 +1,7 @@
 // anyplot.ai
 // box-grouped: Grouped Box Plot
-// Library: d3 7.9.0 | JavaScript 22.23.2
-// Quality: 96/100 | Created: 2026-08-18
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 83/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -9,7 +9,12 @@ const margin = { top: 150, right: 60, bottom: 110, left: 110 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
+// Columns: set these to your data's column names
+const TASK = "Task Type"; // role: category
+const AGE = "Age Group"; // role: subcategory
+const TIME = "Reaction Time (ms)"; // role: value
+
+// Data: replace this block with your own records, one object per row
 // Reaction-time study: task type x age group, 70 trials per cell.
 function lcg(seed) {
   let state = seed;
@@ -25,20 +30,30 @@ function randNormal(mean, sd) {
   const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
   return mean + z * sd;
 }
-
-const taskTypes = ["Visual", "Auditory", "Tactile", "Combined"];
-const ageGroups = ["Young (18-30)", "Middle (31-50)", "Older (51-70)"];
 const baseMean = { Visual: 320, Auditory: 280, Tactile: 350, Combined: 420 };
 const ageOffset = { "Young (18-30)": 0, "Middle (31-50)": 40, "Older (51-70)": 90 };
-const trialsPerCell = 70;
+const data = Object.keys(baseMean).flatMap((task) =>
+  Object.keys(ageOffset).flatMap((age) =>
+    Array.from({ length: 70 }, () => ({
+      [TASK]: task,
+      [AGE]: age,
+      [TIME]: Math.max(120, randNormal(baseMean[task] + ageOffset[age], 45)),
+    })),
+  ),
+);
+
+// Plot: reads only data and the constants above
+const taskTypes = [...new Set(data.map((d) => d[TASK]))];
+const ageGroups = [...new Set(data.map((d) => d[AGE]))];
 
 const cells = [];
 for (const task of taskTypes) {
   for (const age of ageGroups) {
-    const mean = baseMean[task] + ageOffset[age];
-    const values = Array.from({ length: trialsPerCell }, () =>
-      Math.max(120, randNormal(mean, 45)),
-    ).sort((a, b) => a - b);
+    const values = data
+      .filter((d) => d[TASK] === task && d[AGE] === age && d[TIME] != null)
+      .map((d) => d[TIME])
+      .sort((a, b) => a - b);
+    if (values.length === 0) continue;
 
     const q1 = d3.quantile(values, 0.25);
     const median = d3.quantile(values, 0.5);
@@ -78,7 +93,7 @@ const y = d3
   .domain([valueExtent[0] - valuePad, valueExtent[1] + valuePad])
   .nice()
   .range([ih, 0]);
-const color = d3.scaleOrdinal().domain(ageGroups).range(t.palette.slice(0, ageGroups.length));
+const color = d3.scaleOrdinal().domain(ageGroups).range(t.palette);
 
 // --- Gridlines --------------------------------------------------------------
 g.append("g")
@@ -89,7 +104,7 @@ g.select(".domain").remove();
 
 // --- Axes ---------------------------------------------------------------------
 const xAxis = g.append("g").attr("transform", `translate(0,${ih})`).call(d3.axisBottom(x0));
-const yAxis = g.append("g").call(d3.axisLeft(y).ticks(6).tickFormat((d) => `${d} ms`));
+const yAxis = g.append("g").call(d3.axisLeft(y).ticks(6));
 for (const ax of [xAxis, yAxis]) {
   ax.selectAll("text").attr("fill", t.inkSoft).style("font-size", "14px");
   ax.selectAll("line").attr("stroke", t.inkSoft);
@@ -103,7 +118,7 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "16px")
-  .text("Task Type");
+  .text(TASK);
 
 g.append("text")
   .attr("transform", "rotate(-90)")
@@ -112,7 +127,7 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "16px")
-  .text("Reaction Time (ms)");
+  .text(TIME);
 
 // --- Grouped boxes --------------------------------------------------------------
 const boxWidth = x1.bandwidth();
@@ -216,15 +231,19 @@ group
 // --- Age-gap callout: highlight the task type with the largest Young→Older shift ---
 const youngAge = ageGroups[0];
 const olderAge = ageGroups[ageGroups.length - 1];
-const gapByTask = taskTypes.map((task) => {
-  const young = cells.find((c) => c.task === task && c.age === youngAge);
-  const older = cells.find((c) => c.task === task && c.age === olderAge);
-  return { task, young, older, gap: older.median - young.median };
-});
+const gapByTask = taskTypes
+  .map((task) => {
+    const young = cells.find((c) => c.task === task && c.age === youngAge);
+    const older = cells.find((c) => c.task === task && c.age === olderAge);
+    return { task, young, older, gap: older && young ? older.median - young.median : NaN };
+  })
+  .filter((r) => !Number.isNaN(r.gap));
+if (ageGroups.length > 1 && gapByTask.length > 0) {
 const widestGap = gapByTask.reduce((a, b) => (b.gap > a.gap ? b : a));
 const gapYoungX = x0(widestGap.task) + x1(youngAge) + boxWidth / 2;
 const gapOlderX = x0(widestGap.task) + x1(olderAge) + boxWidth / 2;
-const gapY = Math.min(y(widestGap.young.q3), y(widestGap.older.q3)) - 16;
+const gapY =
+  Math.min(...cells.filter((c) => c.task === widestGap.task).map((c) => y(c.whiskerHigh))) - 24;
 
 const callout = g.append("g").attr("class", "age-gap-callout");
 callout
@@ -254,7 +273,8 @@ callout
   .attr("fill", t.inkSoft)
   .style("font-size", "12px")
   .style("font-style", "italic")
-  .text(`+${Math.round(widestGap.gap)} ms largest age gap`);
+  .text(`+${Math.round(widestGap.gap)} largest median gap`);
+}
 
 // --- Legend ---------------------------------------------------------------------
 const legend = svg.append("g").attr("transform", `translate(0, 96)`);
