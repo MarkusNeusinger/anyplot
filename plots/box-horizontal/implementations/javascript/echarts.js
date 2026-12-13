@@ -113,6 +113,10 @@ chart.setOption({
   grid: { left: 40, right: 70, top: 100, bottom: 90, containLabel: true },
   xAxis: {
     type: "value",
+    scale: true,
+    splitNumber: 10,
+    min: (ext) => Math.floor((ext.min - 1) / 20) * 20,
+    max: (ext) => Math.ceil((ext.max + 1) / 20) * 20,
     name: SALARY,
     nameLocation: "middle",
     nameGap: 40,
