@@ -2,9 +2,9 @@ library: echarts
 language: javascript
 specification_id: gain-curve
 created: '2026-09-05T02:03:45Z'
-updated: '2026-12-13T18:22:29Z'
+updated: '2026-12-13T18:29:57Z'
 generated_by: claude-sonnet
-workflow_run: 49145744622
+workflow_run: 49146512097
 issue: 2440
 language_version: 22.23.5
 library_version: 6.1.0
@@ -12,41 +12,37 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/gain-curv
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/gain-curve/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/gain-curve/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/gain-curve/javascript/echarts/plot-dark.html
-quality_score: 88
+quality_score: 89
 review:
   strengths:
   - 'Correct cumulative-gains construction: data sorted by score descending, captured
     share accumulated per customer, drawn unsmoothed from (0,0) to (100,100)'
   - Shaded gain area via ECharts' native stack of a baseline series and a translucent
     difference series, plus a markPoint elbow callout giving a clear focal point
+  - Legend uses a path:// icon of three dashes so the 'Random selection' glyph matches
+    the dashed diagonal it explains
   - Theme tokens threaded through all chrome; the baseline flips black/white with
     the theme while the model green stays identical
-  - Both lines are real data series named in the legend; axis limits and the elbow
-    derive from one FULL constant and the data
   - 'Adaptable structure: role constants, a Data block ending in const data, and plot
     code reading only data and the constants'
   weaknesses:
-  - 'VQ-03 (both): the ''Random selection'' legend glyph is a solid bar while the
-    diagonal it explains is dashed → a dashed line sample matching the series. Likely
-    cause: legend icon: ''rect'' with itemHeight 4 draws a filled bar regardless of
-    lineStyle.type.'
-  - 'Suggestion: label the gain band''s meaning directly (e.g. in the legend) so the
-    shading reads without the reader inferring it.'
+  - 'Suggestion: label the gain band''s meaning directly (for example as a legend
+    entry) so the shading reads without the reader inferring it.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'gain-curve · javascript · echarts · anyplot.ai' bold dark ink centered; legend 'Model' (green bar) and 'Random selection' (black bar) below it; axis names 'Percentage of customers targeted' / 'Cumulative churners captured' in dark ink; % tick labels in soft gray; subtle gray grid. All readable.
-      Data: #009E73 model curve, steep to ~64% by ~12% targeted, then rising in small steps to 100% at 54%, flat to 100%; translucent green band between curve and black dashed diagonal; bold label '100% captured at 54% targeted' above a green elbow dot.
+      Chrome: bold dark-ink title 'gain-curve · javascript · echarts · anyplot.ai' centred; legend 'Model' (green bar) and 'Random selection' (black dashed sample) below it; axis names 'Percentage of customers targeted' / 'Cumulative churners captured' in dark ink; % tick labels in soft grey; subtle grey grid. All readable.
+      Data: #009E73 model curve rising straight to about 64% at about 11% targeted, then in small steps to 100% at 54%, flat to 100%; translucent green band between curve and the black dashed diagonal; bold label '100% captured at 54% targeted' above a green elbow dot.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: same layout with light ink title, legend, axis names and lighter-gray ticks; grid subtle light hairlines; no dark-on-dark text.
-      Data: identical #009E73 curve and band (band reads as dark green on the dark surface); diagonal and its legend bar flip to white; annotation in light ink.
+      Chrome: same layout with light-ink title, legend, axis names and lighter-grey ticks; subtle light grid; no dark-on-dark text.
+      Data: identical #009E73 curve and band (the band reads dark green on the dark surface); diagonal and its legend glyph (dashed) flip to white; annotation in light ink.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -54,46 +50,48 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 22, legend/axis names 16, ticks 14, annotation
-          13 bold); all readable in both themes
+        comment: Explicit sizes at the JS-family references (title 22, axis names
+          and legend 16, ticks 14, annotation 13 bold); all text readable in both
+          themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; elbow annotation sits clear above the 100% line
+        comment: No text collisions; the elbow label sits clear above the 100% line
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
+        passed: true
         comment: Line weights suit 2000 points; the 'Random selection' legend glyph
-          is a solid bar while its line is dashed (defect line)
+          is a dashed sample matching its diagonal in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Green solid model curve vs neutral dashed baseline: color plus line
-          style, CVD-safe'
+        comment: 'Green solid model curve against a neutral dashed baseline: color
+          plus line style, CVD-safe'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the landscape canvas, nothing cut off, no gate failure
+        comment: Plot fills the landscape canvas, nothing cut off, canvas gate passed
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis names with % tick formatting
+        comment: Descriptive axis names ('Percentage of customers targeted', 'Cumulative
+          churners captured') with % tick formatting
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Model #009E73, baseline in theme ink, correct #FAF8F1/#1A1A17 surfaces,
+        comment: 'Model #009E73, baseline in theme ink, #FAF8F1/#1A1A17 surfaces,
           data colors identical across themes'
     design_excellence:
       score: 12
@@ -103,23 +101,24 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: 'Clear hierarchy: bold title, thick 3.5 px model line over a thinner
-          dashed baseline, bold compact annotation'
+        passed: true
+        comment: 'Beyond the baseline: a 3.5 px model line over a thinner dashed ink
+          baseline and a bold compact elbow label set a clear weight hierarchy'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Translucent 0.15 band under crisp lines, legend centered with generous
-          itemGap, margins tuned to the long axis names
+        comment: 'Beyond the baseline: a 0.15-opacity gain band under crisp lines
+          and a legend centred with a generous itemGap; grid left at default density'
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
-        passed: false
-        comment: 'Self-chosen focal points: shaded gain area between model and baseline
-          and the elbow callout ''100% captured at 54% targeted'''
+        passed: true
+        comment: 'Self-chosen focal points not in the Notes: the shaded gain area
+          between model and baseline and the elbow callout ''100% captured at 54%
+          targeted'''
     spec_compliance:
       score: 15
       max: 15
@@ -135,15 +134,16 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: C1 full 0–100% axes, C2 unsmoothed monotone curve origin to top-right,
-          C3 corner-to-corner diagonal, C5 legend; C4 perfect-model curve optional
-          and not drawn
+        comment: C1 full 0–100% axes, C2 unsmoothed monotone curve from origin to
+          top-right, C3 corner-to-corner diagonal visible in both themes, C5 legend;
+          C4 perfect-model curve optional and not drawn
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = % targeted, Y = % captured, computed points drawn without smoothing
+        comment: X = % targeted, Y = % captured, computed points drawn without smoothing;
+          axes 0–100%
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -166,14 +166,14 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Neutral churn-prediction scenario, 2000 customers
+        comment: Neutral churn-prediction scenario with 2000 customers
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: ~18% churn with full capture at 54% targeted; curve ends at (100,100)
-          by construction; no Check values in the Notes
+        comment: About 18% churn with full capture at 54% targeted; the curve ends
+          at (100,100) by construction; the Notes carry no Check values
     code_quality:
       score: 10
       max: 10
@@ -195,7 +195,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Only the echarts global and tokens
+        comment: Only the echarts global and the tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -216,31 +216,29 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: Every visible line is a real series (baseline as a two-point line
-          series), the gain band uses ECharts' stack, icon set on the legend
+        passed: true
+        comment: Every visible line is a real series; the gain band uses ECharts'
+          stack of a baseline and a difference series; legend icon set per item
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
-        passed: false
-        comment: markPoint elbow callout with a label formatter and stack-based area
-          between two series, plus tooltip valueFormatter
+        passed: true
+        comment: markPoint elbow callout with a label formatter, stack-based area
+          between two series, a path:// legend icon matching the dash pattern
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-13T18:19:06Z'
+  rendered_at: '2026-12-13T18:26:38Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - layer-composition
-  - hover-tooltips
-  - html-export
   patterns:
   - data-generation
   dataprep:
   - cumulative-sum
   styling:
   - alpha-blending
-  - grid-styling
+  - publication-ready
