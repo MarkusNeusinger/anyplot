@@ -1,7 +1,7 @@
 // anyplot.ai
 // depth-order-book: Order Book Depth Chart
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-13
+// Quality: 86/100 | Updated: 2026-12-13
 
 //# anyplot-orientation: landscape
 
@@ -134,7 +134,7 @@ chart.setOption({
     {
       name: "Bids",
       type: "line",
-      step: "end",
+      step: "start",
       data: bidData,
       symbol: "none",
       lineStyle: { color: t.palette[0], width: 2 },
@@ -164,7 +164,7 @@ chart.setOption({
     {
       name: "Asks",
       type: "line",
-      step: "start",
+      step: "end",
       data: askFromMid,
       symbol: "none",
       lineStyle: { color: t.palette[4], width: 2 },
