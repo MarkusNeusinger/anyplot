@@ -9,7 +9,13 @@ const margin = { top: 80, right: 100, bottom: 80, left: 90 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data (deterministic LCG + Box-Muller) ---
+// Columns: set these to your data's column names
+const MEASUREMENT = "Shaft diameter (mm)";  // role: measurement
+const LSL_COL = "LSL (mm)";  // role: lsl
+const USL_COL = "USL (mm)";  // role: usl
+const TARGET_COL = "Target (mm)";  // role: target
+
+// Data: replace this block with your own records, one object per row
 let seed = 42;
 function lcg() {
   seed = (seed * 1664525 + 1013904223) & 0xffffffff;
@@ -20,11 +26,17 @@ function randNorm() {
   const v = lcg();
   return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
 }
+const data = Array.from({ length: 200 }, () => ({
+  [MEASUREMENT]: 10.001 + randNorm() * 0.012,
+  [LSL_COL]: 9.95,
+  [USL_COL]: 10.05,
+  [TARGET_COL]: 10.0,
+}));
 
-const LSL = 9.95, USL = 10.05, TARGET = 10.00;
-const N = 200;
-const trueMean = 10.001, trueSigma = 0.012;
-const measurements = Array.from({ length: N }, () => trueMean + randNorm() * trueSigma);
+// Plot: reads only data and the constants above
+const LSL = data[0][LSL_COL], USL = data[0][USL_COL], TARGET = data[0][TARGET_COL];
+const measurements = data.map((d) => d[MEASUREMENT]).filter((v) => v != null);
+const N = measurements.length;
 
 // --- Statistics ---
 const mean = d3.mean(measurements);
@@ -34,15 +46,16 @@ const Cpk = Math.min((USL - mean) / (3 * sigma), (mean - LSL) / (3 * sigma));
 
 // --- Histogram bins ---
 const xPad = (USL - LSL) * 0.18;
-const xMin = LSL - xPad;
-const xMax = USL + xPad;
+const xMin = Math.min(LSL - xPad, d3.min(measurements));
+const xMax = Math.max(USL + xPad, d3.max(measurements));
 
 const bins = d3.bin()
   .domain([xMin, xMax])
   .thresholds(22)(measurements);
 
-const binWidth = bins[0].x1 - bins[0].x0;
-const maxDensity = d3.max(bins, (d) => d.length / (N * binWidth));
+// Density of each bin uses its own width (the edge bins can be narrower)
+const density = (d) => d.length / (N * (d.x1 - d.x0));
+const maxDensity = d3.max(bins, density);
 
 // Normal PDF
 function normalPDF(xv, mu, s) {
@@ -86,9 +99,9 @@ g.append("path")
 g.selectAll(".bar").data(bins).join("rect")
   .attr("class", "bar")
   .attr("x", (d) => x(d.x0) + 1)
-  .attr("y", (d) => y(d.length / (N * binWidth)))
+  .attr("y", (d) => y(density(d)))
   .attr("width", (d) => Math.max(0, x(d.x1) - x(d.x0) - 2))
-  .attr("height", (d) => Math.max(0, ih - y(d.length / (N * binWidth))))
+  .attr("height", (d) => Math.max(0, ih - y(density(d))))
   .attr("fill", t.palette[0])
   .attr("opacity", 0.65);
 
@@ -161,7 +174,7 @@ svg.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
   .style("font-size", "16px")
-  .text("Shaft Diameter (mm)");
+  .text(MEASUREMENT);
 
 svg.append("text")
   .attr("transform", "rotate(-90)")
