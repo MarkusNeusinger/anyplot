@@ -2,9 +2,9 @@ library: echarts
 language: javascript
 specification_id: curve-power-duration
 created: '2026-06-13T22:26:23Z'
-updated: '2026-12-13T17:37:28Z'
+updated: '2026-12-13T17:44:53Z'
 generated_by: claude-sonnet
-workflow_run: 49140850147
+workflow_run: 49141717023
 issue: 8647
 language_version: 22.23.5
 library_version: 6.1.0
@@ -12,48 +12,41 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/curve-pow
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/curve-power-duration/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/curve-power-duration/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/curve-power-duration/javascript/echarts/plot-dark.html
-quality_score: 85
+quality_score: 86
 review:
   strengths:
-  - x-axis uses ECharts' log axis with axisLabel/axisTick customValues pinned to 1
-    s, 5 s, 30 s, 1 min, 5 min, 20 min, 1 h and 5 h, so every tick is a human-readable
-    cycling reference duration
-  - The empirical curve now runs fully on the chart from a 1,100 W sprint peak at
-    1 s down to the ~283 W plateau at 5 h, monotonically non-increasing, with the
-    dashed critical power model leaving it at short durations and nearly coinciding
-    in between
-  - Reference durations are drawn as a native markLine on the empirical series with
-    insideEndTop labels formatted by the same duration formatter as the axis
-  - 'Clear line-weight hierarchy: solid 3.5 px brand-green empirical curve, 2.5 px
-    dashed model, dotted CP asymptote whose legend entry carries the 280 W value'
-  - Theme tokens thread through every chrome element; both renders are fully legible
-    and the categorical colors are identical in light and dark
+  - x-axis uses ECharts' log axis with axisLabel/axisTick customValues at 1 s, 5 s,
+    30 s, 1 min, 5 min, 20 min, 1 h and 5 h, so every tick is a human-readable cycling
+    duration
+  - y-axis runs 200-1,200 W in even 200 W steps, fitted to the data with the 280 W
+    CP line just above its floor
+  - The legend sits on an elevated panel in the empty upper right of the plot area,
+    so the plot spans the whole canvas width
+  - Reference durations are a native markLine on the empirical series, with insideEndTop
+    labels formatted by the same duration formatter as the axis
+  - 'Clear line hierarchy: solid 3.5 px brand-green empirical curve, 2.5 px dashed
+    model, dotted CP asymptote whose legend entry carries the 280 W value; theme tokens
+    thread through all chrome in both renders'
   weaknesses:
-  - 'SC-03 (both): the y-axis runs down to 100 W although the lowest value is the
-    280 W CP line, leaving an empty band of about 180 W under the data and an off-step
-    100 W tick 84 px below the 200 W tick while the other ticks are 200 W apart →
-    start the axis at a multiple of the tick step just below the data (200 W). Likely
-    cause: powerBottom subtracts a further 100 W after flooring to the hundred.'
-  - 'VQ-05 (both): the 260 px right grid margin leaves a band of about 15 % of the
-    canvas width empty below the legend → narrow the right margin so the plot uses
-    that width. Likely cause: grid right: 260 reserved for the legend.'
   - 'Suggestion: label the reference markers ''5 s sprint'' and ''20 min (FTP)'' to
     echo the spec''s wording.'
+  - 'Suggestion: annotate the power values at the four reference durations, which
+    the Notes allow.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, no white panel.
-      Chrome: bold title "curve-power-duration · javascript · echarts · anyplot.ai" centered at top; y-axis "Mean-maximal power (W)" with ticks 100 W, 200 W ... 1,200 W; x-axis "Effort duration" on a log scale with ticks 1 s, 5 s, 30 s, 1 min, 5 min, 20 min, 1 h, 5 h; legend panel top-right (Mean-maximal power, Critical power model, CP asymptote (280 W)). All dark text, readable.
-      Data: solid #009E73 empirical curve from ~1,100 W at 1 s falling to ~283 W at 5 h; purple dashed CP model entering from ~1,170 W near 20 s, crossing the curve around 2 min and nearly coinciding beyond 5 min; red dotted CP line at 280 W; grey dashed vertical markers at 5 s, 1 min, 5 min, 20 min with rotated labels.
+      Chrome: bold title "curve-power-duration · javascript · echarts · anyplot.ai" centered at top; y-axis "Mean-maximal power (W)" with ticks 200 W to 1,200 W in 200 W steps; x-axis "Effort duration" on a log scale with ticks 1 s, 5 s, 30 s, 1 min, 5 min, 20 min, 1 h, 5 h; legend on a light elevated panel in the upper right of the plot area (Mean-maximal power, Critical power model, CP asymptote (280 W)). All dark text, readable.
+      Data: solid #009E73 empirical curve from ~1,100 W at 1 s falling to ~283 W at 5 h; purple dashed CP model entering at ~1,170 W near 20 s, crossing the curve near 2 min and nearly coinciding beyond 5 min; red dotted CP line at 280 W; grey dashed vertical markers at 5 s, 1 min, 5 min, 20 min with rotated labels at their tops.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title in light ink, axis titles, tick labels and legend text in light grey, all readable; no dark-on-dark text; grid subtle.
-      Data: same green, purple and red as the light render; reference marker lines and labels grey and readable.
+      Chrome: title in light ink; axis titles, tick labels and legend text light grey on a dark elevated legend panel, all readable; no dark-on-dark text; grid subtle.
+      Data: the same green, purple and red as the light render; reference markers and their labels grey and readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -61,46 +54,51 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22, axis titles 16, ticks 14, marker labels 16; readable in
-          both themes
+        comment: All sizes set explicitly (title 22, axis titles 16, ticks and legend
+          14, marker labels 16); every text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; marker labels clear of the curves
+        comment: No text collisions; marker labels sit at the top of their lines clear
+          of both curves
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Lines 3.5/2.5/3 px clearly visible; legend glyphs match
+        comment: Lines at 3.5/2.5/3 px clearly visible; legend line samples match
+          the series in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Series also differ by dash style (solid/dashed/dotted)
+        comment: Series also differ by dash style (solid, dashed, dotted), so hue
+          is never the only signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Empty band right of the plot below the legend (defect line)
+        comment: Plot spans the canvas; the legend sits in the empty top-right of
+          the plot area; margins balanced
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Mean-maximal power (W); durations in tick labels
+        comment: Mean-maximal power (W); durations carry their units in the tick labels
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, Imprint palette, correct theme backgrounds'
+        comment: 'First series #009E73, model #C475FD, CP line on the Imprint red;
+          #FAF8F1 / #1A1A17 backgrounds, theme-correct chrome'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -108,23 +106,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Legend on an elevated panel and unit-suffixed ticks beyond the baseline
+        comment: 'Beyond the baseline: legend on an elevated-surface panel, unit-suffixed
+          power ticks, a three-step line-style hierarchy (solid, dashed, dotted)'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Reference markers at reduced opacity, labels set inside the line
-          top
+        comment: Reference markers at reduced opacity with labels set inside the top
+          of each line; y grid density chosen at 200 W steps
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
         passed: true
-        comment: Weight hierarchy puts the empirical curve first; CP value in the
-          legend entry
+        comment: Data displayed; the hierarchy present is the one the Notes prescribe
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -132,26 +130,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Log-x power duration curve with model overlay
+        comment: Log-x power duration curve with the CP model overlay
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'C1-C5 all met: readable log ticks, monotonic curve, dashed model,
-          4 reference markers, labelled CP line'
+        comment: 'C1-C5 met: readable duration ticks, monotonic empirical curve, dashed
+          model, 4 reference markers, CP line labelled in the legend'
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: y-axis extends to 100 W with an off-step tick (defect line)
+        comment: y-axis 200-1,200 W in 200 W steps, fitted to the data; log x covers
+          1 s-5 h
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend labels readable
+        comment: Mandated title; legend names all three lines, CP entry carries 280
+          W
     data_quality:
       score: 15
       max: 15
@@ -161,20 +161,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Sprint peak, steep fall, flat tail, model divergence at short durations
+        comment: Sprint peak, steep fall, flat tail, model leaving the curve at short
+          durations
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Well-trained cyclist, neutral
+        comment: Well-trained cyclist, neutral sports-science scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: 1 s ≈ 1,100 W on the axis, CP 280 W, 5 h ≈ 283 W; values
-          come out of the model + sprint cap'
+        comment: 'Checked: 1 s ≈ 1,100 W on the axis and sprintPeak = 1100 (line 23);
+          CP 280 W recovered from the model column (lines 49-50) and drawn at 280
+          W; 5 h ≈ 283 W'
     code_quality:
       score: 10
       max: 10
@@ -184,14 +186,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Zones top to bottom; IIFE inside the Data block and a small formatter
-          helper
+        comment: Zones top to bottom; IIFE inside the Data block and one short formatter
+          above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic fixed boosts
+        comment: Deterministic fixed boosts, no randomness
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -209,7 +211,7 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: 'Mount-node contract, animation: false'
+        comment: 'Mount-node contract, animation: false, ECharts 6 API'
     library_mastery:
       score: 6
       max: 10
@@ -219,27 +221,28 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Log axis with axisLabel/axisTick customValues, markLine attached
-          to the series
+        comment: Log axis with axisLabel/axisTick customValues and a formatter, markLine
+          attached to the empirical series, legend built from series names
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: markLine with insideEndTop labels and customValues ticks
+        passed: true
+        comment: markLine with insideEndTop labels and customValues ticks on a log
+          axis
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-13T17:33:45Z'
+  rendered_at: '2026-12-13T17:41:07Z'
 impl_tags:
   dependencies: []
   techniques:
-  - log-scale
-  - reference-lines
+  - manual-ticks
   - annotations
+  - layer-composition
+  - html-export
   patterns:
   - data-generation
-  dataprep:
-  - curve-fitting
+  dataprep: []
   styling:
   - publication-ready

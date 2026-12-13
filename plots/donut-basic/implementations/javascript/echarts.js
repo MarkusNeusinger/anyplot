@@ -1,21 +1,28 @@
 // anyplot.ai
 // donut-basic: Basic Donut Chart
-// Library: echarts 5.5.1 | JavaScript 22.22.3
-// Quality: 90/100 | Created: 2026-06-25
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 87/100 | Updated: 2026-12-13
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
 const size = window.ANYPLOT_SIZE;
 
-// Data — technology company annual budget allocation
-const segments = [
-  { name: "R&D", value: 34 },
-  { name: "Marketing", value: 22 },
-  { name: "Operations", value: 18 },
-  { name: "HR & Admin", value: 12 },
-  { name: "Infrastructure", value: 9 },
-  { name: "Legal & Finance", value: 5 },
+// Columns: set these to your data's column names
+const DEPARTMENT = "Department"; // role: category
+const SHARE = "Share of budget (%)"; // role: value
+
+// Data: technology company annual budget allocation, one object per row
+const data = [
+  { [DEPARTMENT]: "R&D", [SHARE]: 34 },
+  { [DEPARTMENT]: "Marketing", [SHARE]: 22 },
+  { [DEPARTMENT]: "Operations", [SHARE]: 18 },
+  { [DEPARTMENT]: "HR & Admin", [SHARE]: 12 },
+  { [DEPARTMENT]: "Infrastructure", [SHARE]: 9 },
+  { [DEPARTMENT]: "Legal & Finance", [SHARE]: 5 },
 ];
+
+// Plot: reads only data and the constants above
+const segments = data.map((d) => ({ name: d[DEPARTMENT], value: d[SHARE] }));
 
 const cx = size.width * 0.50;
 const cy = size.height * 0.46;
