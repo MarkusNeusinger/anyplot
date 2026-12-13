@@ -2,9 +2,9 @@ library: d3
 language: javascript
 specification_id: psychrometric-basic
 created: '2026-06-16T23:27:22Z'
-updated: '2026-12-13T12:46:46Z'
+updated: '2026-12-13T12:54:11Z'
 generated_by: claude-sonnet
-workflow_run: 49110664376
+workflow_run: 49111424646
 issue: 4583
 language_version: 22.23.5
 library_version: 7.9.2
@@ -12,88 +12,79 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/psychrome
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/psychrometric-basic/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/psychrometric-basic/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/psychrometric-basic/javascript/d3/plot-dark.html
-quality_score: 86
+quality_score: 89
 review:
   strengths:
-  - 'Complete psychrometric chart: prominent saturation curve, RH 10–100%, diagonal
-    wet-bulb and enthalpy families, specific volume at its own steeper angle, shaded
-    comfort polygon bounded by RH curves, and a cool+dehumidify arrow between two
-    state points at their true coordinates'
+  - 'Complete psychrometric chart: prominent saturation curve, smooth RH 10-100%,
+    diagonal wet-bulb and enthalpy families, specific volume at its own steeper angle,
+    shaded comfort polygon bounded by RH curves, and a cool+dehumidify arrow between
+    two state points at their true coordinates'
   - Every family labeled on its own line with tangent-rotated, haloed text in the
-    family color
+    family color, all at 14px or larger and clear of one another
   - 'Idiomatic D3: d3.line + curveMonotoneX, axisBottom/axisRight, an SVG clipPath
-    shaped to the saturation envelope, and a defs marker for the process arrow'
+    shaped to the saturation envelope, and a defs marker for the process arrow reused
+    in the legend'
   - 'Imprint used semantically (RH = #009E73, wet-bulb blue, enthalpy red, volume
     ochre, comfort lavender) with dash patterns as a redundant cue; identical data
     colors across themes'
   - Deterministic ASHRAE/Tetens closed-form data at 101.325 kPa; state 1 (30 °C, 55%)
     lands at ~14.6 g/kg as expected
   weaknesses:
-  - 'VQ-02 (both): the wet-bulb ''30'' label sits on top of the enthalpy ''100'' label
-    near 30 °C / 27 g/kg, hiding it; the state label ''2'' is crossed by the process
-    arrowhead; the wet-bulb ''0'' label touches ''0.78'' → each label clear of the
-    others by a few px. Likely cause: anchorNearSat places WB and enthalpy labels
-    at the same saturation crossing, and the arrow marker (refX 8) ends at state 2''s
-    centre next to the label at p.x + 11.'
-  - 'VQ-01 (both): inline property-line labels at 12px and legend text at 13.5px sit
-    below the JavaScript reference of 14px for tick and legend text and read small
-    beside the 14px ticks → 14px (+2 px, +0.5 px). Likely cause: font-size 12px on
-    the curve labels and 13.5px in legendItems.'
   - 'Suggestion: put a unit hint on one label of each diagonal family (e.g. ''100
     kJ/kg'', ''30 °C wb'') for a cold read.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title 'psychrometric-basic · javascript · d3 · anyplot.ai' and subtitle in dark ink; x-axis 'Dry-Bulb Temperature (°C)' (-10..50) at bottom, y-axis 'Humidity Ratio (g water / kg dry air)' (0..30) on the right; subtle grid; legend upper-left in the empty region above saturation. All readable.
-      Data: thick #009E73 saturation curve with '100% (Saturation)' label, lighter green RH curves 10–90% with % labels, blue wet-bulb lines, red dashed enthalpy lines, ochre dotted specific-volume lines (now clearly traceable), lavender comfort polygon, black arrow from state 1 (30 °C) to state 2 (13 °C). Wet-bulb '30' label covers enthalpy '100'; '2' crossed by the arrowhead.
+      Chrome: title 'psychrometric-basic · javascript · d3 · anyplot.ai' (22px, bold) and an ink-soft pressure subtitle; x-axis 'Dry-Bulb Temperature (°C)' -10..50 at the bottom, y-axis 'Humidity Ratio (g water / kg dry air)' 0..30 on the right; subtle grid; legend upper-left in the empty region above saturation. All text dark and readable.
+      Data: thick #009E73 saturation curve labeled '100% (Saturation)', lighter green RH 10-90% curves with tangent-rotated % labels, blue wet-bulb lines (-5..30), red dashed enthalpy lines (20..100), ochre dotted specific-volume lines (0.78..0.94), lavender comfort polygon labeled 'Comfort', black arrow from state 1 (30 °C, ~14.6 g/kg) to state 2 (13 °C, ~8.4 g/kg). Labels are clear of one another; '2' sits left of its point.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, subtitle, axis titles, ticks and legend in light ink — no dark-on-dark text.
-      Data: same green/blue/red/ochre/lavender data colors as the light render; process arrow and state points flip to light ink; brand green clearly visible; same label collisions as light.
+      Chrome: title, subtitle, axis titles, ticks and legend in light ink; no dark-on-dark text.
+      Data: same green/blue/red/ochre/lavender data colors as the light render; the process arrow, state points and their labels flip to light ink; brand green clearly visible; same clean label placement.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Chrome readable in both themes; inline property-line labels at 12px
-          and legend text at 13.5px sit below the JS 14px reference (defect line)
+        comment: All text readable in both themes; inline labels, legend and ticks
+          at 14px, axis titles 16px, title 22px — at or above the d3 references
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: Wet-bulb '30' label covers the enthalpy '100' label; state label
-          '2' is crossed by the process arrowhead; wet-bulb '0' touches '0.78' (defect
-          line)
+        comment: 'No text collisions: enthalpy labels slid clear of the wet-bulb labels,
+          state label ''2'' sits left of its point, ''0'' and ''0.78'' separated'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Saturation prominent; specific-volume dotted lines at 1.6px/0.9 opacity
-          are traceable in both themes
+        comment: Saturation curve prominent at 3.6px; secondary families traceable
+          in both themes; dotted volume lines at 1.6px/0.9 opacity visible; legend
+          glyphs match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint hues plus per-family dash patterns (solid/dashed/dotted)
-          give redundant, CVD-safe encoding
+        comment: Imprint hues plus per-family dash patterns (solid / dashed / dotted)
+          give a redundant, CVD-safe encoding; no red-green sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 used well; legend in the empty above-saturation region;
-          right-side humidity axis as on classic charts; nothing clipped
+        comment: 3200x1800 used well; legend parked in the empty above-saturation
+          region; classic right-side humidity axis; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -107,8 +98,8 @@ review:
         max: 2
         passed: true
         comment: 'Imprint only: RH = #009E73, wet-bulb blue, enthalpy red, volume
-          ochre, comfort lavender; correct backgrounds; data colors identical across
-          themes'
+          ochre, comfort lavender; #FAF8F1 / #1A1A17 backgrounds; data colors identical
+          across themes'
     design_excellence:
       score: 12
       max: 20
@@ -118,23 +109,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond baseline: tangent-rotated haloed labels colored per family,
-          a bold saturation label, a quiet subtitle naming the pressure'
+        comment: 'Beyond baseline: tangent-rotated, page-colored-halo labels in each
+          family''s color, bold saturation label, a quiet ink-soft subtitle naming
+          the pressure'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Property lines clipped to the saturation envelope, legend parked
-          in the physically impossible region, opacity tiers that keep the dense web
-          calm
+        comment: Property lines clipped to an SVG path shaped to the saturation envelope,
+          legend placed in the physically impossible region, opacity tiers keep the
+          dense web calm
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: 'Chose a hierarchy: RH family and process path at full strength,
-          secondary families recede by opacity and dash'
+        comment: 'Chosen hierarchy: saturation curve and process path at full strength
+          while the secondary families recede by opacity and dash'
     spec_compliance:
       score: 15
       max: 15
@@ -144,28 +136,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct psychrometric chart, no unasked layers
+        comment: Correct psychrometric chart; no layers beyond the Notes (C5 holds)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and C1-C5 present: prominent saturation, RH 10-100%, diagonal
-          WB/enthalpy, volume at its own angle, direct labels, process arrow, comfort
-          polygon'
+        comment: 'All Notes and C1-C5: prominent saturation, smooth RH 10-100%, diagonal
+          wet-bulb and enthalpy, volume at its own steeper angle, direct labels, process
+          arrow, shaded comfort polygon'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = dry-bulb, y = humidity ratio; state points at their computed
-          coordinates; ranges -10..50 °C and 0..30 g/kg
+        comment: x = dry-bulb -10..50 °C, y = humidity ratio 0..30 g/kg; state points
+          at their computed coordinates; no displacement
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend entries readable text matching the families
+        comment: Title 'psychrometric-basic · javascript · d3 · anyplot.ai' correct;
+          legend entries are reader text matching the families
     data_quality:
       score: 15
       max: 15
@@ -182,15 +175,16 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Real HVAC context (cooling coil 30 °C/55% to 13 °C/90%) at sea-level
-          pressure; neutral
+        comment: 'Real HVAC context: cooling coil from 30 °C/55% to 13 °C/90% at sea-level
+          pressure; neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: state 1 at 30 °C/55% reads ~14.6 g/kg on the axis; saturation
-          exits W=30 near 31.5 °C, consistent with ASHRAE values'
+        comment: 'Checked: state 1 (30 °C, 55%) computes to 14.66 g/kg and reads ~14.6
+          on the axis; state 2 (13 °C, 90%) 8.4 g/kg; saturation exits W=30 near 31.6
+          °C, consistent with ASHRAE tables'
     code_quality:
       score: 10
       max: 10
@@ -200,8 +194,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; only short helpers (pws, sample, drawCurve, halo,
-          anchor helpers) above first use
+        comment: Reads top to bottom; only short math and layout helpers (pws, wFrom*,
+          sample, drawCurve, anchor helpers, halo) above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -213,7 +207,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: d3 global only
+        comment: d3 global only, nothing unused
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -225,7 +219,8 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Harness mount-node contract; current d3 v7 API; no animation
+        comment: Harness mount-node contract (#container, ANYPLOT_SIZE/TOKENS); current
+          d3 v7 API; no transitions
     library_mastery:
       score: 7
       max: 10
@@ -235,30 +230,29 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: d3.line with curveMonotoneX, linear scales, axisBottom/axisRight,
-          data joins for grid lines
+        comment: 'Beyond the mandated scales and axes: d3.line with curveMonotoneX
+          for the property curves, data joins for the grid lines'
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: SVG clipPath shaped to the saturation envelope, defs marker arrow,
-          paint-order halos
+        comment: SVG clipPath shaped to the saturation envelope, defs marker with
+          orient auto-start-reverse reused in the legend, paint-order halos
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  rendered_at: '2026-12-13T12:43:04Z'
+  rendered_at: '2026-12-13T12:50:52Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - custom-legend
   - layer-composition
-  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
+  - publication-ready
   - alpha-blending
-  - grid-styling
