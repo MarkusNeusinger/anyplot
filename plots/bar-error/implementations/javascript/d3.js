@@ -9,54 +9,55 @@ const margin = { top: 110, right: 60, bottom: 90, left: 100 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Mean tensile strength (MPa) of alloy samples across annealing treatments,
-// with standard deviation as the error range.
+// Columns: set these to your data's column names
+const TREATMENT = "Annealing Treatment"; // role: category
+const STRENGTH = "Tensile Strength (MPa)"; // role: value
+const SD = "Standard deviation (MPa)"; // role: error
+
+// Data: mean tensile strength of alloy samples per annealing treatment,
+// with the standard deviation as the symmetric error range
 const data = [
-  { treatment: "Untreated", mean: 312, sd: 18 },
-  { treatment: "200°C", mean: 348, sd: 14 },
-  { treatment: "400°C", mean: 401, sd: 21 },
-  { treatment: "600°C", mean: 372, sd: 26 },
-  { treatment: "800°C", mean: 289, sd: 33 },
+  { [TREATMENT]: "Untreated", [STRENGTH]: 312, [SD]: 18 },
+  { [TREATMENT]: "200°C", [STRENGTH]: 348, [SD]: 14 },
+  { [TREATMENT]: "400°C", [STRENGTH]: 401, [SD]: 21 },
+  { [TREATMENT]: "600°C", [STRENGTH]: 372, [SD]: 26 },
+  { [TREATMENT]: "800°C", [STRENGTH]: 289, [SD]: 33 },
 ];
 
-// --- SVG mount ----------------------------------------------------------------
+// Plot: reads only data and the constants above
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
 const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
 
-// --- Scales ---------------------------------------------------------------
-const x = d3.scaleBand().domain(data.map((d) => d.treatment)).range([0, iw]).padding(0.35);
-const yMax = d3.max(data, (d) => d.mean + d.sd) * 1.08;
+// Scales
+const x = d3
+  .scaleBand()
+  .domain(new Set(data.map((d) => d[TREATMENT])))
+  .range([0, iw])
+  .padding(0.35);
+const yMax = d3.max(data, (d) => d[STRENGTH] + d[SD]) * 1.08;
 const y = d3.scaleLinear().domain([0, yMax]).nice().range([ih, 0]);
 
-// --- Gridlines (y-axis only) ------------------------------------------------
-g.append("g")
-  .selectAll("line")
-  .data(y.ticks(6))
-  .join("line")
-  .attr("x1", 0)
-  .attr("x2", iw)
-  .attr("y1", (d) => y(d))
-  .attr("y2", (d) => y(d))
-  .attr("stroke", t.grid)
-  .attr("stroke-width", 1);
+// Y axis; its ticks extend across the plot as the gridlines, drawn behind the bars
+const yAxis = g.append("g").call(d3.axisLeft(y).ticks(6).tickSize(-iw).tickPadding(12).tickSizeOuter(0));
+yAxis.selectAll("text").attr("fill", t.inkSoft).style("font-size", "16px");
+yAxis.selectAll(".tick line").attr("stroke", t.grid).attr("stroke-width", 1);
+yAxis.select(".domain").attr("stroke", t.inkSoft);
 
-// --- Bars --------------------------------------------------------------------
+// Bars
 g.selectAll(".bar")
-  .data(data)
+  .data(data.filter((d) => d[STRENGTH] != null && d[SD] != null))
   .join("rect")
   .attr("class", "bar")
-  .attr("x", (d) => x(d.treatment))
-  .attr("y", (d) => y(d.mean))
+  .attr("x", (d) => x(d[TREATMENT]))
+  .attr("y", (d) => y(d[STRENGTH]))
   .attr("width", x.bandwidth())
-  .attr("height", (d) => ih - y(d.mean))
+  .attr("height", (d) => ih - y(d[STRENGTH]))
   .attr("fill", t.palette[0])
   .attr("rx", 4);
 
-// --- Error bars (stem + caps, drawn as one d3-shape "I-beam" path per bar) --
+// Error bars: one d3.line() path per bar; .defined() gaps split it into
+// top cap, stem and bottom cap
 const capWidth = Math.min(x.bandwidth() * 0.4, 36);
-// A d3.line() generator with .defined() gaps draws three disjoint segments
-// (top cap, stem, bottom cap) as a single path per datum.
 const errorLine = d3
   .line()
   .defined((p) => p !== null)
@@ -64,16 +65,16 @@ const errorLine = d3
   .y((p) => p.y);
 
 g.selectAll(".error")
-  .data(data)
+  .data(data.filter((d) => d[STRENGTH] != null && d[SD] != null))
   .join("path")
   .attr("class", "error")
   .attr("fill", "none")
   .attr("stroke", t.ink)
   .attr("stroke-width", 2.5)
   .attr("d", (d) => {
-    const cx = x(d.treatment) + x.bandwidth() / 2;
-    const top = y(d.mean + d.sd);
-    const bottom = y(d.mean - d.sd);
+    const cx = x(d[TREATMENT]) + x.bandwidth() / 2;
+    const top = y(d[STRENGTH] + d[SD]);
+    const bottom = y(d[STRENGTH] - d[SD]);
     return errorLine([
       { x: cx - capWidth / 2, y: top },
       { x: cx + capWidth / 2, y: top },
@@ -86,48 +87,20 @@ g.selectAll(".error")
     ]);
   });
 
-// --- Peak callout (data storytelling) -----------------------------------
-const peak = data.reduce((a, b) => (b.mean > a.mean ? b : a));
-const peakX = x(peak.treatment) + x.bandwidth() / 2;
-const peakY = y(peak.mean + peak.sd) - 14;
-g.append("path")
-  .attr("d", `M${peakX - 6},${peakY} L${peakX + 6},${peakY} L${peakX},${peakY + 9} Z`)
-  .attr("fill", t.ink);
-g.append("text")
-  .attr("x", peakX)
-  .attr("y", peakY - 8)
-  .attr("text-anchor", "middle")
-  .attr("fill", t.ink)
-  .style("font-size", "14px")
-  .style("font-weight", "600")
-  .text("Peak");
-
-// --- Axes ----------------------------------------------------------------
+// X axis
 const xAxis = g.append("g").attr("transform", `translate(0,${ih})`).call(d3.axisBottom(x).tickSizeOuter(0));
-const yAxis = g.append("g").call(d3.axisLeft(y).ticks(6).tickSizeOuter(0));
+xAxis.selectAll("text").attr("fill", t.inkSoft).style("font-size", "16px");
+xAxis.selectAll(".tick line").attr("stroke", t.grid);
+xAxis.select(".domain").attr("stroke", t.inkSoft);
 
-for (const ax of [xAxis, yAxis]) {
-  ax.selectAll("text").attr("fill", t.inkSoft).style("font-size", "16px");
-  ax.selectAll("line").attr("stroke", t.inkSoft);
-  ax.select(".domain").attr("stroke", t.inkSoft);
-}
-g.selectAll(".tick line").attr("stroke", t.inkSoft);
-
-// Emphasize the peak treatment's x-axis label to guide the reader to it.
-xAxis
-  .selectAll("text")
-  .filter((d) => d === peak.treatment)
-  .style("font-weight", "700")
-  .attr("fill", t.ink);
-
-// --- Axis labels ---------------------------------------------------------
+// Axis labels
 g.append("text")
   .attr("x", iw / 2)
   .attr("y", ih + 66)
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "18px")
-  .text("Annealing Treatment");
+  .text(TREATMENT);
 
 g.append("text")
   .attr("transform", "rotate(-90)")
@@ -136,18 +109,18 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "18px")
-  .text("Tensile Strength (MPa)");
+  .text(STRENGTH);
 
-// --- Annotation explaining error bars ---------------------------------------
+// Annotation explaining the error bars
 g.append("text")
   .attr("x", iw)
   .attr("y", -18)
   .attr("text-anchor", "end")
   .attr("fill", t.inkSoft)
-  .style("font-size", "15px")
+  .style("font-size", "18px")
   .text("Error bars: ±1 SD (n = 20 samples per group)");
 
-// --- Title -----------------------------------------------------------------
+// Title
 svg
   .append("text")
   .attr("x", width / 2)
