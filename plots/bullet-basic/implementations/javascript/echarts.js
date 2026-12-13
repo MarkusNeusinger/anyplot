@@ -1,7 +1,7 @@
 // anyplot.ai
 // bullet-basic: Basic Bullet Chart
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 82/100 | Updated: 2026-12-13
+// Quality: 83/100 | Updated: 2026-12-13
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
@@ -9,13 +9,13 @@ const isDark = window.ANYPLOT_THEME === "dark";
 
 // Columns: set these to your data's column names
 const LABEL = "Metric";  // role: label
-const ACTUAL = "Actual (% of target)";  // role: actual
-const TARGET = "Target (% of target)";  // role: target
+const ACTUAL = "Actual (attainment score, %)";  // role: actual
+const TARGET = "Target (attainment score, %)";  // role: target
 const RANGES = ["Poor up to", "Satisfactory up to", "Good up to"];  // role: range_
 const [RANGE_1, RANGE_2, RANGE_3] = RANGES;
 
 // Data: replace this block with your own records, one object per row
-// Quarterly KPI dashboard, every metric normalised to "% of target achieved"
+// Quarterly KPI dashboard, every metric expressed as an attainment score (%)
 // so the bullets share one common scale.
 const data = [
   { [LABEL]: "Revenue Growth", [ACTUAL]: 82, [TARGET]: 90, [RANGE_1]: 50, [RANGE_2]: 75, [RANGE_3]: 100 },
@@ -62,7 +62,7 @@ chart.setOption({
     type: "value",
     min: 0,
     max: scaleMax,
-    name: "% of Target",
+    name: "Attainment score (%)",
     nameLocation: "middle",
     nameGap: 40,
     nameTextStyle: { color: t.ink, fontSize: 18 },
