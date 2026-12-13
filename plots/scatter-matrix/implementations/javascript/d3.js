@@ -1,7 +1,7 @@
 // anyplot.ai
 // scatter-matrix: Scatter Plot Matrix
 // Library: d3 7.9.0 | JavaScript 22.23.2
-// Quality: 93/100 | Updated: 2026-12-13
+// Quality: pending | Updated: 2026-12-13
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
