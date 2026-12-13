@@ -1,40 +1,55 @@
 // anyplot.ai
 // logistic-regression: Logistic Regression Curve Plot
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 89/100 | Created: 2026-09-02
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
+// Constants
+const THRESHOLD = 0.5; // default decision threshold of a binary classifier
+const CI_Z = 1.96; // 95% confidence interval
+const JITTER = 0.08; // total vertical spread of the 0/1 outcomes
+
 // A tiny fixed-seed LCG stands in for a seeded RNG (the browser has none).
-function makeLcg(seed) {
+const makeLcg = (seed) => {
   let state = seed >>> 0;
-  return function () {
+  return () => {
     state = (state * 1664525 + 1013904223) >>> 0;
     return state / 4294967296;
   };
-}
+};
+
+// Columns: set these to your data's column names
+const X = "Ad Exposures per Week"; // role: x
+const Y = "Converted"; // role: y
+const PROB = "Probability"; // role: probability
+const CI_LOWER = "CI lower"; // role: ci_lower
+const CI_UPPER = "CI upper"; // role: ci_upper
+
+// Data: replace this block with your own records, one object per row (y is 0 or 1)
 const rand = makeLcg(42);
+const sampleX = Array.from({ length: 180 }, () => rand() * 30);
+const data = sampleX.map((x) => ({
+  [X]: x,
+  [Y]: rand() < 1 / (1 + Math.exp(-(-3.5 + 0.35 * x))) ? 1 : 0,
+}));
 
-const N = 180;
-const X_DOMAIN_MAX = 30;
-const TRUE_BETA0 = -3.5;
-const TRUE_BETA1 = 0.35; // ad exposures per week -> conversion probability
-
+// Plot: reads only data and the constants above
 const sigmoid = (z) => 1 / (1 + Math.exp(-z));
-
-const adExposures = Array.from({ length: N }, () => rand() * X_DOMAIN_MAX);
-const converted = adExposures.map((x) => (rand() < sigmoid(TRUE_BETA0 + TRUE_BETA1 * x) ? 1 : 0));
+const jitterRand = makeLcg(7);
+const N = data.length;
+const adExposures = data.map((d) => d[X]);
+const converted = data.map((d) => d[Y]);
 
 // Jitter the binary outcome around 0/1 so overlapping points stay visible.
 const notConvertedPoints = [];
 const convertedPoints = [];
-adExposures.forEach((x, i) => {
-  const jitter = (rand() - 0.5) * 0.08;
-  const point = [x, converted[i] + jitter];
-  if (converted[i] === 1) convertedPoints.push(point);
-  else notConvertedPoints.push(point);
+data.forEach((d) => {
+  const point = [d[X], d[Y] + (jitterRand() - 0.5) * JITTER];
+  (d[Y] === 1 ? convertedPoints : notConvertedPoints).push(point);
 });
+const classNames = ["Not " + Y, Y];
+const curveName = "Fitted " + PROB;
 
 // --- Fit a logistic regression via full-batch gradient descent -------------
 const xMean = adExposures.reduce((a, b) => a + b, 0) / N;
@@ -87,24 +102,25 @@ const accuracy =
 const CURVE_POINTS = 100;
 const xMin = Math.min(...adExposures);
 const xMax = Math.max(...adExposures);
-const curveFit = [];
-const curveLower = [];
-const curveBandHeight = [];
-for (let i = 0; i < CURVE_POINTS; i++) {
+const curve = Array.from({ length: CURVE_POINTS }, (_, i) => {
   const x = xMin + ((xMax - xMin) * i) / (CURVE_POINTS - 1);
   const xn = (x - xMean) / xStd;
   const eta = w0 + w1 * xn;
   const varEta = cov00 + 2 * xn * cov01 + xn * xn * cov11;
   const se = Math.sqrt(Math.max(varEta, 0));
-  const pLo = sigmoid(eta - 1.96 * se);
-  const pHi = sigmoid(eta + 1.96 * se);
-  curveFit.push([x, sigmoid(eta)]);
-  curveLower.push([x, pLo]);
-  curveBandHeight.push([x, pHi - pLo]);
-}
+  return {
+    [X]: x,
+    [PROB]: sigmoid(eta),
+    [CI_LOWER]: sigmoid(eta - CI_Z * se),
+    [CI_UPPER]: sigmoid(eta + CI_Z * se),
+  };
+});
+const curveFit = curve.map((r) => [r[X], r[PROB]]);
+const curveLower = curve.map((r) => [r[X], r[CI_LOWER]]);
+const curveBandHeight = curve.map((r) => [r[X], r[CI_UPPER] - r[CI_LOWER]]);
 
-// x-value where the fitted curve crosses p = 0.5 (the decision threshold).
-const xThreshold = -realBeta0 / realBeta1;
+// x-value where the fitted curve crosses the decision threshold.
+const xThreshold = (Math.log(THRESHOLD / (1 - THRESHOLD)) - realBeta0) / realBeta1;
 
 // --- Title (mandated format, fontsize scaled to the descriptive prefix) ----
 const titleText = "Marketing Conversion · logistic-regression · javascript · echarts · anyplot.ai";
@@ -129,7 +145,7 @@ chart.setOption({
     subtextStyle: { color: t.inkSoft, fontSize: 16 },
   },
   legend: {
-    data: ["Not Converted", "Converted", "Fitted Probability"],
+    data: [...classNames, curveName],
     top: 96,
     left: "center",
     textStyle: { color: t.ink, fontSize: 16 },
@@ -139,19 +155,19 @@ chart.setOption({
   grid: { left: 110, right: 90, top: 190, bottom: 110 },
   xAxis: {
     type: "value",
-    name: "Ad Exposures per Week",
+    name: X,
     nameLocation: "middle",
     nameGap: 45,
     nameTextStyle: { color: t.ink, fontSize: 18 },
-    min: 0,
-    max: X_DOMAIN_MAX,
+    min: Math.floor(xMin),
+    max: Math.ceil(xMax),
     axisLabel: { color: t.inkSoft, fontSize: 14 },
-    axisLine: { lineStyle: { color: t.inkSoft } },
+    axisLine: { onZero: false, lineStyle: { color: t.inkSoft } },
     splitLine: { lineStyle: { color: t.grid } },
   },
   yAxis: {
     type: "value",
-    name: "Probability",
+    name: PROB,
     nameLocation: "middle",
     nameGap: 60,
     nameTextStyle: { color: t.ink, fontSize: 18 },
@@ -187,7 +203,7 @@ chart.setOption({
       z: 1,
     },
     {
-      name: "Not Converted",
+      name: classNames[0],
       type: "scatter",
       data: notConvertedPoints,
       symbolSize: 10,
@@ -195,7 +211,7 @@ chart.setOption({
       z: 3,
     },
     {
-      name: "Converted",
+      name: classNames[1],
       type: "scatter",
       data: convertedPoints,
       symbolSize: 10,
@@ -203,7 +219,7 @@ chart.setOption({
       z: 3,
     },
     {
-      name: "Fitted Probability",
+      name: curveName,
       type: "line",
       data: curveFit,
       symbol: "none",
@@ -213,8 +229,8 @@ chart.setOption({
         silent: true,
         symbol: "none",
         lineStyle: { type: "dashed", color: t.inkSoft, width: 2 },
-        label: { formatter: "p = 0.5", color: t.inkSoft, fontSize: 14, position: "insideEndTop" },
-        data: [{ yAxis: 0.5 }],
+        label: { formatter: `p = ${THRESHOLD}`, color: t.inkSoft, fontSize: 14, position: "insideEndTop" },
+        data: [{ yAxis: THRESHOLD }],
       },
       markPoint: {
         silent: true,
@@ -228,7 +244,7 @@ chart.setOption({
           position: "top",
           distance: 10,
         },
-        data: [{ coord: [xThreshold, 0.5] }],
+        data: [{ coord: [xThreshold, THRESHOLD] }],
       },
     },
   ],

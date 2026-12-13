@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-timeseries-rolling: Time Series with Rolling Average Overlay
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-13
+// Quality: 85/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -53,6 +53,7 @@ chart.setOption({
     data: ["Raw Data", ROLLING],
     bottom: 15,
     textStyle: { color: t.inkSoft, fontSize: 16 },
+    icon: "rect",
     itemWidth: 24,
     itemHeight: 3,
   },
@@ -101,6 +102,7 @@ chart.setOption({
       type: "line",
       data: points(VALUE),
       showSymbol: false,
+      itemStyle: { color: t.palette[0], opacity: 0.35 },
       lineStyle: { width: 1.5, color: t.palette[0], opacity: 0.35 },
       z: 1,
     },
@@ -109,6 +111,7 @@ chart.setOption({
       type: "line",
       data: points(ROLLING),
       showSymbol: false,
+      itemStyle: { color: t.palette[1] },
       lineStyle: { width: 3.5, color: t.palette[1] },
       z: 2,
     },
