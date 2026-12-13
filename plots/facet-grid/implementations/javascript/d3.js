@@ -7,49 +7,54 @@
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 
-// --- Data (in-memory, deterministic LCG PRNG) -------------------------------
-function makeLcg(seed) {
-  let state = seed >>> 0;
-  return () => {
+// Columns: set these to your data's column names
+const SUNLIGHT = "Sunlight (hours / day)"; // role: x
+const LEAF_AREA = "Leaf Area (cm²)"; // role: y
+const WATER = "Water"; // role: row_facet
+const FERTILIZER = "Fertilizer"; // role: col_facet
+
+// Data: replace this block with your own records, one object per row
+const data = (() => {
+  const out = [];
+  // Deterministic LCG PRNG (the browser has no seeded RNG)
+  let state = 42;
+  const rand = () => {
     state = (1103515245 * state + 12345) & 0x7fffffff;
     return state / 0x7fffffff;
   };
-}
-const rand = makeLcg(42);
-const randNormal = () => {
-  const u1 = Math.max(rand(), 1e-9);
-  const u2 = rand();
-  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-};
-
-const waterLevels = ["Low water", "High water"];
-const fertilizers = ["No fertilizer", "Organic", "Synthetic"];
-const waterEffect = { "Low water": 0, "High water": 9 };
-const fertEffect = { "No fertilizer": 0, Organic: 6, Synthetic: 12 };
-const pointsPerFacet = 45;
-
-const data = [];
-for (const water of waterLevels) {
-  for (const fert of fertilizers) {
-    for (let i = 0; i < pointsPerFacet; i++) {
-      const sunlightHours = 4 + rand() * 8;
-      const noise = randNormal() * 4;
-      const leafAreaCm2 = Math.max(
-        4,
-        18 + waterEffect[water] + fertEffect[fert] + 3.4 * (sunlightHours - 4) + noise,
-      );
-      data.push({ water, fert, sunlightHours, leafAreaCm2 });
+  const randNormal = () => {
+    const u1 = Math.max(rand(), 1e-9);
+    const u2 = rand();
+    return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+  };
+  const waterEffect = { "Low water": 0, "High water": 9 };
+  const fertEffect = { "No fertilizer": 0, Organic: 6, Synthetic: 12 };
+  for (const water of Object.keys(waterEffect)) {
+    for (const fert of Object.keys(fertEffect)) {
+      for (let i = 0; i < 45; i++) {
+        const sunlight = 4 + rand() * 8;
+        const leafArea = Math.max(
+          4,
+          18 + waterEffect[water] + fertEffect[fert] + 3.4 * (sunlight - 4) + randNormal() * 4,
+        );
+        out.push({ [SUNLIGHT]: sunlight, [LEAF_AREA]: leafArea, [WATER]: water, [FERTILIZER]: fert });
+      }
     }
   }
-}
+  return out;
+})();
 
-// --- Layout -------------------------------------------------------------
-const margin = { top: 92, right: 92, bottom: 86, left: 96 };
-const stripTop = 34;
-const cellGap = 16;
+// Plot: reads only data and the constants above
+const rows = data.filter((d) => d[SUNLIGHT] != null && d[LEAF_AREA] != null);
+const waterLevels = [...new Set(rows.map((d) => d[WATER]))];
+const fertilizers = [...new Set(rows.map((d) => d[FERTILIZER]))];
 const nCols = fertilizers.length;
 const nRows = waterLevels.length;
 
+// Layout
+const margin = { top: 92, right: 92, bottom: 86, left: 96 };
+const stripTop = 34;
+const cellGap = 28;
 const gridLeft = margin.left;
 const gridTop = margin.top + stripTop;
 const gridWidth = width - margin.left - margin.right;
@@ -57,44 +62,37 @@ const gridHeight = height - margin.top - stripTop - margin.bottom;
 const cellWidth = (gridWidth - (nCols - 1) * cellGap) / nCols;
 const cellHeight = (gridHeight - (nRows - 1) * cellGap) / nRows;
 
-// --- Shared scales (same axes across every facet) ---------------------------
+// Shared scales (same axes across every facet)
 const x = d3
   .scaleLinear()
-  .domain(d3.extent(data, (d) => d.sunlightHours))
+  .domain(d3.extent(rows, (d) => d[SUNLIGHT]))
   .nice()
   .range([0, cellWidth]);
 const y = d3
   .scaleLinear()
-  .domain(d3.extent(data, (d) => d.leafAreaCm2))
+  .domain(d3.extent(rows, (d) => d[LEAF_AREA]))
   .nice()
   .range([cellHeight, 0]);
 const xTicks = x.ticks(4);
 const yTicks = y.ticks(4);
 
-// --- Per-facet linear trend (reinforces the sunlight→leaf-area story) -------
+// Per-facet least-squares trend across the shared x domain
 function trendLine(points) {
-  const n = points.length;
-  const sumX = d3.sum(points, (d) => d.sunlightHours);
-  const sumY = d3.sum(points, (d) => d.leafAreaCm2);
-  const sumXY = d3.sum(points, (d) => d.sunlightHours * d.leafAreaCm2);
-  const sumXX = d3.sum(points, (d) => d.sunlightHours * d.sunlightHours);
-  const slope = (n * sumXY - sumX * sumY) / (n * sumXX - sumX * sumX);
-  const intercept = (sumY - slope * sumX) / n;
-  const [x0, x1] = x.domain();
-  return [
-    { sunlightHours: x0, leafAreaCm2: slope * x0 + intercept },
-    { sunlightHours: x1, leafAreaCm2: slope * x1 + intercept },
-  ];
+  const mx = d3.mean(points, (d) => d[SUNLIGHT]);
+  const my = d3.mean(points, (d) => d[LEAF_AREA]);
+  const slope =
+    d3.sum(points, (d) => (d[SUNLIGHT] - mx) * (d[LEAF_AREA] - my)) /
+    d3.sum(points, (d) => (d[SUNLIGHT] - mx) ** 2);
+  return x.domain().map((sx) => ({ [SUNLIGHT]: sx, [LEAF_AREA]: my + slope * (sx - mx) }));
 }
 const trendPath = d3
   .line()
-  .x((d) => x(d.sunlightHours))
-  .y((d) => y(d.leafAreaCm2));
+  .x((d) => x(d[SUNLIGHT]))
+  .y((d) => y(d[LEAF_AREA]));
 
-// --- SVG mount ----------------------------------------------------------
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
 
-// --- Title ----------------------------------------------------------------
+// Title
 svg
   .append("text")
   .attr("x", width / 2)
@@ -105,7 +103,7 @@ svg
   .style("font-weight", "600")
   .text("facet-grid · javascript · d3 · anyplot.ai");
 
-// --- Shared axis titles -----------------------------------------------------
+// Shared axis titles
 svg
   .append("text")
   .attr("x", gridLeft + gridWidth / 2)
@@ -113,7 +111,7 @@ svg
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "16px")
-  .text("Sunlight (hours / day)");
+  .text(SUNLIGHT);
 
 svg
   .append("text")
@@ -123,9 +121,9 @@ svg
   .attr("fill", t.ink)
   .style("font-size", "16px")
   .attr("transform", `rotate(-90, 26, ${gridTop + gridHeight / 2})`)
-  .text("Leaf Area (cm²)");
+  .text(LEAF_AREA);
 
-// --- Column facet strips (fertilizer) ----------------------------------------
+// Column facet strips
 fertilizers.forEach((fert, c) => {
   const cx = gridLeft + c * (cellWidth + cellGap);
   svg
@@ -147,7 +145,7 @@ fertilizers.forEach((fert, c) => {
     .text(fert);
 });
 
-// --- Row facet strips (water regime) -----------------------------------------
+// Row facet strips
 const rowStripX = gridLeft + gridWidth + 8;
 const rowStripWidth = margin.right - 8;
 waterLevels.forEach((water, r) => {
@@ -168,21 +166,17 @@ waterLevels.forEach((water, r) => {
     .attr("fill", t.ink)
     .style("font-size", "14px")
     .style("font-weight", "600")
-    .attr(
-      "transform",
-      `rotate(-90, ${rowStripX + rowStripWidth / 2}, ${cy + cellHeight / 2})`,
-    )
+    .attr("transform", `rotate(-90, ${rowStripX + rowStripWidth / 2}, ${cy + cellHeight / 2})`)
     .text(water);
 });
 
-// --- Facet panels (scatter cells) --------------------------------------------
+// Facet panels (scatter cells)
 waterLevels.forEach((water, r) => {
   fertilizers.forEach((fert, c) => {
     const cellX = gridLeft + c * (cellWidth + cellGap);
     const cellY = gridTop + r * (cellHeight + cellGap);
     const cell = svg.append("g").attr("transform", `translate(${cellX},${cellY})`);
 
-    // shared gridlines
     cell
       .selectAll(".gridline-y")
       .data(yTicks)
@@ -202,7 +196,7 @@ waterLevels.forEach((water, r) => {
       .attr("x2", (d) => x(d))
       .attr("stroke", t.grid);
 
-    // tick labels only on the outer edges (declutters the grid, scales stay shared)
+    // tick labels only on the outer edges (scales are shared)
     if (r === nRows - 1) {
       cell
         .selectAll(".xtick")
@@ -229,25 +223,25 @@ waterLevels.forEach((water, r) => {
         .text((d) => d);
     }
 
-    // shared-slope trend line (reinforces the sunlight -> leaf-area story per facet)
-    const facetData = data.filter((d) => d.water === water && d.fert === fert);
-    cell
-      .append("path")
-      .datum(trendLine(facetData))
-      .attr("d", trendPath)
-      .attr("fill", "none")
-      .attr("stroke", t.ink)
-      .attr("stroke-opacity", 0.35)
-      .attr("stroke-width", 2)
-      .attr("stroke-dasharray", "5,4");
+    const facetData = rows.filter((d) => d[WATER] === water && d[FERTILIZER] === fert);
+    if (facetData.length > 1) {
+      cell
+        .append("path")
+        .datum(trendLine(facetData))
+        .attr("d", trendPath)
+        .attr("fill", "none")
+        .attr("stroke", t.ink)
+        .attr("stroke-opacity", 0.35)
+        .attr("stroke-width", 2)
+        .attr("stroke-dasharray", "5,4");
+    }
 
-    // scatter points
     cell
       .selectAll("circle")
       .data(facetData)
       .join("circle")
-      .attr("cx", (d) => x(d.sunlightHours))
-      .attr("cy", (d) => y(d.leafAreaCm2))
+      .attr("cx", (d) => x(d[SUNLIGHT]))
+      .attr("cy", (d) => y(d[LEAF_AREA]))
       .attr("r", 4.5)
       .attr("fill", t.palette[0])
       .attr("fill-opacity", 0.75)
