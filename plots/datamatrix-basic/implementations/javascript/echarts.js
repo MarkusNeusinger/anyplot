@@ -1,12 +1,18 @@
 // anyplot.ai
 // datamatrix-basic: Basic Data Matrix 2D Barcode
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 80/100 | Updated: 2026-12-13
+// Quality: 82/100 | Updated: 2026-12-13
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
+const PAPER = "#FAF8F1"; // white tile behind the symbol, in both themes
+const MODULE = "#1A1A17"; // dark modules, black on white in both themes
 
-// Data: replace this block with your own symbol; data holds one [col, row] pair per dark module
+// Columns: one record per dark module
+const COL = "col"; // role: content
+const ROW = "row"; // role: size
+
+// Data: replace this block with your own symbol; data holds one {col, row} record per dark module
 // ISO/IEC 16022 Data Matrix layout: a solid L-shaped finder pattern runs the
 // full left column + bottom row for orientation lock, and an alternating
 // "clock track" runs the top row + right column as a module-size reference.
@@ -43,16 +49,16 @@ for (let row = 0; row < gridSize; row += 1) {
     if (sCol === 0 || sRow === 0) {
       dark = true; // solid L-shaped finder pattern, left and bottom
     } else if (sRow === symbolSize - 1 || sCol === symbolSize - 1) {
-      dark = (sRow + sCol) % 2 === 0; // alternating clock pattern, top and right
+      dark = sRow === symbolSize - 1 ? sCol % 2 === 0 : sRow % 2 === 0; // clock pattern: starts dark at the finder, ends light in the top right corner
     } else {
       dark = rand() < 0.5; // ECC 200 payload stand-in
     }
-    if (dark) data.push([col, row]);
+    if (dark) data.push({ [COL]: col, [ROW]: row });
   }
 }
 
 // Plot: reads only data and the constants above
-const side = Math.max(...data.flat()) + 1 + quietZone;
+const side = Math.max(...data.map((d) => Math.max(d[COL], d[ROW]))) + 1 + quietZone;
 const indices = Array.from({ length: side }, (_, i) => String(i));
 const chart = echarts.init(document.getElementById("container"));
 
@@ -65,6 +71,9 @@ chart.setOption({
     top: 40,
     textStyle: { color: t.ink, fontSize: 22, fontWeight: 500 },
   },
+  graphic: [
+    { type: "rect", left: "center", top: 170, z: 1, shape: { width: 900, height: 900 }, style: { fill: PAPER } },
+  ],
   grid: { left: "center", top: 170, width: 900, height: 900 },
   xAxis: {
     type: "category",
@@ -87,7 +96,7 @@ chart.setOption({
       // ECharts has no barcode series: one square rect per dark module.
       type: "custom",
       coordinateSystem: "cartesian2d",
-      data: data.map(([c, r]) => [String(c), String(r)]),
+      data: data.map((d) => [String(d[COL]), String(d[ROW])]),
       renderItem: (params, api) => {
         const center = api.coord([api.value(0), api.value(1)]);
         const size = api.size([1, 1]);
@@ -99,7 +108,7 @@ chart.setOption({
             width: size[0],
             height: size[1],
           },
-          style: { fill: t.ink },
+          style: { fill: MODULE },
           silent: true,
         };
       },
