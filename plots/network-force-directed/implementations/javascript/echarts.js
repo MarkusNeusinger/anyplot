@@ -6,104 +6,103 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// Software module dependency network — 30 nodes, 4 communities
-const categoryDefs = [
-  { name: "Frontend" },
-  { name: "Backend" },
-  { name: "Data Layer" },
-  { name: "Infrastructure" },
-];
-
-const rawNodes = [
-  { id: "App",        label: "App",        cat: 0 },
-  { id: "Router",     label: "Router",     cat: 0 },
-  { id: "Pages",      label: "Pages",      cat: 0 },
-  { id: "Components", label: "Components", cat: 0 },
-  { id: "Store",      label: "Store",      cat: 0 },
-  { id: "Styles",     label: "Styles",     cat: 0 },
-  { id: "Assets",     label: "Assets",     cat: 0 },
-  { id: "API",        label: "API",        cat: 1 },
-  { id: "Auth",       label: "Auth",       cat: 1 },
-  { id: "Users",      label: "Users",      cat: 1 },
-  { id: "Products",   label: "Products",   cat: 1 },
-  { id: "Orders",     label: "Orders",     cat: 1 },
-  { id: "Search",     label: "Search",     cat: 1 },
-  { id: "Cache",      label: "Cache",      cat: 1 },
-  { id: "Config",     label: "Config",     cat: 1 },
-  { id: "Database",   label: "Database",   cat: 2 },
-  { id: "Analytics",  label: "Analytics",  cat: 2 },
-  { id: "Reports",    label: "Reports",    cat: 2 },
-  { id: "ETL",        label: "ETL",        cat: 2 },
-  { id: "DataStore",  label: "DataStore",  cat: 2 },
-  { id: "Queue",      label: "Queue",      cat: 2 },
-  { id: "Metrics",    label: "Metrics",    cat: 2 },
-  { id: "CICD",       label: "CI/CD",      cat: 3 },
-  { id: "Deploy",     label: "Deploy",     cat: 3 },
-  { id: "Monitor",    label: "Monitor",    cat: 3 },
-  { id: "Logging",    label: "Logging",    cat: 3 },
-  { id: "Docker",     label: "Docker",     cat: 3 },
-  { id: "K8s",        label: "K8s",        cat: 3 },
-  { id: "Registry",   label: "Registry",   cat: 3 },
-  { id: "Gateway",    label: "Gateway",    cat: 3 },
-];
-
-const edgePairs = [
-  // Frontend internal
-  ["App", "Router"], ["App", "Pages"], ["App", "Components"], ["App", "Store"],
-  ["Pages", "Components"], ["Pages", "Styles"], ["Components", "Styles"], ["Components", "Assets"],
-  // Backend internal
-  ["API", "Auth"], ["API", "Users"], ["API", "Products"], ["API", "Orders"],
-  ["API", "Search"], ["Auth", "Users"], ["Auth", "Config"],
-  ["Users", "Cache"], ["Products", "Cache"],
-  // Data Layer internal
-  ["Database", "Analytics"], ["Database", "DataStore"], ["Analytics", "Reports"],
-  ["ETL", "Database"], ["ETL", "DataStore"], ["Queue", "ETL"],
-  ["Metrics", "Analytics"], ["DataStore", "Reports"],
-  // Infrastructure internal
-  ["K8s", "Docker"], ["K8s", "Deploy"], ["CICD", "Docker"], ["CICD", "Registry"],
-  ["Deploy", "Monitor"], ["Deploy", "K8s"], ["Monitor", "Logging"],
-  ["Gateway", "Monitor"], ["Gateway", "K8s"], ["Registry", "Docker"],
-  // Cross-community
-  ["App", "API"],
-  ["API", "Database"], ["API", "Cache"], ["Auth", "Database"], ["Orders", "Queue"],
-  ["CICD", "API"], ["Gateway", "API"],
-  ["Monitor", "Metrics"], ["Logging", "DataStore"],
-];
-
-// Compute degree for proportional node sizing
-const degree = {};
-rawNodes.forEach(function(n) { degree[n.id] = 0; });
-edgePairs.forEach(function(pair) {
-  degree[pair[0]] = (degree[pair[0]] || 0) + 1;
-  degree[pair[1]] = (degree[pair[1]] || 0) + 1;
-});
-
-const nodes = rawNodes.map(function(n) {
-  const d = degree[n.id];
-  const isHub = n.id === "API";
-  return {
-    name: n.id,
-    value: d,
-    category: n.cat,
-    symbolSize: Math.max(14, 10 + d * 4),
-    label: { formatter: n.label },
-    itemStyle: isHub ? { borderWidth: 4, borderColor: t.ink } : undefined,
+// Seeded generator: ECharts' force layout has no seed, so the start positions come from here
+const makeLcg = (seed) => {
+  let s = seed;
+  return () => {
+    s = (s * 1664525 + 1013904223) % 4294967296;
+    return s / 4294967296;
   };
-});
+};
 
-// Cross-community edges styled slightly wider/more opaque to guide the eye
-const crossEdges = new Set([
-  "App->API", "API->Database", "API->Cache", "Auth->Database",
-  "Orders->Queue", "CICD->API", "Gateway->API", "Monitor->Metrics", "Logging->DataStore",
-]);
+// Columns: set these to your data's column names
+const SOURCE = "source";  // role: source
+const TARGET = "target";  // role: target
+const SOURCE_GROUP = "source_group";  // role: source_group
+const TARGET_GROUP = "target_group";  // role: target_group
 
-const links = edgePairs.map(function(pair) {
-  const result = { source: pair[0], target: pair[1] };
-  if (crossEdges.has(pair[0] + "->" + pair[1])) {
-    result.lineStyle = { width: 2.5, opacity: 0.75 };
-  }
-  return result;
+// Data: replace this block with your own edge list, one object per edge
+// Software module dependency network: 30 modules in 4 layers, 44 dependencies
+const edgeRows = [
+  // Frontend
+  ["App", "Router", "Frontend", "Frontend"], ["App", "Pages", "Frontend", "Frontend"],
+  ["App", "Components", "Frontend", "Frontend"], ["App", "Store", "Frontend", "Frontend"],
+  ["Pages", "Components", "Frontend", "Frontend"], ["Pages", "Styles", "Frontend", "Frontend"],
+  ["Components", "Styles", "Frontend", "Frontend"], ["Components", "Assets", "Frontend", "Frontend"],
+  // Backend
+  ["API", "Auth", "Backend", "Backend"], ["API", "Users", "Backend", "Backend"],
+  ["API", "Products", "Backend", "Backend"], ["API", "Orders", "Backend", "Backend"],
+  ["API", "Search", "Backend", "Backend"], ["Auth", "Users", "Backend", "Backend"],
+  ["Auth", "Config", "Backend", "Backend"], ["Users", "Cache", "Backend", "Backend"],
+  ["Products", "Cache", "Backend", "Backend"],
+  // Data Layer
+  ["Database", "Analytics", "Data Layer", "Data Layer"], ["Database", "DataStore", "Data Layer", "Data Layer"],
+  ["Analytics", "Reports", "Data Layer", "Data Layer"], ["ETL", "Database", "Data Layer", "Data Layer"],
+  ["ETL", "DataStore", "Data Layer", "Data Layer"], ["Queue", "ETL", "Data Layer", "Data Layer"],
+  ["Metrics", "Analytics", "Data Layer", "Data Layer"], ["DataStore", "Reports", "Data Layer", "Data Layer"],
+  // Infrastructure
+  ["K8s", "Docker", "Infrastructure", "Infrastructure"], ["K8s", "Deploy", "Infrastructure", "Infrastructure"],
+  ["CI/CD", "Docker", "Infrastructure", "Infrastructure"], ["CI/CD", "Registry", "Infrastructure", "Infrastructure"],
+  ["Deploy", "Monitor", "Infrastructure", "Infrastructure"], ["Deploy", "K8s", "Infrastructure", "Infrastructure"],
+  ["Monitor", "Logging", "Infrastructure", "Infrastructure"], ["Gateway", "Monitor", "Infrastructure", "Infrastructure"],
+  ["Gateway", "K8s", "Infrastructure", "Infrastructure"], ["Registry", "Docker", "Infrastructure", "Infrastructure"],
+  // Across layers
+  ["App", "API", "Frontend", "Backend"], ["API", "Database", "Backend", "Data Layer"],
+  ["API", "Cache", "Backend", "Backend"], ["Auth", "Database", "Backend", "Data Layer"],
+  ["Orders", "Queue", "Backend", "Data Layer"], ["CI/CD", "API", "Infrastructure", "Backend"],
+  ["Gateway", "API", "Infrastructure", "Backend"], ["Monitor", "Metrics", "Infrastructure", "Data Layer"],
+  ["Logging", "DataStore", "Infrastructure", "Data Layer"],
+];
+const data = edgeRows.map(([s, tg, sg, tgg]) => ({
+  [SOURCE]: s,
+  [TARGET]: tg,
+  [SOURCE_GROUP]: sg,
+  [TARGET_GROUP]: tgg,
+}));
+
+// Plot: reads only data and the constants above
+const edges = data.filter((d) => d[SOURCE] != null && d[TARGET] != null);
+
+// Nodes are the distinct values of source and target; a node's group comes from its first appearance
+const groupOf = new Map();
+const degree = new Map();
+edges.forEach((d) => {
+  [[d[SOURCE], d[SOURCE_GROUP]], [d[TARGET], d[TARGET_GROUP]]].forEach(([name, group]) => {
+    if (!groupOf.has(name)) groupOf.set(name, group);
+    degree.set(name, (degree.get(name) ?? 0) + 1);
+  });
 });
+const groups = [...new Set([...groupOf.values()].filter((g) => g != null))];
+const hub = [...degree.entries()].reduce((best, e) => (e[1] > best[1] ? e : best))[0];
+
+// Fixed start positions spread over the mount, so the force layout settles the same way in both themes
+const rand = makeLcg(42);
+const { width, height } = window.ANYPLOT_SIZE;
+const startAt = (group) => {
+  // start each group around its own point on a ring; the force layout then does the rest
+  const angle = (2 * Math.PI * Math.max(0, groups.indexOf(group))) / groups.length + Math.PI / 4;
+  return [
+    width / 2 + width * 0.28 * Math.cos(angle) + width * 0.1 * (rand() - 0.5),
+    height / 2 + 40 + height * 0.28 * Math.sin(angle) + height * 0.1 * (rand() - 0.5),
+  ];
+};
+const nodes = [...groupOf.keys()].map((name) => {
+  const [x, y] = startAt(groupOf.get(name));
+  return { name, x, y };
+}).map(({ name, x, y }) => ({
+  name,
+  value: degree.get(name),
+  category: groups.indexOf(groupOf.get(name)),
+  x,
+  y,
+  symbolSize: 12 + degree.get(name) * 4.5,
+  itemStyle: name === hub ? { borderWidth: 4, borderColor: t.ink } : undefined,
+}));
+const links = edges.map((d) => ({
+  source: d[SOURCE],
+  target: d[TARGET],
+  lineStyle: { color: t.palette[groups.indexOf(groupOf.get(d[SOURCE])) % t.palette.length] },
+}));
 
 const chart = echarts.init(document.getElementById("container"));
 
@@ -118,35 +117,38 @@ chart.setOption({
     textStyle: { color: t.ink, fontSize: 22, fontWeight: "bold" },
   },
   legend: {
-    data: categoryDefs.map(function(c) { return c.name; }),
-    top: 70,
+    data: groups,
+    top: 66,
     left: "center",
     orient: "horizontal",
-    textStyle: { color: t.inkSoft, fontSize: 13 },
+    textStyle: { color: t.inkSoft, fontSize: 16 },
     icon: "circle",
-    itemWidth: 10,
-    itemHeight: 10,
-    itemGap: 28,
+    itemWidth: 14,
+    itemHeight: 14,
+    itemGap: 32,
   },
   series: [
     {
       type: "graph",
       layout: "force",
+      top: 110,
+      bottom: 20,
+      left: 20,
+      right: 20,
       data: nodes,
       links: links,
-      categories: categoryDefs,
+      categories: groups.map((name) => ({ name })),
       roam: false,
       label: {
         show: true,
         position: "right",
-        fontSize: 12,
+        fontSize: 14,
         color: t.inkSoft,
       },
       labelLayout: { hideOverlap: true },
       lineStyle: {
         width: 1.5,
-        opacity: 0.55,
-        color: "source",
+        opacity: 0.5,
         curveness: 0,
       },
       itemStyle: {
@@ -155,9 +157,9 @@ chart.setOption({
       },
       emphasis: { scale: false },
       force: {
-        repulsion: 500,
-        gravity: 0.3,
-        edgeLength: [80, 200],
+        repulsion: 340,
+        gravity: 0.28,
+        edgeLength: [70, 170],
         layoutAnimation: false,
       },
     },
