@@ -1,7 +1,7 @@
 // anyplot.ai
 // ridgeline-basic: Basic Ridgeline Plot
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-13
+// Quality: 85/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -119,7 +119,6 @@ groups.forEach((grp, i) => {
     .datum(points)
     .attr("d", area)
     .attr("fill", color(grp.mean))
-    .attr("fill-opacity", 0.92)
     .attr("stroke", t.pageBg)
     .attr("stroke-width", 2);
 });
