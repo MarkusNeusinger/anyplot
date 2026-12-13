@@ -8,44 +8,48 @@
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 
-// --- Deterministic PRNG (LCG) + Box-Muller normal ---------------------------
-let seed = 42;
-function rand() {
-  seed = (seed * 1103515245 + 12345) & 0x7fffffff;
-  return seed / 0x7fffffff;
-}
-function randNormal(mean, std) {
-  const u1 = Math.max(rand(), 1e-9);
-  const u2 = rand();
-  const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-  return mean + z * std;
-}
+// Columns: set these to your data's column names
+const TREATMENT = "Fertilizer Treatment";  // role: category
+const YIELD = "Crop Yield (kg per plot)";  // role: value
 
-// --- Data: crop yield (kg per plot) under four fertilizer treatments --------
-const groups = [
-  { category: "Control", mean: 28, std: 4.2 },
-  { category: "Nitrogen", mean: 34, std: 4.6 },
-  { category: "Phosphorus", mean: 31, std: 3.6 },
-  { category: "Potassium", mean: 36.5, std: 5.1 },
-];
-const sampleSize = 70;
-const data = groups.flatMap((g) =>
-  Array.from({ length: sampleSize }, () => ({
-    category: g.category,
-    value: Math.max(10, randNormal(g.mean, g.std)),
-  }))
-);
+// Data: replace this block with your own records, one object per row
+// (crop yield under four fertilizer treatments, 70 plots each)
+const data = (() => {
+  let seed = 42;
+  const rand = () => {
+    seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+    return seed / 0x7fffffff;
+  };
+  const randNormal = (mean, std) => {
+    const u1 = Math.max(rand(), 1e-9);
+    const u2 = rand();
+    return mean + Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2) * std;
+  };
+  const groups = [
+    { name: "Control", mean: 28, std: 4.2 },
+    { name: "Nitrogen", mean: 34, std: 4.6 },
+    { name: "Phosphorus", mean: 31, std: 3.6 },
+    { name: "Potassium", mean: 36.5, std: 5.1 },
+  ];
+  return groups.flatMap((g) =>
+    Array.from({ length: 70 }, () => ({
+      [TREATMENT]: g.name,
+      [YIELD]: Math.max(10, randNormal(g.mean, g.std)),
+    }))
+  );
+})();
 
+// Plot
 // --- Layout -------------------------------------------------------------
 const margin = { top: 110, right: 60, bottom: 110, left: 100 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-const categories = groups.map((g) => g.category);
+const categories = Array.from(new Set(data.map((d) => d[TREATMENT])));
 const color = d3.scaleOrdinal().domain(categories).range(t.palette);
 
 const x = d3.scaleBand().domain(categories).range([0, iw]).padding(0.35);
-const yExtent = d3.extent(data, (d) => d.value);
+const yExtent = d3.extent(data, (d) => d[YIELD]);
 const y = d3
   .scaleLinear()
   .domain([yExtent[0] * 0.92, yExtent[1] * 1.05])
@@ -57,8 +61,8 @@ const boxWidth = x.bandwidth() * 0.42;
 
 const stats = categories.map((category) => {
   const values = data
-    .filter((d) => d.category === category)
-    .map((d) => d.value)
+    .filter((d) => d[TREATMENT] === category)
+    .map((d) => d[YIELD])
     .sort(d3.ascending);
   const q1 = d3.quantile(values, 0.25);
   const median = d3.quantile(values, 0.5);
@@ -102,13 +106,12 @@ const swarmWidth = x.bandwidth() * 0.82;
 const points = categories.flatMap((category) => {
   const cx = x(category) + x.bandwidth() / 2;
   const nodes = data
-    .filter((d) => d.category === category)
-    .map((d) => ({
-      category: d.category,
-      value: d.value,
-      x: cx + (rand() - 0.5) * 4,
-      y: y(d.value),
-      fy: y(d.value),
+    .filter((d) => d[TREATMENT] === category)
+    .map((d, i) => ({
+      category,
+      x: cx + ((i % 7) - 3) * 0.6,
+      y: y(d[YIELD]),
+      fy: y(d[YIELD]),
     }));
   const sim = d3
     .forceSimulation(nodes)
@@ -180,7 +183,7 @@ const winnerStats = stats.find((d) => d.category === winner);
 const winnerCx = x(winner) + x.bandwidth() / 2;
 g.append("text")
   .attr("x", winnerCx)
-  .attr("y", y(winnerStats.q3) - 16)
+  .attr("y", y(winnerStats.whiskerHigh) - 18)
   .attr("text-anchor", "middle")
   .attr("fill", color(winner))
   .style("font-size", "14px")
@@ -208,7 +211,7 @@ const xAxis = g
   .call(d3.axisBottom(x).tickSize(4));
 const yAxis = g.append("g").call(d3.axisLeft(y).ticks(6).tickSize(0));
 for (const ax of [xAxis, yAxis]) {
-  ax.selectAll("text").attr("fill", t.inkSoft).style("font-size", "16px");
+  ax.selectAll("text").attr("fill", t.inkSoft).style("font-size", "14px");
   ax.selectAll("line").attr("stroke", t.inkSoft);
   ax.select(".domain").attr("stroke", t.inkSoft).attr("stroke-width", 1);
 }
@@ -220,8 +223,8 @@ g.append("text")
   .attr("y", ih + 80)
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
-  .style("font-size", "15px")
-  .text("Fertilizer Treatment (n = 70 per group)");
+  .style("font-size", "16px")
+  .text(`${TREATMENT} (n = ${d3.max(d3.rollup(data, (v) => v.length, (d) => d[TREATMENT]).values())} per group)`);
 
 g.append("text")
   .attr("transform", "rotate(-90)")
@@ -229,8 +232,8 @@ g.append("text")
   .attr("y", -70)
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
-  .style("font-size", "15px")
-  .text("Crop Yield (kg per plot)");
+  .style("font-size", "16px")
+  .text(YIELD);
 
 // --- Title -----------------------------------------------------------------
 // title = "Crop Yield by Fertilizer Treatment · cat-box-strip · javascript · d3 · anyplot.ai" (81 chars)
