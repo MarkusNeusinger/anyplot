@@ -5,82 +5,84 @@
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
-const margin = { top: 100, right: 260, bottom: 60, left: 60 };
+const margin = { top: 100, right: 260, bottom: 70, left: 120 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data: standing-wave interference amplitude over a 2D membrane ---------
+// Columns: set these to your data's column names
+const X = "Position X (m)"; // role: x
+const Y = "Position Y (m)"; // role: y
+const Z = "Wave Amplitude"; // role: z
+
+// Data: standing-wave interference amplitude on a 38 x 38 grid, one record per grid point
 const GRID_N = 38;
-const EXTENT = 4; // x, y span [-EXTENT, EXTENT]
-const xs = d3.range(GRID_N).map((i) => -EXTENT + (2 * EXTENT * i) / (GRID_N - 1));
-const ys = d3.range(GRID_N).map((j) => -EXTENT + (2 * EXTENT * j) / (GRID_N - 1));
-const zGrid = xs.map((x) => ys.map((y) => Math.sin(x) * Math.cos(y)));
-const zFlat = zGrid.flat();
-const zMin = d3.min(zFlat);
-const zMax = d3.max(zFlat);
+const EXTENT = 4;
+const axisValues = d3.range(GRID_N).map((i) => -EXTENT + (2 * EXTENT * i) / (GRID_N - 1));
+const data = axisValues.flatMap((x) => axisValues.map((y) => ({ [X]: x, [Y]: y, [Z]: Math.sin(x) * Math.cos(y) })));
+
+// Plot: reads only data and the constants above
+const xs = Array.from(new Set(data.map((d) => d[X]))).sort(d3.ascending);
+const ys = Array.from(new Set(data.map((d) => d[Y]))).sort(d3.ascending);
+const zLookup = new Map(data.map((d) => [`${d[X]}|${d[Y]}`, d[Z]]));
+const zGrid = xs.map((x) => ys.map((y) => zLookup.get(`${x}|${y}`)));
+const [xLo, xHi] = d3.extent(xs);
+const [yLo, yHi] = d3.extent(ys);
+const [zMin, zMax] = d3.extent(data, (d) => d[Z]);
+const gridX = xs.length;
+const gridY = ys.length;
 
 // Vertical exaggeration so height variation reads clearly against the x/y span
-const Z_SCALE = EXTENT * 0.65;
-const zWorld = (z) => z * Z_SCALE;
+const zWorld = (z) => z * 0.65 * Math.max(xHi - xLo, yHi - yLo) / 2;
 
-// --- 3D projection: azimuth spin around Z, then elevation tilt around X ----
-// Mutable so drag-to-rotate (below) can update the view and re-project.
+// Azimuth spin around Z, then elevation tilt; mutable so drag-to-rotate can re-project
 let azimuth = (-35 * Math.PI) / 180;
 let elevation = (26 * Math.PI) / 180;
 const MIN_ELEVATION = (6 * Math.PI) / 180;
 const MAX_ELEVATION = (80 * Math.PI) / 180;
 
 function project(x, y, z, az, el) {
-  const cosAz = Math.cos(az);
-  const sinAz = Math.sin(az);
-  const cosEl = Math.cos(el);
-  const sinEl = Math.sin(el);
-  // spin around the vertical (z) axis
-  const x1 = x * cosAz - y * sinAz;
-  const y1 = x * sinAz + y * cosAz;
-  // tilt the spun frame around the (screen-horizontal) x axis
-  const y2 = y1 * cosEl - z * sinEl;
-  const depth = y1 * sinEl + z * cosEl;
-  // A larger z (taller surface) must land at a smaller screen-y (render higher up).
-  return { sx: x1, sy: y2, depth };
+  const x1 = x * Math.cos(az) - y * Math.sin(az);
+  const y1 = x * Math.sin(az) + y * Math.cos(az);
+  return { sx: x1, sy: y1 * Math.cos(el) - z * Math.sin(el), depth: y1 * Math.sin(el) + z * Math.cos(el) };
 }
 
 const originX = margin.left + iw / 2;
 const originY = margin.top + ih / 2;
 
-const axisCorner = [-EXTENT, -EXTENT, zWorld(zMin)];
-const axisEnds = {
-  x: [EXTENT, -EXTENT, zWorld(zMin)],
-  y: [-EXTENT, EXTENT, zWorld(zMin)],
-  z: [-EXTENT, -EXTENT, zWorld(zMax)],
+// x runs along the front-right edge, y along the front-left edge, z up the left corner
+const axisSegments = {
+  x: [[xLo, yHi, zWorld(zMin)], [xHi, yHi, zWorld(zMin)]],
+  y: [[xLo, yLo, zWorld(zMin)], [xLo, yHi, zWorld(zMin)]],
+  z: [[xLo, yLo, zWorld(zMin)], [xLo, yLo, zWorld(zMax)]],
 };
 
-// --- SVG mount ---------------------------------------------------------------
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
 const surfaceG = svg.append("g").attr("class", "surface");
 const axisG = svg.append("g").attr("class", "axes");
 
-// --- Color scale (diverging: amplitude has a meaningful zero midpoint) ------
+// Diverging Imprint ramp (fields stops): amplitude has a meaningful zero midpoint
 const absMax = Math.max(Math.abs(zMin), Math.abs(zMax));
-const color = d3.scaleSequential(d3.interpolateRgbBasis(t.div)).domain([-absMax, absMax]);
+const color = d3
+  .scaleLinear()
+  .domain([-absMax, 0, absMax])
+  .range(t.divFields.map(([, c]) => c))
+  .clamp(true);
 
 const lineGen = d3.line();
-const tickCounts = 5;
-const xTicks = d3.scaleLinear().domain([-EXTENT, EXTENT]).ticks(tickCounts);
-const yTicks = d3.scaleLinear().domain([-EXTENT, EXTENT]).ticks(tickCounts);
-const zTicks = d3.scaleLinear().domain([zMin, zMax]).ticks(tickCounts);
+const xTicks = d3.scaleLinear().domain([xLo, xHi]).ticks(5);
+const yTicks = d3.scaleLinear().domain([yLo, yHi]).ticks(5);
+const zTicks = d3.scaleLinear().domain([zMin, zMax]).ticks(5);
+const TICK_FONT = 17;
+const LABEL_FONT = 21;
 
-// Re-projects and redraws the surface + axis triad for the current
-// azimuth/elevation — called once up front and again on every drag step.
+// Re-projects and redraws the surface and axis triad for the current view
 function render() {
   const proj = (x, y, z) => project(x, y, z, azimuth, elevation);
 
-  // Bounding box in projected model space, used to fit the surface into iw x
-  // ih. x/y use independent scale factors (a stylized isometric-like
-  // projection, not a physical camera) so the surface fills the canvas.
+  // Fit the projected bounding box into the plot area
   const corners = [];
-  for (const x of [-EXTENT, EXTENT]) {
-    for (const y of [-EXTENT, EXTENT]) {
+  for (const x of [xLo, xHi]) {
+    for (const y of [yLo, yHi]) {
       for (const z of [zWorld(zMin), zWorld(zMax)]) corners.push(proj(x, y, z));
     }
   }
@@ -92,20 +94,23 @@ function render() {
   const syCenter = (syExtent[0] + syExtent[1]) / 2;
   const toScreen = (p) => [originX + (p.sx - sxCenter) * fitScaleX, originY + (p.sy - syCenter) * fitScaleY];
 
-  // --- Surface mesh: one quad per grid cell, painter's algorithm back-to-front
+  // One quad per grid cell, painter's algorithm back-to-front
   const quads = [];
-  for (let i = 0; i < GRID_N - 1; i++) {
-    for (let j = 0; j < GRID_N - 1; j++) {
-      const cellCorners = [
+  for (let i = 0; i < gridX - 1; i++) {
+    for (let j = 0; j < gridY - 1; j++) {
+      const cell = [
         [xs[i], ys[j], zGrid[i][j]],
         [xs[i + 1], ys[j], zGrid[i + 1][j]],
         [xs[i + 1], ys[j + 1], zGrid[i + 1][j + 1]],
         [xs[i], ys[j + 1], zGrid[i][j + 1]],
       ];
-      const projected = cellCorners.map(([x, y, z]) => proj(x, y, zWorld(z)));
-      const avgZ = (zGrid[i][j] + zGrid[i + 1][j] + zGrid[i + 1][j + 1] + zGrid[i][j + 1]) / 4;
-      const avgDepth = d3.mean(projected, (p) => p.depth);
-      quads.push({ points: projected.map(toScreen), value: avgZ, depth: avgDepth });
+      if (cell.some((c) => c[2] == null)) continue;
+      const projected = cell.map(([x, y, z]) => proj(x, y, zWorld(z)));
+      quads.push({
+        points: projected.map(toScreen),
+        value: d3.mean(cell, (c) => c[2]),
+        depth: d3.mean(projected, (p) => p.depth),
+      });
     }
   }
   quads.sort((a, b) => a.depth - b.depth);
@@ -120,105 +125,97 @@ function render() {
     .attr("stroke-width", 0.6)
     .attr("stroke-opacity", 0.5);
 
-  // --- Axis triad (drawn from the bounding-box corner nearest the viewer) ---
+  // Axis triad from the bounding-box corner
   axisG.selectAll("*").remove();
-  const originScreen = toScreen(proj(...axisCorner));
-  const axisEndScreen = {};
+  const seg = {};
   for (const key of ["x", "y", "z"]) {
-    axisEndScreen[key] = toScreen(proj(...axisEnds[key]));
+    seg[key] = axisSegments[key].map((pt) => toScreen(proj(...pt)));
     axisG
       .append("line")
-      .attr("x1", originScreen[0])
-      .attr("y1", originScreen[1])
-      .attr("x2", axisEndScreen[key][0])
-      .attr("y2", axisEndScreen[key][1])
+      .attr("x1", seg[key][0][0])
+      .attr("y1", seg[key][0][1])
+      .attr("x2", seg[key][1][0])
+      .attr("y2", seg[key][1][1])
       .attr("stroke", t.inkSoft)
       .attr("stroke-width", 1.5);
   }
 
-  // Ticks + labels for x and y (world-plane ticks, below the axis) and z
-  // (height ticks, offset sideways since the z-axis renders near-vertical)
-  function drawTicks(worldToPoint, domainValues, labelFn, { dx = 0, dy = "1.1em", anchor = "middle" } = {}) {
-    for (const v of domainValues) {
+  // Tick labels sit outward from each axis line (away from the surface's screen center)
+  const screenCorners = corners.map(toScreen);
+  const boxCenter = [d3.mean(screenCorners, (p) => p[0]), d3.mean(screenCorners, (p) => p[1])];
+  const midpoint = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  // Unit normal of the segment a-b that points away from the box center
+  function outward(a, b) {
+    const dx = b[0] - a[0];
+    const dy = b[1] - a[1];
+    const len = Math.hypot(dx, dy) || 1;
+    let nx = -dy / len;
+    let ny = dx / len;
+    const m = midpoint(a, b);
+    if (nx * (m[0] - boxCenter[0]) + ny * (m[1] - boxCenter[1]) < 0) {
+      nx = -nx;
+      ny = -ny;
+    }
+    return [nx, ny];
+  }
+
+  function drawTicks(worldToPoint, values, normal, offset) {
+    for (const v of values) {
       const p = toScreen(proj(...worldToPoint(v)));
       axisG
         .append("text")
-        .attr("x", p[0])
-        .attr("y", p[1])
-        .attr("dx", dx)
-        .attr("dy", dy)
-        .attr("text-anchor", anchor)
+        .attr("x", p[0] + normal[0] * offset)
+        .attr("y", p[1] + normal[1] * offset)
+        .attr("dy", "0.35em")
+        .attr("text-anchor", "middle")
         .attr("fill", t.inkSoft)
-        .style("font-size", "13px")
-        .text(labelFn(v));
+        .style("font-size", `${TICK_FONT}px`)
+        .text(d3.format(".1f")(v).replace(/\.0$/, ""));
     }
   }
-  drawTicks((v) => [v, -EXTENT, zWorld(zMin)], xTicks, (v) => v.toFixed(0));
-  drawTicks((v) => [-EXTENT, v, zWorld(zMin)], yTicks, (v) => v.toFixed(0));
-  drawTicks((v) => [-EXTENT, -EXTENT, zWorld(v)], zTicks, (v) => v.toFixed(1), {
-    dx: -10,
-    dy: "0.35em",
-    anchor: "end",
-  });
+  const xNormal = outward(...seg.x);
+  const yNormal = outward(...seg.y);
+  // the x tick at xLo shares the front corner with the y tick at yHi, so it is skipped
+  drawTicks((v) => [v, yHi, zWorld(zMin)], xTicks.filter((v) => v > xLo), xNormal, 24);
+  drawTicks((v) => [xLo, v, zWorld(zMin)], yTicks, yNormal, 24);
 
-  // Axis titles — placed just outside the surface's screen-space bounding
-  // box (the projection is linear in x/y/z, so every surface point provably
-  // projects inside the convex hull of the 8 corner projections, i.e. inside
-  // this box). Each label is pushed along the ray from the box center
-  // through its axis's screen midpoint until it exits the box, then a fixed
-  // padding further — guaranteed to land in empty background space no
-  // matter how the view has been rotated.
-  const screenCorners = corners.map(toScreen);
-  const boxMinX = d3.min(screenCorners, (p) => p[0]);
-  const boxMaxX = d3.max(screenCorners, (p) => p[0]);
-  const boxMinY = d3.min(screenCorners, (p) => p[1]);
-  const boxMaxY = d3.max(screenCorners, (p) => p[1]);
-  const boxCenter = [(boxMinX + boxMaxX) / 2, (boxMinY + boxMaxY) / 2];
-  const midpoint = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-  function edgeLabel(mid, padding) {
-    const dx = mid[0] - boxCenter[0];
-    const dy = mid[1] - boxCenter[1];
-    const tx = dx !== 0 ? ((dx > 0 ? boxMaxX : boxMinX) - boxCenter[0]) / dx : Infinity;
-    const ty = dy !== 0 ? ((dy > 0 ? boxMaxY : boxMinY) - boxCenter[1]) / dy : Infinity;
-    const t = Math.min(tx, ty);
-    const len = Math.hypot(dx, dy) || 1;
-    return [boxCenter[0] + t * dx + (dx / len) * padding, boxCenter[1] + t * dy + (dy / len) * padding];
+  // z ticks: placed to the left of the vertical axis
+  for (const v of zTicks) {
+    const p = toScreen(proj(xLo, yLo, zWorld(v)));
+    axisG
+      .append("text")
+      .attr("x", p[0] - 12)
+      .attr("y", p[1])
+      .attr("dy", "0.35em")
+      .attr("text-anchor", "end")
+      .attr("fill", t.inkSoft)
+      .style("font-size", `${TICK_FONT}px`)
+      .text(d3.format(".1f")(v));
   }
-  const xLabelScreen = edgeLabel(midpoint(originScreen, axisEndScreen.x), 40);
-  const yLabelScreen = edgeLabel(midpoint(originScreen, axisEndScreen.y), 40);
-  const zLabelScreen = edgeLabel(midpoint(originScreen, axisEndScreen.z), 40);
-  axisG
-    .append("text")
-    .attr("x", xLabelScreen[0])
-    .attr("y", xLabelScreen[1])
-    .attr("text-anchor", "middle")
-    .attr("fill", t.ink)
-    .style("font-size", "15px")
-    .text("Position X (m)");
-  axisG
-    .append("text")
-    .attr("x", yLabelScreen[0])
-    .attr("y", yLabelScreen[1])
-    .attr("text-anchor", "middle")
-    .attr("fill", t.ink)
-    .style("font-size", "15px")
-    .text("Position Y (m)");
-  axisG
-    .append("text")
-    .attr("x", zLabelScreen[0])
-    .attr("y", zLabelScreen[1])
-    .attr("text-anchor", "middle")
-    .attr("fill", t.ink)
-    .style("font-size", "15px")
-    .attr("transform", `rotate(-90 ${zLabelScreen[0]} ${zLabelScreen[1]})`)
-    .text("Wave Amplitude");
+
+  // Axis titles anchored at each axis line's own midpoint, pushed out past its tick labels
+  const xTitle = midpoint(...seg.x);
+  const yTitle = midpoint(...seg.y);
+  const zTitle = midpoint(...seg.z);
+  const addTitle = (pos, text, rotate = false) => {
+    const el = axisG
+      .append("text")
+      .attr("x", pos[0])
+      .attr("y", pos[1])
+      .attr("dy", "0.35em")
+      .attr("text-anchor", "middle")
+      .attr("fill", t.ink)
+      .style("font-size", `${LABEL_FONT}px`)
+      .text(text);
+    if (rotate) el.attr("transform", `rotate(-90 ${pos[0]} ${pos[1]})`);
+  };
+  addTitle([xTitle[0] + xNormal[0] * 68, xTitle[1] + xNormal[1] * 68], X);
+  addTitle([yTitle[0] + yNormal[0] * 68, yTitle[1] + yNormal[1] * 68], Y);
+  addTitle([zTitle[0] - 78, zTitle[1]], Z, true);
 }
 render();
 
-// --- Drag-to-rotate: classic D3 technique for exploring a 3D surface from
-// different angles (the spec explicitly asks interactive libraries for this).
-// The static PNG capture happens before any pointer event fires, so the
-// screenshot is unaffected; only the interactive HTML output responds.
+// Drag-to-rotate: re-projects the surface and axes live in the interactive HTML
 svg.style("cursor", "grab").call(
   d3
     .drag()
@@ -231,17 +228,16 @@ svg.style("cursor", "grab").call(
     .on("end", () => svg.style("cursor", "grab")),
 );
 
-// --- Colorbar (2D legend for the height/color mapping) ----------------------
+// Colorbar (height/color mapping)
 const barX = width - margin.right + 90;
 const barTop = margin.top + 40;
 const barHeight = ih - 80;
 const barWidth = 26;
 const legendScale = d3.scaleLinear().domain([absMax, -absMax]).range([0, barHeight]);
-const gradientId = "surface-basic-colorbar";
-const defs = svg.append("defs");
-const gradient = defs
+const gradient = svg
+  .append("defs")
   .append("linearGradient")
-  .attr("id", gradientId)
+  .attr("id", "surface-basic-colorbar")
   .attr("x1", "0")
   .attr("x2", "0")
   .attr("y1", "0")
@@ -258,34 +254,33 @@ svg
   .attr("y", barTop)
   .attr("width", barWidth)
   .attr("height", barHeight)
-  .attr("fill", `url(#${gradientId})`)
+  .attr("fill", "url(#surface-basic-colorbar)")
   .attr("stroke", t.inkSoft)
   .attr("stroke-width", 1);
-const legendAxis = d3.axisRight(legendScale).ticks(5).tickFormat(d3.format(".1f"));
 const legendG = svg
   .append("g")
   .attr("transform", `translate(${barX + barWidth},${barTop})`)
-  .call(legendAxis);
-legendG.selectAll("text").attr("fill", t.inkSoft).style("font-size", "13px");
+  .call(d3.axisRight(legendScale).ticks(5).tickFormat(d3.format(".1f")));
+legendG.selectAll("text").attr("fill", t.inkSoft).style("font-size", `${TICK_FONT}px`);
 legendG.selectAll("line").attr("stroke", t.grid);
 legendG.select(".domain").attr("stroke", t.inkSoft);
 svg
   .append("text")
   .attr("x", barX + barWidth / 2)
-  .attr("y", barTop - 18)
+  .attr("y", barTop - 20)
   .attr("text-anchor", "middle")
-  .attr("fill", t.inkSoft)
-  .style("font-size", "13px")
+  .attr("fill", t.ink)
+  .style("font-size", `${LABEL_FONT}px`)
   .text("Amplitude");
 
-// --- Title -------------------------------------------------------------------
+// Title
 const title = "Wave Interference Surface · surface-basic · javascript · d3 · anyplot.ai";
-const baselineFontSize = 25;
+const baselineFontSize = 30;
 const titleFontSize = title.length > 67 ? Math.round(baselineFontSize * (67 / title.length)) : baselineFontSize;
 svg
   .append("text")
   .attr("x", width / 2)
-  .attr("y", 52)
+  .attr("y", 56)
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", `${titleFontSize}px`)
