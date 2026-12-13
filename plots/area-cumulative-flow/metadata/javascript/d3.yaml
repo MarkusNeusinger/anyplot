@@ -2,108 +2,103 @@ library: d3
 language: javascript
 specification_id: area-cumulative-flow
 created: '2026-08-18T03:16:10Z'
-updated: '2026-08-18T03:30:19Z'
+updated: '2026-12-13T00:11:54Z'
 generated_by: claude-sonnet
-workflow_run: 32094426027
+workflow_run: 49043698586
 issue: 5239
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/area-cumulative-flow/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/area-cumulative-flow/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/area-cumulative-flow/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/area-cumulative-flow/javascript/d3/plot-dark.html
-quality_score: 89
+quality_score: 84
 review:
   strengths:
-  - 'Semantic color fix: "Resolved" reassigned from matte red (position 5, the reserved
-    bad/error anchor) to lime (position 8, palette.Resolved), eliminating attempt
-    1''s color-semantic mismatch on the dominant, positive-outcome stage'
-  - Deliberate bottleneck ("In Progress" widens sharply days 35-49) and drain ("Waiting
-    on Customer" narrows days 60-72) now visibly demonstrate the CFD's signature bottleneck-spotting
-    use case called out in the spec
-  - Adopted d3.stack() with reversed key order for idiomatic band construction, replacing
-    attempt 1's manual y0/y1 boundary-math approach
-  - 'Clean theme-adaptive chrome retained: subtle y-axis-only gridlines, L-shaped
-    implicit frame, consistent explicit font sizing, title fontsize correctly scaled
-    via the mandated length formula'
-  - Both light and dark renders are fully theme-correct, all text legible, data colors
-    identical across themes, legend lists all five stages with no overlap
+  - Correct cumulative flow diagram built with d3.stack() over per-stage WIP values,
+    keys reversed so the earliest stage (Opened) sits on top and Resolved at the bottom
+    on a zero baseline
+  - 'Data block follows the d3 adaptable-code contract: role constants, ISO date strings,
+    records keyed by the constants, stage order and domains read from the data via
+    Set and d3.rollup, UTC time axis (d3.scaleUtc, d3.utcWeek, d3.utcFormat)'
+  - Generated scenario carries a visible bottleneck (In Progress widens mid-June)
+    and a drain (Waiting on Customer narrows in July), so the bands show what a CFD
+    is read for
+  - 'Theme tokens threaded through every chrome element: title, ticks, axis titles
+    and legend text are readable on both #FAF8F1 and #1A1A17; band colors are identical
+    across themes'
+  - Resolved, the dominant positive-outcome stage, takes lime instead of matte red
+    so the largest band does not read as errors
   weaknesses:
-  - The widening/narrowing bottleneck dynamic, while now present and correctly directed,
-    is still visually subtle relative to the dominant "Resolved" band's height at
-    this scale — could be exaggerated further for an even clearer story
-  - DE-01 aesthetic sophistication remains largely default (canonical Imprint order
-    plus one semantic reassignment) — no additional emphasis technique (annotation
-    callout, gradient, curve interpolation) highlighting the bottleneck period itself
-  - LM-02 distinctive D3 usage is still modest — d3.stack() is the primary D3-specific
-    technique used; no other advanced d3-shape/d3-scale feature (curve interpolation,
-    gradient fill, brush) is present
+  - 'Suggestion: a thin page-colored stroke between bands would make the Triaged/Opened
+    boundaries crisper where those bands are only a few pixels thick.'
+  - 'Suggestion: a light d3.curveMonotoneX on d3.area() would soften the daily jaggedness
+    without overshooting the cumulative counts.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1), not pure white — correct.
-      Chrome: Bold dark title "Support Ticket Pipeline · area-cumulative-flow · javascript · d3 · anyplot.ai" centered at top, correctly scaled, no overflow. "Date" x-axis label and rotated "Cumulative Ticket Count" y-axis label in dark ink, fully readable. Softer dark-gray tick labels on both axes. Subtle y-axis-only gridlines. Legend at top-right lists all five stages (Opened, Triaged, In Progress, Waiting on Customer, Resolved) with matching color swatches, no overlap with plot or title.
-      Data: Five stacked area bands over a ~90-day time series (May 03 - Jul 26+), stacked top-to-bottom Opened (brand green #009E73) -> Triaged (lavender) -> In Progress (blue) -> Waiting on Customer (ochre) -> Resolved (lime, dominant fill). First series is #009E73 as required. The "In Progress" (blue) band visibly widens roughly mid-June, and the "Waiting on Customer" (ochre) band visibly narrows roughly mid/late-July, correctly demonstrating the CFD's bottleneck/drain storytelling use case. "Resolved" is no longer matte red — the attempt-1 semantic mismatch is fixed.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold title "Support Ticket Pipeline · area-cumulative-flow · javascript · d3 · anyplot.ai" centered at top, about 42 % of the width, no overflow. Axis titles "Date" and rotated "Cumulative Ticket Count" and tick labels (0–800 step 100; May 03 … Jul 26 every two weeks) in soft dark ink, all readable. Subtle horizontal grid only, left and bottom axis lines.
+      Data: five stacked filled bands over 90 days, top to bottom Opened (#009E73 green), Triaged (purple), In Progress (blue), Waiting on Customer (ochre), Resolved (lime, dominant), stack rising from 0 to about 775. In Progress widens visibly around Jun 7–Jun 20, then Waiting on Customer bulges after Jun 20 and narrows in July. Legend at the right lists the five stages in workflow order with matching swatches; no overlap anywhere.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17), not pure black — correct.
-      Chrome: Same title, axis labels, and tick labels now render in light/white text, clearly visible against the dark surface — no dark-on-dark failures anywhere. Gridlines remain subtle. Legend swatches and labels are fully legible on the dark surface.
-      Data: Colors are pixel-identical to the light render (same green/lavender/blue/ochre/lime bands in the same stacking order and widening/narrowing pattern), confirming only chrome flipped between themes.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles, tick labels and legend text flip to light ink and are all clearly readable; no dark-on-dark text. Grid lines subtle but visible.
+      Data: band colors identical to the light render (green, purple, blue, ochre, lime) in the same order and shape; brand green Opened band stays visible.
       Legibility verdict: PASS
-
-    Both renders pass the theme-readability check; no dark-on-dark or light-on-light failures observed.
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicit, title fontsize correctly scaled via length
-          formula, readable in both themes
+        comment: Explicit font sizes (title 600 weight, 14 px ticks, 16 px axis titles,
+          15 px legend); readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between text, legend, or data elements
+        comment: No text collisions; legend sits clear of the plot area
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: All five bands clearly distinguishable at full resolution; thinner
-          bands (Triaged) still legible
+        comment: All five bands visible, the thin Triaged/Opened bands included; legend
+          swatches match the bands
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette is CVD-safe
+        comment: Distinct Imprint hues, no red-green pair as sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Balanced margins, legend near plot, nothing cut off
+        comment: Plot fills the canvas with the legend in the right margin; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis labels with units (ticket count)
+        comment: '''Date'' and ''Cumulative Ticket Count'' are descriptive'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Fixed: Resolved reassigned away from the matte-red semantic anchor
-          to lime; first series is #009E73; theme-correct backgrounds in both renders'
+        comment: 'First stage #009E73, Imprint positions 1-4, Resolved on lime (8)
+          instead of the matte-red bad anchor; theme backgrounds correct'
     design_excellence:
-      score: 13
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -111,22 +106,20 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: Well-configured with one deliberate semantic color reassignment,
-          but otherwise canonical Imprint order and no additional emphasis technique
+        comment: Style-guide baseline; nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Subtle y-only grid, generous whitespace, consistent typography
+        passed: false
+        comment: Spine and grid rules met; nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Deliberate widening (In Progress bottleneck) and narrowing (Waiting
-          on Customer drain) now clearly visible, directly demonstrating the spec's
-          bottleneck-spotting use case
+        passed: false
+        comment: Data chosen with a deliberate In Progress bottleneck and a later
+          Waiting-on-Customer drain, giving the chart a focal period beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -136,26 +129,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct cumulative flow diagram
+        comment: Cumulative flow diagram as stacked areas
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Workflow order, WIP band widths, monotonic counts, palette, legend,
-          date-axis intervals all present
+        comment: Workflow order (earliest on top), WIP thickness, monotonic counts,
+          distinct colors, legend, two-week date ticks; C1-C4 all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=date, Y=cumulative count, correctly bounded bands via d3.stack()
+        comment: Date on x, cumulative count on y from zero; band boundaries at the
+          cumulative counts
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct, legend labels match stage names
+        comment: Mandated title with descriptive prefix; legend names every stage
     data_quality:
       score: 15
       max: 15
@@ -165,21 +159,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Now includes a clear bottleneck (widening band) and drain (narrowing
-          band), fully showcasing the CFD's bottleneck-spotting mechanics per the
-          spec
+        comment: Widening, narrowing and steady stretches all present
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Realistic, neutral support-ticket scenario
+        comment: Neutral support-ticket lifecycle with plausible stage names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Plausible ticket volumes and advance rates
+        comment: About 7 tickets/day with weekend dips over 90 days, about 775 total;
+          each stage <= the previous by construction (min(gap, advance)); no Check
+          values in the spec
     code_quality:
       score: 10
       max: 10
@@ -189,60 +183,65 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, flat script
+        comment: Top to bottom; the only functions are the seeded generator and a
+          rate helper inside the Data block
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG
+        comment: Seeded LCG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports; single d3 global
+        comment: Only the d3 global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI, appropriate complexity
+        comment: d3.stack and d3.rollup do the work; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, current d3 v7 API
+        comment: Mount-node contract, d3 v7 API, no animation
     library_mastery:
-      score: 8
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Now uses d3.stack() with reversed key order — the canonical d3-shape
-          tool for stacked bands — plus idiomatic data().join(), scales, and axes
-      - id: LM-02
-        name: Distinctive Features
-        score: 3
+        score: 4
         max: 5
         passed: false
-        comment: d3.stack() plus d3.area()'s y0/y1 accessors are solid D3-specific
-          technique, but no further advanced feature (curve interpolation, gradient,
-          brush) is used
+        comment: d3.stack() with ordered keys, d3.area() y0/y1 from the stack, d3.rollup
+          for the per-day lookup, data().join()
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T00:08:35Z'
 impl_tags:
   dependencies: []
   techniques:
   - stacked-area
   - custom-legend
+  - time-axis
   patterns:
   - data-generation
+  - seeded-random
   dataprep:
+  - stacking
   - cumulative-sum
-  - time-series
   styling:
-  - grid-styling
+  - theme-adaptive
+  - minimal-chrome
