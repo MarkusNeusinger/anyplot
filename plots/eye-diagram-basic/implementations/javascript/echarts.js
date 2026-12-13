@@ -1,7 +1,7 @@
 // anyplot.ai
 // eye-diagram-basic: Signal Integrity Eye Diagram
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 81/100 | Updated: 2026-12-13
+// Quality: 82/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -194,7 +194,7 @@ chart.setOption({
               coord: [tLabel(mid), vLabel(eyeHigh)],
               symbol: "arrow",
               symbolSize: 9,
-              label: { show: true, formatter: `Height ${eyeHeight.toFixed(2)} V`, color: t.ink, fontSize: 16, fontWeight: "bold", position: "end", distance: 6 },
+              label: { show: true, formatter: `Height ${eyeHeight.toFixed(2)} V`, color: t.ink, fontSize: 16, fontWeight: "bold", position: "insideStartTop", distance: 6 },
             },
           ],
           // Eye width: horizontal arrow at the crossing level
@@ -209,7 +209,7 @@ chart.setOption({
               coord: [tLabel(eyeRight), vLabel(vCross)],
               symbol: "arrow",
               symbolSize: 9,
-              label: { show: true, formatter: `Width ${eyeWidth.toFixed(2)} UI`, color: t.ink, fontSize: 16, fontWeight: "bold", position: "end", distance: 6 },
+              label: { show: true, formatter: `Width ${eyeWidth.toFixed(2)} UI`, color: t.ink, fontSize: 16, fontWeight: "bold", position: "insideEndTop", distance: 6 },
             },
           ],
         ],

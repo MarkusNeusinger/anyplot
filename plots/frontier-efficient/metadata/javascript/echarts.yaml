@@ -2,57 +2,60 @@ library: echarts
 language: javascript
 specification_id: frontier-efficient
 created: '2026-09-02T01:05:35Z'
-updated: '2026-09-02T01:20:47Z'
+updated: '2026-12-13T18:19:49Z'
 generated_by: claude-sonnet
-workflow_run: 33577339308
+workflow_run: 49145217060
 issue: 3342
-language_version: 22.23.2
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/frontier-efficient/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/frontier-efficient/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/frontier-efficient/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/frontier-efficient/javascript/echarts/plot-dark.html
-quality_score: 93
+quality_score: 83
 review:
   strengths:
-  - Correct closed-form Markowitz/Merton efficient frontier computed in-browser via
-    a real Gauss-Jordan matrix inverse, with no external math library
-  - imprint_seq continuous colormap correctly applied to Sharpe ratio (single-polarity
-    data) with a clearly labeled High/Low Sharpe colorbar
-  - 'All three attempt-1 weaknesses are resolved: legend swatches now match rendered
-    line colors, the Capital Market Line uses the neutral ink tone (dashed) instead
-    of the semantically-mismatched amber, and scatter marker size/opacity were trimmed
-    to ease density'
-  - Min-variance and max-Sharpe portfolios are directly labeled on the chart, aiding
-    data storytelling beyond the legend alone
-  - Deterministic LCG-seeded random-portfolio generation gives full reproducibility
-  - Both themes are fully theme-adaptive and legible; backgrounds match the spec tokens;
-    data colors are identical between renders
+  - Closed-form Merton frontier, tangency portfolio and CML computed from the data,
+    so the min-variance and Max Sharpe markers land exactly on the frontier and the
+    CML touches it at the tangency
+  - Sharpe coloring through a continuous visualMap on the scatter's third dimension,
+    sampled from the theme's Imprint marks stops, with High/Low Sharpe end labels
+  - Neutral ink lines and point markers keep the frontier dominant and distinct from
+    the colored cloud in both themes
+  - Data block of per-asset weight columns recovers mu and covariance by least squares,
+    so the chart adapts to the user's own portfolios
+  - Seeded LCG for reproducibility and animation disabled for the harness
   weaknesses:
-  - The scatter cloud in the 8-13% risk band remains moderately dense even after the
-    attempt-1 trim; a further opacity reduction (~0.35) or a slightly smaller symbolSize
-    in that band would help distinguish overlapping points.
-  - Both the Efficient Frontier and Capital Market Line use the same ink color (differentiated
-    only by line width/dash), which is a defensible neutral-reference-line choice
-    but means no series in this chart uses the Imprint categorical palette (#009E73
-    or the rest of t.palette) — worth a design note for consistency with other catalog
-    entries, though not a correctness issue given the continuous-encoding data story
-    here.
+  - 'VQ-03, SC-04 (both): the legend glyphs for Efficient Frontier and Capital Market
+    Line are the same solid short line with an open circle, so the dashed CML and
+    the thick frontier cannot be told apart from the key, and neither line carries
+    the circle → line-only glyphs that copy each series'' width and dash. Likely cause:
+    line series legend icons left at the default symbol; set legend icon per item
+    (e.g. data:[{name, icon:''path://…''}] or itemStyle/lineStyle on legend data)
+    or symbol:''none''.'
+  - 'VQ-05 (both): the frontier is extended to 1.4 × the highest asset return and
+    the CML to the same risk, so the x-axis runs to 30 % and the y-axis to 25 % while
+    the cloud and both key portfolios occupy only about 5–18 % risk and 5–11 % return,
+    the lower-left third of the plot area → end the frontier and CML near the cloud''s
+    risk range (about 20 %). Likely cause: frontierReturnMax = Math.max(...muEst)
+    * 1.4.'
+  - 'Suggestion: a slightly higher opacity for the low-Sharpe end in the dark render
+    would lift the olive outliers off the background.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1
-      Chrome: Title, legend row, both axis titles, and % tick labels are all dark and clearly readable. Grid lines thin and subtle.
-      Data: ~400-point scatter cloud colored on a continuous blue-to-green imprint_seq scale by Sharpe ratio, labeled High/Low Sharpe colorbar; thick solid black efficient-frontier curve; black dashed capital market line; diamond and pin glyphs directly label Min Variance and Max Sharpe with no overlap.
+      Background: warm off-white #FAF8F1.
+      Chrome: centered title "frontier-efficient · javascript · echarts · anyplot.ai", legend row (Efficient Frontier, Capital Market Line, Min-Variance Portfolio, Max-Sharpe Portfolio), axis titles with (%) units, % tick labels, subtle grid; all dark and readable. Vertical colorbar on the right labelled High Sharpe / Low Sharpe.
+      Data: ~400 translucent dots coloured on the Imprint sequential marks ramp (green #009E73 low Sharpe to deep navy high Sharpe); thick near-black frontier from the min-variance point up to 30 % risk; dashed CML from 2.5 % at zero risk; dark diamond "Min Variance" and pin "Max Sharpe" at the left end of the frontier.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17
-      Chrome: Title, legend, axis titles, and tick labels render in light/off-white tones, clearly legible. No dark-on-dark failures. Legend swatches for Efficient Frontier and Capital Market Line now correctly match the rendered ink color (attempt-1 defect fixed).
-      Data: Scatter cloud and colorbar colors are pixel-identical to the light render; only chrome (frontier/CML lines, markers) flipped from black/dark-gray to white/light-gray.
+      Background: warm near-black #1A1A17.
+      Chrome: title, legend, axis titles and ticks in light ink; no dark-on-dark text. Frontier, CML and key markers flip to off-white.
+      Data: the continuous ramp uses the dark marks stops (pale blue high Sharpe through teal/green to olive low Sharpe), as the style guide requires; the cloud reads clearly on the dark surface, the low-Sharpe olive outliers are dimmer but visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 28
       max: 30
       items:
       - id: VQ-01
@@ -60,70 +63,79 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text explicitly sized, readable in both themes
+        comment: All text has an explicit size (title 22, legend 15, axis titles 16,
+          ticks 14, labels 14) and reads well in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between labels, data, or legend
+        comment: Min Variance and Max Sharpe labels sit clear of the markers, the
+          curve and the cloud; no text collisions
       - id: VQ-03
         name: Element Visibility
         score: 5
         max: 6
-        passed: true
-        comment: symbolSize/opacity trimmed per attempt-1 feedback but 8-13% risk
-          band still moderately dense
+        passed: false
+        comment: Data marks are clear, but the legend glyphs for Efficient Frontier
+          and Capital Market Line are identical solid line-with-circle icons that
+          match neither line (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Sequential blue-green scale, no red-green reliance
+        comment: Ink lines plus a single-hue-family sequential ramp; no red-green
+          reliance
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Canvas gate passed, good proportions, nothing cut off
+        passed: false
+        comment: Frontier and CML run out to 30 % risk and the y-axis to 25 %, so
+          the cloud and both key portfolios crowd the lower-left third of the plot
+          area (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles with units (%)
+        comment: Risk — Annualized Volatility (%) and Expected Return — Annualized
+          (%), descriptive with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq correctly used; attempt-1 legend-swatch mismatch is fixed
+        comment: Sharpe ramp sampled from t.seqMarks via rampAt (theme's marks stops),
+          backgrounds correct in both themes
     design_excellence:
-      score: 15
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Continuous color encoding, custom pin/diamond glyphs, direct labels
-          above defaults
+        comment: Lines and key points kept in neutral ink so the Sharpe ramp is the
+          only color carrier, a clear type hierarchy (ink titles, ink-soft ticks/legend)
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Subtle grid, generous whitespace, legend-color bug resolved
+        comment: Direct labels at both key portfolios, compact colorbar with High/Low
+          Sharpe end labels set outside the grid
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Clear focal point via bold frontier curve and labeled key portfolios;
-          CML now neutral ink instead of amber
+        comment: Darkest/highest-Sharpe points cluster toward the tangency along the
+          frontier edge, leading the eye to the labelled Max Sharpe pin
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -131,25 +143,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct efficient-frontier scatter/line chart
+        comment: 'Correct efficient-frontier chart: scatter of portfolios plus frontier
+          curve'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Frontier curve, scatter, min-var/max-sharpe markers, CML all present
+        comment: Risk on x, return on y; thick frontier; random scatter below it;
+          min-variance and max-Sharpe marked; optional CML and Sharpe coloring with
+          a color scale (all good-version bullets met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Risk on X, return on Y, correct
+        comment: Marks at their own values; frontier is the closed-form curve sampled
+          at 81 points (no visible spline overshoot); axes from 0 are permitted
       - id: SC-04
         name: Title & Legend
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Mandated title format; legend labels match series
+        passed: false
+        comment: Title format correct; the legend does not tell the two lines apart
+          because both glyphs are the same solid icon (defect line)
     data_quality:
       score: 15
       max: 15
@@ -159,82 +176,91 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All plot-type aspects shown
+        comment: Cloud, frontier, CML, min-variance and tangency portfolios all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible 5-asset universe, correlation structure, risk-free rate
+        comment: Plausible 5-asset universe (US/Intl equities, real estate, corporate
+          bonds, commodities) with 2.5 % risk-free rate
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Returns/risk ranges match spec's typical domain values
+        comment: 'Checked: min variance at about 5.3 % risk / 5.4 % return and tangency
+          at about 6.3 % / 6.5 % (recomputed from mu and the covariance) match the
+          render; returns 5-11 %, risk 5-18 %'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Helper functions justified by lack of browser linear-algebra library
+        comment: Top-to-bottom script; invertMatrix, makeLcg, math helpers only
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seeded LCG
+        comment: Seeded LCG (42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports; vanilla JS
+        comment: No imports; uses window.ANYPLOT_TOKENS and echarts global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI, clean structure
+        comment: No fake UI; no algorithm available as a call is hand-written (no
+          linear-algebra library in the harness)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Follows mount-node contract, animation disabled
+        comment: 'Mount-node contract, animation: false'
     library_mastery:
-      score: 10
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 3
         max: 5
         passed: true
-        comment: itemStyle/legend-icon gotcha from attempt 1 now handled correctly
+        comment: Standard setOption with value axes, series and legend; baseline idiom
       - id: LM-02
         name: Distinctive Features
-        score: 5
+        score: 2
         max: 5
-        passed: true
-        comment: visualMap continuous mapping, custom pin/diamond symbols
+        passed: false
+        comment: 'Continuous visualMap mapped to the data''s third dimension (dimension:
+          2) with built-in pin/diamond symbols'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-13T18:15:52Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - annotations
-  - custom-legend
+  - layer-composition
+  - hover-tooltips
   patterns:
   - data-generation
   - matrix-construction
   dataprep:
-  - correlation-matrix
+  - regression
   styling:
-  - publication-ready
-  - alpha-blending
   - custom-colormap
+  - alpha-blending
+  - edge-highlighting
