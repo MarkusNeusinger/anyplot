@@ -7,61 +7,65 @@
 const t = window.ANYPLOT_TOKENS;
 const size = window.ANYPLOT_SIZE;
 
-// --- Data (in-memory, deterministic LCG) ------------------------------------
+// Columns: set these to your data's column names
+const DATE = "Date"; // role: date
+const SECTOR = "Sector"; // role: series
+const DEVIATION = "Deviation from sector avg (%)"; // role: value
+
+// Data: replace this block with your own records, one object per row
 const sectorNames = [
   "Technology", "Energy", "Healthcare", "Financials", "Industrials",
   "Materials", "Utilities", "Consumer", "Real Estate", "Telecom",
 ];
-const N = sectorNames.length;
 const T = 60;
-
 let seed = 42;
 const rand = () => {
   seed = (seed * 1103515245 + 12345) & 0x7fffffff;
   return seed / 0x7fffffff;
 };
-
-const rawValues = sectorNames.map(() => {
-  let value = (rand() - 0.5) * 4;
-  const drift = (rand() - 0.5) * 0.08;
-  const volatility = 0.6 + rand() * 0.9;
-  const reversion = 0.05 + rand() * 0.03; // pulls sustained runs back toward baseline
-  const values = [];
-  for (let i = 0; i < T; i++) {
+const data = sectorNames.flatMap((sector) => {
+  let value = (rand() - 0.5) * 8;
+  const drift = (rand() - 0.5) * 0.3;
+  const volatility = 1.8 + rand() * 1.4;
+  const reversion = 0.06 + rand() * 0.04;
+  return Array.from({ length: T }, (_, i) => {
     value += drift + (rand() - 0.5) * volatility - reversion * value;
-    value = Math.max(-18, Math.min(18, value));
-    values.push(Math.round(value * 10) / 10);
-  }
-  return values;
-});
-
-// Sort rows by mean deviation (descending) so the strongest/weakest sectors
-// cluster at top/bottom and the pattern is visible at a glance.
-const order = sectorNames
-  .map((_, i) => i)
-  .sort((a, b) => {
-    const meanA = rawValues[a].reduce((s, v) => s + v, 0) / T;
-    const meanB = rawValues[b].reduce((s, v) => s + v, 0) / T;
-    return meanB - meanA;
+    return {
+      [DATE]: new Date(Date.UTC(2024, 0, 2 + i)).toISOString().slice(0, 10),
+      [SECTOR]: sector,
+      [DEVIATION]: Math.round(value * 10) / 10,
+    };
   });
-const rowNames = order.map((i) => sectorNames[i]);
-const seriesValues = order.map((i) => rawValues[i]);
-
-const startDate = new Date(2024, 0, 2);
-const dayLabels = Array.from({ length: T }, (_, i) => {
-  const d = new Date(startDate);
-  d.setDate(d.getDate() + i);
-  return `${d.getMonth() + 1}/${d.getDate()}`;
 });
 
-// --- Horizon folding: K overlapping bands per row, opacity encodes magnitude
+// Plot: reads only data and the constants above
+const sectors = [...new Set(data.map((d) => d[SECTOR]))];
+const dates = [...new Set(data.map((d) => d[DATE]))];
+const N = sectors.length;
+const rawValues = sectors.map((s) => dates.map((dt) => data.find((d) => d[SECTOR] === s && d[DATE] === dt)?.[DEVIATION] ?? null));
+const mean = (a) => {
+  const v = a.filter((x) => x != null);
+  return v.length ? v.reduce((x, y) => x + y, 0) / v.length : 0;
+};
+// Rows sorted by mean deviation, strongest first
+const order = sectors.map((_, i) => i).sort((a, b) => mean(rawValues[b]) - mean(rawValues[a]));
+const rowNames = order.map((i) => sectors[i]);
+const seriesValues = order.map((i) => rawValues[i]);
+const dayLabels = dates.map((dt) => {
+  const d = new Date(dt);
+  return `${d.getUTCMonth() + 1}/${d.getUTCDate()}`;
+});
+
+// Horizon folding: K overlapping bands per row, opacity encodes magnitude
 const K = 3;
-const BAND_H = 5; // percentage points per band; 3 bands saturate at +/-15
+const maxAbs = Math.max(...data.filter((d) => d[DEVIATION] != null).map((d) => Math.abs(d[DEVIATION])));
+const BAND_H = Math.ceil(maxAbs / K); // value range per band, shared by every row
 const BAND_OPACITY = [0.35, 0.65, 1.0];
-const POS_COLOR = t.div[2]; // blue — above sector average
-const NEG_COLOR = t.div[0]; // red — below sector average
+const POS_COLOR = t.divMarks[2][1]; // blue, above the sector average
+const NEG_COLOR = t.divMarks[0][1]; // red, below the sector average
 
 function bandValue(v, k) {
+  if (v == null) return null;
   return Math.min(BAND_H, Math.max(0, v - k * BAND_H));
 }
 
@@ -107,7 +111,7 @@ for (let i = 0; i < N; i++) {
       show: isLastRow,
       color: t.inkSoft,
       fontSize: 14,
-      interval: Math.round(T / 6),
+      interval: Math.round(dayLabels.length / 6),
     },
     axisTick: { show: false },
     axisLine: { show: true, lineStyle: { color: t.grid } },
@@ -142,7 +146,7 @@ for (let i = 0; i < N; i++) {
       type: "line",
       xAxisIndex: i,
       yAxisIndex: i,
-      data: seriesValues[i].map((v) => bandValue(-v, k)),
+      data: seriesValues[i].map((v) => bandValue(v == null ? null : -v, k)),
       showSymbol: false,
       silent: true,
       clip: true,
@@ -164,61 +168,45 @@ for (let i = 0; i < N; i++) {
   });
 }
 
-// --- Diverging legend bar (top right) ---------------------------------------
+// --- Diverging legend: a visualMap, not tied to any series ------------------
+const rampAt = (stops, v) => {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
+const divRamp = Array.from({ length: 256 }, (_, k) => rampAt(t.divFields, k / 255));
 const legendW = Math.round(W * 0.16);
-const legendX = W - rightMargin - legendW;
-const legendY = titleH + Math.round(legendH * 0.35);
-graphic.push(
-  {
-    type: "text",
-    left: legendX,
-    top: titleH + 2,
-    style: {
-      text: "Deviation from sector avg (%)",
-      fill: t.inkSoft,
-      font: "14px sans-serif",
-    },
-  },
-  {
-    type: "rect",
-    left: legendX,
-    top: legendY,
-    shape: { width: legendW, height: 12 },
-    style: {
-      fill: {
-        type: "linear",
-        x: 0, y: 0, x2: 1, y2: 0,
-        colorStops: [
-          { offset: 0, color: NEG_COLOR },
-          { offset: 0.5, color: t.pageBg },
-          { offset: 1, color: POS_COLOR },
-        ],
-      },
-    },
-  },
-  {
-    type: "text",
-    left: legendX,
-    top: legendY + 17,
-    style: { text: `-${K * BAND_H}%`, fill: t.inkSoft, font: "13px sans-serif" },
-  },
-  {
-    type: "text",
-    left: legendX + legendW / 2 - 7,
-    top: legendY + 17,
-    style: { text: "0", fill: t.inkSoft, font: "13px sans-serif" },
-  },
-  {
-    type: "text",
-    left: legendX + legendW - 30,
-    top: legendY + 17,
-    style: { text: `+${K * BAND_H}%`, fill: t.inkSoft, font: "13px sans-serif" },
-  },
-);
+const legendX = W - rightMargin - legendW - 110;
+const lim = K * BAND_H;
+graphic.push({
+  type: "text",
+  left: legendX,
+  top: titleH - 6,
+  style: { text: DEVIATION, fill: t.inkSoft, font: "14px sans-serif" },
+});
+const visualMap = {
+  type: "continuous",
+  min: -lim,
+  max: lim,
+  orient: "horizontal",
+  left: legendX,
+  top: titleH + 14,
+  itemWidth: 14,
+  itemHeight: legendW,
+  calculable: false,
+  seriesIndex: [],
+  text: [`+${lim}`, `-${lim}`],
+  inRange: { color: divRamp },
+  textStyle: { color: t.inkSoft, fontSize: 13 },
+};
 
 // --- Option -------------------------------------------------------------
 chart.setOption({
   animation: false,
+  color: t.palette,
   backgroundColor: "transparent",
   title: {
     text: "Sector Return Deviation · horizon-basic · javascript · echarts · anyplot.ai",
@@ -226,6 +214,7 @@ chart.setOption({
     top: Math.round(titleH * 0.28),
     textStyle: { color: t.ink, fontSize: 26, fontWeight: 500 },
   },
+  visualMap,
   grid,
   xAxis,
   yAxis,
