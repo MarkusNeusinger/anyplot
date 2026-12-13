@@ -2,136 +2,142 @@ library: d3
 language: javascript
 specification_id: scatter-3d
 created: '2026-09-10T00:09:31Z'
-updated: '2026-09-10T00:32:17Z'
+updated: '2026-12-13T13:20:16Z'
 generated_by: claude-sonnet
-workflow_run: 34419600692
+workflow_run: 49113947322
 issue: 1945
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-3d/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-3d/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-3d/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-3d/javascript/d3/plot-dark.html
-quality_score: 89
+quality_score: 85
 review:
   strengths:
-  - Custom axonometric 3D-to-2D projection (yaw/pitch rotation matrix) built from
-    scratch, since D3 has no native 3D scene graph — a genuinely distinctive, library-specific
-    technique
-  - 'New focal-point emphasis: the Champions cluster is kept at full size/opacity
-    while the two background segments are intentionally de-emphasized, giving the
-    composition clear visual hierarchy (addresses the prior ''no focal point'' weakness)'
-  - Legend redesigned as a boxed, elevated-bg card placed near the data mass instead
-    of an isolated far-margin element (addresses the prior 'isolated legend' weakness)
-  - Tick labels now offset perpendicular to each axis, pointing away from the shared
-    tripod origin, fixing the previous '$200' tick crowding the axis line/title
-  - Realistic, neutral RFM (Recency/Frequency/Monetary) customer-segmentation scenario
-    with three visually distinct, well-separated clusters
-  - Palette compliant and theme-correct in both renders; all axis labels carry units
-  - Deterministic seeded RNG (mulberry32), clean idiomatic D3 throughout
+  - Box edges of the projected cube drawn as faint dashed lines in the grid token,
+    giving the 3D frame and depth the spec asks for in both themes
+  - Depth cueing through marker radius (6-11 px) and opacity (0.55-0.92) with painter's-algorithm
+    ordering makes near and far readable
+  - Screen scales framed from d3.extent of the eight projected cube corners keep the
+    view data-independent and fill the canvas
+  - Text sizes now at or above the d3 reference (15px ticks, 18px axis titles) and
+    readable in both themes
+  - Realistic, neutral RFM customer-segmentation data with three clusters separated
+    in different dimensions, axes labeled with units
+  - 'Adaptable structure: column constants with roles, one Data block ending in const
+    data, plot code reading d[CONSTANT]'
   weaknesses:
-  - 'Canvas utilization: tightening the margins and moving the legend inward helped,
-    but the region between the tripod''s shared origin and the Champions cluster is
-    still comparatively empty — repositioning the camera yaw/pitch (not just margins)
-    would balance the three clusters across the frame more evenly'
-  - Tick dot styling remains fairly plain — consider scaling tick-dot radius by depth
-    (matching the marker depth-cueing) for a touch more polish
-  - Design excellence is strong but not yet publication-tier (DE-01); a bespoke color/opacity
-    treatment for the axis tripod itself (e.g. subtle gradient or thickness cueing)
-    could push it further
+  - 'VQ-02 (both): the vertical Frequency axis line runs through its own title ''Frequency
+    (orders/yr)'', crossing it between ''or'' and ''ders'' → the title fully clear
+    of the axis line (for example above the axis end, or anchored to one side of it).
+    Likely cause: the title is middle-anchored at x1 + perp.x * 24, a horizontal offset
+    of 24 px against a title about 230 px wide.'
+  - 'VQ-02 (both): the Recency ''100'' tick label is partly covered by At Risk markers
+    at about (2030, 1315) px → tick labels readable above the data. Likely cause:
+    axisGroup is appended before the points group, so the markers paint over the tick
+    text; draw the tick labels after the points or give them a page-colored halo.'
+  - 'SC-02 (code): the Notes call interactive rotation essential where the library
+    supports it; d3 does (d3.drag), but the HTML shows the same fixed view → a drag
+    handler that updates yaw and pitch and re-projects the points, box and axes. Likely
+    cause: yaw and pitch are fixed constants with no d3.drag behavior.'
+  - 'Suggestion: a <title> element per point would give native hover readouts of the
+    three RFM values in the HTML.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Title "Customer Segments in 3D Feature Space · scatter-3d · javascript · d3 · anyplot.ai" in bold dark ink, centered near the top, fully visible and not clipped. Three bold dark axis-title labels ("Frequency (orders/yr)", "Monetary ($ avg order)", "Recency (days)") sit at the far end of their respective projected axis edges, now offset perpendicular to the axis so they clear the last tick label. Soft dark-grey tick labels ($50/$100/$150/$200, 50/100/150, 5/10/15/20/25) run along the three axis lines, each offset perpendicular and away from the shared tripod origin — the previous "$200" tick crowding the axis line/title is resolved. A boxed legend (rounded rect, elevated-bg fill, subtle border) sits inside the plot's own upper-mid-right region, close to the Champions cluster, listing Champions/At Risk/New Customers with colored dots.
-      Data: Three clearly separated clusters — a dense green (Champions) cluster upper-left rendered at full size/opacity (the new focal-point emphasis), a blue-grey (New Customers) cluster near the axis origin and a lavender (At Risk) cluster along the bottom-right, both slightly smaller/lower-opacity than Champions per the 0.82x de-emphasis weighting. Markers have a subtle light stroke and vary in size/opacity by projected depth (painter's-algorithm ordering).
-      Legibility verdict: PASS — all title, axis-title, tick-label, and legend text is clearly readable against the light background; no light-on-light issues found.
+      Background: Warm off-white, consistent with #FAF8F1.
+      Chrome: Bold dark title "Customer Segments in 3D Feature Space · scatter-3d · javascript · d3 · anyplot.ai" centered at the top. Three solid axis lines meet at the front-bottom corner of a projected cube whose other nine edges are faint dashed lines. Bold dark axis titles "Frequency (orders/yr)" (top of the vertical axis; the axis line runs through it), "Recency (days)" (right) and "Monetary ($ avg order)" (bottom left). inkSoft tick labels 5-25, 50/100/150 and $50-$200. Rounded elevated legend card upper right with Champions / At Risk / New Customers.
+      Data: Large green (#009E73) Champions cluster upper left at full opacity, small blue New Customers cluster at the origin, lavender At Risk cluster along the Recency axis at the right; markers scale in size/opacity with depth and have a thin page-colored outline. A few At Risk markers partly cover the "100" tick label.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Same title, axis-title, tick-label, and legend text, all rendered in light ink/off-white tones against the dark background. Axis lines and tick dots are light-colored and clearly visible against the dark surface. Legend box uses the dark-theme elevated background with a visible border.
-      Data: Identical cluster layout and identical marker colors (green / lavender / blue-grey) to the light render, including the same focal-point emphasis on the Champions cluster — only the chrome (background, text, axis lines, legend box) flipped to the dark theme; data-color identity is preserved exactly.
-      Legibility verdict: PASS — no dark-on-dark failures; every text element (title, axis titles, tick labels, legend) is clearly legible against the near-black background.
+      Background: Warm near-black, consistent with #1A1A17.
+      Chrome: Title, axis titles in light ink, tick labels in light grey, axis lines light, dashed box edges subtle but visible, legend card on the dark elevated background with a visible border. No dark-on-dark text.
+      Data: Same positions and identical green / lavender / blue categorical colors as the light render; only chrome flipped. The same axis-line-through-title and "100" tick overlap as in light.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (px), title scales with length, readable
-          in both themes; tick labels could grow slightly for extra mobile margin
+        comment: Explicit px sizes at or above the d3 reference (title 18px after
+          length scaling, axis titles 18px, ticks and legend 15px); every text element
+          readable in both themes
       - id: VQ-02
         name: No Overlap
+        score: 4
+        max: 6
+        passed: false
+        comment: The Frequency axis line runs through its own title, and the Recency
+          '100' tick label is partly covered by At Risk markers (defect lines)
+      - id: VQ-03
+        name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: The previous '$200' tick crowding the axis line/title is fixed by
-          the new perpendicular tick-label offset; no remaining collisions found
-      - id: VQ-03
-        name: Element Visibility
-        score: 5
-        max: 6
-        passed: true
-        comment: Depth-scaled marker size/opacity (6-11px, 0.55-0.92 alpha) plus the
-          new emphasis weighting for ~180 points is well adapted to medium density
+        comment: 180 points at 5-11px with depth-scaled opacity and a thin page-colored
+          outline; legend glyphs match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Three well-separated hues, no red-green-only signal, good contrast
+        comment: Green, lavender and blue are well separated, no red-green signal,
+          clusters also separated by position
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Margins tightened and legend now lives inside the plot's own space;
-          region between tripod origin and Champions cluster still comparatively empty
-          since camera yaw/pitch wasn't adjusted
+        comment: The projected cube fills the canvas width and height; nothing cut
+          off, title well proportioned
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: All three axis labels carry units
+        comment: 'Recency (days), Frequency (orders/yr), Monetary ($ avg order): descriptive
+          with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, canonical order for the rest, identical data
-          colors across themes, theme-correct chrome/backgrounds'
+        comment: 'First series #009E73, Imprint canonical order, identical data colors
+          across themes, #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
-      score: 16
+      score: 13
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Custom axonometric projection with depth cueing plus new focal-point
-          emphasis; still short of the top tier
+        comment: Depth cueing through marker radius and opacity, clear type hierarchy
+          (bold ink titles over inkSoft ticks), elevated legend card
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 4
         max: 6
         passed: true
-        comment: Legend redesigned into a boxed, elevated-bg card near the data instead
-          of an isolated corner element; tick dots slightly subtler (r=2 vs 2.5)
+        comment: Faint dashed back-box edges in the grid token, tick labels offset
+          perpendicular to each axis away from the tripod, small tick dots instead
+          of tick lines
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 4
         max: 6
         passed: true
-        comment: Champions cluster now explicitly pushed forward as the focal point
-          (full size/opacity) while the other two segments are intentionally de-emphasized
-          (0.82x), giving the composition a clear visual hierarchy
+        comment: Champions chosen as the focal cluster at full size/opacity while
+          the other two segments are de-emphasized to 0.82
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -139,89 +145,90 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct 3D scatter plot
+        comment: Correct 3D scatter in an axonometric projection
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Units on all axes, depth/opacity cueing, honest static projection
-          given D3's lack of native 3D
+        passed: false
+        comment: C1-C4 met (labeled axes with units, oblique view, box edges + translucency,
+          group colors with legend); the Notes' interactive rotation is missing from
+          the HTML although d3 supports it (defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: All three RFM dimensions correctly mapped to the three projected
-          axes
+        comment: Each point projected from its exact normalized x/y/z; axes span the
+          data extent with readable ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend labels match the three segments
+        comment: Descriptive prefix + 'scatter-3d · javascript · d3 · anyplot.ai';
+          legend names the three segments
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Three distinct, differently-spread clusters demonstrate the clustering
-          use case well
+        comment: Three clusters separated in different dimensions, so depth and all
+          three axes matter
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, comprehensible RFM customer-segmentation business scenario
+        comment: Neutral RFM customer segmentation with real segment names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Recency/frequency/monetary ranges are realistic for e-commerce customer
-          data
+        comment: 'Recency 1-190 days, 1-25 orders/yr, $25-260 average order: plausible
+          e-commerce values; the spec has no Check values'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Flat top-to-bottom script; small helper functions (mulberry32, gaussian,
-          project) are necessary for the 3D math and reused per-point
+        comment: Top to bottom; only short helpers (mulberry32, gaussian, project)
+          above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic seeded mulberry32 RNG
+        comment: Seeded mulberry32(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the global d3
+        comment: Only the d3 global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for a from-scratch 3D projection, no fake
-          functionality
+        comment: Projection math has no d3 equivalent; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, data-join rendering, no animation
+        comment: 'Single svg in #container sized from ANYPLOT_SIZE, no animation'
     library_mastery:
-      score: 8
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -229,16 +236,19 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Idiomatic scales, extent, format, and selection.data().join() usage
-          throughout
+        comment: Screen scales framed from d3.extent of the projected cube corners,
+          scale.ticks() driving hand-placed 3D ticks, selection.join for the points
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 1
         max: 5
-        passed: true
-        comment: Hand-built axonometric projection and painter's-algorithm depth sort
-          is a genuinely D3-specific workaround for the lack of native 3D support
+        passed: false
+        comment: No d3-specific feature beyond the mandated basics; the HTML has no
+          tooltips or drag
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T13:16:15Z'
 impl_tags:
   dependencies: []
   techniques:
