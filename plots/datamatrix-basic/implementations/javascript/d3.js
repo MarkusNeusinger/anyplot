@@ -7,7 +7,7 @@
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 
-// Data: a Data Matrix symbol for the content below; replace content and MODULES to encode your own
+// Data: an illustrative Data Matrix layout seeded from the content below (not an encoded payload)
 // A Data Matrix encodes text into a square grid of modules bounded by an
 // L-shaped solid finder (left + bottom) and an alternating timing pattern
 // (top + right). MODULES=24 is a valid ISO/IEC 16022 symbol size, leaving a
@@ -37,7 +37,7 @@ const rng = makeRng(hashString(content));
 // Build the module grid: true = dark module.
 const grid = Array.from({ length: MODULES }, () => new Array(MODULES).fill(false));
 
-// Interior region: pseudo-random fill standing in for encoded payload + ECC 200 parity.
+// Interior region: seeded pseudo-random fill, an illustrative stand-in for payload + parity modules.
 for (let r = 1; r < MODULES - 1; r++) {
   for (let c = 1; c < MODULES - 1; c++) {
     grid[r][c] = rng() > 0.5;
@@ -46,7 +46,7 @@ for (let r = 1; r < MODULES - 1; r++) {
 
 // Timing (clock) pattern: alternating modules on the top row and right column.
 for (let c = 0; c < MODULES; c++) grid[0][c] = c % 2 === 0;
-for (let r = 0; r < MODULES; r++) grid[r][MODULES - 1] = r % 2 === 0;
+for (let r = 0; r < MODULES; r++) grid[r][MODULES - 1] = r % 2 === 1;
 
 // L-shaped finder: solid modules on the left column and bottom row (drawn last so it wins corners).
 for (let r = 0; r < MODULES; r++) grid[r][0] = true;
@@ -106,6 +106,7 @@ svg
   .attr("y", (d) => plateY + (quiet + d.r) * cell)
   .attr("width", cell)
   .attr("height", cell)
+  .attr("shape-rendering", "crispEdges")
   .attr("fill", MODULE_INK);
 
 // --- Title -------------------------------------------------------------
@@ -128,4 +129,4 @@ svg
   .attr("fill", t.inkSoft)
   .style("font-size", "18px")
   .style("font-family", "monospace")
-  .text(`"${content}"  ·  ${MODULES}×${MODULES} modules · ECC 200`);
+  .text(`Data Matrix · ${MODULES}×${MODULES} modules · sample pattern`);
