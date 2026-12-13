@@ -95,7 +95,7 @@ const meanCurves = groups.map((name) => {
 });
 
 const yExtent = d3.extent(curves.flatMap((c) => c.points.map((p) => p.value)));
-const yPad = (yExtent[1] - yExtent[0]) * 0.08;
+const yPad = (yExtent[1] - yExtent[0]) * 0.02;
 
 // --- SVG mount ---------------------------------------------------------------
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
@@ -116,7 +116,7 @@ const color = d3
 // --- Gridlines (y-axis only) -------------------------------------------------
 g.append("g")
   .selectAll("line")
-  .data(y.ticks(6))
+  .data(y.ticks(8))
   .join("line")
   .attr("x1", 0)
   .attr("x2", iw)
@@ -138,7 +138,7 @@ const xAxis = g
       .tickFormat((d, i) => piLabels[i])
       .tickSizeOuter(0)
   );
-const yAxis = g.append("g").call(d3.axisLeft(y).ticks(6).tickSizeOuter(0));
+const yAxis = g.append("g").call(d3.axisLeft(y).ticks(8).tickSizeOuter(0));
 
 for (const ax of [xAxis, yAxis]) {
   ax.selectAll("text").attr("fill", t.inkSoft).style("font-size", "14px");
@@ -211,6 +211,31 @@ groups.forEach((name, i) => {
     .attr("fill", t.inkSoft)
     .style("font-size", "14px")
     .text(name);
+});
+
+// Line-weight key: thin = one observation, thick = species mean
+const weightKey = [
+  { label: "Observation", width: 1.1, opacity: 0.6 },
+  { label: "Species mean", width: 3, opacity: 0.9 },
+];
+weightKey.forEach((k, i) => {
+  const row = legend.append("g").attr("transform", `translate(0,${groups.length * 34 + 16 + i * 34})`);
+  row
+    .append("line")
+    .attr("x1", 0)
+    .attr("x2", 18)
+    .attr("y1", 9)
+    .attr("y2", 9)
+    .attr("stroke", t.inkSoft)
+    .attr("stroke-width", k.width)
+    .attr("stroke-opacity", k.opacity);
+  row
+    .append("text")
+    .attr("x", 26)
+    .attr("y", 14)
+    .attr("fill", t.inkSoft)
+    .style("font-size", "14px")
+    .text(k.label);
 });
 
 // --- Title ---------------------------------------------------------------------
