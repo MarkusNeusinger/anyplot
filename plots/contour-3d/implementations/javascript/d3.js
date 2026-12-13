@@ -5,25 +5,34 @@
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
-const margin = { top: 130, right: 260, bottom: 90, left: 100 };
+const margin = { top: 100, right: 200, bottom: 50, left: 40 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data: optimization-landscape potential field (two Gaussian extrema) ---
-// z(x,y) is a signed "objective value" surface with one maximum and one
-// minimum — the classic critical-point landscape from the spec's
-// optimization-landscape application.
-const GRID_N = 42;
-const AXIS_RANGE = 5;
+// Columns: set these to your data's column names
+const X = "Parameter X"; // role: x
+const Y = "Parameter Y"; // role: y
+const Z = "Objective Value"; // role: z
+
+// Data: replace this block with your own records, one row per grid point (x, y, z)
+const data = d3.cross(d3.range(42), d3.range(42), (j, i) => {
+  const x = -5 + (10 * i) / 41;
+  const y = -5 + (10 * j) / 41;
+  const peak = 3.2 * Math.exp(-((x + 2) ** 2 + (y + 1.5) ** 2) / (2 * 1.8 ** 2));
+  const valley = 2.6 * Math.exp(-((x - 2) ** 2 + (y - 1.8) ** 2) / (2 * 2.0 ** 2));
+  return { [X]: x, [Y]: y, [Z]: peak - valley };
+});
+
+// Plot: reads only data and the constants above
 const Z_EXAGGERATION = 1.3;
-
-const xs = d3.range(GRID_N).map((i) => -AXIS_RANGE + (2 * AXIS_RANGE * i) / (GRID_N - 1));
-const ys = d3.range(GRID_N).map((i) => -AXIS_RANGE + (2 * AXIS_RANGE * i) / (GRID_N - 1));
-
-const gaussian = (x, y, cx, cy, sigma) => Math.exp(-((x - cx) ** 2 + (y - cy) ** 2) / (2 * sigma * sigma));
-const objective = (x, y) => 3.2 * gaussian(x, y, -2, -1.5, 1.8) - 2.6 * gaussian(x, y, 2, 1.8, 2.0);
-
-const zGrid = ys.map((y) => xs.map((x) => objective(x, y)));
+const xs = Array.from(new Set(data.map((d) => d[X]))).sort(d3.ascending);
+const ys = Array.from(new Set(data.map((d) => d[Y]))).sort(d3.ascending);
+const NX = xs.length;
+const NY = ys.length;
+const zLookup = new Map(data.filter((d) => d[Z] != null).map((d) => [`${d[X]}|${d[Y]}`, d[Z]]));
+// grid nodes without a row take the mean of the rows present
+const zFill = d3.mean(Array.from(zLookup.values()));
+const zGrid = ys.map((y) => xs.map((x) => zLookup.get(`${x}|${y}`) ?? zFill));
 const zFlat = zGrid.flat();
 const zRawMin = d3.min(zFlat);
 const zRawMax = d3.max(zFlat);
@@ -37,8 +46,8 @@ let maxI = 0,
 let minI = 0,
   minJ = 0,
   minVal = Infinity;
-for (let j = 0; j < GRID_N; j++) {
-  for (let i = 0; i < GRID_N; i++) {
+for (let j = 0; j < NY; j++) {
+  for (let i = 0; i < NX; i++) {
     const v = zGrid[j][i];
     if (v > maxVal) {
       maxVal = v;
@@ -61,14 +70,22 @@ const extrema = [
 const N_BANDS = 9;
 const levels = d3.range(1, N_BANDS).map((k) => -zAbsMax + (k * 2 * zAbsMax) / N_BANDS);
 const boundaries = [-zAbsMax, ...levels, zAbsMax];
-const divScale = d3.scaleSequential(d3.interpolateRgbBasis(t.div)).domain([-zAbsMax, zAbsMax]);
+const divScale = d3
+  .scaleLinear()
+  .domain(t.divMarks.map(([p]) => -zAbsMax + p * 2 * zAbsMax))
+  .range(t.divMarks.map(([, c]) => c))
+  .clamp(true);
 const bandColors = d3.range(N_BANDS).map((k) => divScale((boundaries[k] + boundaries[k + 1]) / 2));
 
-const contourGen = d3.contours().size([GRID_N, GRID_N]).thresholds(levels);
+const contourGen = d3.contours().size([NX, NY]).thresholds(levels);
 const bands = contourGen(zFlat); // ascending features; bands[k].value === levels[k]
 
-const gridToX = (i) => xs[0] + (i / (GRID_N - 1)) * (xs[GRID_N - 1] - xs[0]);
-const gridToY = (j) => ys[0] + (j / (GRID_N - 1)) * (ys[GRID_N - 1] - ys[0]);
+// d3.contours reports cell centres at index + 0.5 and closes shapes on the 0 and NX / NY edges
+const toUnit = (g, n) => Math.min(1, Math.max(0, (g - 0.5) / (n - 1)));
+const gridToX = (i) => xs[0] + toUnit(i, NX) * (xs[NX - 1] - xs[0]);
+const gridToY = (j) => ys[0] + toUnit(j, NY) * (ys[NY - 1] - ys[0]);
+const onEdge = (a, b) =>
+  (a[0] === b[0] && (a[0] === 0 || a[0] === NX)) || (a[1] === b[1] && (a[1] === 0 || a[1] === NY));
 
 // --- Camera: elevation/azimuth orthographic projection (drag-to-orbit) -----
 const INITIAL_ELEVATION = 30;
@@ -89,9 +106,9 @@ const zToHeight = (v) => floorZ + ((v - zRawMin) / (zRawMax - zRawMin)) * (zMaxS
 
 // --- Floor corners (data-space, camera-independent) -------------------------
 const xMin = xs[0];
-const xMax = xs[GRID_N - 1];
+const xMax = xs[NX - 1];
 const yMin = ys[0];
-const yMax = ys[GRID_N - 1];
+const yMax = ys[NY - 1];
 const floorCorners = [
   [xMin, yMin, floorZ],
   [xMax, yMin, floorZ],
@@ -132,8 +149,8 @@ function render(elevation, azimuth) {
   );
 
   const quads = [];
-  for (let j = 0; j < GRID_N - 1; j++) {
-    for (let i = 0; i < GRID_N - 1; i++) {
+  for (let j = 0; j < NY - 1; j++) {
+    for (let i = 0; i < NX - 1; i++) {
       const p00 = surfacePoints[j][i];
       const p10 = surfacePoints[j][i + 1];
       const p11 = surfacePoints[j + 1][i + 1];
@@ -164,9 +181,20 @@ function render(elevation, azimuth) {
     const levelZ = feature.value * Z_EXAGGERATION;
     for (const polygon of feature.coordinates) {
       for (const ring of polygon) {
+        // keep only true level-curve segments, not the closure along the grid edge
         const pts = ring.map(([gi, gj]) => project(gridToX(gi), gridToY(gj), levelZ));
         const depth = d3.mean(ring, ([gi, gj]) => depthOf(gridToX(gi), gridToY(gj), levelZ));
-        surfaceIsolines.push({ pts, depth });
+        const runs = [];
+        let run = null;
+        for (let k = 0; k < ring.length - 1; k++) {
+          if (onEdge(ring[k], ring[k + 1])) {
+            run = null;
+            continue;
+          }
+          if (!run) runs.push((run = [pts[k]]));
+          run.push(pts[k + 1]);
+        }
+        surfaceIsolines.push({ runs, depth });
       }
     }
   }
@@ -250,9 +278,9 @@ function render(elevation, azimuth) {
   const allTicks = [...xTicks, ...yTicks, ...zTicks];
 
   const axisLabels = [
-    { pos: [xAxisOtherEnd, anchorY + outwardYSign * 2.5, floorZ], text: "Parameter X" },
-    { pos: [anchorX + outwardXSign * 2.5, yAxisOtherEnd, floorZ], text: "Parameter Y" },
-    { pos: [anchorX + outwardXSign * 2.5, anchorY, zMaxScaled], text: "Objective Value" },
+    { pos: [xAxisOtherEnd, anchorY + outwardYSign * 3.6, floorZ], text: X },
+    { pos: [anchorX + outwardXSign * 3.6, yAxisOtherEnd, floorZ], text: Y },
+    { pos: [anchorX + outwardXSign * 2.5, anchorY, zMaxScaled], text: Z },
   ];
 
   // --- Fit view-space extent (surface + floor + axis frame) into the mount -
@@ -270,7 +298,7 @@ function render(elevation, azimuth) {
   const extMaxY = d3.max(extentSource, (d) => d[1]);
   const midX = (extMinX + extMaxX) / 2;
   const midY = (extMinY + extMaxY) / 2;
-  const fitScale = 0.92 * Math.min(iw / (extMaxX - extMinX), ih / (extMaxY - extMinY));
+  const fitScale = 0.97 * Math.min(iw / (extMaxX - extMinX), ih / (extMaxY - extMinY));
   const toScreen = ([vx, vy]) => [
     margin.left + iw / 2 + (vx - midX) * fitScale,
     margin.top + ih / 2 - (vy - midY) * fitScale,
@@ -322,7 +350,9 @@ function render(elevation, azimuth) {
     .selectAll("path")
     .data(surfaceIsolines)
     .join("path")
-    .attr("d", (d) => ringPath(d.pts));
+    .attr("d", (d) =>
+      d.runs.map((r) => r.map(toScreen).map((p, k) => `${k === 0 ? "M" : "L"}${p[0].toFixed(2)},${p[1].toFixed(2)}`).join("")).join("")
+    );
 
   // Direct "Maximum"/"Minimum" markers at the two critical points sharpen the
   // focal point beyond color/contour encoding alone.
@@ -423,9 +453,9 @@ svg.style("cursor", "grab").call(
 
 // --- Colorbar: discrete contour-band legend for the value scale -------------
 const cbWidth = 26;
-const cbX = width - margin.right + 90;
-const cbTop = margin.top + 30;
-const cbBottom = height - margin.bottom - 30;
+const cbX = width - margin.right + 50;
+const cbTop = margin.top + 40;
+const cbBottom = height - margin.bottom - 40;
 const cbScale = d3.scaleLinear().domain([-zAbsMax, zAbsMax]).range([cbBottom, cbTop]);
 const colorbarSegments = d3.range(N_BANDS).map((k) => ({
   y0: cbScale(boundaries[k]),
@@ -487,7 +517,7 @@ cbGroup
   .attr("fill", t.ink)
   .style("font-size", "15px")
   .style("font-weight", "600")
-  .text("Objective Value");
+  .text(Z);
 
 // --- Title ----------------------------------------------------------------
 const TITLE = "Optimization Landscape · contour-3d · javascript · d3 · anyplot.ai";
