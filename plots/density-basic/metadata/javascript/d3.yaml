@@ -2,130 +2,117 @@ library: d3
 language: javascript
 specification_id: density-basic
 created: '2026-08-24T20:28:27Z'
-updated: '2026-08-24T20:41:36Z'
+updated: '2026-12-13T08:58:31Z'
 generated_by: claude-sonnet
-workflow_run: 32773584507
+workflow_run: 49089484573
 issue: 912
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/density-basic/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/density-basic/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/density-basic/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/density-basic/javascript/d3/plot-dark.html
-quality_score: 90
+quality_score: 86
 review:
   strengths:
-  - Peak annotations (amber-accented dots + labels) now call out the competitive vs.
-    recreational finisher modes directly on the curve, giving the bimodal shape a
-    clear narrative
-  - Vertical fill gradient (denser near the curve, fading to the baseline) replaces
-    the flat fill-opacity and adds real visual depth without harming legibility
-  - Rug plot ticks strengthened (stroke-width 1→1.4, opacity 0.35→0.5) so the 600
-    individual observations are visible at full canvas size
-  - Correct Gaussian-kernel KDE with Silverman's rule-of-thumb bandwidth, computed
-    manually and rendered with a d3-shape area + line pair
-  - Realistic bimodal marathon finish-time data (competitive vs. recreational runners)
-    with plausible bounds and a deterministic seeded LCG
-  - 'Theme-adaptive chrome is correct in both renders: Imprint brand green identical
-    across themes, warm off-white/near-black backgrounds, all text legible'
-  - 'Idiomatic D3: proper data joins, d3-shape generators, d3-array stat functions,
-    gradient defs'
+  - Single Gaussian KDE curve with Silverman bandwidth keeps both modes and the right
+    skew visible without noise
+  - Vertical gradient fill via SVG defs keeps the rug and gridlines visible through
+    the area in both themes
+  - 'Idiomatic D3: d3.area/d3.line generators, a data join for the 600-tick rug, axis
+    styling through selection callbacks'
+  - Theme tokens threaded through all chrome; Imprint green identical in light and
+    dark
+  - Realistic bimodal marathon finish-time data from a seeded generator
   weaknesses:
-  - Peak markers use t.amber, whose defined role is the 'warning/caution' semantic
-    anchor — these labels ('Competitive finishers', 'Recreational finishers') are
-    neutral population callouts, not a warning, so this is a semantic-anchor misuse
-    (minor). Prefer the chart's ink/neutral tone or a categorical palette color for
-    pure highlight markers.
-  - Visual refinement is solid but still close to the prior default treatment (L-shaped
-    spines, subtle y-grid) — no further differentiation beyond the new gradient and
-    annotations
+  - 'Suggestion: tightening the KDE grid to about 2 bandwidths past the data would
+    let the curve use a little more of the x-axis width.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (~#FAF8F1), not pure white.
-      Chrome: Bold centered title "density-basic · javascript · d3 · anyplot.ai" in dark ink at top; x-axis label "Marathon Finish Time (minutes)" and rotated y-axis label "Density" in dark ink; softer dark-gray tick labels; subtle horizontal gridlines (y-axis only). All chrome text reads clearly against the light background.
-      Data: A single bimodal density curve in Imprint brand green (#009E73) with a vertical fill gradient (denser near the curve line, fading toward the baseline) instead of a flat fill. A rug plot of ~600 individual observations sits along the baseline, now visibly thicker/more opaque than before. Two amber dots mark the local peaks (~200 min and ~250 min), each labeled "Competitive finishers" / "Recreational finishers" in soft dark text above the dot — clearly readable, no overlap with the curve or title.
+      Background: warm off-white (#FAF8F1).
+      Chrome: bold centered title 'density-basic · javascript · d3 · anyplot.ai', x label 'Marathon Finish Time (minutes)', rotated 'Density', soft dark tick labels (150-350; 0.000-0.010), subtle horizontal gridlines. All readable.
+      Data: one bimodal #009E73 density curve (peak ~202 min, shoulder ~250 min, long right tail), vertical gradient fill fading to the baseline, 600 rug ticks at the baseline. No callouts or reference lines.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (~#1A1A17), not pure black.
-      Chrome: Same title/axis labels/ticks now rendered in light ink/off-white and light gray respectively, all clearly legible against the dark surface; gridlines remain subtle but visible.
-      Data: Curve, gradient fill, and rug marks use the identical #009E73 green as the light render — only chrome flipped. The two amber peak-marker dots and their labels are identical in color/position to the light render and remain clearly legible (soft light-gray label text on dark background, no dark-on-dark failure).
+      Background: warm near-black (#1A1A17).
+      Chrome: title, axis labels and ticks in light ink, gridlines subtle but visible; no dark-on-dark text.
+      Data: identical #009E73 curve, gradient fill and rug as the light render; only chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes (22/16/14/13px), readable in both themes
+        comment: Explicit px sizes (22/16/14), all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Peak labels, title, axes all clear of collisions
+        comment: No text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Rug stroke-width/opacity increased (1→1.4, 0.35→0.5), fixes prior
-          faint-rug weakness
+        comment: 3 px curve, 600 rug ticks at 1.4 px / 0.5 opacity visible in both
+          themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: High-contrast single-series green + amber accent, no red-green reliance
+        comment: Single green series, high contrast on both surfaces
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed, no overflow/clipping, good proportions
+        comment: Plot area fills the 3200x1800 canvas, nothing cut off, balanced axis
+          labels
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis labels with units
+        comment: '''Marathon Finish Time (minutes)'' with unit, ''Density'''
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'First series is #009E73 and backgrounds are theme-correct, but amber
-          is used for non-warning peak-highlight markers, outside its defined semantic-anchor
-          role'
+        passed: true
+        comment: 'Curve, fill and rug in #009E73; backgrounds #FAF8F1 / #1A1A17; chrome
+          flips correctly'
     design_excellence:
-      score: 15
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Gradient fill and peak-marker accents add intentional depth over
-          the prior flat single-color treatment
+        comment: Vertical opacity gradient fill (0.45 at the curve to 0.05 at the
+          baseline) chosen beyond the flat-alpha baseline
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: L-shaped spines, subtle y-grid, generous whitespace — solid but not
-          further refined this round
+        comment: Gradient keeps the rug and lower gridlines visible through the fill;
+          generous whitespace
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
         passed: true
-        comment: Peak annotations now explicitly call out the two-population bimodal
-          insight, directly fixing prior weakness
+        comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -135,25 +122,26 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct KDE density plot
+        comment: KDE density plot, single curve with fill and rug only
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Smooth curve, transparency fill, rug plot, chosen bandwidth all present
+        comment: Smooth curve, transparent fill, rug, Silverman bandwidth; C1-C4 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = finish time, Y = density, full domain shown including tails
+        comment: x = finish time, y = density from zero, full curve shown, tails end
+          ~3 bandwidths past the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated pattern; single-series legend correctly omitted
+        comment: Mandated title; single series, no legend needed (N/A)
     data_quality:
       score: 15
       max: 15
@@ -163,57 +151,57 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: KDE curve, fill, rug, peak annotations — comprehensive
+        comment: Bimodal skewed sample shows modes, shoulder and long right tail
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Marathon finish times, plausible and neutral
+        comment: Marathon finish times, competitive vs recreational mixture, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 120-380 minute domain and density values are sensible
+        comment: Times ~150-355 min and peak density ~0.009/min are plausible; no
+          Check values in the Notes
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Small helper functions (lcg, randomNormal, kernelGaussian, kde) are
-          reasonable for a KDE implementation, slightly more surface than a minimal
-          script
+        comment: Top to bottom; lcg/randomNormal are short helpers
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seeded LCG (seed=42)
+        comment: Seeded LCG (42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the d3 global
+        comment: d3 global only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake interactivity
+        comment: Hand-written 1-D KDE is allowed (d3 has none); d3.deviation/d3.mean/d3.range
+          used
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, no animation
+        comment: Mount-node contract, one svg sized from ANYPLOT_SIZE, no animation
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -221,19 +209,23 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Proper scales/axes/d3-shape/d3-array usage, gradient defs
+        comment: d3.area/d3.line generators on datum, data join for the rug, axis
+          calls with selection callbacks
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
         passed: true
-        comment: Manual KDE, local-maxima peak detection, gradient fill, and rug plot
-          leverage D3's low-level flexibility distinctively
+        comment: SVG linearGradient in defs referenced by the area fill
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T08:55:31Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
+  - layer-composition
+  - html-export
   patterns:
   - data-generation
   dataprep:
@@ -241,3 +233,5 @@ impl_tags:
   styling:
   - gradient-fill
   - alpha-blending
+  - grid-styling
+  - minimal-chrome
