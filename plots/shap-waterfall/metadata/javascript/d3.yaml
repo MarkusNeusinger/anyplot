@@ -2,47 +2,45 @@ library: d3
 language: javascript
 specification_id: shap-waterfall
 created: '2026-09-09T07:37:32Z'
-updated: '2026-09-09T07:43:35Z'
+updated: '2026-12-13T13:56:08Z'
 generated_by: claude-sonnet
-workflow_run: 34324098057
+workflow_run: 49117662221
 issue: 5237
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/shap-waterfall/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/shap-waterfall/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/shap-waterfall/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/shap-waterfall/javascript/d3/plot-dark.html
-quality_score: 94
+quality_score: 86
 review:
   strengths:
-  - 'Cumulative math verified pixel-accurate: base 0.320 + Σ SHAP (0.195) = final
-    0.515, matching both drawn reference lines'
-  - Correct magnitude-descending ordering of all 10 features, exactly as the spec
-    requires
-  - Base-value and final-prediction lines are both drawn and numerically labeled (E[f(x)]
-    / f(x)), precisely matching the spec's requirement
-  - Dashed connector lines make the cumulative flow easy to trace between segments
-  - Theme-adaptive chrome is fully correct in both renders — no dark-on-dark or light-on-light
-    failures found anywhere
+  - 'Cumulative chain computed in the data loop: 0.32 + Σ SHAP 0.195 = 0.515, matching
+    both labelled reference lines'
+  - Features ordered by absolute contribution with the applicant's values in the y
+    labels
+  - Spec-mandated red/blue pair, identical in both themes, with theme tokens threaded
+    through every text element
+  - 'Idiomatic d3: selection.join data joins, band and linear scales, axis generators
+    reused for gridlines'
   weaknesses:
-  - The four smallest-magnitude bars (Annual income, Loan amount, Age, Existing debt)
-    cluster tightly around the "Predicted risk" reference line — still readable, but
-    the visually busiest part of the chart
-  - At the ~400px mobile thumbnail size, the 10-row dense layout makes feature names
-    and value labels harder to read than the desktop render
-  - Design closely follows the standard SHAP-waterfall visual convention without an
-    additional distinctive flourish (DE-01 ceiling)
+  - 'VQ-02 (both): the solid final-prediction line at x = 0.515 runs through the last
+    digit of the "+0.050" value label of Credit history length → keep every value
+    label clear of the reference line (about 12 px). Likely cause: the label sits
+    at x(d.end) + 10 px with a fixed start anchor, which lands it across x(finalValue).'
+  - 'Suggestion: placing the "Predicted risk" label next to the bottom of the final
+    line, where the chain ends, would tie it to the last segment.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white, matches #FAF8F1
-      Chrome: title "Loan Default Risk · shap-waterfall · javascript · d3 · anyplot.ai" bold dark ink; subtitle, axis ticks, axis label, value labels, and legend all dark ink on light bg — all readable
-      Data: bars in matte red #AE3030 (Increases risk) and blue #4467A3 (Decreases risk); base value E[f(x)]=0.320 (dashed line) and final f(x)=0.515 (solid line) labeled above plot; dashed grey connectors between segments
+      Background: warm off-white #FAF8F1, correct.
+      Chrome: bold title "Loan Default Risk · shap-waterfall · javascript · d3 · anyplot.ai", soft subtitle "Feature attribution for loan application #4821", legend top right (Increases risk / Decreases risk), "Base value E[f(x)] = 0.320" and bold "Predicted risk f(x) = 0.515" labels above the plot, ten feature names on the y axis, x ticks 0.10-0.60, x title "Predicted probability of loan default". All dark ink, all readable.
+      Data: horizontal waterfall of 10 segments ordered by |SHAP| (Credit score -0.180 at top down to Existing debt +0.010), red #AE3030 for positive, blue #4467A3 for negative contributions, dashed connectors between segments, dashed base line at 0.32 and solid ink final line at 0.515, signed value labels beside every bar. The final line runs through the "+0.050" label.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black, matches #1A1A17
-      Chrome: title, subtitle, axis ticks, axis label, value labels, legend all rendered in light ink — clearly legible; no dark-on-dark text found anywhere
-      Data: bar colors identical to light render (#AE3030 / #4467A3), confirmed pixel-equal; only chrome flipped
+      Background: warm near-black #1A1A17, correct.
+      Chrome: title, subtitle, legend text, reference labels, y labels, ticks and x title all flip to light ink; no dark-on-dark text anywhere; the final line flips to light ink.
+      Data: red and blue segments identical to the light render; only chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -51,75 +49,76 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All sizes explicit and readable in both themes; dense 10-row layout
-          gets tight at ~400px mobile width
+        comment: Explicit px sizes (22/16/15/14 px); every label readable in both
+          themes at full size
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: No text/data collisions found anywhere
+        passed: false
+        comment: The final-prediction line crosses the "+0.050" label (defect line);
+          everything else clear
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bar thickness and line weights appropriate for 10 categories
+        comment: Bars thick enough for 10 rows; the 0.010 sliver is still visible
+          and labelled
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red/blue pairing avoids red-green confusion, good contrast on both
-          surfaces
+        comment: Red/blue pair is CVD-safe and contrasts on both surfaces
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot area ~50% of canvas, nothing cut off, legend near plot
+        comment: Plot fills the canvas; nothing cut off; balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis label; feature names carry inline units
+        comment: Descriptive x title; feature names carry their values
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Exact theme backgrounds, identical data colors across themes; red/blue
-          is a legitimate spec-requested semantic exception, not the canonical ordinal
-          pool
+        comment: Spec-mandated red/blue semantic pair from Imprint; correct theme
+          backgrounds; data colors identical across themes
     design_excellence:
-      score: 16
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Thoughtful typographic hierarchy and semantic color mapping; follows
-          standard SHAP-waterfall convention closely
+        passed: false
+        comment: 'Typographic hierarchy beyond baseline: bold title, soft subtitle,
+          bold ink final label against soft base label'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Spine removed, subtle grid, dashed reference/connector lines add
-          polish
+        passed: false
+        comment: Reference lines differentiated (dashed soft base vs solid ink final),
+          y axis without ticks or domain, grid aligned to the six x ticks
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Magnitude ordering plus labeled base/final lines make the cumulative
-          story immediately legible
+        passed: false
+        comment: Feature names carry the applicant's values ("Credit score (620)")
+          and the legend speaks in risk terms, so the explanation reads as a case
+          story
     spec_compliance:
       score: 15
       max: 15
@@ -129,26 +128,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct horizontal SHAP waterfall with cumulative segments
+        comment: Horizontal SHAP waterfall with cumulative segments
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Ordering, cumulative flow, coloring, reference lines, value labels,
-          connectors all present
+        comment: C1 unbroken chain 0.32 → 0.515; C2 magnitude order, names on y; C3
+          red/blue; C4 labelled base and final lines; C5 value beside every bar; connectors
+          present
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X/Y correctly assigned, all 10 features visible
+        comment: Segments at their cumulative values; axis covers the chain (zero
+          omitted, permitted by C6)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct, legend labels match data semantics
+        comment: Title format correct with descriptive prefix; legend matches the
+          two colors
     data_quality:
       score: 15
       max: 15
@@ -158,20 +160,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Both positive and negative contributions shown across a wide magnitude
-          range
+        comment: Positive and negative contributions, wide magnitude range, chain
+          doubling back
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible credit-risk scenario
+        comment: Neutral, plausible loan-default scenario with concrete feature values
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Verified arithmetic: base 0.320 + Σ SHAP 0.195 = final 0.515'
+        comment: 'Checked: 0.32 + Σ SHAP (0.195) = 0.515, computed by the cumulative
+          loop and read off the final line'
     code_quality:
       score: 10
       max: 10
@@ -181,49 +184,54 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear data → transform → draw flow
+        comment: 'Reads top to bottom: data → derived rows → scales → marks → axes
+          → legend → title'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully hardcoded deterministic data
+        comment: Hard-coded deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only the d3 global used
+        comment: Only the d3 global and harness tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriately complex, no fake UI
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Follows mount-node contract correctly
+        comment: Mount-node contract, svg sized from ANYPLOT_SIZE, d3 v7 API
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Proper data joins, scales, axes, d3.format
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: false
-        comment: Hand-built waterfall showcases D3's low-level compositional strength,
-          though uses fairly standard primitives
+        comment: selection.join data joins, scaleBand/scaleLinear with nice(), axis
+          generators, d3.format
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Gridlines drawn by the d3 idiom axisBottom().tickSize(-ih) with blank
+          tick format
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T13:53:02Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -234,5 +242,5 @@ impl_tags:
   dataprep:
   - cumulative-sum
   styling:
-  - minimal-chrome
+  - publication-ready
   - grid-styling
