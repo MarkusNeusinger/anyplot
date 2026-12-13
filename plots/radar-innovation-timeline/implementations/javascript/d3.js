@@ -47,7 +47,7 @@ const data = [
 // --- Layout: upper half-circle (180°), flat diameter down, dome up --------
 const cx = width / 2;
 const rInner = 150;
-const rOuter = 540;
+const rOuter = 590;
 const cy = 110 + rOuter;
 
 // Rings (inner -> outer) and sectors (left -> right) come from the records.
@@ -79,7 +79,7 @@ const colorScale = d3.scaleOrdinal(sectorNames, t.palette);
 const items = data.map((d) => ({ name: d[ITEM], sector: sectorNames.indexOf(d[SECTOR]), ring: ringNames.indexOf(d[RING]) }));
 sectors.forEach((_, s) => {
   const inSector = items.filter((d) => d.sector === s);
-  const offsetStep = Math.min(7, 36 / Math.max(inSector.length - 1, 1));
+  const offsetStep = Math.min(8, 36 / Math.max(inSector.length - 1, 1));
   inSector.forEach((d, k) => (d.offset = (k - (inSector.length - 1) / 2) * offsetStep));
 });
 rings.forEach((_, r) =>
@@ -178,7 +178,7 @@ chart
   .attr("text-anchor", "middle")
   .attr("dy", "0.35em")
   .attr("fill", t.inkSoft)
-  .style("font-size", "12px")
+  .style("font-size", "14px")
   .style("font-weight", "600")
   .style("paint-order", "stroke")
   .style("stroke", t.pageBg)
@@ -338,7 +338,7 @@ const centerRow = (rowItems, y, gap) => {
     cursor += widths[i] + gap;
   });
 };
-centerRow(legendItems, cy + 160, 44);
+centerRow(legendItems, cy + 105, 44);
 
 // --- Time-horizon key: ring names, in near-to-far order --------------------
 const ringKeyItems = svg
@@ -355,4 +355,4 @@ ringKeyItems
   .style("font-weight", "600")
   .text((d) => d.name);
 
-centerRow(ringKeyItems, cy + 110, 40);
+centerRow(ringKeyItems, cy + 60, 40);
