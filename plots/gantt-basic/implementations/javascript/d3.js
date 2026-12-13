@@ -1,7 +1,7 @@
 // anyplot.ai
 // gantt-basic: Basic Gantt Chart
-// Library: d3 7.9.0 | JavaScript 22.23.2
-// Quality: 92/100 | Created: 2026-09-05
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 84/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -9,38 +9,51 @@ const margin = { top: 150, right: 70, bottom: 70, left: 270 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Website redesign project schedule, ordered by start date (earliest on top).
-const tasks = [
-  { task: "Requirements Gathering", start: new Date(2026, 0, 5), end: new Date(2026, 0, 16), category: "Planning" },
-  { task: "Stakeholder Interviews", start: new Date(2026, 0, 12), end: new Date(2026, 0, 23), category: "Planning" },
-  { task: "Budget Approval", start: new Date(2026, 0, 19), end: new Date(2026, 0, 26), category: "Planning" },
-  { task: "Wireframe Design", start: new Date(2026, 0, 26), end: new Date(2026, 1, 13), category: "Design" },
-  { task: "Visual Design", start: new Date(2026, 1, 9), end: new Date(2026, 1, 27), category: "Design" },
-  { task: "Design Review", start: new Date(2026, 1, 23), end: new Date(2026, 1, 27), category: "Design" },
-  { task: "Frontend Development", start: new Date(2026, 1, 2), end: new Date(2026, 3, 10), category: "Development" },
-  { task: "Backend Development", start: new Date(2026, 1, 2), end: new Date(2026, 3, 24), category: "Development" },
-  { task: "API Integration", start: new Date(2026, 3, 6), end: new Date(2026, 4, 1), category: "Development" },
-  { task: "Unit Testing", start: new Date(2026, 3, 20), end: new Date(2026, 4, 7), category: "Testing" },
-  { task: "Integration Testing", start: new Date(2026, 4, 4), end: new Date(2026, 4, 22), category: "Testing" },
-  { task: "User Acceptance Testing", start: new Date(2026, 4, 18), end: new Date(2026, 4, 29), category: "Testing" },
-  { task: "Production Launch", start: new Date(2026, 5, 1), end: new Date(2026, 5, 5), category: "Testing" },
+// Columns: set these to your data's column names
+const TASK = "Task"; // role: task
+const START = "Start"; // role: start
+const END = "End"; // role: end
+const CATEGORY = "Category"; // role: category
+
+// The current-date marker
+const TODAY = "2026-03-16";
+
+// Data: website redesign project schedule, ordered by start date (earliest on top)
+const data = [
+  { [TASK]: "Requirements Gathering", [START]: "2026-01-05", [END]: "2026-01-16", [CATEGORY]: "Planning" },
+  { [TASK]: "Stakeholder Interviews", [START]: "2026-01-12", [END]: "2026-01-23", [CATEGORY]: "Planning" },
+  { [TASK]: "Budget Approval", [START]: "2026-01-19", [END]: "2026-01-26", [CATEGORY]: "Planning" },
+  { [TASK]: "Wireframe Design", [START]: "2026-01-26", [END]: "2026-02-13", [CATEGORY]: "Design" },
+  { [TASK]: "Visual Design", [START]: "2026-02-09", [END]: "2026-02-27", [CATEGORY]: "Design" },
+  { [TASK]: "Design Review", [START]: "2026-02-23", [END]: "2026-02-27", [CATEGORY]: "Design" },
+  { [TASK]: "Frontend Development", [START]: "2026-02-02", [END]: "2026-04-10", [CATEGORY]: "Development" },
+  { [TASK]: "Backend Development", [START]: "2026-02-02", [END]: "2026-04-24", [CATEGORY]: "Development" },
+  { [TASK]: "API Integration", [START]: "2026-04-06", [END]: "2026-05-01", [CATEGORY]: "Development" },
+  { [TASK]: "Unit Testing", [START]: "2026-04-20", [END]: "2026-05-07", [CATEGORY]: "Testing" },
+  { [TASK]: "Integration Testing", [START]: "2026-05-04", [END]: "2026-05-22", [CATEGORY]: "Testing" },
+  { [TASK]: "User Acceptance Testing", [START]: "2026-05-18", [END]: "2026-05-29", [CATEGORY]: "Testing" },
+  { [TASK]: "Production Launch", [START]: "2026-06-01", [END]: "2026-06-05", [CATEGORY]: "Testing" },
 ];
 
-const categories = ["Planning", "Design", "Development", "Testing"];
-const color = d3.scaleOrdinal().domain(categories).range(t.palette.slice(0, categories.length));
-const referenceDate = new Date(2026, 2, 16);
+// Plot: reads only data and the constants above
+const tasks = data
+  .filter((d) => d[START] != null && d[END] != null)
+  .map((d) => ({ ...d, start: new Date(d[START]), end: new Date(d[END]) }));
+const categories = [...new Set(data.map((d) => d[CATEGORY]))];
+const color = d3.scaleOrdinal().domain(categories).range(t.palette);
+const referenceDate = new Date(TODAY);
+const legendStep = 160;
 
 // --- Scales ------------------------------------------------------------------
 const x = d3
-  .scaleTime()
+  .scaleUtc()
   .domain([d3.min(tasks, (d) => d.start), d3.max(tasks, (d) => d.end)])
-  .nice(d3.timeMonth)
+  .nice(d3.utcMonth)
   .range([0, iw]);
 
 const y = d3
   .scaleBand()
-  .domain(tasks.map((d) => d.task))
+  .domain(tasks.map((d) => d[TASK]))
   .range([0, ih])
   .padding(0.35);
 
@@ -59,12 +72,14 @@ svg
   .text("gantt-basic · javascript · d3 · anyplot.ai");
 
 // --- Legend (category color key) ---------------------------------------------
-const legend = svg.append("g").attr("transform", `translate(${width - margin.right - 640},96)`);
+const legend = svg
+  .append("g")
+  .attr("transform", `translate(${width - margin.right - categories.length * legendStep},96)`);
 const legendItem = legend
   .selectAll("g")
   .data(categories)
   .join("g")
-  .attr("transform", (_d, i) => `translate(${i * 160},0)`);
+  .attr("transform", (_d, i) => `translate(${i * legendStep},0)`);
 legendItem
   .append("rect")
   .attr("width", 16)
@@ -87,7 +102,7 @@ g.selectAll(".row-band")
   .join("rect")
   .attr("class", "row-band")
   .attr("x", 0)
-  .attr("y", (d) => y(d.task))
+  .attr("y", (d) => y(d[TASK]))
   .attr("width", iw)
   .attr("height", y.bandwidth() / (1 - 0.35))
   .attr("fill", t.elevatedBg)
@@ -97,7 +112,7 @@ g.selectAll(".row-band")
 g.append("g")
   .attr("class", "grid")
   .selectAll("line")
-  .data(x.ticks(d3.timeMonth.every(1)))
+  .data(x.ticks(d3.utcMonth.every(1)))
   .join("line")
   .attr("x1", (d) => x(d))
   .attr("x2", (d) => x(d))
@@ -109,7 +124,7 @@ g.append("g")
 const xAxis = g
   .append("g")
   .attr("transform", `translate(0,${ih})`)
-  .call(d3.axisBottom(x).ticks(d3.timeMonth.every(1)).tickFormat(d3.timeFormat("%b %d")).tickSizeOuter(0));
+  .call(d3.axisBottom(x).ticks(d3.utcMonth.every(1)).tickFormat(d3.utcFormat("%b")).tickSizeOuter(0));
 xAxis.selectAll("text").attr("fill", t.inkSoft).style("font-size", "14px");
 xAxis.selectAll("line").attr("stroke", t.grid);
 xAxis.select(".domain").attr("stroke", t.inkSoft);
@@ -141,8 +156,8 @@ g.selectAll(".task-bar")
   .join("rect")
   .attr("class", "task-bar")
   .attr("x", (d) => x(d.start))
-  .attr("y", (d) => y(d.task))
+  .attr("y", (d) => y(d[TASK]))
   .attr("width", (d) => Math.max(2, x(d.end) - x(d.start)))
   .attr("height", y.bandwidth())
   .attr("rx", 4)
-  .attr("fill", (d) => color(d.category));
+  .attr("fill", (d) => color(d[CATEGORY]));
