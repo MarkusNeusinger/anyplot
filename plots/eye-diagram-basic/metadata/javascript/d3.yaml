@@ -2,70 +2,51 @@ library: d3
 language: javascript
 specification_id: eye-diagram-basic
 created: '2026-06-18T02:30:58Z'
-updated: '2026-06-18T02:55:11Z'
+updated: '2026-12-13T09:26:35Z'
 generated_by: claude-sonnet
-workflow_run: 27732338024
+workflow_run: 49091823613
 issue: 4561
-language_version: 22.22.3
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/eye-diagram-basic/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/eye-diagram-basic/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/eye-diagram-basic/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/eye-diagram-basic/javascript/d3/plot-dark.html
-quality_score: 93
+quality_score: 78
 review:
   strengths:
-  - Sophisticated hybrid canvas+SVG architecture with per-pixel bilinear interpolation
-    between histogram bins — eliminates banding and pixelation in the density heatmap
-  - Deterministic LCG RNG with fixed seed 42 produces a fully reproducible, self-contained
-    implementation with no network requests
-  - Correct Imprint seq colormap (tok.pageBg → tok.seq[0] → tok.seq[1]) maps zero-density
-    regions to the page background for seamless blending in both themes
-  - Well-chosen dashed reference lines at 0 V and 1 V signal levels plus a center
-    line at 1 UI mark the optimal sampling instant without cluttering the plot
-  - 'Theme-adaptive chrome is complete: tok.ink for title and axis labels, tok.inkSoft
-    for tick text and domain lines — no dark-on-dark failures in the dark render'
+  - Density field uses the theme's Imprint t.seqFields stops through a d3.scaleLinear
+    with one domain value per stop, exactly as the library prompt shows
+  - Color bar built from the same stops as an SVG linearGradient with a d3.axisRight
+    scale gives the density coloring a readable key in both themes
+  - 300 samples over the 2 UI window binned into 100 columns gives continuous, artifact-free
+    density bands
+  - Column constants and a marked Data block make the snippet adaptable; axis titles
+    read from those constants
+  - 'Theme-adaptive chrome is complete: t.ink for titles, t.inkSoft for ticks and
+    domain lines, readable in both renders'
   weaknesses:
-  - 'SC-02 minor: spec requires 100–200 samples per UI, but 160 samples over the 2
-    UI window yields only 80 samples/UI per trace — increase SAMPLES to at least 200
-    (100/UI) for spec compliance'
-  - 'DE-01/DE-02 ceiling: the plot reads as a well-configured density chart but lacks
-    the extra narrative polish (e.g. a short subtitle, an eye-height annotation callout,
-    or a colorbar/legend for the density scale) that would push it to publication-ready
-    tier'
-  - Canvas element is sized in CSS px (iw × ih) without devicePixelRatio compensation
-    — at DPR=2 the canvas backing store is 2× upscaled, which is mitigated by bilinear
-    interpolation but could be sharper with explicit pixel-density handling
+  - 'LM-01 (code): the density field is painted pixel by pixel into a raw canvas by
+    the file''s own ImageData loop (lines 100–126), so no d3 call places the marks
+    → hand the binned cells to d3: a data join of one <rect> per bin positioned with
+    the x/y scales, or d3.contourDensity().x(d => x(d[TIME])).y(d => y(d[VOLTAGE]))
+    drawn with d3.geoPath. Likely cause: the hybrid canvas ImageData renderer.'
+  - 'Suggestion: the per-pixel bilinear loop could be replaced by drawing the BINS_X×BINS_Y
+    image into a small canvas and upscaling it with ctx.drawImage and imageSmoothingEnabled.'
+  - 'Suggestion: modelling a third bit transition at 2 UI would close the right-hand
+    eye so both UI periods show crossings at their edges.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) fills the entire canvas — correct theme surface.
-      Chrome: Title "eye-diagram-basic · javascript · d3 · anyplot.ai" in dark ink at 22px is
-        clearly readable, spanning ~65% of canvas width. Y-axis label "Voltage (V)" rotated
-        -90° on the left side is fully visible. X-axis label "Time (UI)" centred below the
-        plot is clearly readable. Tick labels ("-0.2 V" through "1.2 V" on Y; "0 UI" through
-        "2 UI" on X) at 14px are fully legible — all dark text on the cream background with
-        no crowding or clipping.
-      Data: The density heatmap transitions from the warm cream background (zero density) through
-        brand green (#009E73 — tok.seq[0]) to a bright cyan-teal (midpoint overshoot of the
-        B-spline interpolator between seq[0]=#009E73 and seq[1]=#4467A3) for high density.
-        The characteristic eye-shaped opening is clearly visible in the centre of the 2 UI
-        window. Horizontal dashed reference lines at 0 V and 1 V mark the NRZ signal levels.
-        A vertical dashed line at 1 UI marks the optimal sampling instant.
-      Legibility verdict: PASS — all text is dark on cream, no crowding, no clipping.
+      Background: warm off-white #FAF8F1 around the plot; the plot area is a full density field whose zero end is the light mint #66E2B2 of the light field ramp.
+      Chrome: title 'eye-diagram-basic · javascript · d3 · anyplot.ai' in dark ink at top centre; 'Voltage (V)' rotated left, 'Time (UI)' below; ticks '-0.2 V'…'1.2 V' and '0 UI'…'2 UI'; color bar right with ticks 0–60 and title 'Trace density (samples per bin)'. All readable.
+      Data: continuous density bands — levels at 0 V and 1 V in green to navy, crossings at 0 and 1 UI near 0.5 V, the eye opening 0–1 UI in mint; darkest navy/plum where the settled levels of 1.5–2 UI pile up. No striping.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct dark-theme surface, not pure black.
-      Chrome: Title, axis labels, and tick labels all render in light ink (tok.ink / tok.inkSoft)
-        against the dark background — no dark-on-dark failure. Every text element is clearly
-        readable. The dashed reference lines use tok.inkSoft with opacity, remaining visible
-        without overwhelming the heatmap.
-      Data: The density heatmap now transitions from the dark page background through the same
-        seq color stops. The high-density signal rails and transition zones render as the same
-        bright cyan-teal colour seen in the light render — data colour identity confirmed.
-        The eye opening appears as the dark background, creating a visually striking contrast
-        that is arguably more dramatic than the light render. Horizontal and vertical reference
-        lines remain visible.
-      Legibility verdict: PASS — all text is light on dark, no dark-on-dark issues detected.
+      Background: warm near-black #1A1A17 around the plot; the field's zero end is the dark ramp's olive #404C02.
+      Chrome: same title, axis titles, ticks and color bar in light ink; no dark-on-dark text.
+      Data: same bands, now olive → #009E73 → pale blue #CDD9FF at the densest levels; the dark field stops are used as intended for a continuous ramp. Brand green clearly visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -76,85 +57,78 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 22px/600, axis labels 16px,
-          tick labels 14px). Well-proportioned across both themes. Title spans ~65%
-          of canvas width — expected for the mandated format.
+        comment: 'Font sizes set explicitly (title 22px/600, axis and color-bar titles
+          16px, ticks 14px); all text readable in both themes: ink on #FAF8F1, light
+          ink on #1A1A17.'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlaps. Y-axis ticks evenly spaced. No legend to collide
-          with data. Reference lines do not obscure labels.
+        comment: No text collides with text or data; the color bar and its title sit
+          clear of the field.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Density heatmap is vivid and clearly communicates trace concentration.
-          Reference lines visible in both themes. Eye opening prominently shown.
+        comment: '300 samples over 2 UI (150/UI) binned into 100 time columns: continuous
+          density bands with no gaps; color-bar ramp visible in both themes.'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint seq colormap is CVD-safe. No red-green sole distinguishing
-          signal. High contrast between eye opening and dense signal rails.
+        comment: Imprint sequential ramp is lightness-monotonic and CVD-safe; no red-green
+          signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the canvas well with balanced margins (top 80, bottom
-          90, left 110, right 70). No content clipped. Canvas gate passed.
+        comment: Field fills the canvas width left of a balanced color-bar column;
+          nothing overflows or is cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X: ''Time (UI)'' with unit; Y: ''Voltage (V)'' with unit. Tick labels
-          also include units directly (V suffix, UI suffix).'
+        comment: '''Time (UI)'' and ''Voltage (V)'' with units; color bar titled ''Trace
+          density (samples per bin)''.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Sequential density colormap uses tok.seq[0] (#009E73) and tok.seq[1]
-          (#4467A3) — correct Imprint seq for single-polarity data. pageBg as zero-density
-          base blends seamlessly with background. Theme-adaptive chrome is correct
-          in both renders.
+        comment: 'Density field uses t.seqFields with the theme''s stops (light #66E2B2→#009E73→#024582→#351E45,
+          dark #404C02→#009E73→#CDD9FF); backgrounds #FAF8F1 / #1A1A17.'
     design_excellence:
-      score: 14
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Professional density heatmap with smooth bilinear interpolation.
-          Hybrid canvas+SVG is an advanced technique. Clean, intentional visual hierarchy.
-          Not quite FiveThirtyEight-level (no annotations for eye metrics, no colorbar/legend
-          for density).
+        comment: Style-guide baseline; the bilinearly smoothed field reads cleanly,
+          but nothing in typography or hierarchy beyond the defaults.
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: 'Good refinement: only left and bottom axes shown, tick lines use
-          opacity 0.35, domain lines use opacity 0.5. Dashed reference lines are tasteful.
-          Could add a subtle Y-only grid or density legend for additional polish.'
+        comment: Spine and tick rules met with softened tick/domain strokes; nothing
+          beyond the baseline.
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: Eye diagram inherently tells a clear story — wide open eye signals
-          clean NRZ transmission. Dashed lines at 0V, 1V, and 1 UI reinforce the signal
-          integrity narrative. Density coloring highlights where traces concentrate.
-          Viewer grasps the signal quality immediately.
+        comment: Data displayed with the density coloring the Notes require; no focal
+          point chosen beyond it.
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -162,31 +136,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct eye diagram implemented as a density heatmap with overlaid
-          NRZ traces.
+        comment: Single eye diagram as a density field; no reference lines, mask or
+          callouts (C5).
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 'Density heatmap coloring ✓, time axis in UI ✓, voltage axis ✓, NRZ
-          simulation with noise and jitter ✓, sigmoid bandwidth limiting ✓, 400 traces
-          (within 200-500 range) ✓. Minor: 160 samples over 2 UI = 80 samples/UI,
-          below the spec minimum of 100/UI.'
+        comment: Density coloring, UI time axis, voltage levels, NRZ bits with 5%
+          noise and 3% UI jitter, sigmoid band-limiting, 400 traces at 150 samples/UI
+          — all Notes and C1–C5 met.
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'X: time [0, 2] UI; Y: voltage [-0.25, 1.25] V. Correct NRZ voltage
-          range showing signal rails at 0 and 1.'
+        comment: x = time over [0, 2] UI, y = voltage fitted to the data extent with
+          4% pad; color bar ticks 0–60 readable.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''eye-diagram-basic · javascript · d3 · anyplot.ai'' — matches
-          required format exactly. No legend needed (single density series).'
+        comment: Title matches the mandated format; the density color has a color
+          bar as its key.
     data_quality:
       score: 15
       max: 15
@@ -196,25 +169,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all eye diagram aspects: eye opening, signal rails at 0V and
-          1V, transition smearing from jitter, noise spreading in steady-state regions,
-          density variation across the 2 UI window.'
+        comment: Shows the eye opening, the crossings at 0 and 1 UI, noise-thickened
+          levels and jitter-thickened transitions.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Signal integrity testing context for NRZ digital communications.
-          Noise sigma 5% of amplitude and jitter sigma 3% UI are realistic engineering
-          parameters.
+        comment: 'NRZ serial-link signal integrity: a realistic, neutral engineering
+          scenario.'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 0-1 V NRZ levels are standard normalized values. Noise and jitter
-          parameters match real-world SerDes specifications. 400 traces provides good
-          statistical density.
+        comment: 'Checked in code: noise sigma 0.05 on a 1 V swing (5%), jitter sigma
+          0.03 UI (3%), levels 0 and 1 V; the render shows levels at 0.0 V and 1.0
+          V.'
     code_quality:
       score: 10
       max: 10
@@ -224,69 +195,68 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear structure: RNG setup → data generation → 2D histogram → canvas
-          render → SVG overlay. Two helper functions (rand, randn) are minimal and
-          required for deterministic browser RNG.'
+        comment: Columns → Data → Plot top to bottom; the seeded rand/randn live inside
+          the Data block.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed LCG seed (_rng = 42) produces deterministic output across all
-          runs.
+        comment: Seeded LCG (seed 42).
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports — uses d3 global and window.ANYPLOT_TOKENS / ANYPLOT_SIZE
-          as provided by the harness.
+        comment: No imports; d3 global and harness tokens only.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for pixel-level density rendering. No fake
-          functionality. Bilinear interpolation loop is clearly commented and logically
-          structured.
+        comment: d3 has no 2-D binning call; the hand-rolled histogram and pixel interpolation
+          are not replaced by an available d3 call.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: SVG sized from window.ANYPLOT_SIZE. Harness saves plot-{theme}.png
-          and plot-{theme}.html. Current D3 7.9 API used throughout.
+        comment: 'Renders into #container sized from ANYPLOT_SIZE; harness saves plot-{theme}.png/html;
+          current d3 7 API.'
     library_mastery:
-      score: 10
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 0
         max: 5
-        passed: true
-        comment: 'Idiomatic D3 throughout: d3.select chain, d3.scaleLinear/scaleSequential,
-          d3.axisBottom/axisLeft, d3.interpolateRgbBasis, d3.color().rgb() for color
-          extraction.'
+        passed: false
+        comment: 'The file draws the data: the heatmap pixels are placed by the file''s
+          own ImageData loop (lines 100–126), not by a d3 scale, shape or data join.'
       - id: LM-02
         name: Distinctive Features
-        score: 5
+        score: 0
         max: 5
-        passed: true
-        comment: Hybrid canvas+SVG architecture is a hallmark D3 technique for pixel-level
-          data (used in D3 gallery density examples). ImageData manipulation with
-          ctx.createImageData / ctx.putImageData for efficient per-pixel rendering.
-          This approach is uniquely well-suited to D3 and not easily replicated in
-          other charting libraries.
+        passed: false
+        comment: 'The file draws the data: no Library Mastery points.'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T09:22:09Z'
+  drawn_by_file: file
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
+  - colorbar
+  - layer-composition
+  - html-export
   patterns:
   - data-generation
   - matrix-construction
   dataprep:
   - binning
+  - interpolation
   styling:
   - custom-colormap
+  - gradient-fill
