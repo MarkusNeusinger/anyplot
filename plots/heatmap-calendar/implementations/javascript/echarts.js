@@ -5,91 +5,67 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Daily open-source commit counts across two calendar years, generated with a
-// small fixed-seed LCG (weekday-biased, with a handful of streak/rest cycles).
-let seed = 42;
-function nextRand() {
+// Imprint sequential ramp (fields stops) sampled at 256 even steps for visualMap
+const rampAt = (stops, v) => {
+  if (!Number.isFinite(v)) return "transparent";
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
+const ramp = Array.from({ length: 256 }, (_, k) => rampAt(t.seqFields, k / 255));
+
+// Columns: set these to your data's column names
+const DAY = "Date"; // role: date
+const COMMITS = "Commits per day"; // role: value
+
+// Data: replace this block with your own records, one row per day (ISO dates)
+let seed = 42; // fixed-seed LCG, weekday-biased with streak/rest cycles
+const nextRand = () => {
   seed = (seed * 1103515245 + 12345) % 2147483648;
   return seed / 2147483648;
-}
+};
+const data = Array.from({ length: 731 }, (_, k) => {
+  const ms = Date.UTC(2023, 0, 1) + k * 864e5; // 2023-01-01 .. 2024-12-31
+  const dow = new Date(ms).getUTCDay();
+  const streak = Math.sin(ms / 6.5e8) > 0.3 ? 3 : 0;
+  const r1 = nextRand();
+  const r2 = nextRand();
+  return {
+    [DAY]: new Date(ms).toISOString().slice(0, 10),
+    [COMMITS]: Math.round((dow === 0 || dow === 6 ? 1.5 : 6) * r1 + streak * r2),
+  };
+});
 
-function datesInYear(year) {
-  const dates = [];
-  const start = new Date(Date.UTC(year, 0, 1));
-  const end = new Date(Date.UTC(year, 11, 31));
-  for (let d = start; d <= end; d.setUTCDate(d.getUTCDate() + 1)) {
-    dates.push(d.toISOString().slice(0, 10));
-  }
-  return dates;
-}
+// Plot: reads only data and the constants above
+const years = [...new Set(data.map((d) => new Date(d[DAY]).getUTCFullYear()))].sort();
+const valid = data.map((d) => d[COMMITS]).filter((v) => v != null);
+const maxValue = Math.max(...valid);
 
-function commitSeries(year) {
-  return datesInYear(year).map((dateStr) => {
-    const dow = new Date(dateStr + "T00:00:00Z").getUTCDay(); // 0=Sun..6=Sat
-    const weekdayBias = dow === 0 || dow === 6 ? 1.5 : 6;
-    const streak = Math.sin(new Date(dateStr).getTime() / 6.5e8) > 0.3 ? 3 : 0;
-    const value = Math.round(weekdayBias * nextRand() + streak * nextRand());
-    return [dateStr, value];
-  });
-}
-
-const MONTH_ABBR = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-];
-
-function busiestWeek(series) {
-  let bestStart = 0;
+// Busiest 7-day window per year: its dates get an amber outline and a callout
+const busiest = years.map((year) => {
+  const rows = data.filter((d) => new Date(d[DAY]).getUTCFullYear() === year);
+  let best = 0;
   let bestSum = -1;
-  for (let start = 0; start <= series.length - 7; start++) {
-    const sum = series
-      .slice(start, start + 7)
-      .reduce((acc, [, value]) => acc + value, 0);
+  for (let s = 0; s + 7 <= rows.length; s++) {
+    const sum = rows.slice(s, s + 7).reduce((a, d) => a + (d[COMMITS] ?? 0), 0);
     if (sum > bestSum) {
       bestSum = sum;
-      bestStart = start;
+      best = s;
     }
   }
-  const week = series.slice(bestStart, bestStart + 7);
-  const dates = new Set(week.map(([dateStr]) => dateStr));
-  const fmt = (dateStr) => {
-    const d = new Date(dateStr + "T00:00:00Z");
-    return `${MONTH_ABBR[d.getUTCMonth()]} ${d.getUTCDate()}`;
-  };
-  return { dates, label: `${fmt(week[0][0])} – ${fmt(week[6][0])}` };
-}
+  const week = rows.slice(best, best + 7);
+  const short = (d) => new Date(d[DAY]).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+  return { dates: new Set(week.map((d) => d[DAY])), label: `${short(week[0])} – ${short(week[week.length - 1])}` };
+});
 
-const years = [2023, 2024];
-const seriesData = years.map((year) => commitSeries(year));
-const maxValue = Math.max(...seriesData.flat().map((d) => d[1]));
-const busiestWeeks = seriesData.map((series) => busiestWeek(series));
-const highlightedData = seriesData.map((series, i) =>
-  series.map(([dateStr, value]) =>
-    busiestWeeks[i].dates.has(dateStr)
-      ? { value: [dateStr, value], itemStyle: { borderColor: t.amber, borderWidth: 2 } }
-      : [dateStr, value],
-  ),
-);
-
-// --- Init --------------------------------------------------------------------
-const chart = echarts.init(document.getElementById("container"));
-
-// --- Option --------------------------------------------------------------------
 const calendarTop = 130;
 const calendarHeight = 260;
 const calendarGap = 70;
 
+const chart = echarts.init(document.getElementById("container"));
 chart.setOption({
   animation: false,
   backgroundColor: "transparent",
@@ -107,16 +83,16 @@ chart.setOption({
       textStyle: { color: t.ink, fontSize: 18, fontWeight: 600 },
     })),
     ...years.map((year, i) => ({
-      text: `Busiest week: ${busiestWeeks[i].label}`,
+      text: `Busiest week: ${busiest[i].label}`,
       right: 60,
       top: calendarTop + i * (calendarHeight + calendarGap) - 42,
       textAlign: "right",
       textStyle: { color: t.amber, fontSize: 13, fontWeight: 500 },
     })),
     {
-      text: "Commits per day",
+      text: COMMITS,
       left: "center",
-      bottom: 34,
+      bottom: 4,
       textStyle: { color: t.inkSoft, fontSize: 12, fontWeight: 400 },
     },
   ],
@@ -126,8 +102,8 @@ chart.setOption({
     calculable: true,
     orient: "horizontal",
     left: "center",
-    bottom: 10,
-    inRange: { color: t.seq },
+    bottom: 30,
+    inRange: { color: ramp },
     textStyle: { color: t.inkSoft, fontSize: 13 },
   },
   calendar: years.map((year, i) => ({
@@ -151,6 +127,12 @@ chart.setOption({
     type: "heatmap",
     coordinateSystem: "calendar",
     calendarIndex: i,
-    data: highlightedData[i],
+    data: data
+      .filter((d) => new Date(d[DAY]).getUTCFullYear() === year)
+      .map((d) =>
+        busiest[i].dates.has(d[DAY])
+          ? { value: [d[DAY], d[COMMITS]], itemStyle: { borderColor: t.amber, borderWidth: 2 } }
+          : [d[DAY], d[COMMITS]],
+      ),
   })),
 });
