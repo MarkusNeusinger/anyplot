@@ -1,7 +1,7 @@
 // anyplot.ai
 // heatmap-rainflow: Rainflow Counting Matrix for Fatigue Analysis
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-13
+// Quality: 85/100 | Updated: 2026-12-13
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
@@ -57,6 +57,7 @@ const cells = data
   .map((d) => [means.indexOf(d[MEAN]), amps.indexOf(d[AMPLITUDE]), Math.log10(d[COUNT])]);
 const maxLog = Math.max(...cells.map((c) => c[2]));
 const fromLog = (v) => Math.round(10 ** v);
+const maxCount = fromLog(maxLog);
 
 const chart = echarts.init(document.getElementById("container"));
 chart.setOption({
@@ -72,8 +73,11 @@ chart.setOption({
     formatter: (p) =>
       `${MEAN}: ${means[p.value[0]]}<br/>${AMPLITUDE}: ${amps[p.value[1]]}<br/>${COUNT}: ${fromLog(p.value[2])}`,
   },
-  grid: { left: 150, right: 260, top: 140, bottom: 150 },
-  xAxis: {
+  grid: [
+    { left: 150, right: 260, top: 140, bottom: 150 },
+    { right: 150, width: 44, top: 140, bottom: 150 },
+  ],
+  xAxis: [{
     type: "category",
     data: means,
     name: MEAN,
@@ -84,7 +88,8 @@ chart.setOption({
     axisLine: { lineStyle: { color: t.inkSoft } },
     axisTick: { show: false },
   },
-  yAxis: {
+  { gridIndex: 1, type: "value", min: 0, max: 1, show: false }],
+  yAxis: [{
     type: "category",
     data: amps,
     name: AMPLITUDE,
@@ -95,26 +100,57 @@ chart.setOption({
     axisLine: { show: false },
     axisTick: { show: false },
   },
-  visualMap: {
-    type: "continuous",
-    min: 0,
-    max: maxLog,
-    calculable: true,
-    orient: "vertical",
-    right: 40,
-    top: "middle",
-    itemHeight: 620,
-    inRange: { color: ramp },
-    text: [`${COUNT} (log scale)`, ""],
-    textStyle: { color: t.inkSoft, fontSize: 14 },
-    formatter: (value) => `${fromLog(value)}`,
-  },
+  {
+    gridIndex: 1,
+    type: "log",
+    logBase: 10,
+    min: 1,
+    max: maxCount,
+    position: "right",
+    name: `${COUNT} (log scale)`,
+    nameLocation: "middle",
+    nameGap: 70,
+    nameRotate: 270,
+    nameTextStyle: { color: t.ink, fontSize: 16 },
+    axisLabel: { color: t.inkSoft, fontSize: 14 },
+    axisLine: { show: false },
+    axisTick: { show: true, lineStyle: { color: t.inkSoft } },
+    splitLine: { show: false },
+  }],
+  // The colors come from this hidden map; the visible color bar is the log axis of the second grid.
+  visualMap: { show: false, type: "continuous", min: 0, max: maxLog, dimension: 2, inRange: { color: ramp } },
   series: [
     {
       type: "heatmap",
       data: cells,
       itemStyle: { borderColor: t.pageBg, borderWidth: 1 },
       emphasis: { itemStyle: { borderColor: t.ink, borderWidth: 2 } },
+    },
+    {
+      // Color bar: the Imprint field ramp as a gradient on a log axis, so 1, 10, 100, 1000 are readable
+      type: "custom",
+      xAxisIndex: 1,
+      yAxisIndex: 1,
+      silent: true,
+      data: [[0, 1]],
+      renderItem: (params, api) => {
+        const [x0, yTop] = api.coord([0, maxCount]);
+        const [x1, yBottom] = api.coord([1, 1]);
+        return {
+          type: "rect",
+          shape: { x: x0, y: yTop, width: x1 - x0, height: yBottom - yTop },
+          style: {
+            fill: {
+              type: "linear",
+              x: 0,
+              y: 1,
+              x2: 0,
+              y2: 0,
+              colorStops: t.seqFields.map(([offset, color]) => ({ offset, color })),
+            },
+          },
+        };
+      },
     },
   ],
 });
