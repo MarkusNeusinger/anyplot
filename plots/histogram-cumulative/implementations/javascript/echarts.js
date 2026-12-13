@@ -1,7 +1,7 @@
 // anyplot.ai
 // histogram-cumulative: Cumulative Histogram
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-13
+// Quality: 87/100 | Updated: 2026-12-13
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
@@ -48,7 +48,6 @@ processingTimes.forEach((v) => {
 
 const binEdges = [];
 for (let i = 0; i <= binCount; i++) binEdges.push(minVal + i * binWidth);
-const labels = binEdges.slice(1).map((edge) => edge.toFixed(0));
 
 let running = 0;
 const cumulativePct = counts.map((c) => {
@@ -56,17 +55,9 @@ const cumulativePct = counts.map((c) => {
   return Number(((running / processingTimes.length) * 100).toFixed(1));
 });
 
-// Evenly spaced round-number tick labels (every 10 minutes) instead of the
-// raw, irregular bin-edge values.
-const maxRounded = Math.ceil(maxVal / 10) * 10;
-const tickLabelByIndex = new Map();
-for (let v = 10; v <= maxRounded; v += 10) {
-  const idx = Math.max(
-    0,
-    Math.min(binCount - 1, Math.round((v - minVal) / binWidth) - 1)
-  );
-  tickLabelByIndex.set(idx, String(v));
-}
+// Round axis limits around the bins so ticks fall at true minute values.
+const axisMin = Math.floor(minVal / 10) * 10;
+const axisMax = Math.ceil(maxVal / 10) * 10;
 
 // Interpolate the median processing time (the 50th-percentile crossing) so
 // it can be called out directly on the curve.
@@ -100,22 +91,19 @@ chart.setOption({
   },
   grid: { left: 110, right: 60, top: 100, bottom: 110 },
   tooltip: {
-    trigger: "axis",
-    valueFormatter: (value) => `${value}%`,
+    trigger: "item",
+    formatter: (p) =>
+      `${p.value[0].toFixed(1)}–${p.value[1].toFixed(1)} min<br/>Cumulative: ${p.value[2]}%`,
   },
   xAxis: {
-    type: "category",
-    data: labels,
+    type: "value",
+    min: axisMin,
+    max: axisMax,
     name: PROCESSING_TIME,
     nameLocation: "middle",
     nameGap: 50,
     nameTextStyle: { color: t.ink, fontSize: 16 },
-    axisLabel: {
-      color: t.inkSoft,
-      fontSize: 13,
-      interval: (index) => tickLabelByIndex.has(index),
-      formatter: (value, index) => tickLabelByIndex.get(index) ?? "",
-    },
+    axisLabel: { color: t.inkSoft, fontSize: 13 },
     axisLine: { lineStyle: { color: t.inkSoft } },
     axisTick: { show: false },
     splitLine: { show: false },
@@ -135,11 +123,21 @@ chart.setOption({
   },
   series: [
     {
-      type: "bar",
+      type: "custom",
       name: "Cumulative Orders",
-      data: cumulativePct,
-      barWidth: "88%",
-      itemStyle: { color: t.palette[0], borderRadius: [3, 3, 0, 0] },
+      // one bar per bin, spanning its true edges [lower, upper] on the x axis
+      data: cumulativePct.map((pct, i) => [binEdges[i], binEdges[i + 1], pct]),
+      encode: { x: [0, 1], y: 2 },
+      renderItem: (params, api) => {
+        const lo = api.coord([api.value(0), 0]);
+        const hi = api.coord([api.value(1), api.value(2)]);
+        const gap = 3;
+        return {
+          type: "rect",
+          shape: { x: lo[0] + gap / 2, y: hi[1], width: hi[0] - lo[0] - gap, height: lo[1] - hi[1] },
+          style: { fill: t.palette[0] },
+        };
+      },
       markLine: {
         silent: true,
         symbol: "none",
@@ -163,9 +161,10 @@ chart.setOption({
           fontWeight: 600,
           position: "top",
           distance: 12,
+          offset: [-68, 0],
           formatter: `Median ≈ ${medianTime.toFixed(0)} min`,
         },
-        data: [{ coord: [medianBinIndex, cumulativePct[medianBinIndex]] }],
+        data: [{ coord: [medianTime, cumulativePct[medianBinIndex]] }],
       },
     },
   ],
