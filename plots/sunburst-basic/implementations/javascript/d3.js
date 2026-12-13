@@ -1,7 +1,7 @@
 // anyplot.ai
 // sunburst-basic: Basic Sunburst Chart
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-13
+// Quality: 87/100 | Updated: 2026-12-13
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
@@ -135,7 +135,7 @@ g.selectAll("text")
   .attr("dy", "0.32em")
   .attr("text-anchor", "middle")
   .attr("fill", labelColorFor)
-  .style("font-size", (d) => (d.depth === 1 ? "16px" : "13px"))
+  .style("font-size", (d) => (d.depth === 1 ? "16px" : "15px"))
   .style("font-weight", (d) => (d.depth === 1 ? "600" : "400"))
   .style("pointer-events", "none")
   .text((d) => d.data.name);
