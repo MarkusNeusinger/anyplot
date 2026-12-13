@@ -1,7 +1,7 @@
 // anyplot.ai
 // area-mountain-panorama: Mountain Panorama Profile with Labeled Peaks
-// Library: echarts 5.5.1 | JavaScript 22.23.0
-// Quality: pending | Created: 2026-06-30
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 82/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const THEME = window.ANYPLOT_THEME || 'light';
