@@ -2,123 +2,130 @@ library: d3
 language: javascript
 specification_id: area-stacked
 created: '2026-08-17T12:42:35Z'
-updated: '2026-08-17T13:27:02Z'
+updated: '2026-12-13T00:17:20Z'
 generated_by: claude-sonnet
-workflow_run: 32033372584
+workflow_run: 49044141826
 issue: 2022
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/area-stacked/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/area-stacked/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/area-stacked/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/area-stacked/javascript/d3/plot-dark.html
-quality_score: 94
+quality_score: 88
 review:
   strengths:
-  - 'Both Attempt 1 weaknesses directly resolved: end-label contrast fix (ink-colored
-    stroke outline) and data-scale/context mismatch fix ("Germany" now matches the
-    country-scale totals)'
-  - Correct Imprint palette in canonical order, identical data colors between light
-    and dark renders
-  - Series correctly ordered largest-at-bottom to smallest-at-top per the spec, baseline
-    anchored at zero
-  - 'Distinctive D3 touch: end-of-series value labels and the growth-insight callout
-    are computed directly from the d3.stack() layer data'
-  - Data-storytelling callout box (total growth + top-growing sector) gives an immediate,
-    clear takeaway
-  - Exact mandated title format, correct legend labels, explicit font sizing throughout,
-    strong canvas utilization, no edge clipping
-  - Theme-adaptive chrome correctly threaded through both renders
+  - Idiomatic d3.stack() → d3.area() pipeline with selection.join for layers, labels
+    and legend
+  - Largest sector at the base and order fixed across x, computed from the data rather
+    than typed
+  - Zero baseline with a nice()d axis to 1,600 above the 1,462 total, round ticks
+    with thousands separators
+  - Color-matched end labels give each band's final value without leaving the chart
+  - Growth callout computed from the stack gives an immediate takeaway
+  - Theme tokens threaded through all chrome; page-colored band separators flip with
+    the theme
   weaknesses:
-  - All five sectors still grow smoothly and monotonically at fairly similar rates
-    across the 15 years - a touch more variation (a flatter or dipping sector, or
-    a one-year plateau) would better showcase feature coverage for a stacked-area
-    chart. Minor, non-blocking.
+  - 'DQ-03 (code): the Data comment labels the figures ''Germany energy consumption
+    by sector, 2010-2024 (TWh)'', but they total 1,180-1,462 TWh and rise every year,
+    while German final energy consumption is roughly 2,300-2,500 TWh and fell over
+    that period → drop the country from the comment or describe the data as illustrative.
+    Likely cause: a real place name attached to invented numbers.'
+  - 'Suggestion: list the legend entries top to bottom in stack order (Agriculture
+    first, Industrial last) so the legend reads like the bands beside it.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 - PASS
-      Chrome: Title "area-stacked · javascript · d3 · anyplot.ai", axis titles "Year" / "Energy Consumption (TWh)", tick labels, legend, and callout box text are all dark and clearly readable
-      Data: Five stacked bands (Industrial #009E73 green at base, Transportation lavender, Commercial blue, Residential ochre, Agriculture red at top) - first series confirmed brand green #009E73
-      End labels: 505/384/273/221/79 now carry a dark ink-colored stroke outline (confirmed via pixel crop) - all legible including previously weak lavender "384" and ochre "221"
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'area-stacked · javascript · d3 · anyplot.ai' (~39% width, dark, bold), axis titles 'Year' and 'Energy Consumption (TWh)', ticks 2010-2024 and 0-1,600, legend at right, callout box top-left on an elevated surface; all dark text, readable.
+      Data: five stacked bands, Industrial #009E73 at the base, then Transportation lavender, Commercial blue, Residential ochre, Agriculture red on top; thin light separators; end labels 505/384/273/221/79 in band colors with a dark outline.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 - PASS
-      Chrome: All text (title, axis titles, tick labels, legend, callout) flips to light-colored and stays readable - no dark-on-dark failures
-      Data: Colors identical to light render (confirmed unchanged) - only chrome flipped, band separator strokes switch from light to dark
-      End labels: now carry a light ink-colored stroke outline (confirmed via pixel crop) - previously weak red "79" (Agriculture) is now clearly legible against the dark surface
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles, ticks, legend and callout text all light; grid subtle; no dark-on-dark.
+      Data: categorical colors identical to the light render; separators now dark; end labels carry a light outline and read clearly.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicit, readable in both themes
+        comment: All sizes set explicitly (32 px title, 16 px axis titles, 14 px ticks
+          and legend, 13 px bold end labels and callout lines); everything reads clearly
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlap
+        comment: No text collisions; the callout sits in the empty band above the
+          stack, the end labels are stacked apart
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bands and labels clearly visible
+        comment: Five filled bands at 0.88 opacity with page-colored 1.5 px separators;
+          legend swatches match the fills in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Stroke outline on end-labels fixes prior low-contrast lavender/ochre/red
-          cases
+        comment: Neighboring bands (green/lavender/blue/ochre/red) differ in hue and
+          lightness; no red-green-only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Good proportions, no cut-off
+        comment: Plot fills the canvas; right margin holds legend and end labels;
+          no clipping
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive with units
+        comment: '''Year'' and ''Energy Consumption (TWh)'' with unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Canonical Imprint order, theme-correct chrome
+        comment: 'Imprint in canonical order, first series #009E73; #FAF8F1 / #1A1A17
+          backgrounds; categorical colors identical across themes'
     design_excellence:
-      score: 18
+      score: 13
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Callout, color-matched labels, curved transitions above default
+        passed: false
+        comment: 'Beyond baseline: color-matched direct end labels and a callout with
+          its own type hierarchy (13 px inkSoft caption, 16 px semibold headline)
+          on the elevated surface'
       - id: DE-02
         name: Visual Refinement
-        score: 6
+        score: 4
         max: 6
-        passed: true
-        comment: Subtle grid, generous whitespace, label-outline fix closes prior
-          polish gap
+        passed: false
+        comment: 'Beyond baseline: page-colored band separators that flip with the
+          theme, y-only grid at 6 ticks, legend aligned with the plot top, end labels
+          centered on each band''s final thickness'
       - id: DE-03
         name: Data Storytelling
-        score: 6
+        score: 4
         max: 6
-        passed: true
-        comment: Growth callout gives immediate insight
+        passed: false
+        comment: 'Self-chosen focal point: callout states total growth 1,180 → 1,462
+          TWh (+24%) and the leading sector, computed from the stack'
     spec_compliance:
       score: 15
       max: 15
@@ -128,47 +135,54 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct stacked area chart
+        comment: Correct stacked area chart; the callout is not variant creep on this
+          non-basic spec
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: All spec features present
+        comment: C1 no gaps, C2 zero baseline to 1,600 past the 1,462 total, C3 largest
+          at bottom in fixed order, C4 distinct colors with legend, semi-transparent
+          fills matching swatches; all Notes bullets met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X/Y correctly assigned
+        comment: Year on x, stacked TWh on y from 0; curveMonotoneX does not overshoot;
+          round ticks every 200 TWh with separators
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Exact mandated title, correct legend labels
+        comment: Exact mandated title; legend entries are readable sector names
     data_quality:
-      score: 13
+      score: 14
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: All sectors grow smoothly/monotonically, little variation
+        comment: Five series with clearly different thicknesses, total rising across
+          the axis; the spec names no further aspect
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral business/energy scenario
+        comment: Energy consumption by sector, neutral and comprehensible
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 'Fixed: ''Germany'' framing now matches country-scale totals'
+        passed: false
+        comment: 'Checked: band values 505/384/273/221/79 match the last data column;
+          totals 1,180 and 1,462 match the sums. The data comment calls the figures
+          Germany''s 2010-2024 consumption, which they are not (defect line)'
     code_quality:
       score: 10
       max: 10
@@ -178,58 +192,66 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes
+        comment: Top to bottom, no functions; reduce/map callbacks only
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hard-coded data
+        comment: Hard-coded deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No extraneous imports
+        comment: No imports; d3 global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, appropriate complexity
+        comment: d3.stack does the stacking; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract
+        comment: Mount-node contract, svg sized from ANYPLOT_SIZE, D3 7 API, no animation
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Idiomatic d3.stack()/d3.area() usage
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
-        passed: true
-        comment: End labels/callout read directly off d3.stack() layer data
+        passed: false
+        comment: d3.stack().keys() feeding d3.area() with y0/y1 accessors, selection.join
+          data joins for layers, labels and legend, scaleOrdinal over the palette
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: End labels and callout read directly off the stack datums (d[1]-d[0]);
+          d3.curveMonotoneX for overshoot-free smoothing
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T00:13:53Z'
 impl_tags:
   dependencies: []
   techniques:
+  - stacked-layers
   - annotations
   - custom-legend
+  - direct-labels
+  - html-export
   patterns:
   - data-generation
   dataprep:
-  - cumulative-sum
+  - stacking
+  - sorting
   styling:
-  - publication-ready
   - alpha-blending
-  - edge-highlighting
+  - publication-ready
