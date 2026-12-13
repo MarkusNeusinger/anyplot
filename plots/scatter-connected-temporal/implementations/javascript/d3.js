@@ -1,7 +1,7 @@
 // anyplot.ai
 // scatter-connected-temporal: Connected Scatter Plot with Temporal Path
-// Library: d3 7.9.0 | JavaScript 22.23.3
-// Quality: pending | Updated: 2026-10-08
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 90/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
