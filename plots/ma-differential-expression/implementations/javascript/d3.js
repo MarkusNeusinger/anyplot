@@ -14,50 +14,48 @@ const margin = { top: 80, right: 210, bottom: 80, left: 90 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Deterministic LCG RNG ---
-let seed = 42;
-function rand() {
-  seed = (seed * 1664525 + 1013904223) >>> 0;
-  return seed / 4294967295;
-}
-function randn() {
-  const u1 = Math.max(rand(), 1e-10);
-  const u2 = rand();
-  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-}
+// Columns: set these to your data's column names
+const MEAN_EXPR = "Mean Average Expression (A)";  // role: mean_expression
+const LFC = "Log₂ Fold Change (M)";  // role: log_fold_change
+const SIGNIFICANT = "Significant";  // role: significant
 
-// --- Gene expression data (RNA-seq differential expression scenario) ---
-// Treatment vs Control: 12000 genes, simulating DESeq2-style results
-const N = 12000;
-const genes = [];
-for (let i = 0; i < N; i++) {
-  const meanExpr = rand() * 13.5 + 1.5;        // baseMean: 1.5–15 (log2 CPM)
-  const spread = 3.2 / (1 + meanExpr * 0.2);   // heteroscedasticity: low expr → high variance
-  const lfc = randn() * spread;
-  // Significance proxy: large fold-change with sufficient expression
-  const zStat = Math.abs(lfc) / spread * Math.sqrt(meanExpr * 0.45);
-  const significant = zStat > 2.5;
-  genes.push({ meanExpr, lfc, significant, up: lfc > 0 });
-}
+// Data: RNA-seq treatment vs control, 12,000 genes in the style of DESeq2 results
+const data = (() => {
+  let seed = 42;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967295;
+  };
+  const randn = () => {
+    const u1 = Math.max(rand(), 1e-10);
+    const u2 = rand();
+    return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+  };
+  return Array.from({ length: 12000 }, () => {
+    const meanExpr = rand() * 13.5 + 1.5; // log2 CPM: 1.5–15
+    const spread = 3.2 / (1 + meanExpr * 0.2); // low expression → high variance
+    const lfc = randn() * spread;
+    const zStat = (Math.abs(lfc) / spread) * Math.sqrt(meanExpr * 0.45);
+    return { [MEAN_EXPR]: meanExpr, [LFC]: lfc, [SIGNIFICANT]: zStat > 2.5 };
+  });
+})();
+
+// Plot: reads only data and the constants above
+const N = data.length;
+const genes = data.filter((d) => d[MEAN_EXPR] != null && d[LFC] != null);
 
 // --- Binned smoothing (LOESS approximation via bin medians) ---
+const [xMin, xMax] = d3.extent(genes, (d) => d[MEAN_EXPR]);
 const nBins = 35;
-const xBinMin = 1, xBinMax = 15.5;
-const bw = (xBinMax - xBinMin) / nBins;
-const bins = Array.from({ length: nBins }, (_, i) => ({
-  x: xBinMin + (i + 0.5) * bw,
-  ys: [],
-}));
-for (const gene of genes) {
-  const bi = Math.min(nBins - 1, Math.floor((gene.meanExpr - xBinMin) / bw));
-  if (bi >= 0) bins[bi].ys.push(gene.lfc);
+const bw = (xMax - xMin) / nBins;
+const bins = Array.from({ length: nBins }, (_, i) => ({ x: xMin + (i + 0.5) * bw, ys: [] }));
+for (const d of genes) {
+  const bi = Math.min(nBins - 1, Math.floor((d[MEAN_EXPR] - xMin) / bw));
+  bins[bi].ys.push(d[LFC]);
 }
 const smoothCurve = bins
   .filter((b) => b.ys.length >= 5)
-  .map((b) => {
-    const sorted = [...b.ys].sort((a, c) => a - c);
-    return { x: b.x, y: sorted[Math.floor(sorted.length / 2)] };
-  });
+  .map((b) => ({ x: b.x, y: d3.median(b.ys) }));
 
 // --- SVG mount ---
 const svg = d3.select("#container").append("svg")
@@ -70,8 +68,9 @@ svg.append("defs").append("clipPath").attr("id", "ma-clip")
 const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
 
 // --- Scales ---
-const x = d3.scaleLinear().domain([0, 15]).range([0, iw]);
-const y = d3.scaleLinear().domain([-6, 6]).range([ih, 0]);
+const yLimit = Math.ceil(d3.quantile(genes.map((d) => Math.abs(d[LFC])).sort(d3.ascending), 0.9995));
+const x = d3.scaleLinear().domain([0, Math.ceil(xMax)]).range([0, iw]);
+const y = d3.scaleLinear().domain([-yLimit, yLimit]).range([ih, 0]);
 
 // --- Grid lines (both axes for scatter plots per style guide) ---
 g.append("g").selectAll(".grid-y")
@@ -107,23 +106,23 @@ for (const m of [1, -1]) {
 // --- Scatter: draw in layers (non-sig background, then sig foreground) ---
 const gClip = g.append("g").attr("clip-path", "url(#ma-clip)");
 
-const nonsig = genes.filter((d) => !d.significant);
-const upGenes = genes.filter((d) => d.significant && d.up);
-const downGenes = genes.filter((d) => d.significant && !d.up);
+const nonsig = genes.filter((d) => !d[SIGNIFICANT]);
+const upGenes = genes.filter((d) => d[SIGNIFICANT] && d[LFC] > 0);
+const downGenes = genes.filter((d) => d[SIGNIFICANT] && d[LFC] <= 0);
 
 // Non-significant genes (muted, semi-transparent background layer)
 gClip.selectAll(".ns").data(nonsig).join("circle")
-  .attr("cx", (d) => x(d.meanExpr)).attr("cy", (d) => y(d.lfc))
+  .attr("cx", (d) => x(d[MEAN_EXPR])).attr("cy", (d) => y(d[LFC]))
   .attr("r", 2).attr("fill", INK_MUTED).attr("opacity", 0.2);
 
 // Down-regulated DEGs (matte red — semantic: loss/negative/down)
 gClip.selectAll(".down").data(downGenes).join("circle")
-  .attr("cx", (d) => x(d.meanExpr)).attr("cy", (d) => y(d.lfc))
+  .attr("cx", (d) => x(d[MEAN_EXPR])).attr("cy", (d) => y(d[LFC]))
   .attr("r", 3).attr("fill", t.palette[4]).attr("opacity", 0.7);
 
 // Up-regulated DEGs (brand green — semantic: gain/positive/up)
 gClip.selectAll(".up").data(upGenes).join("circle")
-  .attr("cx", (d) => x(d.meanExpr)).attr("cy", (d) => y(d.lfc))
+  .attr("cx", (d) => x(d[MEAN_EXPR])).attr("cy", (d) => y(d[LFC]))
   .attr("r", 3).attr("fill", t.palette[0]).attr("opacity", 0.7);
 
 // --- LOESS trend curve (bin median, smoothed with Catmull-Rom spline) ---
@@ -155,13 +154,13 @@ for (const ax of [xAx, yAx]) {
 svg.append("text")
   .attr("x", margin.left + iw / 2).attr("y", height - 16)
   .attr("text-anchor", "middle").attr("fill", t.ink).style("font-size", "16px")
-  .text("Mean Average Expression (A)");
+  .text(MEAN_EXPR);
 
 svg.append("text")
   .attr("transform", "rotate(-90)")
   .attr("x", -(margin.top + ih / 2)).attr("y", 22)
   .attr("text-anchor", "middle").attr("fill", t.ink).style("font-size", "16px")
-  .text("Log₂ Fold Change (M)");
+  .text(LFC);
 
 // --- Legend ---
 const legX = margin.left + iw + 24;
@@ -202,7 +201,7 @@ legItems.forEach((item, i) => {
 svg.append("text")
   .attr("x", margin.left + 8).attr("y", margin.top + 22)
   .attr("fill", INK_MUTED).style("font-size", "14px")
-  .text(`n = ${N.toLocaleString()} genes | ${nSig} DEGs (|M| > 1, p_adj < 0.05)`);
+  .text(`n = ${N.toLocaleString()} genes | ${nSig} DEGs (p_adj < 0.05)`);
 
 // --- Title ---
 const title = "ma-differential-expression · javascript · d3 · anyplot.ai";
