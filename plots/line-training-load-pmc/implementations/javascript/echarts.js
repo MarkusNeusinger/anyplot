@@ -99,6 +99,11 @@ ctlValues.forEach((v, i) => {
 // Phase shading, theme-adaptive and kept visible on the dark page
 const phaseShade = isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.04)";
 
+const TSB_POS = `${TSB} +`;
+const TSB_NEG = `${TSB} −`;
+// Hidden axis for the TSS bars: max at 4x the largest day keeps them in the lower quarter
+const tssMax = Math.max(...tssValues.filter((v) => v != null)) * 4;
+
 const chart = echarts.init(document.getElementById("container"));
 
 const titleText = "Training Load PMC · line-training-load-pmc · javascript · echarts · anyplot.ai";
@@ -116,7 +121,13 @@ chart.setOption({
   },
 
   legend: {
-    data: [CTL, ATL, TSB, TSS],
+    data: [
+      CTL,
+      ATL,
+      { name: TSB_POS, icon: "rect", itemStyle: { opacity: 0.6 } },
+      { name: TSB_NEG, icon: "rect", itemStyle: { opacity: 0.6 } },
+      TSS,
+    ],
     bottom: 14,
     textStyle: { color: t.inkSoft, fontSize: 14 },
     itemWidth: 24,
@@ -159,6 +170,13 @@ chart.setOption({
       axisTick: { show: false },
       splitLine: { show: false },
     },
+    {
+      // Hidden: scales the raw TSS bars into the lower part of the plot
+      type: "value",
+      min: 0,
+      max: tssMax,
+      show: false,
+    },
   ],
 
   series: [
@@ -197,7 +215,7 @@ chart.setOption({
       name: TSS,
       type: "bar",
       data: tssValues,
-      yAxisIndex: 0,
+      yAxisIndex: 2,
       barMaxWidth: 4,
       itemStyle: { color: t.inkSoft, opacity: 0.35 },
       z: 1,
@@ -213,7 +231,7 @@ chart.setOption({
     },
     {
       // Positive form (fresh): blue fill
-      name: TSB,
+      name: TSB_POS,
       type: "line",
       data: tsbPos,
       smooth: 0.4,
@@ -233,8 +251,8 @@ chart.setOption({
       },
     },
     {
-      // Negative form (fatigued): matte red fill, kept out of the legend
-      name: "_tsb_neg",
+      // Negative form (fatigued): matte red fill
+      name: TSB_NEG,
       type: "line",
       data: tsbNeg,
       smooth: 0.4,
