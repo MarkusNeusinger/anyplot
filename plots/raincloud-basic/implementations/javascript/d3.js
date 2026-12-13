@@ -16,31 +16,39 @@ const randomNormal = (mean, std) => {
   return mean + z * std;
 };
 
-// --- Data: reaction times (ms) by treatment dose ----------------------------
+// Columns: set these to your data's column names
+const CATEGORY = "Treatment dose";  // role: category
+const VALUE = "Reaction Time (ms)";  // role: value
+
+// Data: replace this block with your own records, one object per row
 // Placebo is a mix of two sub-populations (responders / non-responders) to
 // show why the cloud reveals multimodality that a box plot alone would hide.
-const groups = [
-  {
-    category: "Placebo",
-    values: [
-      ...Array.from({ length: 60 }, () => randomNormal(470, 35)),
-      ...Array.from({ length: 60 }, () => randomNormal(555, 30)),
-    ],
-  },
-  { category: "Low Dose", values: Array.from({ length: 110 }, () => randomNormal(450, 58)) },
-  { category: "Medium Dose", values: Array.from({ length: 110 }, () => randomNormal(410, 52)) },
-  { category: "High Dose", values: Array.from({ length: 100 }, () => randomNormal(378, 46)) },
+const draw = (category, n, mean, std) =>
+  Array.from({ length: n }, () => ({ [CATEGORY]: category, [VALUE]: randomNormal(mean, std) }));
+const data = [
+  ...draw("Placebo", 60, 470, 35),
+  ...draw("Placebo", 60, 555, 30),
+  ...draw("Low Dose", 110, 450, 58),
+  ...draw("Medium Dose", 110, 410, 52),
+  ...draw("High Dose", 100, 378, 46),
 ];
 
+// Plot: reads only data and the constants above
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 const margin = { top: 110, right: 70, bottom: 100, left: 190 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-const allValues = groups.flatMap((grp) => grp.values);
+const rows = data.filter((d) => d[VALUE] != null);
+const groups = Array.from(d3.group(rows, (d) => d[CATEGORY]), ([category, rs]) => ({
+  category,
+  values: rs.map((d) => d[VALUE]),
+}));
+const [vMin, vMax] = d3.extent(rows, (d) => d[VALUE]);
+const pad = (vMax - vMin) * 0.1;
 const x = d3.scaleLinear()
-  .domain([d3.min(allValues) - 40, d3.max(allValues) + 40])
+  .domain([vMin - pad, vMax + pad])
   .range([0, iw]);
 
 const y = d3.scaleBand()
@@ -126,7 +134,7 @@ for (const grp of groups) {
     .attr("cy", () => rainTop + rng() * rainSpan)
     .attr("r", 3)
     .attr("fill", fill)
-    .attr("fill-opacity", 0.45);
+    .attr("fill-opacity", 0.55);
 
   // Box plot: quartiles, whiskers, and median, centered on the baseline
   const q1 = d3.quantileSorted(values, 0.25);
@@ -187,7 +195,7 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "18px")
-  .text("Reaction Time (ms)");
+  .text(VALUE);
 
 // --- Title ------------------------------------------------------------------
 svg.append("text")
