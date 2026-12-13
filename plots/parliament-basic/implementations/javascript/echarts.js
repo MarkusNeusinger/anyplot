@@ -63,26 +63,33 @@ const seriesData = data.map((division, i) => {
     name: division[PARTY],
     type: "scatter",
     data: block.map((p) => [p.x, p.y]),
-    itemStyle: { color: t.palette[i], borderColor: t.pageBg, borderWidth: 1 },
+    itemStyle: { color: t.palette[i], opacity: 1, borderColor: t.pageBg, borderWidth: 1 },
   };
 });
 
 // --- Coordinate system: preserve 1:1 aspect so seats stay circular ----------
 const dotDiameter = rowSpacing * 0.8;
 const pad = dotDiameter / 2;
+const tickLength = rowSpacing * 1.6;
+const labelRoom = rowSpacing * 1.4;
 const xRange = 2 * (outerRadius + pad);
-const yRange = outerRadius + 2 * pad;
+const yRange = outerRadius + 2 * pad + tickLength + labelRoom;
 
 // --- Majority threshold marker (spec's optional 50%+1 highlight) -----------
-// A dashed radial markLine through the seat that tips the chamber into a
+// A short dashed radial tick just outside the outer arc, at the seat that tips the chamber into a
 // majority, using ECharts' coord-pair markLine (not a plain scatter point).
 const majoritySeats = Math.floor(totalSeats / 2) + 1;
 const thresholdSeat = seatPositions[majoritySeats - 1];
 const thresholdAngleRad = (thresholdSeat.angle * Math.PI) / 180;
-const thresholdRadius = outerRadius + pad;
+const thresholdStartRadius = outerRadius + 1.5 * pad;
+const thresholdEndRadius = thresholdStartRadius + tickLength;
+const thresholdStart = {
+  x: thresholdStartRadius * Math.cos(thresholdAngleRad),
+  y: thresholdStartRadius * Math.sin(thresholdAngleRad),
+};
 const thresholdEnd = {
-  x: thresholdRadius * Math.cos(thresholdAngleRad),
-  y: thresholdRadius * Math.sin(thresholdAngleRad),
+  x: thresholdEndRadius * Math.cos(thresholdAngleRad),
+  y: thresholdEndRadius * Math.sin(thresholdAngleRad),
 };
 const majorityMarkerSeries = {
   type: "scatter",
@@ -97,9 +104,10 @@ const majorityMarkerSeries = {
       show: true,
       formatter: () => `Majority · ${majoritySeats}`,
       color: t.inkSoft,
-      fontSize: 13,
+      fontSize: 14,
+      position: "end",
     },
-    data: [[{ coord: [0, 0] }, { coord: [thresholdEnd.x, thresholdEnd.y] }]],
+    data: [[{ coord: [thresholdStart.x, thresholdStart.y] }, { coord: [thresholdEnd.x, thresholdEnd.y] }]],
   },
 };
 
@@ -166,7 +174,7 @@ chart.setOption({
   yAxis: {
     type: "value",
     min: -pad,
-    max: outerRadius + pad,
+    max: outerRadius + 2 * pad + tickLength + labelRoom,
     show: false,
   },
   series: [
