@@ -18,52 +18,50 @@ const gamma = 0.005; // Lorentzian HWHM in ppm
 
 function lorentzian(x, x0, amp) {
   const d = x - x0;
-  return amp * gamma * gamma / (d * d + gamma * gamma);
+  return (amp * gamma * gamma) / (d * d + gamma * gamma);
 }
 
+// Columns: set these to your data's column names
+const CHEMICAL_SHIFT = "Chemical Shift (ppm)"; // role: chemical_shift
+const INTENSITY = "Intensity (a.u.)"; // role: intensity
+
+// Data: replace this block with your own records, one object per row
 // [ppm_position, amplitude] for each multiplet line
 const peakLines = [
-  [0.00, 0.15],                                                // TMS singlet
-  [1.2 - J, 0.50], [1.2, 1.00], [1.2 + J, 0.50],             // CH₃ triplet 1:2:1
-  [2.60, 0.40],                                                // OH singlet
-  [3.7 - 1.5 * J, 0.22], [3.7 - 0.5 * J, 0.66],              // CH₂ quartet 1:3:3:1
+  [0.0, 0.15], // TMS singlet
+  [1.2 - J, 0.5], [1.2, 1.0], [1.2 + J, 0.5], // CH₃ triplet 1:2:1
+  [2.6, 0.4], // OH singlet
+  [3.7 - 1.5 * J, 0.22], [3.7 - 0.5 * J, 0.66], // CH₂ quartet 1:3:3:1
   [3.7 + 0.5 * J, 0.66], [3.7 + 1.5 * J, 0.22],
 ];
-
-const nPoints = 4000;
-const ppmMin = -0.5;
-const ppmMax = 5.2;
-
-const spectrum = [];
-for (let i = 0; i < nPoints; i++) {
-  const ppm = ppmMin + (ppmMax - ppmMin) * i / (nPoints - 1);
+const data = Array.from({ length: 4000 }, (_, i) => {
+  const ppm = -0.5 + (5.7 * i) / 3999;
   // Deterministic micro-noise for realism; amplitude << peak heights
   let intensity = 0.002 * Math.sin(ppm * 127.3) * Math.sin(ppm * 43.7 + 0.5);
-  for (const [pos, amp] of peakLines) {
-    intensity += lorentzian(ppm, pos, amp);
-  }
-  spectrum.push({ ppm, intensity });
-}
+  for (const [pos, amp] of peakLines) intensity += lorentzian(ppm, pos, amp);
+  return { [CHEMICAL_SHIFT]: ppm, [INTENSITY]: intensity };
+});
 
-// SVG
+// Plot: reads only data and the constants above
 const svg = d3.select("#container")
   .append("svg").attr("width", width).attr("height", height);
 
 const g = svg.append("g")
   .attr("transform", `translate(${margin.left},${margin.top})`);
 
-// Scales — x reversed per NMR convention (high ppm on left)
+// Scales — x reversed per NMR convention (high ppm on the left)
+const [ppmMin, ppmMax] = d3.extent(data, (d) => d[CHEMICAL_SHIFT]);
+const maxInt = d3.max(data, (d) => d[INTENSITY]);
 const x = d3.scaleLinear().domain([ppmMax, ppmMin]).range([0, iw]);
-const maxInt = d3.max(spectrum, d => d.intensity);
-const y = d3.scaleLinear().domain([-0.04, maxInt * 1.18]).range([ih, 0]);
+const y = d3.scaleLinear().domain([-0.04 * maxInt, maxInt * 1.18]).range([ih, 0]);
+const yTicks = [0, 0.25, 0.5, 0.75, 1.0].map((f) => f * maxInt);
 
 // Horizontal gridlines
-[0.25, 0.5, 0.75].forEach(val => {
-  g.append("line")
-    .attr("x1", 0).attr("x2", iw)
-    .attr("y1", y(val)).attr("y2", y(val))
-    .attr("stroke", t.grid).attr("stroke-width", 0.8);
-});
+g.selectAll("line.grid").data(yTicks.slice(1, 4)).join("line")
+  .attr("class", "grid")
+  .attr("x1", 0).attr("x2", iw)
+  .attr("y1", (v) => y(v)).attr("y2", (v) => y(v))
+  .attr("stroke", t.grid).attr("stroke-width", 0.8);
 
 // Baseline reference (dashed)
 g.append("line")
@@ -75,10 +73,13 @@ g.append("line")
   .attr("opacity", 0.35);
 
 // Spectrum line
-const line = d3.line().x(d => x(d.ppm)).y(d => y(d.intensity));
+const line = d3.line()
+  .x((d) => x(d[CHEMICAL_SHIFT]))
+  .y((d) => y(d[INTENSITY]))
+  .defined((d) => d[CHEMICAL_SHIFT] != null && d[INTENSITY] != null);
 
 g.append("path")
-  .datum(spectrum)
+  .datum(data)
   .attr("fill", "none")
   .attr("stroke", t.palette[0])
   .attr("stroke-width", 1.8)
@@ -90,60 +91,67 @@ const xAxis = g.append("g")
   .call(d3.axisBottom(x).ticks(11).tickSize(6));
 
 const yAxis = g.append("g")
-  .call(d3.axisLeft(y).tickValues([0, 0.25, 0.5, 0.75, 1.0]).tickSize(6));
+  .call(d3.axisLeft(y).tickValues(yTicks).tickSize(6));
 
-[xAxis, yAxis].forEach(ax => {
+for (const ax of [xAxis, yAxis]) {
   ax.selectAll("text").attr("fill", t.inkSoft).style("font-size", "15px");
   ax.selectAll("line").attr("stroke", t.inkSoft);
   ax.select(".domain").attr("stroke", t.inkSoft);
-});
+}
 
 // Axis labels
 g.append("text")
   .attr("x", iw / 2).attr("y", ih + 68)
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft).style("font-size", "18px")
-  .text("Chemical Shift (ppm)");
+  .text(CHEMICAL_SHIFT);
 
 g.append("text")
   .attr("transform", "rotate(-90)")
   .attr("x", -ih / 2).attr("y", -68)
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft).style("font-size", "18px")
-  .text("Intensity (a.u.)");
+  .text(INTENSITY);
 
-// Peak labels: name + chemical shift value
-const peakLabels = [
-  { ppm: 0.00, amp: 0.15, name: "TMS",  ppmStr: "0.00" },
-  { ppm: 1.20, amp: 1.00, name: "CH₃", ppmStr: "1.20" },
-  { ppm: 2.60, amp: 0.40, name: "OH",   ppmStr: "2.60" },
-  { ppm: 3.70, amp: 0.66, name: "CH₂", ppmStr: "3.70" },
-];
+// Peak labels: name + chemical shift value. Local maxima above 10 % of the tallest peak are
+// grouped into multiplets; each label sits at the group's centre over its tallest line.
+const valid = data.filter((d) => d[CHEMICAL_SHIFT] != null && d[INTENSITY] != null)
+  .sort((a, b) => a[CHEMICAL_SHIFT] - b[CHEMICAL_SHIFT]);
+const maxima = valid.filter((d, i) => i > 0 && i < valid.length - 1
+  && d[INTENSITY] > 0.1 * maxInt
+  && d[INTENSITY] > valid[i - 1][INTENSITY] && d[INTENSITY] >= valid[i + 1][INTENSITY]);
+const groups = [];
+for (const m of maxima) {
+  const last = groups[groups.length - 1];
+  if (last && m[CHEMICAL_SHIFT] - last[last.length - 1][CHEMICAL_SHIFT] < 0.04 * (ppmMax - ppmMin)) last.push(m);
+  else groups.push([m]);
+}
+const peakNames = ["TMS", "CH₃", "OH", "CH₂"]; // functional groups of the ethanol sample, by ascending ppm
+const peakLabels = groups.map((grp, i) => ({
+  ppm: d3.mean(grp, (d) => d[CHEMICAL_SHIFT]),
+  name: peakNames[i] ?? "",
+  peakY: y(d3.max(grp, (d) => d[INTENSITY])),
+}));
 
-peakLabels.forEach(({ ppm, amp, name, ppmStr }) => {
-  const lx = x(ppm);
-  const peakY = y(amp);
-  const nameY = peakY - 46;
-  const shiftY = peakY - 28;
+const labels = g.selectAll("g.peak-label").data(peakLabels).join("g").attr("class", "peak-label");
 
-  // Short tick from peak top up to label
-  g.append("line")
-    .attr("x1", lx).attr("x2", lx)
-    .attr("y1", peakY - 8).attr("y2", shiftY + 6)
-    .attr("stroke", t.inkSoft).attr("stroke-width", 0.8).attr("opacity", 0.5);
+// Short tick from peak top up to label
+labels.append("line")
+  .attr("x1", (d) => x(d.ppm)).attr("x2", (d) => x(d.ppm))
+  .attr("y1", (d) => d.peakY - 8).attr("y2", (d) => d.peakY - 22)
+  .attr("stroke", t.inkSoft).attr("stroke-width", 0.8).attr("opacity", 0.5);
 
-  g.append("text")
-    .attr("x", lx).attr("y", nameY)
-    .attr("text-anchor", "middle")
-    .attr("fill", t.ink).style("font-size", "14px").style("font-weight", "600")
-    .text(name);
+labels.append("text")
+  .attr("x", (d) => x(d.ppm)).attr("y", (d) => d.peakY - 46)
+  .attr("text-anchor", "middle")
+  .attr("fill", t.ink).style("font-size", "14px").style("font-weight", "600")
+  .text((d) => d.name);
 
-  g.append("text")
-    .attr("x", lx).attr("y", shiftY)
-    .attr("text-anchor", "middle")
-    .attr("fill", t.inkSoft).style("font-size", "13px")
-    .text(ppmStr + " ppm");
-});
+labels.append("text")
+  .attr("x", (d) => x(d.ppm)).attr("y", (d) => d.peakY - 28)
+  .attr("text-anchor", "middle")
+  .attr("fill", t.inkSoft).style("font-size", "13px")
+  .text((d) => d.ppm.toFixed(2) + " ppm");
 
 // Title
 svg.append("text")
