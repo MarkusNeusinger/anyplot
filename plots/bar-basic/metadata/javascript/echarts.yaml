@@ -2,98 +2,99 @@ library: echarts
 language: javascript
 specification_id: bar-basic
 created: '2026-06-02T23:14:43Z'
-updated: '2026-06-02T23:29:34Z'
-generated_by: claude-opus
-workflow_run: 26853478044
+updated: '2026-12-13T16:02:08Z'
+generated_by: claude-sonnet
+workflow_run: 49130830742
 issue: 612
-language_version: 22.22.3
-library_version: 5.5.1
+language_version: 22.23.5
+library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-basic/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-basic/javascript/echarts/plot-dark.html
-quality_score: 81
+quality_score: 84
 review:
   strengths:
-  - 'Brand green #009E73 from t.palette[0] with theme-correct chrome in both renders'
-  - The July peak at full opacity against faded bars gives a clear focal point within
-    the accent the Notes allow
-  - Explicit font sizes with balanced axis labels and ticks; zero-based axis with
-    ticks every 10
-  - Clean top-to-bottom code with hard-coded data and animation off
+  - 'Brand green #009E73 from t.palette[0] with theme-correct chrome threaded through
+    ANYPLOT_TOKENS in both renders'
+  - The July peak at full green against the same hue at lower alpha gives a clear
+    focal point within the accent the Notes allow
+  - Fade set on the fill colour (alpha suffix) instead of item opacity, so every value
+    label keeps full soft-ink contrast in both themes
+  - Zero-based value axis, natural month order, consistent widths and gaps; value
+    labels clear of bar ends
+  - Clean top-to-bottom code with column constants, hard-coded data and animation
+    disabled
   weaknesses:
-  - 'SC-01 (both): a dashed average reference line ''Avg 32.0'' is drawn, which the
-    basic variant excludes → remove it. Likely cause: series markLine with data [{type:
-    ''average''}].'
-  - 'VQ-01 (both): the value labels of the 11 faded bars inherit opacity 0.55 and
-    read faint, most in the dark render (dim grey on #1A1A17) → full soft-ink labels
-    on every bar. Likely cause: itemStyle opacity 0.55 also applied to the per-item
-    label.'
-  - 'Suggestion: a thin outline or slightly higher opacity on the faded bars would
-    anchor them on the cream surface.'
+  - 'Suggestion: a configured axis tooltip would let the HTML view show each month''s
+    exact value on hover.'
+  - 'Suggestion: a slightly stronger fade contrast in the dark render (the faded bars
+    read close to the page) would sharpen the July accent.'
   image_description: |-
     Light render (plot-light.png):
       Background: Warm off-white #FAF8F1.
-      Chrome: Title 'Books Borrowed per Month · bar-basic · javascript · echarts · anyplot.ai' in dark ink, axis names in dark ink, tick labels in soft ink, subtle y grid, zero baseline.
-      Data: 12 #009E73 bars; July at full opacity, the other 11 at 0.55 (pale green). Value labels above each bar, faded with their bars except July. A dashed grey average line labelled 'Avg 32.0' at y=32 crosses the Apr-Sep bars and runs through the '31.5' label.
-      Legibility verdict: PASS (faded value labels readable but faint)
+      Chrome: Title 'Books Borrowed per Month · bar-basic · javascript · echarts · anyplot.ai' centred in dark ink; axis names 'Month' and 'Loans (thousands)' in dark ink; tick labels in soft ink; subtle horizontal grid at 10-unit steps; zero baseline axis line. All readable.
+      Data: 12 vertical #009E73 bars Jan-Dec; July (47.1) opaque, the other 11 the same green at reduced alpha (pale green). Value labels above each bar at full soft-ink colour, clear of the bar ends. No reference line.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: Warm near-black #1A1A17.
-      Chrome: Title and axis names in light ink, ticks in light soft ink; no dark-on-dark text.
-      Data: Same bars and opacities as light (faded bars appear dark green); faded value labels are dim grey on the dark page; dashed 'Avg 32.0' line in light grey.
-      Legibility verdict: PASS (faded value labels faint)
+      Chrome: Title and axis names in light ink, tick labels in light soft ink, faint grid; no dark-on-dark text.
+      Data: Identical bars and alpha as the light render (faded bars read dark green on the dark page, July bright #009E73); value labels in light soft ink, all readable.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Sizes explicit, but the value labels of the 11 faded bars inherit
-          opacity 0.55 and read faint, most in the dark render (defect line)
+        comment: Explicit sizes (title 30, axis names 24, ticks 20, value labels 18);
+          every label at full soft-ink opacity and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text; the '31.5' label crossing the average
-          line is a consequence of the excluded line (SC-01)
+        comment: No text collides with text or bars; value labels sit clear above
+          the bar ends
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 12 bars well sized; faded bars still clearly visible on both surfaces
+        comment: 12 bars at 62% width, well sized; faded bars stay clearly visible
+          on both surfaces
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single hue; peak contrast by lightness, not red-green
+        comment: Single hue; the peak differs by lightness, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Balanced margins, nothing cut off
+        comment: Landscape canvas well used, balanced margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Month'' and ''Loans (thousands)'''
+        comment: '''Month'' and ''Loans (thousands)'' with unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Bars #009E73 at two opacities; theme-correct chrome'
+        comment: 'Bars #009E73 (peak opaque, others the same green at 8C alpha); #FAF8F1
+          / #1A1A17 chrome correct'
     design_excellence:
-      score: 10
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -101,51 +102,52 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: The style-guide baseline with explicit sizes
+        comment: The style-guide baseline with explicit sizes and rounded bar tops;
+          nothing beyond
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
         passed: false
-        comment: Baseline spine and grid rules, nothing beyond
+        comment: Spine and grid rules met (no y axis line, subtle grid, no ticks);
+          nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: The July peak at full opacity against 11 faded bars is a focal point
-          the file chose within the Notes' allowed accent; the average line earns
-          nothing
+        comment: 'The file chose the July peak as the focal point: full green against
+          11 lighter bars, within the accent the Notes allow'
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 3
+        score: 5
         max: 5
         passed: true
-        comment: Average markLine is a reference line the basic variant excludes (defect
-          line)
+        comment: Vertical bar chart, one series, no excluded additions
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Widths, gaps, value labels, one color with an accent, month order
-          all present
+        comment: Consistent widths, even gaps, value labels above bars, one color
+          with one accent bar, natural month order (C1-C4 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Zero-based y, ticks every 10
+        comment: Zero-based value axis to 50, ticks every 10; bars at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Correct title with prefix; the line is directly labelled 'Avg 32.0'
+        comment: Title 'Books Borrowed per Month · bar-basic · javascript · echarts
+          · anyplot.ai'; single series, legend N/A
     data_quality:
       score: 15
       max: 15
@@ -155,20 +157,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Clear peak, trough, rise and fall
+        comment: 'Seasonal rise, summer peak, autumn fall and a December bump: rank
+          and comparison visible'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: City library monthly loans
+        comment: 'Monthly book loans at a city library: plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: labels match data; average 32.0 matches the mean of the
-          12 values (384.1/12)'
+        comment: 'Checked: every value label matches the data array (18.4 ... 47.1),
+          max 47.1 under the 50 axis top'
     code_quality:
       score: 10
       max: 10
@@ -178,58 +181,53 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom
+        comment: Columns -> Data -> Plot -> init/setOption top to bottom; only API
+          arrow callbacks
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hard-coded data
+        comment: Hard-coded data, deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports
+        comment: No imports; globals from the harness
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Concise
+        comment: Concise; peak found with indexOf/Math.max
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mount contract, animation false
+        comment: 'Renders into #container, animation false, __anyplotReady on finished'
     library_mastery:
-      score: 4
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: true
-        comment: Correct setOption pattern; per-item itemStyle
+        comment: 'setOption with per-datum data objects carrying their own itemStyle,
+          series label with formatter: the idiomatic ECharts way to accent one bar'
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: false
-        comment: markLine type 'average' is an addition the basic variant excludes
-          and earns no credit
+        comment: Nothing beyond what the library prompt mandates; tooltip not configured
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-0a49a9de81
-  last_kept:
-    pr: 15637
-    code: criterion_below
-    note: '#15637 was kept because it scored below the live version''s re-score on
-      these criteria: DE-03 2 < 4: Months in natural order show the summer peak, but
-      no hierarchy or focal point is chosen. Do not score lower than the live version
-      on them.'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-13T15:59:14Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -238,5 +236,4 @@ impl_tags:
   patterns: []
   dataprep: []
   styling:
-  - publication-ready
   - alpha-blending

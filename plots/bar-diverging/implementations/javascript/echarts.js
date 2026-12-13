@@ -1,36 +1,39 @@
 // anyplot.ai
 // bar-diverging: Diverging Bar Chart
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 92/100 | Created: 2026-08-18
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Net Promoter Score by product feature, sorted ascending so the highest
-// score renders at the top of the category axis (echarts draws category
-// index 0 at the bottom).
-const features = [
-  "Technical Reliability",
-  "Shipping & Delivery",
-  "Return Policy",
-  "Packaging",
-  "Price Value",
-  "Checkout Experience",
-  "Customer Support",
-  "Website Navigation",
-  "Loyalty Program",
-  "Product Quality",
-  "Mobile App Experience",
+// Columns: set these to your data's column names
+const FEATURE = "Product feature";  // role: category
+const SCORE = "Net Promoter Score";  // role: value
+
+// Data: Net Promoter Score by product feature
+const data = [
+  { [FEATURE]: "Technical Reliability", [SCORE]: -41 },
+  { [FEATURE]: "Shipping & Delivery", [SCORE]: -26 },
+  { [FEATURE]: "Return Policy", [SCORE]: -18 },
+  { [FEATURE]: "Packaging", [SCORE]: -11 },
+  { [FEATURE]: "Price Value", [SCORE]: -4 },
+  { [FEATURE]: "Checkout Experience", [SCORE]: 8 },
+  { [FEATURE]: "Customer Support", [SCORE]: 15 },
+  { [FEATURE]: "Website Navigation", [SCORE]: 21 },
+  { [FEATURE]: "Loyalty Program", [SCORE]: 38 },
+  { [FEATURE]: "Product Quality", [SCORE]: 44 },
+  { [FEATURE]: "Mobile App Experience", [SCORE]: 52 },
 ];
-const scores = [-41, -26, -18, -11, -4, 8, 15, 21, 38, 44, 52];
 
-const positiveData = scores.map((v) => (v >= 0 ? v : null));
-const negativeData = scores.map((v) => (v < 0 ? v : null));
+// Plot: sorted ascending so the highest score renders at the top
+// (echarts draws category index 0 at the bottom).
+const rows = [...data].sort((a, b) => a[SCORE] - b[SCORE]);
+const features = rows.map((d) => d[FEATURE]);
+const positiveData = rows.map((d) => (d[SCORE] >= 0 ? d[SCORE] : null));
+const negativeData = rows.map((d) => (d[SCORE] < 0 ? d[SCORE] : null));
+const limit = Math.ceil(Math.max(...rows.map((d) => Math.abs(d[SCORE]))) / 20) * 20;
 
-// --- Init ---------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option -----------------------------------------------------------------
 chart.setOption({
   animation: false,
   backgroundColor: "transparent",
@@ -50,9 +53,9 @@ chart.setOption({
   grid: { left: 40, right: 70, top: 150, bottom: 90, containLabel: true },
   xAxis: {
     type: "value",
-    min: -60,
-    max: 60,
-    name: "Net Promoter Score",
+    min: -limit,
+    max: limit,
+    name: SCORE,
     nameLocation: "middle",
     nameGap: 44,
     nameTextStyle: { color: t.inkSoft, fontSize: 16 },
