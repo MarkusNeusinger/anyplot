@@ -195,31 +195,27 @@ svg
   .attr("stroke", t.inkSoft)
   .attr("stroke-width", 1);
 
-svg
-  .append("text")
-  .attr("x", legendX + legendWidth / 2)
-  .attr("y", legendY - 16)
-  .attr("text-anchor", "middle")
-  .attr("fill", t.ink)
-  .style("font-size", "18px")
-  .text("High");
-
-svg
-  .append("text")
-  .attr("x", legendX + legendWidth / 2)
-  .attr("y", legendY + legendHeight + 26)
-  .attr("text-anchor", "middle")
-  .attr("fill", t.ink)
-  .style("font-size", "18px")
-  .text("Low");
+// d.value is points per pixel² (the KDE times n); scale it to points per (minute x minute) of the data axes
+const perDataUnit = (iw / (x.domain()[1] - x.domain()[0])) * (ih / (y.domain()[1] - y.domain()[0]));
+const legendScale = d3
+  .scaleLinear()
+  .domain([dMin * perDataUnit, dMax * perDataUnit])
+  .range([legendHeight, 0]);
+const legendAxis = svg
+  .append("g")
+  .attr("transform", `translate(${legendX + legendWidth},${legendY})`)
+  .call(d3.axisRight(legendScale).ticks(8).tickFormat(d3.format("d")));
+legendAxis.selectAll("text").attr("fill", t.inkSoft).style("font-size", "18px");
+legendAxis.selectAll("line").attr("stroke", t.inkSoft);
+legendAxis.select(".domain").attr("stroke", t.inkSoft);
 
 svg
   .append("text")
   .attr(
     "transform",
-    `translate(${legendX + legendWidth + 30}, ${legendY + legendHeight / 2}) rotate(90)`
+    `translate(${legendX + legendWidth + 100}, ${legendY + legendHeight / 2}) rotate(90)`
   )
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
   .style("font-size", "18px")
-  .text("Point density");
+  .text("Density (points per minute²)");
