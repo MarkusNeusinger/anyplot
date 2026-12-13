@@ -2,55 +2,47 @@ library: d3
 language: javascript
 specification_id: network-bipartite
 created: '2026-09-05T09:45:35Z'
-updated: '2026-09-05T10:00:33Z'
+updated: '2026-12-13T12:02:19Z'
 generated_by: claude-sonnet
-workflow_run: 33958514747
+workflow_run: 49106546937
 issue: 5247
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-bipartite/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-bipartite/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/network-bipartite/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/network-bipartite/javascript/d3/plot-dark.html
-quality_score: 92
+quality_score: 87
 review:
   strengths:
-  - 'Directly addressed every weakness from Attempt 1: replaced the hand-rolled bezier
-    path with d3.linkHorizontal(), added an explicit degree/weight legend, balanced
-    the margins, and added barycenter node reordering to reduce edge crossings'
-  - Correct Imprint palette usage across both themes, with node/edge encodings (degree
-    -> radius, weight -> width/opacity) implemented cleanly
-  - Realistic, neutral, biologically plausible gene-disease dataset with genuine hub
-    structure
-  - Title and legend (column headers plus explicit size/weight key) exactly match
-    spec requirements
+  - Barycenter reordering places each gene beside its diseases, so the cancer hubs
+    and the isolated one-to-one pairs separate cleanly
+  - d3.linkHorizontal generates the curved edges, with width and opacity both bound
+    to association strength and a matching key
+  - Area-true node sizing with d3.scaleSqrt plus a degree key; node labels on the
+    outer side of each column stay clear of every edge
+  - Column headers in the set colors double as the set legend; Imprint palette and
+    theme tokens correct in both renders
+  - Records keyed by role constants, so headers and the weight legend title follow
+    the data's column names
   weaknesses:
-  - Middle band still shows moderate edge-crossing clutter -- the dataset is dense
-    enough (30 edges over 24 nodes) that barycenter reordering only partially untangles
-    it
-  - Lowest-weight edges (opacity approx 0.22) are hard to see against the background
-    -- consider a slightly higher opacity floor (e.g. 0.3) so even weak associations
-    stay visible
+  - 'VQ-01 (both): the legend labels (''degree 1'', ''degree 6'', ''0.30'', ''0.95'')
+    are 12px and the legend titles 13px, below the d3 legend reference of 14-16px,
+    and read small beside the 15px node labels → 14px labels and titles (+2 px / +1
+    px). Likely cause: style(''font-size'', ''12px'') and ''13px'' on the legend text.'
+  - 'Suggestion: a darker or longer weight-legend sample for 0.30 would make the faint
+    end of the edge key easier to match.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 (not pure white).
-      Chrome: Bold centered title "network-bipartite · javascript · d3 · anyplot.ai" with a soft-gray
-        subtitle below it, green "Genes" and purple "Diseases" column headers, node labels flanking
-        each column, and a new bottom legend decoding "Node size = degree" (degree 1 vs degree 6
-        samples) and "Edge width/opacity = strength" (0.30 vs 0.95 samples). All clearly readable.
-      Data: 14 brand-green (#009E73) gene nodes on the left, 10 lavender (#C475FD) disease nodes on
-        the right, radius-scaled by degree (TP53, Breast/Lung/Colorectal Cancer are visibly the
-        largest hubs). Curved d3.linkHorizontal() edges connect the columns, stroke width and opacity
-        both scaling with association weight.
+      Background: Warm off-white, #FAF8F1.
+      Chrome: Bold dark title 'network-bipartite · javascript · d3 · anyplot.ai' centered, soft-gray subtitle 'Node size ∝ degree · edge width & opacity ∝ association strength', green 'Genes' and lavender 'Diseases' column headers, gene labels right-aligned left of the left column, disease labels left-aligned right of the right column, bottom-left legend with 'Node size = degree' (degree 1 / degree 6 outline circles) and 'Edge width/opacity = association strength' (0.30 / 0.95 line samples). All readable; legend labels are small.
+      Data: 14 gene nodes in #009E73 (BRCA1, ATM, BRCA2, MYC, TP53 largest, KRAS, EGFR, PTEN, APC, CDKN2A, RB1, VHL, MLH1, APOE) and 10 disease nodes in #C475FD (Breast, Lung, Colorectal Cancer largest), curved gray edges varying in width and opacity; the faintest 0.30 edges are visible.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 (not pure black).
-      Chrome: Same title/subtitle/headers/labels/legend now rendered in light ink, fully legible
-        against the dark surface. No dark-on-dark failures found anywhere (title, node labels, and
-        legend text all check out).
-      Data: Node fill colors (#009E73 green, #C475FD lavender) are pixel-identical to the light
-        render -- only chrome (background, text, edge gray tone) flipped, as required.
+      Background: Warm near-black, #1A1A17.
+      Chrome: Title, subtitle, node labels and legend text in light ink, all readable; no dark-on-dark text. Headers keep green and lavender.
+      Data: Node fills identical to the light render (#009E73, #C475FD); edges flip to light gray, the faintest edges still visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -59,74 +51,80 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 8
+        score: 7
         max: 8
         passed: true
-        comment: Explicit sizes throughout (12-26px), no overflow, readable in both
-          themes
+        comment: Title 26px, labels 15px, headers 18px read well in both themes; legend
+          titles 13px and legend labels 12px sit below the d3 legend reference of
+          14-16px and read small (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Labels sit clear of nodes, edges, and the new legend
+        comment: Labels on the outer side of each column, clear of edges, nodes and
+          the legend
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Degree/weight scaling is clean, but the lowest-weight edges (opacity
-          ~0.22) are nearly invisible
+        comment: Degree 1 nodes stay visible at 9px radius; the faintest 0.30 edges
+          (opacity 0.32, 1.25px) remain visible in both themes; legend glyphs match
+          the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs lavender clearly distinguishable, reinforced by column position
+        comment: Green vs lavender, reinforced by column position; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Margins now balanced (135/230/140/130), nothing clipped
+        comment: Two columns span the canvas, legend in the bottom band, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Column headers descriptively label the two sets
+        comment: Column headers name the sets; legend titles name both encodings
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, second series canonical position-2 #C475FD,
-          theme-correct chrome'
+        comment: 'Genes #009E73, Diseases #C475FD in both themes; backgrounds #FAF8F1
+          / #1A1A17'
     design_excellence:
-      score: 16
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Thoughtful degree/weight encodings, curved link-generator edges,
-          subtle node strokes, explicit legend
+        comment: Colored column headers double as the set legend, a soft subtitle
+          stating the encodings, page-colored node strokes that separate nodes from
+          edges
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: false
-        comment: Barycenter reordering only partially reduces edge-crossing clutter
-          in the middle band
+        passed: true
+        comment: Labels placed on the outer side of each column with radius-aware
+          offsets, edges in inkSoft so nodes dominate, generous margins chosen for
+          the long disease names
       - id: DE-03
         name: Data Storytelling
-        score: 6
+        score: 3
         max: 6
         passed: true
-        comment: New legend makes encoding self-explanatory; hub genes/diseases immediately
-          visible as the largest nodes
+        comment: Barycenter reordering groups each gene next to its diseases so the
+          cancer hubs and the isolated one-to-one pairs (APOE, VHL, MLH1) read at
+          a glance
     spec_compliance:
       score: 15
       max: 15
@@ -136,27 +134,26 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct bipartite layout, two clearly separated columns
+        comment: Bipartite two-column network
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Degree-sized nodes, weight-encoded edges, set coloring, curved edges,
-          non-overlapping labels, crossing-reduction pass
+        comment: Separated columns (C1), set colors with headers (C2), degree-sized
+          nodes (C3), curved weight-encoded edges (C4), outer labels (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Source/target correctly mapped to left/right columns, all nodes represented
+        comment: Genes left, diseases right, every edge drawn; layout-positioned type
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format exactly; column headers plus size/weight
-          legend fully explain encoding
+        comment: Mandated title; headers plus size and weight keys
     data_quality:
       score: 15
       max: 15
@@ -166,82 +163,86 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Hub nodes, low-degree nodes, varied edge weights (0.3-0.95), many-to-many
-          and one-to-one relationships
+        comment: Hubs, single-link nodes, varied weights 0.30-0.95
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real, neutral gene-disease association domain
+        comment: Real, neutral gene-disease associations
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Association strengths align with known biology (BRCA1/2, VHL, MLH1,
-          APOE)
+        comment: 14 genes, 10 diseases, 31 edges inside the spec range; weights in
+          0-1; no Check values in the spec
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Mostly linear but introduces two small helper functions for the crossing-reduction
-          pass
+        comment: Top to bottom; barycenterOrder and columnPositions are short layout
+          helpers above their first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded data
+        comment: Hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only the d3 global used
+        comment: Only the d3 global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, appropriately-scoped, no fake functionality
+        comment: Appropriate complexity; d3 has no crossing-reduction call, d3.mean
+          used inside it
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Renders into #container sized from ANYPLOT_SIZE, no animation'
+        comment: 'Renders into #container sized from ANYPLOT_SIZE; D3 7 API'
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: Idiomatic .data().join() with d3-scale/d3-array/d3-shape
+        comment: selection.data().join() for nodes, labels and edges; d3.scaleSqrt
+          for area-true radius; d3.extent/d3.max/d3.mean
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Uses d3.linkHorizontal() plus a hand-rolled barycenter crossing-reduction
-          heuristic; short of a full distinctive module like d3-force/d3-sankey
+        passed: false
+        comment: d3.linkHorizontal from d3-shape generates the curved edges
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T11:59:08Z'
 impl_tags:
   dependencies: []
   techniques:
-  - bezier-curves
   - custom-legend
-  - edge-crossing-minimization
-  patterns:
-  - data-generation
+  - bezier-curves
+  - layer-composition
+  patterns: []
   dataprep: []
   styling:
   - alpha-blending
+  - minimal-chrome
+  - edge-highlighting
