@@ -8,46 +8,44 @@
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Hourly website visits by day of week: hour-of-day is the angular axis
-// (0-23, cyclic), day of week is the radial axis (Mon innermost, Sun outermost).
-const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-const hours = d3.range(24);
+// Columns: set these to your data's column names
+const HOUR = "Hour of day";  // role: angular
+const DAY = "Day of week";  // role: radial
+const VISITS = "Visits";  // role: value
 
-const formatHour = (h) => {
-  const displayHour = h % 12 === 0 ? 12 : h % 12;
-  return `${displayHour}${h < 12 ? "am" : "pm"}`;
-};
+const formatHour = (h) => `${h % 12 === 0 ? 12 : h % 12}${h < 12 ? "am" : "pm"}`;
 
-// Tiny fixed-seed LCG for reproducible jitter — Math.random() is not seedable.
+// Data: hourly website visits by day of week (Mon innermost ring, Sun outermost)
+// Tiny fixed-seed LCG for reproducible jitter; Math.random() is not seedable.
 let seed = 42;
-function lcg() {
+const lcg = () => {
   seed = (seed * 1103515245 + 12345) & 0x7fffffff;
   return seed / 0x7fffffff;
-}
+};
+const bump = (h, mu, sd) => Math.exp(-((h - mu) ** 2) / (2 * sd ** 2));
+const data = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].flatMap((day, i) =>
+  d3.range(24).map((hour) => {
+    const weekend = i >= 5;
+    const shape = weekend ? bump(hour, 14, 5) : bump(hour, 9, 2.5) * 0.9 + bump(hour, 20, 3);
+    const visits = Math.round(shape * (weekend ? 0.55 : 1) * 820 + lcg() * 60 + 20);
+    return { [HOUR]: hour, [DAY]: day, [VISITS]: visits };
+  })
+);
 
-function trafficShape(dayIndex, hour) {
-  const isWeekend = dayIndex >= 5;
-  const morningCommute = Math.exp(-((hour - 9) ** 2) / (2 * 2.5 ** 2));
-  const eveningPeak = Math.exp(-((hour - 20) ** 2) / (2 * 3 ** 2));
-  const lazyMidday = Math.exp(-((hour - 14) ** 2) / (2 * 5 ** 2));
-  return isWeekend ? lazyMidday : morningCommute * 0.9 + eveningPeak;
-}
+// Plot: reads only data and the constants above
+const days = Array.from(new Set(data.map((d) => d[DAY])));
+const hours = Array.from(new Set(data.map((d) => d[HOUR]))).sort((a, b) => a - b);
+const hourIndex = new Map(hours.map((h, i) => [h, i]));
+const dayIndex = new Map(days.map((day, i) => [day, i]));
+const rows = data.filter((d) => d[VISITS] != null);
+const [minVisits, maxVisits] = d3.extent(rows, (d) => d[VISITS]);
 
-const data = [];
-for (let dayIndex = 0; dayIndex < days.length; dayIndex++) {
-  const dayLevel = dayIndex >= 5 ? 0.55 : 1;
-  for (const hour of hours) {
-    const visits = Math.round(trafficShape(dayIndex, hour) * dayLevel * 820 + lcg() * 60 + 20);
-    data.push({ dayIndex, hour, visits });
-  }
-}
-
-const [minVisits, maxVisits] = d3.extent(data, (d) => d.visits);
-
-// --- Scales ------------------------------------------------------------------
-const angle = d3.scaleLinear().domain([0, 24]).range([0, 2 * Math.PI]);
-const color = d3.scaleSequential(d3.interpolateRgbBasis(t.seq)).domain([minVisits, maxVisits]);
+const angle = d3.scaleLinear().domain([0, hours.length]).range([0, 2 * Math.PI]);
+const color = d3
+  .scaleLinear()
+  .domain(t.seqFields.map(([p]) => minVisits + p * (maxVisits - minVisits)))
+  .range(t.seqFields.map(([, c]) => c))
+  .clamp(true);
 
 const cx = width / 2;
 const cy = height / 2 - 40;
@@ -64,23 +62,22 @@ const g = svg.append("g").attr("transform", `translate(${cx},${cy})`);
 // --- Cells (arc wedges) --------------------------------------------------------
 const arc = d3
   .arc()
-  .startAngle((d) => angle(d.hour))
-  .endAngle((d) => angle(d.hour + 1))
-  .innerRadius((d) => ringInner(d.dayIndex))
-  .outerRadius((d) => ringOuter(d.dayIndex));
+  .startAngle((d) => angle(hourIndex.get(d[HOUR])))
+  .endAngle((d) => angle(hourIndex.get(d[HOUR]) + 1))
+  .innerRadius((d) => ringInner(dayIndex.get(d[DAY])))
+  .outerRadius((d) => ringOuter(dayIndex.get(d[DAY])));
 
 g.selectAll("path.cell")
-  .data(data)
+  .data(rows)
   .join("path")
   .attr("class", "cell")
   .attr("d", arc)
-  .attr("fill", (d) => color(d.visits))
+  .attr("fill", (d) => color(d[VISITS]))
   .attr("stroke", t.pageBg)
   .attr("stroke-width", 1.5);
 
 // --- Angular axis: labels + spokes at readable hour intervals -----------------
-const majorHours = [0, 6, 12, 18];
-const hourLabels = { 0: "12am", 6: "6am", 12: "12pm", 18: "6pm" };
+const majorHours = [0, 1, 2, 3].map((q) => (q * hours.length) / 4);
 
 g.selectAll("line.spoke")
   .data(majorHours)
@@ -103,10 +100,10 @@ g.selectAll("text.hour-label")
   .attr("dominant-baseline", "middle")
   .attr("fill", t.inkSoft)
   .style("font-size", "18px")
-  .text((h) => hourLabels[h]);
+  .text((h) => formatHour(hours[h]));
 
 // --- Radial axis: day labels along an empty 45-degree spoke -------------------
-const labelAngle = angle(3);
+const labelAngle = angle(hours.length / 8);
 g.selectAll("text.day-label")
   .data(days)
   .join("text")
@@ -127,9 +124,11 @@ g.selectAll("text.day-label")
 // --- Peak-cell highlight & story annotation ------------------------------------
 // Calls out the single highest-traffic cell so the chart states its insight
 // (morning-commute/evening-peak pattern) instead of relying on color alone.
-const peak = data.reduce((best, d) => (d.visits > best.visits ? d : best), data[0]);
-const peakMidAngle = angle(peak.hour + 0.5);
-const peakOuterR = ringOuter(peak.dayIndex);
+const peak = rows.reduce((best, d) => (d[VISITS] > best[VISITS] ? d : best), rows[0]);
+const peakHourIdx = hourIndex.get(peak[HOUR]);
+const peakDayIdx = dayIndex.get(peak[DAY]);
+const peakMidAngle = angle(peakHourIdx + 0.5);
+const peakOuterR = ringOuter(peakDayIdx);
 const peakPoint = {
   x: Math.sin(peakMidAngle) * peakOuterR,
   y: -Math.cos(peakMidAngle) * peakOuterR,
@@ -138,7 +137,7 @@ const peakLabelX = -outerRadius - 40;
 const peakLabelY = -outerRadius * 0.65;
 
 g.append("path")
-  .attr("d", arc({ hour: peak.hour, dayIndex: peak.dayIndex }))
+  .attr("d", arc(peak))
   .attr("fill", "none")
   .attr("stroke", t.ink)
   .attr("stroke-width", 3);
@@ -172,7 +171,7 @@ peakLabel
   .attr("dy", "1.3em")
   .style("font-size", "14px")
   .attr("fill", t.inkSoft)
-  .text(`${days[peak.dayIndex]} ${formatHour(peak.hour)} · ${peak.visits} visits`);
+  .text(`${peak[DAY]} ${formatHour(peak[HOUR])} · ${peak[VISITS]} ${VISITS.toLowerCase()}`);
 
 // --- Title ---------------------------------------------------------------------
 svg
@@ -239,7 +238,7 @@ svg
   .attr("text-anchor", "start")
   .attr("fill", t.inkSoft)
   .style("font-size", "14px")
-  .text(`${Math.round(minVisits)} visits`);
+  .text(`${Math.round(minVisits)} ${VISITS.toLowerCase()}`);
 
 svg
   .append("text")
@@ -248,7 +247,7 @@ svg
   .attr("text-anchor", "end")
   .attr("fill", t.inkSoft)
   .style("font-size", "14px")
-  .text(`${Math.round(maxVisits)} visits`);
+  .text(`${Math.round(maxVisits)} ${VISITS.toLowerCase()}`);
 
 svg
   .append("text")
@@ -257,4 +256,4 @@ svg
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
   .style("font-size", "14px")
-  .text("Hourly website visits by day of week");
+  .text(`Hourly website ${VISITS.toLowerCase()} by ${DAY.toLowerCase()}`);
