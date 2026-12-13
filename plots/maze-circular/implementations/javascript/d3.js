@@ -97,12 +97,9 @@ const outerRadius = 500;
 const cx = width / 2;
 const cy = 620;
 
-function polarPoint(radius, angle) {
-  return [Math.sin(angle) * radius, -Math.cos(angle) * radius];
-}
 function radialWallPath(r0, r1, angle) {
-  const [x0, y0] = polarPoint(r0, angle);
-  const [x1, y1] = polarPoint(r1, angle);
+  const [x0, y0] = d3.pointRadial(angle, r0);
+  const [x1, y1] = d3.pointRadial(angle, r1);
   return `M${x0},${y0}L${x1},${y1}`;
 }
 const arcGen = d3.arc();
@@ -166,9 +163,9 @@ const entryAngle = (entryIndex + 0.5) * entryAngleStep;
 const arrowBaseRadius = outerRadius + 40;
 const arrowTipRadius = outerRadius - 4;
 const arrowHalfWidthAngle = 18 / arrowBaseRadius;
-const [tipX, tipY] = polarPoint(arrowTipRadius, entryAngle);
-const [baseX0, baseY0] = polarPoint(arrowBaseRadius, entryAngle - arrowHalfWidthAngle);
-const [baseX1, baseY1] = polarPoint(arrowBaseRadius, entryAngle + arrowHalfWidthAngle);
+const [tipX, tipY] = d3.pointRadial(entryAngle, arrowTipRadius);
+const [baseX0, baseY0] = d3.pointRadial(entryAngle - arrowHalfWidthAngle, arrowBaseRadius);
+const [baseX1, baseY1] = d3.pointRadial(entryAngle + arrowHalfWidthAngle, arrowBaseRadius);
 g.append("path")
   .attr("d", `M${tipX},${tipY}L${baseX0},${baseY0}L${baseX1},${baseY1}Z`)
   .attr("fill", t.palette[0]);
