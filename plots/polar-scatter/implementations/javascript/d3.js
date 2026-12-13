@@ -1,46 +1,52 @@
 // anyplot.ai
 // polar-scatter: Polar Scatter Plot
-// Library: d3 7.9.0 | JavaScript 22.23.2
-// Quality: 94/100 | Created: 2026-09-05
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-13
 
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 
-// --- Data (in-memory, deterministic LCG — wind observations) ---------------
-let seed = 42;
-function rand() {
-  seed = (seed * 1103515245 + 12345) & 0x7fffffff;
-  return seed / 0x7fffffff;
-}
-function noise() {
+// Columns: set these to your data's column names
+const THETA = "Wind direction (°)"; // role: theta
+const RADIUS = "Wind speed (m/s)"; // role: radius
+const PERIOD = "Time of day"; // role: category
+const GUST = "Outlier gust"; // role: extra
+
+// Data: replace this block with your own records, one object per row
+const data = (() => {
+  let seed = 42;
+  const rand = () => {
+    seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+    return seed / 0x7fffffff;
+  };
   // roughly bell-shaped in [-1, 1]
-  return (rand() + rand() + rand() - 1.5) / 1.5;
-}
-
-const CATEGORY_CONFIG = [
-  { category: "morning", angle: 65, angleSpread: 38, speedBase: 8, speedSpread: 4 },
-  { category: "afternoon", angle: 205, angleSpread: 34, speedBase: 15, speedSpread: 5 },
-  { category: "evening", angle: 245, angleSpread: 30, speedBase: 10, speedSpread: 4 },
-  { category: "night", angle: 350, angleSpread: 42, speedBase: 5, speedSpread: 3 },
-];
-const POINTS_PER_CATEGORY = 30;
-const OUTLIER_EVERY = 10; // every 10th observation is a genuine outlier gust
-const OUTLIER_SPREAD_MULTIPLIER = 1.7;
-
-const data = [];
-for (const cfg of CATEGORY_CONFIG) {
-  for (let i = 0; i < POINTS_PER_CATEGORY; i++) {
-    const isOutlier = i % OUTLIER_EVERY === OUTLIER_EVERY - 1;
-    const spreadMul = isOutlier ? OUTLIER_SPREAD_MULTIPLIER : 1;
-    const theta = (cfg.angle + noise() * cfg.angleSpread * spreadMul + 360) % 360;
-    const speed = Math.max(0.5, cfg.speedBase + noise() * cfg.speedSpread * spreadMul);
-    data.push({ theta, speed, category: cfg.category, isOutlier });
+  const noise = () => (rand() + rand() + rand() - 1.5) / 1.5;
+  const config = [
+    { category: "morning", angle: 65, angleSpread: 38, speedBase: 8, speedSpread: 4 },
+    { category: "afternoon", angle: 205, angleSpread: 34, speedBase: 15, speedSpread: 5 },
+    { category: "evening", angle: 245, angleSpread: 30, speedBase: 10, speedSpread: 4 },
+    { category: "night", angle: 350, angleSpread: 42, speedBase: 5, speedSpread: 3 },
+  ];
+  const rows = [];
+  for (const cfg of config) {
+    for (let i = 0; i < 30; i++) {
+      const isOutlier = i % 10 === 9; // every 10th observation is a gust
+      const spreadMul = isOutlier ? 1.7 : 1;
+      rows.push({
+        [THETA]: (cfg.angle + noise() * cfg.angleSpread * spreadMul + 360) % 360,
+        [RADIUS]: Math.max(0.5, cfg.speedBase + noise() * cfg.speedSpread * spreadMul),
+        [PERIOD]: cfg.category,
+        [GUST]: isOutlier,
+      });
+    }
   }
-}
+  return rows;
+})();
 
-const categories = CATEGORY_CONFIG.map((c) => c.category);
+// Plot: reads only data and the constants above
+const categories = [...new Set(data.map((d) => d[PERIOD]).filter((c) => c != null))];
 const color = d3.scaleOrdinal().domain(categories).range(t.palette);
 
 // --- Layout -------------------------------------------------------------
@@ -51,10 +57,14 @@ const plotRadius = Math.min(availableWidth, availableHeight) / 2 - 40;
 const cx = margin.left + availableWidth / 2;
 const cy = margin.top + availableHeight / 2;
 
-const maxSpeed = d3.max(data, (d) => d.speed);
-const domainMax = Math.ceil(maxSpeed / 2) * 2;
-const radialScale = d3.scaleLinear().domain([0, domainMax]).range([0, plotRadius]);
-const radialTicks = d3.range(1, 5).map((i) => (domainMax * i) / 4);
+// A nice domain keeps the four rings on round values (5, 10, 15, 20 m/s)
+const radialScale = d3
+  .scaleLinear()
+  .domain([0, d3.max(data, (d) => d[RADIUS])])
+  .nice(4)
+  .range([0, plotRadius]);
+const domainMax = radialScale.domain()[1];
+const radialTicks = radialScale.ticks(4).filter((v) => v > 0);
 const markerRadius = d3.scaleLinear().domain([0, domainMax]).range([5, 10]).clamp(true);
 
 function toXY(thetaDeg, r) {
@@ -106,7 +116,7 @@ gridGroup
   .attr("dominant-baseline", "middle")
   .attr("fill", t.inkSoft)
   .style("font-size", "14px")
-  .text((d) => `${d3.format(".0f")(d)} m/s`);
+  .text((d) => `${d3.format(".0f")(d)} m/s`); // unit from RADIUS: "Wind speed (m/s)"
 
 // Outer domain circle
 svg
@@ -163,16 +173,16 @@ spokeGroup
 // a flat wall of uniform dots.
 svg
   .selectAll("circle.observation")
-  .data(data)
+  .data(data.filter((d) => d[THETA] != null && d[RADIUS] != null))
   .join("circle")
-  .attr("class", (d) => `observation${d.isOutlier ? " outlier" : ""}`)
-  .attr("cx", (d) => toXY(d.theta, radialScale(d.speed))[0])
-  .attr("cy", (d) => toXY(d.theta, radialScale(d.speed))[1])
-  .attr("r", (d) => markerRadius(d.speed) + (d.isOutlier ? 2 : 0))
-  .attr("fill", (d) => color(d.category))
-  .attr("fill-opacity", (d) => (d.isOutlier ? 0.95 : 0.7))
+  .attr("class", (d) => `observation${d[GUST] ? " outlier" : ""}`)
+  .attr("cx", (d) => toXY(d[THETA], radialScale(d[RADIUS]))[0])
+  .attr("cy", (d) => toXY(d[THETA], radialScale(d[RADIUS]))[1])
+  .attr("r", (d) => markerRadius(d[RADIUS]) + (d[GUST] ? 2 : 0))
+  .attr("fill", (d) => color(d[PERIOD]))
+  .attr("fill-opacity", (d) => (d[GUST] ? 0.95 : 0.7))
   .attr("stroke", t.pageBg)
-  .attr("stroke-width", (d) => (d.isOutlier ? 1.5 : 1));
+  .attr("stroke-width", (d) => (d[GUST] ? 1.5 : 1));
 
 // --- Title + subtitle ----------------------------------------------------
 svg
@@ -192,7 +202,7 @@ svg
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
   .style("font-size", "16px")
-  .text("Wind observations — radius = speed (m/s), angle = compass bearing");
+  .text(`Wind observations — radius = ${RADIUS}, angle = ${THETA}`);
 
 // --- Legend ----------------------------------------------------------------
 const legendGroup = svg.append("g");
