@@ -133,6 +133,42 @@ for (const plan of plans) {
     .attr("d", lineGen);
 }
 
+// --- Risks read off the first plan's curve ------------------------------------
+const riskRows = valid.filter((d) => d[PLAN] === plans[0]);
+const riskAt = (px) => {
+  const i = Math.min(Math.max(d3.bisector((d) => d[FRACTION]).left(riskRows, px), 1), riskRows.length - 1);
+  const [a, b] = [riskRows[i - 1], riskRows[i]];
+  return a[PROB_ACCEPT] + ((px - a[FRACTION]) / (b[FRACTION] - a[FRACTION])) * (b[PROB_ACCEPT] - a[PROB_ACCEPT]);
+};
+const paAql = riskAt(AQL);
+const paLtpd = riskAt(LTPD);
+const riskColor = color(plans[0]);
+const halo = (sel) => sel.attr("stroke", t.pageBg).attr("stroke-width", 5).attr("paint-order", "stroke");
+
+// Producer's risk: the gap between certain acceptance and the curve at AQL
+g.append("line")
+  .attr("x1", x(AQL)).attr("x2", x(AQL))
+  .attr("y1", y(1)).attr("y2", y(paAql))
+  .attr("stroke", riskColor).attr("stroke-width", 6).attr("stroke-linecap", "round").attr("opacity", 0.55);
+g.append("circle").attr("cx", x(AQL)).attr("cy", y(paAql)).attr("r", 8)
+  .attr("fill", riskColor).attr("stroke", t.pageBg).attr("stroke-width", 2.5);
+halo(g.append("text")
+  .attr("x", x(AQL) - 16).attr("y", y(paAql) + 5)
+  .attr("text-anchor", "end")
+  .attr("fill", t.ink)
+  .style("font-size", "15px").style("font-weight", "600")
+  .text(`α = ${d3.format(".0%")(1 - paAql)}`));
+
+// Consumer's risk: the curve's height at LTPD
+g.append("circle").attr("cx", x(LTPD)).attr("cy", y(paLtpd)).attr("r", 8)
+  .attr("fill", riskColor).attr("stroke", t.pageBg).attr("stroke-width", 2.5);
+halo(g.append("text")
+  .attr("x", x(LTPD) + 16).attr("y", y(paLtpd) - 12)
+  .attr("text-anchor", "start")
+  .attr("fill", t.ink)
+  .style("font-size", "15px").style("font-weight", "600")
+  .text(`β = ${d3.format(".0%")(paLtpd)}`));
+
 // --- Axes ---------------------------------------------------------------------
 const xAxis = g.append("g")
   .attr("transform", `translate(0,${ih})`)
