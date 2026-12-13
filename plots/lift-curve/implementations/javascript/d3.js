@@ -9,39 +9,45 @@ const margin = { top: 90, right: 260, bottom: 90, left: 110 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Simulates a churn-prediction model: each customer has a latent quality score
-// `q` driving the true churn probability, and the model's predicted score is a
-// noisy observation of `q` — an imperfect but informative ranking signal.
-function lcg(seed) {
+// Seeded generator: the browser has no seeded RNG
+function makeLcg(seed) {
   let s = seed >>> 0;
   return () => {
     s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
     return s / 4294967296;
   };
 }
-const rand = lcg(42);
-function randNormal() {
+
+// Columns: set these to your data's column names
+const Y_TRUE = "Churned (0/1)"; // role: y_true
+const Y_SCORE = "Predicted churn score"; // role: y_score
+
+// Data: replace this block with your own records, one object per row
+// Simulates a churn-prediction model: each customer has a latent quality `q`
+// driving the true churn probability, and the predicted score is a noisy
+// observation of `q` — an imperfect but informative ranking signal.
+const rand = makeLcg(42);
+const randNormal = () => {
   const u1 = Math.max(rand(), 1e-9);
   const u2 = rand();
   return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-}
-
-const n = 3000;
-const customers = [];
-for (let i = 0; i < n; i++) {
+};
+const data = d3.range(3000).map(() => {
   const q = randNormal();
   const churnProb = 1 / (1 + Math.exp(-(1.8 * q - 1.75)));
   const churned = rand() < churnProb ? 1 : 0;
-  const score = q + 0.65 * randNormal();
-  customers.push({ churned, score });
-}
-customers.sort((a, b) => b.score - a.score);
+  return { [Y_TRUE]: churned, [Y_SCORE]: q + 0.65 * randNormal() };
+});
 
-const overallRate = customers.reduce((s, c) => s + c.churned, 0) / n;
+// Plot: reads only data and the constants above
+const ranked = data
+  .filter((d) => d[Y_TRUE] != null && d[Y_SCORE] != null)
+  .sort((a, b) => b[Y_SCORE] - a[Y_SCORE]);
+const n = ranked.length;
+const overallRate = d3.sum(ranked, (d) => d[Y_TRUE]) / n;
 let cumChurned = 0;
-const curve = customers.map((c, i) => {
-  cumChurned += c.churned;
+const curve = ranked.map((d, i) => {
+  cumChurned += d[Y_TRUE];
   return { pct: ((i + 1) / n) * 100, lift: cumChurned / (i + 1) / overallRate };
 });
 
