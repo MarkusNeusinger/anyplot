@@ -1,15 +1,15 @@
 // anyplot.ai
 // kagi-basic: Basic Kagi Chart
-// Library: d3 7.9.0 | JavaScript 22.23.2
-// Quality: 91/100 | Created: 2026-09-02
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 82/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
-const margin = { top: 100, right: 150, bottom: 90, left: 110 };
+const margin = { top: 100, right: 90, bottom: 90, left: 110 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data: deterministic daily closes (mulberry32 PRNG, fixed seed) --------
+// Seeded PRNG so the sample series is the same on every render
 function mulberry32(seed) {
   return function () {
     seed |= 0;
@@ -19,20 +19,8 @@ function mulberry32(seed) {
     return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
   };
 }
-const rand = mulberry32(20260108);
 
-const numDays = 320;
-const regimeDrift = [0.0012, -0.001, 0.002, -0.0016, 0.0008, -0.0013, 0.0018]; // rotating trend legs
-const closes = [84];
-for (let i = 1; i < numDays; i++) {
-  const regime = regimeDrift[Math.floor(i / 38) % regimeDrift.length];
-  const shock = (rand() - 0.5) * 0.055;
-  closes.push(Math.max(20, closes[i - 1] * (1 + regime + shock)));
-}
-
-// --- Kagi construction: reversal-threshold zigzag over the close series ----
-const REVERSAL_PCT = 0.032;
-
+// Kagi construction: reversal-threshold zigzag over a close series
 function buildKagiPivots(prices, reversalPct) {
   const pivots = [prices[0]];
   let direction = 0; // 0 = undecided, 1 = up-tracking, -1 = down-tracking
@@ -73,25 +61,45 @@ function buildKagiPivots(prices, reversalPct) {
   return pivots;
 }
 
+// Columns: set these to your data's column names
+const DATE = "Date"; // role: date
+const CLOSE = "Closing Price ($)"; // role: close
+
+// Constants
+const REVERSAL_PCT = 0.032; // a Kagi line turns when price reverses by this share
+
+// Data: replace this block with your own records, one object per trading day
+const rand = mulberry32(20260108);
+const numDays = 320;
+const regimeDrift = [0.0012, -0.001, 0.002, -0.0016, 0.0008, -0.0013, 0.0018]; // rotating trend legs
+const series = [84];
+for (let i = 1; i < numDays; i++) {
+  const regime = regimeDrift[Math.floor(i / 38) % regimeDrift.length];
+  const shock = (rand() - 0.5) * 0.055;
+  series.push(Math.max(20, series[i - 1] * (1 + regime + shock)));
+}
+const data = series.map((close, i) => ({
+  [DATE]: new Date(Date.UTC(2025, 0, 2 + i)).toISOString().slice(0, 10),
+  [CLOSE]: close,
+}));
+
+// Plot: reads only data and the constants above
+const closes = data.filter((d) => d[CLOSE] != null).map((d) => d[CLOSE]);
 const pivots = buildKagiPivots(closes, REVERSAL_PCT);
 const numColumns = pivots.length - 1;
 
 // Each pivot-to-pivot transition is one step-line segment: a vertical move
 // to the new pivot, then (except for the final segment) a horizontal
 // shoulder/waist carrying it to the next column.
-const kagiSegments = [];
-for (let i = 0; i < numColumns; i++) {
-  const hasShoulder = i < numColumns - 1;
-  kagiSegments.push({
-    points: [
-      { x: i, y: pivots[i] },
-      { x: hasShoulder ? i + 1 : i, y: pivots[i + 1] },
-    ],
-    dir: pivots[i + 1] >= pivots[i] ? "up" : "down",
-  });
-}
+const kagiSegments = d3.range(numColumns).map((i) => ({
+  points: [
+    { x: i, y: pivots[i] },
+    { x: i < numColumns - 1 ? i + 1 : i, y: pivots[i + 1] },
+  ],
+  dir: pivots[i + 1] >= pivots[i] ? "up" : "down",
+}));
 
-// --- Scales -------------------------------------------------------------
+// Scales
 const x = d3
   .scaleLinear()
   .domain([0, numColumns - 1])
@@ -103,7 +111,7 @@ const y = d3
   .nice()
   .range([ih, 0]);
 
-// --- SVG mount -------------------------------------------------------------
+// SVG mount
 const svg = d3
   .select("#container")
   .append("svg")
@@ -113,15 +121,13 @@ const g = svg
   .append("g")
   .attr("transform", `translate(${margin.left},${margin.top})`);
 
-// --- Kagi lines: thick/green for yang (up), thin/red for yin (down) --------
+// Kagi lines: thick/green for yang (up), thin/red for yin (down)
 // Semantic exception (default-style-guide.md): profit/up -> green, loss/down -> red.
 const THICK = 6;
-const THIN = 2.5;
-const upColor = t.palette[0]; // brand green
-const downColor = t.palette[4]; // matte red
+const THIN = 3.5;
+const upColor = t.palette[0]; // Imprint position 1
+const downColor = t.palette[4]; // Imprint matte red
 
-// Each vertical-then-shoulder segment is a d3-shape path (curveStepBefore),
-// not a raw SVG <line>, so the yang/yin step geometry comes from d3.line().
 const kagiLine = d3
   .line()
   .x((d) => x(d.x))
@@ -139,7 +145,7 @@ g.selectAll(".kagi-segment")
   .attr("stroke-linecap", "round")
   .attr("stroke-linejoin", "round");
 
-// --- Axes --------------------------------------------------------------
+// Axes
 const xAxis = g
   .append("g")
   .attr("transform", `translate(0,${ih})`)
@@ -154,7 +160,7 @@ for (const ax of [xAxis, yAxis]) {
   ax.select(".domain").attr("stroke", t.inkSoft);
 }
 
-// --- Axis labels -------------------------------------------------------
+// Axis labels
 g.append("text")
   .attr("x", iw / 2)
   .attr("y", ih + 60)
@@ -170,16 +176,16 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "16px")
-  .text("Closing Price ($)");
+  .text(CLOSE);
 
-// --- Legend (rounded color chips, no frame per style guide) ----------------
+// Legend (rounded color chips, no frame per style guide)
 const legendItems = [
   { label: "Yang (Up)", color: upColor },
   { label: "Yin (Down)", color: downColor },
 ];
 const legend = svg
   .append("g")
-  .attr("transform", `translate(${width - margin.right - 190}, 24)`);
+  .attr("transform", `translate(${width - margin.right - 130}, 24)`);
 legendItems.forEach((item, i) => {
   const row = legend.append("g").attr("transform", `translate(0, ${i * 28})`);
   row
@@ -199,40 +205,7 @@ legendItems.forEach((item, i) => {
     .text(item.label);
 });
 
-// --- End-of-line price callout --------------------------------------------
-const lastPivot = pivots[pivots.length - 1];
-const lastDir = kagiSegments[kagiSegments.length - 1].dir;
-const calloutColor = lastDir === "up" ? upColor : downColor;
-const callout = g
-  .append("g")
-  .attr("transform", `translate(${x(numColumns - 1)},${y(lastPivot)})`);
-callout
-  .append("circle")
-  .attr("r", 4.5)
-  .attr("fill", calloutColor)
-  .attr("stroke", t.pageBg)
-  .attr("stroke-width", 2);
-callout
-  .append("rect")
-  .attr("x", 12)
-  .attr("y", -13)
-  .attr("width", 96)
-  .attr("height", 26)
-  .attr("rx", 6)
-  .attr("fill", t.elevatedBg)
-  .attr("stroke", calloutColor)
-  .attr("stroke-width", 1.5);
-callout
-  .append("text")
-  .attr("x", 60)
-  .attr("y", 4)
-  .attr("text-anchor", "middle")
-  .attr("fill", t.ink)
-  .style("font-size", "14px")
-  .style("font-weight", "600")
-  .text(`Last: $${lastPivot.toFixed(2)}`);
-
-// --- Title -------------------------------------------------------------
+// Title
 svg
   .append("text")
   .attr("x", width / 2)
