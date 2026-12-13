@@ -1,7 +1,7 @@
 // anyplot.ai
 // calibration-curve: Calibration Curve
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-13
+// Quality: 87/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const inkMuted = window.ANYPLOT_THEME === "dark" ? "#A8A79F" : "#6B6A63";
@@ -33,26 +33,21 @@ const probCol = Y_PROB[0];
 const rows = data.filter((d) => d[probCol] != null && d[Y_TRUE] != null);
 const n = rows.length;
 const binCount = 10;
-const bins = Array.from({ length: binCount }, () => ({ sumProb: 0, sumTrue: 0, count: 0 }));
-let sumSquaredError = 0;
-for (const d of rows) {
-  const b = bins[Math.max(0, Math.min(binCount - 1, Math.floor(d[probCol] * binCount)))];
-  b.sumProb += d[probCol];
-  b.sumTrue += d[Y_TRUE];
-  b.count += 1;
-  sumSquaredError += (d[probCol] - d[Y_TRUE]) ** 2;
-}
-const reliability = bins
-  .map((b, i) => ({
-    binStart: i / binCount,
-    binEnd: (i + 1) / binCount,
-    meanPred: b.count > 0 ? b.sumProb / b.count : null,
-    obsFreq: b.count > 0 ? b.sumTrue / b.count : null,
-    count: b.count,
+const reliability = d3
+  .bin()
+  .value((d) => d[probCol])
+  .domain([0, 1])
+  .thresholds(d3.range(1, binCount).map((i) => i / binCount))(rows)
+  .map((b) => ({
+    binStart: b.x0,
+    binEnd: b.x1,
+    meanPred: d3.mean(b, (d) => d[probCol]),
+    obsFreq: d3.mean(b, (d) => d[Y_TRUE]),
+    count: b.length,
   }))
   .filter((d) => d.count > 0);
 
-const brierScore = sumSquaredError / n;
+const brierScore = d3.mean(rows, (d) => (d[probCol] - d[Y_TRUE]) ** 2);
 const ece = reliability.reduce((acc, d) => acc + (d.count / n) * Math.abs(d.obsFreq - d.meanPred), 0);
 
 // --- Layout: reliability plot on top, prediction histogram below ------------
