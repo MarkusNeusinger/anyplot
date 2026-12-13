@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-parametric: Parametric Curve Plot
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-13
+// Quality: 88/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -77,10 +77,10 @@ const axisStyle = (name, gap, gridIndex, { lim, interval }) => ({
   splitLine: { lineStyle: { color: t.grid } },
 });
 
-const markerLabel = (text) => ({
+const markerLabel = (text, position = "top") => ({
   show: true,
   formatter: text,
-  position: "top",
+  position,
   distance: 10,
   color: t.ink,
   fontSize: 14,
@@ -141,7 +141,7 @@ chart.setOption({
     const markers = closed
       ? [{ value: [first[X], first[Y]], symbol: "circle", symbolSize: 20, itemStyle: { color: ramp[0], borderColor: t.ink, borderWidth: 2 }, label: markerLabel(`t = ${fmtT(g.t0)}, ${fmtT(g.t1)}`) }]
       : [
-          { value: [first[X], first[Y]], symbol: "circle", symbolSize: 20, itemStyle: { color: ramp[0], borderColor: t.ink, borderWidth: 2 }, label: markerLabel(`t = ${fmtT(g.t0)}`) },
+          { value: [first[X], first[Y]], symbol: "circle", symbolSize: 20, itemStyle: { color: ramp[0], borderColor: t.ink, borderWidth: 2 }, label: markerLabel(`t = ${fmtT(g.t0)}`, "bottom") },
           { value: [last[X], last[Y]], symbol: "diamond", symbolSize: 18, itemStyle: { color: ramp[255], borderColor: t.ink, borderWidth: 2 }, label: markerLabel(`t = ${fmtT(g.t1)}`) },
         ];
     return [
