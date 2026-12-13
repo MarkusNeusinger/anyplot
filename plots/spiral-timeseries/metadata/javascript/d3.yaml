@@ -2,137 +2,134 @@ library: d3
 language: javascript
 specification_id: spiral-timeseries
 created: '2026-09-09T18:57:40Z'
-updated: '2026-09-09T19:02:01Z'
+updated: '2026-12-13T14:19:35Z'
 generated_by: claude-sonnet
-workflow_run: 34391442305
+workflow_run: 49120024044
 issue: 5243
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/spiral-timeseries/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/spiral-timeseries/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/spiral-timeseries/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/spiral-timeseries/javascript/d3/plot-dark.html
-quality_score: 90
+quality_score: 82
 review:
   strengths:
-  - 'Correct Archimedean spiral geometry: constant radial spacing per revolution (r
-    = r0 + k*theta), earliest data at the center, expanding outward exactly as the
-    spec requires.'
-  - Radial dashed grid marks month boundaries at the same angle on every revolution,
-    so seasons align vertically across years — exactly the periodicity effect the
-    spec calls for.
-  - Per-segment diverging color encoding (cold blue -> hot red, built from the Imprint
-    `div` tokens) plus a correctly oriented vertical colorbar legend with max/avg/min
-    labels.
-  - '''Year N'' labels mark the start of each revolution for orientation, matching
-    the spec''s labeling requirement.'
-  - Deterministic seeded LCG data generation with a realistic seasonal cycle plus
-    a gradual warming trend across the 5 years.
-  - Backgrounds and chrome are correctly theme-adaptive in both renders; data colors
-    are identical between light and dark, only chrome flips.
+  - 'Correct Archimedean spiral (r = r0 + kθ): earliest data at the centre, constant
+    spacing between turns, no break between cycles.'
+  - Month spokes at calendar-correct angles via d3.utcYear, so the same phase of every
+    year lies on one radius and the seasons line up.
+  - Per-segment color along the path with a vertical gradient colorbar whose height
+    matches the spiral.
+  - Cycle starts labelled on the spiral, month labels around the rim, spokes lighter
+    than the spiral.
+  - Theme chrome correct in both renders; data colors match across themes.
   weaknesses:
-  - Legend numeric labels and month/year labels (13-14px) become hard to read once
-    the chart is scaled down to the ~400px mobile thumbnail — e.g. '29.7°C' at the
-    top of the colorbar is nearly illegible at that size. Consider slightly larger
-    font sizes for these secondary labels.
-  - The spiral is drawn as ~1825 individual manually-computed <line> segments rather
-    than via d3-shape's lineRadial/curve generators; functionally fine (needed for
-    per-segment color blending) but misses a chance to showcase idiomatic d3-shape
-    radial-path usage.
-  - Title occupies only ~40% of the canvas width on the square layout, smaller than
-    typical — could be sized up slightly for stronger visual presence (minor, not
-    overflow).
+  - 'VQ-07, VQ-03 (both): the spiral line uses the legacy t.div ramp, whose midpoint
+    is the page color, so segments near the 15.8 °C mean (around Apr and Oct) fade
+    toward the background, nearly vanishing on #1A1A17 → the marks ramp t.divMarks
+    with its grey midpoint (#6B6A63 light / #686762 dark). Likely cause: d3.interpolateRgbBasis([t.div[2],
+    t.div[1], t.div[0]]) in colorScale.'
+  - 'SC-03 (both): the colorbar is labelled only at 1.6 °C, 15.8 °C avg and 29.7 °C,
+    so a value cannot be read off at round ticks → labelled round ticks across the
+    range (e.g. 5, 10, 15, 20, 25 °C). Likely cause: three hand-placed text labels
+    at min/mean/max instead of a d3.axisRight on a linear scale beside the bar.'
+  - 'DQ-02 (both): the revolutions are labelled ''Year 1''–''Year 5'', which reads
+    generic for a daily temperature record → the actual years (2021–2025). Likely
+    cause: the cycle-label text built from the loop index.'
+  - 'Suggestion: draw the spiral with d3.lineRadial and a curve per short colored
+    run to showcase d3-shape.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1, not pure white.
-      Chrome: Title "spiral-timeseries · javascript · d3 · anyplot.ai" and subtitle "Daily average temperature · one revolution = one year" in dark ink, centered top, fully readable. Month labels (Jan-Dec) ring the perimeter in medium-gray ink, all legible. "Year 1"-"Year 5" labels in bold dark ink mark the start of each revolution, clearly readable. Dashed radial spokes are subtle but visible.
-      Data: An Archimedean spiral of 5 revolutions (1825 daily points), colored along its length by a diverging blue (cold) -> red (hot) scale built from the Imprint div tokens. A vertical gradient colorbar on the right labeled "Temp" shows 29.7°C (top/hot) to 1.6°C (bottom/cold) with a 15.8°C avg midpoint label. Colors are clearly distinguishable against the light background.
+      Background: warm off-white, #FAF8F1, not pure white.
+      Chrome: title 'spiral-timeseries · javascript · d3 · anyplot.ai' in dark bold ink and a grey subtitle 'Daily average temperature · one revolution = one year'; month labels Jan–Dec around the rim in soft ink; bold 'Year 1'–'Year 5' labels just left of the Jan spoke on each turn; colorbar titled 'Temperature (°C)' with 29.7°C, 15.8°C avg and 1.6°C labels. All readable.
+      Data: a 5-turn Archimedean spiral starting at the centre at Jan, colored blue (cold, winter at the top) through pale grey-pink to red (warm, summer at the bottom) by a diverging scale centred on the mean; dotted light-grey month spokes. No categorical series (continuous ramp only).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17, not pure black.
-      Chrome: Title and subtitle rendered in light/white text, fully readable against the dark background. Month labels in light gray, "Year N" labels in white bold — all legible, no dark-on-dark issues. Dashed radial spokes remain subtly visible.
-      Data: Same blue-to-red diverging spiral and colorbar as the light render — data colors are identical between the two themes, confirming only chrome flipped. Colorbar text remains legible against the dark background.
-      Legibility verdict: PASS
+      Background: warm near-black, #1A1A17, not pure black.
+      Chrome: title, subtitle, month, year and colorbar labels flip to light ink; all readable, no dark-on-dark text.
+      Data: same geometry; the diverging ramp uses the dark stops, so the midpoint is the page color and spiral segments near the mean (around Apr and Oct) fade to a dim purple-grey close to the background, still traceable but weak.
+      Legibility verdict: PASS (text); the mid-range spiral segments are low-contrast
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
         passed: true
-        comment: All text readable at full size in both themes; legend numeric labels
-          and year labels get quite small at the ~400px mobile thumbnail.
+        comment: 'Month labels 16 px, year and legend labels 15 px, title 24 px: all
+          at or above the 14 px reference and readable in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between text, grid, spiral, or legend.
+        comment: No text collides with text, spokes or the spiral
       - id: VQ-03
         name: Element Visibility
         score: 5
         max: 6
         passed: true
-        comment: 3.5px stroke width with per-segment color reads clearly at full size;
-          inner-year rings compress slightly at thumbnail scale.
+        comment: Spiral segments near the 15.8 °C mean fade almost into the dark page
+          around Apr and Oct (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Blue-red diverging scale, not a red-green sole signal, good contrast
-          on both backgrounds.
+        comment: Red/blue diverging, CVD-safe, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Well-proportioned square canvas, nothing cut off, legend fits within
-          the right margin.
+        comment: Square canvas used well; spiral, rim labels and colorbar fit with
+          margin
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive title/subtitle explaining the encoding; month labels
-          serve as the radial axis.
+        comment: Subtitle states the encoding; month rim labels act as the angular
+          axis; colorbar titled 'Temperature (°C)'
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
         passed: true
-        comment: 'Backgrounds match #FAF8F1/#1A1A17; continuous color built only from
-          Imprint div tokens; identical data colors across themes.'
+        comment: Backgrounds correct, but the spiral marks use the legacy t.div ramp
+          with a page-colored midpoint instead of t.divMarks (defect line)
     design_excellence:
-      score: 16
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Custom spiral geometry and color-along-path technique show real design
-          effort beyond defaults.
+        comment: Clean style-guide baseline with bold cycle labels and a subtitle;
+          nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: No chart-junk, subtle dashed grid, generous whitespace, clean legend.
+        comment: Colorbar height matched to the spiral's diameter and dotted, very
+          light month spokes chosen so the spiral leads
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Radius = time, color = temperature — the outward color drift makes
-          the warming trend and seasonal cycle simultaneously visible.
+        comment: Diverging scale centred on the 5-year mean splits every revolution
+          into a warm and a cold half, so the seasonal alignment reads at once
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -140,28 +137,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct spiral time series chart.
+        comment: Archimedean spiral time series, one revolution per year
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Archimedean spiral, radial grid, cycle-start labels, color/legend
-          all present.
+        comment: Continuous outward spiral (C1), one year per turn with phase aligned
+          (C2), color + colorbar (C3), month spokes and cycle labels (C4), constant
+          spacing (C5)
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
         passed: true
-        comment: theta = elapsed time within cycle, r = cumulative time, color = value.
+        comment: Angle = phase in year, radius = elapsed time; the colorbar is labelled
+          only at 1.6, 15.8 and 29.7 °C, not at round ticks (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format matches spec exactly; legend clearly labeled.
+        comment: Title format correct; colorbar keyed
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -169,19 +168,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Covers seasonality, multi-year trend, and periodicity per spec notes.
+        comment: Seasonality, multi-year warming and periodic alignment all shown
       - id: DQ-02
         name: Realistic Context
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: Plausible, neutral daily-temperature scenario.
+        comment: Plausible neutral daily temperatures, but the turns are labelled
+          'Year 1'–'Year 5' instead of real years (defect line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Temperature range (1.6-29.7°C) is realistic for a temperate climate.
+        comment: 1.6–29.7 °C daily means fit a temperate climate; read off the colorbar
     code_quality:
       score: 10
       max: 10
@@ -191,34 +191,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-to-bottom script, no unnecessary functions/classes.
+        comment: Flat top-to-bottom script, data built in one Data block
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG, fully deterministic.
+        comment: Fixed-seed LCG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only the d3 global is used, no extraneous imports.
+        comment: Only the d3 global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for the geometry, no fake UI/interactivity.
+        comment: Per-segment lines are needed for color along the path; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Follows the mount-node contract; harness handles output files; no
-          animation.
+        comment: Mount-node contract followed, no animation
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -226,28 +225,29 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Idiomatic scaleDiverging/interpolateRgbBasis and join patterns; spiral
-          path is manual trig rather than d3-shape's lineRadial/curve generators.
+        comment: Data joins for spokes, labels and segments, d3.pairs, scaleDiverging,
+          and d3.utcDay/d3.utcYear for calendar-correct phase
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: Per-segment color-blended line and hand-built radial legend are distinctive,
-          if not unique to d3.
+        passed: false
+        comment: d3-time intervals (utcYear.floor/offset/range) drive the cycle geometry,
+          including leap years
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T14:15:52Z'
 impl_tags:
   dependencies: []
   techniques:
-  - polar-projection
   - colorbar
+  - polar-projection
   - custom-legend
-  - annotations
   patterns:
   - data-generation
-  - iteration-over-groups
   dataprep:
   - time-series
   styling:
-  - custom-colormap
   - gradient-fill
+  - minimal-chrome
