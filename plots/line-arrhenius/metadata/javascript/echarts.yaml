@@ -2,134 +2,141 @@ library: echarts
 language: javascript
 specification_id: line-arrhenius
 created: '2026-06-24T09:58:52Z'
-updated: '2026-06-24T10:17:18Z'
+updated: '2026-12-13T19:45:08Z'
 generated_by: claude-sonnet
-workflow_run: 28090024556
+workflow_run: 49154598896
 issue: 4408
-language_version: 22.22.3
-library_version: 5.5.1
+language_version: 22.23.5
+library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-arrhenius/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-arrhenius/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-arrhenius/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-arrhenius/javascript/echarts/plot-dark.html
-quality_score: 90
+quality_score: 80
 review:
   strengths:
-  - 'All spec requirements implemented: regression line, R² value, Ea/R annotation,
-    secondary temperature K tick labels, z-indexed markers above the line'
-  - ECharts graphic component used idiomatically for the Kinetics Summary annotation
-    box — shows domain knowledge and ECharts API mastery
-  - 'Correct Imprint palette throughout: brand green (#009E73) first for experimental
-    data, lavender (palette[1]) for regression line'
-  - Deterministic in-memory data generation with realistic H₂O₂ decomposition chemistry
-    (Ea~95 kJ/mol, 11 points spanning 300–550 K)
-  - 'Both renders pass theme-readability: warm off-white / near-black backgrounds,
-    all chrome correctly theme-adaptive via ANYPLOT_TOKENS'
-  - Custom dual-line axis formatter shows both 1/T (×10⁻³ K⁻¹) and K temperature reference
-    — directly satisfies spec requirement for secondary x-axis labels
-  - Scatter z-index (z:10) above line (z:5) ensures markers sit on top of the regression
-    line as specified
+  - 'Correct Arrhenius mapping: 11 measured points each at its own 1/T and ln(k),
+    with the fit falling as 1/T rises'
+  - Two-line x tick labels give each 1/T position its temperature in K, decreasing
+    left to right as the spec asks
+  - Markers (z 10, page-colored ring) sit visibly on top of the lavender fit line
+    in both themes
+  - R² and Ea are computed from the regression, not typed in (94.7 kJ/mol from a generating
+    95 kJ/mol)
+  - ECharts graphic group used for the summary panel; HTML tooltip reports T, 1/T
+    and ln(k) per point
+  - Theme tokens threaded through all chrome; both renders pass the readability check
   weaknesses:
-  - 'DE-02: No explicit axis-line removal — ECharts default shows axis lines on all
-    four sides of the grid area; for a cleaner L-shaped frame, set axisLine.show:false
-    on the top and right (or add grid.containLabel:true with axisLine styles adjusted)'
-  - 'DE-01: Kinetics Summary box uses a flat rect with a solid border; a subtle box
-    shadow or reduced border opacity (lineWidth:0.4) would add more visual refinement'
-  - 'VQ-01: Dual-line x-axis tick labels (''1.81\n(553 K)'') at fontSize 14 may be
-    slightly tight when the chart is rendered at mobile widths; consider increasing
-    nameGap or using slightly larger tick labels (fontSize:15) for these two-line
-    labels'
+  - 'SC-02 (both): the extracted value sits in a ''Kinetics Summary'' box in the right
+    margin, away from the line, and reads ''Ea/R = 11388 K'' without tying it to the
+    slope or its negative sign → an annotation at the fit line such as ''slope = −Ea/R
+    = −11388 K, Ea = 94.7 kJ/mol''. Likely cause: the graphic group at x 1390 holds
+    the only slope text; no label is attached to the line series.'
+  - 'SC-03 (both): the x axis line and its tick marks are drawn at ln(k) = 0 across
+    the middle of the plot while the tick labels sit at the bottom at −12, so ticks
+    and labels are detached → axis line and ticks at the bottom edge with the labels.
+    Likely cause: ECharts'' default xAxis.axisLine.onZero = true; set onZero: false.'
+  - 'VQ-01 (both): axis titles at 14px and y tick labels at 13px are below the ECharts
+    reference (~16px axis titles, 14px ticks), so ''ln(k)'' reads small beside the
+    22px title → axis titles 16px (+2px), y ticks 14px (+1px). Likely cause: nameTextStyle
+    fontSize 14 and yAxis.axisLabel fontSize 13.'
+  - 'VQ-03 (both): the legend glyph for ''Arrhenius fit'' shows a line with a filled
+    circle, but the fit line has no markers → a plain line glyph. Likely cause: the
+    line series'' default legend icon; set legend icon per item (e.g. data: [{name:
+    ''Arrhenius fit'', icon: ''path://…''}] or itemStyle opacity 0 on the symbol).'
+  - 'Suggestion: a round first x tick (1.80 instead of the edge value 1.81 from x_lo)
+    would read cleaner.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct anyplot light surface, not pure white.
-      Chrome: Title "line-arrhenius · javascript · echarts · anyplot.ai" at top center in dark ink, clearly readable. Y-axis label "ln(k)" on left in soft ink. X-axis label "1/T (×10⁻³ K⁻¹)" at bottom in soft ink — both clearly readable. Dual-line x-tick labels (e.g., "1.81 / (553 K)") in soft ink — readable at full resolution. Legend row shows green circle "Experimental data" and purple line "Arrhenius fit" — clearly readable.
-      Data: 11 green (#009E73) scatter markers at symbolSize 14 with pageBg border rings, sitting clearly on top of a lavender (#C475FD) regression line extending slightly beyond the data range. Y-axis has subtle horizontal grid lines. Kinetics Summary annotation box in upper right shows "R² = 0.9996", "Ea = 94.7 kJ/mol", "Ea/R = 11388 K" — all legible with elevated background fill.
-      Legibility verdict: PASS — all text elements are clearly readable against the light background.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'line-arrhenius · javascript · echarts · anyplot.ai' at top center; legend row 'Experimental data' (green dot) and 'Arrhenius fit' (lavender line with a dot glyph); y title 'ln(k)' and x title '1/T (×10⁻³ K⁻¹)' in soft ink, a little small; two-line x ticks '1.81 (553 K)' … '3.30 (303 K)'; y ticks −12 to 9; subtle horizontal grid; x axis line drawn at ln(k)=0 mid-plot. 'Kinetics Summary' box in the right margin: R² = 0.9996, Ea = 94.7 kJ/mol, Ea/R = 11388 K. All readable.
+      Data: 11 #009E73 markers with page-colored rings on a lavender #C475FD regression line falling from about 6.2 to −11.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct anyplot dark surface, not pure black.
-      Chrome: Title, axis labels, tick labels and legend text all render in light ink (#F0EFE8 / #B8B7B0 tone) — clearly readable against the dark background. No dark-on-dark failures detected. Kinetics Summary box uses elevated dark background (#242420) with light text — all values readable.
-      Data: Data colors are identical to the light render — green (#009E73) scatter markers, lavender (#C475FD) regression line. Y-axis subtle grid lines are visible as lighter lines on the dark surface.
-      Legibility verdict: PASS — all text elements are clearly readable against the dark background; no dark-on-dark failures.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, legend, axis titles, ticks and the summary box text all in light ink on dark; summary box on the elevated dark fill. No dark-on-dark text.
+      Data: same #009E73 markers and lavender line as the light render; categorical colors identical.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
         score: 7
         max: 8
-        passed: true
-        comment: 'All font sizes explicitly set (title 22px, labels 14px, ticks 13-14px).
-          Minor: dual-line tick labels may be tight at mobile width'
+        passed: false
+        comment: Title 22px and x ticks 14px meet the reference; axis titles at 14px
+          and y ticks at 13px sit below the ~16px / 14px reference (defect line).
+          All text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping elements anywhere in either render
+        comment: No text collisions; summary box sits outside the plot area
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: symbolSize:14 is appropriate for 11 sparse points; markers clearly
-          visible on top of regression line via z-ordering
+        passed: false
+        comment: 11 markers at 14px with page-colored ring are clear on top of the
+          fit; the legend glyph for 'Arrhenius fit' shows a circle the line does not
+          have (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green (#009E73) and lavender (#C475FD) are distinct hue families,
-          CVD-safe
+        comment: Green markers vs lavender line, distinct hues, CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Good margins (left:90, right:224, top:102, bottom:115). Kinetics
-          Summary box stays within canvas bounds
+        comment: Plot fills the canvas; summary box in the right margin, nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X: ''1/T (×10⁻³ K⁻¹)'' with units; Y: ''ln(k)'' — both descriptive'
+        comment: '''1/T (×10⁻³ K⁻¹)'' and ''ln(k)'' descriptive with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73 (brand green); second palette[1]=#C475FD; backgrounds
-          #FAF8F1/#1A1A17; all chrome theme-adaptive'
+        comment: 'First series #009E73, fit palette[1]; #FAF8F1 / #1A1A17 backgrounds;
+          chrome theme-correct'
     design_excellence:
-      score: 12
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: true
-        comment: Kinetics Summary box with rounded rect and styled stats is above
-          defaults. borderColor:pageBg on markers adds definition. Not yet FiveThirtyEight-level
+        passed: false
+        comment: 'Style-guide baseline: bold title, token chrome; nothing beyond it'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: X-axis grid hidden, Y-axis grid subtle. No explicit spine removal
-          — ECharts default 4-sided axis lines still visible
+        passed: false
+        comment: Page-colored ring on the markers separates them from the fit line;
+          x grid suppressed for a chart whose x ticks are two-line labels
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Kinetics Summary box creates a clear focal point for extracted parameters.
-          Dual-axis tick context guides the reader on temperature interpretation
+        passed: false
+        comment: Summary box carries the spec-required R² and Ea; no hierarchy chosen
+          beyond the Notes
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -137,28 +144,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct Arrhenius plot: scatter for data, line for linear fit, ln(k)
-          vs 1/T'
+        comment: 'Arrhenius plot: ln(k) vs 1/T with linear fit'
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 'All features: regression line, R², Ea/R annotation, secondary K
-          labels on x-axis, markers above line'
+        passed: false
+        comment: 'Regression line, R², K tick labels and markers on top are present;
+          C3 missed: the Ea/R value sits in a box outside the plot, not at the line,
+          and never ties the slope to −Ea/R (defect line)'
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: 1/T on x-axis, ln(k) on y-axis, 11 points spanning 300-550 K
+        passed: false
+        comment: Points at their own 1/T and ln(k); the x axis line and its ticks
+          sit at ln(k)=0 in mid-plot while the tick labels are at the bottom (defect
+          line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'line-arrhenius · javascript · echarts · anyplot.ai' matches
-          exact format. Legend labels descriptive
+        comment: Title in mandated format; legend entries readable
     data_quality:
       score: 15
       max: 15
@@ -168,22 +176,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all aspects: scatter with noise, linear regression, R² fit
-          quality, extracted Ea, dual-axis reference'
+        comment: Scatter with realistic residuals, fit, R², extracted Ea, K reference
+          labels
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: H₂O₂ thermal decomposition is a real reaction. Neutral scientific
-          context
+        comment: H₂O₂ thermal decomposition, neutral science
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Ea ~95 kJ/mol realistic for decomposition. Temperature 300-550 K
-          appropriate. Noise values physically plausible
+        comment: 'Ea computed from the fitted slope: 94.7 kJ/mol vs the generating
+          95 kJ/mol; 300–550 K, R² 0.9996 computed, not placed. No Check values in
+          the Notes'
     code_quality:
       score: 10
       max: 10
@@ -193,61 +201,63 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear structure: data → regression → init → setOption. No functions
-          or classes'
+        comment: Constants → data → regression → setOption, top to bottom
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hard-coded noise array and fixed constants ensure deterministic output
+        comment: Hard-coded noise array, deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports needed; all globals used (t, echarts, document)
+        comment: No imports; only harness globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean use of reduce/map for regression computation. Appropriate complexity
+        comment: Short written-out regression, which ECharts does not provide
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: animation:false set; echarts.init with no explicit size; harness
-          handles output files
+        comment: 'animation:false, echarts.init on #container without size or DPR'
     library_mastery:
-      score: 9
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 3
         max: 5
-        passed: true
-        comment: 'Expert ECharts usage: graphic API, multiple series types, z-ordering,
-          custom formatter, tooltip type-checking'
+        passed: false
+        comment: 'Scatter + line series with z-ordering, value axes, formatter: standard
+          ECharts'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: ECharts graphic component (rect+text children) for annotation box
-          is distinctive. Dual-line formatter is ECharts-idiomatic. One point off
-          — the combo could be more visually striking
+        passed: false
+        comment: ECharts graphic group (rect + text children) for the summary panel
+          and a per-series tooltip formatter in the HTML
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-13T19:41:56Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - manual-ticks
+  - html-export
   patterns:
   - data-generation
+  - explicit-figure
   dataprep:
   - regression
   styling:
+  - publication-ready
   - edge-highlighting

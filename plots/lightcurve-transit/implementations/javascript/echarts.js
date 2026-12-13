@@ -8,13 +8,15 @@
 const t = window.ANYPLOT_TOKENS;
 
 // Columns: set these to your data's column names
-const PHASE = "Orbital Phase";  // role: time
+const TIME = "Time (days)";  // role: time
+const PERIOD = "Orbital Period (days)";  // role: period
 const FLUX = "Relative Flux";  // role: flux
 const FLUX_ERR = "Flux Uncertainty";  // role: flux_err
 const MODEL_FLUX = "Transit Model";  // role: model_flux
 
 // Data: replace this block with your own records, one object per row
-// (time already folded to orbital phase 0-1, so no period column is needed)
+// (observation times over several orbits; the plot folds them to orbital phase)
+const ORBIT_DAYS = 3.5;
 let seed = 42;
 function lcg() {
     seed = (seed * 1664525 + 1013904223) >>> 0;
@@ -38,7 +40,8 @@ const data = Array.from({ length: 400 }, (_, i) => {
     const err = 0.0018 + lcg() * 0.0008;
     const flux = model + randn() * err;
     return {
-        [PHASE]: phase,
+        [TIME]: +(phase * ORBIT_DAYS).toFixed(6),
+        [PERIOD]: ORBIT_DAYS,
         [FLUX]: +flux.toFixed(5),
         [FLUX_ERR]: +err.toFixed(5),
         [MODEL_FLUX]: +model.toFixed(5)
@@ -46,7 +49,10 @@ const data = Array.from({ length: 400 }, (_, i) => {
 });
 
 // Plot: reads only data and the constants above
-const rows = [...data].sort((a, b) => a[PHASE] - b[PHASE]);
+const PHASE = "Orbital Phase";  // derived by folding TIME on PERIOD
+const rows = data
+    .map((d) => ({ ...d, [PHASE]: (d[TIME] % d[PERIOD]) / d[PERIOD] }))
+    .sort((a, b) => a[PHASE] - b[PHASE]);
 const phases = rows.map((d) => d[PHASE]);
 const step = phases.length > 1 ? (phases[phases.length - 1] - phases[0]) / (phases.length - 1) : 0;
 const baseline = Math.max(...rows.map((d) => d[MODEL_FLUX]));
@@ -80,7 +86,11 @@ chart.setOption({
         borderWidth: 1,
         padding: [12, 16],
         itemWidth: 28,
-        itemHeight: 14
+        itemHeight: 14,
+        data: [
+            { name: "Photometry" },
+            { name: MODEL_FLUX, icon: "path://M0,0 L28,0 L28,2 L0,2 Z" }
+        ]
     },
     grid: { left: 120, right: 230, top: 100, bottom: 90 },
     xAxis: {
@@ -117,7 +127,7 @@ chart.setOption({
             type: "custom",
             silent: true,
             z: 2,
-            data: data.map((d) => [d[PHASE], d[FLUX], d[FLUX_ERR]]),
+            data: rows.map((d) => [d[PHASE], d[FLUX], d[FLUX_ERR]]),
             renderItem(params, api) {
                 const cx = api.coord([api.value(0), api.value(1)]);
                 const top = api.coord([api.value(0), api.value(1) + api.value(2)]);
@@ -137,7 +147,7 @@ chart.setOption({
         {
             type: "scatter",
             name: "Photometry",
-            data: data.map((d) => [d[PHASE], d[FLUX]]),
+            data: rows.map((d) => [d[PHASE], d[FLUX]]),
             symbol: "circle",
             symbolSize: 5,
             itemStyle: { color: t.palette[0], opacity: 0.95 },
