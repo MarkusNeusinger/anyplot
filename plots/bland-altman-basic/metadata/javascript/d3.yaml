@@ -2,86 +2,101 @@ library: d3
 language: javascript
 specification_id: bland-altman-basic
 created: '2026-08-11T11:09:34Z'
-updated: '2026-08-11T11:22:46Z'
+updated: '2026-12-13T07:49:46Z'
 generated_by: claude-sonnet
-workflow_run: 31484993787
+workflow_run: 49083323029
 issue: 2032
-language_version: 22.23.1
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bland-altman-basic/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bland-altman-basic/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bland-altman-basic/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bland-altman-basic/javascript/d3/plot-dark.html
-quality_score: 91
+quality_score: 82
 review:
-  strengths: []
-  weaknesses: []
+  strengths:
+  - Bland-Altman statistics computed with d3.mean and d3.deviation, and the bias and
+    limit lines placed through the same y scale, so every line sits at its computed
+    value
+  - Direct labels for bias and both limits in the right margin, aligned to their lines
+    with dy 0.35em, replace a legend cleanly
+  - Points at fill-opacity 0.55 with a page-colored outline keep overlapping observations
+    distinguishable and darker where they stack, in both themes
+  - Clean Columns/Data/Plot zones with role constants; the plot code reads only the
+    records and filters missing pairs
+  weaknesses:
+  - 'Suggestion: the bias label prints an ASCII hyphen ("-2.9") while the tick labels
+    and the lower-limit prefix use the typographic minus; format the values with d3.format
+    to match the axis.'
+  - 'Suggestion: the limit labels carry no unit while the bias label says mmHg; repeating
+    the unit, or dropping it from all three, would read more consistently.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white.
-      Chrome: Dark navy/near-black title "Blood Pressure Cuff Comparison · bland-altman-basic · javascript · d3 · anyplot.ai" centered at top, comfortably readable. X-axis label "Mean of Two Methods (mmHg)" and Y-axis label "Difference: Reference − Test Cuff (mmHg)" both dark and legible. Tick labels on both axes dark gray, legible. Subtle light-gray gridlines on both axes, visible but not dominant. Solid black bias line labeled "Bias: -2.9 mmHg" and two dashed black limit-of-agreement lines labeled "+1.96 SD: 7.9" and "-1.96 SD: -13.8", all readable against the light background.
-      Data: ~100 semi-transparent teal-green (#009E73) circles scattered between x=85-158 (mean mmHg) and y=-15 to +13 (difference), with visible darker overlap where points stack (opacity 0.55 working as intended).
+      Background: warm off-white, matches #FAF8F1 (not pure white).
+      Chrome: bold near-black title "Blood Pressure Cuff Comparison · bland-altman-basic · javascript · d3 · anyplot.ai" centred at the top (~44 % of the width); axis titles "Mean of Two Methods (mmHg)" and "Difference: Reference − Test Cuff (mmHg)" in dark ink; dark-grey tick labels 80-160 and -20 to 20; subtle grey grid on both axes; left and bottom axis lines only. All readable.
+      Data: 100 #009E73 circles at ~0.55 opacity with thin page-colored outlines, spread across means 87-158 and differences -15 to +13; darker where they overlap. Solid ink bias line at -2.9 labelled "Bias: -2.9 mmHg"; dashed ink limit lines at 7.9 and -13.8 labelled "+1.96 SD: 7.9" and "−1.96 SD: -13.8" in the right margin. About ten points fall outside the limits; no band, no highlighted points.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black.
-      Chrome: Off-white/cream title, light-gray axis labels and tick labels, all clearly readable against the dark background — no dark-on-dark failures observed. Gridlines are subtle dark-gray, still visible. Solid and dashed reference lines are off-white and their labels are legible.
-      Data: Same teal-green (#009E73) circles at identical positions and opacity as the light render — confirms only chrome flipped, not data color.
+      Background: warm near-black, matches #1A1A17 (not pure black).
+      Chrome: title and axis titles in light cream, tick labels and line labels light grey, grid subtle dark grey; no dark-on-dark text anywhere.
+      Data: the same #009E73 points at identical positions and opacity as the light render (categorical color unchanged, only chrome flipped); bias line now off-white solid, limit lines light-grey dashed, all three clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes at appropriate sizes (15-18px on
-          a 3200px canvas)
+        comment: Every font size set explicitly (title 19 px, axis titles 17 px, ticks
+          and line labels 15 px); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text/data collisions; annotation labels sit clear of the plot
-          area in the right margin
+        comment: No text collisions; line labels sit in the right margin clear of
+          the points
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Marker size (r=7) and alpha (0.55) well chosen for 100 points, overlap
-          visibly reveals darker stacked points as spec requires
+        comment: r=7 markers at 0.55 fill-opacity with a page-colored outline suit
+          100 points; dense spots read darker
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single-hue series, no red-green reliance
+        comment: Single hue on a neutral page, reference lines in ink; no hue-only
+          distinction
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas 3200x1800 landscape gate passed; title/axis labels well-proportioned,
-          no overflow
+        comment: 3200x1800 canvas (gate passed); plot fills the width, right margin
+          holds the three line labels, balanced
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis labels with units (mmHg)
+        comment: Both axis titles descriptive with units (mmHg)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73 via tokens.palette[0]; correct FAF8F1/1A1A17
-          backgrounds in both themes'
+        comment: 'Points in #009E73 (palette[0]) in both themes; #FAF8F1 / #1A1A17
+          backgrounds; chrome theme-correct'
     design_excellence:
-      score: 10
+      score: 8
       max: 20
       items:
       - id: DE-01
@@ -89,22 +104,22 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: Generic styling — only the mandated Imprint color, no extra design
-          touch beyond spec minimum
+        comment: The style-guide baseline (Imprint, theme tokens, explicit sizes)
+          and nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 2
         max: 6
         passed: false
-        comment: Top/right spines absent (native to axisBottom/axisLeft), subtle grid,
-          generous margins — modest refinement
+        comment: The spine and grid rules met (no top/right spine, subtle grid), nothing
+          beyond
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
         passed: false
-        comment: Solid-vs-dashed line hierarchy plus direct labeling aids reading,
-          but no extra emphasis on out-of-limit points
+        comment: 'Default: data shown with the required lines; no emphasis chosen
+          beyond the Notes'
     spec_compliance:
       score: 15
       max: 15
@@ -114,27 +129,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Bland-Altman mean-vs-difference scatter
+        comment: Correct Bland-Altman mean-vs-difference scatter; only the required
+          bias and limit lines, no excluded layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Bias line, dashed +-1.96 SD lines, annotated values, moderate transparency
-          all present
+        comment: 'Bias line, dashed +/-1.96 SD lines, all three values annotated,
+          moderate transparency: every Notes and C1-C4 bullet met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = mean(method1,method2), y = method1-method2, correct
+        comment: x = (m1+m2)/2, y = m1-m2, marks at their values; axes fitted with
+          padding, readable ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format; direct labels substitute for a legend
-          appropriately
+        comment: Title in the mandated format with a descriptive prefix; single series,
+          direct line labels, no legend needed (N/A)
     data_quality:
       score: 15
       max: 15
@@ -144,19 +161,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All plot-type aspects shown
+        comment: 'Bias away from zero, a handful of points beyond the limits, spread
+          across 87-158 mmHg: all aspects shown'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral systolic BP cuff comparison
+        comment: Plausible, neutral systolic blood-pressure cuff validation
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Sensible mmHg ranges and differences
+        comment: Systolic means 87-158 mmHg, differences within about +/-15 mmHg,
+          bias -2.9 falls out of the +3 mmHg offset; limits 7.9 / -13.8 computed via
+          d3.mean/d3.deviation (no Check values in the spec)
     code_quality:
       score: 10
       max: 10
@@ -166,49 +186,56 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, only small RNG helper functions
+        comment: 'Reads top to bottom: constants, Data block, derived stats, scales,
+          marks, labels; only the small lcg/randNormal generators'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seeded LCG (seed=42), fully deterministic
+        comment: Fixed-seed LCG (42) with Box-Muller; deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only the d3 global used
+        comment: Only the d3 global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI, appropriate complexity
+        comment: Statistics via d3.mean and d3.deviation, gridlines via axis tickSize;
+          nothing a shorter call replaces
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Builds single svg into #container per mount-node contract, no animation'
+        comment: 'Single svg into #container sized from ANYPLOT_SIZE; no animation;
+          harness saves PNG + HTML'
     library_mastery:
-      score: 6
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Proper d3 scales/axes/data-join usage, d3-array helpers (mean/deviation/extent)
-      - id: LM-02
-        name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: false
-        comment: Standard gridline-via-tickSize trick and common d3-array stats; nothing
-          more distinctive
-  verdict: REJECTED
+        comment: Correct d3 scales, axes, .nice(), data join for points and labels;
+          the standard pattern, nothing beyond
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Generic d3 usage; nothing distinctive beyond what the library prompt
+          mandates
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T07:46:41Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -218,4 +245,4 @@ impl_tags:
   dataprep: []
   styling:
   - alpha-blending
-  - grid-styling
+  - minimal-chrome
