@@ -5,7 +5,7 @@
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
-const margin = { top: 110, right: 60, bottom: 60, left: 230 };
+const margin = { top: 110, right: 60, bottom: 80, left: 230 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
@@ -115,6 +115,14 @@ g.append("g")
   .attr("stroke", t.grid)
   .attr("stroke-width", 1);
 
+g.append("text")
+  .attr("x", iw / 2)
+  .attr("y", ih + 56)
+  .attr("text-anchor", "middle")
+  .attr("fill", t.ink)
+  .style("font-size", "16px")
+  .text(`Date (${[...new Set(x.domain().map((v) => v.getUTCFullYear()))].join("–")})`);
+
 // --- Row labels (group names bold, task names indented) -----------------------
 g.selectAll(".row-label")
   .data(rows)
@@ -170,20 +178,20 @@ taskRows.forEach((row) => {
   });
 });
 
-const laneX = (fromXEnd, toXStart, intervening) => {
-  const PAD = 12;
-  const naturalMid = fromXEnd + Math.max((toXStart - fromXEnd) / 2, 12);
-  const collides = (cand) => intervening.some((e) => cand >= e.xStart - PAD && cand <= e.xEnd + PAD);
-  if (!intervening.length || !collides(naturalMid)) return naturalMid;
-  const rightDetour = d3.max(intervening, (e) => e.xEnd) + PAD;
-  const leftDetour = d3.min(intervening, (e) => e.xStart) - PAD;
-  const leftValid = leftDetour >= fromXEnd - PAD;
-  if (leftValid && Math.abs(leftDetour - naturalMid) <= Math.abs(rightDetour - naturalMid)) {
-    return leftDetour;
+// Vertical drop x: the first free column right of the predecessor's end that no
+// task bar between the two rows covers; falls back to just past the widest one.
+const dropX = (fromXEnd, toXStart, intervening) => {
+  const PAD = 6;
+  const covered = (c) => intervening.some((e) => c >= e.xStart - PAD && c <= e.xEnd + PAD);
+  for (let c = fromXEnd + 8; c <= Math.max(fromXEnd + 8, toXStart - 10); c += 4) {
+    if (!covered(c)) return c;
   }
-  return rightDetour;
+  return d3.max(intervening, (e) => e.xEnd) + PAD + 4;
 };
 
+// Route: leave the predecessor's right edge, drop in a free column to the gap
+// between rows just before the successor, run along that gap, and step into the
+// successor's left edge with a right-pointing head.
 g.selectAll(".dependency-arrow")
   .data(edges)
   .join("path")
@@ -191,17 +199,24 @@ g.selectAll(".dependency-arrow")
   .attr("d", (d) => {
     const lo = Math.min(d.fromRow, d.toRow);
     const hi = Math.max(d.fromRow, d.toRow);
-    const intervening = rowExtent.slice(lo + 1, hi);
+    const intervening = rowExtent.slice(lo + 1, hi).filter((e, k) => rows[lo + 1 + k].kind === "task");
     const fromXEnd = rowExtent[d.fromRow].xEnd;
     const toXStart = rowExtent[d.toRow].xStart;
-    const trunkX = laneX(fromXEnd, toXStart, intervening);
+    const vx = intervening.length ? dropX(fromXEnd, toXStart, intervening) : fromXEnd + 8;
+    const approachX = toXStart - 10;
     const fromY = y(d.fromRow);
     const toY = y(d.toRow);
+    const laneY = toY + (toY > fromY ? -rowHeight / 2 : rowHeight / 2);
+    if (vx <= approachX - 4 && intervening.length === 0 && Math.abs(d.toRow - d.fromRow) === 1) {
+      return d3.line()([[fromXEnd, fromY], [vx, fromY], [vx, toY], [toXStart - 1, toY]]);
+    }
     return d3.line()([
       [fromXEnd, fromY],
-      [trunkX, fromY],
-      [trunkX, toY],
-      [toXStart - 6, toY],
+      [vx, fromY],
+      [vx, laneY],
+      [approachX, laneY],
+      [approachX, toY],
+      [toXStart - 1, toY],
     ]);
   })
   .attr("fill", "none")
