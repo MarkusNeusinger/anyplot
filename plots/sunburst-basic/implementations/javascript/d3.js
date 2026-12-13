@@ -135,7 +135,7 @@ g.selectAll("text")
   .attr("dy", "0.32em")
   .attr("text-anchor", "middle")
   .attr("fill", labelColorFor)
-  .style("font-size", (d) => (d.depth === 1 ? "16px" : "13px"))
+  .style("font-size", (d) => (d.depth === 1 ? "16px" : "15px"))
   .style("font-weight", (d) => (d.depth === 1 ? "600" : "400"))
   .style("pointer-events", "none")
   .text((d) => d.data.name);
