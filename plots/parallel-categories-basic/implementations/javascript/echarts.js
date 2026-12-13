@@ -1,49 +1,49 @@
 // anyplot.ai
 // parallel-categories-basic: Basic Parallel Categories Plot
-// Library: echarts 6.1.0 | JavaScript 22.23.4
-// Quality: 89/100 | Updated: 2026-11-09
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 89/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 
-// Constants
 // Outcome colors by meaning, with the Imprint palette as fallback for other outcomes
 const OUTCOME_COLORS = { Purchased: t.palette[0], Abandoned: t.palette[4] };
 
 // Columns: set these to your data's column names, the dimensions in axis order
-const DIMENSIONS = ["Acquisition channel", "Product category", "Device", "Purchase outcome"]; // role: dimension
+const DIMENSIONS = ["Acquisition channel", "Product category", "Device", "Purchase outcome"]; // role: dimension_
 const VISITORS = "Visitors"; // role: count
+const [CHANNEL, CATEGORY, DEVICE, OUTCOME] = DIMENSIONS;
 
 // Data: replace this block with your own records, one object per combination of categories
 // Visitors of an online shop: visits per channel and product category, each category's
 // desktop share, and a purchase rate per device that each channel shifts up or down.
-const visits = {
+const data = Object.entries({
   "Organic Search": { Electronics: 420, Apparel: 280, "Home & Garden": 150 },
   "Paid Ads": { Electronics: 380, Apparel: 210, "Home & Garden": 90 },
   "Social Media": { Electronics: 160, Apparel: 340, "Home & Garden": 120 },
   "Email Campaign": { Electronics: 90, Apparel: 130, "Home & Garden": 60 },
-};
-const desktopShare = { Electronics: 0.6, Apparel: 0.55, "Home & Garden": 0.5 };
-const purchaseRate = { Desktop: 0.72, Mobile: 0.44 };
-const channelLift = { "Organic Search": 0.04, "Paid Ads": -0.02, "Social Media": -0.12, "Email Campaign": 0.12 };
-const [CHANNEL, CATEGORY, DEVICE, OUTCOME] = DIMENSIONS;
-const data = [];
-for (const [channel, byCategory] of Object.entries(visits)) {
-  for (const [category, total] of Object.entries(byCategory)) {
-    const desktop = Math.round(total * desktopShare[category]);
-    for (const [device, visitors] of [
-      ["Desktop", desktop],
-      ["Mobile", total - desktop],
-    ]) {
-      const purchased = Math.round(visitors * (purchaseRate[device] + channelLift[channel]));
-      for (const [outcome, count] of [
+}).flatMap(([channel, byCategory]) =>
+  Object.entries(byCategory).flatMap(([category, total]) => {
+    const desktopShare = { Electronics: 0.6, Apparel: 0.55, "Home & Garden": 0.5 }[category];
+    const channelLift = { "Organic Search": 0.04, "Paid Ads": -0.02, "Social Media": -0.12, "Email Campaign": 0.12 }[channel];
+    const desktop = Math.round(total * desktopShare);
+    return [
+      ["Desktop", desktop, 0.72],
+      ["Mobile", total - desktop, 0.44],
+    ].flatMap(([device, visitors, rate]) => {
+      const purchased = Math.round(visitors * (rate + channelLift));
+      return [
         ["Purchased", purchased],
         ["Abandoned", visitors - purchased],
-      ]) {
-        data.push({ [CHANNEL]: channel, [CATEGORY]: category, [DEVICE]: device, [OUTCOME]: outcome, [VISITORS]: count });
-      }
-    }
-  }
-}
+      ].map(([outcome, count]) => ({
+        [CHANNEL]: channel,
+        [CATEGORY]: category,
+        [DEVICE]: device,
+        [OUTCOME]: outcome,
+        [VISITORS]: count,
+      }));
+    });
+  }),
+);
 
 // Plot: reads only data and the constants above
 // ECharts has no parallel-categories series; a Sankey with one node column per
