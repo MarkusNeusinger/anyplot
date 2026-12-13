@@ -2,57 +2,49 @@ library: d3
 language: javascript
 specification_id: survival-kaplan-meier
 created: '2026-09-09T19:43:31Z'
-updated: '2026-09-09T19:59:33Z'
+updated: '2026-12-13T14:46:32Z'
 generated_by: claude-sonnet
-workflow_run: 34396162558
+workflow_run: 49122802074
 issue: 2441
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/survival-kaplan-meier/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/survival-kaplan-meier/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/survival-kaplan-meier/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/survival-kaplan-meier/javascript/d3/plot-dark.html
-quality_score: 93
+quality_score: 87
 review:
   strengths:
-  - 'All five weaknesses from the attempt-1 review are directly and correctly fixed:
-    censoring ticks are now clearly visible (10px half-height, stroke-width 2.75),
-    median survival time is annotated with dashed guide lines and halo-protected labels
-    for both groups, the y-axis domain/spine is hidden to match the minimal x-axis
-    treatment, CI band edges now carry a subtle stroke to keep overlapping bands visually
-    separable, and a log-rank test p-value is displayed in the legend area'
-  - Correct step-function Kaplan-Meier estimator with real Greenwood variance-based
-    95% confidence bands (not approximated) — mathematically rigorous, and the log-rank
-    test is a genuine chi-square computation, not a hardcoded value
-  - 'Median survival annotations meaningfully improve data storytelling — the horizontal
-    50% reference line plus per-group dashed drop-lines and ''Median: X.Xmo'' labels
-    let the viewer read off the key clinical comparison at a glance'
-  - 'Theme-adaptive chrome is correct and consistent in both light and dark renders;
-    data colors are identical across themes; first categorical series is #009E73 as
-    required'
-  - Clean two-group comparison with legend including sample size per group (n=95)
-    and the log-rank p-value, all correctly formatted per spec
-  - Deterministic, reproducible data generated via a seeded LCG (no network fetches,
-    self-contained browser-side simulation)
+  - Real Kaplan-Meier estimator with Greenwood-variance 95% bands and a computed log-rank
+    chi-square, so the median and p-value fall out of the data
+  - d3.curveStepAfter shared by the area and line generators makes each CI band step
+    exactly with its survival curve
+  - Censored observations drawn as a data join of vertical ticks at their censoring
+    time and the curve's height, clearly distinct from steps
+  - 'Theme tokens threaded through every element: both renders readable, Imprint green/purple
+    identical across themes'
+  - Legend with sample size per arm and an italic log-rank line underneath, placed
+    in the empty top-right corner
   weaknesses:
-  - Where the two groups' 95% CI bands overlap (~months 5-12), the translucent fills
-    still blend into a slightly muddied intermediate tone despite the new band-edge
-    strokes — a further opacity reduction or a dashed/dotted stroke variant per group
-    could sharpen the separation even more, though this is now a minor polish item
-    rather than a functional problem
-  - The spec's optional at-risk table below the plot is still not present — not required
-    for approval, but would further strengthen feature coverage in a future iteration
+  - 'VQ-02 (both): the median labels sit on the curves at the point they annotate:
+    the halo of ''Median: 12.4mo'' masks about 15 px of the green curve''s drop at
+    ~12.2 mo, and ''Median: 30.2mo'' touches the purple censor tick near 29.3 mo →
+    lift each label clear of its curve''s step (about −20 px, label baseline ~40 px
+    above the 50% line). Likely cause: text y = y50 - 20 with the label centered on
+    the median x.'
+  - 'Suggestion: an at-risk table below the time axis (allowed by the Notes) would
+    complete the clinical reading.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1-consistent), not pure white.
-      Chrome: Title "survival-kaplan-meier · javascript · d3 · anyplot.ai" is dark, bold, centered, fully visible with no clipping (~40% of canvas width). X-axis label "Time Since Enrollment (months)" and Y-axis label "Survival Probability" are dark and clearly readable, both fully within the canvas margins. Tick labels (0-35 on x, 0%-100% on y) are dark gray and legible. Horizontal gridlines only, subtle, at 0/20/40/60/80/100%. Legend top-right with colored line swatches and text "Standard Therapy (n=95)" / "Novel Therapy (n=95)", plus an italic "Log-rank test: p < 0.001" line beneath, fully readable, no overlap with curve data or the median annotations.
-      Data: Two step-function survival curves — Standard Therapy in Imprint green (#009E73) declining to ~17% by month 36, Novel Therapy in Imprint purple (second Imprint palette color) declining more slowly to ~42% by month 36. Both curves show shaded 95% CI bands with a subtle stroked edge (new since attempt 1) in matching colors, and clearly visible vertical tick marks (larger than attempt 1) marking censored observations along each curve. New in this attempt: a dashed horizontal 50%-survival reference line plus per-group dashed vertical drop-lines and halo-protected text labels "Median: 12.4mo" (green) and "Median: 30.2mo" (purple), both legible against the curve/band clutter behind them. First categorical series is correctly #009E73.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold title 'survival-kaplan-meier · javascript · d3 · anyplot.ai' centered at top (~35% width), x-axis title 'Time Since Enrollment (months)' and y-axis title 'Survival Probability' in dark ink, tick labels 0-35 and 0%-100% in inkSoft, subtle horizontal grid at 20% steps, x-domain line only. Legend top right: green and purple line swatches, 'Standard Therapy (n=95)', 'Novel Therapy (n=95)', italic 'Log-rank test: p < 0.001' below. All readable.
+      Data: Standard Therapy step curve in #009E73 falling to ~17% at 36 mo, Novel Therapy in #C475FD falling to ~42%; translucent stepped 95% CI bands with thin edges, overlapping in months 0-12; vertical censor ticks along both curves, bunched toward the end; dashed ink 50% reference line with dashed colored drop-lines at 12.4 and 30.2 mo and haloed labels 'Median: 12.4mo' / 'Median: 30.2mo' sitting right on the curves.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17-consistent), not pure black.
-      Chrome: Title, axis labels, and tick labels all render in light/white text, clearly legible against the dark background — no dark-on-dark failures observed. Gridlines are subtle light gray, still visible but not dominant. Legend text and the log-rank p-value line are light-colored and readable, swatches match the curve colors.
-      Data: Same two curves with identical colors to the light render (#009E73 green and Imprint purple) — confirms only chrome flipped, data colors unchanged. CI bands (with stroked edges), censoring ticks, and the median annotation lines/labels are all equally visible against the dark background, with the halo behind the median text still providing contrast.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles, ticks, legend and p-value line all in light ink, no dark-on-dark text; grid subtle but visible.
+      Data: same #009E73 and #C475FD curves, bands, censor ticks and median annotations as the light render; only chrome flipped. Median label halos switch to the dark page color and stay readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -61,75 +53,83 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes (14/15/16/20/24px), well-proportioned title,
-          readable in both themes
+        comment: All sizes set in px (title 24, axis titles 20, ticks 16, legend 16,
+          median labels 15, p-value 14); every text readable in both themes, title
+          ~35% of width
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
         passed: true
-        comment: Legend, axis labels, median annotations, and curves do not collide;
-          halo-protected median text stays readable over crossing lines
+        comment: 'Median labels sit on the curves at the point they annotate: the
+          halo masks a piece of the green drop at ~12.2 mo and the purple label touches
+          the censor tick near 29.3 mo (defect line)'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Curves and bands well-sized; censoring tick marks now clearly visible
-          (10px half-height, stroke-width 2.75, up from 7px/2 in attempt 1)
+        comment: 3.5 px step lines, 20 px censor ticks at 2.75 px, translucent bands
+          with stroked edges; legend swatches match the curves in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/purple combination is CVD-safe with good contrast
+        comment: Green vs purple differ in hue and luminance, CVD-safe; overlap zone
+          of the bands stays readable
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Balanced margins, plot fills canvas well, nothing cut off
+        comment: Plot area fills the landscape canvas; legend tucked into the empty
+          top-right corner; balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Time axis has units, y-axis descriptive
+        comment: '''Time Since Enrollment (months)'' with unit; ''Survival Probability''
+          with % ticks'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, second series canonical Imprint order, correct
-          theme backgrounds in both renders'
+        comment: 'Imprint #009E73 first, #C475FD second, identical across themes;
+          #FAF8F1 / #1A1A17 backgrounds; theme-correct chrome'
     design_excellence:
-      score: 16
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Thoughtful composite of bands, step curves, censoring ticks, and
-          median drop-lines with halo text — clearly above a bare default
+        comment: 'Decided typographic hierarchy beyond baseline: semibold palette-colored
+          halo median labels, italic inkSoft p-value line under the legend, n per
+          group in legend entries'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 4
         max: 6
         passed: true
-        comment: y-axis domain now hidden, subtle y-only grid, generous whitespace,
-          stroked band edges; minor blend remains in the CI overlap zone
+        comment: Hairline stroked band edges at 0.45 opacity keep overlapping bands
+          separable, tickSize 0 with 14 px padding, y-domain hidden, y-only grid at
+          the 20% steps
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Median annotations plus the log-rank p-value give the viewer an immediate,
-          quantified takeaway rather than raw curves alone
+        comment: Data chosen so the arms separate clearly after month 5 with medians
+          12.4 vs 30.2 mo; the median and p-value extras themselves are Notes options,
+          not credited
     spec_compliance:
       score: 15
       max: 15
@@ -139,26 +139,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Kaplan-Meier step-function survival plot
+        comment: Kaplan-Meier step-function survival plot
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Step function, CI bands, censoring marks, group colors + legend,
-          median annotation, and log-rank p-value all present
+        comment: C1 step function from 1.0 at t=0 via curveStepAfter; C2 stepped 95%
+          Greenwood bands; C3 censor ticks at censoring time and curve height; C4
+          two colors + legend; C5 median annotation at 50% crossing and p-value clear
+          of curves
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Time on x, survival probability on y, correct
+        comment: Time on x 0 to last follow-up, survival 0-100% (conventional full
+          scale), readable round ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exact, legend labels match groups with n
+        comment: Exact mandated title; legend entries 'Standard Therapy (n=95)' /
+          'Novel Therapy (n=95)'; median lines labelled directly
     data_quality:
       score: 15
       max: 15
@@ -168,84 +172,94 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows censoring, CI bands, group divergence, median crossover, and
-          significance test — comprehensive
+        comment: Events, early dropouts and administrative censoring at 36 mo, widening
+          bands, overlapping then separating groups
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral clinical trial scenario, comprehensible
+        comment: Neutral two-arm clinical trial, 95 patients per arm
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Hazard/dropout rates and 36-month follow-up are plausible for a trial
+        comment: 'Checked: exponential hazards 0.05 / 0.027 give theoretical medians
+          13.9 / 25.7 mo, observed 12.4 / 30.2 mo consistent with n=95 sampling; Greenwood
+          SE and log-rank variance formulas match the code; 36 mo follow-up cap visible
+          as censor ticks at the right edge'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Helper functions needed for the KM estimator, log-rank test, and
-          median lookup; reasonable given the statistical complexity
+        comment: Top to bottom; kaplanMeier, logRankTest, normalCdf are pure math
+          helpers above first use, medianSurvivalTime is short; no drawing inside
+          functions; LCG inside the Data IIFE
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seeded LCG, deterministic
+        comment: Seeded LCG (seed 42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only the d3 global used
+        comment: Only the d3 global and harness tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, no fake functionality
+        comment: KM estimator, log-rank and normal CDF have no d3 equivalent, so writing
+          them out is allowed
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, current D3 API
+        comment: 'One svg into #container from ANYPLOT_SIZE, no animation, d3 v7 API'
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Idiomatic scales, area/line generators, axis components
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: Bespoke composite of area (CI band) + step line + tick overlay +
-          annotation layer, a genuinely custom D3 composition
+        comment: d3.area and d3.line generators bound with datum, data joins for gridlines
+          and censor ticks, axis generators with d3.format('.0%')
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: d3.curveStepAfter shared by the area and line generators so the CI
+          band steps exactly with its curve
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T14:43:17Z'
 impl_tags:
   dependencies: []
   techniques:
-  - custom-legend
-  - layer-composition
   - annotations
+  - layer-composition
+  - custom-legend
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
-  - survival-analysis
+  - cumulative-sum
   styling:
   - alpha-blending
-  - grid-styling
+  - publication-ready
+  - minimal-chrome
