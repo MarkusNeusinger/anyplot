@@ -1,7 +1,7 @@
 // anyplot.ai
 // scatter-regression-linear: Scatter Plot with Linear Regression
-// Library: d3 7.9.0 | JavaScript 22.23.1
-// Quality: pending | Created: 2026-08-05
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
