@@ -1,7 +1,7 @@
 // anyplot.ai
 // ecdf-basic: Basic ECDF Plot
-// Library: echarts 5.5.1 | JavaScript 22.23.0
-// Quality: 90/100 | Created: 2026-06-25
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 83/100 | Updated: 2026-12-13
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
@@ -15,38 +15,26 @@ function lcg(seed) {
   };
 }
 
-// Box-Muller transform for normal distribution samples
-function normalSamples(n, mean, std, rng) {
-  const out = [];
-  for (let i = 0; i < n; i++) {
-    const u1 = Math.max(rng(), 1e-10);
-    const u2 = rng();
-    const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-    out.push(mean + std * z);
-  }
-  return out;
-}
+// Columns: set these to your data's column names
+const SCORE = "Exam Score";  // role: values
 
-// Data: exam scores for two student groups in a university statistics course
+// Data: exam scores of 200 students in a university statistics course
 const rng = lcg(42);
-const tutoringScores  = normalSamples(200, 75, 12, rng);  // weekly tutoring sessions
-const selfStudyScores = normalSamples(200, 63, 15, rng);  // independent study only
+const data = Array.from({ length: 200 }, () => {
+  // Box-Muller transform for a normal sample (mean 75, std 12)
+  const u1 = Math.max(rng(), 1e-10);
+  const u2 = rng();
+  const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+  // an exam score cannot exceed the 100-point maximum
+  return { [SCORE]: +Math.min(100, 75 + 12 * z).toFixed(2) };
+});
 
-// Build ECDF: sort and pair each value with its cumulative proportion
-const tSorted = [...tutoringScores].sort((a, b) => a - b);
-const sSorted = [...selfStudyScores].sort((a, b) => a - b);
+// Plot: reads only data and the constants above
+const sorted = data.map((d) => d[SCORE]).filter((v) => v != null).sort((a, b) => a - b);
+const n = sorted.length;
+// The curve leaves 0 at the smallest observation and steps up by 1/n at each value
+const points = [[sorted[0], 0], ...sorted.map((x, i) => [x, (i + 1) / n])];
 
-const toECDF = (s) => {
-  const n = s.length, pad = (s[n - 1] - s[0]) * 0.03;
-  return [[+(s[0] - pad).toFixed(2), 0], ...s.map((x, i) => [+x.toFixed(2), +((i + 1) / n).toFixed(4)])];
-};
-
-const tPts    = toECDF(tSorted);
-const sPts    = toECDF(sSorted);
-const tMedian = +tSorted[Math.floor(tSorted.length / 2)].toFixed(1);
-const sMedian = +sSorted[Math.floor(sSorted.length / 2)].toFixed(1);
-
-// Chart
 const chart = echarts.init(document.getElementById("container"));
 
 chart.setOption({
@@ -59,29 +47,14 @@ chart.setOption({
     top: 20,
     textStyle: { color: t.ink, fontSize: 22, fontWeight: "bold" },
   },
-  legend: {
-    data: ["Tutoring (n=200)", "Self-Study (n=200)"],
-    right: 80,
-    top: 62,
-    textStyle: { color: t.inkSoft, fontSize: 16 },
-    itemWidth: 28,
-    itemHeight: 3,
-    backgroundColor: t.elevatedBg,
-    borderRadius: 4,
-    padding: [8, 14],
-  },
   tooltip: {
     trigger: "axis",
-    formatter: (params) => {
-      const score = params[0].value[0].toFixed(1);
-      return `Score: ${score}<br/>` +
-        params.map(p => `${p.seriesName}: ${(p.value[1] * 100).toFixed(1)}%`).join("<br/>");
-    },
+    formatter: (params) => `${SCORE}: ${params[0].value[0].toFixed(1)}<br/>Proportion: ${(params[0].value[1] * 100).toFixed(1)}%`,
   },
-  grid: { left: 100, right: 80, top: 110, bottom: 85 },
+  grid: { left: 100, right: 80, top: 90, bottom: 85 },
   xAxis: {
     type: "value",
-    name: "Exam Score",
+    name: SCORE,
     nameLocation: "center",
     nameGap: 48,
     nameTextStyle: { color: t.ink, fontSize: 16 },
@@ -89,8 +62,10 @@ chart.setOption({
     axisLine: { lineStyle: { color: t.inkSoft } },
     axisTick: { show: false },
     splitLine: { lineStyle: { color: t.grid } },
-    min: 15,
-    max: 120,
+    // limits on multiples of the tick interval, so the ticks are evenly spaced
+    interval: 10,
+    min: Math.floor(sorted[0] / 10) * 10,
+    max: Math.ceil(sorted[n - 1] / 10) * 10,
   },
   yAxis: {
     type: "value",
@@ -107,38 +82,12 @@ chart.setOption({
   },
   series: [
     {
-      name: "Tutoring (n=200)",
       type: "line",
       step: "end",
-      data: tPts,
+      data: points,
       lineStyle: { color: t.palette[0], width: 3 },
       itemStyle: { color: t.palette[0] },
-      areaStyle: { color: t.palette[0], opacity: 0.12 },
       showSymbol: false,
-      markLine: {
-        silent: true,
-        symbol: "none",
-        lineStyle: { color: t.palette[0], type: "dashed", opacity: 0.55, width: 1.5 },
-        label: { formatter: `Median ${tMedian}`, color: t.inkSoft, fontSize: 12, position: "end" },
-        data: [{ xAxis: tMedian }],
-      },
-    },
-    {
-      name: "Self-Study (n=200)",
-      type: "line",
-      step: "end",
-      data: sPts,
-      lineStyle: { color: t.palette[1], width: 3, type: "dashed" },
-      itemStyle: { color: t.palette[1] },
-      areaStyle: { color: t.palette[1], opacity: 0.10 },
-      showSymbol: false,
-      markLine: {
-        silent: true,
-        symbol: "none",
-        lineStyle: { color: t.palette[1], type: "dashed", opacity: 0.55, width: 1.5 },
-        label: { formatter: `Median ${sMedian}`, color: t.inkSoft, fontSize: 12, position: "end" },
-        data: [{ xAxis: sMedian }],
-      },
     },
   ],
 });
