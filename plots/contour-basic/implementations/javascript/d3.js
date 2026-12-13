@@ -9,156 +9,111 @@ const margin = { top: 70, right: 130, bottom: 72, left: 80 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data: "peaks" function on [-3, 3] × [-3, 3], produces both positive and negative values ---
-const nx = 80, ny = 80;
-const values = new Float64Array(nx * ny);
-for (let j = 0; j < ny; j++) {
-  for (let i = 0; i < nx; i++) {
-    const x = -3 + 6 * i / (nx - 1);
-    const y = 3 - 6 * j / (ny - 1); // j=0 → y=3 (top), j=ny-1 → y=-3 (bottom)
-    const x2 = x * x, y2 = y * y;
-    values[j * nx + i] =
-      3 * (1 - x) * (1 - x) * Math.exp(-x2 - (y + 1) * (y + 1)) -
-      10 * (x / 5 - x * x2 - y * y2 * y2) * Math.exp(-x2 - y2) -
-      (1 / 3) * Math.exp(-(x + 1) * (x + 1) - y2);
-  }
-}
-const vmin = d3.min(values);
-const vmax = d3.max(values);
-const absMax = Math.max(Math.abs(vmin), Math.abs(vmax));
+// Columns: set these to your data's column names
+const X = "x";  // role: x
+const Y = "y";  // role: y
+const Z = "z (field value)";  // role: z
 
-// Find grid indices of global max and min for focal-point annotations
-let maxIdx = 0, minIdx = 0;
-for (let k = 1; k < values.length; k++) {
-  if (values[k] > values[maxIdx]) maxIdx = k;
-  if (values[k] < values[minIdx]) minIdx = k;
-}
-const peakX = -3 + 6 * (maxIdx % nx) / (nx - 1);
-const peakY = 3 - 6 * Math.floor(maxIdx / nx) / (ny - 1);
-const troughX = -3 + 6 * (minIdx % nx) / (nx - 1);
-const troughY = 3 - 6 * Math.floor(minIdx / nx) / (ny - 1);
+// Data: "peaks" function on a regular 80 x 80 grid over [-3, 3] x [-3, 3], one record per grid point
+const data = d3.cross(d3.range(80), d3.range(80)).map(([j, i]) => {
+  const x = -3 + (6 * i) / 79;
+  const y = -3 + (6 * j) / 79;
+  return {
+    [X]: x,
+    [Y]: y,
+    [Z]:
+      3 * (1 - x) * (1 - x) * Math.exp(-x * x - (y + 1) * (y + 1)) -
+      10 * (x / 5 - x ** 3 - y ** 5) * Math.exp(-x * x - y * y) -
+      (1 / 3) * Math.exp(-(x + 1) * (x + 1) - y * y),
+  };
+});
 
-// --- SVG mount ---
+// Plot: reads only data and the constants above
+const xs = Array.from(new Set(data.map((d) => d[X]))).sort(d3.ascending);
+const ys = Array.from(new Set(data.map((d) => d[Y]))).sort(d3.descending); // first row = top
+const nx = xs.length, ny = ys.length;
+const xIndex = new Map(xs.map((v, i) => [v, i]));
+const yIndex = new Map(ys.map((v, j) => [v, j]));
+const values = new Float64Array(nx * ny).fill(NaN);
+for (const d of data) values[yIndex.get(d[Y]) * nx + xIndex.get(d[X])] = d[Z];
+const absMax = d3.max(values, Math.abs);
+
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
 const defs = svg.append("defs");
-
-defs.append("clipPath").attr("id", "pc")
-  .append("rect").attr("width", iw).attr("height", ih);
-
+defs.append("clipPath").attr("id", "pc").append("rect").attr("width", iw).attr("height", ih);
 const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
 
-// --- Contour generation ---
+// Contours: evenly stepped levels, symmetric around zero
 const numLevels = 18;
-const thresholds = d3.range(numLevels + 1).map(i => -absMax + 2 * absMax * i / numLevels);
+const thresholds = d3.range(numLevels + 1).map((i) => -absMax + (2 * absMax * i) / numLevels);
 const contoursData = d3.contours().size([nx, ny]).thresholds(thresholds)(values);
 
-// Projection: grid space [0..nx] × [0..ny] → plot area [0..iw] × [0..ih]
+// Grid cells [0..nx-1] x [0..ny-1] map onto the plot area (cell centres on the data coordinates)
+const xScale = d3.scaleLinear().domain(d3.extent(xs)).range([0, iw]);
+const yScale = d3.scaleLinear().domain(d3.extent(ys)).range([ih, 0]);
 const geoProj = d3.geoTransform({
-  point: function(px, py) { this.stream.point(px * iw / nx, py * ih / ny); }
+  point(px, py) {
+    this.stream.point(xScale(xs[0] + ((px - 0.5) / (nx - 1)) * (xs[nx - 1] - xs[0])),
+      yScale(ys[0] - ((py - 0.5) / (ny - 1)) * (ys[0] - ys[ny - 1])));
+  },
 });
 const pathGen = d3.geoPath(geoProj);
 
-// Diverging Imprint colormap: red (negative) → near-bg → blue (positive)
-const colorScale = d3.scaleSequential(d3.interpolateRgbBasis(t.div)).domain([-absMax, absMax]);
+// Imprint diverging ramp for fields, midpoint on zero
+const colorScale = d3.scaleLinear()
+  .domain(t.divFields.map(([p]) => -absMax + p * 2 * absMax))
+  .range(t.divFields.map(([, c]) => c))
+  .clamp(true);
 
-// --- Filled contour bands (clipped to plot area) ---
+// Filled bands and isolines, clipped to the plot area
 const cg = g.append("g").attr("clip-path", "url(#pc)");
-
 cg.selectAll(".cf").data(contoursData).join("path")
   .attr("class", "cf").attr("d", pathGen)
-  .attr("fill", d => colorScale(d.value)).attr("stroke", "none");
-
-// --- Contour isolines: increased visibility; zero-crossing isoline emphasized ---
-const step = 2 * absMax / numLevels;
+  .attr("fill", (d) => colorScale(d.value)).attr("stroke", "none");
 cg.selectAll(".cl").data(contoursData).join("path")
   .attr("class", "cl").attr("d", pathGen)
-  .attr("fill", "none")
-  .attr("stroke", t.ink)
-  .attr("stroke-width", d => Math.abs(d.value) < step ? 1.5 : 1.0)
-  .attr("stroke-opacity", d => Math.abs(d.value) < step ? 0.6 : 0.35);
+  .attr("fill", "none").attr("stroke", t.ink)
+  .attr("stroke-width", 1.2).attr("stroke-opacity", 0.4);
 
-// --- Plot border (all four sides — standard for contour plots) ---
+// Plot border
 g.append("rect").attr("width", iw).attr("height", ih)
   .attr("fill", "none").attr("stroke", t.inkSoft).attr("stroke-width", 1);
 
-// --- Axes ---
-const xScale = d3.scaleLinear().domain([-3, 3]).range([0, iw]);
-const yScale = d3.scaleLinear().domain([3, -3]).range([0, ih]);
-
+// Axes
 const xAx = g.append("g").attr("transform", `translate(0,${ih})`)
   .call(d3.axisBottom(xScale).ticks(7).tickSize(5).tickPadding(6));
-xAx.select(".domain").remove();
-xAx.selectAll(".tick line").attr("stroke", t.inkSoft);
-xAx.selectAll(".tick text").attr("fill", t.inkSoft).style("font-size", "14px");
+const yAx = g.append("g").call(d3.axisLeft(yScale).ticks(7).tickSize(5).tickPadding(6));
+for (const ax of [xAx, yAx]) {
+  ax.select(".domain").remove();
+  ax.selectAll(".tick line").attr("stroke", t.inkSoft);
+  ax.selectAll(".tick text").attr("fill", t.inkSoft).style("font-size", "14px");
+}
+g.append("text").attr("x", iw / 2).attr("y", ih + 58).attr("text-anchor", "middle")
+  .attr("fill", t.ink).style("font-size", "16px").text(X);
+g.append("text").attr("transform", `translate(-56,${ih / 2}) rotate(-90)`).attr("text-anchor", "middle")
+  .attr("fill", t.ink).style("font-size", "16px").text(Y);
 
-const yAx = g.append("g")
-  .call(d3.axisLeft(yScale).ticks(7).tickSize(5).tickPadding(6));
-yAx.select(".domain").remove();
-yAx.selectAll(".tick line").attr("stroke", t.inkSoft);
-yAx.selectAll(".tick text").attr("fill", t.inkSoft).style("font-size", "14px");
-
-// --- Axis labels ---
-g.append("text")
-  .attr("x", iw / 2).attr("y", ih + 58)
-  .attr("text-anchor", "middle")
-  .attr("fill", t.ink).style("font-size", "16px")
-  .text("x");
-
-g.append("text")
-  .attr("transform", `translate(-56,${ih / 2}) rotate(-90)`)
-  .attr("text-anchor", "middle")
-  .attr("fill", t.ink).style("font-size", "16px")
-  .text("y");
-
-// --- Colorbar ---
+// Colorbar
 const cbW = 18, cbX = iw + 32;
 const cbGrad = defs.append("linearGradient").attr("id", "cbg")
   .attr("x1", "0%").attr("y1", "100%").attr("x2", "0%").attr("y2", "0%");
 for (let s = 0; s <= 30; s++) {
-  const f = s / 30;
-  cbGrad.append("stop")
-    .attr("offset", `${(f * 100).toFixed(1)}%`)
-    .attr("stop-color", colorScale(-absMax + 2 * absMax * f));
+  cbGrad.append("stop").attr("offset", `${((s / 30) * 100).toFixed(1)}%`)
+    .attr("stop-color", colorScale(-absMax + (2 * absMax * s) / 30));
 }
-
-g.append("rect")
-  .attr("x", cbX).attr("y", 0).attr("width", cbW).attr("height", ih)
+g.append("rect").attr("x", cbX).attr("y", 0).attr("width", cbW).attr("height", ih)
   .style("fill", "url(#cbg)").attr("stroke", t.inkSoft).attr("stroke-width", 0.5);
-
 const cbScale = d3.scaleLinear().domain([-absMax, absMax]).range([ih, 0]);
 const cbAx = g.append("g").attr("transform", `translate(${cbX + cbW},0)`)
   .call(d3.axisRight(cbScale).ticks(6).tickFormat(d3.format(".1f")));
-cbAx.selectAll(".tick text").attr("fill", t.inkSoft).style("font-size", "12px");
+cbAx.selectAll(".tick text").attr("fill", t.inkSoft).style("font-size", "14px");
 cbAx.selectAll(".tick line").attr("stroke", t.inkSoft);
 cbAx.select(".domain").attr("stroke", t.inkSoft);
+g.append("text").attr("transform", `translate(${cbX + cbW + 62},${ih / 2}) rotate(-90)`)
+  .attr("text-anchor", "middle").attr("fill", t.ink).style("font-size", "16px").text(Z);
 
-g.append("text")
-  .attr("transform", `translate(${cbX + cbW + 60},${ih / 2}) rotate(-90)`)
-  .attr("text-anchor", "middle")
-  .attr("fill", t.inkSoft).style("font-size", "13px")
-  .text("z (field value)");
-
-// --- Focal-point annotations: global max and min ---
-const focalPts = [
-  { x: peakX,   y: peakY,   label: `max ${values[maxIdx].toFixed(1)}` },
-  { x: troughX, y: troughY, label: `min ${values[minIdx].toFixed(1)}` },
-];
-cg.selectAll(".fp-ring").data(focalPts).join("circle")
-  .attr("class", "fp-ring")
-  .attr("cx", d => xScale(d.x)).attr("cy", d => yScale(d.y))
-  .attr("r", 7).attr("fill", "none")
-  .attr("stroke", t.ink).attr("stroke-width", 1.5).attr("stroke-dasharray", "3,2");
-
-cg.selectAll(".fp-lbl").data(focalPts).join("text")
-  .attr("class", "fp-lbl")
-  .attr("x", d => xScale(d.x)).attr("y", d => yScale(d.y) - 11)
-  .attr("text-anchor", "middle")
-  .attr("fill", t.ink).style("font-size", "11px").style("font-weight", "600")
-  .text(d => d.label);
-
-// --- Title ---
-svg.append("text")
-  .attr("x", width / 2).attr("y", 46)
+// Title
+svg.append("text").attr("x", width / 2).attr("y", 46)
   .attr("text-anchor", "middle").attr("fill", t.ink)
   .style("font-size", "22px").style("font-weight", "600")
   .text("contour-basic · javascript · d3 · anyplot.ai");
