@@ -51,8 +51,6 @@ const binCount = 20;
 const binWidth = (dataMax - dataMin) / binCount;
 const binIndexFor = (value) => Math.min(binCount - 1, Math.max(0, Math.floor((value - dataMin) / binWidth)));
 
-const binLabels = Array.from({ length: binCount }, (_, i) => Math.round(dataMin + i * binWidth));
-
 const chart = echarts.init(document.getElementById("container"));
 
 chart.setOption({
@@ -70,8 +68,7 @@ chart.setOption({
   },
   grid: { left: 90, right: 60, top: 110, bottom: 80 },
   xAxis: {
-    type: "category",
-    data: binLabels,
+    type: "value",
     name: SCORE,
     nameLocation: "middle",
     nameGap: 42,
@@ -80,6 +77,7 @@ chart.setOption({
     axisLine: { lineStyle: { color: t.inkSoft } },
     axisTick: { show: false },
     splitLine: { show: false },
+    scale: true,
   },
   yAxis: {
     type: "value",
@@ -99,10 +97,19 @@ chart.setOption({
     const mean = scores.reduce((sum, v) => sum + v, 0) / scores.length;
     return {
       name: group,
-      type: "bar",
-      data: counts,
-      barGap: "-100%",
-      barCategoryGap: "0%",
+      type: "custom",
+      // one rectangle per bin, spanning its real [start, end] interval on the value axis
+      renderItem: (params, api) => {
+        const [x0, y0] = api.coord([api.value(0), api.value(2)]);
+        const [x1, yBase] = api.coord([api.value(1), 0]);
+        return {
+          type: "rect",
+          shape: { x: x0, y: y0, width: x1 - x0, height: yBase - y0 },
+          style: api.style(),
+        };
+      },
+      encode: { x: [0, 1], y: 2 },
+      data: counts.map((count, b) => [dataMin + b * binWidth, dataMin + (b + 1) * binWidth, count]),
       itemStyle: {
         color: t.palette[i],
         opacity: 0.55,
@@ -116,7 +123,7 @@ chart.setOption({
         symbol: "none",
         lineStyle: { color: t.palette[i], type: "dashed", width: 2 },
         label: { show: true, formatter: `${String(group).split(" ")[0]} mean`, color: t.inkSoft, fontSize: 12 },
-        data: [{ xAxis: Math.min(binCount - 1, Math.max(0, Math.round((mean - dataMin) / binWidth))) }],
+        data: [{ xAxis: mean }],
       },
     };
   }),
