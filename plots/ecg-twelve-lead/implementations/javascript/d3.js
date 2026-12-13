@@ -1,7 +1,7 @@
 // anyplot.ai
 // ecg-twelve-lead: ECG/EKG 12-Lead Waveform Display
-// Library: d3 7.9.0 | JavaScript 22.22.3
-// Quality: 91/100 | Created: 2026-06-17
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-13
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
@@ -43,63 +43,93 @@ const layout = [
   ["III", "aVF", "V3", "V6"],
 ];
 
-// --- Synthetic normal sinus rhythm ------------------------------------------
-// Each beat is a sum of Gaussian P-Q-R-S-T deflections (a compact analogue of the
-// McSharry ECG model). Per-lead coefficients (mV) set the signed amplitude of each
-// wave, reproducing the textbook morphology: inverted aVR, rS in V1 progressing to
-// a tall R in V5/V6, and the limb-lead pattern. Amplitudes sit in normal ranges
-// (P ~0.1–0.25 mV, QRS ~0.5–1.5 mV, T ~0.1–0.5 mV).
-const beatSec = 0.8; // ~75 bpm
-const waves = [
-  { key: "P", mu: 0.13, sig: 0.02 },
-  { key: "Q", mu: 0.205, sig: 0.008 },
-  { key: "R", mu: 0.235, sig: 0.01 },
-  { key: "S", mu: 0.265, sig: 0.011 },
-  { key: "T", mu: 0.42, sig: 0.046 },
-];
-const coef = {
-  I: { P: 0.1, Q: -0.06, R: 0.9, S: -0.12, T: 0.22 },
-  II: { P: 0.15, Q: -0.05, R: 1.25, S: -0.15, T: 0.33 },
-  III: { P: 0.07, Q: -0.03, R: 0.62, S: -0.18, T: 0.13 },
-  aVR: { P: -0.11, Q: 0, R: -0.85, S: 0, T: -0.24 },
-  aVL: { P: 0.06, Q: -0.04, R: 0.52, S: -0.1, T: 0.12 },
-  aVF: { P: 0.12, Q: -0.04, R: 0.92, S: -0.14, T: 0.2 },
-  V1: { P: 0.05, Q: 0, R: 0.28, S: -0.95, T: -0.06 },
-  V2: { P: 0.06, Q: 0, R: 0.55, S: -1.15, T: 0.3 },
-  V3: { P: 0.07, Q: 0, R: 0.85, S: -0.75, T: 0.42 },
-  V4: { P: 0.08, Q: -0.03, R: 1.4, S: -0.4, T: 0.45 },
-  V5: { P: 0.09, Q: -0.04, R: 1.45, S: -0.22, T: 0.4 },
-  V6: { P: 0.1, Q: -0.04, R: 1.15, S: -0.12, T: 0.3 },
+// Columns: set these to your data's column names
+const TIME = "Time (s)"; // role: time
+const LEAD_I = "Lead I (mV)"; // role: lead_I
+const LEAD_II = "Lead II (mV)"; // role: lead_II
+const LEAD_III = "Lead III (mV)"; // role: lead_III
+const LEAD_AVR = "Lead aVR (mV)"; // role: lead_aVR
+const LEAD_AVL = "Lead aVL (mV)"; // role: lead_aVL
+const LEAD_AVF = "Lead aVF (mV)"; // role: lead_aVF
+const LEADS_V = ["Lead V1 (mV)", "Lead V2 (mV)", "Lead V3 (mV)", "Lead V4 (mV)", "Lead V5 (mV)", "Lead V6 (mV)"]; // role: lead_V
+
+// Standard names of the 12 leads, each with its column.
+const leadColumn = {
+  I: LEAD_I,
+  II: LEAD_II,
+  III: LEAD_III,
+  aVR: LEAD_AVR,
+  aVL: LEAD_AVL,
+  aVF: LEAD_AVF,
+  V1: LEADS_V[0],
+  V2: LEADS_V[1],
+  V3: LEADS_V[2],
+  V4: LEADS_V[3],
+  V5: LEADS_V[4],
+  V6: LEADS_V[5],
 };
 
-const ecg = (time, lead) => {
-  const tau = ((time % beatSec) + beatSec) % beatSec;
-  let v = 0;
-  for (const w of waves) {
-    const a = coef[lead][w.key];
-    if (a) v += a * Math.exp(-((tau - w.mu) ** 2) / (2 * w.sig * w.sig));
+// Data: replace this block with your own records, one object per sample, one column per lead (mV)
+// Synthetic normal sinus rhythm: each beat is a sum of Gaussian P-Q-R-S-T deflections
+// (a compact analogue of the McSharry ECG model). Per-lead coefficients (mV) set the
+// signed amplitude of each wave, reproducing the textbook morphology: inverted aVR,
+// rS in V1 progressing to a tall R in V5/V6. Amplitudes sit in normal ranges
+// (P ~0.1-0.25 mV, QRS ~0.5-1.5 mV, T ~0.1-0.5 mV). 10 s at 1000 Hz, ~75 bpm.
+const data = (() => {
+  const beatSec = 0.8;
+  const waves = [
+    { key: "P", mu: 0.13, sig: 0.02 },
+    { key: "Q", mu: 0.205, sig: 0.008 },
+    { key: "R", mu: 0.235, sig: 0.01 },
+    { key: "S", mu: 0.265, sig: 0.011 },
+    { key: "T", mu: 0.42, sig: 0.046 },
+  ];
+  const coef = {
+    I: { P: 0.1, Q: -0.06, R: 0.9, S: -0.12, T: 0.22 },
+    II: { P: 0.15, Q: -0.05, R: 1.25, S: -0.15, T: 0.33 },
+    III: { P: 0.07, Q: -0.03, R: 0.62, S: -0.18, T: 0.13 },
+    aVR: { P: -0.11, Q: 0, R: -0.85, S: 0, T: -0.24 },
+    aVL: { P: 0.06, Q: -0.04, R: 0.52, S: -0.1, T: 0.12 },
+    aVF: { P: 0.12, Q: -0.04, R: 0.92, S: -0.14, T: 0.2 },
+    V1: { P: 0.05, Q: 0, R: 0.28, S: -0.95, T: -0.06 },
+    V2: { P: 0.06, Q: 0, R: 0.55, S: -1.15, T: 0.3 },
+    V3: { P: 0.07, Q: 0, R: 0.85, S: -0.75, T: 0.42 },
+    V4: { P: 0.08, Q: -0.03, R: 1.4, S: -0.4, T: 0.45 },
+    V5: { P: 0.09, Q: -0.04, R: 1.45, S: -0.22, T: 0.4 },
+    V6: { P: 0.1, Q: -0.04, R: 1.15, S: -0.12, T: 0.3 },
+  };
+  const ecg = (time, lead) => {
+    const tau = ((time % beatSec) + beatSec) % beatSec;
+    let v = 0;
+    for (const w of waves) {
+      const a = coef[lead][w.key];
+      if (a) v += a * Math.exp(-((tau - w.mu) ** 2) / (2 * w.sig * w.sig));
+    }
+    return v;
+  };
+  const rows = [];
+  for (let i = 0; i <= 10000; i++) {
+    const time = i / 1000;
+    const row = { [TIME]: time };
+    for (const lead of Object.keys(leadColumn)) row[leadColumn[lead]] = ecg(time, lead);
+    rows.push(row);
   }
-  return v;
-};
+  return rows;
+})();
 
-// 1000 Hz sampling (2500 samples / 2.5 s strip), matching the spec acquisition rate.
-const dt = 0.001;
-const sample = (lead, dur) => {
-  const pts = [];
-  for (let time = 0; time <= dur + 1e-9; time += dt) pts.push({ t: time, v: ecg(time, lead) });
-  return pts;
-};
-
-// d3.scaleLinear carries the physical ECG calibration in measured units: seconds→px
-// at 25 mm/s and mV→px at 10 mm/mV. Each cell reuses the same scales, offset by its
+// Plot: reads only data and the constants above
+// d3.scaleLinear carries the physical ECG calibration in measured units: seconds->px
+// at 25 mm/s and mV->px at 10 mm/mV. Each cell reuses the same scales, offset by its
 // own (x0, yb) origin, so the d3.line accessors read in clinical units, not pixels.
 const xScale = d3.scaleLinear().domain([0, 1]).range([0, pxPerSec]);
 const vScale = d3.scaleLinear().domain([0, 1]).range([0, pxPerMv]);
-const traceLine = (x0, yb) =>
+const stripRows = data.filter((d) => d[TIME] <= stripSec + 1e-9);
+const traceLine = (column, x0, yb) =>
   d3
     .line()
-    .x((d) => x0 + xScale(d.t))
-    .y((d) => yb - vScale(d.v));
+    .defined((d) => d[column] != null)
+    .x((d) => x0 + xScale(d[TIME] - data[0][TIME]))
+    .y((d) => yb - vScale(d[column]));
 
 // --- SVG mount ---------------------------------------------------------------
 const svg = d3
@@ -161,10 +191,10 @@ const drawCal = (yb) =>
     .attr("stroke-width", 2)
     .attr("fill", "none")
     .attr("stroke-linejoin", "round");
-const drawTrace = (pts, x0, yb) =>
+const drawTrace = (rows, column, x0, yb) =>
   svg
     .append("path")
-    .attr("d", traceLine(x0, yb)(pts))
+    .attr("d", traceLine(column, x0, yb)(rows))
     .attr("stroke", BRAND)
     .attr("stroke-width", 1.9)
     .attr("fill", "none")
@@ -176,7 +206,7 @@ layout.forEach((row, r) => {
   const yb = rowBaseline(r);
   drawCal(yb);
   row.forEach((lead, c) => {
-    drawTrace(sample(lead, stripSec), colX0(c), yb);
+    drawTrace(stripRows, leadColumn[lead], colX0(c), yb);
     svg
       .append("text")
       .attr("x", colX0(c) + 8)
@@ -190,7 +220,7 @@ layout.forEach((row, r) => {
 
 // Full-length Lead II rhythm strip across the bottom (10 s continuous)
 drawCal(rhythmBaseline);
-drawTrace(sample("II", 4 * stripSec), colX0(0), rhythmBaseline);
+drawTrace(data, LEAD_II, colX0(0), rhythmBaseline);
 svg
   .append("text")
   .attr("x", colX0(0) + 8)
@@ -219,5 +249,5 @@ svg
   .attr("y", height - 8)
   .attr("text-anchor", "end")
   .attr("fill", t.inkSoft)
-  .style("font-size", "15px")
+  .style("font-size", "18px")
   .text("25 mm/s · 10 mm/mV · 1 mV calibration");
