@@ -1,16 +1,24 @@
 // anyplot.ai
 // mohr-circle: Mohr's Circle for Stress Analysis
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 90/100 | Created: 2026-08-26
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 84/100 | Updated: 2026-12-13
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
 const { width: W, height: H } = window.ANYPLOT_SIZE;
 
-// --- Data: bridge girder under combined bending + shear (MPa) ---------------
-const sigmaX = 55;
-const sigmaY = -15;
-const tauXY = 30;
+// Columns: set these to your stress state's names
+const SIGMA_X = "sigma_x"; // role: sigma_x
+const SIGMA_Y = "sigma_y"; // role: sigma_y
+const TAU_XY = "tau_xy"; // role: tau_xy
+
+// Data: bridge girder under combined bending + shear (MPa), one stress state
+const data = [{ [SIGMA_X]: 55, [SIGMA_Y]: -15, [TAU_XY]: 30 }];
+
+// Plot: derived quantities
+const sigmaX = data[0][SIGMA_X];
+const sigmaY = data[0][SIGMA_Y];
+const tauXY = data[0][TAU_XY];
 
 const center = (sigmaX + sigmaY) / 2;
 const radius = Math.sqrt(((sigmaX - sigmaY) / 2) ** 2 + tauXY ** 2);
@@ -235,7 +243,8 @@ chart.setOption({
             show: true,
             formatter: `τ_max = ${tauMax.toFixed(1)} MPa`,
             position: "top",
-            distance: 24,
+            distance: 20,
+            offset: [75, 0],
             color: CLR_DERIVED,
             fontSize: 14,
             fontWeight: "bold",
@@ -247,7 +256,8 @@ chart.setOption({
             show: true,
             formatter: `−τ_max = −${tauMax.toFixed(1)} MPa`,
             position: "bottom",
-            distance: 24,
+            distance: 20,
+            offset: [85, 0],
             color: CLR_DERIVED,
             fontSize: 14,
             fontWeight: "bold",
