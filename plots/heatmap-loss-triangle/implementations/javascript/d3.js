@@ -17,23 +17,41 @@ const DEV_FACTOR = "Age-to-age factor";  // role: development_factor
 // Data: replace this block with your own records, one object per row
 const data = (() => {
   const years = [2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024];
-  // Chain-ladder factors linking period 1→2, 2→3, ..., 9→10
-  const factors = [2.85, 1.72, 1.38, 1.21, 1.12, 1.07, 1.04, 1.02, 1.01];
+  // Typical development pattern linking period 1→2, 2→3, ..., 9→10
+  const pattern = [2.85, 1.72, 1.38, 1.21, 1.12, 1.07, 1.04, 1.02, 1.01];
   // Paid claims at development period 1 (USD)
   const initialPaid = [845000, 912000, 978000, 1048000, 1115000, 1074000, 1196000, 1348000, 1420000, 1494000];
+  const nYears = years.length;
+  // Fixed-seed LCG so every year deviates a little from the pattern
+  let seed = 20240607;
+  const rand = () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296;
+  // Observed triangle: year i has nYears - i observed periods
+  const observed = years.map((_, i) => {
+    const row = [initialPaid[i]];
+    for (let j = 1; j < nYears - i; j++) {
+      row.push(row[j - 1] * (1 + (pattern[j - 1] - 1) * (1 + 0.16 * (2 * rand() - 1))));
+    }
+    return row;
+  });
+  // Volume-weighted age-to-age factors from the observed cells
+  const factors = pattern.map((_, j) => {
+    const rowsWithBoth = observed.filter((row) => row.length > j + 1);
+    return d3.sum(rowsWithBoth, (row) => row[j + 1]) / d3.sum(rowsWithBoth, (row) => row[j]);
+  });
   const rows = [];
   years.forEach((year, i) => {
     let cumulative = initialPaid[i];
-    for (let j = 0; j <= factors.length; j++) {
+    for (let j = 0; j < nYears; j++) {
+      const isProjected = j >= observed[i].length;
+      if (j > 0) cumulative = isProjected ? cumulative * factors[j - 1] : observed[i][j];
       rows.push({
         [ACCIDENT_YEAR]: year,
         [DEV_PERIOD]: j + 1,
         [CUMULATIVE]: cumulative,
         // Upper-left triangle is observed, lower-right is projected
-        [IS_PROJECTED]: i + j >= years.length,
+        [IS_PROJECTED]: isProjected,
         [DEV_FACTOR]: j === 0 ? null : factors[j - 1],
       });
-      if (j < factors.length) cumulative *= factors[j];
     }
   });
   return rows;
@@ -123,7 +141,7 @@ cellG.append("text")
   .style("font-size", "15px").style("font-weight", "600")
   .text((d) => fmt(d[CUMULATIVE]));
 
-// Age-to-age factors row, one per period they lead into
+// Age-to-age factors row, each centered on the boundary between the two periods it links
 const factorY = gridH + 26;
 g.append("text")
   .attr("x", -10).attr("y", factorY)
@@ -132,7 +150,7 @@ g.append("text")
   .text("Factor:");
 g.selectAll(".factor").data(periods.map((p) => ({ p, d: cells.find((c) => c[DEV_PERIOD] === p && c[DEV_FACTOR] != null) })).filter((f) => f.d)).join("text")
   .attr("class", "factor")
-  .attr("x", (f) => periods.indexOf(f.p) * cellW + cellW / 2).attr("y", factorY)
+  .attr("x", (f) => periods.indexOf(f.p) * cellW).attr("y", factorY)
   .attr("text-anchor", "middle").attr("dominant-baseline", "middle")
   .attr("fill", t.ink).style("font-size", "15px").style("font-weight", "600")
   .text((f) => `${f.d[DEV_FACTOR].toFixed(2)}×`);
@@ -161,7 +179,7 @@ g.append("g").attr("transform", `translate(0,${lgY + lgBarH})`)
 const lgItemY = lgY + lgBarH + 48;
 const swatchW = 24;
 const swatchH = 18;
-const mid = t.seqFields[Math.floor(t.seqFields.length / 2)][1];
+const mid = colorScale(d3.median(cells.filter((d) => !d[IS_PROJECTED]), (d) => d[CUMULATIVE]));
 const legendItems = [
   { label: "Actual (observed)", x: lgX, projected: false },
   { label: "Projected (IBNR)", x: lgX + lgW / 2 + 10, projected: true },
