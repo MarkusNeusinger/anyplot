@@ -1,42 +1,66 @@
 // anyplot.ai
 // candlestick-volume: Stock Candlestick Chart with Volume
-// Library: d3 7.9.0 | JavaScript 22.23.2
-// Quality: 93/100 | Created: 2026-09-02
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 88/100 | Updated: 2026-12-13
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 
-// --- Data: 60 trading days of OHLC + volume for a fictional stock ----------
-// Fixed-seed LCG — the browser has no seeded RNG.
-function lcg(seed) {
-  let state = seed >>> 0;
-  return function () {
+// Columns: set these to your data's column names
+const DATE = "Date";  // role: date
+const OPEN = "Open (USD)";  // role: open
+const HIGH = "High (USD)";  // role: high
+const LOW = "Low (USD)";  // role: low
+const CLOSE = "Close (USD)";  // role: close
+const VOLUME = "Volume";  // role: volume
+
+// Data: replace this block with your own records, one object per row
+// (dates as ISO strings, absent values as null)
+const data = (() => {
+  // Fixed-seed LCG: the browser has no seeded RNG.
+  let state = 42;
+  const rand = () => {
     state = (1103515245 * state + 12345) >>> 0;
     return state / 4294967296;
   };
-}
-const rand = lcg(42);
+  const rows = [];
+  let price = 142;
+  const cursor = new Date(Date.UTC(2024, 0, 1));
+  while (rows.length < 60) {
+    cursor.setUTCDate(cursor.getUTCDate() + 1);
+    const weekday = cursor.getUTCDay();
+    if (weekday === 0 || weekday === 6) continue;
+    const changePct = (rand() - 0.48) * 0.05;
+    const open = price;
+    const close = open * (1 + changePct);
+    const high = Math.max(open, close) * (1 + rand() * 0.012);
+    const low = Math.min(open, close) * (1 - rand() * 0.012);
+    const volume = Math.round(1.4e6 * (1 + Math.abs(changePct) * 26) * (0.65 + rand() * 0.6));
+    rows.push({
+      [DATE]: cursor.toISOString().slice(0, 10),
+      [OPEN]: open,
+      [HIGH]: high,
+      [LOW]: low,
+      [CLOSE]: close,
+      [VOLUME]: volume,
+    });
+    price = close;
+  }
+  return rows;
+})();
 
-const data = [];
-let price = 142;
-const cursor = new Date(2024, 0, 1);
-while (data.length < 60) {
-  cursor.setDate(cursor.getDate() + 1);
-  const weekday = cursor.getDay();
-  if (weekday === 0 || weekday === 6) continue;
-
-  const changePct = (rand() - 0.48) * 0.05;
-  const open = price;
-  const close = open * (1 + changePct);
-  const high = Math.max(open, close) * (1 + rand() * 0.012);
-  const low = Math.min(open, close) * (1 - rand() * 0.012);
-  const volatility = Math.abs(changePct);
-  const volume = Math.round(1.4e6 * (1 + volatility * 26) * (0.65 + rand() * 0.6));
-
-  data.push({ date: new Date(cursor), open, high, low, close, volume });
-  price = close;
-}
+// Plot: reads only data and the constants above
+const bars = data
+  .filter((d) => d[DATE] != null && [OPEN, HIGH, LOW, CLOSE, VOLUME].every((c) => d[c] != null))
+  .map((d) => ({
+    date: new Date(d[DATE]),
+    open: d[OPEN],
+    high: d[HIGH],
+    low: d[LOW],
+    close: d[CLOSE],
+    volume: d[VOLUME],
+  }));
 
 // --- Layout: price pane (~72%) + volume pane (~28%), shared x-axis ---------
 const margin = { top: 112, right: 90, bottom: 64, left: 116 };
@@ -49,14 +73,14 @@ const volumeHeight = plotHeight - priceHeight - paneGap;
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
 const defs = svg.append("defs");
 
-const x = d3.scaleBand().domain(d3.range(data.length)).range([0, plotWidth]).padding(0.35);
+const x = d3.scaleBand().domain(d3.range(bars.length)).range([0, plotWidth]).padding(0.35);
 const yPrice = d3
   .scaleLinear()
-  .domain([d3.min(data, (d) => d.low) * 0.99, d3.max(data, (d) => d.high) * 1.01])
+  .domain([d3.min(bars, (d) => d.low) * 0.99, d3.max(bars, (d) => d.high) * 1.01])
   .range([priceHeight, 0]);
 const yVolume = d3
   .scaleLinear()
-  .domain([0, d3.max(data, (d) => d.volume) * 1.15])
+  .domain([0, d3.max(bars, (d) => d.volume) * 1.15])
   .range([volumeHeight, 0]);
 
 const UP = t.palette[0]; // brand green — profit/up
@@ -86,8 +110,8 @@ const tooltipShadow = defs
 tooltipShadow.append("feDropShadow").attr("dx", 0).attr("dy", 2).attr("stdDeviation", 3).attr("flood-opacity", 0.28);
 
 // --- Vertical gridlines spanning both panes (aligned by construction) ------
-const tickStep = Math.max(1, Math.round(data.length / 8));
-const tickIndices = data.map((_, i) => i).filter((i) => i % tickStep === 0);
+const tickStep = Math.max(1, Math.round(bars.length / 8));
+const tickIndices = bars.map((_, i) => i).filter((i) => i % tickStep === 0);
 
 const gridLayer = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
 gridLayer
@@ -119,7 +143,7 @@ gPrice
   .call((g) => g.selectAll(".tick line").remove())
   .call((g) => g.selectAll(".tick text").remove());
 
-const candles = gPrice.selectAll("g.candle").data(data).join("g").attr("class", "candle");
+const candles = gPrice.selectAll("g.candle").data(bars).join("g").attr("class", "candle");
 
 candles
   .append("line")
@@ -196,7 +220,7 @@ gVolume
 
 gVolume
   .selectAll("rect.volume")
-  .data(data)
+  .data(bars)
   .join("rect")
   .attr("class", "volume")
   .attr("x", (d, i) => x(i))
@@ -208,12 +232,12 @@ gVolume
 
 // --- Storytelling emphasis: call out the peak-volume trading day -----------
 let peakIdx = 0;
-data.forEach((d, i) => {
-  if (d.volume > data[peakIdx].volume) peakIdx = i;
+bars.forEach((d, i) => {
+  if (d.volume > bars[peakIdx].volume) peakIdx = i;
 });
 const peakX = x(peakIdx) + x.bandwidth() / 2;
-const peakY = yVolume(data[peakIdx].volume);
-const peakAnchor = peakIdx < data.length / 2 ? "start" : "end";
+const peakY = yVolume(bars[peakIdx].volume);
+const peakAnchor = peakIdx < bars.length / 2 ? "start" : "end";
 
 const annotation = gVolume.append("g").attr("class", "annotation");
 annotation
@@ -242,13 +266,13 @@ gVolume
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
   .style("font-size", "15px")
-  .text("Volume");
+  .text(VOLUME);
 
 // Shared x-axis, drawn once beneath the volume pane
 const xAxis = gVolume
   .append("g")
   .attr("transform", `translate(0,${volumeHeight})`)
-  .call(d3.axisBottom(x).tickValues(tickIndices).tickFormat((i) => d3.timeFormat("%b %d")(data[i].date)));
+  .call(d3.axisBottom(x).tickValues(tickIndices).tickFormat((i) => d3.utcFormat("%b %d")(bars[i].date)));
 xAxis.select(".domain").attr("stroke", t.inkSoft);
 xAxis.selectAll(".tick line").attr("stroke", t.inkSoft);
 xAxis.selectAll(".tick text").attr("fill", t.inkSoft).style("font-size", "14px");
@@ -277,7 +301,7 @@ const tooltipText = tooltip
   .style("font-family", "monospace");
 
 function updateTooltip(i) {
-  const d = data[i];
+  const d = bars[i];
   const cx = x(i) + x.bandwidth() / 2;
   crosshairLine.attr("x1", cx).attr("x2", cx);
 
@@ -285,7 +309,7 @@ function updateTooltip(i) {
   const fmt = d3.format("$,.2f");
   const arrow = isUp(d) ? "▲" : "▼"; // secondary up/down cue, redundant with hue
   const lines = [
-    d3.timeFormat("%b %d, %Y")(d.date),
+    d3.utcFormat("%b %d, %Y")(d.date),
     `O ${fmt(d.open)}  H ${fmt(d.high)}`,
     `L ${fmt(d.low)}  C ${fmt(d.close)} ${arrow}`,
     `Vol ${d3.format(",")(d.volume)}`,
@@ -320,7 +344,7 @@ overlay
   })
   .on("pointermove", (event) => {
     const [mx] = d3.pointer(event, overlay.node());
-    const i = Math.max(0, Math.min(data.length - 1, Math.floor(mx / x.step())));
+    const i = Math.max(0, Math.min(bars.length - 1, Math.floor(mx / x.step())));
     updateTooltip(i);
   });
 
