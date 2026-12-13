@@ -1,7 +1,7 @@
 // anyplot.ai
 // bar-heart-rate-zones: Time in Heart Rate Zones Bar Chart
-// Library: d3 7.9.0 | JavaScript 22.22.3
-// Quality: 90/100 | Created: 2026-06-14
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-13
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
@@ -18,15 +18,22 @@ const zoneColors = [
   "#AE3030",  // Z5 Maximum   — matte red (Imprint pos 5)
 ];
 
-// Data — 60-minute tempo run
-const zones = [
-  { id: "Z1", name: "Recovery",  minutes: 8,  hrRange: "< 50% max HR"  },
-  { id: "Z2", name: "Endurance", minutes: 22, hrRange: "50–60% max HR" },
-  { id: "Z3", name: "Aerobic",   minutes: 15, hrRange: "60–70% max HR" },
-  { id: "Z4", name: "Threshold", minutes: 12, hrRange: "70–80% max HR" },
-  { id: "Z5", name: "Maximum",   minutes: 3,  hrRange: "80%+ max HR"   },
+// Columns: set these to your data's column names
+const ZONE = "Zone";  // role: zone
+const NAME = "Zone name";
+const MINUTES = "Time (minutes)";  // role: minutes
+const HR_RANGE = "Heart rate range";  // role: hr_low
+
+// Data: 60-minute tempo run
+const data = [
+  { [ZONE]: "Z1", [NAME]: "Recovery",  [MINUTES]: 8,  [HR_RANGE]: "< 50% max HR"  },
+  { [ZONE]: "Z2", [NAME]: "Endurance", [MINUTES]: 22, [HR_RANGE]: "50–60% max HR" },
+  { [ZONE]: "Z3", [NAME]: "Aerobic",   [MINUTES]: 15, [HR_RANGE]: "60–70% max HR" },
+  { [ZONE]: "Z4", [NAME]: "Threshold", [MINUTES]: 12, [HR_RANGE]: "70–80% max HR" },
+  { [ZONE]: "Z5", [NAME]: "Maximum",   [MINUTES]: 3,  [HR_RANGE]: "80%+ max HR"   },
 ];
 
+// Plot
 const margin = { top: 90, right: 60, bottom: 130, left: 100 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
@@ -39,17 +46,19 @@ const g = svg.append("g")
 
 // Scales
 const x = d3.scaleBand()
-  .domain(zones.map(d => d.id))
+  .domain(data.map(d => d[ZONE]))
   .range([0, iw])
   .padding(0.32);
 
+const yMax = Math.ceil(d3.max(data, d => d[MINUTES]) * 1.35 / 5) * 5;
+const yTicks = d3.ticks(0, yMax, 6);
 const y = d3.scaleLinear()
-  .domain([0, 30])
+  .domain([0, yMax])
   .range([ih, 0]);
 
 // Horizontal gridlines (y-axis only)
 g.append("g")
-  .call(d3.axisLeft(y).tickValues([5, 10, 15, 20, 25, 30]).tickSize(-iw).tickFormat(""))
+  .call(d3.axisLeft(y).tickValues(yTicks.filter(v => v > 0)).tickSize(-iw).tickFormat(""))
   .call(ag => ag.select(".domain").remove())
   .selectAll("line")
   .attr("stroke", t.grid)
@@ -59,7 +68,7 @@ g.append("g")
 g.append("g")
   .call(
     d3.axisLeft(y)
-      .tickValues([0, 5, 10, 15, 20, 25, 30])
+      .tickValues(yTicks)
       .tickFormat(d => d === 0 ? "" : `${d} min`)
   )
   .call(ag => {
@@ -74,38 +83,39 @@ g.append("g")
   .call(d3.axisBottom(x).tickSize(0).tickFormat(""))
   .call(ag => ag.select(".domain").attr("stroke", t.inkSoft));
 
-// Bars
+// Bars (a zone without a time value draws no bar)
+const timed = data.filter(d => d[MINUTES] != null);
 g.selectAll(".bar")
-  .data(zones)
+  .data(timed)
   .join("rect")
-  .attr("x", d => x(d.id))
-  .attr("y", d => y(d.minutes))
+  .attr("x", d => x(d[ZONE]))
+  .attr("y", d => y(d[MINUTES]))
   .attr("width", x.bandwidth())
-  .attr("height", d => ih - y(d.minutes))
+  .attr("height", d => ih - y(d[MINUTES]))
   .attr("fill", (d, i) => zoneColors[i])
   .attr("rx", 4);
 
 // Duration labels above each bar
 g.selectAll(".dur-label")
-  .data(zones)
+  .data(timed)
   .join("text")
-  .attr("x", d => x(d.id) + x.bandwidth() / 2)
-  .attr("y", d => y(d.minutes) - 12)
+  .attr("x", d => x(d[ZONE]) + x.bandwidth() / 2)
+  .attr("y", d => y(d[MINUTES]) - 12)
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "17px")
   .style("font-weight", "700")
   .text(d => {
-    const m = Math.floor(d.minutes);
-    const s = Math.round((d.minutes - m) * 60);
+    const m = Math.floor(d[MINUTES]);
+    const s = Math.round((d[MINUTES] - m) * 60);
     return `${m}:${String(s).padStart(2, "0")}`;
   });
 
 // X-axis zone label groups: ID + name + HR range
 const xLabels = g.selectAll(".zone-label")
-  .data(zones)
+  .data(data)
   .join("g")
-  .attr("transform", d => `translate(${x(d.id) + x.bandwidth() / 2},${ih})`);
+  .attr("transform", d => `translate(${x(d[ZONE]) + x.bandwidth() / 2},${ih})`);
 
 xLabels.append("text")
   .attr("y", 30)
@@ -113,21 +123,21 @@ xLabels.append("text")
   .attr("fill", t.ink)
   .style("font-size", "17px")
   .style("font-weight", "700")
-  .text(d => d.id);
+  .text(d => d[ZONE]);
 
 xLabels.append("text")
   .attr("y", 54)
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
   .style("font-size", "14px")
-  .text(d => d.name);
+  .text(d => d[NAME]);
 
 xLabels.append("text")
   .attr("y", 76)
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
-  .style("font-size", "12px")
-  .text(d => d.hrRange);
+  .style("font-size", "14px")
+  .text(d => d[HR_RANGE]);
 
 // Y-axis label (rotated)
 g.append("text")
@@ -137,7 +147,7 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
   .style("font-size", "15px")
-  .text("Time (minutes)");
+  .text(MINUTES);
 
 // Title
 const titleText = "60-min Tempo Run · bar-heart-rate-zones · javascript · d3 · anyplot.ai";
