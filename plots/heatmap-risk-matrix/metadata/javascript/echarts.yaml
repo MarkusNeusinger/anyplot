@@ -2,57 +2,52 @@ library: echarts
 language: javascript
 specification_id: heatmap-risk-matrix
 created: '2026-06-20T06:12:14Z'
-updated: '2026-06-20T06:33:37Z'
+updated: '2026-12-13T18:51:40Z'
 generated_by: claude-sonnet
-workflow_run: 27862270527
+workflow_run: 49148842309
 issue: 4567
-language_version: 22.22.3
-library_version: 5.5.1
+language_version: 22.23.5
+library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-risk-matrix/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-risk-matrix/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-risk-matrix/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-risk-matrix/javascript/echarts/plot-dark.html
-quality_score: 86
+quality_score: 84
 review:
   strengths:
-  - 'Excellent semantic color choice for risk zones: brand green (#009E73) for Low,
-    amber anchor (#DDCC77) for Medium, ochre (#BD8233) for High, matte red (#AE3030)
-    for Critical — all Imprint palette members in semantically appropriate roles'
-  - Intelligent fixed jitter lookup table prevents marker overlap without randomness,
-    ensuring reproducible pixel-identical renders
-  - Dual-series ECharts composition (heatmap background + scatter overlay) is sophisticated
-    and idiomatic
-  - Theme-adaptive chrome tokens correctly applied throughout; piecewise visualMap
-    data colors are identical between light and dark renders
-  - Realistic IT infrastructure risk dataset (12 risks covering cybersecurity, project,
-    HR, compliance domains) — plausible and neutral
-  - 'Clean deterministic code structure: no functions/classes, well-organized sections,
-    reproducible output'
+  - Heatmap and scatter series composed on shared category axes, with a piecewise
+    visualMap that doubles as the Low/Medium/High/Critical legend with score ranges
+  - Cell color follows the likelihood x impact product exactly, green corner to red
+    corner, matching the spec's gradient
+  - Risk names in rounded label pills on the theme's elevated surface keep every label
+    readable on all four zone colors in both themes
+  - Page-colored cell borders give the 5x5 grid clean gutters in both themes
+  - Adaptable data block with column constants and records; deterministic jitter lookup
+    ready for shared cells
   weaknesses:
-  - 'Risk score labels use hardcoded color: "#F0EFE8" (line 148) rather than a theme
-    token — works because cell backgrounds are always colored, but bypasses the token
-    system'
-  - Jitter pattern table caps at 4 items per cell (Math.min(group.length, 4)) — if
-    5+ risks ever share a cell, overflow items stack at [0,0]; acceptable for this
-    dataset but fragile
-  - 'Score label offset: [0, 50] pushes numbers to cell bottom-left — functional but
-    could produce minor visual crowding when a risk marker also occupies the lower
-    region of a cell'
-  - 'Label boxes with backgroundColor: t.elevatedBg in dark mode produce a very dark
-    box (#242420) with light text against near-black background — contrast is sufficient
-    but reduces visual pop'
+  - 'VQ-01 (both): axis tick labels (Negligible…Catastrophic, Rare…Almost Certain)
+    at 13 px and axis names at 15 px sit below the ECharts references of 14 px and
+    16 px → 14 px ticks (+1 px), 16 px axis names (+1 px). Likely cause: axisLabel
+    fontSize: 13 and nameTextStyle fontSize: 15.'
+  - 'VQ-01 (both): the cell score numbers 5, 6, 8, 9 are drawn in cream #F0EFE8 on
+    the amber #DDCC77 Medium cells and barely separate from the fill despite the shadow
+    → a dark ink on the light amber cells (or a per-piece label color) so each number
+    reads on its fill. Likely cause: one hard-coded label color: "#F0EFE8" for all
+    heatmap cells.'
+  - 'Suggestion: risk-label pills in the dark theme (elevatedBg) could carry a thin
+    outline to lift them off the ochre cells.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct
-      Chrome: Title "heatmap-risk-matrix · javascript · echarts · anyplot.ai" in dark bold text, clearly visible. X-axis label "IMPACT" and Y-axis label "LIKELIHOOD" in dark uppercase bold. Tick labels (Negligible/Minor/Moderate/Major/Catastrophic and Rare/Unlikely/Possible/Likely/Almost Certain) in dark secondary text. Piecewise legend (Low 1–4 / Medium 5–9 / High 10–16 / Critical 20–25) at bottom in secondary text.
-      Data: Four zone colors — brand green (#009E73) Low, amber (#DDCC77) Medium, ochre (#BD8233) High, matte red (#AE3030) Critical. Risk score integers in light cream with text shadow in cell lower-left. Twelve risk markers as dark dots with elevated-background label boxes.
-      Legibility verdict: PASS — all text clearly readable against warm off-white background
+      Background: warm off-white #FAF8F1, correct.
+      Chrome: title 'heatmap-risk-matrix · javascript · echarts · anyplot.ai' dark bold; axis names IMPACT / LIKELIHOOD dark bold; tick labels Negligible…Catastrophic and Rare…Almost Certain in soft ink; piecewise legend Low 1–4 / Medium 5–9 / High 10–16 / Critical 20–25 at the bottom. All readable.
+      Data: 5x5 cells in green #009E73 (Low), amber #DDCC77 (Medium), ochre #BD8233 (High), red #AE3030 (Critical) by score, separated by page-colored gutters; score numerals in cream with shadow (weak on the amber cells); 12 dark markers with light label pills, one per cell, inside their cells.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct
-      Chrome: Title, axis labels, tick labels, and legend text flip to light cream/gray tones — all readable against dark surface. Risk item label boxes use dark elevated background (#242420) with light ink text — legible. No dark-on-dark failure detected.
-      Data: Zone colors (green/amber/ochre/red) are visually identical to light render — only chrome flips. Score labels use hardcoded #F0EFE8 (light) which works on all colored cell backgrounds.
-      Legibility verdict: PASS — all text readable against warm near-black background; no dark-on-dark failures
+      Background: warm near-black #1A1A17, correct.
+      Chrome: title, axis names, ticks and legend text flip to light ink; no dark-on-dark text. Gutters flip to the dark page color.
+      Data: zone colors identical to the light render; markers flip to light dots with dark outline, label pills to the dark elevated surface with light text, readable on every zone.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 28
@@ -60,56 +55,55 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 6
         max: 8
-        passed: true
-        comment: 'Title, axis labels, tick labels, risk item labels all readable in
-          both renders. Minor deduction: score labels hardcode #F0EFE8 rather than
-          using a theme token.'
+        passed: false
+        comment: Title, axis names, tick labels, legend and risk labels readable in
+          both themes; tick labels at 13 px sit below the 14 px reference, and the
+          cream cell-score numbers wash out on the amber Medium cells (defect lines).
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Jitter algorithm separates most risk items well. Minor crowding in
-          the Likely row with three adjacent labels, no hard overlap observed.
+        comment: Risk labels sit above their markers, score numbers sit low in each
+          cell; no text collisions.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Zone colors vivid and distinct. Risk markers (symbolSize 15) clearly
-          visible against all zone backgrounds.
+        comment: 12 markers at 15 px with a page-colored outline are clear on every
+          zone color; legend swatches match the cells.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: All zone colors from Imprint palette (CVD-safe). Zone meaning conveyed
-          via text labels as well as color.
+        comment: Zones carry their score number and a named legend, so color is not
+          the only signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square orientation correct for symmetric matrix. Generous margins,
-          balanced grid, legend at bottom. No overflow or clipping.
+        comment: Square canvas filled by the 5x5 grid; balanced margins, nothing clipped.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title format correct. IMPACT and LIKELIHOOD axis names with descriptive
-          categorical tick labels.
+        comment: IMPACT / LIKELIHOOD axis names with the descriptive level terms.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Zone colors from Imprint palette. Backgrounds correct (#FAF8F1/#1A1A17).
-          Chrome tokens used throughout. Data colors identical between renders.
+        comment: 'Green-amber-ochre-red zones as the spec''s green-yellow-orange-red
+          gradient asks, Imprint hues; backgrounds #FAF8F1 / #1A1A17; chrome from
+          tokens.'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -117,23 +111,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Semantic color mapping, jitter algorithm, text shadows, tooltip-style
-          label boxes. Held from 6+ by plain dot markers without category-level visual
-          encoding.
+        comment: 'Risk names in rounded pill boxes on the elevated surface, shadowed
+          score numerals, bold uppercase axis names: typographic hierarchy beyond
+          the baseline.'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Cell gap borders via pageBg borderWidth, axis tick marks hidden.
-          Clean but limited refinement beyond functional requirements.
+        comment: Page-colored 4 px cell borders form clean gutters instead of grid
+          lines; ticks hidden.
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
         passed: true
-        comment: Zone coloring communicates severity. Named risk markers tell a project
-          risk story. Slightly held back by absence of in-matrix zone text overlays.
+        comment: Data displayed; no hierarchy chosen beyond the Notes.
     spec_compliance:
       score: 15
       max: 15
@@ -143,27 +136,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct 5x5 heatmap risk matrix with overlaid labeled scatter plot.
+        comment: 5x5 risk matrix heatmap with labeled risk markers.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Green-to-red zone gradient, descriptive axis tick labels, labeled
-          risk markers with jitter, zone legend all present.
+        comment: C1 grid delineated, descriptive axes low to high; C2 gradient by
+          score; C3 legend Low/Medium/High/Critical; C4 labeled markers in their cells;
+          jitter table present (no shared cells in this data). C5 n/a (no category).
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=Impact, Y=Likelihood, cell color=risk score, markers=individual
-          risk items.
+        comment: X=impact, Y=likelihood, cell color=product score; markers at their
+          cell centers.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exact. Piecewise legend labels match spec zone definitions.
+        comment: Title format exact; piecewise legend names the four zones with their
+          score ranges.
     data_quality:
       score: 15
       max: 15
@@ -173,22 +168,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full 5x5 risk grid, four risk zones, twelve named risk items, jitter,
-          descriptive labels, zone legend — all aspects covered.
+        comment: All four zones populated with risks; full 5x5 grid. Jitter is conditional
+          on shared cells, which this data has none of.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: IT infrastructure risk register with 12 plausible, neutral risks
-          across cybersecurity, project management, HR, compliance domains.
+        comment: IT infrastructure risk register with 12 plausible, neutral risks.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 1-5 scales standard for risk matrices. 12 items within 5-20 spec
-          range. Scores 1-25 correctly computed.
+        comment: 'Checked cell scores: corner 1, 25, row Likely/Catastrophic 20, High
+          10-16 cells, all products of the indices; 12 items inside 5-20.'
     code_quality:
       score: 10
       max: 10
@@ -198,36 +192,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'No functions or classes. Clean procedural flow: data, init, option.'
+        comment: Constants, Data block, Plot, top to bottom; only the one-line cellKey
+          arrow.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: All data hardcoded/deterministic. Jitter patterns are fixed lookup
-          tables.
+        comment: Hard-coded data, fixed jitter table.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports needed (echarts is a global). No unused constructs.
+        comment: No imports; echarts global.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Jitter pattern lookup table is elegant. cellGroups construction is
-          clean.
+        comment: Appropriate complexity.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'anyplot-orientation: square directive present. animation: false
-          set. No explicit devicePixelRatio.'
+        comment: Mount-node contract, animation false, square directive.
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -235,26 +227,28 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Heatmap+scatter dual series, piecewise visualMap, emphasis: { disabled:
-          true }, animation: false — all idiomatic ECharts. Minor deduction for hardcoded
-          label color bypassing tokens.'
+        comment: Heatmap and scatter series share two category axes; piecewise visualMap
+          bound to the heatmap via seriesIndex.
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: true
-        comment: piecewise visualMap, dual-series composition, textShadowColor/textShadowBlur,
-          label backgroundColor/padding/borderRadius. Solid ECharts feature utilization.
+        comment: Piecewise visualMap with labeled pieces as the zone legend; rich
+          label styling (backgroundColor, padding, borderRadius, textShadow).
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-13T18:48:20Z'
 impl_tags:
   dependencies: []
   techniques:
+  - layer-composition
   - annotations
   - html-export
   patterns:
-  - data-generation
   - matrix-construction
-  - iteration-over-groups
   dataprep: []
   styling:
-  - custom-colormap
+  - publication-ready
+  - edge-highlighting

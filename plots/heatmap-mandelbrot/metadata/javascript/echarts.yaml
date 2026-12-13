@@ -2,9 +2,9 @@ library: echarts
 language: javascript
 specification_id: heatmap-mandelbrot
 created: '2026-08-25T00:37:39Z'
-updated: '2026-12-13T18:44:19Z'
+updated: '2026-12-13T18:51:44Z'
 generated_by: claude-sonnet
-workflow_run: 49148103338
+workflow_run: 49148811607
 issue: 4431
 language_version: 22.23.5
 library_version: 6.1.0
@@ -12,41 +12,32 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-m
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-mandelbrot/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-mandelbrot/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-mandelbrot/javascript/echarts/plot-dark.html
-quality_score: 80
+quality_score: 87
 review:
   strengths:
-  - Smooth normalized-iteration coloring with a gamma curve on the theme's imprint_seq
-    field stops (t.seqFields) gives a bright boundary fringe in both themes
-  - True complex-plane aspect preserved by letterboxing the grid; axes ticked in plane
-    coordinates with clear Re/Im names
+  - Smooth normalized-iteration coloring with bailout radius 256 and a gamma curve
+    on the theme's imprint_seq field stops gives a seam-free exterior and a bright
+    boundary fringe in both themes
+  - 'Idiomatic ECharts heatmap: every grid point is a [col,row,value] datum mapped
+    through a visualMap, with the bounded interior set by a per-datum itemStyle override'
+  - True complex-plane aspect preserved by letterboxing the grid; axes ticked at round
+    Re/Im coordinates via interval callbacks with clear Re/Im names
   - Solid near-black interior identical in both renders and clearly apart from the
-    exterior; full set with bulbs, filaments and antenna resolved at 1120x800
-  - Clean, deterministic top-to-bottom script with a data object driving everything;
-    animation disabled for the harness
+    exterior; full set with bulbs, filaments and antenna resolved
   weaknesses:
-  - 'SC-02 (both): faint seams in the exterior along the |c| = 2 circle (around Re
-    = -2.0) and a second concentric ring, i.e. steps at whole iteration counts the
-    spec''s C3 rules out → no visible ring seams. Likely cause: the normalized iteration
-    count uses bailout radius 2 (`zx*zx + zy*zy <= 4`); a larger bailout (e.g. 256^2)
-    makes the smooth count continuous.'
-  - 'LM-01 (code): the fractal is painted pixel by pixel into the file''s own offscreen
-    canvas (lines 59-77) and handed to a custom series with a single placeholder datum
-    `[[X_MIN, Y_MIN, 0]]` that only places the finished image → give ECharts the values
-    as data, e.g. a heatmap series over the escape counts with a visualMap on `even(t.seqFields)`.
-    Likely cause: the raster-image approach.'
-  - 'Suggestion: a continuous visualMap bar would tie the ramp to iteration counts
-    in the HTML view.'
+  - 'Suggestion: showing the visualMap as a continuous color bar would tie the ramp
+    to escape counts in both the PNG and the HTML view.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page; plot field letterboxed at the plane's 1.4:1 aspect.
-      Chrome: title 'heatmap-mandelbrot · javascript · echarts · anyplot.ai' in dark ink, inkSoft subtitle 'Color: smooth escape-iteration count · Solid fill: bounded orbit (never escapes)', axis names 'Real axis (Re)' / 'Imaginary axis (Im)', ticks -2.50..1.00 and -1.25..1.25 — all readable.
-      Data: exterior on the light imprint_seq field ramp, light mint far from the set deepening to green and dark blue/purple at the boundary fringe; interior solid near-black; cardioid, period-2 bulb, satellite bulbs, filaments and antenna resolved; faint concentric seams at |c|=2 and an inner ring.
+      Background: warm off-white #FAF8F1 page; the plot field is letterboxed at the plane's 1.4:1 aspect, centered.
+      Chrome: title 'heatmap-mandelbrot · javascript · echarts · anyplot.ai' in dark ink, inkSoft subtitle 'Color: smooth escape-iteration count · Solid fill: bounded orbit (never escapes)', axis names 'Real axis (Re)' / 'Imaginary axis (Im)', ticks -2.50..1.00 by 0.5 and -1.25..1.25 by 0.25 — all readable.
+      Data: exterior on the light imprint_seq field ramp, mint far from the set deepening to green and dark blue at the boundary fringe, with smooth transitions and no ring seams; interior solid near-black; cardioid, period-2 bulb, satellite bulbs, filaments and antenna resolved, mirror-symmetric, not cropped.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, subtitle, axis names and ticks in light ink — no dark-on-dark.
-      Data: exterior on the dark-theme field stops (olive far out -> green -> bright pale blue fringe at the boundary), as a continuous ramp should flip; interior the same solid near-black as in light, framed by the bright fringe so it stays distinct.
+      Data: exterior on the dark-theme field stops (olive green far out -> green -> bright pale cyan fringe at the boundary), as a continuous ramp should flip; no ring seams; interior the same solid near-black as in light, framed by the bright fringe so it stays distinct from the page.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -65,41 +56,44 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; title, subtitle, ticks and axis names all clear
+        comment: No text collisions; tick labels, axis names, title and subtitle all
+          clear
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Boundary fringe, filaments and satellite bulbs stand out clearly
-          from the exterior in both renders
+        comment: Boundary fringe, filaments, satellite bulbs and the antenna specks
+          stand out in both renders
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Lightness-ordered ramp, black interior; no red-green signal
+        comment: Lightness-ordered imprint_seq ramp plus a near-black interior; no
+          red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; true-aspect plot letterboxed and centered, nothing
+        comment: Canvas gate passed; true-aspect field letterboxed and centered, nothing
           cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Real axis (Re)'' / ''Imaginary axis (Im)'' describe the complex-plane
+        comment: '''Real axis (Re)'' / ''Imaginary axis (Im)'' name the complex-plane
           axes'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq field stops via t.seqFields (light ramp light->dark,
-          dark ramp dark->bright); backgrounds transparent over pageBg
+        comment: 'Exterior on t.seqFields sampled to 256 even steps (theme stops:
+          light->dark in light, dark->bright in dark); transparent background over
+          pageBg'
     design_excellence:
       score: 11
       max: 20
@@ -110,24 +104,25 @@ review:
         max: 8
         passed: false
         comment: Gamma 0.42 on the normalized count, chosen to spread the ramp so
-          the boundary fringe carries the color; inkSoft subtitle in a clear title
-          hierarchy
+          the color concentrates in the boundary fringe; inkSoft subtitle under the
+          title in a clear hierarchy
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Letterboxed plot at exact plane aspect, gridless field with axis
-          lines only, 2-decimal tick formatting
+        comment: Field letterboxed at the exact plane aspect inside chosen margins,
+          gridless field with axis lines only, ticks at round plane coordinates (0.5
+          / 0.25)
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: The gamma choice makes the bright/dark fringe at the set boundary
-          the focal point; subtitle keys the two encodings
+        comment: The gamma choice makes the bright fringe at the set boundary the
+          focal point; subtitle keys the two encodings
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -135,29 +130,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Escape-time Mandelbrot raster on the complex plane
+        comment: Escape-time Mandelbrot heatmap on the complex plane
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Full set, solid interior, equal axis scale, fine pixel grid all
-          present; C3 partly missed: faint seams at |c|=2 and an inner ring (defect
-          line)'
+        passed: true
+        comment: C1 full set uncropped and symmetric; C2 uniform near-black interior;
+          C3 smooth exterior with no ring seams (bailout 256); C4 equal scale, Re/Im
+          labeled and ticked in plane coordinates; C5 840x600 grid resolves bulbs
+          and filaments without seams
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Re on x, Im on y at the spec default window, image placed by api.coord
-          at exact data corners
+        comment: Re on x, Im on y at the spec's default window; cell rows run Im min
+          to max; tick labels computed from cell coordinates
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format; the subtitle keys the exterior
-          ramp and the solid interior
+        comment: Mandated title format; the subtitle keys the exterior ramp and the
+          solid interior (no legend needed for a single field)
     data_quality:
       score: 15
       max: 15
@@ -168,20 +164,20 @@ review:
         max: 6
         passed: true
         comment: Cardioid, period-2 bulb, satellite bulbs, filaments and the antenna
-          mini-set all visible
+          mini-set visible
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral mathematical subject
+        comment: Neutral mathematical subject at the spec's default parameters
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Spec defaults: window -2.5..1 x -1.25..1.25, 100 iterations, 1120x800
-          raster (>= 800x600)'
+        comment: 'Checked: window -2.5..1 x -1.25..1.25 and max_iterations 100 (spec
+          defaults); grid 840x600 >= 800x600; no Check values in the Notes'
     code_quality:
       score: 10
       max: 10
@@ -191,8 +187,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Reads top to bottom: data object, ramp helper, escape function,
-          raster loop, option'
+        comment: 'Top to bottom: data object, ramp helper, escape function (math helper),
+          cell loop, option'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -204,45 +200,48 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports, only harness globals
+        comment: No imports, harness globals only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Compact; uses the library prompt's rampAt helper; no dead code
+        comment: Compact; the library prompt's rampAt/even sampling; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract, animation:false, finished hook
+        comment: Mount-node contract, animation:false, finished hook; ECharts 6 heatmap
+          API
     library_mastery:
-      score: 0
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 0
+        score: 4
         max: 5
         passed: false
-        comment: The file paints the fractal into its own canvas and ECharts only
-          places the finished image; the custom series holds one placeholder datum
-          (defect line)
+        comment: 'ECharts draws the data: a heatmap series over [col,row,value] cells
+          with a hidden visualMap; the interior is a per-datum itemStyle override
+          and ticks use axisLabel/axisTick interval callbacks on category axes'
       - id: LM-02
         name: Distinctive Features
-        score: 0
+        score: 2
         max: 5
         passed: false
-        comment: No ECharts feature draws the data; LM 0 by the drawing route
+        comment: Per-item itemStyle overriding the visualMap color and function-valued
+          category-axis intervals are ECharts-specific; the visualMap itself is what
+          the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-13T18:41:03Z'
-  drawn_by_file: file
+  rendered_at: '2026-12-13T18:48:46Z'
 impl_tags:
   dependencies: []
   techniques:
+  - manual-ticks
   - html-export
   patterns:
   - data-generation

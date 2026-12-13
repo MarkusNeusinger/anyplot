@@ -2,135 +2,125 @@ library: echarts
 language: javascript
 specification_id: heatmap-stripes-climate
 created: '2026-08-25T01:13:39Z'
-updated: '2026-08-25T01:26:46Z'
+updated: '2026-12-13T18:54:05Z'
 generated_by: claude-sonnet
-workflow_run: 32796349437
+workflow_run: 49149015909
 issue: 4423
-language_version: 22.23.2
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-stripes-climate/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-stripes-climate/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-stripes-climate/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-stripes-climate/javascript/echarts/plot-dark.html
-quality_score: 87
+quality_score: 83
 review:
   strengths:
-  - Faithful, minimalist recreation of the Ed Hawkins warming-stripes style — no axes,
-    ticks, or gridlines, exactly as the spec requires.
-  - 'Diverging color scale is correctly symmetric around zero: both cold and warm
-    sides normalize against the same maxAbsAnomaly, so equal +/- anomalies get equal
-    visual intensity.'
-  - 'Thoughtful theme handling for the near-zero midpoint: a fixed off-white (#FAF8F1)
-    is used instead of the theme-adaptive imprint_div midpoint, specifically so the
-    pale near-zero band stays visible against the near-black dark background instead
-    of vanishing into it — while the cold/warm endpoint hues stay theme-invariant,
-    so data colors read as identical between light and dark renders.'
-  - 'Realistic data trajectory: roughly -0.35°C in the 1850s rising to ~+1.2°C by
-    2024, matching real HadCRUT/GISS global anomaly magnitudes relative to a 1961-1990
-    baseline.'
-  - Uses the full 175-year range (1850-2024), the upper bound of the spec's suggested
-    row count, with a deterministic seeded LCG for reproducibility.
-  - Custom tooltip formatter adds real interactive value (per-year anomaly on hover)
-    in the HTML detail view without affecting the static PNG.
+  - 'Native ECharts heatmap series over a single-row category y axis, with a hidden
+    continuous visualMap bound to the anomaly dimension: ECharts does the color mapping
+    from the data, no per-point hand coloring.'
+  - Diverging ramp built from the theme's imprint_div fields stops (t.divFields) via
+    the library prompt's rampAt helper, flipped so cold is blue and warm is red; the
+    page-colored midpoint follows each theme as the style guide requires for fields.
+  - Symmetric domain (min -limit, max +limit from the largest absolute anomaly), so
+    equal positive and negative anomalies get equal intensity.
+  - Stripes run edge to edge with borderWidth 0 and no seams; all chrome hidden, exactly
+    the minimal warming-stripes form.
+  - Plausible 1850-2024 global anomaly series (-0.46 to +1.23 °C) with year-to-year
+    noise that interleaves warm and cool years, from a seeded LCG.
+  - Tooltip formatter gives the year and signed anomaly on hover in the HTML view.
   weaknesses:
-  - 'LM-01/LM-02: the hand-rolled hexToRgb/lerpColor interpolation reinvents continuous
-    color mapping; ECharts'' native visualMap component (continuous type, feeding
-    off `t.div`) is purpose-built for mapping a numeric field to color and would be
-    a more idiomatic, library-native approach than manual per-point itemStyle colors.'
-  - 'CQ-01: five small helper functions (lcg, hexToRgb, rgbToHex, lerpColor, colorForAnomaly)
-    add more structure than strictly necessary — a visualMap-based approach would
-    let most of this collapse directly into the option config.'
-  - 'SC-02: the spec asks for a ~3:1 wide-and-short aspect ratio, but the implementation
-    uses the default 3200×1800 (16:9) landscape canvas. This is the closer of the
-    two canvas sizes the ECharts harness allows (3200×1800 or 2400×2400 square) and
-    is not the implementation''s fault, but it still falls short of the spec''s stated
-    3:1 intent.'
+  - 'Suggestion: in the dark render the near-zero stripes take the page color, so
+    the band''s top edge disappears for those years; a slightly larger gap or a lighter
+    title band is not required but could keep the band''s outline readable.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) fills both the title band and the area behind the stripes, consistent with the anyplot light theme surface.
-      Chrome: The title "heatmap-stripes-climate · javascript · echarts · anyplot.ai" sits centered in a ~90px band at the top, rendered in bold dark ink. No axes, ticks, gridlines, or legend are present, as the spec requires.
-      Data: 175 vertical stripes (one per year, 1850-2024) span the full canvas edge-to-edge with no gaps. Colors progress smoothly from muted steel-blue on the left (pre-industrial, cooler anomalies), through a pale off-white near-zero band around the middle, to increasingly saturated brick-red on the right (recent, warmer anomalies). First-series brand green is not applicable here (continuous diverging data, not categorical).
-      Legibility verdict: PASS - title text is clearly readable against the light background; no overlap or clipping.
+      Background: Warm off-white #FAF8F1 in the 90 px title band at the top; the stripes fill the rest of the 3200x1800 canvas edge to edge.
+      Chrome: Title "heatmap-stripes-climate · javascript · echarts · anyplot.ai" centred in bold dark ink, clearly readable. No axes, ticks, labels, gridlines, legend or color bar.
+      Data: 175 equal-width touching vertical stripes, 1850 on the left to 2024 on the right. Muted steel-blue stripes in the first ~40 %, a pale near-page band around the middle, then pinks deepening to matte red (#AE3030-ish) at the right end. Warm and cool years interleave throughout. No seams between stripes. Continuous diverging data, so no categorical brand-green check applies.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) fills the title band and the area behind the stripes, consistent with the anyplot dark theme surface.
-      Chrome: The same title text is rendered in light/off-white ink, clearly legible against the dark band. No axes, ticks, gridlines, or legend, matching the light render's chrome layout.
-      Data: The same 175 stripes are present with visually identical colors to the light render (blue -> pale near-zero -> red progression). The pale near-zero band remains clearly visible against the dark surroundings because the implementation intentionally hardcodes a fixed off-white midpoint instead of using a theme-adaptive one that would otherwise blend into the near-black background.
-      Legibility verdict: PASS - no dark-on-dark failures; title and the pale near-zero stripes both stay clearly distinguishable from the #1A1A17 background.
+      Background: Warm near-black #1A1A17 in the title band; stripes fill the rest edge to edge.
+      Chrome: The same title in light ink, clearly readable on the dark band; no dark-on-dark text. No axes, ticks, gridlines or legend.
+      Data: The same 175 stripes with the dark-theme stops of the imprint_div fields ramp: dark slate-blue stripes on the left, near-zero years fading into the #1A1A17 page color in the middle, then reds brightening to the matte red at the right end. The continuous ramp takes the dark stops (midpoint = page) as the style guide requires; the same year-to-year interleaving is visible. No seams between stripes.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title clearly readable in both themes at an appropriate size; only
-          text element in the chart.
+        comment: 'The title is the only text: 22 px, dark ink on the light page and
+          light ink on the dark page, readable in both renders'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text/data collisions.
+        comment: The title sits in its own 90 px band above the stripes; nothing collides
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 175 stripes at ~18px each are clearly distinguishable individual
-          bands.
+        comment: 175 stripes about 18 px wide each, every one distinguishable; no
+          seams between cells
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Blue-red imprint_div diverging scale, CVD-optimized, not sole red-green
-          encoding.
+        comment: Blue-to-red diverging ramp, CVD-safe; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; no cutoff, no overflow.
+        comment: Canvas gate passed (3200x1800); stripes run edge to edge below the
+          title band, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axis labels by spec design; title matches the required format
-          exactly.
+        comment: N/A for axis labels (the spec forbids them); title in the mandated
+          format
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Uses t.div[0]/t.div[2] endpoints (theme-invariant) with a deliberate
-          fixed midpoint so data colors match exactly between light and dark renders.
+        comment: 'imprint_div fields stops (t.divFields) sampled with rampAt for visualMap,
+          flipped cold to warm; midpoint is the page color of each theme as the style
+          guide requires for fields; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 15
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: Faithful, restrained recreation of the iconic warming-stripes style.
+        comment: The style-guide baseline and the spec's minimal form, nothing decided
+          beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 2
         max: 6
         passed: true
-        comment: No spines, no grid, no clutter - fully minimal by design.
+        comment: No chrome as the spec asks; no refinement beyond that
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
         passed: true
-        comment: Color progression alone tells the warming story clearly and immediately.
+        comment: The color progression is the spec's own story; no hierarchy chosen
+          beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -140,113 +130,123 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct warming-stripes chart via edge-to-edge colored bars.
+        comment: Warming stripes as a one-row ECharts heatmap
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: No axes/ticks/gridlines, equal-width no-gap bars, zero-centered symmetric
-          diverging scale all present.
+        comment: C1 equal-width touching stripes, chronological; C2 symmetric zero-centred
+          diverging scale (min -limit, max +limit); C3 no axes/labels/ticks/grid,
+          band wider than tall (16:9 permitted by the Notes); C4 interleaved warm/cool
+          years — all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Year -> x position, anomaly -> color, matching the spec's pure-color-encoding
-          design.
+        comment: Year index to x, anomaly (dimension 2) to color through visualMap;
+          no displacement
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly matches the mandated format; legend correctly omitted
-          for continuous data.
+        comment: Title matches the format; no legend or color bar, which the spec's
+          permission bullet names as expected
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Full 1850-2024 range with trend + noise; simple quadratic trend but
-          plausible.
+        comment: Cool flat baseline, accelerating warm tail, year-to-year noise interleaving
+          warm and cool years
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, scientifically plausible global-mean-style anomaly series.
+        comment: Global mean temperature anomaly 1850-2024, neutral science context
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Anomaly range (-0.35 to +1.2C) matches real-world HadCRUT/GISS magnitudes.
+        comment: Anomalies -0.46 to +1.23 °C (computed from the seeded generator),
+          matching HadCRUT-scale magnitudes; 175 rows within the spec's 100-175 range
+          (no Check values in the Notes)
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Five small helper functions for color interpolation - more structure
-          than strictly needed given visualMap could replace most of it.
+        comment: 'Reads top to bottom: tokens, columns, data, ramp, option; makeLcg
+          and rampAt are the allowed seeded generator and the library prompt''s helper'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seeded LCG(42).
+        comment: Seeded LCG(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports; only globals used.
+        comment: No imports; only the harness globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI/interactivity, appropriate complexity.
+        comment: Color mapping left to visualMap; no hand-written interpolation per
+          point
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation:false set.
+        comment: 'Mounts on #container, animation:false, current echarts 6 API'
     library_mastery:
       score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: true
-        comment: Valid bar+itemStyle approach, but ECharts' native visualMap continuous
-          mapping would be more idiomatic for this exact use case.
+        comment: 'Native heatmap series over a single-row category y axis with [x,
+          y, value] tuples and a hidden visualMap bound to dimension 2: the data goes
+          in as data and ECharts maps it'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
         passed: false
-        comment: Per-point itemStyle + tooltip formatter is a modest use of ECharts-specific
-          capability; doesn't leverage visualMap or other distinctive components.
+        comment: visualMap with rampAt is what the library prompt mandates; nothing
+          distinctive beyond it
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-13T18:50:16Z'
 impl_tags:
   dependencies: []
   techniques:
   - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   dataprep:
-  - normalization
+  - time-series
   styling:
   - minimal-chrome
   - custom-colormap
