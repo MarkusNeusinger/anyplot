@@ -1,16 +1,15 @@
 // anyplot.ai
 // renko-basic: Basic Renko Chart
-// Library: d3 7.9.0 | JavaScript 22.23.2
-// Quality: 95/100 | Created: 2026-09-02
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 79/100 | Updated: 2026-12-13
 
 //# anyplot-orientation: landscape
-const t = window.ANYPLOT_TOKENS;
-const { width, height } = window.ANYPLOT_SIZE;
-const margin = { top: 130, right: 70, bottom: 90, left: 130 };
-const iw = width - margin.left - margin.right;
-const ih = height - margin.top - margin.bottom;
+// Columns: set these to your data's column names
+const DATE = "Date"; // role: date
+const CLOSE = "Close price ($)"; // role: close
 
-// --- Data: deterministic daily-close random walk (in-memory, LCG PRNG) ------
+// Data: replace this block with your own records, one object per row
+// (dates as ISO strings, an absent value as null)
 function lcg(seed) {
   let state = seed >>> 0;
   return () => {
@@ -19,43 +18,50 @@ function lcg(seed) {
   };
 }
 const rand = lcg(42);
-
-// Four phases (uptrend, consolidation, downtrend, recovery) so the resulting
-// bricks trace a clear trend story, matching the spec's "identify trend
-// directions" application.
+// Four phases (uptrend, consolidation, downtrend, recovery) give the bricks a
+// clear trend story: runs of bullish bricks, a choppy plateau, then reversals.
 const N_OBSERVATIONS = 220;
-const BRICK_SIZE = 3; // $ price move required to draw a new brick
 const phases = [
   { end: 60, drift: 0.18 },
   { end: 100, drift: 0.0 },
   { end: 165, drift: -0.16 },
   { end: N_OBSERVATIONS, drift: 0.22 },
 ];
-const closes = [148];
-for (let i = 1; i < N_OBSERVATIONS; i++) {
-  const drift = phases.find((p) => i < p.end).drift;
-  const noise = (rand() - 0.5) * 4.5;
-  closes.push(Math.max(60, closes[i - 1] + drift + noise));
-}
+const steps = d3.range(1, N_OBSERVATIONS).map((i) => phases.find((p) => i < p.end).drift + (rand() - 0.5) * 4.5);
+let price = 148;
+const data = d3.range(N_OBSERVATIONS).map((i) => {
+  if (i > 0) price = Math.max(60, price + steps[i - 1]);
+  return { [DATE]: new Date(Date.UTC(2024, 0, 1 + i)).toISOString().slice(0, 10), [CLOSE]: price };
+});
+
+// Plot: reads only data and the constants above
+const t = window.ANYPLOT_TOKENS;
+const { width, height } = window.ANYPLOT_SIZE;
+const margin = { top: 130, right: 70, bottom: 90, left: 130 };
+const iw = width - margin.left - margin.right;
+const ih = height - margin.top - margin.bottom;
 
 // --- Renko brick construction ------------------------------------------------
-// A new brick is emitted every time the close crosses a full BRICK_SIZE step
-// away from the last brick boundary, in either direction — this is what lets
-// a run of up bricks reverse into a run of down bricks (trend reversal).
+// A new brick is emitted every time the close crosses a full brick size away
+// from the last brick boundary, in either direction. The brick size is a half-dollar
+// step that gives about fourteen price levels across the data's range.
+const closes = data.filter((d) => d[CLOSE] != null).map((d) => d[CLOSE]);
+const [closeMin, closeMax] = d3.extent(closes);
+const brickSize = Math.max(0.5, Math.round(((closeMax - closeMin) / 14) * 2) / 2);
 const bricks = [];
-let base = Math.round(closes[0] / BRICK_SIZE) * BRICK_SIZE;
+let base = Math.round(closes[0] / brickSize) * brickSize;
 for (let i = 1; i < closes.length; i++) {
   let diff = closes[i] - base;
-  while (diff >= BRICK_SIZE) {
+  while (diff >= brickSize) {
     const open = base;
-    base += BRICK_SIZE;
-    diff -= BRICK_SIZE;
+    base += brickSize;
+    diff -= brickSize;
     bricks.push({ open, close: base, up: true });
   }
-  while (diff <= -BRICK_SIZE) {
+  while (diff <= -brickSize) {
     const open = base;
-    base -= BRICK_SIZE;
-    diff += BRICK_SIZE;
+    base -= brickSize;
+    diff += brickSize;
     bricks.push({ open, close: base, up: false });
   }
 }
@@ -93,7 +99,7 @@ const x = d3
 const levels = bricks.flatMap((b) => [b.open, b.close]);
 const y = d3
   .scaleLinear()
-  .domain([d3.min(levels) - BRICK_SIZE, d3.max(levels) + BRICK_SIZE])
+  .domain([d3.min(levels) - brickSize, d3.max(levels) + brickSize])
   .nice()
   .range([ih, 0]);
 
@@ -104,25 +110,6 @@ g.append("g")
   .selectAll("line")
   .attr("stroke", t.grid)
   .attr("stroke-width", 1);
-
-// --- Close-price trace (d3-shape line generator through brick midpoints) ----
-// A distinctive d3-shape touch beyond the manual rect join: a dashed line
-// tracing each brick's closing level, drawn beneath the bricks so it only
-// peeks through the small inter-brick gaps — reinforcing the underlying price
-// path without competing visually with the brick fills.
-const closeTrace = d3
-  .line()
-  .x((d, i) => x(i) + x.bandwidth() / 2)
-  .y((d) => y(d.close))
-  .curve(d3.curveMonotoneX);
-g.append("path")
-  .datum(bricks)
-  .attr("d", closeTrace)
-  .attr("fill", "none")
-  .attr("stroke", t.inkSoft)
-  .attr("stroke-width", 1.5)
-  .attr("stroke-opacity", 0.45)
-  .attr("stroke-dasharray", "2,3");
 
 // --- Bricks ---------------------------------------------------------------
 // Bullish (up) -> Imprint brand green; Bearish (down) -> Imprint matte red —
@@ -151,35 +138,6 @@ g.selectAll("rect.brick-hatch")
   .attr("height", (d) => Math.abs(y(d.close) - y(d.open)))
   .attr("fill", "url(#bearish-hatch)")
   .attr("pointer-events", "none");
-
-// --- Peak callout: mark the series' single highest brick (data storytelling) ---
-let peakIdx = 0;
-let peakPrice = -Infinity;
-bricks.forEach((d, i) => {
-  const top = Math.max(d.open, d.close);
-  if (top > peakPrice) {
-    peakPrice = top;
-    peakIdx = i;
-  }
-});
-const peakX = x(peakIdx) + x.bandwidth() / 2;
-const peakY = y(peakPrice);
-g.append("circle")
-  .attr("cx", peakX)
-  .attr("cy", peakY)
-  .attr("r", 4.5)
-  .attr("fill", "none")
-  .attr("stroke", t.ink)
-  .attr("stroke-width", 1.5);
-const peakLabelAbove = peakY - 16 >= 10;
-g.append("text")
-  .attr("x", Math.min(Math.max(peakX, 70), iw - 70))
-  .attr("y", peakLabelAbove ? peakY - 16 : peakY + 24)
-  .attr("text-anchor", "middle")
-  .attr("fill", t.ink)
-  .style("font-size", "14px")
-  .style("font-weight", "600")
-  .text(`Peak: $${peakPrice.toFixed(0)}`);
 
 // --- Axes -----------------------------------------------------------------
 const tickEvery = Math.max(1, Math.ceil(bricks.length / 12));
@@ -212,7 +170,7 @@ g.append("text")
   .attr("fill", t.ink)
   .style("font-size", "18px")
   .style("font-weight", "600")
-  .text("Price ($)");
+  .text(CLOSE);
 
 // --- Legend (semantic color mapping must be explicit) ------------------------
 const legend = svg.append("g").attr("transform", `translate(${margin.left},${margin.top - 56})`);
