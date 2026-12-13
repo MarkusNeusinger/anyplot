@@ -9,9 +9,13 @@ const margin = { top: 110, right: 70, bottom: 90, left: 110 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data: reaction times (ms) across 4 stimulus conditions, individual ----
-// trials overlaid on the smoothed distribution. Deterministic LCG + Box-Muller
-// stand in for a seeded RNG (the browser has none).
+// Columns: set these to your data's column names
+const CONDITION = "Stimulus Condition"; // role: category
+const REACTION = "Reaction Time (ms)"; // role: value
+
+// Data: replace this block with your own records, one object per row
+// Reaction times (ms) across 4 stimulus conditions, individual trials. A
+// deterministic LCG + Box-Muller stands in for a seeded RNG (the browser has none).
 let seed = 42;
 function rand() {
   seed = (seed * 1664525 + 1013904223) % 4294967296;
@@ -23,25 +27,32 @@ function randNormal(mean, std) {
   const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
   return mean + z * std;
 }
-
 const conditions = [
   { category: "Visual", mean: 320, std: 45, n: 70 },
   { category: "Auditory", mean: 280, std: 35, n: 70 },
   { category: "Tactile", mean: 360, std: 55, n: 55 },
   { category: "Multimodal", mean: 250, std: 30, n: 65 },
 ];
+const data = conditions.flatMap((c) =>
+  Array.from({ length: c.n }, () => ({
+    [CONDITION]: c.category,
+    [REACTION]: Math.max(120, randNormal(c.mean, c.std)),
+  }))
+);
 
-const data = conditions.map((c) => ({
-  category: c.category,
-  values: Array.from({ length: c.n }, () => Math.max(120, randNormal(c.mean, c.std))),
-}));
-
-const allValues = data.flatMap((d) => d.values);
+// Plot: reads only data and the constants above
+const groups = d3
+  .groups(
+    data.filter((d) => d[REACTION] != null),
+    (d) => d[CONDITION]
+  )
+  .map(([category, rows]) => ({ category, values: rows.map((d) => d[REACTION]) }));
+const allValues = groups.flatMap((d) => d.values);
 
 // --- Scales ------------------------------------------------------------------
 const x = d3
   .scaleBand()
-  .domain(data.map((d) => d.category))
+  .domain(groups.map((d) => d.category))
   .range([0, iw])
   .padding(0.38);
 
@@ -66,7 +77,7 @@ const [yMin, yMax] = y.domain();
 // Epanechnikov kernel's support) rather than the shared axis range — sampling
 // past that support only adds an exact-zero-density tail, which collapses the
 // area shape into a spurious spike reaching the axis limits.
-const densities = data.map((d) => {
+const densities = groups.map((d) => {
   const std = d3.deviation(d.values);
   const bandwidth = 1.06 * std * Math.pow(d.values.length, -0.2);
   const kernel = kernelEpanechnikov(bandwidth);
@@ -133,7 +144,7 @@ densities.forEach((d, i) => {
 // individual observations read as a contrasting layer on top of the density
 // shape, per the spec's "consider a contrasting color" guidance.
 const radius = 3.6;
-data.forEach((d, i) => {
+groups.forEach((d, i) => {
   const centerX = x(d.category) + x.bandwidth() / 2;
   const points = densities[i].points;
   const widthScale = widthScales[i];
@@ -180,7 +191,7 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "17px")
-  .text("Reaction Time (ms)");
+  .text(REACTION);
 
 g.append("text")
   .attr("x", iw / 2)
@@ -188,7 +199,7 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "17px")
-  .text("Stimulus Condition");
+  .text(CONDITION);
 
 // --- Title -------------------------------------------------------------------
 svg
