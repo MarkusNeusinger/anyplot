@@ -2,9 +2,9 @@ library: d3
 language: javascript
 specification_id: density-rug
 created: '2026-09-02T00:26:31Z'
-updated: '2026-12-13T08:59:51Z'
+updated: '2026-12-13T09:06:09Z'
 generated_by: claude-sonnet
-workflow_run: 49089618344
+workflow_run: 49090235550
 issue: 3505
 language_version: 22.23.5
 library_version: 7.9.2
@@ -12,11 +12,13 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/density-r
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/density-rug/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/density-rug/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/density-rug/javascript/d3/plot-dark.html
-quality_score: 87
+quality_score: 88
 review:
   strengths:
   - 'Correct KDE + rug combination: semi-transparent gradient fill, one short jittered
     tick per observation at its exact value, density axis from zero'
+  - Rug ticks in INK_SOFT at 0.65 opacity contrast with the green fill in both themes
+    while overlaps still read darker
   - Peaks marked and named 'Fast trials' / 'Slow trials' make the bimodal story immediate
   - 'Idiomatic d3: d3.area/d3.line with curveBasis on a datum, scales, axes via selection.call,
     data join for rug ticks'
@@ -24,28 +26,23 @@ review:
     rug visible through it
   - Theme tokens threaded through every chrome element; both renders fully legible
   weaknesses:
-  - 'VQ-03 (both): rug ticks are drawn in #009E73 at stroke-opacity 0.4 on top of
-    the same-hue green fill, so they barely separate from the fill, most of all on
-    the dark render → ticks that contrast with the fill (e.g. INK_SOFT or a higher
-    opacity around 0.6–0.7) while staying slightly transparent. Likely cause: rug
-    lines use stroke t.palette[0] with stroke-opacity 0.4.'
   - 'Suggestion: slightly longer rug ticks (about 8–10 px) would make isolated tail
     observations easier to spot.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title 'density-rug · javascript · d3 · anyplot.ai' bold dark ink at top centre; y-axis 'Density' 0.000–0.005, x-axis 'Reaction Time (ms)' 100–650; dark tick labels, subtle light-grey horizontal gridlines; all readable.
-      Data: #009E73 KDE line (3.5 px) with a vertical green gradient fill, two peaks (~315 ms, ~480 ms) marked with dots and italic labels 'Fast trials' / 'Slow trials'; short jittered green rug ticks along the baseline, clustered under both peaks.
+      Chrome: bold dark title 'density-rug · javascript · d3 · anyplot.ai' at top centre; y axis 'Density' 0.000–0.005, x axis 'Reaction Time (ms)' 100–650; dark tick labels, subtle light-grey horizontal gridlines; all readable.
+      Data: #009E73 KDE line (3.5 px) over a vertical green gradient fill, two peaks (~315 ms, ~480 ms) marked with dots and italic labels 'Fast trials' / 'Slow trials'; short jittered grey (INK_SOFT) rug ticks along the baseline, dense under both peaks and sparse in the dip and tails, clearly separated from the fill.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, axis titles and tick labels in light ink, gridlines subtle dark grey; no dark-on-dark text.
-      Data: identical #009E73 curve, fill and peak marks; peak labels in light ink. Rug ticks are the same green at 0.4 opacity over the green fill and read faintly.
+      Data: identical #009E73 curve, fill and peak dots; peak labels in light ink; rug ticks in light grey INK_SOFT read clearly against the dark green fill.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -53,8 +50,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 28px semibold, axis titles 20px, ticks 16px, peak labels 15px;
-          all readable in both themes
+        comment: Title 28px semibold, axis titles 20px, ticks 16px, peak labels 15px
+          — all at or above the d3 reference sizes and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -63,25 +60,24 @@ review:
         comment: No text collisions; peak labels sit clear above their markers
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Curve and fill strong; rug ticks in the same green at 0.4 opacity
-          over the green fill read faintly, especially in the dark render (defect
-          line)
+        passed: true
+        comment: Curve and fill strong; rug ticks in INK_SOFT at 0.65 opacity separate
+          clearly from the green fill in both themes and darken where they overlap
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single hue, no red-green reliance, good contrast of curve against
-          both surfaces
+        comment: Single hue plus neutral rug; no red-green reliance; strong curve
+          contrast on both surfaces
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the 3200x1800 canvas with balanced margins; nothing cut
+        comment: 3200x1800, plot fills the canvas with balanced margins; nothing cut
           off
       - id: VQ-06
         name: Axis Labels & Title
@@ -95,8 +91,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: '#009E73 for curve, fill, rug in both themes; backgrounds #FAF8F1
-          / #1A1A17; chrome flips correctly'
+        comment: '#009E73 for curve, fill and peak marks; rug in the INK_SOFT chrome
+          token; backgrounds #FAF8F1 / #1A1A17; chrome flips correctly'
     design_excellence:
       score: 12
       max: 20
@@ -114,7 +110,7 @@ review:
         max: 6
         passed: false
         comment: Y-only gridlines at five ticks chosen for this chart, L-shaped axis,
-          generous whitespace above the peak
+          generous headroom above the peak
       - id: DE-03
         name: Data Storytelling
         score: 4
@@ -163,21 +159,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Bimodal sample with clusters, gap and tails shows everything the
-          KDE+rug combination is for
+        comment: Bimodal sample with clusters, a sparse gap near 400 ms and isolated
+          tail ticks shows everything the KDE+rug combination is for
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Reaction times from easy/hard task conditions — realistic and neutral
+        comment: Reaction times pooled from easy/hard task conditions — realistic
+          and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values ~180–600 ms, modes near 315 and 480 ms are plausible; no Check
-          values in the spec
+        comment: Values ~180–600 ms, modes near 315 and 480 ms are plausible; the
+          spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -187,14 +184,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; lcg/randomNormal, the short KDE helpers and findTwoPeaks
-          are short helpers above first use
+        comment: Top to bottom; lcg/randomNormal (seeded generator), the short KDE
+          helpers and findTwoPeaks are short helpers above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seeded LCG (42 data, 7 jitter)
+        comment: Seeded LCG (42 for data, 7 for jitter)
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -225,7 +222,7 @@ review:
         max: 5
         passed: false
         comment: d3.area/d3.line with curveBasis on a datum, scales with .nice(),
-          d3.axis* with selection.call, data join for rug ticks and peak marks
+          d3.axis* through selection.call, data joins for rug ticks and peak marks
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -236,18 +233,16 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  rendered_at: '2026-12-13T08:56:52Z'
+  rendered_at: '2026-12-13T09:03:24Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - layer-composition
-  - html-export
+  - gradient-fill
   patterns:
   - data-generation
   dataprep:
   - kde
   styling:
-  - gradient-fill
   - alpha-blending
-  - grid-styling
+  - publication-ready
