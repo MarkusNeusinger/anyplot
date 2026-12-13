@@ -32,7 +32,8 @@ const data = [
 ];
 
 // Plot: reads only data and the constants above
-const regions = [...new Set(data.map((d) => d[REGION]))];
+const regionTotal = (r) => data.filter((d) => d[REGION] === r).reduce((sum, d) => sum + (d[REVENUE] ?? 0), 0);
+const regions = [...new Set(data.map((d) => d[REGION]))].sort((a, b) => regionTotal(b) - regionTotal(a));
 const productLines = [...new Set(data.map((d) => d[PRODUCT_LINE]))];
 const values = data.map((d) => d[REVENUE]).filter((v) => v != null);
 const overallAverage = values.reduce((sum, v) => sum + v, 0) / values.length;
