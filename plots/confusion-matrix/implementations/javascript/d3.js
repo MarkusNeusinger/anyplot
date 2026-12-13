@@ -1,22 +1,37 @@
 // anyplot.ai
 // confusion-matrix: Confusion Matrix Heatmap
-// Library: d3 7.9.0 | JavaScript 22.23.2
-// Quality: 93/100 | Created: 2026-09-04
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-13
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 
-// --- Data (quality-control defect classifier, in-memory & deterministic) ---
-const classNames = ["OK", "Scratch", "Dent", "Crack", "Stain"];
-const confusionMatrix = [
+// Columns: set these to your data's column names
+const TRUE_LABEL = "true_labels"; // role: true_labels
+const PREDICTED_LABEL = "predicted_labels"; // role: predicted_labels
+
+// Data: quality-control defect classifier, one record per test sample
+const sampleClasses = ["OK", "Scratch", "Dent", "Crack", "Stain"];
+const observedCounts = [
   [180, 5, 3, 1, 2],
   [8, 92, 4, 2, 1],
   [6, 3, 78, 5, 2],
   [2, 1, 4, 65, 1],
   [3, 2, 1, 2, 70],
 ];
+const data = observedCounts.flatMap((row, r) =>
+  row.flatMap((count, c) =>
+    Array.from({ length: count }, () => ({ [TRUE_LABEL]: sampleClasses[r], [PREDICTED_LABEL]: sampleClasses[c] })),
+  ),
+);
+
+// Plot: reads only data and the constants above
+const classNames = Array.from(new Set([...data.map((d) => d[TRUE_LABEL]), ...data.map((d) => d[PREDICTED_LABEL])]));
 const n = classNames.length;
+const confusionMatrix = classNames.map((trueClass) =>
+  classNames.map((predClass) => data.filter((d) => d[TRUE_LABEL] === trueClass && d[PREDICTED_LABEL] === predClass).length),
+);
 const rowSums = confusionMatrix.map((row) => d3.sum(row));
 const colSums = classNames.map((_, col) => d3.sum(confusionMatrix.map((row) => row[col])));
 const totalSum = d3.sum(confusionMatrix.flat());
@@ -133,7 +148,16 @@ function renderMatrix(modeKey) {
   const mode = modes[modeKey];
   const flatCells = flatCellsFor(modeKey);
   const maxValue = d3.max(flatCells, (d) => d.value);
-  const color = d3.scaleSequential(d3.interpolateRgbBasis(t.seq)).domain([0, maxValue]);
+  const color = d3
+    .scaleLinear()
+    .domain(t.seqFields.map(([p]) => p * maxValue))
+    .range(t.seqFields.map(([, c]) => c))
+    .clamp(true);
+  // Cell text takes whichever of ink / page color contrasts more with the fill.
+  const textColor = (v) => {
+    const l = d3.lab(color(v)).l;
+    return Math.abs(l - d3.lab(t.ink).l) > Math.abs(l - d3.lab(t.pageBg).l) ? t.ink : t.pageBg;
+  };
 
   cellsG
     .selectAll("rect.cell")
@@ -160,7 +184,7 @@ function renderMatrix(modeKey) {
     .attr("y", (d) => d.row * cell + cell / 2)
     .attr("text-anchor", "middle")
     .attr("dominant-baseline", "central")
-    .attr("fill", (d) => (d.value / maxValue > 0.45 ? t.pageBg : t.ink))
+    .attr("fill", (d) => textColor(d.value))
     .style("font-size", "24px")
     .style("font-weight", (d) => (d.isDiagonal ? "700" : "500"))
     .text((d) => mode.format(d.value));
