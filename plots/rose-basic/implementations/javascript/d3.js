@@ -37,7 +37,7 @@ const maxRadius = Math.min(width, height - marginTop) / 2 - 110;
 // Scales
 const rows = data.filter((d) => d[RAINFALL] != null);
 const angleStep = (2 * Math.PI) / data.length;
-const wedgeAngle = angleStep * 0.82;
+const wedgeAngle = angleStep;
 const maxRainfall = d3.max(rows, (d) => d[RAINFALL]);
 const radius = d3.scaleLinear().domain([0, maxRainfall]).nice().range([0, maxRadius]);
 
