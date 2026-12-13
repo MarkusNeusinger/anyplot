@@ -2,59 +2,58 @@ library: d3
 language: javascript
 specification_id: renko-basic
 created: '2026-09-02T05:30:43Z'
-updated: '2026-09-02T05:47:43Z'
+updated: '2026-12-13T13:05:52Z'
 generated_by: claude-sonnet
-workflow_run: 33594391430
+workflow_run: 49112527601
 issue: 3294
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/renko-basic/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/renko-basic/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/renko-basic/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/renko-basic/javascript/d3/plot-dark.html
-quality_score: 95
+quality_score: 79
 review:
   strengths:
-  - 'Direct fix of the prior review''s VQ-04 weakness: a diagonal SVG hatch pattern
-    now provides a redundant non-color cue on bearish bricks, so direction no longer
-    relies solely on green/red hue'
-  - Distinctive d3-shape close-price trace (d3.line().curve(curveMonotoneX)) drawn
-    beneath the bricks, only peeking through inter-brick gaps — a genuinely d3-specific
-    touch that raises Library Mastery beyond a generic rect-join bar pattern
-  - Peak-brick callout (circle + label) gives the chart a clear focal point and visual
-    hierarchy, directly answering the prior review's Design Excellence feedback
-  - Correct Imprint semantic-finance color exception (bullish=#009E73 brand green,
-    bearish=#AE3030 matte red) with an explicit legend spelling out the mapping
-  - Theme-adaptive chrome threaded correctly through every non-data element in both
-    renders — backgrounds, title, axis text, ticks, and grid all flip correctly while
-    brick and trace colors stay pixel-identical
-  - Deterministic four-phase LCG random walk (uptrend, consolidation, downtrend, recovery)
-    gives full feature coverage of bullish runs, bearish runs, and choppy reversals
-  - 'Idiomatic modern d3 v7 patterns throughout: scaleBand/scaleLinear, selection.data().join(),
-    y-axis-only subtle gridlines, L-shaped spines'
+  - Genuine Renko construction from closes crossing fixed brick-size steps, with the
+    brick size computed from the data range (2.5 for a $35 range)
+  - 'Bricks alone on a -basic spec: no price line, callouts or other layers'
+  - 'Semantic Imprint finance exception: bullish #009E73, bearish #AE3030, keyed in
+    a two-entry legend'
+  - Diagonal hatch on bearish bricks gives a direction cue that does not rely on hue
+  - Theme tokens threaded through every chrome element; both renders read cleanly
+  - 'Idiomatic d3 v7: scaleBand for even brick columns, selection.join, axis generators
+    reused for the subtle y grid'
+  - 'Data block follows the adaptable contract: role constants, ISO date records,
+    domains from the data'
   weaknesses:
-  - The dashed close-price trace is intentionally subtle (opacity 0.45, dash 2,3)
-    so it reads as a background accent rather than a strong data layer — fine as designed,
-    but a hair more contrast would make the reinforcement easier to spot at a glance
-  - Aesthetic execution is polished and clearly above a library default, but still
-    reads as a refined take on the standard brick/axis/legend layout rather than a
-    wholly distinctive composition — there is a bit more headroom in Aesthetic Sophistication
-    before this would be publication-ready at the very top tier
+  - 'SC-02 (both): every one-brick reversal is drawn in the same price band as the
+    brick before it (bricks 2/3 both span $142.5-$145, bricks 20-25 alternate in place
+    at $160-$162.5), so those bricks are not one brick higher or lower than the last
+    (C2) → a reversal brick starts from the far edge of the previous brick, which
+    takes a two-brick move against the trend. Likely cause: the brick loop compares
+    every close with the single boundary `base` instead of keeping the run direction.'
+  - 'VQ-03 (both): the Bearish (Down) legend swatch is solid #AE3030 while every bearish
+    brick carries the diagonal hatch, so the glyph does not match the marks it explains
+    → fill the swatch with url(#bearish-hatch) over the red as on the bricks. Likely
+    cause: legend rect filled with item.color only.'
+  - 'Suggestion: the hatch could be drawn in the same join as the bricks (a second
+    fill layer per bearish rect) instead of a second filtered join.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 (not pure white).
-      Chrome: Bold dark title "renko-basic · javascript · d3 · anyplot.ai" centered at top; top-left legend with green "Bullish (Up)" and red-hatched "Bearish (Down)" swatches; dark "Price ($)" and "Brick Index" axis titles (bolder weight than tick labels); dark-gray tick labels on both axes; subtle light horizontal y-axis gridlines only. All chrome text is clearly readable against the light background.
-      Data: ~39 uniform bricks with small gaps trace a W-shaped price path from ~$145 up through a choppy plateau near $156-162, down to a mid-$150s trough, then a strong climb to a peak of $177 (marked with a circle + "Peak: $177" label). Bullish bricks are brand green #009E73; bearish bricks are matte red #AE3030 with a diagonal hatch overlay for a redundant non-color direction cue. A faint dashed line traces brick midpoints beneath the bricks.
+      Background: warm off-white, consistent with #FAF8F1.
+      Chrome: centered bold title "renko-basic · javascript · d3 · anyplot.ai" (~30% of width); legend top-left with green "Bullish (Up)" and red "Bearish (Down)" swatches; bold dark axis titles "Close price ($)" and "Brick Index"; soft-dark tick labels $140-$180 every $5 and brick indices 1, 5, ... 45; subtle horizontal grid only. All text readable.
+      Data: 46 uniform bricks of $2.5 with gaps, one per column: climb from ~$145 to $162.5, choppy plateau with alternating green/red bricks at $157.5-$162.5, dip to $155, then a staircase to $177.5. Bullish #009E73, bearish #AE3030 with a light diagonal hatch. Reversal bricks sit in the same band as the brick before them.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 (not pure black).
-      Chrome: Same title, legend, and axis labels rendered in light/white ink; tick labels light gray; gridlines subtle light-on-dark. No dark-on-dark failures observed anywhere.
-      Data: Brick sequence, hatch pattern, peak callout, and trace line are pixel-identical in color to the light render (#009E73 / #AE3030) — only chrome (background, text, grid) flipped, exactly as required.
+      Background: warm near-black, consistent with #1A1A17.
+      Chrome: title and axis titles in light ink, tick and legend labels light grey, grid subtle; no dark-on-dark text.
+      Data: identical brick colors (#009E73 / #AE3030) and hatch to the light render; only chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -62,73 +61,74 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set in px; readable in both themes, well-proportioned
-          title and axis labels
+        comment: All font sizes set explicitly (title 26px, axis titles 18px, ticks
+          and legend 16px CSS at 2x); readable in both themes, title ~30% of width
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text; peak label and legend both clear of data/axes
+        comment: No text collisions; legend sits clear above the plot area
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: Brick sizing well adapted to ~39 bricks across the canvas width
+        passed: false
+        comment: Bricks well sized for 46 columns; the bearish legend swatch is solid
+          red while the bearish bricks carry a hatch (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Diagonal hatch overlay on bearish bricks fixes the prior review's
-          hue-only direction cue
+        comment: Hatch on bearish bricks gives a non-hue direction cue; green and
+          red differ in luminance
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Balanced margins, good canvas utilization, nothing cut off
+        comment: Plot fills the canvas; margins hold title, legend and tick labels
+          only
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Price ($) and Brick Index are descriptive with units where relevant
+        comment: '''Close price ($)'' with unit; ''Brick Index'' is a unitless index'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Correct Imprint semantic-finance exception (green=up, matte red=down);
-          theme-correct chrome in both renders
+        comment: 'Bullish #009E73, bearish #AE3030 (semantic up/down exception); backgrounds
+          #FAF8F1 / #1A1A17; chrome flips correctly'
     design_excellence:
-      score: 16
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
-        passed: true
-        comment: 'Strong design: hatch texture, trace line, and typographic hierarchy
-          clearly above default, short of top-tier publication polish'
+        passed: false
+        comment: 'Style-guide baseline: Imprint tokens, explicit sizes, bold axis
+          titles; nothing decided beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Subtle single-axis grid, L-shaped spines, generous margins, brick
-          separation strokes
+        passed: false
+        comment: 'Baseline: y-only subtle grid, L-shaped axes; nothing beyond'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Peak callout plus the four-phase trend shape gives a clear focal
-          point and narrative
+        passed: false
+        comment: Data displayed with its four-phase trend shape; no hierarchy chosen
+          beyond the Notes
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -136,28 +136,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Genuine Renko brick construction from price crossing fixed brick-size
-          thresholds
+        comment: Renko bricks alone; no price line, callouts or other additions
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 2
         max: 4
-        passed: true
-        comment: Bullish/bearish colors, uniform bricks with gaps, brick-index x-axis,
-          subtle price-level grid
+        passed: false
+        comment: 'Uniform bricks with gaps, green/red, brick index axis, subtle grid
+          present; C2 broken: every one-brick reversal is drawn at the same price
+          band as the brick before it (bricks 2/3, 12/13, 20-25 alternate in place)
+          (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=brick index, Y=price, full data range shown
+        comment: X = brick index, Y = price; axis $140-$180 fits the bricks $142.5-$177.5;
+          round $5 ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format exactly; legend labels match semantic
-          colors
+        comment: Mandated title exact; two-entry legend keys both colors
     data_quality:
       score: 15
       max: 15
@@ -167,19 +168,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Uptrend, consolidation chop, downtrend, and recovery all represented
+        comment: 'Uptrend runs, choppy plateau, downtrend and recovery: bullish runs,
+          bearish runs and reversals all shown'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible stock-price scenario
+        comment: Daily closing prices of a stock over ~7 months, as the spec's example
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Price range and $3 brick size are realistic for a mid-cap stock
+        comment: 'Checked: 220 observations (spec 100-500), 46 bricks (spec 20-50),
+          brick size computed as 2.5 from the $35 range, prices $142-$178 plausible'
     code_quality:
       score: 10
       max: 10
@@ -189,59 +192,61 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear imports/data/plot structure; the LCG helper is the library-recommended
-          seeded-RNG pattern
+        comment: Columns, Data, Plot read top to bottom; only the lcg() seeded generator
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG(42)
+        comment: lcg(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only the global d3 is used
+        comment: Only the d3 global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake functionality, appropriate complexity for brick construction
+        comment: Appropriate complexity; brick loop has no d3 equivalent
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, current d3 v7 join API, no animation
+        comment: Mount-node contract, d3 v7 join API, no animation
     library_mastery:
-      score: 9
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 3
         max: 5
-        passed: true
-        comment: scaleBand/scaleLinear, axisBottom/axisLeft, selection.data().join()
+        passed: false
+        comment: 'Correct d3: scaleBand/scaleLinear, selection.join, axis generators;
+          nothing beyond the usual'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 1
         max: 5
-        passed: true
-        comment: Custom SVG defs pattern for hatching plus a d3-shape line generator
-          overlay — meaningfully beyond a generic rect-join bar chart
+        passed: false
+        comment: Generic rect join; the SVG pattern is SVG, not a d3 feature
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T13:02:14Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - custom-legend
+  - html-export
   patterns:
   - data-generation
-  dataprep: []
+  dataprep:
+  - time-series
   styling:
-  - alpha-blending
-  - edge-highlighting
   - grid-styling
+  - edge-highlighting
