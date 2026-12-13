@@ -8,6 +8,10 @@
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 
+// Constants
+const QUIET_ZONE = 4; // modules of blank margin required around the code
+
+// Data: replace this block with your own module matrix and encoded text
 const ENCODED_URL = "https://anyplot.ai";
 
 // QR code matrix for https://anyplot.ai (Version 2, Error Correction M)
@@ -39,15 +43,15 @@ const QR_MATRIX = [
   [1,1,1,1,1,1,1,0,1,1,0,1,1,1,0,0,1,1,1,0,0,1,0,0,1],
 ];
 
-const QR_SIZE = QR_MATRIX.length;
-const QUIET_ZONE = 4;
-const TOTAL_MODULES = QR_SIZE + QUIET_ZONE * 2;
-
 // Flatten QR matrix to cell objects for D3 data binding
-const cells = QR_MATRIX.flatMap((row, ri) =>
+const data = QR_MATRIX.flatMap((row, ri) =>
   row.map((val, ci) => ({ row: ri, col: ci, on: val === 1 }))
 );
-const darkModules = cells.filter(d => d.on);
+
+// Plot: reads only data and the constants above
+const QR_SIZE = Math.round(Math.sqrt(data.length));
+const TOTAL_MODULES = QR_SIZE + QUIET_ZONE * 2;
+const darkModules = data.filter(d => d.on);
 
 // Layout
 const TITLE_Y = 52;
