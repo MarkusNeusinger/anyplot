@@ -7,21 +7,27 @@
 const t = window.ANYPLOT_TOKENS;
 const { width: W, height: H } = window.ANYPLOT_SIZE;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Software-module call graph: which service talks to which, and how often
-// (calls/sec, thousands). The inner track shows each module's test-coverage %.
-const modules = [
-  "API Gateway",
-  "Auth Service",
-  "Database",
-  "Cache Layer",
-  "Job Queue",
-  "Web UI",
-  "Analytics",
-  "Notifications",
-];
 
-const connections = [
+// Columns: set these to your data's column names
+const SOURCE = "Source module";  // role: source
+const TARGET = "Target module";  // role: target
+const VALUE = "Calls per second (thousands)";  // role: value
+const COVERAGE = "Source test coverage (%)";  // role: track_data
+const TARGET_COVERAGE = "Target test coverage (%)";  // role: extra
+
+// Data: replace this block with your own records, one object per connection.
+// Software-module call graph; the inner track shows each module's test coverage.
+const coverageOf = {
+  "API Gateway": 82,
+  "Auth Service": 90,
+  Database: 65,
+  "Cache Layer": 78,
+  "Job Queue": 55,
+  "Web UI": 88,
+  Analytics: 70,
+  Notifications: 60,
+};
+const data = [
   ["API Gateway", "Auth Service", 45],
   ["API Gateway", "Database", 60],
   ["API Gateway", "Cache Layer", 35],
@@ -38,18 +44,22 @@ const connections = [
   ["Notifications", "Web UI", 10],
   ["Notifications", "Database", 14],
   ["Web UI", "Cache Layer", 9],
-];
+].map(([source, target, value]) => ({
+  [SOURCE]: source,
+  [TARGET]: target,
+  [VALUE]: value,
+  [COVERAGE]: coverageOf[source],
+  [TARGET_COVERAGE]: coverageOf[target],
+}));
 
-const coverage = {
-  "API Gateway": 82,
-  "Auth Service": 90,
-  Database: 65,
-  "Cache Layer": 78,
-  "Job Queue": 55,
-  "Web UI": 88,
-  Analytics: 70,
-  Notifications: 60,
-};
+// Plot: reads only data and the constants above
+const modules = [...new Set(data.flatMap((d) => [d[SOURCE], d[TARGET]]))];
+const coverage = {};
+data.forEach((d) => {
+  coverage[d[SOURCE]] = d[COVERAGE];
+  coverage[d[TARGET]] = d[TARGET_COVERAGE];
+});
+const connections = data.map((d) => [d[SOURCE], d[TARGET], d[VALUE]]);
 
 // --- Layout geometry ---------------------------------------------------------
 const cx = W / 2;
@@ -66,7 +76,7 @@ const ribbonRadius = trackBase - 10;
 
 const GAP_DEG = 4;
 const moduleColor = Object.fromEntries(
-  modules.map((m, i) => [m, t.palette[i]]),
+  modules.map((m, i) => [m, t.palette[i % t.palette.length]]),
 );
 
 // --- Angle allocation (chord-diagram convention: arc span ∝ total connection
@@ -189,39 +199,21 @@ const covValues = Object.values(coverage);
 const covMin = Math.min(...covValues);
 const covMax = Math.max(...covValues);
 
-// Visual hierarchy: weaker connections fade back, the 3 strongest are drawn
-// last (so they layer on top) and get a brighter fill + colored outline —
-// giving the reader a focal point instead of a uniform hairball.
-const connectionValues = ribbons.map((rb) => rb.value);
-const valueMin = Math.min(...connectionValues);
-const valueMax = Math.max(...connectionValues);
-const emphasisCutoff = [...connectionValues].sort((a, b) => b - a)[2];
-
 const ribbonElements = [...ribbons]
   .sort((a, b) => a.value - b.value)
-  .map((rb) => {
-    const frac = (rb.value - valueMin) / (valueMax - valueMin);
-    const emphasized = rb.value >= emphasisCutoff;
-    return {
-      type: "polygon",
-      shape: {
-        points: ribbonPoints(
-          ribbonRadius,
-          rb.sStart,
-          rb.sEnd,
-          rb.tStart,
-          rb.tEnd,
-        ),
-      },
-      style: {
-        fill: moduleColor[rb.source],
-        opacity: 0.22 + frac * 0.45 + (emphasized ? 0.1 : 0),
-        stroke: emphasized ? moduleColor[rb.source] : t.pageBg,
-        lineWidth: emphasized ? 2 : 1,
-      },
-      silent: true,
-    };
-  });
+  .map((rb) => ({
+    type: "polygon",
+    shape: {
+      points: ribbonPoints(ribbonRadius, rb.sStart, rb.sEnd, rb.tStart, rb.tEnd),
+    },
+    style: {
+      fill: moduleColor[rb.source],
+      opacity: 0.5,
+      stroke: t.pageBg,
+      lineWidth: 1,
+    },
+    silent: true,
+  }));
 
 const trackBaseline = {
   type: "ring",
