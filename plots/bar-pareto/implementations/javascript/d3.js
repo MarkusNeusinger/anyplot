@@ -1,30 +1,38 @@
 // anyplot.ai
 // bar-pareto: Pareto Chart with Cumulative Line
-// Library: d3 7.9.0 | JavaScript 22.22.3
-// Quality: 89/100 | Created: 2026-06-20
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 82/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 
-// --- Data: e-commerce complaint categories, sorted descending by count ---
-const raw = [
-  { category: "Late Delivery",   count: 312 },
-  { category: "Wrong Item",      count: 198 },
-  { category: "Damaged Package", count: 143 },
-  { category: "Poor Quality",    count:  97 },
-  { category: "Missing Parts",   count:  74 },
-  { category: "Billing Error",   count:  52 },
-  { category: "Rude Service",    count:  31 },
-  { category: "Other",           count:  18 },
+// Constants
+const THRESHOLD = 80; // the 80/20 reference line, in percent
+
+// Columns: set these to your data's column names
+const CATEGORY = "Complaint Category"; // role: category
+const COUNT = "Complaint Count"; // role: count
+
+// Data: e-commerce complaint categories, sorted descending by count
+const data = [
+  { [CATEGORY]: "Late Delivery", [COUNT]: 312 },
+  { [CATEGORY]: "Wrong Item", [COUNT]: 198 },
+  { [CATEGORY]: "Damaged Package", [COUNT]: 143 },
+  { [CATEGORY]: "Poor Quality", [COUNT]: 97 },
+  { [CATEGORY]: "Missing Parts", [COUNT]: 74 },
+  { [CATEGORY]: "Billing Error", [COUNT]: 52 },
+  { [CATEGORY]: "Rude Service", [COUNT]: 31 },
+  { [CATEGORY]: "Other", [COUNT]: 18 },
 ];
 
-// Compute cumulative percentage (data already sorted descending)
-const total = d3.sum(raw, d => d.count);
-let cum = 0;
-const data = raw.map(d => {
-  cum += d.count;
-  return { category: d.category, count: d.count, cumPct: (cum / total) * 100 };
-});
+// Plot: reads only data and the constants above
+const CUM_LABEL = "Cumulative %";
+const THRESHOLD_LABEL = `${THRESHOLD}% threshold`;
+
+// Cumulative percentage of the total, in descending count order
+const rows = data.filter((d) => d[COUNT] != null).sort((a, b) => b[COUNT] - a[COUNT]);
+const total = d3.sum(rows, (d) => d[COUNT]);
+const cumulative = d3.cumsum(rows, (d) => d[COUNT]).map((c) => (c / total) * 100);
 
 // --- Layout ---
 const margin = { top: 90, right: 120, bottom: 100, left: 90 };
@@ -40,13 +48,12 @@ const g = svg.append("g")
 
 // --- Scales ---
 const x = d3.scaleBand()
-  .domain(data.map(d => d.category))
+  .domain(rows.map((d) => d[CATEGORY]))
   .range([0, iw])
   .padding(0.28);
 
-const maxCount = d3.max(data, d => d.count);
 const y = d3.scaleLinear()
-  .domain([0, maxCount * 1.08]).nice()
+  .domain([0, d3.max(rows, (d) => d[COUNT]) * 1.08]).nice()
   .range([ih, 0]);
 
 const y2 = d3.scaleLinear()
@@ -54,7 +61,7 @@ const y2 = d3.scaleLinear()
   .range([ih, 0]);
 
 // --- Subtle horizontal gridlines ---
-y.ticks(6).forEach(tick => {
+y.ticks(6).forEach((tick) => {
   g.append("line")
     .attr("x1", 0).attr("x2", iw)
     .attr("y1", y(tick)).attr("y2", y(tick))
@@ -63,49 +70,50 @@ y.ticks(6).forEach(tick => {
 });
 
 // --- Bars (descending, Imprint palette position 1) ---
-g.selectAll(".bar").data(data).join("rect")
+g.selectAll(".bar").data(rows).join("rect")
   .attr("class", "bar")
-  .attr("x", d => x(d.category))
-  .attr("y", d => y(d.count))
+  .attr("x", (d) => x(d[CATEGORY]))
+  .attr("y", (d) => y(d[COUNT]))
   .attr("width", x.bandwidth())
-  .attr("height", d => ih - y(d.count))
+  .attr("height", (d) => ih - y(d[COUNT]))
   .attr("fill", t.palette[0]);
 
-// --- 80% threshold reference line (amber, dashed) ---
+// --- Threshold reference line (amber, dashed) ---
 g.append("line")
   .attr("x1", 0).attr("x2", iw)
-  .attr("y1", y2(80)).attr("y2", y2(80))
+  .attr("y1", y2(THRESHOLD)).attr("y2", y2(THRESHOLD))
   .attr("stroke", t.amber)
   .attr("stroke-width", 2)
   .attr("stroke-dasharray", "10,5");
 
 g.append("text")
   .attr("x", iw - 6)
-  .attr("y", y2(80) - 7)
+  .attr("y", y2(THRESHOLD) - 7)
   .attr("text-anchor", "end")
   .attr("fill", t.amber)
-  .style("font-size", "13px")
+  .style("font-size", "14px")
   .style("font-weight", "600")
-  .text("80% threshold");
+  .text(THRESHOLD_LABEL);
 
-// --- Cumulative percentage line (Imprint palette position 3, blue) ---
+// --- Cumulative percentage line (Imprint palette position 2) ---
+const cx = (d) => x(d[CATEGORY]) + x.bandwidth() / 2;
 const lineGen = d3.line()
-  .x(d => x(d.category) + x.bandwidth() / 2)
-  .y(d => y2(d.cumPct));
+  .x((d, i) => cx(d))
+  .y((d, i) => y2(cumulative[i]));
 
-g.append("path").datum(data)
+g.append("path").datum(rows)
   .attr("fill", "none")
-  .attr("stroke", t.palette[2])
+  .attr("stroke", t.palette[1])
   .attr("stroke-width", 3)
   .attr("d", lineGen);
 
 // Markers at center-top of each bar on the cumulative line
-g.selectAll(".dot").data(data).join("circle")
+g.selectAll(".dot").data(rows).join("circle")
   .attr("class", "dot")
-  .attr("cx", d => x(d.category) + x.bandwidth() / 2)
-  .attr("cy", d => y2(d.cumPct))
+  .attr("cx", cx)
+  .attr("cy", (d, i) => y2(cumulative[i]))
   .attr("r", 6)
-  .attr("fill", t.palette[2])
+  .attr("fill", t.palette[1])
   .attr("stroke", t.pageBg)
   .attr("stroke-width", 2);
 
@@ -121,7 +129,7 @@ leftAx.selectAll(".tick text")
 // --- Right y-axis (cumulative %) ---
 const rightAx = g.append("g")
   .attr("transform", `translate(${iw},0)`)
-  .call(d3.axisRight(y2).ticks(5).tickFormat(d => `${d}%`).tickSize(4));
+  .call(d3.axisRight(y2).ticks(5).tickFormat((d) => `${d}%`).tickSize(4));
 rightAx.select(".domain").attr("stroke", t.inkSoft);
 rightAx.selectAll(".tick line").attr("stroke", t.inkSoft);
 rightAx.selectAll(".tick text")
@@ -138,7 +146,6 @@ bottomAx.selectAll(".tick text")
   .attr("dy", "1.4em");
 
 // --- Axis labels ---
-// Left y-axis label (rotate -90 so text reads bottom-to-top)
 g.append("text")
   .attr("transform", "rotate(-90)")
   .attr("x", -ih / 2)
@@ -146,9 +153,8 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "15px")
-  .text("Complaint Count");
+  .text(COUNT);
 
-// Right y-axis label (same rotation, positioned to the right)
 g.append("text")
   .attr("transform", "rotate(-90)")
   .attr("x", -ih / 2)
@@ -156,56 +162,52 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "15px")
-  .text("Cumulative %");
+  .text(CUM_LABEL);
 
-// Bottom x-axis label
 g.append("text")
   .attr("x", iw / 2)
   .attr("y", ih + 70)
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "15px")
-  .text("Complaint Category");
+  .text(CATEGORY);
 
 // --- Legend (top-right of inner area) ---
 const lx = iw - 192;
 const ly = 14;
 
-// Bars series
 g.append("rect")
   .attr("x", lx).attr("y", ly)
   .attr("width", 16).attr("height", 14)
   .attr("fill", t.palette[0]);
 g.append("text")
   .attr("x", lx + 24).attr("y", ly + 12)
-  .attr("fill", t.inkSoft).style("font-size", "13px")
-  .text("Complaint Count");
+  .attr("fill", t.inkSoft).style("font-size", "14px")
+  .text(COUNT);
 
-// Cumulative line series
 g.append("line")
   .attr("x1", lx).attr("x2", lx + 16)
   .attr("y1", ly + 32).attr("y2", ly + 32)
-  .attr("stroke", t.palette[2]).attr("stroke-width", 3);
+  .attr("stroke", t.palette[1]).attr("stroke-width", 3);
 g.append("circle")
   .attr("cx", lx + 8).attr("cy", ly + 32)
   .attr("r", 4)
-  .attr("fill", t.palette[2])
+  .attr("fill", t.palette[1])
   .attr("stroke", t.pageBg).attr("stroke-width", 2);
 g.append("text")
-  .attr("x", lx + 24).attr("y", ly + 36)
-  .attr("fill", t.inkSoft).style("font-size", "13px")
-  .text("Cumulative %");
+  .attr("x", lx + 24).attr("y", ly + 37)
+  .attr("fill", t.inkSoft).style("font-size", "14px")
+  .text(CUM_LABEL);
 
-// 80% threshold series
 g.append("line")
   .attr("x1", lx).attr("x2", lx + 16)
   .attr("y1", ly + 54).attr("y2", ly + 54)
   .attr("stroke", t.amber).attr("stroke-width", 2)
   .attr("stroke-dasharray", "6,3");
 g.append("text")
-  .attr("x", lx + 24).attr("y", ly + 58)
-  .attr("fill", t.inkSoft).style("font-size", "13px")
-  .text("80% threshold");
+  .attr("x", lx + 24).attr("y", ly + 59)
+  .attr("fill", t.inkSoft).style("font-size", "14px")
+  .text(THRESHOLD_LABEL);
 
 // --- Title ---
 svg.append("text")
