@@ -52,7 +52,7 @@ chart.setOption({
   },
 
   legend: {
-    data: ["Nyquist Curve", "Unit Circle"],
+    data: ["Nyquist Curve", { name: "Unit Circle", icon: "rect" }],
     top: 60,
     left: "center",
     textStyle: { color: t.ink, fontSize: 14 },
@@ -120,6 +120,7 @@ chart.setOption({
       data: unitCircle,
       smooth: false,
       symbol: "none",
+      itemStyle: { color: t.inkSoft },
       lineStyle: { color: t.inkSoft, width: 1.5, type: "dashed", opacity: 0.55 },
       emphasis: { disabled: true },
     },
@@ -136,7 +137,7 @@ chart.setOption({
         show: true,
         formatter: `(${CRITICAL_POINT}, 0)`,
         position: "right",
-        color: t.palette[4],
+        color: t.ink,
         fontSize: 14,
         fontWeight: "bold",
         offset: [8, 0],
@@ -153,8 +154,8 @@ chart.setOption({
         label: { position: LABEL_POSITIONS[i], offset: LABEL_POSITIONS[i] === "right" ? [6, 0] : [0, LABEL_POSITIONS[i] === "top" ? -4 : 4] },
       })),
       symbol: "circle",
-      symbolSize: 9,
-      itemStyle: { color: t.palette[2], borderColor: t.pageBg, borderWidth: 1.5 },
+      symbolSize: 13,
+      itemStyle: { color: t.palette[2], borderColor: t.ink, borderWidth: 2 },
       label: {
         show: true,
         formatter: (params) => `${MARK_FREQUENCIES[params.dataIndex]} rad/s`,
