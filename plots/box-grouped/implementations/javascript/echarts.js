@@ -1,7 +1,7 @@
 // anyplot.ai
 // box-grouped: Grouped Box Plot
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 83/100 | Updated: 2026-12-13
+// Quality: pending | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -71,61 +71,43 @@ function boxStats(values) {
 
 const departments = [...new Set(data.map((d) => d[DEPARTMENT]))];
 const levels = [...new Set(data.map((d) => d[LEVEL]))];
-const middleLevelIndex = Math.floor((levels.length - 1) / 2);
 
-const categories = [];
-const boxItems = [];
+// ECharts places the boxplot series of one category axis side by side: with n
+// series each box takes 0.8/n of the band less 30% gaps, and its centre sits
+// step bands from its neighbour's. Outlier points use the same offsets.
+const bandShare = 0.8 / levels.length;
+const boxStep = bandShare * 0.3 + (0.8 - bandShare * 0.3 * (levels.length - 1)) / levels.length;
+
 const outlierItems = [];
-// Dashed line connecting each department's Junior->Mid->Senior medians, so the
-// "scores rise and tighten with seniority" trend is visible at a glance
-// instead of something the viewer has to piece together box-by-box.
-const medianTrend = [];
-
-departments.forEach((dept, i) => {
-  levels.forEach((level, j) => {
+const boxSeries = levels.map((level, j) => {
+  const items = departments.map((dept, i) => {
     const samples = data
       .filter((d) => d[DEPARTMENT] === dept && d[LEVEL] === level && d[SCORE] != null)
       .map((d) => d[SCORE]);
     const stats = boxStats(samples);
-    const catIndex = categories.length;
-    categories.push(j === middleLevelIndex ? dept : "");
-    boxItems.push({
-      name: `${level} · ${dept}`,
-      value: [
-        stats.whiskerLow,
-        stats.q1,
-        stats.median,
-        stats.q3,
-        stats.whiskerHigh,
-      ],
-      itemStyle: {
-        color: t.elevatedBg,
-        borderColor: t.palette[j],
-        borderWidth: 2.5,
-      },
-    });
-    medianTrend.push(stats.median);
     stats.outliers.forEach((v) => {
       outlierItems.push({
         name: `${level} · ${dept} outlier`,
-        value: [catIndex, v],
-        itemStyle: {
-          color: t.palette[j],
-          borderColor: t.pageBg,
-          borderWidth: 1,
-        },
+        value: [i + (j - (levels.length - 1) / 2) * boxStep, v],
+        itemStyle: { color: t.palette[j], borderColor: t.pageBg, borderWidth: 1 },
       });
     });
+    return {
+      name: `${level} · ${dept}`,
+      value: [stats.whiskerLow, stats.q1, stats.median, stats.q3, stats.whiskerHigh],
+    };
   });
-  // Gap tick between department groups so the side-by-side boxes read as clusters.
-  // NaN values (rather than a bare null item) keep echarts' box-plot data
-  // preprocessing happy while still making data.hasValue() skip the render.
-  if (i < departments.length - 1) {
-    categories.push("");
-    boxItems.push({ value: [NaN, NaN, NaN, NaN, NaN] });
-    medianTrend.push(null);
-  }
+  return {
+    name: level,
+    type: "boxplot",
+    data: items,
+    itemStyle: { color: t.elevatedBg, borderColor: t.palette[j], borderWidth: 2.5 },
+  };
 });
+
+const scores = data.map((d) => d[SCORE]).filter((v) => v != null);
+const yMin = Math.floor((Math.min(...scores) - 2) / 10) * 10;
+const yMax = Math.ceil(Math.max(...scores) / 10) * 10;
 
 const title = "box-grouped · javascript · echarts · anyplot.ai";
 
@@ -165,65 +147,45 @@ chart.setOption({
           `Min: ${low.toFixed(1)}`,
         ].join("<br/>");
       }
-      if (params.seriesName === "Outliers") {
-        return `<strong>${params.name}</strong><br/>Score: ${params.data.value[1].toFixed(1)}`;
-      }
-      return params.name;
+      return `<strong>${params.name}</strong><br/>Score: ${params.data.value[1].toFixed(1)}`;
     },
   },
   grid: { left: 130, right: 70, top: 158, bottom: 90 },
-  xAxis: {
-    type: "category",
-    data: categories,
-    axisLabel: { color: t.inkSoft, fontSize: 14, interval: 0 },
-    axisLine: { lineStyle: { color: t.inkSoft } },
-    axisTick: { show: false },
-    splitLine: { show: false },
-  },
+  // Hidden numeric twin of the category axis: outlier points need fractional
+  // x positions, which a category axis would snap to the band centre.
+  xAxis: [
+    {
+      type: "category",
+      data: departments,
+      axisLabel: { color: t.inkSoft, fontSize: 14, interval: 0 },
+      axisLine: { lineStyle: { color: t.inkSoft } },
+      axisTick: { show: false },
+      splitLine: { show: false },
+    },
+    { type: "value", min: -0.5, max: departments.length - 0.5, show: false },
+  ],
   yAxis: {
     type: "value",
     name: SCORE,
     nameLocation: "middle",
     nameGap: 60,
     nameTextStyle: { color: t.ink, fontSize: 16 },
-    min: 0,
-    max: 100,
+    min: yMin,
+    interval: 10,
+    max: yMax,
     axisLabel: { color: t.inkSoft, fontSize: 14 },
-    axisLine: { lineStyle: { color: t.inkSoft } },
+    axisLine: { onZero: false, lineStyle: { color: t.inkSoft } },
     splitLine: { lineStyle: { color: t.grid } },
   },
   series: [
-    ...levels.map((level, j) => ({
-      name: level,
-      type: "scatter",
-      data: [],
-      symbol: "rect",
-      symbolSize: [16, 14],
-      itemStyle: { color: t.palette[j] },
-    })),
-    {
-      name: "Distribution",
-      type: "boxplot",
-      data: boxItems,
-      boxWidth: ["45%", "68%"],
-    },
+    ...boxSeries,
     {
       name: "Outliers",
       type: "scatter",
+      xAxisIndex: 1,
       data: outlierItems,
       symbolSize: 12,
       z: 3,
-    },
-    {
-      name: "Median trend",
-      type: "line",
-      data: medianTrend,
-      connectNulls: false,
-      symbol: "none",
-      silent: true,
-      z: 1,
-      lineStyle: { color: t.inkSoft, width: 1.5, type: "dashed", opacity: 0.6 },
-      tooltip: { show: false },
     },
   ],
 });
