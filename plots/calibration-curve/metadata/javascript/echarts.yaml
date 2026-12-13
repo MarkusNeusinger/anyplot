@@ -2,137 +2,146 @@ library: echarts
 language: javascript
 specification_id: calibration-curve
 created: '2026-09-02T14:19:13Z'
-updated: '2026-09-02T14:34:20Z'
+updated: '2026-12-13T16:55:07Z'
 generated_by: claude-sonnet
-workflow_run: 33640662379
+workflow_run: 49136364229
 issue: 2331
-language_version: 22.23.2
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/calibration-curve/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/calibration-curve/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/calibration-curve/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/calibration-curve/javascript/echarts/plot-dark.html
-quality_score: 93
+quality_score: 83
 review:
   strengths:
-  - New markPoint annotation pinpoints the single most miscalibrated bin with a signed
-    gap value, turning the summary metrics into a clear visual focal point -- a direct,
-    effective fix for the prior attempt's flagged storytelling gap
-  - Dual-grid combo layout (calibration curve above, prediction-probability histogram
-    below) reads as one coherent figure without the histogram stealing focus from
-    the curve
-  - Bubble marker size scales with per-bin sample count, encoding a third dimension
-    (confidence weight) directly on the calibration line without extra chrome
-  - Subtitle surfaces both Brier score and ECE, tightly integrated with the title
-    block
-  - 'Fully deterministic, theme-adaptive rendering: reference diagonal flips ink color
-    between renders, t.palette[0] stays #009E73 in both, backgrounds correctly hit
-    #FAF8F1 (light) / #1A1A17 (dark)'
-  - 'Clean idiomatic ECharts usage: multi-grid/multi-axis composition, dynamic symbolSize
-    callback, custom markPoint pin with formatter, animation disabled per the mount-node
-    contract'
+  - Dual-grid ECharts composition (gridIndex/xAxisIndex/yAxisIndex) puts the calibration
+    curve and the prediction-count histogram in one coherent figure, histogram smaller
+    as C4 asks
+  - Brier score and ECE computed from the data and shown in the subtitle, clearly
+    tied to the single model
+  - 'Theme tokens threaded through every chrome element: reference diagonal flips
+    ink, histogram uses the tertiary token, #009E73 constant across renders'
+  - 'Adaptable structure: role constants, one Data block of records, plot code reading
+    only data and constants; fixed-seed LCG'
+  - 'animation: false and size-free echarts.init follow the mount-node contract'
   weaknesses:
-  - 'The markPoint pin shows a bare signed number (''-0.15'') with no label or unit
-    -- a first-time viewer has to infer this is the calibration gap; a short prefix
-    like ''Gap: -0.15'' or a tooltip-style caption would remove the ambiguity'
-  - Design refinement (DE-02) is unchanged from the prior attempt -- spines hidden
-    and grid subtle, but no additional polish pass beyond the new annotation
-  - The main chart's value x-axis (0, 0.2, 0.4, 0.6, 0.8, 1) sits directly above the
-    histogram's category x-axis (0.0-0.9) at a different granularity -- functional
-    and not overlapping, but the two label rows in quick succession read as slightly
-    redundant since both describe the same probability domain
+  - 'VQ-01 (both): the histogram''s Count tick labels at 12 px and its bin labels
+    at 13 px sit below the 14 px tick reference and read small beside the main panel''s
+    14 px ticks → 14 px (+2 px and +1 px). Likely cause: yAxis[1].axisLabel.fontSize
+    12 and xAxis[1].axisLabel.fontSize 13.'
+  - 'VQ-03 (both): the Perfect calibration legend glyph is a solid stroke with a green-ringed
+    circle, while the reference line is dashed ink without markers → a dashed ink
+    glyph without a symbol. Likely cause: the reference series has showSymbol false
+    but no symbol: "none" and no itemStyle color, so the legend takes the palette
+    green for its symbol.'
+  - 'SC-02 (both): C4 missed in part: the histogram sits on a separate category axis
+    whose labels 0.0-0.9 stand at the bin centres, half a bin (about 85 px) right
+    of the same values on the curve''s axis, so the panels do not share one probability
+    scale → a value x-axis 0-1 with the curve''s ticks, bars placed at the bin centres.
+    Likely cause: xAxis[1] type "category" with binLabels.'
+  - 'Suggestion: the pin''s "-0.15" in page-colored text on the amber fill has weak
+    contrast in the light render; ink text would read better.'
+  - 'Suggestion: the pin''s bare signed number could carry a short word ("gap") so
+    its meaning is clear without inference.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 -- confirmed via pixel crop, not pure white.
-      Chrome: Title "calibration-curve · javascript · echarts · anyplot.ai" centered in dark ink, subtitle "Fraud-detection classifier · Brier score 0.211 · ECE 0.106" in softer gray beneath it, legend top-right ("Model calibration", "Perfect calibration") in soft ink. Axis titles ("Fraction of Positives", "Mean Predicted Probability", "Count") and tick labels all render in dark/soft-dark text, clearly legible against the light background. No overlap between title, subtitle, legend, or axes; the main chart's value x-axis labels (0-1) and the histogram's category x-axis labels (0.0-0.9) sit in their own row without colliding.
-      Data: The "Model calibration" series is Imprint brand green (#009E73) with circular markers whose size varies by per-bin sample count; the diagonal "Perfect calibration" reference line is black dashed (t.ink), a deliberate neutral choice for a guide line rather than a data series. An amber pin annotation ("-0.15") marks the bin with the largest calibration gap, near x=0.85. Histogram bars in the lower panel are a muted warm gray, clearly distinguishable from both the background and the green curve above.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title "calibration-curve · javascript · echarts · anyplot.ai" in dark ink centered at top, subtitle "Fraud-detection classifier · Brier score 0.211 · ECE 0.106" in soft ink, legend top-right (Model calibration, Perfect calibration), y-axis "Fraction of Positives" 0-1, main x ticks 0-1, histogram panel below with "Count" axis 0-500 and bin labels 0.0-0.9, x title "Mean Predicted Probability". All dark text, readable; histogram ticks are small (12-13 px).
+      Data: green #009E73 calibration line with ten white-edged markers sized by bin count, above the black dashed diagonal at low probabilities and below it at high ones; amber pin "-0.15" at the 0.85 bin with near-white text on amber (weak contrast); muted grey histogram bars, U-shaped distribution. Legend glyph for Perfect calibration shows a green-ringed circle not present on the line.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 -- confirmed via pixel inspection, not pure black.
-      Chrome: Same title/subtitle/legend/axis text, all flipped to light ink/soft-light tones. Title and subtitle are clearly white/light-gray against the dark background; axis tick labels and axis names are legible light-gray text. No dark-on-dark text anywhere -- the diagonal reference line correctly flips from black to white dashed, and the histogram bars flip from muted gray to a lighter gray for contrast against the near-black background.
-      Data: Model calibration curve, markers, and the amber "-0.15" gap annotation remain visually identical in color to the light render; only chrome (background, text, grid, reference line, histogram fill) adapts to the dark theme.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: same layout with title, subtitle, legend, axis titles and ticks in light ink; no dark-on-dark text. Grid subtle light lines.
+      Data: green line and markers identical to light; diagonal flips to white dashed; histogram bars flip to light grey; amber pin with dark text. Categorical color identical between renders.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
         score: 7
         max: 8
-        passed: true
-        comment: All text explicitly sized and readable in both themes; markPoint
-          pin label is small (11px) but legible at full size
+        passed: false
+        comment: Main chart text at the 14-16 px references in both themes; histogram
+          Count ticks at 12 px and bin labels at 13 px sit below the 14 px tick reference
+          and read small (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between title, subtitle, legend, axes, annotation,
-          or data
+        comment: No collisions between title, subtitle, legend, the two axis label
+          rows, the pin or the data
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: Bubble markers sized by bin weight are clearly visible; histogram
-          bars appropriately dense for 3000 samples
+        passed: false
+        comment: Ten bin markers and the line clearly visible; the Perfect calibration
+          legend glyph shows a green-ringed circle on a solid stroke the dashed, marker-less
+          reference line does not have (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green curve vs. black/white dashed reference gives strong non-color-dependent
-          contrast
+        comment: 'Green curve against an ink dashed diagonal: separated by hue, lightness
+          and dash pattern, CVD-safe'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Two-panel grid well-proportioned, mandated title within expected
-          width, no overflow or clipping, canvas gate passed
+        comment: Two-panel layout fills the 3200x1800 canvas with balanced margins;
+          mandated title at about 30 % of the width; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis names; mandated title format followed exactly
+        comment: 'Fraction of Positives / Mean Predicted Probability / Count: descriptive,
+          probabilities are unitless; mandated title'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First real data series is #009E73; backgrounds correctly theme-adaptive
-          in both renders'
+        comment: 'Model curve #009E73 in both renders; reference line and histogram
+          use theme ink and the tertiary token; #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
-      score: 15
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Bubble-size-by-count encoding, integrated metric subtitle, and the
-          new worst-gap pin annotation go beyond generic defaults
+        comment: 'Style-guide baseline: explicit type hierarchy title/subtitle/axis,
+          nothing decided beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Spines hidden, subtle single-line grid, generous whitespace -- unchanged
-          from prior attempt, no additional refinement pass
+        comment: Both grids share exact left/right margins so the histogram bars stand
+          under the curve's probability range, and the secondary panel is kept to
+          ~30 % of the plot height with a muted neutral fill
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: New markPoint annotation calling out the most miscalibrated bin gives
-          the chart a clear focal point beyond the curve-vs-diagonal comparison
+        comment: The overconfident scenario produces a readable story (curve above
+          the diagonal at low p, below at high p) and the muted histogram keeps the
+          curve as the focal layer; the pin and the size-by-count encoding are additions
+          and earn nothing
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -140,28 +149,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct reliability diagram / calibration curve
+        comment: Correct reliability diagram with optional prediction histogram
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Diagonal reference, 10 equal-width bins, Brier score, ECE, and optional
-          prediction-distribution histogram all present
+        passed: false
+        comment: 'Diagonal, 10 equal-width bins, Brier score and ECE in the subtitle
+          present; C4 missed in part: the histogram sits on its own category axis
+          whose labels do not share the curve''s probability scale (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = mean predicted probability, Y = fraction of positives, full [0,1]
-          range shown
+        comment: x = mean predicted probability, y = fraction of positives, both 0-1;
+          points sit at their computed bin pairs, straight segments
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format exactly; legend labels are descriptive
-          and match the series
+        comment: Mandated title exact; legend names match the series (single model,
+          so no per-model key needed)
     data_quality:
       score: 15
       max: 15
@@ -171,22 +181,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Binned calibration points, reference line, histogram, both summary
-          metrics, and worst-gap annotation all present
+        comment: Binned curve, reference, distribution panel and summary metrics;
+          the curve leaves the diagonal in an inverted-S pattern
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Overconfident fraud-detection classifier is a plausible, neutral,
-          domain-appropriate scenario
+        comment: 'Fraud-detection classifier that is overconfident: plausible and
+          neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 3000 samples within the spec's 500-10000 recommendation; 10 bins
-          as specified
+        comment: 3000 samples within 500-10000; 10 bins; Brier 0.211 and ECE 0.106
+          computed from the data (lines 82-88), plausible for this miscalibration
     code_quality:
       score: 10
       max: 10
@@ -196,60 +206,67 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script with small necessary helper functions for seeded RNG,
-          no classes
+        comment: Imports -> constants -> Data block (seeded helpers inside it) ->
+          binning -> option; no wrapper function
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG, fully deterministic
+        comment: Fixed-seed LCG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only the global echarts is used, no extraneous imports
+        comment: Only the echarts global and the harness tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI or simulated interactivity; appropriate complexity
+        comment: Binning and metrics written out, which ECharts does not compute;
+          appropriate size, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Follows mount-node contract: echarts.init with no explicit size,
-          animation: false'
+        comment: 'Mount-node contract: echarts.init on #container without size, animation:
+          false'
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Multi-grid/multi-axis composition and dynamic symbolSize callback
-          are idiomatic, non-trivial ECharts usage
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: Combo line+bar dual-grid layout plus a custom markPoint pin with
-          formatter are genuine, non-trivial ECharts-specific features
+        comment: Idiomatic multi-grid composition with gridIndex/xAxisIndex/yAxisIndex
+          and value axes for the curve
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: Stacked dual-grid line + bar composition in one option is a distinctive
+          ECharts pattern
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-13T16:51:22Z'
 impl_tags:
   dependencies: []
   techniques:
   - subplots
+  - layer-composition
   - annotations
+  - html-export
   patterns:
   - data-generation
   dataprep:
   - binning
   styling:
-  - publication-ready
+  - edge-highlighting
+  - grid-styling
