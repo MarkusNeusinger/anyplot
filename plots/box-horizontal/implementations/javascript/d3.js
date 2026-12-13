@@ -1,7 +1,7 @@
 // anyplot.ai
 // box-horizontal: Horizontal Box Plot
-// Library: d3 7.9.0 | JavaScript 22.23.2
-// Quality: 89/100 | Created: 2026-09-02
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -9,7 +9,7 @@ const margin = { top: 90, right: 70, bottom: 80, left: 260 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Deterministic PRNG (mulberry32) + Box-Muller normal sampler ------------
+// --- Seeded generator (mulberry32) + Box-Muller normal sampler ---------------
 function mulberry32(seed) {
   return () => {
     seed |= 0;
@@ -27,8 +27,12 @@ function normal(mean, sd) {
   return mean + z * sd;
 }
 
-// --- Data: API response time distributions by service (ms) -----------------
-const services = [
+// Columns: set these to your data's column names
+const SERVICE = "Service"; // role: categories
+const RESPONSE = "Response Time (ms)"; // role: values
+
+// Data
+const specs = [
   { name: "Image CDN", mean: 42, sd: 7, n: 45, outliers: [] },
   { name: "Auth Service", mean: 58, sd: 11, n: 50, outliers: [] },
   { name: "Notification Queue", mean: 88, sd: 18, n: 40, outliers: [340] },
@@ -36,10 +40,15 @@ const services = [
   { name: "Search API", mean: 145, sd: 34, n: 55, outliers: [520, 610] },
   { name: "Recommendation Engine", mean: 218, sd: 48, n: 40, outliers: [680, 740, 790] },
 ];
+const data = specs.flatMap((s) =>
+  Array.from({ length: s.n }, () => Math.max(4, normal(s.mean, s.sd)))
+    .concat(s.outliers)
+    .map((v) => ({ [SERVICE]: s.name, [RESPONSE]: v })),
+);
 
-const groups = services.map((s) => {
-  const samples = Array.from({ length: s.n }, () => Math.max(4, normal(s.mean, s.sd)));
-  const values = samples.concat(s.outliers).sort((a, b) => a - b);
+// Plot
+const groups = Array.from(d3.group(data.filter((d) => d[RESPONSE] != null), (d) => d[SERVICE]), ([name, rows]) => {
+  const values = rows.map((d) => d[RESPONSE]).sort((a, b) => a - b);
   const q1 = d3.quantile(values, 0.25);
   const median = d3.quantile(values, 0.5);
   const q3 = d3.quantile(values, 0.75);
@@ -50,7 +59,7 @@ const groups = services.map((s) => {
   const whiskerLow = d3.min(inRange);
   const whiskerHigh = d3.max(inRange);
   const outliers = values.filter((v) => v < lowFence || v > highFence);
-  return { name: s.name, q1, median, q3, whiskerLow, whiskerHigh, outliers };
+  return { name, q1, median, q3, whiskerLow, whiskerHigh, outliers };
 });
 
 // Sort by median ascending so the fastest services read at the top.
@@ -154,7 +163,6 @@ boxGroups
   .attr("cy", boxHeight / 2)
   .attr("r", 6)
   .attr("fill", t.palette[0])
-  .attr("fill-opacity", 0.55)
   .attr("stroke", t.pageBg)
   .attr("stroke-width", 1.5);
 
@@ -182,7 +190,7 @@ svg
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "16px")
-  .text("Response Time (ms)");
+  .text(RESPONSE);
 
 // --- Title -----------------------------------------------------------------
 svg

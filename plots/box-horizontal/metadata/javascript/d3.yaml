@@ -2,54 +2,50 @@ library: d3
 language: javascript
 specification_id: box-horizontal
 created: '2026-09-02T13:30:50Z'
-updated: '2026-09-02T13:45:51Z'
+updated: '2026-12-13T07:56:49Z'
 generated_by: claude-sonnet
-workflow_run: 33635669039
+workflow_run: 49083910324
 issue: 2548
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/box-horizontal/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/box-horizontal/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/box-horizontal/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/box-horizontal/javascript/d3/plot-dark.html
-quality_score: 89
+quality_score: 86
 review:
   strengths:
-  - 'Fixed the Attempt-1 box-fill theme drift: the box body now uses a fixed opaque
-    pre-mix (d3.interpolateRgb(t.palette[0], "#ffffff")(0.28)) instead of alpha blending,
-    verified pixel-identical (RGB 71,185,154) between light and dark renders'
-  - 'Fixed the Attempt-1 x-axis tick-mark inconsistency: xAxis.selectAll(".line").remove()
-    now matches the y-axis, giving a clean, decoration-free look on both axes'
-  - Categories sorted ascending by median, so the fastest services read at the top
-    and latency risk increases down the chart
-  - 'Correct statistics throughout: Q1/median/Q3 via d3.quantile, 1.5x IQR whisker
-    fences, points outside classified as outliers and drawn separately'
-  - Deterministic mulberry32 PRNG + Box-Muller sampler gives fully reproducible per-service
-    distributions with no external dependency
+  - Correct statistics from d3.quantile with 1.5*IQR fences; outliers drawn separately
+    at their values, including the low Image CDN outlier
+  - 'Data colors identical across themes: opaque pre-mixed box tint and opaque #009E73
+    outlier dots; only chrome and the ink median line flip'
+  - Categories sorted by median so latency grows down the chart, with long service
+    names reading horizontally beside their boxes
+  - 'Idiomatic d3: data join per group with a nested join for outliers, axisBottom
+    with tickSize(ih) reused as the value-axis grid'
+  - 'Adaptable layout: column constants and one Data block of records, grouped with
+    d3.group in the plot code'
   weaknesses:
-  - 'VQ-07: Outlier circles still use fill-opacity 0.55 against the raw page background
-    (t.pageBg stroke ring), so the composited outlier color visibly shifts between
-    the light render (light mint, ~RGB 113,199,172) and the dark render (deep forest
-    green, ~RGB 11,98,73) even though the underlying t.palette[0] fill token is identical.
-    Apply the same fix already used for the box body -- pre-mix a fixed opaque tint
-    (e.g. d3.interpolateRgb(t.palette[0], t.pageBg)(0.55) computed per theme, or simply
-    raise fill-opacity toward 1 and keep the page-bg ring only as a thin separator
-    stroke) so outlier dots read as the same green in both themes.'
+  - 'Suggestion: the value axis is pinned at 0 (domain [0, xMax]); letting it follow
+    the data with d3.extent(...).nice() would match the spec''s ''not forced to zero''
+    wording, though the lowest value (~19 ms) leaves only ~2% unused here.'
+  - 'Suggestion: a light alternating band behind every other category row could help
+    the eye travel from long labels to distant outliers.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 -- not pure white, not dark.
-      Chrome: Bold dark title "box-horizontal · javascript · d3 · anyplot.ai" centered at top, clearly readable against the light background. Y-axis category labels (Image CDN, Auth Service, Notification Queue, Payment Gateway, Search API, Recommendation Engine, sorted ascending by median) render in a dark ink-soft tone, fully legible. X-axis tick labels ("0 ms" ... "800 ms") and the "Response Time (ms)" axis label are dark and legible. Subtle light-gray vertical gridlines at each 100ms tick, visible but not competing with the data. X-axis tick marks (small perpendicular lines) have been removed, matching the y-axis treatment.
-      Data: Six horizontal boxes in brand green (#009E73 stroke, opaque pre-mixed mint fill -- sampled RGB 71,185,154), a solid dark median line inside each box, thin whisker lines with end caps, and green outlier dots (visible on Notification Queue, Payment Gateway, Search API, Recommendation Engine) with a light ring matching the page background for separation.
-      Legibility verdict: PASS -- all text is clearly readable against the light background, no light-on-light issues.
+      Background: warm off-white, #FAF8F1 (not pure white).
+      Chrome: bold dark title 'box-horizontal · javascript · d3 · anyplot.ai' centered at top; six service names (Image CDN, Auth Service, Notification Queue, Payment Gateway, Search API, Recommendation Engine) in dark ink-soft on the left; x ticks '0 ms'..'800 ms' and the 'Response Time (ms)' axis title dark and legible; subtle light vertical grid at 100 ms steps.
+      Data: six horizontal boxes with #009E73 outlines and an opaque mint fill, heavy black median bars, grey whiskers with caps; outliers as solid #009E73 dots with page-colored rings (one low outlier for Image CDN, high outliers up to ~790 ms). Sorted by median, fastest at top.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 -- not pure black, not light.
-      Chrome: Title, y-axis category labels, x-axis tick labels, and the "Response Time (ms)" label all render in light/white tones, clearly legible against the dark background. Gridlines are subtle light lines at low opacity, visible but unobtrusive. No dark-on-dark text anywhere.
-      Data: Same six services in the same order. Box body color is now pixel-identical to the light render (sampled RGB 71,185,154 in both) -- the Attempt-1 fill-compositing bug is fixed for the box body via the fixed opaque pre-mix tint. However, outlier markers still shift: sampled outlier RGB is (11,98,73), a visibly deeper/darker forest-green versus (113,199,172) on the light render, because outlier fill-opacity 0.55 still composites directly against the theme page background instead of using a pre-mixed opaque tint like the box body now does.
-      Legibility verdict: PASS -- all text is fully readable against the dark background; only the outlier marker fill tone (not text, not the box body, not the stroke/median) shifts visibly between themes, which is a VQ-07 note rather than a legibility failure.
+      Background: warm near-black, #1A1A17 (not pure black).
+      Chrome: title, category labels, tick labels and axis title in light ink, all clearly readable; no dark-on-dark text; grid lines subtle but visible.
+      Data: box fill, outline and outlier dots are the same green as in the light render; only the median bar flips to light ink, which stays clearly visible against the mint fill.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -57,76 +53,75 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (14px x-ticks, 15px y-ticks, 16px axis
-          label, 22px title); well-proportioned, no overflow, readable in both themes
+        comment: Font sizes set explicitly (22px title, 16px axis title, 15px category
+          labels, 14px ticks); all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text or data elements in either render
+        comment: No text collides with text or marks; outliers sit well apart
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Box heights, whisker widths, and outlier radii (r=6) are all clearly
-          visible and well-proportioned for 6 groups of 40-55 points each
+        comment: Boxes, 1.5px whiskers with caps, 3px median and r=6 outlier dots
+          all clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single-hue series with sufficient contrast; outlier rings use page-bg
-          stroke for separation
+        comment: Single hue, median line in ink contrasts strongly with the mint box
+          fill; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot area occupies ~55% of canvas, balanced margins, nothing cut
-          off
+        comment: Plot area fills the canvas; 260px left margin is used by the long
+          service names; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '"Response Time (ms)" is descriptive with units'
+        comment: '''Response Time (ms)'' with unit, tick labels carry ''ms''; category
+          axis self-explanatory'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Box fill-theme-drift from Attempt 1 is fixed (pre-mixed opaque tint,
-          pixel-identical across themes), but outlier circles still alpha-composite
-          (fill-opacity 0.55) against the raw page background, so outlier dot color
-          visibly shifts between light (RGB 113,199,172) and dark (RGB 11,98,73) renders
+        passed: true
+        comment: '#009E73 first series; box fill is an opaque pre-mix and outliers
+          are opaque #009E73, so data colors are identical in both renders; backgrounds
+          #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 14
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Rounded box corners, opaque pre-mixed fill tint, background-punched
-          outlier rings show intentional craft beyond configured defaults
+        passed: false
+        comment: 'Beyond baseline: rounded box corners, opaque pre-mixed box tint
+          with a darker green outline, a heavy ink median bar that flips with the
+          theme'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: X-axis default tick marks now removed (fixed from Attempt 1) to match
-          the y-axis; subtle single-axis grid; generous whitespace via 0.45 band padding
+        passed: false
+        comment: Tick marks removed on both axes, grid only along the value axis,
+          page-coloured rings around outlier dots, generous 0.45 band padding
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Sorting by ascending median creates a clear visual hierarchy from
-          fastest to slowest service; outliers flag which services have latency-tail
-          risk
+        passed: false
+        comment: Median sort is what the Notes suggest; no further hierarchy chosen
     spec_compliance:
       score: 15
       max: 15
@@ -136,51 +131,51 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct horizontal box plot
+        comment: Correct horizontal box plot, no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Median line, quartile box, 1.5x IQR whiskers, and outliers all present
+        comment: Median line, Q1-Q3 box, 1.5*IQR whiskers with caps, outliers; C1-C4
+          all shown (categories sorted by median)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Categories on y-axis, numeric values on x-axis, matching the spec
+        comment: Categories on y, values on x; marks at their values; axis 0-800 ms
+          covers all data with only ~2% unused at the low end
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches exact required format; single series correctly omits
-          a legend
+        comment: Title in exact required format; single series, no legend needed (N/A)
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Shows varied spreads and outliers, though two of six services (Image
-          CDN, Auth Service) have no outliers at all
+        comment: Varied spreads and medians, skewed groups, low outlier (Image CDN)
+          and high outliers, groups without outliers
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: API response time distributions by service -- realistic, neutral,
-          comprehensible tech scenario
+        comment: API response times by named service - realistic and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Latency values (42ms CDN to 218ms recommendation engine, outliers
-          up to ~790ms) are plausible for real API services
+        comment: Medians ~40-220 ms with tail latencies to ~790 ms are plausible;
+          no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -190,62 +185,64 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear imports -> data -> plot flow; the two small helper functions
-          (mulberry32, normal) are the recommended seeded-RNG pattern for D3, not
-          over-engineering
+        comment: 'Top-to-bottom: constants, seeded generator, Data block, Plot; the
+          stats lambda is passed to Array.from'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed seed 42
+        comment: mulberry32(42) seeded generator
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only the d3 global is used, no unused imports
+        comment: Only the d3 global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, no fake functionality, appropriate complexity for computing
-          box-plot statistics from scratch
+        comment: Quartiles via d3.quantile, grouping via d3.group; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Builds exactly one svg into #container, sized from ANYPLOT_SIZE,
-          no animation, current d3 v7 API'
+        comment: 'One svg sized from ANYPLOT_SIZE in #container, no animation, current
+          d3 v7 API'
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Idiomatic scaleBand/scaleLinear, axisBottom/axisLeft, and data-join
-          pattern (including nested joins for outliers)
+        passed: false
+        comment: Data join per group with a nested join for outliers, scaleBand/scaleLinear,
+          axisBottom with tickSize(ih) reused as the grid, d3.group + d3.quantile
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Manual box-plot construction from d3-array quantiles and data joins
-          demonstrates D3's low-level approach, but the technique itself is generic
-          and could be replicated with minor changes in another SVG-capable library
+        passed: false
+        comment: d3.interpolateRgb pre-mixes the box tint; nested selection joins
+          are a d3-specific idiom
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T07:53:30Z'
 impl_tags:
   dependencies: []
-  techniques: []
+  techniques:
+  - layer-composition
+  - html-export
   patterns:
   - data-generation
-  - iteration-over-groups
+  - groupby-aggregation
   dataprep: []
   styling:
-  - alpha-blending
   - edge-highlighting
+  - grid-styling
