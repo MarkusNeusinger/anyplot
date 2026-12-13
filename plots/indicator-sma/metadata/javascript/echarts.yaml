@@ -2,9 +2,9 @@ library: echarts
 language: javascript
 specification_id: indicator-sma
 created: '2026-09-02T01:57:30Z'
-updated: '2026-12-13T19:33:49Z'
+updated: '2026-12-13T19:40:48Z'
 generated_by: claude-sonnet
-workflow_run: 49153315649
+workflow_run: 49154101827
 issue: 3651
 language_version: 22.23.5
 library_version: 6.1.0
@@ -12,40 +12,36 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/indicator
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/indicator-sma/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/indicator-sma/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/indicator-sma/javascript/echarts/plot-dark.html
-quality_score: 88
+quality_score: 89
 review:
   strengths:
-  - 'Close line uses the theme-adaptive neutral ink token while the SMAs take Imprint
-    positions 1-3 (SMA 20 = #009E73), identical across themes'
-  - SMAs begin only where their windows are full (null warm-up with connectNulls false),
+  - 'Close drawn as the heaviest, full-opacity line on the theme-adaptive ink token,
+    so the price is the dominant series while SMAs take Imprint positions 1-3 (SMA
+    20 = #009E73), identical across themes'
+  - SMAs begin only where their windows are full (null warm-up, connectNulls false),
     so SMA 200 visibly starts in Oct 2023
-  - Golden/Death Cross markLines now follow the conventional 50/200 definition and
-    land exactly on the SMA 50/SMA 200 crossings
+  - Series-bound markLines mark the Golden and Death Cross exactly at the SMA 50/SMA
+    200 crossings
   - Three-regime synthetic price path exercises lag, smoothing and crossovers in one
     window
-  - 'Idiomatic ECharts: time axis with useUTC, series-bound markLine, axis tooltip
-    in the HTML, animation disabled'
-  - Data block follows the role-constant/records contract, so the chart adapts to
-    real data
+  - 'Idiomatic ECharts: time axis with useUTC, z ordering, axis tooltip in the HTML,
+    animation disabled; role constants make the Data block replaceable'
   weaknesses:
-  - 'SC-02 (both): the close line is drawn at 1.75 px and 0.75 opacity, thinner and
-    fainter than SMA 20 at 3 px, so the green SMA rather than the price reads as the
-    dominant series (spec C1) → close at full opacity and at least as heavy as the
-    heaviest SMA (about +1 to +1.5 px, or thin the SMAs to about 2 px). Likely cause:
-    Close lineStyle width 1.75 / opacity 0.75 vs SMA 20 width 3.'
+  - 'Suggestion: the crossover labels at 12px could match the 14px tick labels for
+    a more even text scale.'
   - 'Suggestion: a slightly darker label colour for the crossover markLines would
     tie them visually to the SMA 50/200 pair they mark.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white consistent with #FAF8F1, not pure white.
-      Chrome: centered title 'indicator-sma · javascript · echarts · anyplot.ai' in dark ink; legend row Close / SMA 20 / SMA 50 / SMA 200 below it; y axis 'Price (USD)' with ticks 120-240; time ticks Apr, Jul, Oct, 2024 (bold), Apr, Jul, Oct; subtle horizontal grid; two dashed vertical markLines labelled 'Death Cross' (~Mar 2024) and 'Golden Cross' (~late Jul 2024) above the plot area. All text readable.
-      Data: close as a thin semi-transparent dark-ink line; SMA 20 brand green #009E73 (thickest), SMA 50 lavender, SMA 200 blue starting Oct 2023. SMAs start progressively later, lag the price, and the markLines sit exactly where lavender crosses blue.
+      Chrome: centered title 'indicator-sma · javascript · echarts · anyplot.ai' in dark ink; legend Close / SMA 20 / SMA 50 / SMA 200 below it; y axis 'Price (USD)' 120-240; time ticks Apr, Jul, Oct, 2024 (bold), Apr, Jul, Oct; subtle horizontal grid only; dashed vertical markLines labelled 'Death Cross' (~Mar 2024) and 'Golden Cross' (~late Jul 2024) above the plot area. All text readable.
+      Data: close as a heavy solid near-black line (dominant); SMA 20 brand green #009E73 hugging the price, SMA 50 lavender, SMA 200 blue starting Oct 2023 and smoothest. SMAs start progressively later, lag the price; markLines sit on the lavender/blue crossings.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black consistent with #1A1A17, not pure black.
-      Chrome: title, legend, tick labels, axis name and crossover labels in light ink/inkSoft; grid subtle; no dark-on-dark text.
-      Data: SMA 20 green, SMA 50 lavender, SMA 200 blue identical to the light render; close flips to light ink as the neutral anchor. Same geometry as light.
+      Chrome: title, legend, tick labels, axis name and crossover labels in light ink; grid subtle; no dark-on-dark text.
+      Data: SMA 20 green, SMA 50 lavender, SMA 200 blue identical to the light render; close flips to a heavy off-white line and stays dominant. Same geometry as light.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -57,15 +53,15 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22px, legend/axis/tick 14px, crossover labels 12px set explicitly;
-          all readable in both themes
+        comment: Title 22px, legend/tick/axis-name 14px, crossover labels 12px set
+          explicitly; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: No text collisions; crossover labels sit above the plot area clear
-          of the legend and data
+          of legend and data
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -97,8 +93,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'SMA 20 = #009E73, SMA 50/200 follow Imprint order; close uses the
-          theme-adaptive neutral ink anchor; backgrounds correct in both themes'
+        comment: 'SMA 20 = #009E73, SMA 50/200 follow Imprint order; close on the
+          theme-adaptive ink token; backgrounds #FAF8F1/#1A1A17'
     design_excellence:
       score: 12
       max: 20
@@ -108,8 +104,8 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Deliberate line-weight hierarchy across the SMAs and the close set
-          as a neutral ink layer, beyond baseline chrome
+        comment: 'Deliberate line-weight hierarchy: close heaviest at 3px in neutral
+          ink, SMA 20 2.5px, SMA 50/200 2px, beyond the baseline'
       - id: DE-02
         name: Visual Refinement
         score: 3
@@ -125,7 +121,7 @@ review:
         comment: Golden/Death Cross markLines at the 50/200 crossings give a focal
           point the Notes do not prescribe
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -136,24 +132,25 @@ review:
         comment: Correct multi-SMA overlay line chart
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Close is drawn thinner and lighter than SMA 20, so the price is not
-          the dominant series (C1; defect line); other Notes bullets met
+        passed: true
+        comment: 'All Notes and good-version bullets met: close is the heaviest, full-opacity
+          line and reads as the dominant series (C1)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Time on x, price on y, SMAs start only where their windows are full
-          (connectNulls false), y axis fitted to data
+        comment: 'Time on x, price on y, SMAs null during warm-up (connectNulls false),
+          y axis fitted to the data (scale: true)'
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exact; legend reads Close, SMA 20, SMA 50, SMA 200
+        comment: Title format exact; legend reads Close, SMA 20, SMA 50, SMA 200;
+          crossover lines directly labelled
     data_quality:
       score: 15
       max: 15
@@ -163,7 +160,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Climb, slide and rally regimes show lag, warm-up gaps and crossovers
+        comment: Climb, slide and rally regimes show lag, warm-up gaps, smoothing
+          differences and crossovers
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -175,9 +173,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: 460 business days in spec range 250-500; SMA 200 starts
-          at day 200 (Oct 2023), SMA 50 in Mar 2023, SMA 20 in Feb 2023; prices 136-237
-          USD'
+        comment: 'Checked: 460 business days (spec 250-500); SMA 200 starts at row
+          200 (Oct 2023), SMA 50 Mar 2023, SMA 20 Feb 2023; markLines land on the
+          SMA 50/200 crossings; prices 136-237 USD'
     code_quality:
       score: 10
       max: 10
@@ -188,7 +186,7 @@ review:
         max: 3
         passed: true
         comment: Columns -> Data -> Plot top to bottom; lcg and sma are short helpers
-          above their first use
+          above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -206,15 +204,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; SMA has no ECharts transform, so the short
-          hand computation is fine
+        comment: Appropriate complexity; ECharts has no moving-average transform,
+          so the short hand computation is fine
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract, animation false, useUTC with a time axis, ECharts
-          6 API
+        comment: Mount-node contract, animation false, useUTC with a time axis, current
+          ECharts API
     library_mastery:
       score: 7
       max: 10
@@ -224,30 +222,30 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Idiomatic time axis with useUTC, series-level lineStyle/z ordering,
-          connectNulls false for SMA gaps, axis tooltip
+        comment: Idiomatic time axis with useUTC, series-level z ordering, connectNulls
+          false for SMA warm-up, axis tooltip
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: false
-        comment: Series-bound markLine for crossover events is an ECharts-native feature
+        comment: Series-bound markLine with data-driven xAxis entries for the crossover
+          events is an ECharts-native feature
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-13T19:30:27Z'
+  rendered_at: '2026-12-13T19:37:52Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - layer-composition
-  - hover-tooltips
-  - html-export
   patterns:
   - data-generation
+  - columnar-data
   dataprep:
   - rolling-window
   - time-series
   styling:
-  - publication-ready
-  - alpha-blending
+  - minimal-chrome
+  - grid-styling
