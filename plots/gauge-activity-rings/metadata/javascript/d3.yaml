@@ -2,126 +2,124 @@ library: d3
 language: javascript
 specification_id: gauge-activity-rings
 created: '2026-06-14T20:49:37Z'
-updated: '2026-06-14T21:09:01Z'
+updated: '2026-12-13T09:50:26Z'
 generated_by: claude-sonnet
-workflow_run: 27511432098
+workflow_run: 49094413522
 issue: 8648
-language_version: 22.22.3
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/gauge-activity-rings/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/gauge-activity-rings/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/gauge-activity-rings/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/gauge-activity-rings/javascript/d3/plot-dark.html
-quality_score: 89
+quality_score: 84
 review:
   strengths:
-  - Iconic activity-ring aesthetic with rounded linecaps achieved correctly using
-    SVG stroke arc technique
-  - 'Full Imprint palette compliance: correct first color (#009E73), theme-adaptive
-    chrome, identical data colors across themes'
-  - 'Perfect spec compliance: all required features present, exact example data, correct
-    orientation directive'
-  - Proportional sizing via width/height multipliers ensures the layout scales correctly
-  - Realistic fitness tracker data with appropriate units in legend
+  - Stroke-based SVG arcs with stroke-linecap round reproduce the iconic activity-ring
+    look; each ring sits on a full-circle track in its own color at 0.18 opacity,
+    visible in both themes
+  - Imprint palette in canonical order with theme-adaptive chrome from t.ink/t.inkSoft;
+    data colors identical across themes
+  - Two-tier legend pairs each metric's percent with its raw value, goal and unit;
+    center headline (76% complete) stays inside the innermost ring
+  - Role constants and a records data block keep the snippet adaptable; ring spacing
+    scales with the ring count
   weaknesses:
-  - arcPath helper function breaks strict KISS structure; could inline the arc path
-    computation into the forEach loop
-  - 'LM-02: d3.scaleOrdinal could be used for color mapping instead of manual array
-    indexing for more idiomatic D3'
-  - Legend dot horizontal offset computed as nameSize * 4.5 is a magic-number approximation
-    that may misalign; a fixed-px offset would be more robust
+  - 'Suggestion: place each legend dot at a fixed gap from its measured text (getComputedTextLength)
+    so the three entries align the same way.'
+  - 'Suggestion: build the rings with a selectAll().data().join() so the marks follow
+    D3''s data-join idiom.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct anyplot light surface, not pure white
-      Chrome: Title "gauge-activity-rings · javascript · d3 · anyplot.ai" at 22px in dark ink (#1A1A17) — readable. Center label "76%" (~46px bold) and "complete" (~17px) in dark ink — readable. Legend metric names (~20px) and value/goal text (~16px) in dark ink and inkSoft — readable.
-      Data: Three concentric rings — outermost green (#009E73, Move 70%), middle lavender (#C475FD, Exercise 83%), innermost blue (#4467A3, Stand 75%). Background tracks at 18% opacity. Rounded linecaps on progress arcs.
+      Background: warm off-white #FAF8F1, not pure white
+      Chrome: title 'gauge-activity-rings · javascript · d3 · anyplot.ai' in dark ink at the top; center '76%' bold with 'complete' caption in soft ink; three-column legend below the rings ('Move · 70%' / '420 / 600 kcal', 'Exercise · 83%' / '25 / 30 min', 'Stand · 75%' / '9 / 12 hr'), all readable
+      Data: three concentric rings spanning about 68% of the width, outer green #009E73 (Move, 70%), middle lavender (Exercise, 83%), inner blue (Stand, 75%); each starts at 12 o'clock and sweeps clockwise with round caps over a pale full-circle track of its own color
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct anyplot dark surface, not pure black
-      Chrome: Title, center label, and legend text all render in light-colored ink (approx #F0EFE8 / #B8B7B0) — clearly readable against the dark background. No dark-on-dark text failures detected.
-      Data: Colors identical to light render — green (#009E73) outermost, lavender (#C475FD) middle, blue (#4467A3) innermost. Only chrome (text, background) flips between themes; data colors are theme-invariant.
+      Background: warm near-black #1A1A17, not pure black
+      Chrome: title, center headline and legend names in light ink, value lines in soft light grey; all readable, no dark-on-dark text
+      Data: ring colors identical to the light render; tracks are dim tints of each color, still visible against the dark surface (the blue track is the faintest but readable)
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set and proportional; 22px title reads
-          well for the square canvas but is on the smaller side for the mandated title
-          format
+        comment: Font sizes set explicitly (title 22px, legend 20/16px, center 46/17px);
+          all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between rings, center label, or legend elements
+        comment: No text collides with rings or other text; center headline sits inside
+          the innermost ring
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Ring stroke width ~60px CSS appropriate for canvas; background tracks
-          at 18% opacity clearly visible
+        comment: Thick round-capped strokes; tracks at 0.18 opacity visible on both
+          surfaces; legend dots match ring colors
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Three Imprint palette hues (green/lavender/blue) are perceptually
-          distinct and CVD-safe
+        comment: Green, lavender and blue differ in lightness and hue; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Chart fills square canvas well; rings centered above mid-canvas,
-          legend cleanly below; balanced whitespace
+        comment: Rings span about 68% of the canvas width; title, rings and two-tier
+          legend fill the square with balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No traditional axes (correct for radial); legend includes metric
-          names with units; title correct
+        comment: N/A for axes (radial chart); legend carries metric names, value/goal
+          and units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73; palette[0/1/2] in order; backgrounds #FAF8F1/#1A1A17;
-          chrome theme-adapts via t.ink/t.inkSoft'
+        comment: 'Imprint positions 1-3 in canonical order, first ring #009E73; backgrounds
+          #FAF8F1/#1A1A17; chrome via t.ink/t.inkSoft'
     design_excellence:
-      score: 14
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Professional activity-ring look; intentional opacity 0.18 for tracks;
-          rounded linecaps give iconic fitness-tracker feel; above generic defaults
-          but not quite publication-ready
+        comment: 'Typographic hierarchy beyond the baseline: 46px bold headline over
+          a soft 17px caption, two-tier legend (bold name and percent over soft value/goal)'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: No unnecessary chrome; generous whitespace; clean legend. Some room
-          to refine legend dot alignment precision
+        passed: false
+        comment: Style-guide baseline; legend dot-to-text gaps differ per entry (wide
+          for Move/Stand, tight for Exercise)
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Center 76% headline gives immediate summary; per-ring labels provide
-          detail; outer-to-inner ordering follows spec intent
+        comment: Legend pairs each percent with its raw value, goal and unit, so completion
+          and absolute progress read together
     spec_compliance:
       score: 15
       max: 15
@@ -131,29 +129,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct concentric radial progress arcs; iconic activity-ring implementation
+        comment: Concentric activity rings with rounded caps, no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 12 o'clock start, clockwise sweep, rounded linecaps, background tracks,
-          3 rings, fraction clamped, consistent strokeW, center label, color legend,
-          square orientation
+        comment: 'Top start, clockwise sweep, round caps, faint full tracks, outer-to-inner
+          order, equal strokes, square canvas, legend, optional center headline: all
+          present'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'Spec example data used exactly: Move 420/600 kcal, Exercise 25/30
-          min, Stand 9/12 hr'
+        comment: Sweeps match 70%, 83%, 75% (value/goal); sweep clamped below one
+          full turn
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title is gauge-activity-rings · javascript · d3 · anyplot.ai; legend
-          correctly maps colors to metric names with values and units
+        comment: Title gauge-activity-rings · javascript · d3 · anyplot.ai; legend
+          maps colors to metric names
     data_quality:
       score: 15
       max: 15
@@ -163,87 +161,85 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Three rings at different completion levels (70%, 83%, 75%); background
-          tracks; center summary; per-ring legend with raw values and units
+        comment: Three rings at different completions with tracks and headline; over-goal
+          condition not met by the data, so no deduction
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Daily fitness tracker scenario (Move/Exercise/Stand) is real-world,
-          neutral, immediately recognizable
+        comment: Daily fitness Move/Exercise/Stand with kcal/min/hr units; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values match real-world fitness goals consistent with consumer wearable
-          defaults
+        comment: 'Checked: 420/600=70%, 25/30=83%, 9/12=75%, mean 76%, all computed
+          in code and matching the render'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Mostly linear; arcPath arrow function is a small KISS violation though
-          necessary for SVG arc math
+        comment: Top to bottom; arcPath is a short helper above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hard-coded data
+        comment: Hard-coded deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: D3 is the global only; no unused imports
+        comment: Only the d3 global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, concise D3 code; proportional sizing via width multipliers
-          is idiomatic
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Harness writes plot-{THEME}.png and .html; D3 7.9.0 API correct
+        comment: Mount-node contract, svg sized from ANYPLOT_SIZE, no animation; harness
+          writes PNG+HTML
     library_mastery:
-      score: 7
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Correct D3 selection model; data-driven element creation; raw SVG
-          arc notation appropriate for stroke-based arcs
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Uses SVG stroke-linecap:round via D3 attribute setting; opacity-based
-          background tracks; could use d3.scaleOrdinal for color mapping more distinctively
+        comment: D3 selections append SVG circle/path elements; forEach+append rather
+          than a data join, so default
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T09:47:58Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - html-export
   - custom-legend
   patterns:
-  - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
-  - alpha-blending
   - minimal-chrome
+  - alpha-blending

@@ -1,26 +1,37 @@
 // anyplot.ai
 // gauge-activity-rings: Activity Rings Progress Chart
-// Library: d3 7.9.0 | JavaScript 22.22.3
-// Quality: 89/100 | Created: 2026-06-14
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 84/100 | Updated: 2026-12-13
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 
-// --- Data: daily fitness goals (3-ring canonical layout) --------------------
-const rings = [
-  { metric: "Move",     value: 420, goal: 600, unit: "kcal" },
-  { metric: "Exercise", value: 25,  goal: 30,  unit: "min"  },
-  { metric: "Stand",    value: 9,   goal: 12,  unit: "hr"   },
+// Columns: set these to your data's column names
+const METRIC = "Metric";  // role: metric
+const VALUE = "Value";  // role: value
+const GOAL = "Goal";  // role: goal
+const UNIT = "Unit";
+
+// Data: daily fitness goals (3-ring canonical layout)
+const data = [
+  { [METRIC]: "Move",     [VALUE]: 420, [GOAL]: 600, [UNIT]: "kcal" },
+  { [METRIC]: "Exercise", [VALUE]: 25,  [GOAL]: 30,  [UNIT]: "min"  },
+  { [METRIC]: "Stand",    [VALUE]: 9,   [GOAL]: 12,  [UNIT]: "hr"   },
 ];
-const colors = [t.palette[0], t.palette[1], t.palette[2]];
+
+// Plot
+const rings = data;
+const colors = rings.map((_, i) => t.palette[i % t.palette.length]);
 
 // --- Layout -----------------------------------------------------------------
 const cx     = width / 2;
-const cy     = Math.round(height * 0.48);
-const strokeW = Math.round(width * 0.05);    // 60px track width at 1200 CSS px
-const step    = Math.round(width * 0.0708);  // 85px center-to-center ring spacing
-const outerR  = Math.round(width * 0.25);    // 300px outermost ring radius
+const cy     = Math.round(height * 0.47);
+const outerR  = Math.round(width * 0.31);    // 372px outermost ring radius
+const n       = rings.length;
+// ring spacing shrinks only when many rings would reach the center
+const step    = Math.min(Math.round(width * 0.0885), (outerR - width * 0.11) / Math.max(n - 1, 1)); // 106px center-to-center
+const strokeW = Math.min(Math.round(width * 0.0625), step * 0.7);  // 75px track width at 1200 CSS px
 const radii   = rings.map((_, i) => outerR - i * step);
 
 const START = -Math.PI / 2; // 12 o'clock position
@@ -47,7 +58,7 @@ const arcPath = (r, fraction) => {
 // --- Draw rings (outer → inner) ---------------------------------------------
 rings.forEach((d, i) => {
   const r = radii[i];
-  const fraction = d.value / d.goal;
+  const fraction = d[VALUE] / d[GOAL];
   const color = colors[i];
 
   // Full-circle background track
@@ -68,7 +79,7 @@ rings.forEach((d, i) => {
 });
 
 // --- Center label: average completion ---------------------------------------
-const avgPct  = Math.round(rings.reduce((s, d) => s + d.value / d.goal, 0) / rings.length * 100);
+const avgPct  = Math.round(rings.reduce((s, d) => s + d[VALUE] / d[GOAL], 0) / rings.length * 100);
 const pctSize = Math.round(width * 0.038);  // 46px
 const subSize = Math.round(width * 0.014);  // 17px
 
@@ -96,7 +107,7 @@ const dotR     = Math.round(width * 0.008);  // 10px
 
 rings.forEach((d, i) => {
   const lx   = colW * i + colW / 2;
-  const pct  = Math.round(d.value / d.goal * 100);
+  const pct  = Math.round(d[VALUE] / d[GOAL] * 100);
   const color = colors[i];
 
   svg.append("circle")
@@ -112,7 +123,7 @@ rings.forEach((d, i) => {
     .attr("fill", t.ink)
     .style("font-size", `${nameSize}px`)
     .style("font-weight", "600")
-    .text(`${d.metric}  ·  ${pct}%`);
+    .text(`${d[METRIC]}  ·  ${pct}%`);
 
   svg.append("text")
     .attr("x", lx)
@@ -120,7 +131,7 @@ rings.forEach((d, i) => {
     .attr("text-anchor", "middle")
     .attr("fill", t.inkSoft)
     .style("font-size", `${valSize}px`)
-    .text(`${d.value} / ${d.goal} ${d.unit}`);
+    .text(`${d[VALUE]} / ${d[GOAL]} ${d[UNIT]}`);
 });
 
 // --- Title ------------------------------------------------------------------
