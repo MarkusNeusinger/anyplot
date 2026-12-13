@@ -4,6 +4,7 @@
 // Quality: 81/100 | Updated: 2026-12-12
 //# anyplot-orientation: square
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
+import { PiePlot } from "@mui/x-charts/PieChart";
 import { useDrawingArea } from "@mui/x-charts/hooks";
 
 const t = window.ANYPLOT_TOKENS;
@@ -18,6 +19,7 @@ const NICE_STEPS = [1, 2, 2.5, 5, 10]; // round step multipliers for bin widths 
 const SECTOR_GAP_DEG = 1.4; // gap between neighbouring spokes
 const LABEL_BAND = 54; // px between the outer ring and the compass labels' edge
 const TITLE = "windrose-basic · javascript · muix · anyplot.ai";
+const MARGIN = { top: 16, right: 24, bottom: 8, left: 24 };
 const TITLE_H = 80;
 const LEGEND_H = 64;
 
@@ -103,18 +105,19 @@ const rampAt = (stops, x) => {
 };
 const binColors = binStarts.map((_, i) => rampAt(t.seqMarks, i / (SPEED_BINS - 1)));
 
-// Wedges in unit radii (share of the outer ring) and SVG angles (0 at 3 o'clock)
-const toSvg = Math.PI / 180;
-const wedges = COMPASS.flatMap((_, s) =>
+// Wedges as pie series: one per sector and speed class, with the angle span of
+// its sector (0 at north, clockwise) and its radii as shares of the outer ring
+const wedges = COMPASS.flatMap((point, s) =>
   binStarts.map((_, b) => ({
-    key: `${s}-${b}`,
+    id: `${point}-${b}`,
     color: binColors[b],
     inner: (cumulative[s][b] - pct[s][b]) / ringMax,
     outer: cumulative[s][b] / ringMax,
-    a0: ((s - 0.5) * SECTOR_DEG + SECTOR_GAP_DEG / 2 - 90) * toSvg,
-    a1: ((s + 0.5) * SECTOR_DEG - SECTOR_GAP_DEG / 2 - 90) * toSvg,
+    startAngle: (s - 0.5) * SECTOR_DEG + SECTOR_GAP_DEG / 2,
+    endAngle: (s + 0.5) * SECTOR_DEG - SECTOR_GAP_DEG / 2,
   })),
 ).filter((w) => w.outer > w.inner);
+const toSvg = Math.PI / 180;
 // Ring labels run along the sector boundary whose two neighbours hold the fewest observations
 const quietBoundary = COMPASS.reduce(
   (best, _, s) => (totals[s] + totals[(s + 1) % COMPASS.length] < totals[best] + totals[(best + 1) % COMPASS.length] ? s : best),
@@ -123,27 +126,17 @@ const quietBoundary = COMPASS.reduce(
 const ringAngle = ((quietBoundary + 0.5) * SECTOR_DEG - 90) * toSvg;
 const SUBTITLE = `${n.toLocaleString("en-US")} observations · ${COMPASS.length} sectors of ${SECTOR_DEG}° · spoke length: share of all observations (%)`;
 
-// The community package has no polar bar chart: a custom layer maps the stacked
-// sectors onto the chart's drawing area.
-function WindRoseLayer() {
+// The community package has no polar bar chart: the pie series draw the wedges,
+// and this layer adds the frequency rings and the compass labels around them.
+function WindRoseLayer({ R }) {
   const { left, top, width, height } = useDrawingArea();
   const cx = left + width / 2;
   const cy = top + height / 2;
-  const R = Math.min(width, height) / 2 - LABEL_BAND;
 
   return (
     <g>
       {rings.map((level) => (
         <circle key={`ring-${level}`} cx={cx} cy={cy} r={(level / ringMax) * R} fill="none" stroke={t.grid} strokeWidth={1.25} />
-      ))}
-      {wedges.map((w) => (
-        <path
-          key={w.key}
-          d={`M ${cx + w.outer * R * Math.cos(w.a0)} ${cy + w.outer * R * Math.sin(w.a0)} A ${w.outer * R} ${w.outer * R} 0 0 1 ${cx + w.outer * R * Math.cos(w.a1)} ${cy + w.outer * R * Math.sin(w.a1)} L ${cx + w.inner * R * Math.cos(w.a1)} ${cy + w.inner * R * Math.sin(w.a1)} A ${w.inner * R} ${w.inner * R} 0 0 0 ${cx + w.inner * R * Math.cos(w.a0)} ${cy + w.inner * R * Math.sin(w.a0)} Z`}
-          fill={w.color}
-          stroke={t.pageBg}
-          strokeWidth={1}
-        />
       ))}
       {rings.map((level) => (
         <text
@@ -187,6 +180,8 @@ function WindRoseLayer() {
 
 export default function Chart() {
   const { width, height } = window.ANYPLOT_SIZE;
+  const chartHeight = height - TITLE_H - LEGEND_H;
+  const R = Math.min(width - MARGIN.left - MARGIN.right, chartHeight - MARGIN.top - MARGIN.bottom) / 2 - LABEL_BAND;
 
   return (
     <div style={{ width, height, background: t.pageBg, display: "flex", flexDirection: "column" }}>
@@ -196,12 +191,22 @@ export default function Chart() {
       </div>
       <ChartsContainer
         width={width}
-        height={height - TITLE_H - LEGEND_H}
-        series={[]}
+        height={chartHeight}
+        series={wedges.map((w) => ({
+          type: "pie",
+          id: w.id,
+          data: [{ id: w.id, value: 1, color: w.color }],
+          startAngle: w.startAngle,
+          endAngle: w.endAngle,
+          innerRadius: w.inner * R,
+          outerRadius: w.outer * R,
+        }))}
         skipAnimation
-        margin={{ top: 16, right: 24, bottom: 8, left: 24 }}
+        margin={MARGIN}
+        sx={{ "& .MuiPieArc-root": { stroke: t.pageBg, strokeWidth: 1 } }}
       >
-        <WindRoseLayer />
+        <PiePlot />
+        <WindRoseLayer R={R} />
       </ChartsContainer>
       <div
         style={{
