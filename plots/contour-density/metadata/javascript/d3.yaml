@@ -2,132 +2,131 @@ library: d3
 language: javascript
 specification_id: contour-density
 created: '2026-09-04T23:06:43Z'
-updated: '2026-09-04T23:19:08Z'
+updated: '2026-12-13T08:42:27Z'
 generated_by: claude-sonnet
-workflow_run: 33927836789
+workflow_run: 49087915030
 issue: 2552
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/contour-density/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/contour-density/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/contour-density/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/contour-density/javascript/d3/plot-dark.html
-quality_score: 89
+quality_score: 85
 review:
   strengths:
-  - Correct, idiomatic use of d3.contourDensity() + d3.geoPath() to compute and render
-    true KDE contours — a distinctly d3-specific feature not easily replicated in
-    most libraries
-  - Filled contour + semi-transparent scatter overlay combines density bands with
-    individual-point context, directly matching the spec's suggested 'combine with
-    scatter plot overlay' note
-  - Sequential Imprint colormap (green→blue) correctly used for continuous density
-    data instead of the categorical palette
-  - Realistic, well-known bimodal dataset (Old Faithful eruption duration vs. waiting
-    time) with domain-appropriate scale and values
-  - Theme-adaptive chrome throughout (axis text, ticks, spines, scatter ink, contour
-    stroke) — both renders pass legibility checks with no dark-on-dark/light-on-light
-    issues
-  - 'Repair loop directly addressed prior review feedback: added a subtle grid on
-    both axes, increased scatter marker size/opacity and added a page-bg stroke for
-    better separation, and bumped tick/legend font sizes'
+  - d3.contourDensity + d3.geoPath compute and draw true KDE isobands as GeoJSON polygons,
+    the d3-native contour pipeline
+  - 'Filled bands use the imprint_seq fields stops of each theme through t.seqFields:
+    mint to deep violet on light, dark olive to pale blue on dark, so the density
+    peak stands out from the page in both renders'
+  - Bandwidth 32 keeps the two eruption clusters cleanly separate with smooth nested
+    rings and no islands around single points
+  - Scatter overlay drawn as small, faint ink points with a page-colored halo at their
+    exact values, so the contours stay the main signal
+  - Page-colored hairlines between the filled bands keep the 16 levels distinguishable
+    in both themes
+  - Theme tokens threaded through every chrome element; all text readable in both
+    renders
   weaknesses:
-  - Legend 'High'/'Low'/'Point density' text and axis tick labels remain on the smaller
-    side (15-16px) relative to the very large 3200px canvas — bump a couple more px
-    for stronger mobile legibility
-  - Design execution, while polished, is still fairly standard d3 idiom without a
-    distinguishing visual flourish (e.g. an annotated density-peak label)
-  - Scatter overlay is still fairly subtle over the densest blue contour band, though
-    noticeably improved from the previous attempt
+  - 'SC-03 (both): the density color bar carries only ''High'' and ''Low'' text, so
+    no density value can be read off any band color → labelled round ticks spanning
+    the color bar''s range, in points per unit area of the two axes (e.g. a d3.axisRight
+    on a scale over the density extent converted from per-pixel to per (min × min)).
+    Likely cause: the legend block draws a gradient rect with two text labels and
+    no axis.'
+  - 'Suggestion: the 12 % padding plus nice() leaves empty strips below 47 min and
+    left of 1.1 min; a smaller pad would give the two clusters more room.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 (not pure white, not dark).
-      Chrome: Title "contour-density · javascript · d3 · anyplot.ai" in dark ink, centered top, clearly legible. X-axis label "Eruption Duration (minutes)" and Y-axis label "Waiting Time to Next Eruption (minutes)" in dark ink, both readable. Tick labels in medium-gray ink, legible against the light background. A subtle grid now runs on both axes behind the contour fill (new since the previous attempt), plus an L-shaped axis frame.
-      Data: Two clearly separated bimodal clusters of filled density contours, colored with the Imprint sequential ramp (brand green #009E73 at low density, transitioning to blue at the high-density core) — matches the imprint_seq spec for continuous data. A semi-transparent dark-ink scatter overlay (now larger, with a light page-bg stroke) shows individual data points for context, plus a handful of light-gray outlier points outside the contour bands. A vertical gradient legend on the right reads "High" at top and "Low" at bottom, labeled "Point density," using the same green→blue ramp.
-      Legibility verdict: PASS.
+      Background: Warm off-white, consistent with #FAF8F1.
+      Chrome: Bold title "contour-density · javascript · d3 · anyplot.ai" centred at the top in dark ink; axis titles "Eruption Duration (minutes)" and "Waiting Time to Next Eruption (minutes)" in dark ink; tick labels 1-6 and 40-100 in soft dark gray; subtle light grid on both axes; L-shaped axis frame. All text readable.
+      Data: Two filled density-contour clusters (around 2 min / 60 min and 4.3 min / 86 min) with about 16 nested bands running pale mint → brand green #009E73 → deep blue → dark violet at the peak of the larger cluster; the smaller cluster peaks in green. Thin page-colored lines separate the bands. 320 small faint dark points overlay the bands, with sparse tail points outside the outer contour. Vertical color bar on the right, "High" at top, "Low" at bottom, rotated "Point density" title.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 (not pure black, not light).
-      Chrome: Title in light/off-white ink, clearly legible against the dark background. Axis labels in light ink, tick labels in lighter gray — all readable, no dark-on-dark failures observed. The same subtle grid is visible on both axes at low opacity. Axis lines and legend border rendered in a soft light tone, visible against the dark surface.
-      Data: Contour fills use the identical green→blue sequential ramp as the light render — data colors did not shift between themes, only the chrome (background, text, grid, legend border) flipped. Scatter overlay dots now render in light ink (theme-adaptive token) with a dark page-bg stroke, remaining clearly visible against both the dark background and the colored contour fills. Legend gradient and "High"/"Low"/"Point density" labels are legible in light-colored text.
-      Legibility verdict: PASS.
+      Background: Warm near-black, consistent with #1A1A17.
+      Chrome: Title, axis titles and the High/Low labels in light ink; tick labels and the "Point density" title in soft light gray; grid subtle but visible. No dark-on-dark text.
+      Data: Same cluster geometry; the continuous ramp takes the dark fields stops - dark olive at low density → brand green #009E73 → pale blue at the peak - so the densest core is the brightest area. Overlay points in light ink with a dark halo, visible over every band. Color bar shows the same dark-theme ramp. No categorical colors are used, so nothing needs to match between themes.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes with explicit font sizes; legend
-          and tick labels (15-16px) still on the smaller side for the 3200px canvas
+        comment: Explicit px sizes (title 22, axis titles 20, ticks and legend 18)
+          inside the library prompt's 14-22 px range; all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between text, data, or legend
+        comment: No text collisions; the color bar and its labels sit clear of the
+          plot area
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Contours clearly visible; scatter context markers now larger with
-          a page-bg stroke, clearly distinguishable from the contour fill
+        comment: Filled bands clearly visible; 320 overlay points small and faint
+          with a page-colored halo, readable over every band
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq green→blue ramp, good contrast, CVD-safe
+        comment: Sequential ramp varies in lightness monotonically; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: No clipping/overflow; subtle grid added on both axes improves value-reading;
-          good proportions
+        comment: Plot area fills the landscape canvas, color bar balanced on the right,
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis labels with units
+        comment: Descriptive axis titles with units (minutes)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Correct use of imprint_seq for continuous density; theme-correct
-          backgrounds; identical data colors across themes
+        comment: 'imprint_seq fields stops of each theme via t.seqFields (mint to
+          violet on light, olive to pale blue on dark); backgrounds #FAF8F1 / #1A1A17;
+          chrome theme-correct'
     design_excellence:
-      score: 13
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: Contour + scatter combo with sequential legend shows design thought,
-          but fairly standard d3 idiom
+        comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: L-shaped axes, new subtle grid, refined marker strokes, generous
-          whitespace — improved over the previous attempt
+        comment: Page-colored hairlines separate the filled bands and halo the overlay
+          points, so bands and points stay distinct in both themes
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: Bimodal clusters with density-driven color create clear focal points
+        comment: Data displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -135,25 +134,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct filled density-contour plot
+        comment: Filled KDE density contours with scatter overlay, both allowed by
+          the Notes
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: KDE contours, multiple levels, scatter overlay for context
+        comment: C1 nested rings per cluster, C2 16 levels with a High/Low color bar,
+          C3 bandwidth keeps two clean clusters without islands, C4 faint small points,
+          C5 sequential fields ramp with distinguishable bands - all met
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: X/Y correctly mapped, axes cover full data range
+        passed: false
+        comment: X/Y mapped correctly and fitted to the data, but the color bar carries
+          only High/Low and no value can be read off it (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format exactly; legend labeled clearly
+        comment: Mandated title format; color bar titled 'Point density'
     data_quality:
       score: 15
       max: 15
@@ -163,19 +166,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Contour bands, scatter overlay, density legend all present
+        comment: Two separated peaks of different strength, gradient of many levels,
+          sparse tail points outside every contour
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Classic bimodal Old Faithful eruption dataset, neutral topic
+        comment: Geyser eruption duration vs. waiting time, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Sensible duration/wait-time ranges
+        comment: Durations 1-5.5 min, waits 50-98 min, plausible; the spec has no
+          Check values
     code_quality:
       score: 10
       max: 10
@@ -185,34 +190,35 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-level script; only two tiny RNG helper functions required
-          by the browser's lack of a seeded RNG
+        comment: Column constants, one Data block, flat plot code; only the seeded
+          lcg/gaussian generator helpers
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG + Box-Muller
+        comment: Fixed-seed LCG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only the global d3 used
+        comment: Only the d3 global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI
+        comment: Appropriate complexity, KDE computed by d3.contourDensity, no fake
+          UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, no animation
+        comment: 'Renders into #container, no transitions; harness saves both themes'
     library_mastery:
-      score: 8
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -220,24 +226,31 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Idiomatic scaleSequential/interpolateRgbBasis and axis usage
+        comment: Data joins with .join(), clamped linear color scale over the stop
+          positions, d3.extent, nice() scales, axis generators
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: d3.contourDensity + d3.geoPath is a genuinely d3-distinctive technique
+        comment: d3.contourDensity computes the KDE isobands and d3.geoPath draws
+          them as GeoJSON polygons - a d3-native contour pipeline
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T08:38:50Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - layer-composition
+  - html-export
   patterns:
   - data-generation
   dataprep:
   - kde
   styling:
+  - custom-colormap
   - alpha-blending
-  - gradient-fill
+  - edge-highlighting
   - grid-styling
