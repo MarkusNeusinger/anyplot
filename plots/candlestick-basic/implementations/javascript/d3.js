@@ -1,7 +1,7 @@
 // anyplot.ai
 // candlestick-basic: Basic Candlestick Chart
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-13
+// Quality: 85/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -37,7 +37,8 @@ const data = Array.from({ length: 40 }, (_, i) => {
   const wickDown = rand() * 3.5;
   price = close;
   return {
-    [DATE]: new Date(Date.UTC(2025, 8, 1 + i)).toISOString().slice(0, 10),
+    // Trading days only: start on a Monday, skip each Saturday and Sunday
+    [DATE]: new Date(Date.UTC(2025, 8, 8 + i + 2 * Math.floor(i / 5))).toISOString().slice(0, 10),
     [OPEN]: open,
     [HIGH]: Math.max(open, close) + wickUp,
     [LOW]: Math.max(1, Math.min(open, close) - wickDown),

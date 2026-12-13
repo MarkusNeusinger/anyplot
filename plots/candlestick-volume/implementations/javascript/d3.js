@@ -13,7 +13,7 @@ const OPEN = "Open (USD)";  // role: open
 const HIGH = "High (USD)";  // role: high
 const LOW = "Low (USD)";  // role: low
 const CLOSE = "Close (USD)";  // role: close
-const VOLUME = "Volume";  // role: volume
+const VOLUME = "Volume (shares)";// role: volume
 
 // Data: replace this block with your own records, one object per row
 // (dates as ISO strings, absent values as null)
