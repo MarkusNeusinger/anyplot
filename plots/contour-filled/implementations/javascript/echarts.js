@@ -1,7 +1,7 @@
 // anyplot.ai
 // contour-filled: Filled Contour Plot
-// Library: echarts 6.1.0 | JavaScript 22.23.4
-// Quality: 88/100 | Updated: 2026-11-09
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-13
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
@@ -23,19 +23,17 @@ const storms = [
   [-25, -18, 11, 45],
   [25, 20, 13, 30],
 ];
-const data = [];
-for (let i = 0; i < gridSize; i++) {
-  for (let j = 0; j < gridSize; j++) {
-    const east = Math.round((-50 + (100 * i) / (gridSize - 1)) * 100) / 100;
-    const north = Math.round((-50 + (100 * j) / (gridSize - 1)) * 100) / 100;
+const gridCoords = Array.from({ length: gridSize }, (_, i) => Math.round((-50 + (100 * i) / (gridSize - 1)) * 100) / 100);
+const data = gridCoords.flatMap((east) =>
+  gridCoords.map((north) => {
     const rain = storms.reduce(
       (sum, [cx, cy, sigma, peak]) =>
         sum + peak * Math.exp(-((east - cx) ** 2 + (north - cy) ** 2) / (2 * sigma * sigma)),
       0,
     );
-    data.push({ [EAST]: east, [NORTH]: north, [RAIN]: Math.round(rain * 10) / 10 });
-  }
-}
+    return { [EAST]: east, [NORTH]: north, [RAIN]: Math.round(rain * 10) / 10 };
+  }),
+);
 
 // Plot: reads only data and the constants above
 // Rebuild the regular grid from the records; a missing grid point stays null.
@@ -86,9 +84,11 @@ for (let i = 0; i + 1 < xs.length; i++) {
     ]) {
       if (tri.some((p) => p[2] == null)) continue;
       const triMax = Math.max(...tri.map((p) => p[2]));
+      const triMin = Math.min(...tri.map((p) => p[2]));
       layers.forEach((layer, k) => {
         const level = levels[k];
-        if (triMax < level) return;
+        // Skip layers the triangle misses, and layers a higher band fully repaints
+        if (triMax < level || (k + 1 < layers.length && triMin >= levels[k + 1])) return;
         const polygon = [];
         const crossings = [];
         tri.forEach((p, n) => {

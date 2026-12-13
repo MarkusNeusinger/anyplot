@@ -2,55 +2,50 @@ library: echarts
 language: javascript
 specification_id: curve-bias-variance-tradeoff
 created: '2026-08-24T20:25:37Z'
-updated: '2026-08-24T20:41:54Z'
+updated: '2026-12-13T17:31:26Z'
 generated_by: claude-sonnet
-workflow_run: 32773294096
+workflow_run: 49140330959
 issue: 4134
-language_version: 22.23.2
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/curve-bias-variance-tradeoff/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/curve-bias-variance-tradeoff/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/curve-bias-variance-tradeoff/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/curve-bias-variance-tradeoff/javascript/echarts/plot-dark.html
-quality_score: 89
+quality_score: 86
 review:
   strengths:
-  - 'Color collision from attempt 1 is genuinely fixed: pixel-sampling confirms Bias²=#009E73,
-    Variance=#4467A3, Total Error=#AE3030, Irreducible Error=#954477 — four distinct
-    colors, all set explicitly per series (no more index-based auto-color fallback
-    via a non-existent t.muted token).'
-  - Direct on-plot curve labels added via endLabel for all four series, satisfying
-    the spec's 'label each curve directly on the plot' requirement in addition to
-    the legend.
-  - 'Strong data storytelling: shaded underfitting/overfitting zones, a markLine +
-    markPoint + dashed guide all marking the optimal-complexity point, and the Total
-    Error = Bias² + Variance + Irreducible Error formula annotation give the chart
-    a clear narrative.'
-  - Canvas gate passed cleanly (3200×1800), both renders are fully theme-adaptive
-    with no dark-on-dark/light-on-light failures, and the brand green correctly anchors
-    the first series (Bias²).
+  - Direct labels via each series' endLabel, colored like the curve, sit next to their
+    own curve end, so the four curves read without the legend
+  - 'Native ECharts annotation model: markArea for the underfitting and overfitting
+    zones, markLine for the optimum, markPoint for the minimum dot, all bound to the
+    series data'
+  - The optimum comes from the data (reduce over the total error), so the vertical
+    line and the dot sit exactly at the U-curve's minimum
+  - 'Clear line-weight hierarchy: Total Error is the thickest line with a bold label,
+    and the noise floor is thinner and dashed'
+  - 'Theme tokens throughout: both renders read cleanly, with categorical colors identical
+    across themes'
   weaknesses:
-  - The repair fix for the color collision reached into non-adjacent palette slots
-    (palette[0,2,4,6] = green/blue/matte-red/rose) instead of using canonical order
-    (palette[0,1,2,3] = green/lavender/blue/ochre). Matte red for Total Error has
-    a loose semantic justification ('error'), but Irreducible Error landing on rose
-    has none — this reads as slot cherry-picking rather than a semantic exception.
-    Prefer canonical order palette[0..3] unless a specific series has a strong real-world
-    color association.
-  - 'Design excellence is still mostly default: no custom typography beyond the standard
-    weight hierarchy, grid limited to y-axis only (fine), but nothing pushes past
-    ''competent'' toward genuinely distinctive polish.'
+  - 'VQ-03 (both): the legend dots do not match their series: Irreducible Error shows
+    a blue dot on an ochre dashed sample, Total Error an ochre dot on a blue sample
+    → each legend glyph in its series'' color. Likely cause: lineStyle.color is set
+    per series while the top-level color cycle (t.palette, order 0,1,2,3) still colors
+    the symbol; set itemStyle.color with lineStyle.color, or order the series so the
+    cycle matches.'
+  - 'Suggestion: the legend repeats what the end labels already say; dropping it would
+    free the band above the formula.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white, matches #FAF8F1, not pure white.
-      Chrome: Title "curve-bias-variance-tradeoff · javascript · echarts · anyplot.ai" is dark, centered, fully legible. Legend (Bias², Variance, Irreducible Error, Total Error) is dark and legible. Axis titles "Model Complexity" / "Prediction Error" and tick labels are dark/soft-dark, all readable. Zone labels "Underfitting zone" / "Overfitting zone" and the italic formula annotation are legible gray text. The "Optimal complexity" label along the dashed vertical guide line is legible (rotated).
-      Data: Pixel-sampled the four end-of-curve on-plot labels directly: Bias²=(0,158,115)=#009E73 (brand green, correct first-series color), Variance=(68,103,163)=#4467A3 (blue), Total Error=(174,48,48)=#AE3030 (matte red), Irreducible Error=(149,68,119)=#954477 (rose). All four are now distinct — the attempt-1 collision (Irreducible Error and Total Error both rendering as #AE3030 due to a nonexistent t.muted token) is confirmed fixed.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: centered title 'curve-bias-variance-tradeoff · javascript · echarts · anyplot.ai', the legend row, the italic formula 'Total Error = Bias² + Variance + Irreducible Error' above the plot's left edge, the axis titles 'Model Complexity' / 'Prediction Error', and the ticks 1-20 / 0-6, all in dark ink and readable. The zone labels 'Underfitting zone' / 'Overfitting zone' and the rotated 'Optimal complexity' label are readable.
+      Data: Bias² brand green #009E73 falling from about 2.7 to 0.5; Variance lavender #C475FD rising to about 4.8; Irreducible Error ochre, dashed and flat at 0.35; Total Error blue #4467A3, U-shaped and above the others, with a ringed dot at its minimum (about 5.5, 1.9) on a dashed vertical line. A light green tint marks the underfitting zone and a light lavender tint the overfitting zone. The end labels match their curves. The legend dots for Irreducible Error (blue) and Total Error (ochre) do not match their lines.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black, matches #1A1A17, not pure black.
-      Chrome: Title, legend, and axis titles correctly flip to light ink (#F0EFE8-ish) and remain clearly legible against the dark surface. Tick labels and gridlines are appropriately soft/subtle, no dark-on-dark failures anywhere (dashed optimal-complexity guide line renders in light chrome color, zone labels are legible light-gray on the tinted zone backgrounds).
-      Data: Confirmed identical to light render — Bias² green, Variance blue, Total Error matte-red, Irreducible Error rose all hold the same hex values; only chrome (background, text, grid) flipped as required.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: the title, legend, formula, axis titles, ticks, zone labels and the optimum label flip to light ink; no dark-on-dark text; the grid is subtle.
+      Data: green, lavender, ochre and blue are identical to the light render; the zone tints are darkened and the curves stay dominant; the optimum line is light dashed.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -62,53 +57,54 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text (title, legend, axis titles, ticks, zone labels, formula
-          annotation) is clearly legible in both themes at appropriate sizes
+        comment: Title 20 px, axis titles 16 px, ticks 14 px, legend 15 px and end
+          labels 14 px, all explicitly set and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: End-of-curve labels, legend, zone labels, and formula annotation
-          are all spaced with no collisions
+        comment: End labels, zone labels, the rotated 'Optimal complexity' label and
+          the formula are all clear of each other and of the curves
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: Line widths (2.5-4px) are appropriate for 60-point smooth curves;
-          markers correctly hidden except the single optimal-point marker
+        passed: false
+        comment: Curves are well sized for 60 smooth points, but the legend dots of
+          Irreducible Error (blue on an ochre line) and Total Error (ochre on a blue
+          line) do not match their series (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Four series now render as distinct, CVD-safe Imprint hues; no red-green-only
-          pairing since dash style also differentiates Irreducible Error
+        comment: Four distinct Imprint hues, and the irreducible error is also dashed;
+          no red-green-only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); no clipping, generous margins in
-          both renders
+        comment: Canvas gate passed (3200x1800); the plot fills the canvas with room
+          for the end labels on the right; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive 'Model Complexity' / 'Prediction Error' axis titles;
-          title matches mandated format
+        comment: '''Model Complexity'' and ''Prediction Error'' are reader-facing
+          axis titles; the theoretical quantities carry no units'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Brand green correctly anchors the first series, but the other three
-          series use non-adjacent palette slots (0,2,4,6) instead of canonical order
-          (0,1,2,3) without a strong semantic justification for all of them
+        passed: true
+        comment: 'Brand green first; the four series use the first four Imprint slots
+          (green, lavender, blue, ochre); #FAF8F1 / #1A1A17 surfaces; both renders
+          theme-correct'
     design_excellence:
-      score: 12
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -116,21 +112,24 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: Zone shading, formula callout, and end labels show effort but overall
-          polish is still fairly standard
+        comment: 'Weight hierarchy chosen beyond the baseline: Total Error thickest
+          (4 px) with a bold end label, the components at 3.5 px, and the noise floor
+          thinner and dashed; an italic, soft-ink formula line'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Subtle y-axis gridlines and generous whitespace, nothing beyond that
+        comment: The formula is aligned with the plot's left edge, axis ticks are
+          removed, there is a y-only grid, and the optimum dot has a page-colored
+          ring that lifts it off the curve
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Zones + optimal-point marker (line + label + dot) + direct curve
-          labels give a strong, clear narrative
+        passed: false
+        comment: The Total Error curve is the focal element (heaviest line, bold label,
+          ringed minimum dot); the zones and the optimum line are spec-asked
     spec_compliance:
       score: 15
       max: 15
@@ -140,26 +139,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct bias-variance decomposition line chart
+        comment: Correct theoretical multi-curve line chart of the bias-variance decomposition
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: All 4 curves, optimal-complexity marker, formula, shaded zones, and
-          now direct on-plot curve labels are present
+        comment: All four curves, direct labels at each curve end, the optimum marked
+          by a vertical line and a dot, the formula, and labeled underfitting and
+          overfitting zones (C1-C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=Model Complexity, Y=Prediction Error, full range shown
+        comment: X is complexity 1-20 and Y is error from 0; the optimum line sits
+          at the computed argmin of the total error
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format exactly; legend labels match series
+        comment: Title in the mandated format; the legend entries match the series
           names
     data_quality:
       score: 15
@@ -170,21 +171,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Bias², Variance, Irreducible Error, Total Error, optimal point, and
-          zones all shown
+        comment: Falling bias², rising variance, a flat noise floor and a U-shaped
+          total that sits above the other three
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, textbook-shaped curves; neutral, non-controversial ML-education
-          context
+        comment: Textbook ML-education framing, neutral, with complexity read as a
+          polynomial degree
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Complexity 1-20, error 0-6, sensible illustrative ranges
+        comment: 'Checked: total = bias² + variance + 0.35 at every point (summed
+          in code), minimum about 1.9 near complexity 5.5, error axis 0-6. The spec
+          carries no Check values'
     code_quality:
       score: 10
       max: 10
@@ -194,58 +197,66 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions/classes
+        comment: Imports -> Data -> Plot top to bottom; two short helpers (curve,
+          endLabel) above their first use cost nothing
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic closed-form curves, no RNG
+        comment: Deterministic closed-form curves
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; uses only the provided globals
+        comment: No imports; only the harness globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Attempt-1's nonexistent t.muted reference is gone; every series color
-          is now an explicit, valid token reference
+        comment: Argmin via reduce/loop is appropriate; nothing a library call would
+          replace
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Follows the mount-node contract, animation:false set, no devicePixelRatio
-          override
+        comment: 'Uses the #container mount node, animation:false, current echarts
+          6 API'
     library_mastery:
-      score: 8
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Proper use of value axes, endLabel, markArea/markLine/markPoint
+        passed: false
+        comment: 'Value axes with series data, endLabel for direct labels, and markArea/markLine/markPoint
+          attached to series: the native ECharts annotation model, not the graphic
+          layer'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 3
         max: 5
-        passed: true
-        comment: Combines markArea + markLine + markPoint + endLabel — a rich, genuinely
-          ECharts-idiomatic feature set
+        passed: false
+        comment: 'The series endLabel plus the markArea, markLine and markPoint components:
+          distinctly ECharts features used for the spec''s annotations'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-13T17:27:51Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - layer-composition
+  - html-export
   patterns:
   - data-generation
   dataprep: []
   styling:
+  - publication-ready
   - alpha-blending
-  - edge-highlighting
