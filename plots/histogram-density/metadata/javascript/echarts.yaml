@@ -2,55 +2,61 @@ library: echarts
 language: javascript
 specification_id: histogram-density
 created: '2026-09-05T04:29:40Z'
-updated: '2026-09-05T04:47:35Z'
+updated: '2026-12-13T19:05:32Z'
 generated_by: claude-sonnet
-workflow_run: 33944465799
+workflow_run: 49150264908
 issue: 2442
-language_version: 22.23.2
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/histogram-density/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-density/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/histogram-density/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-density/javascript/echarts/plot-dark.html
-quality_score: 92
+quality_score: 84
 review:
   strengths:
-  - 'Fixed the attempt-1 legend mismatch: the "Normal fit" legend icon now uses itemStyle:
-    { color: t.ink }, correctly matching the ink-colored dashed line in both themes.'
-  - 'Added genuine ECharts-distinctive features: markArea for the ±1σ band and markLine
-    for the mean reference turn a generic bar+line combo into a proper statistical
-    annotation.'
-  - Correct density normalization (bar area sums to 1) with consistent binning, plus
-    a theoretical normal PDF overlay evaluated from the sample mean/std for a genuine
-    goodness-of-fit check.
-  - Theme tokens are threaded through every chrome element; both renders are fully
-    legible with no dark-on-dark or light-on-light failures, and no edge clipping
-    on any element.
-  - Reduced x-axis bin count from 26 to 20, easing the tick-label crowding flagged
-    in attempt 1.
+  - Correct density normalization (count / (n·binWidth)), contiguous bars from a zero
+    baseline via barCategoryGap '0%', and a fitted normal PDF on the same density
+    scale
+  - Normal fit drawn as a bold dashed ink line over the bars, flipping with the theme
+    and identified in the legend
+  - ECharts markLine and markArea attached to the bar series give the mean and ±1σ
+    reference natively
+  - Theme tokens threaded through all chrome; both renders fully legible, no clipping
+  - Data block refactored into the columns-constant + seeded IIFE form, with the axis
+    name read from the column constant
   weaknesses:
-  - X-axis still carries 20 bin-center tick labels; legible with comfortable spacing
-    now, but a coarser axisLabel.interval would give even more breathing room if revisited.
-  - 'Design Excellence is solid but not exceptional: still a two-tone (green + ink)
-    palette with no gradient fill or typographic hierarchy beyond the mandated title/legend
-    styling.'
+  - 'VQ-01 (both): x tick labels at 13 px and legend text at 15 px sit below the ECharts
+    reference of 14 px ticks and 16 px legend and read slightly small beside the 14
+    px y ticks → 14 px ticks (+1 px) and 16 px legend (+1 px). Likely cause: xAxis.axisLabel.fontSize=13
+    and legend.textStyle.fontSize=15.'
+  - 'VQ-03 (both): the ''Normal fit'' legend glyph shows a round dot on its line sample,
+    a shape the symbol-less dashed curve does not have → a plain dashed line sample
+    matching the curve. Likely cause: the line series'' default legend icon; set the
+    series legendIcon or the legend data icon to a line shape.'
+  - 'SC-04 (both): the shaded ±1σ band behind the bars has no legend entry or label,
+    so the reader cannot tell what the shading marks → a key or direct label naming
+    it ''±1σ''. Likely cause: markArea.label.show=false.'
+  - 'Suggestion: a value x-axis with bars spanning bin edges would place the mean
+    line (now snapped to the 615 bin center, sample mean ≈619) and the ±1σ band edges
+    at their exact values.'
+  - 'Suggestion: a coarser x-axis label interval would give the 20 bin-center ticks
+    more breathing room.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white, matches #FAF8F1 — not pure white, not dark.
-      Chrome: title "histogram-density · javascript · echarts · anyplot.ai" centered at top in dark ink, clearly readable. Legend shows a green swatch for "Observed density" and a black line+dot icon for "Normal fit" — the icon color now matches the actual overlay line color (ink), fixing the mismatch from attempt 1. Axis names "Reaction Time (ms)" (x) and "Density" (y) in dark ink; 20 bin-center tick labels (405-904) and y tick labels (0.000-0.006) in soft ink, all readable with comfortable spacing.
-      Data: green (#009E73) bars form a clean unimodal, bell-shaped histogram; a black dashed curve traces the fitted normal PDF closely; a light green ±1σ shaded band and a dotted "Mean" reference line add explicit statistical annotation.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'histogram-density · javascript · echarts · anyplot.ai' centered in dark ink; legend 'Observed density' (green swatch) and 'Normal fit' (black dashed line sample with a dot); y axis 'Density' 0.000-0.006, x axis 'Reaction Time (ms)' with 20 bin-center ticks 405-904; subtle horizontal grid; all text readable.
+      Data: 20 contiguous #009E73 bars forming a unimodal bell, a black dashed normal PDF over them, a pale green ±1σ band (bins 536-694) behind the bars and a dotted 'Mean' line at 615.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black, matches #1A1A17 — not pure black, not light.
-      Chrome: title, legend text, and axis labels render in light ink and are clearly legible against the dark surface. No dark-on-dark text found.
-      Data: bars remain the identical Imprint green (#009E73), confirmed identical to the light render. The normal-fit overlay curve and its legend icon switch from black to white, preserving contrast. The ±1σ shaded band and mean line remain visible at reduced opacity.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, legend, axis names and ticks in light ink, all readable; no dark-on-dark text.
+      Data: bars the identical #009E73; the fit curve and its legend sample flip to light ink; the ±1σ band is a dark green tint and the mean line light dotted, both visible.
       Legibility verdict: PASS
-
-    No edge clipping found in either render (title, all four axis-label boundaries, and the rightmost "904" tick label checked specifically).
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 28
       max: 30
       items:
       - id: VQ-01
@@ -58,73 +64,78 @@ review:
         score: 7
         max: 8
         passed: true
-        comment: All font sizes explicit, readable in both themes; 20 bin tick labels
-          less crowded than attempt 1's 26 but still moderately dense
+        comment: All text readable in both themes; x tick labels (13) and legend text
+          (15) sit below the library's 14/16 reference and read slightly small beside
+          the 14 px y ticks (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text/element collisions in either render
+        comment: No text collisions; the Mean label sits in the headroom above the
+          grid
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
         passed: true
-        comment: Bars, dashed PDF curve, mean line, and ±1σ band all clearly distinguishable
+        comment: Bars, dashed fit, mean line and band all visible in both themes;
+          the 'Normal fit' legend glyph shows a round dot the symbol-less curve does
+          not have (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green bars vs. ink-colored dashed line = strong non-hue contrast,
-          CVD-safe
+        comment: Green bars against an ink dashed curve separate by luminance and
+          line style, CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Correct 3200x1800 canvas, balanced margins, nothing cut off
+        comment: 3200x1800, plot fills the canvas with balanced margins, nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '"Reaction Time (ms)" has units; "Density" is descriptive'
+        comment: '''Reaction Time (ms)'' with unit, ''Density'' on y'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73, backgrounds theme-correct in both renders,
-          data colors identical across themes'
+        comment: 'Bars #009E73 in both themes, fit curve in theme ink, backgrounds
+          #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 15
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: ±1σ shaded markArea and mean markLine lift this above plain defaults,
-          though still just green+ink with no gradient or typographic flourish
+        comment: Style-guide baseline typography and palette; nothing decided beyond
+          it
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Spines removed, subtle horizontal-only grid, generous whitespace,
-          low-opacity (0.12) shaded band is a refined touch
+        comment: 'Deliberate layering: a 0.12-opacity band behind the bars, a thin
+          dotted mean line under a bold dashed fit, tick marks and y axis line dropped'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Explicit "Mean" label and ±1σ band now narrate the goodness-of-fit
-          story directly
+        comment: A ±1σ band chosen beyond the Notes frames the central mass around
+          the labelled mean
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -132,49 +143,53 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct density histogram with PDF overlay
+        comment: Density histogram with a theoretical PDF overlay
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Density normalization (area = 1), consistent binning, theoretical
-          PDF overlay all present
+        comment: C1 contiguous zero-based bars on a Density axis, C2 area-normalized
+          heights, C3 dashed ink curve over the bars with a legend entry, C4 20 bins
+          for n=600 all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = reaction-time bins, Y = density; all data visible
+        comment: Bars at their densities from zero; curve on the same density scale;
+          readable bin-center ticks
       - id: SC-04
         name: Title & Legend
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Title format correct; legend labels match series names
+        passed: false
+        comment: Title format correct and the bars and fit have legend entries, but
+          the shaded ±1σ band has neither a key nor a label (defect line)
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Unimodal distribution + goodness-of-fit overlay covers spec's core
-          ask; no multimodal example, but not spec-required
+        comment: Unimodal sample with visible tails and bars above and below the fit
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Cognitive-task reaction times is a plausible, neutral scenario
+        comment: Cognitive-task reaction times, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Mean 620ms / std 85ms are realistic reaction-time values
+        comment: Mean ~619 ms, sd ~82 ms; peak density ~0.0049 matches 1/(σ√2π); heights
+          computed as count/(n·binWidth) so areas sum to 1 (no Check values in the
+          Notes)
     code_quality:
       score: 10
       max: 10
@@ -184,59 +199,65 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear flow; small RNG/lookup helper functions justified given no-seeded-RNG
-          browser constraint
+        comment: Top to bottom; seeded IIFE in the Data block and one short nearestBinIndex
+          helper
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seeded LCG (seed=42), fully deterministic
+        comment: Seeded LCG (42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports; only global echarts/tokens used
+        comment: Only the echarts global and tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake functionality
+        comment: 'Hand binning is fine: ECharts has no histogram transform'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Follows the mount-node contract; animation: false set; current API'
+        comment: 'Mount-node contract, animation: false, current API'
     library_mastery:
-      score: 9
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Correct declarative setOption usage; markArea/markLine configured
-          idiomatically alongside grid/axis/series
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: Showcases ECharts-distinctive markArea (±1σ band) and markLine (mean
-          reference)
+        comment: Declarative setOption with series-attached mark components and a
+          function-valued yAxis.max for headroom
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: ECharts markArea (±1σ band) and markLine (mean) on the bar series
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-13T19:01:59Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
   - annotations
+  - html-export
   patterns:
   - data-generation
   dataprep:
   - binning
+  - normalization
   styling:
+  - publication-ready
   - alpha-blending
+  - minimal-chrome
