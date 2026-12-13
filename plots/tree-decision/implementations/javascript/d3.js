@@ -1,7 +1,7 @@
 // anyplot.ai
 // tree-decision: Decision Tree Visualization with Probabilities
-// Library: d3 7.9.0 | JavaScript 22.23.2
-// Quality: 89/100 | Created: 2026-08-26
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 88/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -9,69 +9,57 @@ const margin = { top: 120, right: 250, bottom: 60, left: 140 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data: two-stage product-launch decision (in $ millions) ---------------
-// Rollback EMVs are pre-computed: C3 = 0.7*12.0 + 0.3*1.0 = 8.7,
-// D1 = max(Expand=8.7, Hold=6.0) = 8.7, C1 = 0.6*8.7 + 0.4*(-2.0) = 4.42,
-// C2 = 0.6*3.5 + 0.4*1.0 = 2.5, D0 = max(Invest=4.42, License=2.5, DoNothing=0) = 4.42.
-const treeData = {
-  id: "D0",
-  type: "decision",
-  label: "Launch Decision",
-  emv: 4.42,
-  children: [
-    {
-      id: "C1",
-      type: "chance",
-      label: "Market Demand",
-      branchLabel: "Invest",
-      emv: 4.42,
-      pruned: false,
-      children: [
-        {
-          id: "D1",
-          type: "decision",
-          label: "Expand Capacity?",
-          branchLabel: "High Demand",
-          probability: 0.6,
-          emv: 8.7,
-          pruned: false,
-          children: [
-            {
-              id: "C3",
-              type: "chance",
-              label: "Competitor Response",
-              branchLabel: "Expand",
-              emv: 8.7,
-              pruned: false,
-              children: [
-                { id: "T5", type: "terminal", branchLabel: "No Entry", probability: 0.7, payoff: 12.0, pruned: false },
-                { id: "T6", type: "terminal", branchLabel: "Entry", probability: 0.3, payoff: 1.0, pruned: false },
-              ],
-            },
-            { id: "T4", type: "terminal", branchLabel: "Hold", payoff: 6.0, pruned: true },
-          ],
-        },
-        { id: "T3", type: "terminal", branchLabel: "Low Demand", probability: 0.4, payoff: -2.0, pruned: false },
-      ],
-    },
-    {
-      id: "C2",
-      type: "chance",
-      label: "Market Demand",
-      branchLabel: "License",
-      emv: 2.5,
-      pruned: true,
-      children: [
-        { id: "T1", type: "terminal", branchLabel: "High Demand", probability: 0.6, payoff: 3.5, pruned: true },
-        { id: "T2", type: "terminal", branchLabel: "Low Demand", probability: 0.4, payoff: 1.0, pruned: true },
-      ],
-    },
-    { id: "T0", type: "terminal", branchLabel: "Do Nothing", payoff: 0.0, pruned: true },
-  ],
-};
+// Columns: set these to your data's column names
+const NODE_ID = "node_id"; // role: node_id
+const NODE_TYPE = "node_type"; // role: node_type
+const PARENT_ID = "parent_id"; // role: parent_id
+const BRANCH_LABEL = "branch_label"; // role: branch_label
+const PROBABILITY = "probability"; // role: probability
+const PAYOFF = "payoff"; // role: payoff
+const EMV = "emv"; // role: emv
+const PRUNED = "pruned"; // role: pruned
+const NODE_LABEL = "node_label"; // role: extra
 
-// --- Layout -------------------------------------------------------------
-const root = d3.hierarchy(treeData);
+// Data: replace this block with your own records, one object per node (parent_id null for the root)
+// Two-stage product-launch decision, in $ millions. Rollback EMVs are given per node:
+// C3 = 0.7*12.0 + 0.3*1.0 = 8.7, D1 = max(Expand 8.7, Hold 6.0) = 8.7,
+// C1 = 0.6*8.7 + 0.4*(-2.0) = 4.42, C2 = 0.6*3.5 + 0.4*1.0 = 2.5, D0 = max(4.42, 2.5, 0) = 4.42.
+const node = (id, type, parent, branch, probability, payoff, emv, pruned, label) => ({
+  [NODE_ID]: id,
+  [NODE_TYPE]: type,
+  [PARENT_ID]: parent,
+  [BRANCH_LABEL]: branch,
+  [PROBABILITY]: probability,
+  [PAYOFF]: payoff,
+  [EMV]: emv,
+  [PRUNED]: pruned,
+  [NODE_LABEL]: label,
+});
+const data = [
+  node("D0", "decision", null, null, null, null, 4.42, false, "Launch Decision"),
+  node("C1", "chance", "D0", "Invest", null, null, 4.42, false, "Market Demand"),
+  node("D1", "decision", "C1", "High Demand", 0.6, null, 8.7, false, "Expand Capacity?"),
+  node("C3", "chance", "D1", "Expand", null, null, 8.7, false, "Competitor Response"),
+  node("T5", "terminal", "C3", "No Entry", 0.7, 12.0, null, false, null),
+  node("T6", "terminal", "C3", "Entry", 0.3, 1.0, null, false, null),
+  node("T4", "terminal", "D1", "Hold", null, 6.0, null, true, null),
+  node("T3", "terminal", "C1", "Low Demand", 0.4, -2.0, null, false, null),
+  node("C2", "chance", "D0", "License", null, null, 2.5, true, "Market Demand"),
+  node("T1", "terminal", "C2", "High Demand", 0.6, 3.5, null, true, null),
+  node("T2", "terminal", "C2", "Low Demand", 0.4, 1.0, null, true, null),
+  node("T0", "terminal", "D0", "Do Nothing", null, 0.0, null, true, null),
+];
+
+// Plot: reads only data and the constants above
+// Tolerate tables with repeated ids or missing parents: the first row of an id wins, the
+// first row without a known parent is the root, and orphans hang from the root.
+const rows = data.filter((d, i) => data.findIndex((e) => e[NODE_ID] === d[NODE_ID]) === i);
+const known = new Set(rows.map((d) => d[NODE_ID]));
+const rootRow = rows.find((d) => !known.has(d[PARENT_ID])) ?? rows[0];
+const root = d3
+  .stratify()
+  .id((d) => d[NODE_ID])
+  .parentId((d) => (d === rootRow ? null : known.has(d[PARENT_ID]) ? d[PARENT_ID] : rootRow[NODE_ID]))(rows);
 d3.tree()
   .size([ih, iw])
   .separation((a, b) => (a.parent === b.parent ? 1.3 : 2.2))(root);
@@ -79,12 +67,10 @@ for (const d of root.descendants()) {
   d.px = margin.left + d.y;
   d.py = margin.top + d.x;
 }
-// Pruned branches that terminate early (License -> High/Low Demand, Do Nothing) stop
-// 1-3 levels short of the deepest live path (Invest -> Expand -> Competitor Response),
-// leaving the lower-right quadrant of the canvas empty. Stretch those terminals to the
-// same right edge as the deepest branch so pruned and live paths both use the full width.
+// Pruned terminals that stop short of the deepest live path are stretched to the same
+// right edge, so pruned and live paths both use the full width.
 for (const d of root.descendants()) {
-  if (d.data.type === "terminal" && d.data.pruned) d.px = margin.left + iw;
+  if (d.data[NODE_TYPE] === "terminal" && d.data[PRUNED]) d.px = margin.left + iw;
 }
 
 // --- Shape geometry -------------------------------------------------------
@@ -108,61 +94,69 @@ linkLayer
   .attr("class", "branch")
   .attr("fill", "none")
   .attr("d", linkGen)
-  .attr("stroke", (l) => (l.target.data.pruned ? t.inkSoft : t.palette[0]))
-  .attr("stroke-width", (l) => (l.target.data.pruned ? 2 : 3))
-  .attr("stroke-dasharray", (l) => (l.target.data.pruned ? "6,5" : null))
-  .attr("opacity", (l) => (l.target.data.pruned ? 0.4 : 0.9));
+  .attr("stroke", (l) => (l.target.data[PRUNED] ? t.inkSoft : t.palette[0]))
+  .attr("stroke-width", (l) => (l.target.data[PRUNED] ? 2 : 3))
+  .attr("stroke-dasharray", (l) => (l.target.data[PRUNED] ? "6,5" : null))
+  .attr("opacity", (l) => (l.target.data[PRUNED] ? 0.4 : 0.9));
 
-// Branch labels (option name for decision branches, probability for chance branches).
-// A page-bg halo keeps the label legible where the link curve bows steeply near the
-// midpoint — a fixed vertical offset alone isn't enough clearance on those branches.
+// Branch labels (option name for decision branches, probability for chance branches) sit
+// on the curve at its midpoint; a wide page-bg halo interrupts the link behind the text,
+// including the gaps between words, so the curve never strikes through a label.
+const branchPaths = linkLayer.selectAll("path.branch").nodes();
+const links = root.links();
+const pointAt = (i, f) => {
+  const path = branchPaths[i];
+  return path.getPointAtLength(path.getTotalLength() * f);
+};
 linkLayer
   .selectAll("text.branch-label")
-  .data(root.links())
+  .data(links)
   .join("text")
   .attr("class", "branch-label")
-  .attr("x", (l) => (l.source.px + l.target.px) / 2)
-  .attr("y", (l) => (l.source.py + l.target.py) / 2 - 12)
+  .attr("x", (l, i) => pointAt(i, 0.5).x)
+  .attr("y", (l, i) => pointAt(i, 0.5).y + 5)
   .attr("text-anchor", "middle")
   .attr("paint-order", "stroke")
   .attr("stroke", t.pageBg)
-  .attr("stroke-width", 5)
+  .attr("stroke-width", 14)
   .attr("stroke-linejoin", "round")
-  .style("font-size", "13px")
+  .style("font-size", "16px")
   .style("font-weight", "500")
   .attr("fill", t.inkSoft)
   .text((l) => {
     const d = l.target.data;
-    return d.probability != null ? `${d.branchLabel} (p=${d.probability.toFixed(2)})` : d.branchLabel;
+    return d[PROBABILITY] != null ? `${d[BRANCH_LABEL]} (p=${d[PROBABILITY].toFixed(2)})` : d[BRANCH_LABEL];
   });
 
-// Cross mark on pruned branches
+// Cross mark on pruned branches, on the curve between the label and the target node
 linkLayer
   .selectAll("text.prune-mark")
-  .data(root.links().filter((l) => l.target.data.pruned))
+  .data(links.map((l, i) => ({ l, i })).filter((o) => o.l.target.data[PRUNED]))
   .join("text")
   .attr("class", "prune-mark")
-  .attr("x", (l) => (l.source.px + l.target.px) / 2)
-  .attr("y", (l) => (l.source.py + l.target.py) / 2 + 20)
+  .attr("x", (o) => pointAt(o.i, 0.8).x)
+  .attr("y", (o) => pointAt(o.i, 0.8).y + 6)
   .attr("text-anchor", "middle")
-  .style("font-size", "18px")
+  .attr("paint-order", "stroke")
+  .attr("stroke", t.pageBg)
+  .attr("stroke-width", 8)
+  .style("font-size", "20px")
   .style("font-weight", "700")
   .attr("fill", t.inkSoft)
-  .attr("opacity", 0.7)
   .text("✖");
 
 // --- Nodes -------------------------------------------------------------
 const nodeLayer = svg.append("g");
-const node = nodeLayer
+const nodeSel = nodeLayer
   .selectAll("g.node")
   .data(root.descendants())
   .join("g")
   .attr("class", "node")
-  .attr("opacity", (d) => (d.data.pruned ? 0.45 : 1));
+  .attr("opacity", (d) => (d.data[PRUNED] ? 0.45 : 1));
 
 // Decision nodes: squares (Imprint position 1 — always brand green)
-node
-  .filter((d) => d.data.type === "decision")
+nodeSel
+  .filter((d) => d.data[NODE_TYPE] === "decision")
   .append("rect")
   .attr("x", (d) => d.px - SQ)
   .attr("y", (d) => d.py - SQ)
@@ -172,8 +166,8 @@ node
   .attr("fill", t.palette[0]);
 
 // Chance nodes: circles (Imprint position 2), with an ink stroke for contrast
-node
-  .filter((d) => d.data.type === "chance")
+nodeSel
+  .filter((d) => d.data[NODE_TYPE] === "chance")
   .append("circle")
   .attr("cx", (d) => d.px)
   .attr("cy", (d) => d.py)
@@ -183,15 +177,15 @@ node
   .attr("stroke-width", 1.5);
 
 // Terminal nodes: right-pointing triangles (Imprint position 3)
-node
-  .filter((d) => d.data.type === "terminal")
+nodeSel
+  .filter((d) => d.data[NODE_TYPE] === "terminal")
   .append("path")
   .attr("d", (d) => trianglePath(d.px, d.py))
   .attr("fill", t.palette[2]);
 
 // Titles above decision/chance nodes
-node
-  .filter((d) => d.data.type !== "terminal")
+nodeSel
+  .filter((d) => d.data[NODE_TYPE] !== "terminal")
   .append("text")
   .attr("x", (d) => d.px)
   .attr("y", (d) => d.py - CR - 14)
@@ -199,13 +193,13 @@ node
   .style("font-size", "13px")
   .style("font-weight", "600")
   .attr("fill", t.ink)
-  .text((d) => d.data.label);
+  .text((d) => d.data[NODE_LABEL]);
 
 // EMV adjacent below decision/chance nodes (spec: "inside or adjacent").
 // Sized up from 13px so the rollback value — the single most information-dense
 // label in the diagram — still reads at the 400px mobile thumbnail scale.
-node
-  .filter((d) => d.data.type !== "terminal")
+nodeSel
+  .filter((d) => d.data[NODE_TYPE] !== "terminal")
   .append("text")
   .attr("x", (d) => d.px)
   .attr("y", (d) => d.py + CR + 20)
@@ -213,19 +207,19 @@ node
   .style("font-size", "16px")
   .style("font-weight", "700")
   .attr("fill", t.inkSoft)
-  .text((d) => `EMV ${fmt(d.data.emv)}`);
+  .text((d) => `EMV ${fmt(d.data[EMV])}`);
 
 // Terminal payoff label to the right of the triangle tip
-node
-  .filter((d) => d.data.type === "terminal")
+nodeSel
+  .filter((d) => d.data[NODE_TYPE] === "terminal")
   .append("text")
   .attr("x", (d) => d.px + 36)
   .attr("y", (d) => d.py)
   .attr("dominant-baseline", "middle")
   .style("font-size", "17px")
   .style("font-weight", "700")
-  .attr("fill", (d) => (d.data.payoff < 0 ? t.palette[4] : t.ink))
-  .text((d) => fmt(d.data.payoff));
+  .attr("fill", (d) => (d.data[PAYOFF] < 0 ? t.palette[4] : t.ink))
+  .text((d) => fmt(d.data[PAYOFF]));
 
 // --- Legend ---------------------------------------------------------------
 const legend = svg.append("g").attr("transform", `translate(${margin.left}, ${height - 42})`);
