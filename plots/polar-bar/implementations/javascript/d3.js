@@ -8,42 +8,55 @@
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
+// Columns: set these to your data's column names
+const DIRECTION = "Wind direction"; // role: direction
+const FREQUENCY = "Observations (count)"; // role: frequency
+const SPEED = "Wind speed"; // role: extra
+
+// Data: replace this block with your own records, one object per row
 // A small LCG stands in for a seeded RNG (the browser has no Math.random seed).
-function lcg(seed) {
+const lcg = (seed) => {
   let state = seed;
   return () => {
     state = (state * 1664525 + 1013904223) % 4294967296;
     return state / 4294967296;
   };
-}
+};
 const random = lcg(42);
-
-const DIRECTIONS = [
+const compass = [
   "N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE",
   "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW",
 ];
-const SPEED_BINS = ["0-5 kt", "5-10 kt", "10-15 kt", "15-20 kt", "20+ kt"];
-const PREVAILING_INDEX = DIRECTIONS.indexOf("SW"); // prevailing wind direction
-const SPREAD = 3; // concentration of frequency around the prevailing direction
-
-const windData = DIRECTIONS.map((direction, i) => {
-  const rawDist = Math.abs(i - PREVAILING_INDEX);
-  const circularDist = Math.min(rawDist, DIRECTIONS.length - rawDist);
-  const intensity = Math.exp(-(circularDist ** 2) / (2 * SPREAD * SPREAD));
+const speedBins = ["0-5 kt", "5-10 kt", "10-15 kt", "15-20 kt", "20+ kt"];
+const prevailing = compass.indexOf("SW"); // prevailing wind direction
+const spread = 3; // concentration of frequency around the prevailing direction
+const data = compass.flatMap((direction, i) => {
+  const rawDist = Math.abs(i - prevailing);
+  const circularDist = Math.min(rawDist, compass.length - rawDist);
+  const intensity = Math.exp(-(circularDist ** 2) / (2 * spread * spread));
   const observations = Math.round(16 + 68 * intensity + random() * 8);
-
   // Calm directions skew toward the lowest speed bins; the prevailing
-  // direction skews toward the highest — a realistic wind-rose shape.
+  // direction skews toward the highest, a realistic wind-rose shape.
   const lowWeights = [0.38, 0.3, 0.18, 0.09, 0.05];
   const highWeights = [0.08, 0.14, 0.24, 0.3, 0.24];
   const weights = lowWeights.map((w, k) => w + (highWeights[k] - w) * intensity);
   const weightSum = weights.reduce((a, b) => a + b, 0);
+  return speedBins.map((bin, k) => ({
+    [DIRECTION]: direction,
+    [SPEED]: bin,
+    [FREQUENCY]: Math.round((observations * weights[k]) / weightSum),
+  }));
+});
 
+// Plot: reads only data and the constants above
+const DIRECTIONS = Array.from(new Set(data.map((d) => d[DIRECTION])));
+const SPEED_BINS = Array.from(new Set(data.map((d) => d[SPEED])));
+// One wide row per direction, one field per speed bin, for d3.stack.
+const windData = DIRECTIONS.map((direction) => {
   const row = { direction };
-  SPEED_BINS.forEach((bin, k) => {
-    row[bin] = Math.round((observations * weights[k]) / weightSum);
-  });
+  for (const d of data) {
+    if (d[DIRECTION] === direction && d[FREQUENCY] != null) row[d[SPEED]] = d[FREQUENCY];
+  }
   return row;
 });
 
@@ -55,10 +68,10 @@ const cy = margin.top + plotHeight / 2;
 const outerRadius = Math.min(width / 2, plotHeight / 2) - 70;
 const innerRadius = 14;
 
-const rowTotal = (row) => SPEED_BINS.reduce((sum, bin) => sum + row[bin], 0);
+const rowTotal = (row) => d3.sum(SPEED_BINS, (bin) => row[bin] ?? 0);
 const domainMax = Math.ceil(d3.max(windData, rowTotal) / 20) * 20;
 
-// Outer padding is half the inner padding, so the step is exactly 2π/16; the range
+// Outer padding is half the inner padding, so the step is exactly 2π/n; the range
 // starts half a sector early so each bar is centered on its compass bearing (N at top).
 const PAD = 0.18;
 const halfSector = Math.PI / DIRECTIONS.length;
@@ -74,7 +87,7 @@ const seqColor = d3
   .scaleLinear()
   .domain(t.seqMarks.map(([p]) => p))
   .range(t.seqMarks.map(([, c]) => c));
-const binColor = (k) => seqColor(k / (SPEED_BINS.length - 1));
+const binColor = (k) => seqColor(k / Math.max(1, SPEED_BINS.length - 1));
 
 function toPoint(theta, r) {
   return [cx + r * Math.sin(theta), cy - r * Math.cos(theta)];
@@ -86,8 +99,11 @@ const svg = d3.select("#container").append("svg").attr("width", width).attr("hei
 // --- Radial grid --------------------------------------------------------------
 const tickValues = d3.range(1, 5).map((k) => Math.round((domainMax * k) / 4));
 const gapAngle = angle.step() - angle.bandwidth();
-// Label in the gap between ENE and NE, the two shortest bars, so no ring label sits on a bar.
-const tickAngle = angle("ENE") - gapAngle / 2;
+// Label in the gap between the two adjacent bars with the smallest combined total,
+// so no ring label sits on a bar.
+const totals = windData.map(rowTotal);
+const quietIndex = d3.least(d3.range(1, DIRECTIONS.length), (i) => totals[i - 1] + totals[i]);
+const tickAngle = angle(DIRECTIONS[quietIndex]) - gapAngle / 2;
 
 const gridCircles = svg.append("g");
 gridCircles
@@ -146,7 +162,7 @@ gridLabels
   .text((d) => `${d} obs`);
 
 // --- Compass direction labels -----------------------------------------------
-const compass = svg.append("g");
+const compassLabels = svg.append("g");
 DIRECTIONS.forEach((direction, i) => {
   const theta = angle(direction) + angle.bandwidth() / 2;
   const [x, y] = toPoint(theta, outerRadius + 26);
@@ -161,9 +177,9 @@ DIRECTIONS.forEach((direction, i) => {
   if (cosT > 0.85) dy = "-0.2em";
   else if (cosT < -0.85) dy = "1em";
 
-  const isCardinal = i % 4 === 0; // N, E, S, W
+  const isCardinal = i % Math.max(1, Math.round(DIRECTIONS.length / 4)) === 0; // N, E, S, W
 
-  compass
+  compassLabels
     .append("text")
     .attr("x", x)
     .attr("y", y)
