@@ -88,7 +88,6 @@ chart.setOption({
       symbolSize: 5,
       lineStyle: { color: t.palette[0], width: 3.5 },
       itemStyle: { color: t.palette[0] },
-      areaStyle: { color: t.palette[0], opacity: 0.12 },
       markLine: {
         silent: true,
         symbol: "none",
