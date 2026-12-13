@@ -7,31 +7,31 @@
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Fixed-seed LCG — the browser has no seeded RNG
+// Columns: set these to your data's column names
+const FERTILIZER = "Fertilizer Application (kg/hectare)"; // role: x
+const YIELD = "Crop Yield (tons/hectare)"; // role: y
+
+// Data: replace this block with your own records, one object per row
+// Fixed-seed LCG: the browser has no seeded RNG. Fertilizer vs. crop yield, a
+// diminishing-returns curve that plateaus and slightly declines (over-application).
 let seed = 42;
 function rand() {
   seed = (seed * 1664525 + 1013904223) % 4294967296;
   return seed / 4294967296;
 }
-
-// Fertilizer application vs. crop yield — classic diminishing-returns curve:
-// yield rises with fertilizer, then plateaus and slightly declines (over-application).
-const n = 85;
-const data = [];
-for (let i = 0; i < n; i++) {
+const data = Array.from({ length: 85 }, () => {
   const fertilizer = 5 + rand() * 195;
-  const trueYield =
-    1.8 + 0.095 * fertilizer - 0.00032 * fertilizer * fertilizer;
-  // Box-Muller normal noise, inlined (only used here)
+  const trueYield = 1.8 + 0.095 * fertilizer - 0.00032 * fertilizer * fertilizer;
   const u1 = Math.max(rand(), 1e-9);
   const u2 = rand();
   const noise = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-  const yieldTons = Math.max(0.2, trueYield + noise * 0.9);
-  data.push({ fertilizer, yieldTons });
-}
-data.sort((a, b) => a.fertilizer - b.fertilizer);
+  return {
+    [FERTILIZER]: fertilizer,
+    [YIELD]: Math.max(0.2, trueYield + noise * 0.9),
+  };
+});
 
+// Plot: reads only data and the constants above
 // --- Polynomial regression (least squares via normal equations) ------------
 function polyfit(xs, ys, degree) {
   const m = degree + 1;
@@ -77,8 +77,12 @@ function evalPoly(coeffs, x) {
   return result;
 }
 
-const xs = data.map((d) => d.fertilizer);
-const ys = data.map((d) => d.yieldTons);
+const rows = data
+  .filter((d) => d[FERTILIZER] != null && d[YIELD] != null)
+  .sort((p, q) => p[FERTILIZER] - q[FERTILIZER]);
+const n = rows.length;
+const xs = rows.map((d) => d[FERTILIZER]);
+const ys = rows.map((d) => d[YIELD]);
 const degree = 2;
 const coeffs = polyfit(xs, ys, degree);
 const predictions = xs.map((x) => evalPoly(coeffs, x));
@@ -86,7 +90,7 @@ const yMean = d3.mean(ys);
 const ssRes = d3.sum(predictions.map((p, i) => (ys[i] - p) ** 2));
 const ssTot = d3.sum(ys.map((y) => (y - yMean) ** 2));
 const r2 = 1 - ssRes / ssTot;
-const residualSE = Math.sqrt(ssRes / (n - degree - 1));
+const residualSE = Math.sqrt(ssRes / Math.max(1, n - degree - 1));
 
 const curveSteps = 100;
 const [xMin, xMax] = d3.extent(xs);
@@ -162,10 +166,10 @@ for (const axis of [xAxis, yAxis]) {
 
 // --- Scatter points -----------------------------------------------------
 g.selectAll("circle")
-  .data(data)
+  .data(rows)
   .join("circle")
-  .attr("cx", (d) => x(d.fertilizer))
-  .attr("cy", (d) => y(d.yieldTons))
+  .attr("cx", (d) => x(d[FERTILIZER]))
+  .attr("cy", (d) => y(d[YIELD]))
   .attr("r", 7)
   .attr("fill", t.palette[0])
   .attr("fill-opacity", 0.65)
@@ -188,7 +192,7 @@ g.append("path")
 // --- Hover guide (interactive HTML export only) -----------------------------
 // d3-array's bisector locates the nearest point along x in O(log n); a static
 // screenshot never fires mouse events, so this only activates in plot-*.html.
-const bisectFertilizer = d3.bisector((d) => d.fertilizer).left;
+const bisectFertilizer = d3.bisector((d) => d[FERTILIZER]).left;
 const focus = g.append("g").style("display", "none");
 focus
   .append("line")
@@ -217,19 +221,19 @@ g.append("rect")
   .on("mouseleave", () => focus.style("display", "none"))
   .on("mousemove", (event) => {
     const x0 = x.invert(d3.pointer(event)[0]);
-    const i = bisectFertilizer(data, x0, 1);
-    const prev = data[i - 1];
-    const next = data[i] || prev;
-    const d = x0 - prev.fertilizer > next.fertilizer - x0 ? next : prev;
-    const px = x(d.fertilizer);
+    const i = bisectFertilizer(rows, x0, 1);
+    const prev = rows[i - 1];
+    const next = rows[i] || prev;
+    const d = x0 - prev[FERTILIZER] > next[FERTILIZER] - x0 ? next : prev;
+    const px = x(d[FERTILIZER]);
     const nearRightEdge = iw - px < 140;
     focus.attr("transform", `translate(${px},0)`);
-    focus.select("circle").attr("cy", y(d.yieldTons));
+    focus.select("circle").attr("cy", y(d[YIELD]));
     focusLabel
       .attr("text-anchor", nearRightEdge ? "end" : "start")
       .attr("x", nearRightEdge ? -14 : 14)
-      .attr("y", y(d.yieldTons) - 16)
-      .text(`${d.fertilizer.toFixed(0)} kg → ${d.yieldTons.toFixed(2)} t`);
+      .attr("y", y(d[YIELD]) - 16)
+      .text(`${d[FERTILIZER].toFixed(0)} → ${d[YIELD].toFixed(2)}`);
   });
 
 // --- Axis labels --------------------------------------------------------
@@ -239,7 +243,7 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "18px")
-  .text("Fertilizer Application (kg/hectare)");
+  .text(FERTILIZER);
 g.append("text")
   .attr("transform", "rotate(-90)")
   .attr("x", -ih / 2)
@@ -247,7 +251,7 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "18px")
-  .text("Crop Yield (tons/hectare)");
+  .text(YIELD);
 
 // --- R² + equation annotation ------------------------------------------
 const [b, mCoef, aCoef] = coeffs;
