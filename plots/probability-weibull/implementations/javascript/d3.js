@@ -185,15 +185,15 @@ censored.forEach((d) => {
     .attr("stroke", t.inkSoft).attr("stroke-width", 1.5);
 });
 
-// Amber annotations at 15px for clear readability
+// Annotations in ink beside the amber lines (amber text is too faint on the light page)
 g.append("text").attr("x", iw - 8).attr("y", y632 - 10)
-  .attr("text-anchor", "end").attr("fill", t.amber)
+  .attr("text-anchor", "end").attr("fill", t.ink)
   .style("font-size", "15px").style("font-weight", "500")
   .text("63.2% — Characteristic Life");
 
 if (etaInRange) {
   g.append("text").attr("x", x(eta) + 8).attr("y", ih - 20)
-    .attr("fill", t.amber).style("font-size", "15px").style("font-weight", "500")
+    .attr("fill", t.ink).style("font-size", "15px").style("font-weight", "500")
     .text(`η = ${eta.toLocaleString("en-US")} h`);
 }
 
@@ -211,7 +211,7 @@ g.append("text").attr("x", pX + 16).attr("y", pY + 60)
   .text(`η = ${eta.toLocaleString("en-US")} h  (scale)`);
 
 // Legend — generous padding, neutral border, drop shadow
-const lx = iw - 172, ly = 16;
+const lx = iw - 172, ly = ih - 130; // lower right, below the fit line
 g.append("rect").attr("x", lx).attr("y", ly).attr("width", 169).attr("height", 114)
   .attr("fill", t.elevatedBg).attr("rx", 5)
   .attr("stroke", t.grid).attr("stroke-width", 1.5)
