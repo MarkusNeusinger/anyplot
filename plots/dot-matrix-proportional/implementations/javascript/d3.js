@@ -26,7 +26,7 @@ const total = d3.max(data, (d) => d[TOTAL]);
 
 // Categories fill the canonical palette in order; "Worsened" is the semantic
 // exception, reassigned to the matte-red anchor (palette[4]) for negative polarity.
-const semantic = { Worsened: t.palette[4], Discontinued: t.palette[3] };
+const semantic = { Worsened: t.palette[4] };
 const canonical = t.palette.filter((c) => !Object.values(semantic).includes(c));
 let nextColor = 0;
 const color = d3
@@ -34,23 +34,15 @@ const color = d3
   .domain(categories)
   .range(categories.map((c) => semantic[c] ?? canonical[nextColor++ % canonical.length]));
 
-// One dot per unit, grouped by category and filled left-to-right/top-to-bottom
-// within each group; a half-cell vertical gap separates each category block.
+// One dot per unit in a single grid sized to the total, filled left-to-right,
+// top-to-bottom; each category is one run that may end mid-row.
 const nCols = Math.round(Math.sqrt(total));
-let rowCursor = 0;
-const dots = [];
-data.forEach((row, ci) => {
-  d3.range(row[COUNT]).forEach((i) => {
-    dots.push({
-      col: i % nCols,
-      row: rowCursor + Math.floor(i / nCols),
-      color: color(row[CATEGORY]),
-    });
-  });
-  rowCursor += Math.ceil(row[COUNT] / nCols);
-  if (ci < data.length - 1) rowCursor += 0.5;
-});
-const totalRowUnits = rowCursor;
+const totalRowUnits = Math.ceil(total / nCols);
+const dots = data.flatMap((row) => d3.range(row[COUNT]).map(() => color(row[CATEGORY]))).map((fill, i) => ({
+  col: i % nCols,
+  row: Math.floor(i / nCols),
+  color: fill,
+}));
 
 // --- SVG mount ---------------------------------------------------------------
 const { width, height } = window.ANYPLOT_SIZE;
