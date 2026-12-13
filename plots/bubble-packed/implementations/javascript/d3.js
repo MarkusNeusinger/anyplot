@@ -1,42 +1,48 @@
 // anyplot.ai
 // bubble-packed: Basic Packed Bubble Chart
-// Library: d3 7.9.0 | JavaScript 22.23.2
-// Quality: 93/100 | Created: 2026-08-24
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 80/100 | Updated: 2026-12-13
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 
-// --- Data (in-memory, deterministic) — R&D budget ($M) by project, grouped by department ---
-const GROUPS = ["AI & ML", "Cloud Infra", "Hardware", "Dev Tools"];
+// Columns: set these to your data's column names
+const PROJECT = "Project"; // role: label
+const BUDGET = "Budget ($M)"; // role: value
+const DEPARTMENT = "Department"; // role: group
+
+// Data: R&D budget ($M) by project, grouped by department
 const data = [
-  { label: "Foundation Models", value: 118, group: "AI & ML" },
-  { label: "Computer Vision", value: 64, group: "AI & ML" },
-  { label: "Speech Recognition", value: 42, group: "AI & ML" },
-  { label: "Recommendation Engine", value: 58, group: "AI & ML" },
-  { label: "AutoML Platform", value: 27, group: "AI & ML" },
-  { label: "Model Monitoring", value: 15, group: "AI & ML" },
-  { label: "Container Orchestration", value: 96, group: "Cloud Infra" },
-  { label: "Serverless Runtime", value: 51, group: "Cloud Infra" },
-  { label: "Edge Network", value: 39, group: "Cloud Infra" },
-  { label: "Data Lake", value: 73, group: "Cloud Infra" },
-  { label: "Service Mesh", value: 22, group: "Cloud Infra" },
-  { label: "Cost Optimization", value: 12, group: "Cloud Infra" },
-  { label: "Custom AI Chips", value: 132, group: "Hardware" },
-  { label: "Sensor Arrays", value: 46, group: "Hardware" },
-  { label: "Battery Systems", value: 68, group: "Hardware" },
-  { label: "Thermal Design", value: 24, group: "Hardware" },
-  { label: "Robotics Platform", value: 55, group: "Hardware" },
-  { label: "Prototyping Lab", value: 9, group: "Hardware" },
-  { label: "IDE Plugins", value: 33, group: "Dev Tools" },
-  { label: "CI/CD Pipeline", value: 41, group: "Dev Tools" },
-  { label: "Testing Framework", value: 19, group: "Dev Tools" },
-  { label: "Documentation Portal", value: 8, group: "Dev Tools" },
-  { label: "SDK Libraries", value: 29, group: "Dev Tools" },
-  { label: "Debugger Suite", value: 14, group: "Dev Tools" },
+  { [PROJECT]: "Foundation Models", [BUDGET]: 118, [DEPARTMENT]: "AI & ML" },
+  { [PROJECT]: "Computer Vision", [BUDGET]: 64, [DEPARTMENT]: "AI & ML" },
+  { [PROJECT]: "Speech Recognition", [BUDGET]: 42, [DEPARTMENT]: "AI & ML" },
+  { [PROJECT]: "Recommendation Engine", [BUDGET]: 58, [DEPARTMENT]: "AI & ML" },
+  { [PROJECT]: "AutoML Platform", [BUDGET]: 27, [DEPARTMENT]: "AI & ML" },
+  { [PROJECT]: "Model Monitoring", [BUDGET]: 15, [DEPARTMENT]: "AI & ML" },
+  { [PROJECT]: "Container Orchestration", [BUDGET]: 96, [DEPARTMENT]: "Cloud Infra" },
+  { [PROJECT]: "Serverless Runtime", [BUDGET]: 51, [DEPARTMENT]: "Cloud Infra" },
+  { [PROJECT]: "Edge Network", [BUDGET]: 39, [DEPARTMENT]: "Cloud Infra" },
+  { [PROJECT]: "Data Lake", [BUDGET]: 73, [DEPARTMENT]: "Cloud Infra" },
+  { [PROJECT]: "Service Mesh", [BUDGET]: 22, [DEPARTMENT]: "Cloud Infra" },
+  { [PROJECT]: "Cost Optimization", [BUDGET]: 12, [DEPARTMENT]: "Cloud Infra" },
+  { [PROJECT]: "Custom AI Chips", [BUDGET]: 132, [DEPARTMENT]: "Hardware" },
+  { [PROJECT]: "Sensor Arrays", [BUDGET]: 46, [DEPARTMENT]: "Hardware" },
+  { [PROJECT]: "Battery Systems", [BUDGET]: 68, [DEPARTMENT]: "Hardware" },
+  { [PROJECT]: "Thermal Design", [BUDGET]: 24, [DEPARTMENT]: "Hardware" },
+  { [PROJECT]: "Robotics Platform", [BUDGET]: 55, [DEPARTMENT]: "Hardware" },
+  { [PROJECT]: "Prototyping Lab", [BUDGET]: 9, [DEPARTMENT]: "Hardware" },
+  { [PROJECT]: "IDE Plugins", [BUDGET]: 33, [DEPARTMENT]: "Dev Tools" },
+  { [PROJECT]: "CI/CD Pipeline", [BUDGET]: 41, [DEPARTMENT]: "Dev Tools" },
+  { [PROJECT]: "Testing Framework", [BUDGET]: 19, [DEPARTMENT]: "Dev Tools" },
+  { [PROJECT]: "Documentation Portal", [BUDGET]: 8, [DEPARTMENT]: "Dev Tools" },
+  { [PROJECT]: "SDK Libraries", [BUDGET]: 29, [DEPARTMENT]: "Dev Tools" },
+  { [PROJECT]: "Debugger Suite", [BUDGET]: 14, [DEPARTMENT]: "Dev Tools" },
 ];
 
+// Plot: reads only data and the constants above
 // --- Layout — one cluster per group, spaced across the width -----------------
+const GROUPS = Array.from(new Set(data.map((d) => d[DEPARTMENT])));
 const margin = { top: 100, right: 40, bottom: 30, left: 40 };
 const bubbleTop = margin.top + 55; // room for the group label above each cluster
 const bubbleBottom = height - margin.bottom;
@@ -51,9 +57,11 @@ const color = d3.scaleOrdinal().domain(GROUPS).range(t.palette);
 // --- Radius scale — area-proportional, not radius-proportional ---------------
 const radius = d3
   .scaleSqrt()
-  .domain([0, d3.max(data, (d) => d.value)])
+  .domain([0, d3.max(data, (d) => d[BUDGET])])
   .range([6, 95]);
-const nodes = data.map((d) => ({ ...d, r: radius(d.value) }));
+const nodes = data
+  .filter((d) => d[BUDGET] != null)
+  .map((d) => ({ label: d[PROJECT], value: d[BUDGET], group: d[DEPARTMENT], r: radius(d[BUDGET]) }));
 
 // --- Force simulation: cluster by group, resolve overlap via collision -------
 const simulation = d3
