@@ -1,41 +1,39 @@
 // anyplot.ai
 // band-basic: Basic Band Plot
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 90/100 | Created: 2026-08-24
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 84/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Simple LCG so the sample data is reproducible without Math.random().
-let seed = 42;
-function rand() {
-  seed = (seed * 1103515245 + 12345) & 0x7fffffff;
-  return seed / 0x7fffffff;
-}
+// Columns: set these to your data's column names
+const HOUR = "Hours Since Forecast Issued"; // role: x
+const LOWER = "Lower bound (°C)"; // role: y_lower
+const UPPER = "Upper bound (°C)"; // role: y_upper
+const CENTER = "Temperature (°C)"; // role: y_center
 
+// Data: replace this block with your own records, one object per row
 // A 48-hour temperature forecast issued at hour 0. Uncertainty (the 90%
 // confidence band) widens with lead time, the classic forecast-skill decay
 // pattern, while the central estimate follows a diurnal cycle plus mild
-// warming drift.
-const HOURS = 48;
-const hoursAhead = Array.from({ length: HOURS }, (_, i) => i);
-
-const centerTemp = hoursAhead.map((h) => {
-  const diurnal = 18 + 6 * Math.sin(((h - 6) / 24) * 2 * Math.PI);
-  const drift = h * 0.03;
-  const noise = (rand() - 0.5) * 0.6;
-  return diurnal + drift + noise;
+// warming drift. A fixed-seed LCG keeps the sample reproducible.
+let seed = 42;
+const rand = () => {
+  seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+  return seed / 0x7fffffff;
+};
+const data = Array.from({ length: 48 }, (_, h) => {
+  const center = 18 + 6 * Math.sin(((h - 6) / 24) * 2 * Math.PI) + h * 0.03 + (rand() - 0.5) * 0.6;
+  const half = 0.4 + h * 0.09;
+  return { [HOUR]: h, [LOWER]: center - half, [UPPER]: center + half, [CENTER]: center };
 });
-const halfWidth = hoursAhead.map((h) => 0.4 + h * 0.09);
-const lowerBound = centerTemp.map((v, i) => v - halfWidth[i]);
-const bandSpan = halfWidth.map((h) => h * 2);
 
-// --- Init ---------------------------------------------------------------------
+// Plot: reads only data and the constants above
+const rows = data.filter((d) => d[HOUR] != null);
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option ---------------------------------------------------------------------
 chart.setOption({
   animation: false,
+  color: t.palette,
   backgroundColor: "transparent",
   title: {
     text: "band-basic · javascript · echarts · anyplot.ai",
@@ -46,61 +44,53 @@ chart.setOption({
   tooltip: {
     trigger: "axis",
     formatter: (params) => {
-      const i = params[0].dataIndex;
+      const d = rows[params[0].dataIndex];
       return [
-        `Hour +${hoursAhead[i]}`,
-        `Forecast: ${centerTemp[i].toFixed(1)}°C`,
-        `90% range: ${lowerBound[i].toFixed(1)}–${(lowerBound[i] + bandSpan[i]).toFixed(1)}°C`,
+        `Hour +${d[HOUR]}`,
+        `Forecast: ${d[CENTER].toFixed(1)}°C`,
+        `90% range: ${d[LOWER].toFixed(1)}–${d[UPPER].toFixed(1)}°C`,
       ].join("<br/>");
     },
   },
   legend: {
-    data: ["90% confidence band", "Forecast temperature"],
+    data: [{ name: "90% confidence band", icon: "rect" }, "Forecast temperature"],
     top: 66,
     left: "center",
     textStyle: { color: t.ink, fontSize: 16 },
     itemWidth: 18,
     itemHeight: 12,
   },
-  grid: {
-    left: 90,
-    right: 60,
-    top: 130,
-    bottom: 70,
-    containLabel: true,
-  },
+  grid: { left: 90, right: 60, top: 130, bottom: 70, containLabel: true },
   xAxis: {
     type: "value",
-    name: "Hours Since Forecast Issued",
+    name: HOUR,
     nameLocation: "middle",
     nameGap: 40,
-    nameTextStyle: { color: t.inkSoft, fontSize: 14 },
+    nameTextStyle: { color: t.inkSoft, fontSize: 16 },
     min: 0,
-    max: HOURS - 1,
-    axisLabel: { color: t.inkSoft, fontSize: 13 },
+    axisLabel: { color: t.inkSoft, fontSize: 14 },
     axisLine: { lineStyle: { color: t.inkSoft } },
     axisTick: { show: false },
     splitLine: { show: false },
   },
   yAxis: {
     type: "value",
-    name: "Temperature (°C)",
+    name: CENTER,
     nameLocation: "middle",
-    nameGap: 60,
-    nameTextStyle: { color: t.inkSoft, fontSize: 14 },
+    nameGap: 64,
+    nameTextStyle: { color: t.inkSoft, fontSize: 16 },
     scale: true,
-    axisLabel: { color: t.inkSoft, fontSize: 13 },
+    axisLabel: { color: t.inkSoft, fontSize: 14 },
     axisLine: { show: false },
     axisTick: { show: false },
     splitLine: { lineStyle: { color: t.grid } },
   },
   series: [
     {
+      // Hidden base of the stack: the band is drawn from here up to the upper bound.
       name: "Lower bound",
       type: "line",
-      // A value-type x-axis needs explicit [x, y] pairs — plain y-arrays
-      // desync the two axes since echarts no longer indexes by category.
-      data: hoursAhead.map((h, i) => [h, lowerBound[i]]),
+      data: rows.map((d) => [d[HOUR], d[LOWER]]),
       stack: "confidence-band",
       symbol: "none",
       lineStyle: { opacity: 0 },
@@ -111,21 +101,20 @@ chart.setOption({
     {
       name: "90% confidence band",
       type: "line",
-      data: hoursAhead.map((h, i) => [h, bandSpan[i]]),
+      data: rows.map((d) => [d[HOUR], d[UPPER] - d[LOWER]]),
       stack: "confidence-band",
       symbol: "none",
       lineStyle: { opacity: 0 },
       areaStyle: { color: t.palette[0], opacity: 0.22 },
-      itemStyle: { color: t.palette[0] },
+      itemStyle: { color: t.palette[0], opacity: 0.22 },
       z: 1,
     },
     {
       name: "Forecast temperature",
       type: "line",
-      data: hoursAhead.map((h, i) => [h, centerTemp[i]]),
+      data: rows.map((d) => [d[HOUR], d[CENTER]]),
       symbol: "circle",
-      symbolSize: 6,
-      smooth: 0.3,
+      symbolSize: 9,
       lineStyle: { width: 3, color: t.palette[0] },
       itemStyle: { color: t.palette[0] },
       z: 10,
