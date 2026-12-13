@@ -1,7 +1,7 @@
 // anyplot.ai
 // network-force-directed: Force-Directed Graph
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-13
+// Quality: 87/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -102,17 +102,20 @@ const sim = d3.forceSimulation(nodes)
   .force("link", d3.forceLink(links).id((d) => d.id).distance(95).strength(0.6))
   .force("charge", d3.forceManyBody().strength(-560))
   .force("center", d3.forceCenter(iw / 2, ih / 2))
-  .force("x", d3.forceX(iw / 2).strength(0.06))
-  .force("y", d3.forceY(ih / 2).strength(0.14))
-  .force("collide", d3.forceCollide().radius((d) => nodeRadius(d) + 10).iterations(2))
+  .force("x", d3.forceX(iw / 2).strength(0.04))
+  .force("y", d3.forceY(ih / 2).strength(0.06))
+  .force("collide", d3.forceCollide().radius((d) => nodeRadius(d) + (d.degree >= 4 ? 26 : 10)).iterations(2))
   .stop();
 
 for (let i = 0; i < 400; i++) sim.tick();
 
+// Stretch the finished layout to the plot box, leaving room for hub labels above
+const [x0, x1] = d3.extent(nodes, (d) => d.x);
+const [y0, y1] = d3.extent(nodes, (d) => d.y);
+const padX = 40, padTop = 34, padBottom = 20;
 nodes.forEach((n) => {
-  const r = nodeRadius(n);
-  n.x = Math.max(r + 2, Math.min(iw - r - 2, n.x));
-  n.y = Math.max(r + 2, Math.min(ih - r - 2, n.y));
+  n.x = padX + ((n.x - x0) / (x1 - x0)) * (iw - 2 * padX);
+  n.y = padTop + ((n.y - y0) / (y1 - y0)) * (ih - padTop - padBottom);
 });
 
 const color = d3.scaleOrdinal().domain(groups).range(t.palette);
