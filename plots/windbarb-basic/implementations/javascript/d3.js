@@ -13,44 +13,40 @@ function lcg() {
   return seed / 4294967296;
 }
 
-// --- Data: surface wind observations around a synthetic low-pressure center -
-// A Rankine combined vortex — solid-body rotation inside the core radius,
-// irrotational decay outside — gives a realistic cyclonic wind field: calm at
-// the exact center, peak speed at the core edge, and tapering outward.
-const NX = 9;
-const NY = 7;
-const CENTER_I = 4;
-const CENTER_J = 3;
-const CORE_RADIUS = 1.8; // grid units
-const PEAK_SPEED = 55; // knots, tangential speed at the core radius
+// Columns: set these to your data's column names
+const LON = "Longitude (°E)"; // role: x
+const LAT = "Latitude (°N)"; // role: y
+const U = "Eastward wind (kt)"; // role: u
+const V = "Northward wind (kt)"; // role: v
 
-const stations = [];
-for (let j = 0; j < NY; j++) {
-  for (let i = 0; i < NX; i++) {
-    const dx = i - CENTER_I;
-    const dy = j - CENTER_J;
-    const r = Math.sqrt(dx * dx + dy * dy);
-    const vTan = r <= CORE_RADIUS ? PEAK_SPEED * (r / CORE_RADIUS) : PEAK_SPEED * (CORE_RADIUS / r);
-    const vRad = -0.12 * vTan; // mild inflow toward the low
-    let u = 0; // eastward component (knots)
-    let v = 0; // northward component (knots)
-    if (r > 1e-9) {
-      u = vTan * (-dy / r) + vRad * (dx / r);
-      v = vTan * (dx / r) + vRad * (dy / r);
-      u += (lcg() - 0.5) * 3;
-      v += (lcg() - 0.5) * 3;
-    }
-    stations.push({ lon: 10 + i, lat: 45 + j, u, v });
-  }
-}
+// Data: surface wind observations around a synthetic low-pressure center.
+// A Rankine combined vortex (solid-body rotation inside the core radius,
+// irrotational decay outside) gives a cyclonic wind field: calm at the exact
+// center, peak speed at the core edge, tapering outward.
+const data = d3.cross(d3.range(7), d3.range(9)).map(([j, i]) => {
+  const dx = i - 4;
+  const dy = j - 3;
+  const r = Math.sqrt(dx * dx + dy * dy);
+  const vTan = r <= 1.8 ? 55 * (r / 1.8) : 55 * (1.8 / r);
+  const vRad = -0.12 * vTan; // mild inflow toward the low
+  const noiseU = r > 1e-9 ? (lcg() - 0.5) * 3 : 0;
+  const noiseV = r > 1e-9 ? (lcg() - 0.5) * 3 : 0;
+  const u = r > 1e-9 ? vTan * (-dy / r) + vRad * (dx / r) + noiseU : 0;
+  const v = r > 1e-9 ? vTan * (dx / r) + vRad * (dy / r) + noiseV : 0;
+  return { [LON]: 10 + i, [LAT]: 45 + j, [U]: u, [V]: v };
+});
 
+// Plot
 // --- Layout -------------------------------------------------------------
 const margin = { top: 110, right: 300, bottom: 90, left: 100 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-const xScale = d3.scaleLinear().domain([9.5, 18.5]).range([0, iw]);
-const yScale = d3.scaleLinear().domain([44.5, 51.5]).range([ih, 0]);
+// Padding keeps the longest staff (and its barbs) inside the axes at the edge rows.
+const [lonMin, lonMax] = d3.extent(data, (d) => d[LON]);
+const [latMin, latMax] = d3.extent(data, (d) => d[LAT]);
+const xScale = d3.scaleLinear().domain([lonMin - 0.7, lonMax + 0.7]).range([0, iw]);
+const yScale = d3.scaleLinear().domain([latMin - 1.1, latMax + 1.0]).range([ih, 0]);
 
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
 const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
@@ -62,13 +58,13 @@ const xAxis = g
   .call(
     d3
       .axisBottom(xScale)
-      .tickValues(d3.range(10, 19, 2))
+      .tickValues(d3.range(lonMin, lonMax + 1, 2))
       .tickFormat((d) => `${d}°E`)
   );
 const yAxis = g.append("g").call(
   d3
     .axisLeft(yScale)
-    .tickValues(d3.range(45, 52, 1))
+    .tickValues(d3.range(latMin, latMax + 1, 1))
     .tickFormat((d) => `${d}°N`)
 );
 for (const axis of [xAxis, yAxis]) {
@@ -83,7 +79,7 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
   .style("font-size", "16px")
-  .text("Longitude");
+  .text(LON);
 
 g.append("text")
   .attr("x", -ih / 2)
@@ -92,7 +88,7 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
   .style("font-size", "16px")
-  .text("Latitude");
+  .text(LAT);
 
 // --- Wind barb glyph ---------------------------------------------------------
 // Meteorological convention: the staff points toward the direction FROM which
@@ -179,9 +175,9 @@ function drawBarb(parent, u, v, sizes) {
 const MAP_SIZES = { staffLen: 68, barbLen: 22, halfLen: 11, pennantLen: 22, step: 9, gap: 3, dotR: 3.5, calmR: 9 };
 
 const stationLayer = g.append("g");
-for (const s of stations) {
-  const stationGroup = stationLayer.append("g").attr("transform", `translate(${xScale(s.lon)},${yScale(s.lat)})`);
-  drawBarb(stationGroup, s.u, s.v, MAP_SIZES);
+for (const d of data.filter((r) => [r[LON], r[LAT], r[U], r[V]].every((val) => val != null))) {
+  const stationGroup = stationLayer.append("g").attr("transform", `translate(${xScale(d[LON])},${yScale(d[LAT])})`);
+  drawBarb(stationGroup, d[U], d[V], MAP_SIZES);
 }
 
 // --- Legend: symbol key -------------------------------------------------
@@ -210,7 +206,7 @@ legend
   .attr("rx", 10)
   .attr("fill", t.elevatedBg)
   .attr("stroke", t.grid);
-legend.append("text").attr("x", 20).attr("y", -6).attr("text-anchor", "middle").attr("fill", t.ink).style("font-size", "15px").style("font-weight", "600").text("Wind speed key");
+legend.append("text").attr("x", -10).attr("y", -6).attr("text-anchor", "start").attr("fill", t.ink).style("font-size", "15px").style("font-weight", "600").text("Wind speed key");
 
 legendEntries.forEach((entry, idx) => {
   const rowY = idx * legendRowH + 28;
