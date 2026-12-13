@@ -1,63 +1,71 @@
 // anyplot.ai
 // wordcloud-basic: Basic Word Cloud
-// Library: d3 7.9.0 | JavaScript 22.23.1
-// Quality: 88/100 | Created: 2026-08-04
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-13
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 const muted = window.ANYPLOT_THEME === "dark" ? "#A8A79F" : "#6B6A63";
 
-// --- Data: term frequencies from a product-review survey, tagged by sentiment
-const words = [
-  { word: "reliable", frequency: 142, sentiment: "positive" },
-  { word: "expensive", frequency: 118, sentiment: "negative" },
-  { word: "intuitive", frequency: 104, sentiment: "positive" },
-  { word: "support", frequency: 96, sentiment: "neutral" },
-  { word: "battery", frequency: 90, sentiment: "neutral" },
-  { word: "sluggish", frequency: 84, sentiment: "negative" },
-  { word: "durable", frequency: 79, sentiment: "positive" },
-  { word: "shipping", frequency: 74, sentiment: "negative" },
-  { word: "design", frequency: 70, sentiment: "positive" },
-  { word: "setup", frequency: 66, sentiment: "neutral" },
-  { word: "value", frequency: 62, sentiment: "positive" },
-  { word: "noisy", frequency: 58, sentiment: "negative" },
-  { word: "warranty", frequency: 55, sentiment: "neutral" },
-  { word: "lightweight", frequency: 52, sentiment: "positive" },
-  { word: "confusing", frequency: 49, sentiment: "negative" },
-  { word: "responsive", frequency: 47, sentiment: "positive" },
-  { word: "packaging", frequency: 45, sentiment: "neutral" },
-  { word: "overpriced", frequency: 43, sentiment: "negative" },
-  { word: "sturdy", frequency: 41, sentiment: "positive" },
-  { word: "manual", frequency: 39, sentiment: "neutral" },
-  { word: "glitchy", frequency: 37, sentiment: "negative" },
-  { word: "comfortable", frequency: 35, sentiment: "positive" },
-  { word: "delayed", frequency: 33, sentiment: "negative" },
-  { word: "helpful", frequency: 32, sentiment: "positive" },
-  { word: "compact", frequency: 30, sentiment: "positive" },
-  { word: "pricey", frequency: 29, sentiment: "negative" },
-  { word: "smooth", frequency: 28, sentiment: "positive" },
-  { word: "outdated", frequency: 27, sentiment: "negative" },
-  { word: "friendly", frequency: 26, sentiment: "positive" },
-  { word: "return", frequency: 25, sentiment: "neutral" },
-  { word: "accurate", frequency: 24, sentiment: "positive" },
-  { word: "clunky", frequency: 23, sentiment: "negative" },
-  { word: "premium", frequency: 22, sentiment: "positive" },
-  { word: "delivery", frequency: 21, sentiment: "neutral" },
-  { word: "stylish", frequency: 20, sentiment: "positive" },
-  { word: "refund", frequency: 19, sentiment: "negative" },
-  { word: "efficient", frequency: 18, sentiment: "positive" },
-  { word: "instructions", frequency: 17, sentiment: "neutral" },
-  { word: "quiet", frequency: 16, sentiment: "positive" },
-  { word: "fragile", frequency: 15, sentiment: "negative" },
+// Constants
+// Semantic colors: positive = brand green, negative = matte red, neutral = muted
+const SENTIMENT_COLOR = { positive: t.palette[0], negative: t.palette[4], neutral: muted };
+
+// Columns: set these to your data's column names
+const WORD = "Word"; // role: word
+const FREQUENCY = "Frequency"; // role: frequency
+const SENTIMENT = "Sentiment"; // role: extra
+
+// Data: term frequencies from a product-review survey, tagged by sentiment
+const data = [
+  { [WORD]: "reliable", [FREQUENCY]: 142, [SENTIMENT]: "positive" },
+  { [WORD]: "expensive", [FREQUENCY]: 118, [SENTIMENT]: "negative" },
+  { [WORD]: "intuitive", [FREQUENCY]: 104, [SENTIMENT]: "positive" },
+  { [WORD]: "support", [FREQUENCY]: 96, [SENTIMENT]: "neutral" },
+  { [WORD]: "battery", [FREQUENCY]: 90, [SENTIMENT]: "neutral" },
+  { [WORD]: "sluggish", [FREQUENCY]: 84, [SENTIMENT]: "negative" },
+  { [WORD]: "durable", [FREQUENCY]: 79, [SENTIMENT]: "positive" },
+  { [WORD]: "shipping", [FREQUENCY]: 74, [SENTIMENT]: "negative" },
+  { [WORD]: "design", [FREQUENCY]: 70, [SENTIMENT]: "positive" },
+  { [WORD]: "setup", [FREQUENCY]: 66, [SENTIMENT]: "neutral" },
+  { [WORD]: "value", [FREQUENCY]: 62, [SENTIMENT]: "positive" },
+  { [WORD]: "noisy", [FREQUENCY]: 58, [SENTIMENT]: "negative" },
+  { [WORD]: "warranty", [FREQUENCY]: 55, [SENTIMENT]: "neutral" },
+  { [WORD]: "lightweight", [FREQUENCY]: 52, [SENTIMENT]: "positive" },
+  { [WORD]: "confusing", [FREQUENCY]: 49, [SENTIMENT]: "negative" },
+  { [WORD]: "responsive", [FREQUENCY]: 47, [SENTIMENT]: "positive" },
+  { [WORD]: "packaging", [FREQUENCY]: 45, [SENTIMENT]: "neutral" },
+  { [WORD]: "overpriced", [FREQUENCY]: 43, [SENTIMENT]: "negative" },
+  { [WORD]: "sturdy", [FREQUENCY]: 41, [SENTIMENT]: "positive" },
+  { [WORD]: "manual", [FREQUENCY]: 39, [SENTIMENT]: "neutral" },
+  { [WORD]: "glitchy", [FREQUENCY]: 37, [SENTIMENT]: "negative" },
+  { [WORD]: "comfortable", [FREQUENCY]: 35, [SENTIMENT]: "positive" },
+  { [WORD]: "delayed", [FREQUENCY]: 33, [SENTIMENT]: "negative" },
+  { [WORD]: "helpful", [FREQUENCY]: 32, [SENTIMENT]: "positive" },
+  { [WORD]: "compact", [FREQUENCY]: 30, [SENTIMENT]: "positive" },
+  { [WORD]: "pricey", [FREQUENCY]: 29, [SENTIMENT]: "negative" },
+  { [WORD]: "smooth", [FREQUENCY]: 28, [SENTIMENT]: "positive" },
+  { [WORD]: "outdated", [FREQUENCY]: 27, [SENTIMENT]: "negative" },
+  { [WORD]: "friendly", [FREQUENCY]: 26, [SENTIMENT]: "positive" },
+  { [WORD]: "return", [FREQUENCY]: 25, [SENTIMENT]: "neutral" },
+  { [WORD]: "accurate", [FREQUENCY]: 24, [SENTIMENT]: "positive" },
+  { [WORD]: "clunky", [FREQUENCY]: 23, [SENTIMENT]: "negative" },
+  { [WORD]: "premium", [FREQUENCY]: 22, [SENTIMENT]: "positive" },
+  { [WORD]: "delivery", [FREQUENCY]: 21, [SENTIMENT]: "neutral" },
+  { [WORD]: "stylish", [FREQUENCY]: 20, [SENTIMENT]: "positive" },
+  { [WORD]: "refund", [FREQUENCY]: 19, [SENTIMENT]: "negative" },
+  { [WORD]: "efficient", [FREQUENCY]: 18, [SENTIMENT]: "positive" },
+  { [WORD]: "instructions", [FREQUENCY]: 17, [SENTIMENT]: "neutral" },
+  { [WORD]: "quiet", [FREQUENCY]: 16, [SENTIMENT]: "positive" },
+  { [WORD]: "fragile", [FREQUENCY]: 15, [SENTIMENT]: "negative" },
 ];
 
-const sentimentColor = (s) => (s === "positive" ? t.palette[0] : s === "negative" ? t.palette[4] : muted);
-
+// Plot
 const fontSize = d3
   .scaleSqrt()
-  .domain(d3.extent(words, (d) => d.frequency))
-  .range([20, 80]);
+  .domain(d3.extent(data, (d) => d[FREQUENCY]))
+  .range([26, 80]);
 
 // --- SVG mount ---------------------------------------------------------------
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
@@ -95,19 +103,19 @@ const findSpot = (bw, bh) => {
 };
 
 // Largest (most frequent) terms placed first, near the center.
-const ranked = [...words].sort((a, b) => b.frequency - a.frequency);
+const ranked = [...data].sort((a, b) => b[FREQUENCY] - a[FREQUENCY]);
 
 const cloud = svg.append("g");
 const placed = [];
 for (const d of ranked) {
   const label = cloud
     .append("text")
-    .attr("font-size", `${fontSize(d.frequency)}px`)
-    .attr("font-weight", d.frequency >= fontSize.domain()[1] * 0.55 ? 700 : 500)
+    .attr("font-size", `${fontSize(d[FREQUENCY])}px`)
+    .attr("font-weight", d[FREQUENCY] >= fontSize.domain()[1] * 0.55 ? 700 : 500)
     .attr("text-anchor", "middle")
     .attr("dominant-baseline", "central")
-    .attr("fill", sentimentColor(d.sentiment))
-    .text(d.word);
+    .attr("fill", SENTIMENT_COLOR[d[SENTIMENT]] ?? muted)
+    .text(d[WORD]);
 
   const box = label.node().getBBox();
   const spot = findSpot(box.width, box.height);
@@ -153,11 +161,10 @@ svg
   .text("wordcloud-basic · javascript · d3 · anyplot.ai");
 
 // --- Legend: sentiment color key ------------------------------------------
-const legendItems = [
-  { label: "Positive", color: t.palette[0] },
-  { label: "Negative", color: t.palette[4] },
-  { label: "Neutral", color: muted },
-];
+const legendItems = [...new Set(data.map((d) => d[SENTIMENT]).filter((k) => k != null))].map((k) => ({
+  label: String(k).charAt(0).toUpperCase() + String(k).slice(1),
+  color: SENTIMENT_COLOR[k] ?? muted,
+}));
 const legend = svg
   .append("g")
   .attr("transform", `translate(${width / 2 - 170}, ${height - 34})`);
