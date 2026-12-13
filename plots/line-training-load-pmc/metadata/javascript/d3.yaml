@@ -2,139 +2,143 @@ library: d3
 language: javascript
 specification_id: line-training-load-pmc
 created: '2026-06-13T21:00:40Z'
-updated: '2026-06-13T21:18:58Z'
+updated: '2026-12-13T11:39:00Z'
 generated_by: claude-sonnet
-workflow_run: 27478722238
+workflow_run: 49104327558
 issue: 8646
-language_version: 22.22.3
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-training-load-pmc/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-training-load-pmc/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-training-load-pmc/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-training-load-pmc/javascript/d3/plot-dark.html
-quality_score: 93
+quality_score: 81
 review:
   strengths:
-  - Correct PMC with all four signals (CTL, ATL, TSB, daily TSS) rendered faithfully
-  - 'Semantically correct color assignments: green (fitness), lavender (fatigue),
-    blue (fresh/positive form), red (fatigued/negative form) — all Imprint palette
-    members with justified semantic reasoning'
-  - Two-tone TSB filled area using separate d3.area() generators for positive and
-    negative regions — distinctively D3
-  - Dual Y-axes correctly separate CTL/ATL scale from TSB oscillating scale
-  - Seeded LCG RNG provides reproducibility in browser context where Math.random()
-    cannot be seeded
-  - Realistic 180-day cycling season with periodized build → peak → race prep → taper
-    arc, realistic EWMA math
-  - Clip paths prevent data from bleeding outside the plot area on all layers
-  - Dashed zero reference line at TSB=0 cleanly separates fresh (positive) from fatigued
-    (negative) zones
-  - All font sizes explicitly set; both renders are clean and fully readable
+  - Two-tone TSB form area built from two d3.area generators split at zero, with a
+    thin edge stroke that keeps the form curve legible through the fills
+  - 'CTL drawn in brand green #009E73 visibly smoother and lagging the spikier lavender
+    ATL, on a shared UTC date axis'
+  - Secondary right axis for TSB keeps the ±30 form values readable against the 0–140
+    load scale, with a dashed zero reference visible in both themes
+  - Clean layering (TSS bars → TSB fills → lines) clipped to the plot area via an
+    SVG clipPath
+  - Realistic periodized 180-day season with correct EWMA math (42/7-day constants,
+    previous-day TSB) from a seeded LCG
+  - 'Data block follows the adaptable-code contract: role constants, ISO date strings,
+    .defined() and null filtering for missing values'
   weaknesses:
-  - 'Dark render: negative TSB fill (#AE3030 at opacity 0.22 on #1A1A17) creates a
-    murky brownish zone — consider raising opacity to 0.30 or using a slightly warmer
-    red for better distinction in dark mode'
-  - Legend border box adds visual noise — consider removing the stroke or replacing
-    with a more minimal translucent fill only
-  - No phase-transition markers or annotations indicating the build / peak / taper
-    boundaries — would strengthen data storytelling without requiring extra spec features
+  - 'VQ-01 (both): tick labels at 12px and axis titles at 14px sit below the d3 reference
+    (14px ticks, 16px axis titles) and read small beside the 22px title → ticks 14px
+    (+2px), axis titles 16px (+2px), legend 14px (+1px). Likely cause: style(''font-size'',
+    ''12px'') on the three axes and ''14px'' on the axis-title texts.'
+  - 'SC-02, SC-03 (both): the daily TSS bars are drawn on an unlabeled inner scale
+    (max TSS ≈ 170 mapped to the bottom 24 % of the plot) under a left axis titled
+    ''Training Load (TSS)'', so a 170-TSS day reads as about 33 and the bars cannot
+    be read at their values (C3, C5) → put the bars on a scale a reader can read:
+    the left load axis itself, or a labeled TSS axis. Likely cause: yTSS = scaleLinear().domain([0,
+    tssMax]).range([ih, ih * 0.76]) with no axis.'
+  - 'Suggestion: a slightly stronger negative-form fill in the dark render would separate
+    the red zone more crisply from the #1A1A17 background.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 surface — correct Imprint light theme background.
-      Chrome: Title "line-training-load-pmc · javascript · d3 · anyplot.ai" bold 22px centered, fully visible, spans ~75% of width. Left Y-axis label "Training Load (TSS)" and right Y-axis label "Form / TSB" both at 14px, clearly readable. Tick labels at 12px on all three axes (x, left-y, right-y) readable. Dashed zero reference line at TSB=0 provides clear zone separator.
-      Data: Fitness (CTL) as thick green (#009E73) smooth rising line — brand-first color correct. Fatigue (ATL) as lavender (#C475FD) spiky line clearly above CTL for most of the season. Positive TSB (fresh) as translucent blue (#4467A3 ~32%) area above zero — visible in late-season taper. Negative TSB (fatigued) as translucent red (#AE3030 ~22%) area below zero — covers large portion of season. Daily TSS as subtle gray bars at bottom 24% of chart. Legend in top-right corner clearly labels all five series with matching colors.
-      Legibility verdict: PASS — all text readable against warm off-white background; no light-on-light failures.
+      Background: warm off-white #FAF8F1.
+      Chrome: bold 22px title 'line-training-load-pmc · javascript · d3 · anyplot.ai' centred, ~70 % of width; left axis 'Training Load (TSS)' 0–140, right axis 'Form / TSB' −40..40, monthly x ticks Oct '25 – Mar '26; tick labels 12px and axis titles 14px in soft ink, readable but small; subtle horizontal grid; boxed legend top right.
+      Data: CTL thick #009E73 line rising smoothly to ~95 then easing in the taper; ATL #C475FD spiky line above it to ~121 then dropping below; TSB area translucent red below the dashed zero line from Oct to early Mar, translucent blue above it in the March taper, with a thin blue edge stroke; daily TSS as light grey bars in the bottom quarter.
+      Legibility verdict: PASS (text readable; tick and axis-title sizes below the d3 reference)
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct Imprint dark theme background.
-      Chrome: Title in light ink color, clearly visible against dark background. Axis labels and tick labels rendered in light/soft ink color — all readable. No dark-on-dark failures. Grid lines subtle at low opacity.
-      Data: CTL green line (#009E73) identical to light render — correctly unchanged across themes. ATL lavender (#C475FD) line identical. Positive TSB blue area identical. Negative TSB red fill (#AE3030 at 0.22) blends somewhat more with dark background, appearing brownish-dark — discernible but less crisp than light render. TSS bars (inkSoft at 0.28 on dark bg) are subtle but present.
-      Legibility verdict: PASS — all text elements readable in light colors against near-black background. Data colors identical to light render (only chrome flipped). Minor: negative TSB fill is less visually distinct in dark mode due to low opacity on dark surface.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles, ticks and legend text in light ink, all readable; no dark-on-dark; grid subtle; legend box on the elevated surface.
+      Data: CTL green, ATL lavender, TSB blue and red fills identical in hue to the light render (red fill darker-looking on the dark page but clearly red); TSS bars in soft grey; dashed zero line visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 8
+        score: 6
         max: 8
-        passed: true
-        comment: 'All font sizes explicitly set: title 22px, axis labels 14px, tick
-          labels 12px, legend 13px. Well-proportioned in both renders.'
+        passed: false
+        comment: Font sizes set explicitly (title 22px, axis titles 14px, ticks 12px,
+          legend 13px), but the ticks and axis titles sit below the d3 reference (14px
+          ticks, 16px axis titles) and read small beside the 22px title (defect line);
+          all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlaps. Legend placed in top-right does not collide with
-          data.
+        comment: No text collisions; legend sits in the free top-right corner clear
+          of the ATL peak and the TSB area
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Lines, area fills, and TSS bars all visible and adapted to 180-day
-          density. CTL/ATL stroke widths appropriate.
+        comment: CTL 3px and ATL 2.5px lines stand out; translucent TSB fills and
+          light TSS bars layered behind them, legend glyphs match the marks in both
+          themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette is CVD-safe. Green/purple/blue/red semantic combination
-          provides multi-cue distinguishability.
+        comment: Green/lavender/blue/red Imprint hues separate well; red vs blue (not
+          red vs green) carries the form sign, reinforced by position above/below
+          zero
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed. Generous margins (top 80, right 90, bottom 70,
-          left 75). Plot fills canvas well.
+        comment: Canvas gate passed; plot fills the 16:9 canvas with balanced margins,
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Left: Training Load (TSS), Right: Form / TSB — both descriptive
-          with context.'
+        comment: '''Training Load (TSS)'' and ''Form / TSB'' are descriptive; date
+          axis self-explanatory'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'CTL = palette[0] #009E73 (brand-first correct). ATL = palette[1]
-          #C475FD. TSB blue/red semantic exception justified by spec guidance. Chrome
-          theme-correct in both renders.'
+        comment: 'CTL = #009E73 (position 1), ATL = #C475FD, positive form #4467A3,
+          negative form #AE3030 as the spec''s blue/red semantic; TSS bars in neutral
+          ink; backgrounds #FAF8F1/#1A1A17, chrome theme-correct'
     design_excellence:
-      score: 14
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
-        passed: true
-        comment: 'Strong design: semantic color assignments, dual-axis professional
-          layout, monotone smooth curves, clip paths. Clearly above defaults but not
-          quite FiveThirtyEight-level polish.'
+        passed: false
+        comment: Style-guide baseline with semantic colors the spec asks for; nothing
+          beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Subtle horizontal grid (t.grid token ~15% opacity), clean axis styling
-          with inkSoft domain strokes, generous whitespace. Legend box frame adds
-          minor noise.
+        passed: false
+        comment: 'Deliberate layering beyond the baseline: TSS bars behind the translucent
+          TSB fills, a thin TSB edge stroke that keeps the form curve readable through
+          the fills, lines on top, all clipped to the plot area'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Dashed zero line clearly separates form zones. Dual-tone TSB (blue=fresh,
-          red=fatigued) creates immediate visual narrative. Training arc (build →
-          peak → taper) is visible. Phase-transition markers absent.
+        passed: false
+        comment: Data displayed as the Notes prescribe; no hierarchy chosen beyond
+          them
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -142,28 +146,33 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct PMC chart type with all required components.
+        comment: 'Correct PMC: CTL/ATL lines, two-toned TSB area on a secondary axis,
+          daily TSS bars, zero line'
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: CTL line, ATL line, TSB two-toned filled area, TSS bars, dual Y-axes,
-          TSB=0 reference line, legend — all present.
+        passed: false
+        comment: 'All Notes features present; C3/C5 partially missed: the TSS bars
+          cannot be read at their values and the left axis label claims TSS for a
+          scale the bars do not use (defect line). C1, C2, C4 met'
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Date on X, CTL/ATL on left Y, TSB on right Y, TSS as bars — all correctly
-          mapped.
+        passed: false
+        comment: The daily TSS bars run on an unlabeled inner scale (max TSS mapped
+          to the bottom 24 %) while the left axis reads 'Training Load (TSS)', so
+          a 170-TSS day reads as about 33 (defect line); dates, CTL/ATL on the left
+          axis and TSB on the right axis are mapped correctly, monotone curves without
+          overshoot
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''line-training-load-pmc · javascript · d3 · anyplot.ai''
-          — exact format correct. Legend labels match all five series.'
+        comment: Title in the mandated format; legend keys Fitness (CTL), Fatigue
+          (ATL), Form+ / Fresh, Form− / Fatigued, Daily TSS
     data_quality:
       score: 15
       max: 15
@@ -173,23 +182,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all PMC aspects: fitness build, fatigue response, both positive
-          and negative form zones, daily training load variation.'
+        comment: 'Build, overload and taper: CTL lags ATL, long negative form turning
+          positive in the taper, rest-day zeros in TSS'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Realistic 180-day cycling season (Oct 2025–Mar 2026). Neutral sport
-          science context.
+        comment: Periodized 180-day cycling season Oct 2025 – Mar 2026, neutral sport-science
+          context
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: CTL builds to ~100 (realistic for dedicated cyclist), ATL more volatile
-          (7-day constant correct), TSB range ±40 (realistic), TSS values 0-150+ plausible
-          for daily training sessions.
+        comment: 'No Check values in the spec; checked in code: CTL/ATL as EWMA with
+          1/42 and 1/7 (lines 48-51), TSB = previous-day CTL − ATL (line 58); render
+          shows CTL to ~95, ATL to ~121, TSB about −30..+30, plausible for a trained
+          cyclist'
     code_quality:
       score: 10
       max: 10
@@ -199,60 +209,63 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat structure with clear commented sections. No functions or classes.
+        comment: 'Flat top-to-bottom: constants → data → scales → layers → axes →
+          legend → title; only the LCG helper'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seeded LCG RNG with _seed=42 provides deterministic data generation
-          in browser context.
+        comment: Seeded LCG, seed 42
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only uses the global d3 object. No unused imports.
+        comment: Only the d3 global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean D3 idiomatic code. Separate layer groups with clip paths. No
-          over-engineering.
+        comment: Appropriate complexity; EWMA written out because d3 has no EWMA
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: D3 harness renders to plot-{THEME}.png + plot-{THEME}.html. Uses
-          D3 v7 API correctly.
+        comment: Mount-node contract respected, svg sized from ANYPLOT_SIZE, no animation;
+          D3 7 API
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: 'Expert D3 usage: data binding with .selectAll().data().join(), area/line
-          generators, time scales, clip paths, dual axes.'
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
-        passed: true
-        comment: Two separate area generators for positive/negative TSB zones, clip
-          path layer isolation, d3.curveMonotoneX for EWMA smoothness, browser-compatible
-          LCG seeded RNG — distinctly D3 patterns.
+        passed: false
+        comment: 'Idiomatic D3 7: selectAll().data().join() for the TSS bars, d3.area/d3.line
+          generators with .defined() for missing values, d3.scaleUtc with d3.utcMonth
+          ticks and d3.utcFormat, axis generators'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Two d3.area generators splitting TSB at zero with Math.max/Math.min
+          for the two-tone fill, d3.curveMonotoneX (no overshoot), SVG clipPath layer
+          isolation
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T11:35:37Z'
 impl_tags:
   dependencies: []
   techniques:
   - twin-axes
+  - layer-composition
   - custom-legend
-  - html-export
   patterns:
   - data-generation
   dataprep:
@@ -260,3 +273,4 @@ impl_tags:
   - rolling-window
   styling:
   - alpha-blending
+  - grid-styling
