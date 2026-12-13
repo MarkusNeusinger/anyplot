@@ -169,9 +169,9 @@ g.append("g")
   .attr("x2", (d) => x(d.value))
   .attr("y1", (d) => ih - d.jitter * (rugBandHeight - tickLength))
   .attr("y2", (d) => ih - d.jitter * (rugBandHeight - tickLength) - tickLength)
-  .attr("stroke", t.palette[0])
+  .attr("stroke", t.inkSoft)
   .attr("stroke-width", 1.5)
-  .attr("stroke-opacity", 0.4);
+  .attr("stroke-opacity", 0.65);
 
 // --- Axis labels --------------------------------------------------------------
 svg
