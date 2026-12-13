@@ -2,136 +2,135 @@ library: echarts
 language: javascript
 specification_id: bar-grouped
 created: '2026-08-05T01:25:11Z'
-updated: '2026-08-05T01:39:24Z'
+updated: '2026-12-13T16:11:36Z'
 generated_by: claude-sonnet
-workflow_run: 30966116810
+workflow_run: 49131712238
 issue: 1822
-language_version: 22.23.1
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-grouped/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-grouped/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-grouped/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-grouped/javascript/echarts/plot-dark.html
-quality_score: 91
+quality_score: 87
 review:
   strengths:
-  - First-series green (#009E73) and full Imprint palette order (green, purple, blue)
-    correctly applied and identical across both themes
-  - markPoint (peak pin on East/Electronics) and markLine (dashed overall-average
-    reference) add genuine analytical value beyond a bare grouped bar chart
-  - Rounded bar corners and subtle drop shadow give the chart a polished, above-default
-    look without hurting readability
-  - 'Theme-adaptive chrome is fully correct in both renders: backgrounds match #FAF8F1/#1A1A17,
-    all text uses ink/inkSoft tokens, no dark-on-dark or light-on-light failures'
-  - 'Data tells an honest story: West region flips the usual Electronics-leads order
-    (Apparel ahead), giving DQ-01 real feature coverage instead of uniform bars'
-  - Clean KISS structure with deterministic in-memory data, no imports needed, correct
-    mount-node/animation:false contract
+  - 'Correct grouped bar chart from one shared zero baseline: three product lines
+    side by side per region, a wider gap between clusters (barCategoryGap 32%) than
+    within them (barGap 12%), same group order in every cluster'
+  - 'Imprint palette in canonical order (#009E73 Electronics, #C475FD Apparel, #4467A3
+    Home Goods), identical in both renders, with fully theme-correct chrome threaded
+    through the ink/inkSoft/grid tokens'
+  - The peak value label is an ECharts markPoint with type 'max', computed by the
+    library; its $510K text now sits fully inside a 72 px pin, readable in both themes
+  - Rounded bar tops and a faint drop shadow give the bars a finished look without
+    hurting readability
+  - 'Idiomatic ECharts: one series per group mapped from the data, axis-trigger tooltip
+    with a shadow axisPointer and a valueFormatter, emphasis focus on series for the
+    HTML view, animation disabled for the harness'
+  - Long-format data with column constants above a marked Data block, so the plot
+    code reads only the data and the constants
   weaknesses:
-  - 'markPoint label ''$510K'' is set in a fairly large bold font relative to the
-    pin symbol (symbolSize: 46) — the ''$'' and ''K'' characters touch/slightly cross
-    the pin''s rounded outline in both themes. Increase symbolSize to ~54-58 or drop
-    label fontSize to ~11 for clean breathing room inside the pin.'
-  - The West region's Electronics/Apparel rank reversal (the dataset's most interesting
-    feature, per the code comment) is not visually called out to the viewer — only
-    the single East peak is annotated. A second markPoint or a light annotation on
-    West's Apparel bar would sharpen the data storytelling.
-  - barGap/barCategoryGap are repeated identically on all three series objects — these
-    are shared bar-layout options in ECharts and only need to be set once (e.g. on
-    the first series); harmless but slightly redundant.
+  - 'SC-02 (both): regions run North, South, East, West, Central: not by total (West
+    1020K, East 985K, South 930K, North 910K, Central 825K), not alphabetical, and
+    regions have no natural order, so the spec''s meaningful-order property is missed
+    → sort regions by total revenue, descending (West, East, South, North, Central).
+    Likely cause: `regions` taken in first-appearance order from `data` with no sort.'
+  - 'Suggestion: barGap and barCategoryGap are repeated on every series; setting them
+    once on the last bar series is enough in ECharts.'
+  - 'Suggestion: the 11 px pin label is the smallest text on the chart; 12 px would
+    match the Avg label.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Title "bar-grouped · javascript · echarts · anyplot.ai" is bold dark text, centered top. Legend below title with three swatches (Electronics/green, Apparel/purple, Home Goods/blue). Y-axis "Revenue ($K)" and X-axis "Region" labels are dark and readable, tick labels use a slightly softer dark gray. Subtle horizontal gridlines on the y-axis only. A dashed reference line labeled "Avg 311K" crosses the chart. All chrome renders in dark ink against the light surface.
-      Data: 5 region groups (North, South, East, West, Central) each with 3 side-by-side bars (Electronics, Apparel, Home Goods). First series (Electronics) is #009E73 green, Apparel is a purple/violet, Home Goods is a muted blue — matches Imprint categorical order. East's Electronics bar (the max, $510K) has a green pin marker with a white "$510K" label; the label text touches the pin's rounded outline slightly but stays fully legible.
-      Legibility verdict: PASS (all text clearly readable; only a minor tight fit between the pin label and its own icon boundary, not a readability failure).
+      Background: warm off-white, consistent with #FAF8F1, not pure white.
+      Chrome: centered bold title "bar-grouped · javascript · echarts · anyplot.ai" in dark ink; legend below it with three rounded swatches (Electronics, Apparel, Home Goods); y-axis title "Revenue ($K)" and x-axis title "Region" in dark ink, tick labels 0–600 and region names in a softer dark grey; subtle light-grey horizontal gridlines; dark x-axis baseline; dashed grey "Avg 311K" line with its label at the right end. All text readable.
+      Data: five clusters (North, South, East, West, Central), each with three side-by-side bars from a zero baseline: Electronics #009E73, Apparel #C475FD, Home Goods #4467A3. Bars have rounded tops and a faint shadow. A green pin above East's Electronics bar (510) holds a white "$510K" label fully inside the pin. West shows Apparel (460) ahead of Electronics (340).
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Same title, legend, and axis labels now rendered in light/white text against the dark surface. Gridlines and the dashed average line are dimmed but still visible. No dark-on-dark text anywhere — every label, tick, and title character is clearly legible.
-      Data: Bar colors are pixel-identical to the light render (green/purple/blue), confirming the palette only swaps chrome, not data colors. The peak pin and "$510K" label read the same as in light, again with the same minor label/pin-edge tightness.
-      Legibility verdict: PASS (fully readable, no theme-adaptation failures).
+      Background: warm near-black, consistent with #1A1A17, not pure black.
+      Chrome: same title, legend, axis titles in light ink; tick labels in a lighter grey; gridlines dim but visible; light baseline; the dashed average line and its "Avg 311K" label are light grey and readable. No dark-on-dark text anywhere.
+      Data: bar colors identical to the light render (green, purple, blue); the pin and its white "$510K" label read the same as in light.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set (title 22px, labels 16px, ticks 14px);
-          readable in both themes. Minor deduction: the ''$510K'' markPoint label
-          crosses the pin''s rounded outline slightly.'
+        comment: Font sizes set explicitly (title 22, axis titles and legend 16, ticks
+          14); all text readable in both themes; the $510K label now fits inside its
+          72 px pin
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlap between chart elements, axis labels, legend, or data.
+        comment: No text collisions; the Avg label sits clear of the bars at the right
+          end
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bars are appropriately sized for 15 data points; markLine and markPoint
-          clearly visible.
+        comment: 15 bars, wide and clearly visible; legend swatches match the bars
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/purple/blue combination is CVD-safe and not reliant on red-green
-          alone.
+        comment: Green/purple/blue is CVD-safe, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills a well-proportioned share of the canvas, balanced margins,
-          legend adjacent to the plot.
+        comment: Plot fills the landscape canvas with balanced margins; canvas gate
+          passed
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Y-axis has units ('Revenue ($K)'); X-axis 'Region' is descriptive.
+        comment: '''Revenue ($K)'' with unit, ''Region'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73; remaining series follow canonical Imprint
-          order; backgrounds and chrome theme-correct in both renders.'
+        comment: 'First series #009E73, then #C475FD, #4467A3; backgrounds and chrome
+          theme-correct'
     design_excellence:
-      score: 15
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Rounded bar corners, subtle drop shadow, peak marker and average
-          reference line go clearly beyond a configured default.
+        comment: Rounded bar tops and a faint shadow beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Y-axis line/ticks removed, subtle gridlines, generous whitespace;
-          x-axis baseline is kept intentionally as the bar chart's ground line.
+        comment: Tuned barGap 12% / barCategoryGap 32% for clear cluster separation,
+          y-axis line and ticks dropped
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Peak annotation + average reference line create real visual hierarchy,
-          though the more interesting West-region rank reversal isn't visually called
-          out.
+        comment: The peak value label gives one focal point; the West rank reversal
+          is left to the reader
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -139,52 +138,48 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct grouped/side-by-side bar chart.
+        comment: Grouped, side-by-side bar chart
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Category, group, and value dimensions all present with clear legend
-          and spacing.
+        comment: 'Distinct colors with legend, consistent widths and gaps (C1-C3,
+          C5 met); C4 missed: regions not in a meaningful order (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Regions on X, revenue on Y, all 15 bars visible.
+        comment: Regions on x, revenue on y from zero, 0-600 axis with readable ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the exact mandated format; legend labels match the
-          three product lines.
+        comment: Mandated title format; legend names all three product lines
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Shows a clear peak, an average baseline, and a genuine rank-order
-          reversal in West rather than uniform bars.
+        comment: 5 categories x 3 groups with unequal heights and a rank swap in West
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Quarterly regional product-line revenue is a realistic, neutral business
-          scenario.
+        comment: Regional product-line revenue, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Revenue figures ($175K-$510K) and category ordering are plausible
-          for a mid-size retailer.
+        comment: '175K-510K plausible; Avg 311K checked: (2040+1650+980)/15 = 311.3'
     code_quality:
       score: 10
       max: 10
@@ -194,34 +189,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat data -> init -> setOption, no functions/classes.
+        comment: Constants -> Data -> Plot, flat, no functions beyond inline callbacks
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hard-coded data, no RNG needed.
+        comment: Hard-coded deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; echarts global used per the mount-node contract.
+        comment: No imports; echarts global per harness
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI or over-engineering.
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Relies on harness capture per contract; animation:false set; current
-          setOption API.
+        comment: 'Renders into #container, animation:false, current setOption API'
     library_mastery:
-      score: 8
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -229,23 +223,28 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Idiomatic use of series mapping, tooltip valueFormatter, and axisPointer
-          shadow; minor redundancy repeating barGap/barCategoryGap per series.
+        comment: Series per group, axis tooltip with shadow axisPointer and valueFormatter,
+          emphasis focus series
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: markPoint (pin + max) and markLine (average) are ECharts-distinctive
-          annotation features not trivially replicated in other libraries.
+        comment: markPoint type 'max' pin and markLine computed by ECharts
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-13T16:08:07Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - hover-tooltips
+  - html-export
   patterns:
-  - data-generation
   - iteration-over-groups
+  - long-to-wide
   dataprep: []
   styling:
   - grid-styling
+  - publication-ready

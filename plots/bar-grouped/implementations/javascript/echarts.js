@@ -1,30 +1,44 @@
 // anyplot.ai
 // bar-grouped: Grouped Bar Chart
-// Library: echarts 6.1.0 | JavaScript 22.23.1
-// Quality: 91/100 | Created: 2026-08-05
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 87/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Quarterly revenue ($K) by product line across regions
+// Columns: set these to your data's column names
+const REGION = "Region"; // role: category
+const PRODUCT_LINE = "Product line"; // role: group
+const REVENUE = "Revenue ($K)"; // role: value
+
+// Data: quarterly revenue ($K) by product line across regions.
 // West flips the usual Electronics-leads rank order: an in-store apparel
 // campaign put Apparel ahead of Electronics that quarter.
-const regions = ["North", "South", "East", "West", "Central"];
-const productLines = ["Electronics", "Apparel", "Home Goods"];
-const revenue = {
-  Electronics: [420, 380, 510, 340, 390],
-  Apparel: [310, 340, 280, 460, 260],
-  "Home Goods": [180, 210, 195, 220, 175],
-};
-const overallAverage =
-  Object.values(revenue)
-    .flat()
-    .reduce((sum, v) => sum + v, 0) / (regions.length * productLines.length);
+const data = [
+  { [REGION]: "North", [PRODUCT_LINE]: "Electronics", [REVENUE]: 420 },
+  { [REGION]: "South", [PRODUCT_LINE]: "Electronics", [REVENUE]: 380 },
+  { [REGION]: "East", [PRODUCT_LINE]: "Electronics", [REVENUE]: 510 },
+  { [REGION]: "West", [PRODUCT_LINE]: "Electronics", [REVENUE]: 340 },
+  { [REGION]: "Central", [PRODUCT_LINE]: "Electronics", [REVENUE]: 390 },
+  { [REGION]: "North", [PRODUCT_LINE]: "Apparel", [REVENUE]: 310 },
+  { [REGION]: "South", [PRODUCT_LINE]: "Apparel", [REVENUE]: 340 },
+  { [REGION]: "East", [PRODUCT_LINE]: "Apparel", [REVENUE]: 280 },
+  { [REGION]: "West", [PRODUCT_LINE]: "Apparel", [REVENUE]: 460 },
+  { [REGION]: "Central", [PRODUCT_LINE]: "Apparel", [REVENUE]: 260 },
+  { [REGION]: "North", [PRODUCT_LINE]: "Home Goods", [REVENUE]: 180 },
+  { [REGION]: "South", [PRODUCT_LINE]: "Home Goods", [REVENUE]: 210 },
+  { [REGION]: "East", [PRODUCT_LINE]: "Home Goods", [REVENUE]: 195 },
+  { [REGION]: "West", [PRODUCT_LINE]: "Home Goods", [REVENUE]: 220 },
+  { [REGION]: "Central", [PRODUCT_LINE]: "Home Goods", [REVENUE]: 175 },
+];
 
-// --- Init ---------------------------------------------------------------------
+// Plot: reads only data and the constants above
+const regions = [...new Set(data.map((d) => d[REGION]))];
+const productLines = [...new Set(data.map((d) => d[PRODUCT_LINE]))];
+const values = data.map((d) => d[REVENUE]).filter((v) => v != null);
+const overallAverage = values.reduce((sum, v) => sum + v, 0) / values.length;
+
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option ---------------------------------------------------------------------
 chart.setOption({
   animation: false,
   color: t.palette,
@@ -51,7 +65,7 @@ chart.setOption({
   xAxis: {
     type: "category",
     data: regions,
-    name: "Region",
+    name: REGION,
     nameLocation: "middle",
     nameGap: 45,
     nameTextStyle: { color: t.ink, fontSize: 16 },
@@ -62,7 +76,7 @@ chart.setOption({
   },
   yAxis: {
     type: "value",
-    name: "Revenue ($K)",
+    name: REVENUE,
     nameLocation: "middle",
     nameGap: 70,
     nameTextStyle: { color: t.ink, fontSize: 16 },
@@ -74,9 +88,11 @@ chart.setOption({
   series: productLines.map((name, i) => ({
     name,
     type: "bar",
-    data: revenue[name],
+    data: regions.map(
+      (r) => data.find((d) => d[REGION] === r && d[PRODUCT_LINE] === name)?.[REVENUE] ?? null,
+    ),
     itemStyle: {
-      color: t.palette[i],
+      color: t.palette[i % t.palette.length],
       borderRadius: [4, 4, 0, 0],
       shadowBlur: 6,
       shadowColor: "rgba(0, 0, 0, 0.12)",
@@ -88,9 +104,9 @@ chart.setOption({
       ? {
           markPoint: {
             symbol: "pin",
-            symbolSize: 46,
+            symbolSize: 72,
             itemStyle: { color: t.palette[0] },
-            label: { color: "#fff", fontSize: 12, fontWeight: 600, formatter: "${c}K" },
+            label: { color: "#fff", fontSize: 11, fontWeight: 600, formatter: "${c}K" },
             data: [{ type: "max", name: "Peak" }],
           },
           markLine: {
