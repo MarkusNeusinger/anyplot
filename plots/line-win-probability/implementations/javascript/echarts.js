@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-win-probability: Win Probability Chart
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-13
+// Quality: 85/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -10,13 +10,14 @@ const GAME_TIME = "Game Time (minutes)"; // role: game_time
 const WIN_PROB = "Home Win Probability"; // role: win_probability
 const EVENT = "Event"; // role: event
 
-// Data: NFL comeback — Atlanta Falcons (home) vs Baltimore Ravens (away).
+// Data: fictional comeback — Harbor Gulls (home) vs Summit Wolves (away).
 // Home-team win probability by game minute, interpolated between key turning points
 const keyPoints = [
-  [0, 50], [8, 65], [18, 50], [23, 35],
+  [0, 50], [8, 65], [18, 50], [23, 40],
   [30, 32], [37, 18], [43, 38], [49, 55], [54, 72], [60, 85],
 ];
-const scoringEvents = { 8: "TD 7–0", 23: "TD 7–14", 37: "TD 7–21", 49: "TD 21–21", 54: "FG 24–21" };
+// Each labeled event adds 7 (TD) or 3 (FG) to the running score
+const scoringEvents = { 8: "TD 7–0", 23: "TD 7–7", 37: "TD 7–14", 49: "TD 14–14", 54: "FG 17–14" };
 const data = [];
 for (let i = 0; i < keyPoints.length - 1; i++) {
   const [x0, y0] = keyPoints[i];
@@ -72,12 +73,12 @@ chart.setOption({
 
   legend: {
     data: [
-      { name: "Falcons (Home)", icon: "roundRect" },
-      { name: "Ravens (Away)", icon: "roundRect" },
+      { name: "Gulls (Home)", icon: "roundRect" },
+      { name: "Wolves (Away)", icon: "roundRect" },
     ],
     right: 40,
     bottom: 20,
-    textStyle: { color: t.ink, fontSize: 14 },
+    textStyle: { color: t.ink, fontSize: 16 },
     itemWidth: 22,
     itemHeight: 12,
     itemGap: 28,
@@ -90,7 +91,7 @@ chart.setOption({
     name: GAME_TIME,
     nameLocation: "middle",
     nameGap: 48,
-    nameTextStyle: { color: t.inkSoft, fontSize: 14 },
+    nameTextStyle: { color: t.inkSoft, fontSize: 16 },
     min: 0,
     max: xMax,
     interval: 15,
@@ -109,7 +110,7 @@ chart.setOption({
     name: WIN_PROB,
     nameLocation: "middle",
     nameGap: 58,
-    nameTextStyle: { color: t.inkSoft, fontSize: 14 },
+    nameTextStyle: { color: t.inkSoft, fontSize: 16 },
     min: 0,
     max: 100,
     interval: 25,
@@ -122,7 +123,7 @@ chart.setOption({
   series: [
     // Away team fill — below 50% (Ravens)
     {
-      name: "Ravens (Away)",
+      name: "Wolves (Away)",
       type: "line",
       data: awayAreaData,
       symbol: "none",
@@ -134,7 +135,7 @@ chart.setOption({
     },
     // Home team fill — above 50% (Falcons)
     {
-      name: "Falcons (Home)",
+      name: "Gulls (Home)",
       type: "line",
       data: homeAreaData,
       symbol: "none",
@@ -186,9 +187,9 @@ chart.setOption({
       type: "text",
       z: 5,
       style: {
-        text: "Final: Falcons 24 – Ravens 21",
+        text: "Final: Gulls 17 – Wolves 14",
         fill: t.ink,
-        fontSize: 14,
+        fontSize: 16,
         fontWeight: "600",
         x: 1200,
         y: 106,
