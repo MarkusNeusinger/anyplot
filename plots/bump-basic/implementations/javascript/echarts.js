@@ -5,29 +5,86 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Fictional racing championship: rank (1 = best) per team across 8 races.
-// Each race column is a valid permutation of 1..8 — no ties.
-const races = [
-  "Race 1", "Race 2", "Race 3", "Race 4",
-  "Race 5", "Race 6", "Race 7", "Race 8",
+// Columns: set these to your data's column names
+const TEAM = "Team";  // role: entity
+const RACE = "Race";  // role: period
+const RANK = "Rank (1 = best)";  // role: rank
+
+// Data: fictional racing championship, one row per team and race.
+// Each race is a valid permutation of 1..8 — no ties.
+const data = [
+  { [TEAM]: "Nova Racing", [RACE]: "Race 1", [RANK]: 3 },
+  { [TEAM]: "Nova Racing", [RACE]: "Race 2", [RANK]: 2 },
+  { [TEAM]: "Nova Racing", [RACE]: "Race 3", [RANK]: 1 },
+  { [TEAM]: "Nova Racing", [RACE]: "Race 4", [RANK]: 1 },
+  { [TEAM]: "Nova Racing", [RACE]: "Race 5", [RANK]: 1 },
+  { [TEAM]: "Nova Racing", [RACE]: "Race 6", [RANK]: 1 },
+  { [TEAM]: "Nova Racing", [RACE]: "Race 7", [RANK]: 1 },
+  { [TEAM]: "Nova Racing", [RACE]: "Race 8", [RANK]: 1 },
+  { [TEAM]: "Apex Motors", [RACE]: "Race 1", [RANK]: 5 },
+  { [TEAM]: "Apex Motors", [RACE]: "Race 2", [RANK]: 4 },
+  { [TEAM]: "Apex Motors", [RACE]: "Race 3", [RANK]: 3 },
+  { [TEAM]: "Apex Motors", [RACE]: "Race 4", [RANK]: 2 },
+  { [TEAM]: "Apex Motors", [RACE]: "Race 5", [RANK]: 2 },
+  { [TEAM]: "Apex Motors", [RACE]: "Race 6", [RANK]: 2 },
+  { [TEAM]: "Apex Motors", [RACE]: "Race 7", [RANK]: 2 },
+  { [TEAM]: "Apex Motors", [RACE]: "Race 8", [RANK]: 2 },
+  { [TEAM]: "Ironclad Racing", [RACE]: "Race 1", [RANK]: 8 },
+  { [TEAM]: "Ironclad Racing", [RACE]: "Race 2", [RANK]: 7 },
+  { [TEAM]: "Ironclad Racing", [RACE]: "Race 3", [RANK]: 6 },
+  { [TEAM]: "Ironclad Racing", [RACE]: "Race 4", [RANK]: 5 },
+  { [TEAM]: "Ironclad Racing", [RACE]: "Race 5", [RANK]: 4 },
+  { [TEAM]: "Ironclad Racing", [RACE]: "Race 6", [RANK]: 3 },
+  { [TEAM]: "Ironclad Racing", [RACE]: "Race 7", [RANK]: 3 },
+  { [TEAM]: "Ironclad Racing", [RACE]: "Race 8", [RANK]: 3 },
+  { [TEAM]: "Vector GP", [RACE]: "Race 1", [RANK]: 1 },
+  { [TEAM]: "Vector GP", [RACE]: "Race 2", [RANK]: 1 },
+  { [TEAM]: "Vector GP", [RACE]: "Race 3", [RANK]: 2 },
+  { [TEAM]: "Vector GP", [RACE]: "Race 4", [RANK]: 3 },
+  { [TEAM]: "Vector GP", [RACE]: "Race 5", [RANK]: 3 },
+  { [TEAM]: "Vector GP", [RACE]: "Race 6", [RANK]: 4 },
+  { [TEAM]: "Vector GP", [RACE]: "Race 7", [RANK]: 4 },
+  { [TEAM]: "Vector GP", [RACE]: "Race 8", [RANK]: 4 },
+  { [TEAM]: "Vertex Motorsport", [RACE]: "Race 1", [RANK]: 6 },
+  { [TEAM]: "Vertex Motorsport", [RACE]: "Race 2", [RANK]: 6 },
+  { [TEAM]: "Vertex Motorsport", [RACE]: "Race 3", [RANK]: 7 },
+  { [TEAM]: "Vertex Motorsport", [RACE]: "Race 4", [RANK]: 7 },
+  { [TEAM]: "Vertex Motorsport", [RACE]: "Race 5", [RANK]: 8 },
+  { [TEAM]: "Vertex Motorsport", [RACE]: "Race 6", [RANK]: 6 },
+  { [TEAM]: "Vertex Motorsport", [RACE]: "Race 7", [RANK]: 5 },
+  { [TEAM]: "Vertex Motorsport", [RACE]: "Race 8", [RANK]: 5 },
+  { [TEAM]: "Solstice Team", [RACE]: "Race 1", [RANK]: 7 },
+  { [TEAM]: "Solstice Team", [RACE]: "Race 2", [RANK]: 8 },
+  { [TEAM]: "Solstice Team", [RACE]: "Race 3", [RANK]: 8 },
+  { [TEAM]: "Solstice Team", [RACE]: "Race 4", [RANK]: 8 },
+  { [TEAM]: "Solstice Team", [RACE]: "Race 5", [RANK]: 7 },
+  { [TEAM]: "Solstice Team", [RACE]: "Race 6", [RANK]: 8 },
+  { [TEAM]: "Solstice Team", [RACE]: "Race 7", [RANK]: 7 },
+  { [TEAM]: "Solstice Team", [RACE]: "Race 8", [RANK]: 6 },
+  { [TEAM]: "Meridian F1", [RACE]: "Race 1", [RANK]: 4 },
+  { [TEAM]: "Meridian F1", [RACE]: "Race 2", [RANK]: 5 },
+  { [TEAM]: "Meridian F1", [RACE]: "Race 3", [RANK]: 5 },
+  { [TEAM]: "Meridian F1", [RACE]: "Race 4", [RANK]: 4 },
+  { [TEAM]: "Meridian F1", [RACE]: "Race 5", [RANK]: 5 },
+  { [TEAM]: "Meridian F1", [RACE]: "Race 6", [RANK]: 5 },
+  { [TEAM]: "Meridian F1", [RACE]: "Race 7", [RANK]: 6 },
+  { [TEAM]: "Meridian F1", [RACE]: "Race 8", [RANK]: 7 },
+  { [TEAM]: "Skyline Racing", [RACE]: "Race 1", [RANK]: 2 },
+  { [TEAM]: "Skyline Racing", [RACE]: "Race 2", [RANK]: 3 },
+  { [TEAM]: "Skyline Racing", [RACE]: "Race 3", [RANK]: 4 },
+  { [TEAM]: "Skyline Racing", [RACE]: "Race 4", [RANK]: 6 },
+  { [TEAM]: "Skyline Racing", [RACE]: "Race 5", [RANK]: 6 },
+  { [TEAM]: "Skyline Racing", [RACE]: "Race 6", [RANK]: 7 },
+  { [TEAM]: "Skyline Racing", [RACE]: "Race 7", [RANK]: 8 },
+  { [TEAM]: "Skyline Racing", [RACE]: "Race 8", [RANK]: 8 },
 ];
 
-const teams = [
-  { name: "Nova Racing", ranks: [3, 2, 1, 1, 1, 1, 1, 1] },
-  { name: "Apex Motors", ranks: [5, 4, 3, 2, 2, 2, 2, 2] },
-  { name: "Ironclad Racing", ranks: [8, 7, 6, 5, 4, 3, 3, 3] },
-  { name: "Vector GP", ranks: [1, 1, 2, 3, 3, 4, 4, 4] },
-  { name: "Vertex Motorsport", ranks: [6, 6, 7, 7, 8, 6, 5, 5] },
-  { name: "Solstice Team", ranks: [7, 8, 8, 8, 7, 8, 7, 6] },
-  { name: "Meridian F1", ranks: [4, 5, 5, 4, 5, 5, 6, 7] },
-  { name: "Skyline Racing", ranks: [2, 3, 4, 6, 6, 7, 8, 8] },
-];
-
-// --- Init --------------------------------------------------------------------
+// Plot: reads only data and the constants above
+const races = [...new Set(data.map((d) => d[RACE]))];
+const teams = [...new Set(data.map((d) => d[TEAM]))];
+const ranks = data.map((d) => d[RANK]).filter((v) => v != null);
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option --------------------------------------------------------------------
 chart.setOption({
   animation: false,
   color: t.palette,
@@ -38,11 +95,11 @@ chart.setOption({
     textStyle: { color: t.ink, fontSize: 22 },
   },
   tooltip: { trigger: "axis" },
-  grid: { left: 70, right: 190, top: 100, bottom: 80, containLabel: true },
+  grid: { left: 80, right: 120, top: 100, bottom: 80, containLabel: true },
   xAxis: {
     type: "category",
     data: races,
-    boundaryGap: false,
+    boundaryGap: true,
     axisLabel: { color: t.inkSoft, fontSize: 14 },
     axisLine: { lineStyle: { color: t.inkSoft } },
     splitLine: { show: false },
@@ -50,10 +107,10 @@ chart.setOption({
   yAxis: {
     type: "value",
     inverse: true,
-    min: 1,
-    max: teams.length,
+    min: Math.min(...ranks),
+    max: Math.max(...ranks),
     interval: 1,
-    name: "Rank (1 = best)",
+    name: RANK,
     nameLocation: "middle",
     nameGap: 46,
     nameTextStyle: { color: t.ink, fontSize: 16 },
@@ -61,27 +118,22 @@ chart.setOption({
     axisLine: { lineStyle: { color: t.inkSoft } },
     splitLine: { lineStyle: { color: t.grid } },
   },
-  series: teams.map((team, i) => {
-    // Nova Racing (index 0) is the eventual champion: rank 1 from Race 3 onward.
-    const isChampion = i === 0;
-    return {
-      name: team.name,
-      type: "line",
-      data: team.ranks,
-      color: t.palette[i],
-      symbol: isChampion ? "diamond" : "circle",
-      symbolSize: isChampion ? 20 : 16,
-      lineStyle: { width: isChampion ? 5 : 3.5 },
-      itemStyle: { color: t.palette[i] },
-      emphasis: { focus: "series" },
-      endLabel: {
-        show: true,
-        formatter: "{a}",
-        color: t.ink,
-        fontSize: 14,
-        fontWeight: isChampion ? "bold" : "normal",
-        distance: 12,
-      },
-    };
-  }),
+  series: teams.map((team, i) => ({
+    name: team,
+    type: "line",
+    data: races.map((race) => data.find((d) => d[TEAM] === team && d[RACE] === race)?.[RANK] ?? null),
+    color: t.palette[i % t.palette.length],
+    symbol: "circle",
+    symbolSize: 16,
+    lineStyle: { width: 3.5 },
+    itemStyle: { color: t.palette[i % t.palette.length] },
+    emphasis: { focus: "series" },
+    endLabel: {
+      show: true,
+      formatter: "{a}",
+      color: t.ink,
+      fontSize: 14,
+      distance: 12,
+    },
+  })),
 });
