@@ -11,9 +11,9 @@ const SALARY = "Avg. annual salary (USD thousands)";  // role: value
 
 // Data: replace this block with your own records, one object per row (sorted by value, descending)
 const data = [
+  { [PROFESSION]: "Physician", [SALARY]: 230 },
   { [PROFESSION]: "Software Eng.", [SALARY]: 125 },
   { [PROFESSION]: "Data Scientist", [SALARY]: 118 },
-  { [PROFESSION]: "Physician", [SALARY]: 115 },
   { [PROFESSION]: "Financial Analyst", [SALARY]: 95 },
   { [PROFESSION]: "UX Designer", [SALARY]: 88 },
   { [PROFESSION]: "Project Manager", [SALARY]: 85 },
