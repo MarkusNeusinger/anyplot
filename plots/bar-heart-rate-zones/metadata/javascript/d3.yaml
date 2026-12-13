@@ -2,9 +2,9 @@ library: d3
 language: javascript
 specification_id: bar-heart-rate-zones
 created: '2026-06-14T21:53:39Z'
-updated: '2026-12-13T07:28:42Z'
+updated: '2026-12-13T07:35:38Z'
 generated_by: claude-sonnet
-workflow_run: 49081449626
+workflow_run: 49082065121
 issue: 8649
 language_version: 22.23.5
 library_version: 7.9.2
@@ -12,34 +12,31 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-heart
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-heart-rate-zones/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-heart-rate-zones/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-heart-rate-zones/javascript/d3/plot-dark.html
-quality_score: 85
+quality_score: 87
 review:
   strengths:
-  - Spec-mandated zone colors mapped onto Imprint (muted anchor for Z1, positions
-    3/1/4/5 for Z2-Z5) with the Z1 gray adapting per theme
-  - Three-tier labels under each bar (zone ID, zone name, HR range) identify every
-    zone without a separate legend
-  - MM:SS duration labels on every bar in bold ink, readable in both themes
-  - 'Idiomatic d3: scale generators, selection.join() for bars and grouped labels,
-    gridlines as a second axis generator with negative tickSize'
+  - Spec-mandated zone colors mapped onto Imprint hues (muted gray for Z1, positions
+    3/1/4/5 for Z2-Z5), with the Z1 gray adapting per theme so every bar stays visible
+  - Three-tier labels under each bar (bold zone ID, zone name, %max-HR range) identify
+    every zone without a separate legend
+  - Bold MM:SS duration labels in ink above every bar, readable in both themes
+  - 'Idiomatic d3: scaleBand/scaleLinear, axis generators via .call(), selection.join()
+    for bars and grouped labels, gridlines as a second axis generator with negative
+    tickSize'
   weaknesses:
-  - 'DQ-03 (both): the %max-HR boundaries sit one zone low against the common 5-zone
-    convention (Z1 ''< 50%'', Z2 ''50–60%'' … Z5 ''80%+'' where Garmin/Polar use Z1
-    50–60 %, Z2 60–70 %, Z3 70–80 %, Z4 80–90 %, Z5 90–100 %) → shift each range up
-    by 10 percentage points. Likely cause: the HR range strings in the data rows.'
   - 'Suggestion: the empty headroom between 22 and 30 min could tighten with a smaller
     headroom factor than 1.35.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct.
-      Chrome: title '60-min Tempo Run · bar-heart-rate-zones · javascript · d3 · anyplot.ai' in dark bold ink; y-axis title 'Time (minutes)' and '5 min'..'30 min' ticks in soft ink; under each bar a bold zone ID (Z1-Z5), the zone name and the HR range ('< 50% max HR' .. '80%+ max HR') at 14px; subtle horizontal gridlines.
+      Chrome: title '60-min Tempo Run · bar-heart-rate-zones · javascript · d3 · anyplot.ai' in dark bold ink; y-axis title 'Time (minutes)' and ticks '5 min'..'30 min' in soft ink; under each bar a bold zone ID (Z1-Z5), the zone name (Recovery, Endurance, Aerobic, Threshold, Maximum) and the HR range ('50–60% max HR' .. '90–100% max HR'); subtle horizontal gridlines, left axis line and baseline.
       Data: five rounded bars in fixed Z1-Z5 order: gray #6B6A63 (8:00), blue #4467A3 (22:00), green #009E73 (15:00), ochre #BD8233 (12:00), red #AE3030 (3:00); bold MM:SS labels above each bar.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct.
-      Chrome: title, ticks, axis title, zone IDs, names and HR ranges all in light ink, readable; gridlines subtle; no dark-on-dark text.
-      Data: Z2-Z5 colors identical to light; Z1 muted anchor flips to the lighter gray #A8A79F as designed; brand green clearly visible.
+      Chrome: title, ticks, axis title, zone IDs, names and HR ranges all in light ink and readable; gridlines subtle; no dark-on-dark text.
+      Data: Z2-Z5 colors identical to the light render; the Z1 muted gray flips to the lighter #A8A79F as designed; brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -51,35 +48,36 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text set in px at or above the d3 references (title 22px scaled,
-          ticks and HR ranges 14px, zone IDs 17px); readable in both themes
+        comment: All text in px at or above the d3 references (title 22px, ticks/zone
+          names/HR ranges 14px, zone IDs and duration labels 17px bold, axis title
+          15px); readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides in either render; duration labels sit clear above
-          each bar, the three-line zone labels are well spaced
+        comment: 'No collisions: duration labels sit 12px above each bar, the three-line
+          zone labels are evenly spaced below the baseline'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Five wide bars, all clearly visible against both backgrounds including
-          the short Z5 bar; Z1 gray adapts per theme
+        comment: Five wide bars clearly visible on both backgrounds, including the
+          short Z5 bar; Z1 gray flips per theme to stay visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint hues plus a direct duration label and zone name on every
-          bar; color is never the sole signal
+        comment: 'Color is never the sole signal: every bar carries its zone ID, name
+          and duration; Imprint hues are CVD-distinguishable'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); the chart fills the canvas with balanced
+        comment: Canvas gate passed (3200x1800); chart fills the canvas with balanced
           margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
@@ -87,40 +85,42 @@ review:
         max: 2
         passed: true
         comment: Y axis 'Time (minutes)' with unit and 'min' tick suffix; descriptive
-          title prefix
+          title prefix '60-min Tempo Run'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Semantic exception per spec Notes: Z1 muted anchor (theme-adaptive),
+        comment: 'Semantic exception the Notes ask for: Z1 muted gray (theme-adaptive),
           Z2 #4467A3, Z3 #009E73, Z4 #BD8233, Z5 #AE3030; backgrounds #FAF8F1 / #1A1A17;
-          categorical hues identical across themes'
+          hues identical across themes'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: 'Beyond baseline: a deliberate three-tier label hierarchy under each
-          bar (bold zone ID, name, HR range in softer ink) and bold MM:SS value labels'
+        passed: true
+        comment: 'Beyond baseline: a three-tier typographic hierarchy under each bar
+          (bold ink zone ID, soft-ink name, soft-ink HR range) and bold MM:SS value
+          labels in ink'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
-        passed: false
-        comment: Tick marks removed in favour of a gridline axis, rounded bar corners,
-          zone labels stacked on a consistent rhythm under each band
+        passed: true
+        comment: 'Beyond baseline: tick marks removed in favour of gridlines, zero
+          gridline suppressed so the baseline reads as the axis, rounded bar corners,
+          zone labels on a consistent 24/22px rhythm'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
         comment: 'Default: the data and the spec-required semantic colors carry the
-          story; no hierarchy chosen beyond the Notes'
+          story; no focal point chosen beyond the Notes'
     spec_compliance:
       score: 15
       max: 15
@@ -136,25 +136,25 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Fixed Z1-Z5 order, conventional zone colors, duration labels on every
-          bar, zone names for readers, HR ranges on the axis labels (C1-C4 all met)
+        comment: Fixed Z1-Z5 order, conventional zone colors, MM:SS duration on every
+          bar, zone names under each bar, HR ranges on the axis labels (C1-C4 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Bars from a zero baseline on an untruncated 0-30 min axis; every
-          bar at its value; readable 5-min ticks
+        comment: Bars from a zero baseline on an untruncated 0-30 min axis; each bar
+          at its value; readable 5-min ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title '60-min Tempo Run · bar-heart-rate-zones · javascript · d3
-          · anyplot.ai' is the correct format; zone names under each bar replace a
+          · anyplot.ai' in the correct format; zone names under each bar replace a
           legend
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -162,7 +162,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'All aspects shown: five zones, durations, zone names and HR boundaries'
+        comment: 'All aspects shown: five zones, durations, zone names and HR boundary
+          ranges'
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -171,12 +172,12 @@ review:
         comment: A 60-minute tempo run, plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Durations 8/22/15/12/3 = 60 min match the spec example; but the %max-HR
-          boundaries sit one zone low against the Garmin/Polar 5-zone convention (defect
-          line)
+        passed: true
+        comment: 'Checked: durations 8/22/15/12/3 sum to 60 min and match the spec
+          example; %max-HR boundaries 50-60/60-70/70-80/80-90/90-100 match the common
+          5-zone (Garmin/Polar) convention'
     code_quality:
       score: 10
       max: 10
@@ -186,8 +187,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-to-bottom script with column constants, // Data and // Plot
-          markers; no functions holding the plot
+        comment: Flat top-to-bottom script with column constants and Data/Plot sections;
+          no functions holding the plot
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -199,21 +200,21 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports; only the harness globals and d3 are used
+        comment: No imports; only harness globals and the d3 global are used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; no fake UI, no hand-rolled computation that
-          d3 provides
+        comment: Appropriate complexity; no fake UI; no hand-written algorithm d3
+          computes
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Renders into #container; the harness writes plot-{theme}.png/.html;
-          current d3 v7 API'
+        comment: 'Renders one svg into #container sized from ANYPLOT_SIZE; the harness
+          writes plot-{theme}.png/.html; current d3 v7 API'
     library_mastery:
       score: 6
       max: 10
@@ -222,26 +223,30 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: 'Canonical d3: scaleBand/scaleLinear, axis generators via .call(),
-          selection.join() data binding for bars, labels and grouped axis labels'
+        passed: true
+        comment: 'Idiomatic d3: scaleBand/scaleLinear, axis generators via .call(),
+          selection.join() data binding for bars, duration labels and grouped zone-label
+          <g> elements'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
         comment: Gridlines drawn as a second axis generator with negative tickSize
-          and empty tickFormat, a d3-specific idiom
+          and empty tickFormat, a d3-specific idiom; little else distinctive
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  rendered_at: '2026-12-13T07:25:47Z'
+  rendered_at: '2026-12-13T07:32:31Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - manual-ticks
+  - html-export
   patterns:
   - data-generation
   dataprep: []
   styling:
   - publication-ready
+  - grid-styling

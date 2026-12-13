@@ -1,7 +1,7 @@
 // anyplot.ai
 // bar-pareto: Pareto Chart with Cumulative Line
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 82/100 | Updated: 2026-12-13
+// Quality: 83/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -90,7 +90,7 @@ g.append("text")
   .attr("x", iw - 6)
   .attr("y", y2(THRESHOLD) - 7)
   .attr("text-anchor", "end")
-  .attr("fill", t.amber)
+  .attr("fill", t.inkSoft)
   .style("font-size", "14px")
   .style("font-weight", "600")
   .text(THRESHOLD_LABEL);
