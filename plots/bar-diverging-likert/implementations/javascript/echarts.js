@@ -1,7 +1,7 @@
 // anyplot.ai
 // bar-diverging-likert: Likert Scale Diverging Bar Chart
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 83/100 | Updated: 2026-12-13
+// Quality: 85/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -92,6 +92,7 @@ const series = [
     markLine: {
       silent: true,
       symbol: "none",
+      z: 1,
       lineStyle: { color: t.inkSoft, width: 1 },
       label: { show: false },
       data: [{ xAxis: 0 }],
@@ -126,12 +127,16 @@ chart.setOption({
     selectedMode: false,
     icon: "roundRect",
   },
-  grid: { left: 440, right: 60, top: 120, bottom: 70, containLabel: false },
+  grid: { left: 440, right: 60, top: 120, bottom: 95, containLabel: false },
   xAxis: {
     type: "value",
     min: -axisExtent,
     max: axisExtent,
     interval: axisExtent / 3,
+    name: "Share of responses (%)",
+    nameLocation: "middle",
+    nameGap: 40,
+    nameTextStyle: { color: t.ink, fontSize: 16 },
     axisLabel: { color: t.inkSoft, fontSize: 14, formatter: (v) => `${Math.round(Math.abs(v))}%` },
     axisLine: { lineStyle: { color: t.inkSoft } },
     splitLine: { lineStyle: { color: t.grid } },

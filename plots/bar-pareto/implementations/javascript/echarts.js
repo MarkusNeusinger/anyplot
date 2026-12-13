@@ -1,32 +1,39 @@
 // anyplot.ai
 // bar-pareto: Pareto Chart with Cumulative Line
-// Library: echarts 5.5.1 | JavaScript 22.22.3
-// Quality: 91/100 | Created: 2026-06-20
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 81/100 | Updated: 2026-12-13
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
 
-// Customer complaint categories, pre-sorted descending by count
-const rawData = [
-  { category: "System Downtime", count: 142 },
-  { category: "Slow Performance", count: 98 },
-  { category: "Login Issues", count: 76 },
-  { category: "Data Loss", count: 54 },
-  { category: "UI Glitches", count: 41 },
-  { category: "Payment Errors", count: 28 },
-  { category: "Missing Features", count: 19 },
-  { category: "Poor Support", count: 13 },
+// Columns: set these to your data's column names
+const CATEGORY = "Complaint category"; // role: category
+const COUNT = "Count"; // role: count
+
+// Data: customer complaint categories (replace with your own records)
+const data = [
+  { [CATEGORY]: "System Downtime", [COUNT]: 142 },
+  { [CATEGORY]: "Slow Performance", [COUNT]: 98 },
+  { [CATEGORY]: "Login Issues", [COUNT]: 76 },
+  { [CATEGORY]: "Data Loss", [COUNT]: 54 },
+  { [CATEGORY]: "UI Glitches", [COUNT]: 41 },
+  { [CATEGORY]: "Payment Errors", [COUNT]: 28 },
+  { [CATEGORY]: "Missing Features", [COUNT]: 19 },
+  { [CATEGORY]: "Poor Support", [COUNT]: 13 },
 ];
 
-const total = rawData.reduce((sum, d) => sum + d.count, 0);
+// Plot: bars sorted descending, cumulative share derived from the records
+const CUM_NAME = "Cumulative %";
+const sorted = [...data].sort((a, b) => b[COUNT] - a[COUNT]);
+const total = sorted.reduce((sum, d) => sum + d[COUNT], 0);
 let running = 0;
-const cumulativePct = rawData.map((d) => {
-  running += d.count;
+const cumulativePct = sorted.map((d) => {
+  running += d[COUNT];
   return parseFloat(((running / total) * 100).toFixed(1));
 });
 
-const categories = rawData.map((d) => d.category);
-const counts = rawData.map((d) => d.count);
+const categories = sorted.map((d) => d[CATEGORY]);
+const counts = sorted.map((d) => d[COUNT]);
 
 // Title font size scaled by length (67-char baseline at 22px)
 const title =
@@ -49,7 +56,7 @@ chart.setOption({
   },
 
   legend: {
-    data: ["Count", "Cumulative %"],
+    data: [COUNT, CUM_NAME],
     top: 68,
     textStyle: { color: t.inkSoft, fontSize: 16 },
     icon: "roundRect",
@@ -74,7 +81,7 @@ chart.setOption({
   yAxis: [
     {
       type: "value",
-      name: "Count",
+      name: COUNT,
       nameTextStyle: { color: t.inkSoft, fontSize: 14, padding: [0, 8, 0, 0] },
       axisLabel: { color: t.inkSoft, fontSize: 14 },
       axisLine: { show: true, lineStyle: { color: t.inkSoft } },
@@ -83,7 +90,7 @@ chart.setOption({
     },
     {
       type: "value",
-      name: "Cumulative %",
+      name: CUM_NAME,
       min: 0,
       max: 100,
       nameTextStyle: { color: t.inkSoft, fontSize: 14, padding: [0, 0, 0, 8] },
@@ -100,7 +107,7 @@ chart.setOption({
 
   series: [
     {
-      name: "Count",
+      name: COUNT,
       type: "bar",
       data: counts,
       yAxisIndex: 0,
@@ -108,7 +115,7 @@ chart.setOption({
       barMaxWidth: 72,
     },
     {
-      name: "Cumulative %",
+      name: CUM_NAME,
       type: "line",
       data: cumulativePct,
       yAxisIndex: 1,

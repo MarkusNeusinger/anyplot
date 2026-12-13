@@ -2,48 +2,47 @@ library: echarts
 language: javascript
 specification_id: bar-horizontal
 created: '2026-08-05T17:25:54Z'
-updated: '2026-08-05T17:40:20Z'
+updated: '2026-12-13T16:14:17Z'
 generated_by: claude-sonnet
-workflow_run: 31029640386
+workflow_run: 49132069606
 issue: 1946
-language_version: 22.23.1
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-horizontal/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-horizontal/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-horizontal/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-horizontal/javascript/echarts/plot-dark.html
-quality_score: 93
+quality_score: 85
 review:
   strengths:
-  - 'Directly resolved all three Attempt-1 weaknesses: top-bar focal point (brand-green
-    + bold label vs. softened tint on the rest), larger title fontSize (22->26), and
-    an ECharts-distinctive markLine average benchmark'
-  - 'First series correctly uses Imprint brand green #009E73; identical hex+alpha
-    across light/dark, theme tokens threaded through title/axes/gridlines/markLine
-    so both renders are fully theme-correct'
-  - 'Descending sort with inverse: true plus the highlighted top bar and average reference
-    line together give a clear, immediate ranking narrative'
-  - Realistic, neutral business scenario (multi-select software-subscription survey)
-    with sensible value spread and a clarifying data comment
-  - 'Clean KISS structure, deterministic data, correct mount-node contract (animation:
-    false, no explicit size/DPR)'
+  - 'Top-ranked reason accented in full-strength #009E73 with a bold value label while
+    the rest use a tint of the same hue, giving an immediate focal point'
+  - Column constants and a records-based Data block; axis max derived from the data,
+    so the file adapts to other tables
+  - Theme tokens threaded through title, axes, grid and labels; both renders fully
+    readable
+  - 'Idiomatic ECharts option: per-datum itemStyle/label overrides, inverse category
+    axis, containLabel grid'
   weaknesses:
-  - Title still fills only ~33-35% of canvas width, below the 50-70% guideline; a
-    further fontSize bump or tighter top margin would improve VQ-01/canvas balance
-    (minor, non-blocking)
-  - Design Excellence relies on a single-hue tint (alpha variant of the same green)
-    for hierarchy rather than a more elaborate custom treatment
+  - 'VQ-01 (both): the ''Avg 43.5%'' average-line label at 12 px and the x-axis title
+    at 14 px sit below their references (14 px tick label, 16 px axis title) and read
+    small beside the 26 px title → 14 px (+2 px) and 16 px (+2 px). Likely cause:
+    markLine label fontSize 12 and xAxis nameTextStyle fontSize 14.'
+  - 'Suggestion: the dashed average markLine is a layer the spec does not ask for;
+    the sorted ranking with the accented top bar reads without it.'
+  - 'Suggestion: a slightly stronger tint (e.g. 70-75% alpha) on the non-highlighted
+    bars would keep them less muddy on the dark surface.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 (not pure white).
-      Chrome: Title "bar-horizontal · javascript · echarts · anyplot.ai" centered top in dark ink, fully legible. Y-axis category labels, x-axis title ("Respondents citing this reason (%)") and tick labels (0-80%) all readable in soft dark ink. Subtle vertical gridlines at each tick.
-      Data: 8 horizontal bars sorted descending (68% -> 18%). Top bar full-strength Imprint brand green #009E73 with bold "68%" label; remaining 7 bars use a ~60%-alpha tint of the same green. Dashed "Avg 43.5%" markLine crosses the bars with a rotated label. Value labels sit past each bar end, no overlap.
+      Background: warm off-white consistent with #FAF8F1, not pure white.
+      Chrome: centered title 'bar-horizontal · javascript · echarts · anyplot.ai' in dark ink; eight horizontal category labels on the left in full; x ticks 0%-80% and x-axis title 'Respondents citing this reason (%)' in soft dark ink; subtle vertical gridlines; all readable.
+      Data: 8 horizontal bars sorted descending (68% to 18%) from a zero baseline; top bar full #009E73 with bold '68%', the rest a 60%-alpha tint of #009E73; value labels at bar ends; dashed average line at 43.5% with a small rotated 'Avg 43.5%' label near the bottom.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 (not pure black).
-      Chrome: Same title/layout, rendered in light/white text - fully legible against the dark surface. Axis labels, tick labels, and value labels all light-colored, no dark-on-dark issues anywhere.
-      Data: Top bar and remaining bars use the identical hex+alpha as light render (#009E73 base + same 60% alpha tint), confirming data-color identity holds across themes; only chrome flips. Dashed average line and rotated label remain legible in muted inkSoft gray.
+      Background: warm near-black consistent with #1A1A17, not pure black.
+      Chrome: title, category labels, ticks and axis title in light ink; no dark-on-dark text anywhere; gridlines subtle.
+      Data: same #009E73 and the same alpha tint as the light render (the tint reads as a deeper green over the dark surface); value labels light and readable; dashed average line in light soft ink.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -54,74 +53,76 @@ review:
         name: Text Legibility
         score: 7
         max: 8
-        passed: true
-        comment: All font sizes explicitly set, readable in both themes, no overflow;
-          title fontSize grew 22->26 per prior feedback but still ~33-35% of canvas
-          width, under the 50-70% guideline
+        passed: false
+        comment: Sizes set explicitly and readable in both themes, but the average-line
+          label (12 px) and the x-axis title (14 px) sit below their references (defect
+          line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions, including the new markLine label
+        comment: No text collides with text or marks; value labels clear of the dashed
+          average line
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bar thickness/gap well adapted to 8 categories; rounded end-caps
-          and highlighted top bar read clearly
+        comment: 8 thick bars with even 35% gaps, clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Strong contrast, CVD-safe
+        comment: Single hue plus value labels; strong contrast, CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills a large majority of the canvas, balanced margins, nothing
-          cut off
+        comment: Plot fills the canvas with balanced margins; long category labels
+          have room via containLabel; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: X-axis label descriptive with % units
+        comment: X-axis title 'Respondents citing this reason (%)' is descriptive
+          with unit; category axis self-explanatory
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First/top series is #009E73, identical hex+alpha across themes,
-          correct backgrounds, theme-correct chrome'
+        comment: 'All bars in #009E73 (full and 60% alpha tint), identical across
+          themes; #FAF8F1 / #1A1A17 surfaces, chrome theme-correct'
     design_excellence:
-      score: 15
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Brand-green tint hierarchy + rounded caps + benchmark line read as
-          intentional, above a well-configured default; not yet full custom-palette/publication-level
+        comment: 'Beyond baseline: full-strength vs tinted brand green and a bold
+          top value label set a deliberate typographic and color hierarchy; rounded
+          bar ends'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Subtle single-axis gridlines, generous whitespace, tick marks removed;
-          solid but not maximally polished
+        comment: Axis ticks removed, value-axis-only grid chosen for horizontal bars,
+          % formatter on ticks and labels, generous left room for long labels
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Bold highlighted top bar plus the average benchmark line give an
-          immediate, clear insight beyond raw sort order
+        comment: Implementation chose to accent the top-ranked reason as the focal
+          point (Notes only allow highlighting); otherwise straight ranking
     spec_compliance:
       score: 15
       max: 15
@@ -137,20 +138,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Sorted, consistent bar heights, single-color+highlight, adequate
-          spacing, value labels
+        comment: Consistent bar thickness, sorted descending, single color with one
+          highlight, adequate spacing, value labels at bar ends; all 'A good version
+          shows' bullets met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Category on y, value on x, all data visible
+        comment: Category on y, value on x from a zero baseline; axis max derived
+          from data (80%); readable 20% ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exact match; legend correctly omitted for single series
+        comment: Title matches the mandated format; single series, no legend needed
+          (N/A)
     data_quality:
       score: 15
       max: 15
@@ -160,19 +164,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full value range shown with ranking, highlight, and benchmark
+        comment: 8 categories with a clear ranking spread from 68% to 18%
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real, neutral business survey scenario
+        comment: Neutral, plausible multi-select software-subscription survey (n=500)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Realistic survey percentages, correct average computation
+        comment: Shares in 18-68% are realistic for a multi-select survey; checked
+          the Avg 43.5% label equals the mean of the eight values; no Check values
+          in the spec
     code_quality:
       score: 10
       max: 10
@@ -182,19 +188,20 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes
+        comment: 'Reads top to bottom: tokens, column constants, Data block, Plot;
+          no functions'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hardcoded data
+        comment: Hard-coded deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond echarts global
+        comment: No imports; uses the echarts global
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -206,32 +213,37 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: 'Correct mount-node contract, animation: false, no explicit size/DPR'
+        comment: 'Mount-node contract kept: echarts.init on #container without size/DPR,
+          animation: false'
     library_mastery:
-      score: 9
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Per-item itemStyle/label callbacks and declarative markLine show
-          fluent use of ECharts' high-level option API
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: Auto-computed markLine average is a genuinely ECharts-distinctive
-          feature
+        comment: 'Idiomatic option API: per-datum itemStyle/label overrides, inverse
+          category axis for ranking, containLabel grid, ''{c}%'' formatter templates'
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: true
+        comment: Nothing beyond what the library prompt mandates is credited (the
+          average markLine is an unrequested annotation layer)
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-13T16:11:02Z'
 impl_tags:
   dependencies: []
   techniques:
-  - reference-line
+  - html-export
+  - layer-composition
   patterns:
   - data-generation
   dataprep: []
   styling:
-  - alpha-blending
+  - grid-styling

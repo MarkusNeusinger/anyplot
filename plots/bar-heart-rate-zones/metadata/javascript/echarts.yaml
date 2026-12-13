@@ -2,108 +2,103 @@ library: echarts
 language: javascript
 specification_id: bar-heart-rate-zones
 created: '2026-06-14T21:54:00Z'
-updated: '2026-06-14T22:15:03Z'
+updated: '2026-12-13T16:13:19Z'
 generated_by: claude-sonnet
-workflow_run: 27513060042
+workflow_run: 49131895246
 issue: 8649
-language_version: 22.22.3
-library_version: 5.5.1
+language_version: 22.23.5
+library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-heart-rate-zones/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-heart-rate-zones/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-heart-rate-zones/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-heart-rate-zones/javascript/echarts/plot-dark.html
-quality_score: 90
+quality_score: 89
 review:
   strengths:
-  - Semantic zone color mapping using Imprint palette members matches fitness-platform
-    convention (grey→blue→green→ochre→red) — correct application of the style guide’s
-    semantic exception
-  - markArea regional highlight for Z4+Z5 with 'High Intensity' annotation creates
-    a genuine visual narrative focal point
-  - Three-line x-axis labels (zone shorthand / description / HR boundary) are information-dense
-    without being cluttered
-  - Subtitle provides workout metadata (60-min Tempo Run, total time, max HR) that
-    contextualizes the zone distribution
-  - All chrome correctly reads from window.ANYPLOT_TOKENS — both themes render cleanly
-    with no dark-on-dark or light-on-light failures
-  - 'Code is clean, deterministic, and maximally idiomatic ECharts (no explicit dimensions,
-    animation: false, transparent background)'
+  - 'Conventional zone colors drawn from Imprint members via the semantic exception:
+    theme-adaptive muted grey (Z1), blue #4467A3 (Z2), brand green #009E73 (Z3), ochre
+    #BD8233 (Z4), matte red #AE3030 (Z5), all distinct from the page in both themes'
+  - Three-line ECharts rich-text axis labels (zone code / zone name / HR range in
+    bpm) identify every zone and carry the boundary ranges on their tick without colliding
+    with the bold duration labels
+  - Per-datapoint itemStyle on a single bar series keeps the library drawing every
+    mark; zero baseline, fixed Z1→Z5 order taken from the records
+  - Data block with role constants and a Plot section that derives total, axis max,
+    labels and HR ranges from the records
+  - All chrome threaded through ANYPLOT_TOKENS (ink, inkSoft, grid, elevatedBg) with
+    a themed tooltip for the HTML view; animation disabled
+  - markArea band with an italic 'High Intensity' label groups Z4–Z5 as the session's
+    hard work, a focal region chosen by the implementation
   weaknesses:
-  - HR boundary range sub-labels in rich text use fontSize 11px CSS — slightly below
-    the ~14px minimum for auxiliary text; raise to 12–13px to improve mobile readability
-  - Design Excellence is above average but not publication-ready; overall visual stays
-    in 'polished default' territory — could be further elevated with stronger typographic
-    hierarchy or more distinctive layout
+  - 'Suggestion: the axis max ceil(22 × 1.2) = 27 puts a stray ''27'' tick just above
+    ''25''; a max on the axis interval (or leaving max automatic) would give an even
+    top tick.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct theme surface, not pure white.
-      Chrome: Title "bar-heart-rate-zones · javascript · echarts · anyplot.ai" in bold dark ink, centered. Subtitle "60-min Tempo Run · Total: 60 min · Max HR: 185 bpm" in soft ink. Y-axis label "Time (minutes)" in dark ink. Tick labels and HR sub-labels in soft ink. All text clearly dark on warm light background.
-      Data: Five bars in zone-semantic colors: Z1 muted grey, Z2 Imprint blue (#4467A3), Z3 Imprint green (#009E73, brand), Z4 Imprint ochre (#BD8233), Z5 Imprint red (#AE3030). Bold duration labels above each bar. Subtle pink markArea overlay on Z4–Z5 with italic "High Intensity" annotation.
-      Legibility verdict: PASS — all title, axis labels, tick labels, bar value labels, and HR range sub-labels readable. HR sub-labels at 11px CSS are slightly small but legible at full resolution.
+      Background: warm off-white, #FAF8F1 — correct surface, not pure white.
+      Chrome: bold dark title "bar-heart-rate-zones · javascript · echarts · anyplot.ai" centered at top, soft-ink subtitle "60-min Tempo Run · Total: 60 min · Max HR: 185 bpm", rotated y-axis title "Time (minutes)", y ticks 0/5/10/15/20/25/27 in soft ink, subtle horizontal grid lines. X-axis carries three-line labels per zone (Z1 Recovery < 111 bpm, Z2 Endurance 111–130 bpm, Z3 Aerobic 130–148 bpm, Z4 Threshold 148–167 bpm, Z5 Maximum > 167 bpm). All readable.
+      Data: five rounded-top bars from zero in Z1→Z5 order — muted grey 8, blue 22, brand green #009E73 15, ochre 12, red 3 — each with a bold "N min" label above. A faint pink markArea covers Z4–Z5 with an italic "High Intensity" label at its top.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct theme surface, not pure black.
-      Chrome: Title, subtitle, axis labels, tick labels, and bar value labels all rendered in light text (#F0EFE8 / #B8B7B0 range). All clearly visible against dark background. No dark-on-dark failures observed. Grid lines subtle (low-opacity light rule on dark surface).
-      Data: Zone bar colors identical to light render — Z1 grey (lighter adaptive muted tone), Z2 blue, Z3 green, Z4 ochre, Z5 red. Brand green #009E73 on Z3 clearly visible. markArea tint renders as deep brownish-red, still visible but appropriately subtle for the dark surface.
-      Legibility verdict: PASS — all text readable in dark render. Theme adaptation is correct throughout; no dark-on-dark issues.
+      Background: warm near-black, #1A1A17 — correct surface, not pure black.
+      Chrome: title, subtitle, axis title, ticks, three-line zone labels and duration labels all in light ink; grid lines subtle dark-grey; no dark-on-dark text anywhere.
+      Data: blue, green, ochre and red bars identical to the light render; Z1 grey switches to its lighter dark-theme muted tone (#A8A79F) as intended. The markArea renders as a deep brownish-red tint with a light italic "High Intensity" label.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set. HR boundary sub-labels at 11px CSS
-          slightly below 14px minimum for auxiliary text — readable at full res but
-          small at mobile scale.
+        comment: All sizes set explicitly (title 22, ticks 14, value labels 16 bold,
+          HR sub-labels and markArea label 13); everything reads clearly in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping elements in either render. Three-line x-axis labels,
-          bar value labels, and markArea annotation all clear.
+        comment: No collisions; HR ranges on the axis stay clear of the duration labels
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All five bars clearly visible with distinct per-zone colors and rounded
-          tops. Bold value labels above each bar.
+        comment: Five wide bars, all distinct from both backgrounds; five value labels
+          fit their slots
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette members throughout (grey/blue/green/ochre/red). CVD-safe
-          hue spread. No red-green sole encoding.
+        comment: Distinct hue/lightness steps; zones also named on the axis, so color
+          is never the sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed. Grid margins correctly accommodate three-line
-          x-axis labels (bottom=165). Plot fills canvas well.
+        comment: Canvas gate passed; plot fills the canvas, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Y-axis: ''Time (minutes)'' with units. X-axis: zone shorthand +
-          description + HR boundary range. Title format correct.'
+        comment: '''Time (minutes)'' with unit; zone axis self-describing'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Semantic exception correctly applied for fitness-platform zone colors
-          using Imprint palette members. Backgrounds transparent (page shows #FAF8F1/#1A1A17).
-          Chrome via t.ink/t.inkSoft/t.grid tokens throughout.'
+        comment: Semantic exception for conventional zone colors using Imprint members;
+          theme-adaptive muted grey; correct backgrounds and token chrome in both
+          renders
     design_excellence:
-      score: 13
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -111,24 +106,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above defaults: semantic zone-color mapping, markArea highlight,
-          informative subtitle, three-line axis labels, rounded bar corners. Polished
-          and clearly above vanilla ECharts defaults, but not FiveThirtyEight-level.'
+        comment: 'Typographic hierarchy beyond baseline: bold title, soft context
+          subtitle, bold value labels, three-tier axis labels with a smaller HR line'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Spines removed, ticks removed, Y-only grid using t.grid token, rounded
-          bar corners, generous bottom margin for multi-line labels. Good refinement.
+        comment: Rounded bar tops, axis line and ticks dropped in favour of the HR-annotated
+          labels, generous label spacing
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: markArea creates focal region for Z4+Z5 as 'High Intensity'. Implicit
-          intensity gradient Z1→Z5 encodes workout narrative. Subtitle adds actionable
-          context.
+        comment: markArea 'High Intensity' band over Z4–Z5 plus subtitle context frames
+          the session as a tempo run
     spec_compliance:
       score: 15
       max: 15
@@ -138,28 +131,26 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct vertical bar chart with zones on x-axis and time on y-axis.
+        comment: Vertical bar chart, one bar per zone
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Conventional per-zone colors, duration labels above bars, Z1→Z5 fixed
-          order, HR boundary annotations all present.
+        comment: Conventional colors, fixed Z1→Z5 order, duration labels, zone names,
+          optional HR ranges on ticks — C1–C4 all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'X-axis: Z1–Z5 in order. Y-axis: time in minutes. All five zones
-          present.'
+        comment: Zero baseline, bars at their values, axis max derived from the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''bar-heart-rate-zones · javascript · echarts · anyplot.ai''.
-          No legend needed (zones individually labeled on x-axis).'
+        comment: Mandated title; legend N/A — zones directly labelled on the axis
     data_quality:
       score: 15
       max: 15
@@ -169,22 +160,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All five zones shown with varying durations. HR boundary ranges annotated.
-          Full Z1–Z5 spectrum including near-zero Z5.
+        comment: All five zones, uneven distribution, near-empty Z5, HR boundaries
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 60-minute tempo run with realistic zone distribution. Max HR 185
-          bpm plausible. Matches spec example. Neutral sports data.
+        comment: 60-min tempo run, neutral sports data
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Zone durations sum to 60 min. HR ranges non-overlapping and realistic.
-          Y-axis max 27 gives ~20% headroom above tallest bar.
+        comment: 'Checked: durations 8/22/15/12/3 sum to the 60 min in the subtitle
+          (computed); HR bounds 111/130/148/167 are 60/70/80/90 % of the stated 185
+          bpm max HR. No Check values in Notes.'
     code_quality:
       score: 10
       max: 10
@@ -194,59 +184,62 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat script: data -> init -> setOption. No functions or classes.'
+        comment: Constants → Data → Plot top to bottom; only formatter callbacks and
+          a one-line colorFor helper
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: All data hard-coded; deterministic output.
+        comment: Hard-coded records, deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports (echarts global). Only used globals (t, THEME, echarts).
+        comment: No imports; only harness globals used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean array mapping for per-bar itemStyle. Appropriate complexity;
-          no over-engineering.
+        comment: Appropriate complexity, no fake UI, nothing hand-computed that ECharts
+          provides
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Output handled by harness. animation: false. ECharts 5.5.1 API.'
+        comment: Mount-node contract, animation:false, ECharts 5.5 API
     library_mastery:
-      score: 8
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: 'echarts.init(el) without explicit dimensions, animation: false,
-          backgroundColor: transparent, all chrome via ANYPLOT_TOKENS, per-datapoint
-          itemStyle via array mapping.'
+        comment: Single bar series with per-datapoint itemStyle, label position 'top'
+          with formatter, axis-trigger tooltip
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: markArea with per-theme tinting and italic annotation is ECharts-specific.
-          Rich text labels (rich property) for multi-line formatted axis annotations
-          is ECharts-distinctive.
+        comment: ECharts rich-text axis labels ({hr|…} style) and a themed markArea
+          band with its own label
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-13T16:10:00Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - hover-tooltips
-  patterns:
-  - data-generation
+  - html-export
+  patterns: []
   dataprep: []
-  styling: []
+  styling:
+  - minimal-chrome
