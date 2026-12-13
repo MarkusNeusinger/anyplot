@@ -1,7 +1,7 @@
 // anyplot.ai
 // gantt-dependencies: Gantt Chart with Dependencies
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: pending | Created: 2026-08-25
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 88/100 | Updated: 2026-12-13
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
