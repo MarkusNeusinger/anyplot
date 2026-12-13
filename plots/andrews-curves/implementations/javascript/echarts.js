@@ -1,7 +1,7 @@
 // anyplot.ai
 // andrews-curves: Andrews Curves for Multivariate Data
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-13
+// Quality: 88/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -111,6 +111,11 @@ const series = orderedObservations.map((o) => ({
   emphasis: { disabled: true },
 }));
 
+// y limits hug the computed curves: whole units just outside their extent
+const allValues = observations.flatMap((o) => tValues.map((tv) => andrewsCurve(o.z, tv)));
+const yMin = Math.floor(Math.min(...allValues));
+const yMax = Math.ceil(Math.max(...allValues));
+
 const chart = echarts.init(document.getElementById("container"));
 
 chart.setOption({
@@ -118,13 +123,16 @@ chart.setOption({
   backgroundColor: "transparent",
   title: {
     text: "Iris Species Clustering · andrews-curves · javascript · echarts · anyplot.ai",
+    subtext: "Bold curve: the observation nearest each species' centroid",
     left: "center",
-    top: 30,
+    top: 24,
+    itemGap: 12,
     textStyle: { color: t.ink, fontSize: 19, fontWeight: 500 },
+    subtextStyle: { color: t.inkSoft, fontSize: 16 },
   },
   legend: {
     data: species,
-    top: 90,
+    top: 100,
     left: "center",
     textStyle: { color: t.ink, fontSize: 16 },
     itemWidth: 24,
@@ -157,6 +165,8 @@ chart.setOption({
   yAxis: {
     type: "value",
     name: "f(t)",
+    min: yMin,
+    max: yMax,
     nameLocation: "middle",
     nameGap: 60,
     nameTextStyle: { color: t.ink, fontSize: 16 },
