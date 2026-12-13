@@ -2,9 +2,9 @@ library: d3
 language: javascript
 specification_id: scatter-text
 created: '2026-09-02T06:05:49Z'
-updated: '2026-12-13T13:51:51Z'
+updated: '2026-12-13T13:58:41Z'
 generated_by: claude-sonnet
-workflow_run: 49117133199
+workflow_run: 49117940742
 issue: 3482
 language_version: 22.23.5
 library_version: 7.9.2
@@ -16,7 +16,7 @@ quality_score: 87
 review:
   strengths:
   - Text labels are centered on their exact scaled (x, y) values with text-anchor
-    middle and dominant-baseline central, so each word marks its position (C1)
+    middle and dominant-baseline central, so each word marks its position
   - Prominence drives font size, weight and opacity through d3 linear scales, giving
     a clear typographic hierarchy that puts Python, JavaScript, Rust and Go first
   - 'Imprint palette in canonical order with #009E73 first, identical data colors
@@ -24,40 +24,37 @@ review:
   - 'Idiomatic d3 v7: data join with .join(), scales and extents read from the records,
     getBBox-measured centered legend'
   weaknesses:
-  - 'VQ-01 (dark): the low-prominence Data Science labels (SAS, SPSS, Mathematica,
-    Stata) in the Imprint blue at 0.8 opacity read dim on the #1A1A17 page → full
-    opacity (or a floor of about 0.95) in the dark render (+0.15). Likely cause: the
-    opacity scale range [0.8, 1] applied unchanged in both themes.'
   - 'Suggestion: draw the prominence-3 labels beneath the lighter ones (sort the join
     by prominence) so smaller words like Ada and Ruby stay on top where they touch
     Rust and TypeScript.'
-  - 'Suggestion: a slightly larger title would match the weight of the bold data labels.'
+  - 'Suggestion: the Imprint blue of the Data Science labels is the lowest-contrast
+    hue on the dark page; a 600 weight for the prominence-2 tier would give those
+    labels more body.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: bold dark title 'scatter-text · javascript · d3 · anyplot.ai' centered at top, centered legend (Systems, Web, Data Science, Functional) with color dots below it, 16 px soft-ink captions 'Component 1' (bottom) and 'Component 2' (left, rotated). No ticks or grid. All readable.
-      Data: 40 programming-language names as the marks, four islands: Systems green #009E73 upper left, Web lavender upper right, Data Science blue lower left, Functional ochre lower right. Prominent languages bold/larger. Partial overlaps at Ada/Rust, MATLAB/R/Stata and Ruby/TypeScript, each still legible.
+      Chrome: bold dark title 'scatter-text · javascript · d3 · anyplot.ai' centered at top, centered legend (Systems, Web, Data Science, Functional) with color dots below it, soft-ink captions 'Component 1' (bottom) and 'Component 2' (left, rotated). No ticks or grid. All readable.
+      Data: 40 programming-language names as the marks in four islands: Systems green #009E73 upper left, Web lavender upper right, Data Science blue lower left, Functional ochre lower right. Prominent languages bold and larger. Partial overlaps at Ada/Rust, MATLAB/R/Stata and Ruby/TypeScript, each still legible.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, legend text and captions flip to light ink and are readable; no dark-on-dark text.
-      Data: identical positions and categorical colors to the light render. The small 0.8-opacity Data Science labels (SAS, SPSS, Mathematica) are dim in blue on the dark page but still readable.
-      Legibility verdict: PASS (minor dimness of low-prominence blue labels)
+      Data: identical positions and categorical colors to the light render; low-prominence labels drawn at 0.95 opacity, so SAS, SPSS, Mathematica and Stata read clearly in the Imprint blue.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
+        passed: true
         comment: Every size set in px (title 22, labels 16-20, axis titles 16, legend
-          15); all chrome readable in both themes, but the low-prominence Data Science
-          labels (SAS, SPSS, Mathematica, Stata) at 0.8 opacity read dim in the dark
-          render (defect line)
+          15); all text readable in both themes, the dark render's low-prominence
+          labels now at a 0.95 opacity floor
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -65,8 +62,7 @@ review:
         passed: true
         comment: No text collides with chrome; the partial overlaps Ada/Rust, MATLAB/R/Stata
           and Ruby/TypeScript are labels at their own nearby coordinates, which the
-          spec's Expected-not-a-defect bullet permits, and each word can still be
-          made out
+          spec's Expected-not-a-defect bullet permits, and each word stays legible
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -85,14 +81,14 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Padded domains keep edge labels whole; drawing fills the canvas with
-          balanced margins
+        comment: Padded domains keep edge labels whole; the four islands span the
+          canvas with balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Component 1'' / ''Component 2'' is the right naming for latent
+        comment: '''Component 1'' / ''Component 2'' is the correct naming for latent
           embedding axes'
       - id: VQ-07
         name: Palette Compliance
@@ -109,23 +105,23 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
+        passed: false
         comment: Prominence-driven typographic hierarchy (16-20 px size, 600 weight
-          for top tier, opacity ramp) chosen beyond the style guide
+          for the top tier, opacity ramp) chosen beyond the style guide
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Axes deliberately reduced to two orienting captions with letter-spacing,
+        passed: false
+        comment: Axes deliberately reduced to two letter-spaced orienting captions;
           legend measured with getBBox and centered under the title
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
-        passed: true
+        passed: false
         comment: The well-known languages (Python, JavaScript, Rust, Go, C++) stand
-          out bold and opaque as focal points within each island
+          out bold and opaque as focal points inside each island
     spec_compliance:
       score: 15
       max: 15
@@ -141,21 +137,21 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'C1-C4 met: labels centered on exact (x, y), legible sizes, translucency
-          for less prominent labels in crowded areas, categorical legend for color'
+        comment: 'C1-C4 met: labels centered on exact (x, y), legible sizes, smaller
+          translucent low-prominence labels, categorical legend for the color'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Labels sit at their exact scaled data values, no displacement; padded
-          extents fit the data
+        comment: Labels sit at their exact scaled values with no displacement; padded
+          extents fit the data; tickless axes suit latent embedding components
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in mandated format; legend entries match the paradigms
+        comment: Title in the mandated format; legend entries match the paradigms
     data_quality:
       score: 15
       max: 15
@@ -165,8 +161,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 40 labels across four clusters with partial crowding shows every
-          aspect of the plot type
+        comment: 40 labels across four clusters with partial crowding show every aspect
+          of the plot type
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -179,7 +175,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 40 points within the spec's 20-100 range; groupings factually sound
+        comment: 40 points within the spec's 20-100 range; no Check values in the
+          Notes; groupings factually sound
     code_quality:
       score: 10
       max: 10
@@ -189,7 +186,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat columns -> data -> plot; small rand and padded helpers only
+        comment: Flat columns -> data -> plot; only the small rand and padded helpers
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -215,27 +212,27 @@ review:
         passed: true
         comment: Mount-node contract, d3 v7 API, no animation
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Data join with .join(), scaleLinear/scaleOrdinal, d3.extent, scales
-          driving font size and opacity
+        passed: false
+        comment: Data join with .join(), scaleLinear/scaleOrdinal, d3.extent, and
+          scales driving font size and opacity
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
-        passed: true
-        comment: getBBox-measured legend layout is a DOM-native idiom; nothing else
-          distinctive
+        passed: false
+        comment: getBBox legend layout is DOM-native rather than distinctive d3; nothing
+          beyond the mandated pattern
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  rendered_at: '2026-12-13T13:48:23Z'
+  rendered_at: '2026-12-13T13:55:45Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -243,7 +240,6 @@ impl_tags:
   - html-export
   patterns:
   - data-generation
-  - iteration-over-groups
   dataprep: []
   styling:
   - minimal-chrome
