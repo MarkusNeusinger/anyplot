@@ -1,7 +1,7 @@
 // anyplot.ai
 // gantt-dependencies: Gantt Chart with Dependencies
-// Library: d3 7.9.0 | JavaScript 22.23.2
-// Quality: 94/100 | Updated: 2026-08-25
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 82/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -9,72 +9,61 @@ const margin = { top: 110, right: 60, bottom: 60, left: 230 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Offsets are workdays from the project kickoff date. Database Schema, Unit
-// Testing, and Staging Deployment each start a few days after their
-// predecessor's end so the schedule shows real slack, not one uniformly
-// tight critical-path chain.
-const PROJECT_START = new Date(2026, 0, 5);
-const dayToDate = (d) => new Date(PROJECT_START.getTime() + d * 86400000);
+// Columns: set these to your data's column names
+const GROUP = "Phase";  // role: group
+const TASK = "Task";  // role: task
+const START = "Start";  // role: start
+const END = "End";  // role: end
+const DEPENDS_ON = "Depends on";  // role: depends_on
 
-const GROUPS = [
-  {
-    name: "Requirements",
-    tasks: [
-      { task: "Gather Requirements", start: 0, end: 5 },
-      { task: "Stakeholder Review", start: 5, end: 8, dependsOn: ["Gather Requirements"] },
-    ],
-  },
-  {
-    name: "Design",
-    tasks: [
-      { task: "System Architecture", start: 8, end: 14, dependsOn: ["Stakeholder Review"] },
-      { task: "UI/UX Design", start: 8, end: 16, dependsOn: ["Stakeholder Review"] },
-      { task: "Database Schema", start: 17, end: 21, dependsOn: ["System Architecture"] },
-    ],
-  },
-  {
-    name: "Development",
-    tasks: [
-      { task: "Backend API", start: 21, end: 35, dependsOn: ["Database Schema"] },
-      { task: "Frontend Components", start: 16, end: 30, dependsOn: ["UI/UX Design"] },
-      { task: "Auth Module", start: 21, end: 29, dependsOn: ["Database Schema"] },
-      { task: "Integration", start: 35, end: 39, dependsOn: ["Backend API", "Frontend Components"] },
-    ],
-  },
-  {
-    name: "Testing",
-    tasks: [
-      { task: "Unit Testing", start: 32, end: 40, dependsOn: ["Auth Module"] },
-      { task: "Integration Testing", start: 39, end: 45, dependsOn: ["Integration"] },
-      { task: "User Acceptance Testing", start: 45, end: 49, dependsOn: ["Integration Testing"] },
-    ],
-  },
-  {
-    name: "Deployment",
-    tasks: [
-      { task: "Staging Deployment", start: 52, end: 55, dependsOn: ["User Acceptance Testing"] },
-      { task: "Production Release", start: 55, end: 58, dependsOn: ["Staging Deployment"] },
-    ],
-  },
+// Data: replace this block with your own records, one object per task. Dates are
+// ISO strings; DEPENDS_ON holds predecessor task names separated by ";" (finish-to-start).
+const data = [
+  { [GROUP]: "Requirements", [TASK]: "Gather Requirements", [START]: "2026-01-05", [END]: "2026-01-10", [DEPENDS_ON]: null },
+  { [GROUP]: "Requirements", [TASK]: "Stakeholder Review", [START]: "2026-01-10", [END]: "2026-01-13", [DEPENDS_ON]: "Gather Requirements" },
+  { [GROUP]: "Design", [TASK]: "System Architecture", [START]: "2026-01-13", [END]: "2026-01-19", [DEPENDS_ON]: "Stakeholder Review" },
+  { [GROUP]: "Design", [TASK]: "UI/UX Design", [START]: "2026-01-13", [END]: "2026-01-21", [DEPENDS_ON]: "Stakeholder Review" },
+  { [GROUP]: "Design", [TASK]: "Database Schema", [START]: "2026-01-22", [END]: "2026-01-26", [DEPENDS_ON]: "System Architecture" },
+  { [GROUP]: "Development", [TASK]: "Backend API", [START]: "2026-01-26", [END]: "2026-02-09", [DEPENDS_ON]: "Database Schema" },
+  { [GROUP]: "Development", [TASK]: "Frontend Components", [START]: "2026-01-21", [END]: "2026-02-04", [DEPENDS_ON]: "UI/UX Design" },
+  { [GROUP]: "Development", [TASK]: "Auth Module", [START]: "2026-01-26", [END]: "2026-02-03", [DEPENDS_ON]: "Database Schema" },
+  { [GROUP]: "Development", [TASK]: "Integration", [START]: "2026-02-09", [END]: "2026-02-13", [DEPENDS_ON]: "Backend API;Frontend Components" },
+  { [GROUP]: "Testing", [TASK]: "Unit Testing", [START]: "2026-02-06", [END]: "2026-02-14", [DEPENDS_ON]: "Auth Module" },
+  { [GROUP]: "Testing", [TASK]: "Integration Testing", [START]: "2026-02-13", [END]: "2026-02-19", [DEPENDS_ON]: "Integration" },
+  { [GROUP]: "Testing", [TASK]: "User Acceptance Testing", [START]: "2026-02-19", [END]: "2026-02-23", [DEPENDS_ON]: "Integration Testing" },
+  { [GROUP]: "Deployment", [TASK]: "Staging Deployment", [START]: "2026-02-26", [END]: "2026-03-01", [DEPENDS_ON]: "User Acceptance Testing" },
+  { [GROUP]: "Deployment", [TASK]: "Production Release", [START]: "2026-03-01", [END]: "2026-03-04", [DEPENDS_ON]: "Staging Deployment" },
 ];
 
-// --- Flatten into rows (group header row, then its indented task rows) ------
+// Plot: reads only data and the constants above
+const toDate = (s) => new Date(s);
+
+// Rows: a group header row, then its indented task rows, in order of appearance
+const groupNames = Array.from(new Set(data.map((d) => d[GROUP])));
 const rows = [];
-GROUPS.forEach((group, groupIndex) => {
-  const groupStart = d3.min(group.tasks, (d) => d.start);
-  const groupEnd = d3.max(group.tasks, (d) => d.end);
-  rows.push({ kind: "group", name: group.name, start: groupStart, end: groupEnd, groupIndex });
-  group.tasks.forEach((d) => rows.push({ kind: "task", ...d, groupIndex }));
+groupNames.forEach((name, groupIndex) => {
+  const tasks = data.filter((d) => d[GROUP] === name && d[START] != null && d[END] != null);
+  rows.push({
+    kind: "group",
+    name,
+    start: d3.min(tasks, (d) => toDate(d[START])),
+    end: d3.max(tasks, (d) => toDate(d[END])),
+    groupIndex,
+  });
+  tasks.forEach((d) => rows.push({
+    kind: "task",
+    task: d[TASK],
+    start: toDate(d[START]),
+    end: toDate(d[END]),
+    dependsOn: d[DEPENDS_ON] ? d[DEPENDS_ON].split(";").map((n) => n.trim()) : [],
+    groupIndex,
+  }));
 });
 
-const allStart = d3.min(rows, (d) => d.start);
-const allEnd = d3.max(rows, (d) => d.end);
-
 // --- Scales -------------------------------------------------------------------
-const x = d3.scaleTime()
-  .domain([dayToDate(allStart), dayToDate(allEnd)])
-  .nice(d3.timeWeek)
+const x = d3.scaleUtc()
+  .domain([d3.min(rows, (d) => d.start), d3.max(rows, (d) => d.end)])
+  .nice(d3.utcWeek)
   .range([0, iw]);
 
 const rowHeight = ih / rows.length;
@@ -83,7 +72,7 @@ const y = (i) => i * rowHeight + rowHeight / 2;
 // Pixel extent of every row's bar (group aggregate or task), keyed by row
 // index — used below to route dependency arrows around bars they would
 // otherwise cross.
-const rowExtent = rows.map((row) => ({ xStart: x(dayToDate(row.start)), xEnd: x(dayToDate(row.end)) }));
+const rowExtent = rows.map((row) => ({ xStart: x(row.start), xEnd: x(row.end) }));
 const taskRowIndex = new Map();
 rows.forEach((row, i) => {
   if (row.kind === "task") taskRowIndex.set(row.task, i);
@@ -109,7 +98,7 @@ const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.t
 // --- Axes -----------------------------------------------------------------
 const xAxis = g.append("g")
   .attr("transform", `translate(0,${ih})`)
-  .call(d3.axisBottom(x).ticks(d3.timeWeek.every(1)).tickFormat(d3.timeFormat("%b %d")));
+  .call(d3.axisBottom(x).ticks(d3.utcWeek.every(1)).tickFormat(d3.utcFormat("%b %d")));
 xAxis.selectAll("text").attr("fill", t.inkSoft).style("font-size", "13px");
 xAxis.selectAll("line").attr("stroke", t.grid);
 xAxis.select(".domain").attr("stroke", t.inkSoft);
@@ -117,7 +106,7 @@ xAxis.select(".domain").attr("stroke", t.inkSoft);
 g.append("g")
   .attr("class", "grid")
   .selectAll("line")
-  .data(x.ticks(d3.timeWeek.every(1)))
+  .data(x.ticks(d3.utcWeek.every(1)))
   .join("line")
   .attr("x1", (d) => x(d))
   .attr("x2", (d) => x(d))
@@ -223,7 +212,7 @@ g.selectAll(".dependency-arrow")
 // --- Legend: group colors ------------------------------------------------
 const legend = svg.append("g").attr("transform", `translate(${margin.left},${margin.top - 46})`);
 let legendX = 0;
-GROUPS.forEach((group, i) => {
+groupNames.forEach((name, i) => {
   const item = legend.append("g").attr("transform", `translate(${legendX},0)`);
   item.append("rect")
     .attr("width", 14)
@@ -235,7 +224,7 @@ GROUPS.forEach((group, i) => {
     .attr("y", 11)
     .style("font-size", "13px")
     .attr("fill", t.inkSoft)
-    .text(group.name);
+    .text(name);
   legendX += 20 + label.node().getComputedTextLength() + 28;
 });
 
