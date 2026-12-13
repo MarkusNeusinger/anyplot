@@ -3,58 +3,71 @@
 // Library: echarts 6.1.0 | JavaScript 22.23.2
 // Quality: 90/100 | Created: 2026-09-02
 
+// Theme tokens and Imprint palette
 const t = window.ANYPLOT_TOKENS;
-const UP_COLOR = t.palette[0]; // "#009E73" — profit/up (Imprint semantic exception)
-const DOWN_COLOR = t.palette[4]; // "#AE3030" — loss/down (Imprint semantic exception)
+const UP_COLOR = t.palette[0]; // "#009E73" — gain (Imprint semantic exception)
+const DOWN_COLOR = t.palette[4]; // "#AE3030" — loss (Imprint semantic exception)
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Tiny fixed-seed PRNG — the browser has no seeded Math.random().
-function mulberry32(seed) {
-  let a = seed;
-  return function () {
-    a |= 0;
-    a = (a + 0x6d2b79f5) | 0;
-    let x = Math.imul(a ^ (a >>> 15), 1 | a);
-    x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
-    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+// Columns: set these to your data's column names
+const DATE = "Date"; // role: date
+const OPEN = "Open ($)"; // role: open
+const HIGH = "High ($)"; // role: high
+const LOW = "Low ($)"; // role: low
+const CLOSE = "Close ($)"; // role: close
+const VOLUME = "Volume"; // role: volume
+
+// Data: replace this block with your own records, one object per trading day
+const data = (() => {
+  // Tiny fixed-seed PRNG — the browser has no seeded Math.random().
+  const mulberry32 = (seed) => {
+    let a = seed;
+    return () => {
+      a |= 0;
+      a = (a + 0x6d2b79f5) | 0;
+      let x = Math.imul(a ^ (a >>> 15), 1 | a);
+      x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+      return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+    };
   };
-}
-const rand = mulberry32(42);
+  const rand = mulberry32(42);
+  const rows = [];
+  const cursor = new Date(Date.UTC(2024, 0, 2));
+  let price = 148;
+  while (rows.length < 60) {
+    const weekday = cursor.getUTCDay();
+    if (weekday !== 0 && weekday !== 6) {
+      const open = price;
+      const drift = (rand() - 0.47) * 3.2;
+      const close = Math.max(60, open + drift);
+      rows.push({
+        [DATE]: cursor.toISOString().slice(0, 10),
+        [OPEN]: open,
+        [HIGH]: Math.max(open, close) + rand() * 1.8,
+        [LOW]: Math.min(open, close) - rand() * 1.8,
+        [CLOSE]: close,
+        [VOLUME]: Math.round(700000 + Math.abs(drift) * 350000 + rand() * 450000),
+      });
+      price = close;
+    }
+    cursor.setUTCDate(cursor.getUTCDate() + 1);
+  }
+  return rows;
+})();
 
-const dates = [];
-const cursor = new Date(Date.UTC(2024, 0, 2));
-while (dates.length < 60) {
-  const weekday = cursor.getUTCDay();
-  if (weekday !== 0 && weekday !== 6) dates.push(cursor.toISOString().slice(0, 10));
-  cursor.setUTCDate(cursor.getUTCDate() + 1);
-}
+// Plot: reads only data and the constants above
+const dates = data.map((d) => d[DATE]);
+// ECharts candlestick rows are [open, close, low, high]
+const candles = data.map((d) => [d[OPEN], d[CLOSE], d[LOW], d[HIGH]]);
+const volumes = data.map((d) => ({
+  value: d[VOLUME],
+  itemStyle: { color: d[CLOSE] >= d[OPEN] ? UP_COLOR : DOWN_COLOR },
+}));
+const labelStep = Math.max(1, Math.ceil(data.length / 10));
 
-const candles = [];
-const volumes = [];
-let price = 148;
-for (let i = 0; i < dates.length; i++) {
-  const open = price;
-  const drift = (rand() - 0.47) * 3.2;
-  const close = Math.max(60, open + drift);
-  const high = Math.max(open, close) + rand() * 1.8;
-  const low = Math.min(open, close) - rand() * 1.8;
-  candles.push([open, close, low, high]);
-  const volume = Math.round(700000 + Math.abs(drift) * 350000 + rand() * 450000);
-  volumes.push({
-    value: volume,
-    itemStyle: { color: close >= open ? UP_COLOR : DOWN_COLOR },
-  });
-  price = close;
-}
+const formatVolume = (v) => (v >= 1e6 ? `${(v / 1e6).toFixed(1)}M` : `${Math.round(v / 1e3)}K`);
 
-function formatVolume(v) {
-  return v >= 1e6 ? `${(v / 1e6).toFixed(1)}M` : `${Math.round(v / 1e3)}K`;
-}
-
-// --- Init --------------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option --------------------------------------------------------------------
 chart.setOption({
   animation: false,
   backgroundColor: "transparent",
@@ -62,7 +75,7 @@ chart.setOption({
     text: "Tech Stock 2024 · candlestick-volume · javascript · echarts · anyplot.ai",
     left: "center",
     top: 20,
-    textStyle: { color: t.ink, fontSize: 20, fontWeight: 500 },
+    textStyle: { color: t.ink, fontSize: 22, fontWeight: 500 },
   },
   tooltip: {
     trigger: "axis",
@@ -72,8 +85,8 @@ chart.setOption({
     link: [{ xAxisIndex: "all" }],
   },
   grid: [
-    { left: 95, right: 60, top: 100, height: 460 },
-    { left: 95, right: 60, top: 620, height: 170 },
+    { left: 100, right: 60, top: 100, height: 460 },
+    { left: 100, right: 60, top: 620, height: 170 },
   ],
   xAxis: [
     {
@@ -82,7 +95,7 @@ chart.setOption({
       data: dates,
       boundaryGap: true,
       axisLabel: { show: false },
-      axisLine: { lineStyle: { color: t.inkSoft } },
+      axisLine: { show: false },
       axisTick: { show: false },
       splitLine: { show: false },
     },
@@ -90,8 +103,12 @@ chart.setOption({
       gridIndex: 1,
       type: "category",
       data: dates,
+      name: DATE,
+      nameLocation: "middle",
+      nameGap: 62,
+      nameTextStyle: { color: t.ink, fontSize: 16 },
       boundaryGap: true,
-      axisLabel: { color: t.inkSoft, fontSize: 12, rotate: 45, interval: 6 },
+      axisLabel: { color: t.inkSoft, fontSize: 14, rotate: 45, interval: labelStep - 1 },
       axisLine: { lineStyle: { color: t.inkSoft } },
       axisTick: { show: false },
       splitLine: { show: false },
@@ -103,7 +120,7 @@ chart.setOption({
       type: "value",
       scale: true,
       name: "Price ($)",
-      nameTextStyle: { color: t.inkSoft, fontSize: 13 },
+      nameTextStyle: { color: t.ink, fontSize: 16, align: "left" },
       axisLabel: { color: t.inkSoft, fontSize: 14, formatter: "${value}" },
       axisLine: { show: false },
       axisTick: { show: false },
@@ -112,8 +129,8 @@ chart.setOption({
     {
       gridIndex: 1,
       type: "value",
-      name: "Volume",
-      nameTextStyle: { color: t.inkSoft, fontSize: 13 },
+      name: "Volume (shares)",
+      nameTextStyle: { color: t.ink, fontSize: 16, align: "left" },
       axisLabel: { color: t.inkSoft, fontSize: 14, formatter: formatVolume },
       axisLine: { show: false },
       axisTick: { show: false },
