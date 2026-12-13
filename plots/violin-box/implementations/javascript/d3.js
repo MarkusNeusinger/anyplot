@@ -9,10 +9,14 @@ const margin = { top: 90, right: 60, bottom: 90, left: 100 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
+// Columns: set these to your data's column names
+const METHOD = "Teaching Method"; // role: group
+const SCORE = "Test Score (%)"; // role: value
+
+// Data: replace this block with your own records, one object per row.
 // Test scores across three teaching methods. "Blended Learning" is generated
 // as a two-component mixture so its KDE shows two humps that the embedded box
-// plot's single median cannot reveal on its own — motivating the combined view.
+// plot's single median cannot reveal on its own, motivating the combined view.
 function makeRng(seed) {
   let state = seed >>> 0;
   return () => {
@@ -36,14 +40,17 @@ const groupSpecs = [
     sample: () => (rng() < 0.6 ? randomNormal(rng, 85, 6) : randomNormal(rng, 65, 9)),
   },
 ];
+const data = groupSpecs.flatMap((spec) =>
+  Array.from({ length: pointsPerGroup }, () => ({
+    [METHOD]: spec.label,
+    [SCORE]: Math.min(100, Math.max(0, spec.sample())),
+  })),
+);
 
-const data = [];
-for (const spec of groupSpecs) {
-  for (let i = 0; i < pointsPerGroup; i++) {
-    data.push({ group: spec.label, value: Math.min(100, Math.max(0, spec.sample())) });
-  }
-}
-const groups = groupSpecs.map((g) => g.label);
+// Plot: reads only data and the constants above
+const rows = data.filter((d) => d[SCORE] != null);
+const valuesByGroup = d3.group(rows, (d) => d[METHOD]);
+const groups = Array.from(valuesByGroup.keys());
 
 // --- Kernel density estimation ----------------------------------------------
 function kernelEpanechnikov(bandwidth) {
@@ -52,18 +59,18 @@ function kernelEpanechnikov(bandwidth) {
 function kernelDensityEstimator(kernel, thresholds) {
   return (values) => thresholds.map((x) => [x, d3.mean(values, (v) => kernel(x - v))]);
 }
-const bandwidth = 6;
+// Bandwidth scales with the overall spread (about 6 score points for this sample).
+const bandwidth = Math.round(0.5 * d3.deviation(rows, (d) => d[SCORE]));
 
 // Each group's KDE is evaluated only across its own data extent (padded by the
 // kernel bandwidth so the curve tapers to zero smoothly) rather than the full
-// [0, 100] axis — otherwise the Epanechnikov kernel's hard cutoff produces an
+// axis, otherwise the Epanechnikov kernel's hard cutoff produces an
 // exact-zero-width (but still stroked) sliver reaching all the way to the axis
 // ends wherever a group's data doesn't span the full score range.
-const valuesByGroup = d3.group(data, (d) => d.group);
 const densityByGroup = new Map();
 let maxDensity = 0;
 for (const group of groups) {
-  const values = valuesByGroup.get(group).map((d) => d.value);
+  const values = valuesByGroup.get(group).map((d) => d[SCORE]);
   const lo = Math.max(0, Math.floor(d3.min(values) - bandwidth));
   const hi = Math.min(100, Math.ceil(d3.max(values) + bandwidth));
   const thresholds = d3.range(lo, hi + 1, 1);
@@ -91,7 +98,7 @@ function computeBoxStats(values) {
     outliers: sorted.filter((v) => v < lowerFence || v > upperFence),
   };
 }
-const statsByGroup = new Map(groups.map((g) => [g, computeBoxStats(valuesByGroup.get(g).map((d) => d.value))]));
+const statsByGroup = new Map(groups.map((g) => [g, computeBoxStats(valuesByGroup.get(g).map((d) => d[SCORE]))]));
 
 // --- SVG mount ----------------------------------------------------------------
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
@@ -215,7 +222,7 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "20px")
-  .text("Teaching Method");
+  .text(METHOD);
 
 g.append("text")
   .attr("transform", "rotate(-90)")
@@ -224,7 +231,7 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "20px")
-  .text("Test Score (%)");
+  .text(SCORE);
 
 // --- Title -------------------------------------------------------------------
 svg
