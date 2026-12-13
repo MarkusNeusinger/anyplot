@@ -7,58 +7,65 @@
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 
-// --- Deterministic PRNG (LCG) + Box-Muller normal sampler --------------------
-// The browser has no seeded RNG, so a tiny linear-congruential generator
-// stands in for numpy's `seed(42)` — same role, reproducible cycle counts.
-let lcgState = 42;
-function rand() {
-  lcgState = (1664525 * lcgState + 1013904223) >>> 0;
-  return lcgState / 4294967296;
-}
-function normal() {
-  const u1 = Math.max(rand(), 1e-12);
-  const u2 = rand();
-  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-}
+// Columns: set these to your data's column names
+const AMPLITUDE = "Stress Amplitude (MPa)"; // role: amplitude
+const MEAN = "Mean Stress (MPa)"; // role: mean
+const COUNT = "Cycle count"; // role: count
 
-// --- Synthetic load history -> binned rainflow matrix ------------------------
-// Simulates the output of rainflow cycle counting on a variable-amplitude
-// stress history: many small, widely-scattered cycles and a tapering tail of
-// rare large-amplitude cycles that cluster near zero mean stress — the classic
-// "teardrop" envelope seen in measured fatigue load spectra.
-const ampMax = 300; // MPa, half-range
-const meanMin = -150;
-const meanMax = 150; // MPa
-const ampBins = 20;
-const meanBins = 20;
-const ampStep = ampMax / ampBins;
-const meanStep = (meanMax - meanMin) / meanBins;
-const cycleCount = 15000;
+// Data: replace this block with your own records, one object per bin
+// (bin-center amplitude and mean, and the number of counted cycles)
+const data = (() => {
+  const rows = [];
+  // The browser has no seeded RNG, so a tiny linear-congruential generator
+  // stands in for numpy's `seed(42)` — reproducible cycle counts.
+  let lcgState = 42;
+  const rand = () => {
+    lcgState = (1664525 * lcgState + 1013904223) >>> 0;
+    return lcgState / 4294967296;
+  };
+  const normal = () => Math.sqrt(-2 * Math.log(Math.max(rand(), 1e-12))) * Math.cos(2 * Math.PI * rand());
 
-const matrix = Array.from({ length: ampBins }, () => new Array(meanBins).fill(0));
-for (let i = 0; i < cycleCount; i++) {
-  const amplitude = Math.min(ampMax - 1e-6, Math.abs(normal()) * 55);
-  const meanSigma = 20 + 70 * Math.exp(-amplitude / 90);
-  const mean = Math.min(meanMax - 1e-6, Math.max(meanMin, normal() * meanSigma));
-
-  const ai = Math.min(ampBins - 1, Math.floor(amplitude / ampStep));
-  const mi = Math.min(meanBins - 1, Math.max(0, Math.floor((mean - meanMin) / meanStep)));
-  matrix[ai][mi]++;
-}
-
-const cells = [];
-for (let ai = 0; ai < ampBins; ai++) {
-  for (let mi = 0; mi < meanBins; mi++) {
-    cells.push({
-      ampLo: ai * ampStep,
-      ampHi: (ai + 1) * ampStep,
-      meanLo: meanMin + mi * meanStep,
-      meanHi: meanMin + (mi + 1) * meanStep,
-      count: matrix[ai][mi],
-    });
+  // Simulates rainflow counting of a variable-amplitude stress history: many
+  // small, widely scattered cycles and a tapering tail of rare large cycles
+  // near zero mean stress — the classic "teardrop" of measured load spectra.
+  const ampMax = 300; // MPa, half-range
+  const meanMin = -150;
+  const meanMax = 150; // MPa
+  const ampBins = 20;
+  const meanBins = 20;
+  const ampStep = ampMax / ampBins;
+  const meanStep = (meanMax - meanMin) / meanBins;
+  const counts = Array.from({ length: ampBins }, () => new Array(meanBins).fill(0));
+  for (let i = 0; i < 15000; i++) {
+    const amplitude = Math.min(ampMax - 1e-6, Math.abs(normal()) * 55);
+    const meanSigma = 20 + 70 * Math.exp(-amplitude / 90);
+    const mean = Math.min(meanMax - 1e-6, Math.max(meanMin, normal() * meanSigma));
+    const ai = Math.min(ampBins - 1, Math.floor(amplitude / ampStep));
+    const mi = Math.min(meanBins - 1, Math.max(0, Math.floor((mean - meanMin) / meanStep)));
+    counts[ai][mi]++;
   }
-}
-const maxCount = d3.max(cells, (d) => d.count);
+  for (let ai = 0; ai < ampBins; ai++) {
+    for (let mi = 0; mi < meanBins; mi++) {
+      rows.push({
+        [AMPLITUDE]: (ai + 0.5) * ampStep,
+        [MEAN]: meanMin + (mi + 0.5) * meanStep,
+        [COUNT]: counts[ai][mi],
+      });
+    }
+  }
+  return rows;
+})();
+
+// Plot: reads only data and the constants above
+// Bin geometry comes from the bin centers: the step is their smallest gap.
+const binCenters = (key) => [...new Set(data.map((d) => d[key]).filter((v) => v != null))].sort(d3.ascending);
+const stepOf = (centers) => d3.min(d3.pairs(centers), ([a, b]) => b - a) || 1;
+const meanStep = stepOf(binCenters(MEAN));
+const ampStep = stepOf(binCenters(AMPLITUDE));
+const [meanLo, meanHi] = d3.extent(data, (d) => d[MEAN]);
+const [ampLo, ampHi] = d3.extent(data, (d) => d[AMPLITUDE]);
+const maxCount = d3.max(data, (d) => d[COUNT]);
+const counted = data.filter((d) => d[COUNT] > 0);
 
 // --- Layout -------------------------------------------------------------------
 const margin = { top: 110, right: 230, bottom: 140, left: 140 };
@@ -69,27 +76,31 @@ const svg = d3.select("#container").append("svg").attr("width", width).attr("hei
 const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
 
 // --- Scales -------------------------------------------------------------------
-const x = d3.scaleLinear().domain([meanMin, meanMax]).range([0, iw]);
-const y = d3.scaleLinear().domain([0, ampMax]).range([ih, 0]);
+const x = d3.scaleLinear().domain([meanLo - meanStep / 2, meanHi + meanStep / 2]).range([0, iw]);
+const y = d3.scaleLinear().domain([ampLo - ampStep / 2, ampHi + ampStep / 2]).range([ih, 0]);
 
-// Cycle counts are single-polarity (non-negative), so the Imprint sequential
-// ramp applies. A sqrt transform spreads the many low-count bins across more
-// of the ramp instead of leaving them a flat near-uniform green.
-const colorPos = d3.scaleSqrt().domain([0, maxCount]).range([0, 1]).clamp(true);
-const cellColor = (count) => d3.interpolateRgbBasis(t.seq)(colorPos(count));
+// Cycle counts are single-polarity, so the Imprint sequential ramp for filled
+// cells applies. A logarithmic count scale (as the spec allows) separates the
+// many rare bins from the few frequent ones; an empty bin gets no color at all.
+const countPos = d3.scaleLog().domain([1, Math.max(maxCount, 2)]).range([0, 1]).clamp(true);
+const ramp = d3
+  .scaleLinear()
+  .domain(t.seqFields.map(([p]) => p))
+  .range(t.seqFields.map(([, c]) => c))
+  .clamp(true);
 
-// --- Matrix cells ---------------------------------------------------------
-// No per-cell stroke: at 20x20 resolution a uniform grid of strokes plus the
-// outer frame reads busy. The outer frame alone is enough to enclose the grid.
+// --- Matrix cells -------------------------------------------------------------
+// Empty bins are drawn in the page color, so a bin with few cycles is never
+// mistaken for an empty one; the outer frame encloses the grid.
 g.selectAll("rect.cell")
-  .data(cells)
+  .data(counted)
   .join("rect")
   .attr("class", "cell")
-  .attr("x", (d) => x(d.meanLo))
-  .attr("y", (d) => y(d.ampHi))
-  .attr("width", (d) => x(d.meanHi) - x(d.meanLo))
-  .attr("height", (d) => y(d.ampLo) - y(d.ampHi))
-  .attr("fill", (d) => (d.count > 0 ? cellColor(d.count) : t.pageBg));
+  .attr("x", (d) => x(d[MEAN] - meanStep / 2))
+  .attr("y", (d) => y(d[AMPLITUDE] + ampStep / 2))
+  .attr("width", x(meanStep) - x(0))
+  .attr("height", y(0) - y(ampStep))
+  .attr("fill", (d) => ramp(countPos(d[COUNT])));
 
 g.append("rect")
   .attr("x", 0)
@@ -100,12 +111,11 @@ g.append("rect")
   .attr("stroke", t.inkSoft)
   .attr("stroke-width", 1);
 
-// --- Dominant-cluster callout -----------------------------------------------
-// Gives the highest-count bin an explicit focal point, directly supporting the
-// spec's "identifying dominant cycle combinations" fatigue-analysis use case.
-const peakCell = cells.reduce((best, d) => (d.count > best.count ? d : best), cells[0]);
-const peakX = x((peakCell.meanLo + peakCell.meanHi) / 2);
-const peakY = y((peakCell.ampLo + peakCell.ampHi) / 2);
+// --- Dominant-cluster callout -------------------------------------------------
+// The highest-count bin is the focal point: the dominant cycle combination.
+const peak = d3.greatest(data, (d) => d[COUNT]);
+const peakX = x(peak[MEAN]);
+const peakY = y(peak[AMPLITUDE]);
 const calloutX = Math.min(peakX + 90, iw - 210);
 const calloutY = Math.max(peakY - 70, 28);
 
@@ -130,18 +140,19 @@ g.append("text")
   .attr("y", calloutY)
   .attr("text-anchor", "start")
   .attr("fill", t.ink)
-  .style("font-size", "15px")
+  .style("font-size", "16px")
   .style("font-weight", "600")
-  .text(`Dominant cluster · ${peakCell.count} cycles`);
+  .attr("stroke", t.pageBg)
+  .attr("stroke-width", 5)
+  .attr("stroke-linejoin", "round")
+  .attr("paint-order", "stroke")
+  .text(`Dominant cluster · ${peak[COUNT]} cycles`);
 
-// --- Axes -----------------------------------------------------------------
-const xAxis = g
-  .append("g")
-  .attr("transform", `translate(0,${ih})`)
-  .call(d3.axisBottom(x).ticks(6));
+// --- Axes ---------------------------------------------------------------------
+const xAxis = g.append("g").attr("transform", `translate(0,${ih})`).call(d3.axisBottom(x).ticks(6));
 const yAxis = g.append("g").call(d3.axisLeft(y).ticks(6));
 for (const axisG of [xAxis, yAxis]) {
-  axisG.selectAll("text").attr("fill", t.inkSoft).style("font-size", "15px");
+  axisG.selectAll("text").attr("fill", t.inkSoft).style("font-size", "16px");
   axisG.selectAll("line").attr("stroke", t.grid);
   axisG.select(".domain").attr("stroke", t.inkSoft);
 }
@@ -151,61 +162,63 @@ g.append("text")
   .attr("y", ih + 60)
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
-  .style("font-size", "16px")
-  .text("Mean Stress (MPa)");
+  .style("font-size", "18px")
+  .text(MEAN);
 
 g.append("text")
   .attr("transform", `translate(${-95},${ih / 2}) rotate(-90)`)
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
-  .style("font-size", "16px")
-  .text("Stress Amplitude (MPa)");
+  .style("font-size", "18px")
+  .text(AMPLITUDE);
 
-// --- Colorbar legend (cycle count) -----------------------------------------
+// --- Colorbar legend (cycle count, logarithmic) -------------------------------
 const legendW = 24;
-const legendH = ih;
 const legendX = iw + 55;
 
-const gradientId = "rainflow-count-gradient";
 const gradient = svg
   .append("defs")
   .append("linearGradient")
-  .attr("id", gradientId)
+  .attr("id", "rainflow-count-gradient")
   .attr("x1", "0%")
   .attr("y1", "100%")
   .attr("x2", "0%")
   .attr("y2", "0%");
-gradient.append("stop").attr("offset", "0%").attr("stop-color", t.seq[0]);
-gradient.append("stop").attr("offset", "100%").attr("stop-color", t.seq[1]);
+gradient
+  .selectAll("stop")
+  .data(t.seqFields)
+  .join("stop")
+  .attr("offset", ([p]) => `${p * 100}%`)
+  .attr("stop-color", ([, c]) => c);
 
 g.append("rect")
   .attr("x", legendX)
   .attr("y", 0)
   .attr("width", legendW)
-  .attr("height", legendH)
-  .attr("fill", `url(#${gradientId})`)
+  .attr("height", ih)
+  .attr("fill", "url(#rainflow-count-gradient)")
   .attr("stroke", t.inkSoft)
   .attr("stroke-width", 1);
 
-// Same sqrt transform as the cell fill, so ticks land at the pixel position
-// that matches each value's actual displayed color.
-const legendScale = d3.scaleSqrt().domain([0, maxCount]).range([legendH, 0]);
+// Same log scale as the cell fill, so each tick sits at its displayed color.
+const legendScale = d3.scaleLog().domain([1, Math.max(maxCount, 2)]).range([ih, 0]);
+const legendTicks = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000].filter((v) => v <= maxCount);
 const legendAxis = g
   .append("g")
   .attr("transform", `translate(${legendX + legendW},0)`)
-  .call(d3.axisRight(legendScale).ticks(5).tickFormat(d3.format(",.0f")));
-legendAxis.selectAll("text").attr("fill", t.inkSoft).style("font-size", "15px");
+  .call(d3.axisRight(legendScale).tickValues(legendTicks).tickFormat(d3.format(",.0f")));
+legendAxis.selectAll("text").attr("fill", t.inkSoft).style("font-size", "16px");
 legendAxis.selectAll("line").attr("stroke", t.grid);
 legendAxis.select(".domain").attr("stroke", t.inkSoft);
 
 g.append("text")
-  .attr("transform", `translate(${legendX + legendW + 60},${legendH / 2}) rotate(-90)`)
+  .attr("transform", `translate(${legendX + legendW + 70},${ih / 2}) rotate(-90)`)
   .attr("text-anchor", "middle")
-  .attr("fill", t.inkSoft)
-  .style("font-size", "15px")
-  .text("Cycle count");
+  .attr("fill", t.ink)
+  .style("font-size", "18px")
+  .text(`${COUNT} (log scale)`);
 
-// --- Title ------------------------------------------------------------------
+// --- Title --------------------------------------------------------------------
 svg
   .append("text")
   .attr("x", width / 2)
