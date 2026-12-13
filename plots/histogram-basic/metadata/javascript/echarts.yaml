@@ -2,9 +2,9 @@ library: echarts
 language: javascript
 specification_id: histogram-basic
 created: '2026-08-26T06:19:51Z'
-updated: '2026-12-13T19:00:31Z'
+updated: '2026-12-13T19:07:36Z'
 generated_by: claude-sonnet
-workflow_run: 49149782938
+workflow_run: 49150508800
 issue: 654
 language_version: 22.23.5
 library_version: 6.1.0
@@ -12,38 +12,35 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/histogram
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/histogram-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-basic/javascript/echarts/plot-dark.html
-quality_score: 81
+quality_score: 85
 review:
   strengths:
-  - Right-skewed, realistic parcel-delivery data from a fixed-seed LCG, with a long
-    tail and empty tail bins
-  - barCategoryGap '0%' plus a 1px page-colored border gives contiguous bars with
-    distinguishable bin edges in both themes
-  - 'Theme tokens threaded through all chrome; both renders readable, #009E73 identical
-    in light and dark'
-  - 'Basic variant kept clean: one distribution in one color, y-axis from zero, no
-    reference layers'
-  - Explicit font sizes and a grid that fills the landscape canvas
+  - Custom series with renderItem and api.coord draws each bin as a rect spanning
+    its [start, end) on a true value axis, so bars meet with no gaps and the x ticks
+    (0, 10, 20 … 70) sit exactly on bin boundaries
+  - Round 2.5-minute bins starting at 7.5 chosen from a 1/2/2.5/5/10 step ladder near
+    22 bins; tick interval set to four bins so every tick lands on a bin edge
+  - 1 px page-colored stroke keeps bin edges distinguishable in both themes without
+    opening gaps
+  - Realistic right-skewed parcel-delivery data (Erlang via fixed-seed LCG) with a
+    long tail, a secondary bump and empty tail bins
+  - 'Theme tokens threaded through all chrome; y-axis from zero; basic variant kept
+    clean with one distribution in #009E73 and no reference layers'
   weaknesses:
-  - 'SC-03 (both): the x-axis is a category axis whose labels are each bin''s rounded
-    left edge (8, 11, 14, 16, 19, 21 ...) drawn under the bar center, so the 2.5-minute
-    bin boundaries cannot be read off and the ticks step unevenly → bars on a value
-    axis spanning each bin''s [start, end) with round ticks (10, 20, 30 ... min),
-    or labels placed at the bin boundaries. Likely cause: xAxis type ''category''
-    with data binLabels = Math.round(minValue + i * binWidth).'
-  - 'Suggestion: round bin edges (e.g. 2.5-minute bins starting at 7.5) would make
-    the bin labels themselves readable values.'
+  - 'Suggestion: the x-axis starts at 0 while the first bin opens at 7.5, leaving
+    an empty strip on the left; an axis minimum at 5 (or the first bin edge) would
+    give the bars a little more width.'
   image_description: |-
     Light render (plot-light.png):
       Background: Warm off-white #FAF8F1, not pure white.
-      Chrome: Bold dark title 'histogram-basic · javascript · echarts · anyplot.ai' centered at top; dark axis names 'Delivery Time (minutes)' and 'Frequency'; gray tick labels 0-60 on y and 8 ... 62 on x; subtle horizontal grid only. All readable.
-      Data: 22 contiguous #009E73 bars with thin off-white borders, right-skewed with a peak of 56 in the 19 bin, a secondary bump at 32, a long tail to 62 with empty 55-60 bins. No reference lines or annotations.
+      Chrome: Bold dark title 'histogram-basic · javascript · echarts · anyplot.ai' centered at top; dark axis names 'Delivery Time (minutes)' and 'Frequency'; gray tick labels 0-60 on y and 0, 10, 20 ... 70 on a value x-axis; subtle horizontal grid only, no y-axis line. All readable.
+      Data: 24 contiguous #009E73 bars over 2.5-minute bins from 7.5 to 67.5, thin off-white strokes between bins; right-skewed with a peak of 56 in the 20-22.5 bin, a shoulder near 25-27.5, a long tail with empty bins between 55 and 65 and one outlier at 65-67.5. No reference lines or annotations.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: Warm near-black #1A1A17, not pure black.
       Chrome: Title, axis names and tick labels in light ink; grid lines subtle dark gray. No dark-on-dark text.
-      Data: Same #009E73 bars as the light render with dark page-colored borders between bins; only the chrome flipped.
+      Data: Identical #009E73 bars to the light render, with dark page-colored strokes separating the bins; only the chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -55,35 +52,33 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22px, axis names 16px, ticks 14px, all explicitly set; dark
-          text on light and light text on dark, all readable
+        comment: Title 22, axis names 16, ticks 14 set explicitly; readable in both
+          themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or bars in either render
+        comment: No text collisions in either render
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 22 contiguous bars clearly visible; 1px page-colored borders separate
-          the bins in both themes
+        comment: Bars clearly visible; 1 px page-colored strokes separate bins in
+          both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single green hue on neutral backgrounds, strong contrast, no red-green
-          signal
+        comment: Single green on neutral backgrounds, strong contrast
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot area fills the landscape canvas with balanced margins; nothing
-          clipped
+        comment: Plot area fills the landscape canvas; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -95,10 +90,9 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Single series #009E73; backgrounds #FAF8F1 / #1A1A17; chrome flips
-          correctly'
+        comment: '#009E73; backgrounds #FAF8F1 / #1A1A17; chrome flips correctly'
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -106,15 +100,15 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: 'Style-guide baseline: clean typography and token colors, nothing
-          decided beyond it'
+        comment: Style-guide baseline typography and tokens, nothing decided beyond
+          it
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Horizontal grid only, hidden y-axis line; the style-guide spine/grid
-          rules met, nothing beyond
+        comment: x tick interval set to four bin widths so every tick sits on a bin
+          boundary; hidden y-axis line and ticks
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -122,7 +116,7 @@ review:
         passed: false
         comment: The distribution is displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -130,30 +124,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct basic histogram: one distribution, one color, no reference
-          layers'
+        comment: 'Basic histogram: one distribution, one color, no reference layers'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: No gaps (barCategoryGap 0%), thin visible bin edges in both themes,
-          y-axis from zero, 22 bins fit 400 samples (C1-C3 met)
+        comment: No gaps, thin visible bin edges in both themes, y from zero, bin
+          count fits 400 samples (C1-C4 met)
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Category axis labels each bar with the rounded left edge of its bin
-          (8, 11, 14, 16, 19 ...) centered under the bar, so bin boundaries cannot
-          be read off and the ticks are not round values (defect line)
+        passed: true
+        comment: Bins drawn as [start, end) rects on a value axis; round ticks 0-70
+          on bin boundaries; y from zero
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format exactly; single series needs no
-          legend (N/A)
+        comment: Mandated title format; single series, legend N/A
     data_quality:
       score: 15
       max: 15
@@ -163,7 +154,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Right skew, peak, long tail and empty tail bins all shown
+        comment: Right skew, peak, shoulder, long tail and empty tail bins shown
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -175,8 +166,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Times from ~8 to ~63 minutes with a mode near 19 minutes are sensible;
-          no Check values in the spec
+        comment: Times ~8-67 min with a mode near 20 min are sensible; no Check values
+          in the spec
     code_quality:
       score: 10
       max: 10
@@ -186,7 +177,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom; the makeLcg seeded generator is a permitted helper
+        comment: Top to bottom; makeLcg is a permitted seeded generator; renderItem
+          inline is library-mandated
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -211,35 +203,35 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: 'Mount-node contract respected, animation: false, no explicit size
-          or devicePixelRatio'
+        comment: 'Mount-node contract, animation: false, no explicit size or devicePixelRatio'
     library_mastery:
-      score: 4
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: false
-        comment: Standard setOption with category/value axes and a bar series with
-          barCategoryGap 0%; correct but default-level use
+        comment: Custom series with encode {x:[0,1], y:2} and api.coord/api.value,
+          the ECharts pattern for histograms on a value axis
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: false
-        comment: Nothing beyond what the library prompt mandates
+        comment: renderItem custom series is ECharts-specific
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-13T18:57:40Z'
+  rendered_at: '2026-12-13T19:04:42Z'
 impl_tags:
   dependencies: []
-  techniques: []
+  techniques:
+  - manual-ticks
   patterns:
   - data-generation
   dataprep:
   - binning
   styling:
-  - edge-highlighting
+  - grid-styling
