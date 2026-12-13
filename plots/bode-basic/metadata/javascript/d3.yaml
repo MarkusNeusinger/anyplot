@@ -2,9 +2,9 @@ library: d3
 language: javascript
 specification_id: bode-basic
 created: '2026-06-17T20:54:19Z'
-updated: '2026-12-13T07:52:13Z'
+updated: '2026-12-13T07:59:20Z'
 generated_by: claude-sonnet
-workflow_run: 49083475253
+workflow_run: 49084118556
 issue: 4411
 language_version: 22.23.5
 library_version: 7.9.2
@@ -12,11 +12,11 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bode-basi
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bode-basic/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bode-basic/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bode-basic/javascript/d3/plot-dark.html
-quality_score: 81
+quality_score: 85
 review:
   strengths:
   - Correct complex arithmetic and phase unwrapping produce a continuous phase curve
-    past −180° on a shared d3.scaleLog axis with decade ticks
+    past -180° on a shared d3.scaleLog axis with decade ticks
   - Gain and phase margins are computed from the data and marked with color-linked
     verticals, dots and brackets across both panels (blue PM, ochre GM)
   - Theme tokens are threaded through all chrome; both renders are fully legible with
@@ -24,74 +24,63 @@ review:
   - The magnitude panel keeps only tick marks so the shared frequency axis is labelled
     once, under the phase panel
   weaknesses:
-  - 'VQ-01 (both): the reference-line labels ''0 dB'' and ''−180°'' are set at 12px,
-    below the 14px tick-label reference, and read small beside the 13px ticks → 14px
-    (+2px). Likely cause: style(''font-size'', ''12px'') on the two reference labels.'
-  - 'VQ-02 (both): the ''PM = 21.9°'' label in the magnitude panel is crossed by the
-    ochre phase-crossover dashed line through ''21'' → place the label so it clears
-    the ochre line by at least 4px (for example, text-anchor end at xGC − 9). Likely
-    cause: the label at x = xGC + 9 extends past xPC.'
-  - 'VQ-02 (both): the phase-panel ''PM'' bracket label sits on the phase curve, which
-    runs through the letters → place it clear of the curve (for example, text-anchor
-    end to the left of the bracket). Likely cause: the label at x = bx + 8, on the
-    side where the curve descends.'
-  - 'CQ-04 (code): the ''Remove top spine'' block (lines 208–212) appends a line with
-    stroke ''none'' that draws nothing → delete it. Likely cause: a leftover no-op.'
+  - 'Suggestion: write ωn and ω₁ in the subtitle in rad/s or as fn = 100 Hz and f₁
+    = 800 Hz, since ω denotes angular frequency.'
   - 'Suggestion: show the phase-margin value on the phase-panel bracket too (''PM
     = 21.9°''), so each panel reads on its own.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1
-      Chrome: bold title 'bode-basic · javascript · d3 · anyplot.ai', a muted 14px subtitle with H(s) and its parameters, axis titles Magnitude (dB), Phase (°) and Frequency (Hz) in dark ink, and soft-ink tick labels (0.1 to 10k, 0 to −120 dB, 0 to −270°). All readable.
-      Data: #009E73 magnitude curve, flat at 0 dB with a resonance peak of about +8 dB near 100 Hz and a roll-off to about −102 dB at 10 kHz; #009E73 phase curve from 0° through −180° toward −265°. Blue dashed gain-crossover vertical with 'PM = 21.9°' and a bracket; ochre phase-crossover vertical with a 'GM = 10.8 dB' bracket. Dashed 0 dB and −180° reference lines. 'PM = 21.9°' is crossed by the ochre line, and the phase 'PM' label sits on the curve.
+      Chrome: bold 22px title 'bode-basic · javascript · d3 · anyplot.ai', muted subtitle with H(s) and its parameters, axis titles Magnitude (dB), Phase (°), Frequency (Hz) in dark ink, soft-ink ticks (0.1 to 10k decades, 0 to −120 dB, 0 to −270°); '0 dB' and '−180°' reference labels at 14px. All readable.
+      Data: #009E73 magnitude curve flat at 0 dB, resonance peak ≈ +8 dB near 100 Hz, roll-off to ≈ −102 dB at 10 kHz; #009E73 phase curve from 0° through −180° toward −265°. Blue dashed gain-crossover vertical through both panels with 'PM = 21.9°' below-left of the 0 dB crossing and a 'PM' bracket on the phase panel; ochre phase-crossover vertical with a 'GM = 10.8 dB' bracket. Dashed 0 dB and −180° reference lines across the full range. No label collisions.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: title, subtitle, axis titles and ticks in light ink, all readable; no dark-on-dark text; the grid is subtle and the reference lines are light dashed lines.
-      Data: green, blue and ochre identical to the light render; same label collisions.
+      Chrome: title, subtitle, axis titles and ticks in light ink, all readable; no dark-on-dark text; subtle grid; reference lines light dashed.
+      Data: green, blue and ochre identical to the light render; same clean label placement.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Sizes set explicitly (title 22px, axis titles 15px, ticks 13px, subtitle
-          14px); the reference-line labels '0 dB' and '−180°' at 12px read small (defect
-          line)
+        comment: Sizes set explicitly (title 22px, axis titles 15px, reference labels
+          and subtitle 14px, ticks and margin labels 13px); all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: '''PM = 21.9°'' is crossed by the ochre phase-crossover dashed line,
-          and the phase-panel ''PM'' label sits on the phase curve (defect lines)'
+        comment: 'No text collisions: ''PM = 21.9°'' sits left of the blue vertical
+          below 0 dB, the phase ''PM'' label sits left of its bracket clear of the
+          curve'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 2.5px curves on 600 points, r=5 crossover dots and 1.5px dashed reference
-          lines are all clearly visible in both themes
+        comment: 2.5px curves over 600 points, r=5 crossover dots and 1.5px dashed
+          reference lines are clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green curve, blue PM and ochre GM markers differ in hue and lightness;
-          no red-green signal
+        comment: Green response curves, blue PM and ochre GM markers differ in hue
+          and lightness; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Two stacked panels use the canvas well; nothing cut off, balanced
-          margins
+        comment: Two stacked panels fill the 3200x1800 canvas with balanced margins;
+          nothing cut off or overflowing
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -103,8 +92,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Curve #009E73, markers in Imprint positions 3 and 4, theme-correct
-          backgrounds and chrome, identical data colors across themes'
+        comment: 'Curves #009E73, margin markers in Imprint positions 3 and 4, #FAF8F1
+          / #1A1A17 backgrounds, data colors identical across themes'
     design_excellence:
       score: 11
       max: 20
@@ -114,22 +103,25 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above baseline: PM in blue and GM in ochre are carried consistently
-          across both panels, and a muted subtitle states the system parameters'
+        comment: 'Above baseline: PM in blue and GM in ochre carried consistently
+          across both panels; a muted subtitle states the transfer function and its
+          parameters'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Top panel keeps tick marks without labels so the shared axis reads
-          once; quiet 45° phase grid and dashed reference lines chosen for this chart
+        comment: The magnitude panel keeps tick marks without labels so the shared
+          frequency axis reads once; a 45° phase grid and decade verticals chosen
+          for this chart
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
         comment: Color-linked crossover verticals run through both panels, so the
-          eye goes from the 0 dB crossing to the phase gap
+          eye goes from the 0 dB crossing to the phase gap and from the -180° crossing
+          to the gain gap
     spec_compliance:
       score: 15
       max: 15
@@ -139,29 +131,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct Bode plot: two panels, shared log frequency axis, one system;
-          no unasked layers'
+        comment: 'Correct Bode plot of one system: two panels, shared log frequency
+          axis; only the reference lines, margin markings and grid the Notes ask for
+          (C5)'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'Dual panels, gain and phase margins marked and annotated, 0 dB and
-          −180° reference lines, log axis, grid: C1–C5 all met'
+        comment: 'Dual panels, GM and PM marked and annotated at their crossovers,
+          0 dB and -180° reference lines across the range, log axis, grid: C1-C5 all
+          met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Magnitude on top, phase below, full 0.1 Hz–10 kHz range on a shared
-          log scale; curves pass through the computed values
+        comment: Magnitude on top, phase below, full 0.1 Hz-10 kHz range on a shared
+          d3.scaleLog; curves pass through the computed values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; single series and annotated markers
-          need no legend
+        comment: Title in the mandated format; single series with directly annotated
+          markers needs no legend (N/A)
     data_quality:
       score: 15
       max: 15
@@ -171,8 +165,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows the resonance peak, roll-off, the phase passing −180°, and
-          both margins
+        comment: Shows the resonance peak, the roll-off, the phase passing -180° toward
+          -270°, and both margins
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -184,11 +178,11 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: the ζ=0.2 resonance peak ≈ +8 dB (theory 8.1 dB), phase
-          tends to −270° for third order, PM 21.9° and GM 10.8 dB computed from the
-          data and not typed in'
+        comment: 'Checked: the ζ=0.2 resonance peak reads ≈ +8 dB (theory 8.1 dB),
+          phase tends to -270° for third order, PM 21.9° and GM 10.8 dB fall out of
+          the computation, not typed in'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -211,17 +205,16 @@ review:
         comment: No imports; uses the d3 global and harness tokens
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: A dead 'Remove top spine' line with stroke 'none' (lines 208–212)
-          draws nothing (defect line)
+        comment: Appropriate complexity; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Renders into #container sized from ANYPLOT_SIZE; harness writes
+        comment: 'Renders into #container sized from ANYPLOT_SIZE; the harness writes
           PNG and HTML'
     library_mastery:
       score: 4
@@ -233,7 +226,8 @@ review:
         max: 5
         passed: true
         comment: 'Default: d3.scaleLog/scaleLinear, axisBottom/axisLeft with tickValues/tickFormat,
-          d3.line paths; gridlines appended in forEach loops instead of axis tickSize'
+          d3.line paths; gridlines appended in forEach loops rather than via axis
+          tickSize'
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -243,18 +237,17 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  rendered_at: '2026-12-13T07:48:53Z'
+  rendered_at: '2026-12-13T07:56:07Z'
 impl_tags:
   dependencies: []
   techniques:
-  - subplots
   - annotations
-  - log-scale
-  - reference-lines
+  - subplots
+  - manual-ticks
+  - html-export
   patterns:
   - data-generation
-  dataprep:
-  - phase-unwrapping
+  dataprep: []
   styling:
   - publication-ready
   - grid-styling

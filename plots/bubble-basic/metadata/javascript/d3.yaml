@@ -2,52 +2,50 @@ library: d3
 language: javascript
 specification_id: bubble-basic
 created: '2026-08-24T17:55:07Z'
-updated: '2026-09-27T20:42:50Z'
+updated: '2026-12-13T08:01:02Z'
 generated_by: claude-sonnet
-workflow_run: 36348379921
+workflow_run: 49084326079
 issue: 755
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bubble-basic/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bubble-basic/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bubble-basic/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bubble-basic/javascript/d3/plot-dark.html
-quality_score: 83
+quality_score: 85
 review:
   strengths:
-  - d3.scaleSqrt over the team-size extent (7-18 px) makes bubble area, not radius,
-    track the value, and the smallest bubbles stay visible
+  - d3.scaleSqrt over the team-size extent (7-18 px radius) makes bubble area, not
+    radius, track the value; the smallest 10-employee bubbles stay visible and the
+    largest do not swallow the plot
+  - Team size now varies independently of funding, so small and large bubbles occur
+    across the whole funding range and the size channel carries information the x
+    position does not
   - Every bubble sits at its true (funding, growth) coordinate; 0.58 fill-opacity
     plus a page-colored outline keep overlapping bubbles distinguishable in both themes
-  - The size legend uses the data marks' fill, opacity, outline color and stroke-width
-    scale and is labeled in employees
-  - The grid is built the D3 way with axis generators (tickSize(-ih).tickFormat("")),
-    and all chrome is threaded from ANYPLOT_TOKENS
+  - The size legend is built with data joins (selectAll().data().join()) like the
+    bubbles and reuses their fill, opacity, outline and stroke-width scale, labeled
+    in employees
+  - Gridlines come from D3 axis generators (tickSize(-ih).tickFormat('')) and all
+    chrome is threaded from ANYPLOT_TOKENS; column constants drive axis titles and
+    the legend title
   weaknesses:
-  - 'DQ-01 (both): bubble size is nearly a function of x (team = 10 + 0.55 x funding
-    +/- 10), so small bubbles only appear at low funding and large ones only at high
-    funding, and the size channel repeats the x position → generate team size largely
-    independently of funding so that both small and large teams occur across the whole
-    funding range. Likely cause: the `team` formula in the data loop.'
-  - 'LM-01 (code): the size legend appends its circles and labels one at a time in
-    `legendValues.forEach()`, bypassing the data join the bubbles use → `legend.selectAll("circle").data(legendValues).join("circle")`
-    plus a join for the value labels. Likely cause: the forEach block in the size-legend
-    section.'
-  - 'Suggestion: tick labels at 17-18 px would give the axes more presence on the
-    3200 px canvas.'
-  - 'Suggestion: unit-bearing tick formatters built with d3.format would add a D3-distinctive
-    touch inside the basic variant.'
+  - 'Suggestion: the legend card has a tall empty band between its title and the reference
+    bubbles; a tighter card would sit more cleanly against the plot''s top-right corner.'
+  - 'Suggestion: unit-bearing tick formatters built with d3.format (e.g. $ on the
+    funding axis, % on the growth axis) would add a D3-distinctive touch inside the
+    basic variant.'
   image_description: |-
     Light render (plot-light.png):
       Background: Warm off-white #FAF8F1, not pure white; 3200x1800 landscape.
-      Chrome: The title "bubble-basic · javascript · d3 · anyplot.ai" is 22 px bold dark ink, centered at the top. The axis titles "Funding Raised ($M)" and "Revenue Growth Rate (%)" are 16 px dark ink, and the tick labels are 14 px soft ink (0-160 on x, -10 to 70 on y). The grid is subtle in both directions, and the domain lines are softened. A rounded elevated-grey legend card at the top right is titled "Team Size (employees)" and shows reference bubbles 10/50/100.
-      Data: About 120 #009E73 bubbles at 0.58 fill-opacity with page-colored outlines of 1/2/3.5 px. Radii run from 7 to 18 px through scaleSqrt. Bubble size grows steadily from left to right: small bubbles cluster below $40M, and the largest sit at $100-150M.
+      Chrome: Title "bubble-basic · javascript · d3 · anyplot.ai" in 22 px bold dark ink, centered top. Axis titles "Funding Raised ($M)" and "Revenue Growth Rate (%)" in 16 px dark ink; tick labels 14 px soft ink (0-160 on x, -10 to 70 on y). Subtle grid in both directions, softened domain lines. Rounded elevated legend card top right titled "Team Size (employees)" with reference bubbles 10 / 50 / 100. All text readable.
+      Data: About 120 #009E73 bubbles at 0.58 fill-opacity with page-colored outlines (1/2/3.5 px by tercile), radius 7-18 px via scaleSqrt. Small and large bubbles are mixed across the whole funding range; the cloud falls from upper left to lower right. Overlaps (e.g. near $35M/41 %, $147M/26 %) stay distinguishable.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: Warm near-black #1A1A17, not pure black.
-      Chrome: The title, axis titles and tick labels are light ink and readable, with no dark-on-dark text. The grid is subtle but visible, and the legend card turns into a dark elevated panel with light text.
-      Data: The same #009E73 bubbles at the same positions, sizes and opacity as the light render. The translucent fill looks darker on the near-black page, and the outlines turn dark and keep the overlapping bubbles in the $120-150M cluster apart. The legend bubbles are drawn the same way.
+      Chrome: Title, axis titles and tick labels in light ink, all readable; no dark-on-dark text. Grid subtle but visible; legend card becomes a dark elevated panel with light text.
+      Data: Identical #009E73 bubbles at the same positions, sizes and opacity as the light render; outlines turn dark (page color) and keep overlapping bubbles apart. Legend bubbles drawn the same way and visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -59,49 +57,48 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'Every font size is set explicitly: 14 px ticks, 16 px axis titles
-          and legend values, 14 px legend title, 22 px bold title. All of it is within
-          the D3 guide''s 14-22 px band and readable in both themes.'
+        comment: Every font size set explicitly (14 px ticks, 16 px axis titles and
+          legend values, 14 px legend title, 22 px bold title); readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with anything. Bubble overlap in the $120-150M cluster
-          is covered by C2 and stays readable through translucency and the outline.
+        comment: No text collides; bubble overlap is permitted by C2 and stays readable
+          through translucency and outline
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 120 marks at a 7-18 px radius and 0.58 alpha suit the density. The
-          legend glyphs match the data marks and are visible in both themes.
+        comment: 120 marks at 7-18 px radius and 0.58 alpha suit the density; legend
+          glyphs match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: One hue with strong contrast; nothing depends on red-green.
+        comment: Single hue with strong contrast; nothing relies on red-green
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: The plot fills the canvas with balanced margins, and the legend sits
-          right beside it. Nothing overflows.
+        comment: Plot fills the canvas with balanced margins; legend in the top-right
+          corner; nothing overflows
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Both axis titles are descriptive and carry units.
+        comment: Descriptive axis titles with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint #009E73 in both themes; correct backgrounds; the chrome
-          comes from tokens.'
+        comment: 'Imprint #009E73 in both themes, correct backgrounds, chrome from
+          tokens'
     design_excellence:
       score: 10
       max: 20
@@ -111,22 +108,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: A rounded elevated legend card and domain lines softened to 0.55
-          opacity go a little past the baseline. The design stays flat and single-colored.
+        comment: Rounded elevated legend card and domain lines softened to 0.55 opacity
+          go slightly past the baseline; otherwise flat single-hue design
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Page-colored cut-out outlines separate overlapping bubbles, and the
-          grid is held at 0.5 opacity.
+        comment: Page-colored cut-out outlines separate overlapping bubbles; grid
+          held at 0.5 opacity
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: true
-        comment: Default. The downward relation is visible, but no hierarchy or focal
-          point was chosen.
+        comment: Default; the downward relation is visible but no focal point was
+          chosen
     spec_compliance:
       score: 15
       max: 15
@@ -136,53 +133,52 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: A one-color bubble chart with x, y and size only. The stroke-width
-          steps follow the same size variable.
+        comment: One-color bubble chart with x, y and size only; stroke-width steps
+          follow the same size variable
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Area scaling, 0.58 alpha, an outline and a size legend drawn like
-          the marks. C1, C3, C4 and C5 are met.
+        comment: Area scaling, 0.58 alpha, outline, size legend drawn like the marks;
+          C1, C3, C4, C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: The mapping is correct, the axes are .nice()d to the data, and no
-          mark is displaced.
+        comment: Correct mapping, nice()d axes, no displaced marks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: The title format is exact, and the legend is titled in employees.
+        comment: Exact title format; legend titled in employees
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Bubble size is nearly a function of x (team = 10 + 0.55 x funding
-          +/- 10), so the third dimension adds little beyond horizontal position (defect
-          line).
+        passed: true
+        comment: Team size varies independently of funding, so the size channel adds
+          a genuine third dimension; area scaling, overlap and size legend all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Startup funding vs. growth with team size; real and neutral.
+        comment: Startup funding vs. revenue growth with team size; real-world and
+          neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Funding $2-150M, growth about -1 % to 67 % and team 10-100 are plausible.
-          The spec has no Check values.
+        comment: Funding $2-150M, growth about -1 % to 67 %, team 10-100 are plausible;
+          the spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -192,59 +188,53 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: A flat script; only the seeded lcg() helper.
+        comment: Flat top-down script; the only function is the seeded generator inside
+          the Data block
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seeded LCG (42).
+        comment: Seeded LCG (42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; uses globals only.
+        comment: No imports; globals only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity and no dead code.
+        comment: Appropriate complexity, no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: The mount-node contract is respected, the D3 v7 API is current, and
-          there is no animation.
+        comment: Mount-node contract respected, D3 v7 API, no animation
     library_mastery:
-      score: 4
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: true
-        comment: Default. A data join for the bubbles and axis generators for the
-          grid, but the size legend is built with a forEach loop of single appends
-          instead of a join (defect line).
+        comment: Data joins for the bubbles and the legend circles/labels, axis generators
+          for the grid, scaleSqrt for area and scaleQuantize for stroke tiers
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
-        passed: false
-        comment: Default; generic use of scales and axes.
+        passed: true
+        comment: Default; generic use of scales and axes
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-66bbdd3ada
-  rendered_at: '2026-09-27T20:37:06Z'
-  last_kept:
-    pr: 15264
-    code: no_defect_improvement
-    note: '#15264 was kept because none of its visible changes fixed a defect the
-      review named or a property the spec asks for.'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T07:58:05Z'
 impl_tags:
   dependencies: []
   techniques:

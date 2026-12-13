@@ -1,7 +1,7 @@
 // anyplot.ai
 // box-notched: Notched Box Plot
-// Library: d3 7.9.0 | JavaScript 22.23.2
-// Quality: 92/100 | Created: 2026-08-18
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 88/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -9,52 +9,61 @@ const margin = { top: 100, right: 60, bottom: 90, left: 100 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Deterministic PRNG (LCG + Box-Muller) — browser has no seeded RNG ------
-let seed = 42;
-function uniform() {
-  seed = (seed * 1103515245 + 12345) & 0x7fffffff;
-  return seed / 0x7fffffff;
-}
-function normal(mean, std) {
-  const u1 = Math.max(uniform(), 1e-9);
-  const u2 = uniform();
-  const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-  return mean + z * std;
-}
+// Columns: set these to your data's column names
+const TREATMENT = "Fertilizer Treatment"; // role: category
+const YIELD = "Grain Yield (bushels/acre)"; // role: value
 
-// --- Data: grain yield (bushels/acre) across fertilizer treatments ---------
-const groups = [
-  { label: "Control", mean: 148, std: 18, n: 42 },
-  { label: "Nitrogen", mean: 162, std: 20, n: 55 },
-  { label: "Phosphorus", mean: 155, std: 16, n: 48 },
-  { label: "Potassium", mean: 151, std: 19, n: 50 },
-  { label: "NPK Blend", mean: 179, std: 22, n: 60 },
-];
-
-const stats = groups.map((group) => {
-  const values = Array.from({ length: group.n }, () => normal(group.mean, group.std));
-  const sorted = values.slice().sort(d3.ascending);
-  const q1 = d3.quantileSorted(sorted, 0.25);
-  const median = d3.quantileSorted(sorted, 0.5);
-  const q3 = d3.quantileSorted(sorted, 0.75);
-  const iqr = q3 - q1;
-  const lowFence = q1 - 1.5 * iqr;
-  const highFence = q3 + 1.5 * iqr;
-  const inFence = sorted.filter((v) => v >= lowFence && v <= highFence);
-  const outliers = sorted.filter((v) => v < lowFence || v > highFence);
-  const notchHalf = (1.57 * iqr) / Math.sqrt(group.n);
-  return {
-    label: group.label,
-    q1,
-    median,
-    q3,
-    whiskerLow: d3.min(inFence),
-    whiskerHigh: d3.max(inFence),
-    outliers,
-    notchTop: Math.min(median + notchHalf, q3),
-    notchBottom: Math.max(median - notchHalf, q1),
+// Data: replace this block with your own records, one object per row
+const data = (() => {
+  // Deterministic LCG + Box-Muller — the browser has no seeded RNG
+  let seed = 42;
+  const uniform = () => {
+    seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+    return seed / 0x7fffffff;
   };
-});
+  const normal = (mean, std) => {
+    const u1 = Math.max(uniform(), 1e-9);
+    const u2 = uniform();
+    return mean + Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2) * std;
+  };
+  const groups = [
+    { label: "Control", mean: 148, std: 18, n: 42 },
+    { label: "Nitrogen", mean: 162, std: 20, n: 55 },
+    { label: "Phosphorus", mean: 155, std: 16, n: 48 },
+    { label: "Potassium", mean: 151, std: 19, n: 50 },
+    { label: "NPK Blend", mean: 179, std: 22, n: 60 },
+  ];
+  return groups.flatMap((g) =>
+    Array.from({ length: g.n }, () => ({ [TREATMENT]: g.label, [YIELD]: normal(g.mean, g.std) })),
+  );
+})();
+
+// Plot: reads only data and the constants above
+const stats = Array.from(
+  d3.group(data.filter((d) => d[YIELD] != null), (d) => d[TREATMENT]),
+  ([label, rows]) => {
+    const sorted = rows.map((d) => d[YIELD]).sort(d3.ascending);
+    const q1 = d3.quantileSorted(sorted, 0.25);
+    const median = d3.quantileSorted(sorted, 0.5);
+    const q3 = d3.quantileSorted(sorted, 0.75);
+    const iqr = q3 - q1;
+    const lowFence = q1 - 1.5 * iqr;
+    const highFence = q3 + 1.5 * iqr;
+    const inFence = sorted.filter((v) => v >= lowFence && v <= highFence);
+    const notchHalf = (1.57 * iqr) / Math.sqrt(sorted.length);
+    return {
+      label,
+      q1,
+      median,
+      q3,
+      whiskerLow: d3.min(inFence),
+      whiskerHigh: d3.max(inFence),
+      outliers: sorted.filter((v) => v < lowFence || v > highFence),
+      notchTop: Math.min(median + notchHalf, q3),
+      notchBottom: Math.max(median - notchHalf, q1),
+    };
+  },
+);
 
 // --- Notch-overlap check — the entire point of a notched box plot: when two
 // notches don't overlap, the medians differ significantly (95% CI). Find the
@@ -228,7 +237,7 @@ if (sigPair) {
     .attr("y", bracketY - 8)
     .attr("text-anchor", "middle")
     .attr("fill", t.inkSoft)
-    .style("font-size", "13px")
+    .style("font-size", "16px")
     .style("font-style", "italic")
     .text("non-overlapping notches → medians differ significantly");
 }
@@ -240,7 +249,7 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "18px")
-  .text("Fertilizer Treatment");
+  .text(TREATMENT);
 
 g.append("text")
   .attr("transform", "rotate(-90)")
@@ -249,7 +258,7 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "18px")
-  .text("Grain Yield (bushels/acre)");
+  .text(YIELD);
 
 // --- Title — fontsize scales linearly off the 67-char mandated baseline ----
 const title = "Grain Yield by Fertilizer Treatment · box-notched · javascript · d3 · anyplot.ai";
