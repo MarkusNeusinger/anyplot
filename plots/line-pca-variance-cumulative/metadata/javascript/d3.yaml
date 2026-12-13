@@ -2,62 +2,59 @@ library: d3
 language: javascript
 specification_id: line-pca-variance-cumulative
 created: '2026-08-26T07:20:30Z'
-updated: '2026-08-26T07:25:10Z'
+updated: '2026-12-13T11:22:23Z'
 generated_by: claude-sonnet
-workflow_run: 32941614956
+workflow_run: 49102715616
 issue: 4131
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-pca-variance-cumulative/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-pca-variance-cumulative/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-pca-variance-cumulative/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-pca-variance-cumulative/javascript/d3/plot-dark.html
-quality_score: 93
+quality_score: 86
 review:
   strengths:
-  - 'Complete feature coverage: cumulative % curve, 90%/95% dashed threshold lines
-    with inline crossing-count labels, ring-marker callouts at each crossing, an automatically
-    detected (Kneedle heuristic) elbow annotation, and an optional scree-bar overlay
-    for individual variance — every spec requirement plus the optional enhancement
-    is present.'
-  - Threshold labels are folded directly into the line text ("95% threshold (n=15)")
-    instead of a separate floating label or legend, which avoids clutter and collisions
-    near the closely spaced 90/95 lines.
-  - Data colors are pixel-identical between light and dark renders; only chrome (background,
-    grid, text, axis domain) flips, exactly per the theme-adaptive contract.
-  - 'Realistic, neutral data story: a 22-channel industrial sensor array with correlated
-    channel groups producing a textbook PCA decay/elbow shape, deterministic via a
-    fixed-seed LCG.'
-  - 'Idiomatic D3: proper data joins (`selectAll().data().join()`) for bars/points/circles,
-    d3-shape line generator, d3-array cumulative sum, and manual tick filtering to
-    avoid x-axis crowding at n=22.'
+  - 'Complete feature set: cumulative % curve with a marker at all 22 component counts,
+    dashed 90%/95% threshold lines whose labels fold in the crossing count, an automatically
+    detected (Kneedle) elbow annotation and the optional scree-bar overlay, now named
+    in a legend together with the cumulative curve'
+  - Scree bars stay subordinate to the curve through a theme-aware opacity (0.25 light,
+    0.4 dark), so the secondary encoding reads with equal weight in both renders
+  - 'Idiomatic D3: data joins for bars and points, d3.line for the curve, d3.cumsum
+    for the cumulative series, axis generators with tickSize(-iw) for the y-only grid
+    and filtered whole-number x ticks starting at 1'
+  - 'Adaptable structure: role constants, one records-based Data block and plot code
+    that derives counts, domains and labels from the records'
+  - 'Theme-correct chrome in both renders: #009E73 series identical across themes,
+    warm backgrounds, ink tokens threaded through every text element'
   weaknesses:
-  - The gray scree bars (individual variance per component) have no legend or inline
-    label distinguishing them from the green cumulative line — a first-time viewer
-    has to infer what the secondary bars represent. Consider a small muted-color legend
-    entry or a short axis-adjacent caption.
-  - In the dark render, the scree bars (t.inkSoft at opacity 0.25) are noticeably
-    fainter than in the light render, especially for higher component counts where
-    bars are already tiny — bump opacity slightly (e.g. 0.3-0.35) for the dark theme
-    to keep the secondary encoding equally legible in both themes.
-  - Typography relies on the default sans-serif stack throughout; a touch more weight/size
-    differentiation between the elbow annotation and axis tick labels would sharpen
-    the tertiary-vs-secondary text hierarchy.
+  - 'VQ-01 (light): the threshold labels ''95% threshold (n=15)'' and ''90% threshold
+    (n=12)'' are 14 px amber #DDCC77 text on #FAF8F1, about 1.5:1 contrast, and read
+    faint → label text in an ink token (t.inkSoft or t.ink) while the dashed lines
+    stay amber. Likely cause: .attr("fill", t.amber) on the threshold text (line 107).'
+  - 'SC-02 (both): the elbow is only a floating italic text below and right of the
+    component-9 marker, while the two ring highlights sit on the threshold crossings
+    (12, 15), so the curve''s own elbow marker is not identified (spec C4) → mark
+    the component-9 marker itself (e.g. the ring or a leader to that marker). Likely
+    cause: the elbow block (lines 150-156) draws text only.'
+  - 'Suggestion: a slightly heavier or larger elbow annotation would match the weight
+    of the threshold labels.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Bold dark title "Sensor Array PCA · line-pca-variance-cumulative · javascript · d3 · anyplot.ai" centered at top, clearly readable. X-axis "Number of Principal Components" and Y-axis "Cumulative Explained Variance (%)" labels in medium-gray ink, tick labels (1-22, 0%-100%) crisp against the light surface. Subtle horizontal-only gridlines. Amber dashed threshold lines at 90% and 95% each labeled with their crossing component count ("90% threshold (n=12)", "95% threshold (n=15)"). Italic tertiary annotation "elbow ≈ 9 components" near the curve's bend.
-      Data: Brand-green (#009E73) line with matching filled circular markers at all 22 discrete component counts — the primary cumulative-variance series. Muted light-gray bars behind it show the individual (per-component) variance on the same 0-100% scale. Two black-stroked open rings highlight the exact points where the curve crosses 90% (n=12) and 95% (n=15).
-      Legibility verdict: PASS — all text is dark-on-light and clearly legible; amber threshold labels have good contrast against the cream background.
+      Background: warm off-white matching #FAF8F1, not pure white.
+      Chrome: centered bold title "Sensor Array PCA · line-pca-variance-cumulative · javascript · d3 · anyplot.ai" in dark ink (~43% of width); y title "Cumulative Explained Variance (%)" and x title "Number of Principal Components" in ink-soft; ticks 0%-100% (step 20) and 1,2,4,...,22; subtle horizontal grid only; L-shaped axis domain. Legend at mid-right: grey swatch "Individual variance per component" and green line+dot "Cumulative variance". Amber threshold labels at the right end of each dashed line are legible but faint (amber on cream).
+      Data: #009E73 cumulative line (3.5 px) with 22 filled markers rising from ~17% to 100%; amber dashed lines at 90% and 95%; black open rings on the markers at 12 and 15 (threshold crossings); italic "elbow ≈ 9 components" text below-right of marker 9; muted grey scree bars behind the curve decaying from ~17%.
+      Legibility verdict: PASS (threshold label text has low contrast but stays readable)
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Same title, now in near-white ink, still centered and fully legible. Axis labels and tick labels rendered in light gray, clearly visible against the dark surface. Gridlines and axis domain lines flipped to light, low-opacity strokes. Threshold and elbow annotation text unchanged in role, rendered in amber/muted-light tones, both readable.
-      Data: The cumulative-variance line and markers are the identical #009E73 green as the light render — confirmed unchanged. The 90%/95% dashed threshold lines are the same amber hex. The threshold-crossing ring markers are stroked in light ink (theme-adaptive) rather than black, appropriately flipped. No dark-on-dark or light-on-light failures detected anywhere; the muted scree bars are visible but noticeably fainter than in the light render (see weaknesses).
-      Legibility verdict: PASS — all text and data elements remain distinguishable from the near-black background; only the secondary scree-bar contrast is a soft weakness, not a legibility failure.
+      Background: warm near-black matching #1A1A17, not pure black.
+      Chrome: title in near-white ink, axis titles, ticks and legend text in light ink-soft, all clearly readable; grid lines subtle; no dark-on-dark text anywhere. Amber threshold labels read well here.
+      Data: identical #009E73 line and markers and identical amber thresholds; crossing rings flip to light ink; scree bars in a mid grey at raised opacity, clearly visible but subordinate.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -65,78 +62,75 @@ review:
         score: 7
         max: 8
         passed: true
-        comment: All font sizes explicitly set (14-22px CSS), readable in both themes;
-          title fontsize scales with title length via the mandated formula.
+        comment: Sizes set at the d3 references (title 18 px scaled for length, axis
+          titles 16, ticks 14, legend 16); amber threshold label text is faint on
+          the light page (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Threshold labels, elbow annotation, and ring callouts are all positioned
-          clear of the curve and each other.
+        comment: Labels, legend, rings and annotation all clear of each other and
+          of the curve
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Markers (r=6) prominent for 22 sparse points; scree bars are appropriately
-          muted but slightly under-contrast in the dark render.
+        comment: r=6 markers for 22 points, bars visible in both themes, legend glyphs
+          match marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green line, amber thresholds, and muted gray bars are distinguishable
-          without relying on hue alone.
+        comment: Green, amber and neutral grey are distinct, no red-green reliance
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills a large, balanced share of the canvas; nothing clipped
-          or cut off.
+        comment: Plot fills the landscape canvas, balanced margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Both axis labels are descriptive and the Y-axis carries units (%).
+        comment: Descriptive axis titles with % unit
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73, amber semantic anchor used correctly for
-          thresholds, backgrounds match #FAF8F1/#1A1A17, chrome fully theme-correct
-          in both renders.'
+        comment: '#009E73 first series, amber semantic anchor for thresholds, correct
+          backgrounds in both themes'
     design_excellence:
-      score: 16
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Layered encoding (line + scree bars + threshold lines + ring callouts)
-          goes well beyond a default line chart; typography still uses default stack.
+        comment: 'Deliberate hierarchy: bold title, ink-soft chrome, italic tertiary
+          annotation, scree bars muted with per-theme opacity'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Subtle horizontal gridlines only, generous whitespace, clean L-shaped
-          axes; unlabeled scree bars keep it just short of perfect polish.
+        comment: Half-unit x padding keeps bars off the axis, legend placed in the
+          empty lower-right field, threshold labels right-aligned above their lines
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 4
         max: 6
         passed: true
-        comment: Threshold-crossing rings + labeled n-values + elbow annotation guide
-          the viewer straight to the component-selection decision; missing bar legend
-          is the only gap.
+        comment: Crossing counts folded into the threshold labels and rings on the
+          crossing markers lead straight to the component-selection decision
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -144,28 +138,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct cumulative-variance line chart with elbow shape.
+        comment: Cumulative variance line with markers and optional scree overlay
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Cumulative % y-axis, 90/95% threshold lines, elbow annotation, discrete
-          markers, x starting at 1, and the optional scree-bar overlay are all present.
+        comment: 'C1, C2, C3, C5 met; C4 only partly: elbow text floats beside marker
+          9 without marking it (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = component count (1-22), Y = cumulative explained variance (%);
-          all data visible.
+        comment: x 1-22 whole-number ticks, y 0-100% with zero for the bars, marks
+          at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format with descriptive prefix; no legend
-          needed since threshold/series roles are self-labeled inline.
+        comment: Mandated title with descriptive prefix; legend names bars and curve;
+          thresholds labelled inline
     data_quality:
       score: 15
       max: 15
@@ -175,21 +169,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows the full elbow shape, threshold crossings, and per-component
-          decay — all PCA-spectrum aspects represented.
+        comment: Steep rise, diminishing returns, both thresholds crossed, decaying
+          individual ratios
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible 22-channel industrial sensor array scenario.
+        comment: Neutral 22-channel industrial sensor array
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Decay rate and cumulative crossing points (n=12 at 90%, n=15 at 95%)
-          are consistent with a realistic correlated-sensor PCA spectrum.
+        comment: 'Checked: ratios normalized to sum 1 (line 32), cumulative ends at
+          100%, curve monotone, crossing labels n=12/n=15 match the markers ringed
+          in the render; no Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -199,59 +194,68 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-to-bottom script, no functions/classes.
+        comment: Flat top-to-bottom script; lcg is the allowed seeded generator
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG produces deterministic data.
+        comment: Fixed-seed LCG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only the global d3 is used, no unused imports.
+        comment: Only the d3 global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for the layered visualization, no fake UI.
+        comment: d3.cumsum for the cumulative series; Kneedle is short and has no
+          d3 equivalent
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Follows the mount-node contract; sizes svg from ANYPLOT_SIZE.
+        comment: Mount-node contract, svg sized from ANYPLOT_SIZE, D3 7 API
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Proper data joins, d3-shape line generator, d3-array sum/range, idiomatic
-          scale + axis usage.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: Combines bars, line, threshold overlays, and ring callouts in one
-          custom SVG composition — the kind of bespoke layering d3's low-level control
-          makes straightforward.
+        comment: Data joins on the records, d3.line, d3.cumsum, axis generators with
+          tickValues/tickFormat
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: axisLeft with tickSize(-iw) reused as a grid generator, layered SVG
+          composition of bars, line, rings and labels
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T11:18:45Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - layer-composition
+  - custom-legend
   - manual-ticks
+  - html-export
   patterns:
   - data-generation
   dataprep:
   - cumulative-sum
+  - normalization
   styling:
   - alpha-blending
+  - edge-highlighting
+  - grid-styling

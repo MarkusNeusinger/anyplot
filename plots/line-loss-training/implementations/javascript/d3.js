@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-loss-training: Training Loss Curve
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 87/100 | Updated: 2026-12-13
+// Quality: 88/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -173,17 +173,29 @@ const legend = g.append("g").attr("transform", `translate(${iw - 210}, 10)`);
 const legendItems = [
   { label: TRAIN_LOSS, color: t.palette[0] },
   { label: VAL_LOSS, color: t.palette[1] },
+  { label: "Generalization gap", color: t.palette[1], band: true },
 ];
 legendItems.forEach((item, i) => {
   const row = legend.append("g").attr("transform", `translate(0, ${i * 30})`);
-  row
-    .append("line")
-    .attr("x1", 0)
-    .attr("x2", 26)
-    .attr("y1", 0)
-    .attr("y2", 0)
-    .attr("stroke", item.color)
-    .attr("stroke-width", 3.5);
+  if (item.band) {
+    row
+      .append("rect")
+      .attr("x", 0)
+      .attr("y", -9)
+      .attr("width", 26)
+      .attr("height", 18)
+      .attr("fill", item.color)
+      .attr("fill-opacity", 0.12);
+  } else {
+    row
+      .append("line")
+      .attr("x1", 0)
+      .attr("x2", 26)
+      .attr("y1", 0)
+      .attr("y2", 0)
+      .attr("stroke", item.color)
+      .attr("stroke-width", 3.5);
+  }
   row
     .append("text")
     .attr("x", 36)
