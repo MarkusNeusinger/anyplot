@@ -74,9 +74,9 @@ function renderOhlcBar(params, api) {
   const closePoint = api.coord([xIndex, api.value(4)]);
   const tickLength = api.size([1, 0])[0] * 0.32;
   const isUp = api.value(4) >= api.value(1);
-  const lineStyle = isUp
-    ? { stroke: UP_COLOR, lineWidth: 2.6 }
-    : { stroke: DOWN_COLOR, lineWidth: 2.6, lineDash: [6, 3] };
+  // Ticks stay solid (they are short); only the high-low line carries the dash
+  const tickStyle = { stroke: isUp ? UP_COLOR : DOWN_COLOR, lineWidth: 2.6 };
+  const lineStyle = isUp ? tickStyle : { ...tickStyle, lineDash: [6, 3] };
 
   return {
     type: "group",
@@ -89,12 +89,12 @@ function renderOhlcBar(params, api) {
       {
         type: "line",
         shape: { x1: openPoint[0] - tickLength, y1: openPoint[1], x2: openPoint[0], y2: openPoint[1] },
-        style: lineStyle,
+        style: tickStyle,
       },
       {
         type: "line",
         shape: { x1: closePoint[0], y1: closePoint[1], x2: closePoint[0] + tickLength, y2: closePoint[1] },
-        style: lineStyle,
+        style: tickStyle,
       },
     ],
   };
