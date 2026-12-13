@@ -6,80 +6,70 @@
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: internal module dependency graph (arrow = "imports") ------------
-const CATEGORIES = ["Core", "Service layer", "UI layer", "Shared utilities"];
+// Columns: set these to your data's column names
+const SOURCE = "source";  // role: source
+const TARGET = "target";  // role: target
+const WEIGHT = "weight";  // role: weight
+const SOURCE_GROUP = "source_group";  // role: source_group
+const TARGET_GROUP = "target_group";  // role: target_group
 
-const moduleDefs = [
-  ["App Shell", 0],
-  ["Router", 0],
-  ["Middleware", 0],
-  ["Scheduler", 0],
-  ["Auth Service", 1],
-  ["API Gateway", 1],
-  ["Database", 1],
-  ["Cache", 1],
-  ["UI Components", 2],
-  ["State Store", 2],
-  ["Logger", 3],
-  ["Config", 3],
-  ["Validator", 3],
-  ["Utils", 3],
+// Data: internal module dependency graph, one row per edge (arrow = "imports").
+// State Store <-> UI Components is a circular dependency, the kind of
+// accidental cycle this graph type is meant to surface.
+const data = [
+  { [SOURCE]: "App Shell", [TARGET]: "Router", [WEIGHT]: 5, [SOURCE_GROUP]: "Core", [TARGET_GROUP]: "Core" },
+  { [SOURCE]: "Router", [TARGET]: "Auth Service", [WEIGHT]: 6, [SOURCE_GROUP]: "Core", [TARGET_GROUP]: "Service layer" },
+  { [SOURCE]: "UI Components", [TARGET]: "State Store", [WEIGHT]: 7, [SOURCE_GROUP]: "UI layer", [TARGET_GROUP]: "UI layer" },
+  { [SOURCE]: "App Shell", [TARGET]: "Config", [WEIGHT]: 2, [SOURCE_GROUP]: "Core", [TARGET_GROUP]: "Shared utilities" },
+  { [SOURCE]: "Router", [TARGET]: "API Gateway", [WEIGHT]: 7, [SOURCE_GROUP]: "Core", [TARGET_GROUP]: "Service layer" },
+  { [SOURCE]: "Middleware", [TARGET]: "Logger", [WEIGHT]: 3, [SOURCE_GROUP]: "Core", [TARGET_GROUP]: "Shared utilities" },
+  { [SOURCE]: "Middleware", [TARGET]: "Validator", [WEIGHT]: 4, [SOURCE_GROUP]: "Core", [TARGET_GROUP]: "Shared utilities" },
+  { [SOURCE]: "Scheduler", [TARGET]: "API Gateway", [WEIGHT]: 3, [SOURCE_GROUP]: "Core", [TARGET_GROUP]: "Service layer" },
+  { [SOURCE]: "Scheduler", [TARGET]: "Logger", [WEIGHT]: 2, [SOURCE_GROUP]: "Core", [TARGET_GROUP]: "Shared utilities" },
+  { [SOURCE]: "Auth Service", [TARGET]: "Database", [WEIGHT]: 8, [SOURCE_GROUP]: "Service layer", [TARGET_GROUP]: "Service layer" },
+  { [SOURCE]: "Auth Service", [TARGET]: "Logger", [WEIGHT]: 3, [SOURCE_GROUP]: "Service layer", [TARGET_GROUP]: "Shared utilities" },
+  { [SOURCE]: "API Gateway", [TARGET]: "Database", [WEIGHT]: 9, [SOURCE_GROUP]: "Service layer", [TARGET_GROUP]: "Service layer" },
+  { [SOURCE]: "API Gateway", [TARGET]: "Cache", [WEIGHT]: 6, [SOURCE_GROUP]: "Service layer", [TARGET_GROUP]: "Service layer" },
+  { [SOURCE]: "API Gateway", [TARGET]: "Validator", [WEIGHT]: 4, [SOURCE_GROUP]: "Service layer", [TARGET_GROUP]: "Shared utilities" },
+  { [SOURCE]: "Database", [TARGET]: "Logger", [WEIGHT]: 2, [SOURCE_GROUP]: "Service layer", [TARGET_GROUP]: "Shared utilities" },
+  { [SOURCE]: "Cache", [TARGET]: "Logger", [WEIGHT]: 2, [SOURCE_GROUP]: "Service layer", [TARGET_GROUP]: "Shared utilities" },
+  { [SOURCE]: "State Store", [TARGET]: "API Gateway", [WEIGHT]: 8, [SOURCE_GROUP]: "UI layer", [TARGET_GROUP]: "Service layer" },
+  { [SOURCE]: "State Store", [TARGET]: "Auth Service", [WEIGHT]: 5, [SOURCE_GROUP]: "UI layer", [TARGET_GROUP]: "Service layer" },
+  { [SOURCE]: "Validator", [TARGET]: "Utils", [WEIGHT]: 3, [SOURCE_GROUP]: "Shared utilities", [TARGET_GROUP]: "Shared utilities" },
+  { [SOURCE]: "Config", [TARGET]: "Logger", [WEIGHT]: 2, [SOURCE_GROUP]: "Shared utilities", [TARGET_GROUP]: "Shared utilities" },
+  { [SOURCE]: "State Store", [TARGET]: "UI Components", [WEIGHT]: 2, [SOURCE_GROUP]: "UI layer", [TARGET_GROUP]: "UI layer" },
 ];
 
-// [source, target, weight] — weight = number of imported symbols.
-// The State Store -> UI Components edge closes a circular dependency with
-// UI Components -> State Store below, the kind of accidental cycle this
-// graph type is meant to surface.
-const dependencies = [
-  ["App Shell", "Router", 5],
-  ["App Shell", "Config", 2],
-  ["Router", "Auth Service", 6],
-  ["Router", "API Gateway", 7],
-  ["Middleware", "Logger", 3],
-  ["Middleware", "Validator", 4],
-  ["Scheduler", "API Gateway", 3],
-  ["Scheduler", "Logger", 2],
-  ["Auth Service", "Database", 8],
-  ["Auth Service", "Logger", 3],
-  ["API Gateway", "Database", 9],
-  ["API Gateway", "Cache", 6],
-  ["API Gateway", "Validator", 4],
-  ["Database", "Logger", 2],
-  ["Cache", "Logger", 2],
-  ["UI Components", "State Store", 7],
-  ["State Store", "API Gateway", 8],
-  ["State Store", "Auth Service", 5],
-  ["Validator", "Utils", 3],
-  ["Config", "Logger", 2],
-  ["State Store", "UI Components", 2],
-];
-
+// Plot: reads only data and the constants above
+const groupOf = {};
 const degree = {};
-moduleDefs.forEach(([name]) => (degree[name] = 0));
-dependencies.forEach(([source, target]) => {
-  degree[source] += 1;
-  degree[target] += 1;
+data.forEach((d) => {
+  groupOf[d[SOURCE]] = d[SOURCE_GROUP];
+  groupOf[d[TARGET]] = d[TARGET_GROUP];
+  degree[d[SOURCE]] = (degree[d[SOURCE]] ?? 0) + 1;
+  degree[d[TARGET]] = (degree[d[TARGET]] ?? 0) + 1;
 });
+const groups = [...new Set(data.flatMap((d) => [d[SOURCE_GROUP], d[TARGET_GROUP]]))];
+// Nodes sit around the circle layer by layer, in order of appearance.
+const names = Object.keys(groupOf).sort((a, b) => groups.indexOf(groupOf[a]) - groups.indexOf(groupOf[b]));
+const maxWeight = Math.max(...data.map((d) => d[WEIGHT]));
 
-const nodes = moduleDefs.map(([name, category]) => ({
+const nodes = names.map((name) => ({
   name,
-  category,
+  category: groups.indexOf(groupOf[name]),
   symbolSize: 26 + degree[name] * 5,
   label: { color: t.ink },
 }));
 
-// Heaviest-weight edges (the most-imported-from modules) get a stronger
-// stroke so the busiest dependencies stand out from the general crisscross.
-const edges = dependencies.map(([source, target, weight]) => ({
-  source,
-  target,
-  lineStyle: { width: 1 + weight / 2.2, opacity: weight >= 8 ? 0.85 : 0.5 },
+// Heavier edges get a thicker stroke; the heaviest stand out in opacity too.
+const edges = data.map((d) => ({
+  source: d[SOURCE],
+  target: d[TARGET],
+  lineStyle: { width: 1 + d[WEIGHT] / 2.2, opacity: d[WEIGHT] >= maxWeight - 1 ? 0.85 : 0.5 },
 }));
 
-// --- Init --------------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option -------------------------------------------------------------------
 chart.setOption({
   animation: false,
   color: t.palette,
@@ -90,7 +80,7 @@ chart.setOption({
     textStyle: { color: t.ink, fontSize: 22 },
   },
   legend: {
-    data: CATEGORIES,
+    data: groups,
     bottom: 14,
     left: "center",
     textStyle: { color: t.inkSoft, fontSize: 16 },
@@ -100,9 +90,11 @@ chart.setOption({
       type: "graph",
       layout: "circular",
       circular: { rotateLabel: true },
-      center: ["50%", "50%"],
-      radius: 185,
-      categories: CATEGORIES.map((name) => ({ name })),
+      left: 190,
+      right: 190,
+      top: 150,
+      bottom: 200,
+      categories: groups.map((name) => ({ name })),
       data: nodes,
       edges,
       roam: false,
