@@ -18,14 +18,39 @@ const zoneColors = [
   "#AE3030",  // Z5 Maximum   — Imprint red (pos 5, semantic high-effort)
 ];
 
-// Data — 60-minute tempo run (polarized training example)
-const zoneNames  = ["Z1\nRecovery", "Z2\nEndurance", "Z3\nAerobic", "Z4\nThreshold", "Z5\nMaximum"];
-const hrRanges   = ["< 111 bpm", "111–130 bpm", "130–148 bpm", "148–167 bpm", "> 167 bpm"];
-const minutes    = [8, 22, 15, 12, 3];
+// Columns: set these to your data's column names
+const ZONE = "Zone";  // role: zone
+const ZONE_NAME = "Zone name";  // descriptive label shown with each zone
+const MINUTES = "Time (minutes)";  // role: minutes
+const HR_LOW = "HR low (bpm)";  // role: hr_low
+const HR_HIGH = "HR high (bpm)";  // role: hr_high
 
-const barData = minutes.map((m, i) => ({
-  value: m,
-  itemStyle: { color: zoneColors[i] },
+// Data: 60-minute tempo run, replace this block with your own records, one object per zone
+const data = [
+  { [ZONE]: "Z1", [ZONE_NAME]: "Recovery",  [MINUTES]: 8,  [HR_LOW]: null, [HR_HIGH]: 111 },
+  { [ZONE]: "Z2", [ZONE_NAME]: "Endurance", [MINUTES]: 22, [HR_LOW]: 111,  [HR_HIGH]: 130 },
+  { [ZONE]: "Z3", [ZONE_NAME]: "Aerobic",   [MINUTES]: 15, [HR_LOW]: 130,  [HR_HIGH]: 148 },
+  { [ZONE]: "Z4", [ZONE_NAME]: "Threshold", [MINUTES]: 12, [HR_LOW]: 148,  [HR_HIGH]: 167 },
+  { [ZONE]: "Z5", [ZONE_NAME]: "Maximum",   [MINUTES]: 3,  [HR_LOW]: 167,  [HR_HIGH]: null },
+];
+
+// Plot: reads only data and the constants above
+const total = data.reduce((s, d) => s + (d[MINUTES] ?? 0), 0);
+const maxMinutes = Math.max(...data.map((d) => d[MINUTES]).filter((v) => v != null));
+const zoneKeys = data.map((d) => `${d[ZONE]}\n${d[ZONE_NAME]}`);
+const hrRanges = data.map((d) => {
+  const lo = d[HR_LOW];
+  const hi = d[HR_HIGH];
+  if (lo == null && hi == null) return "";
+  if (lo == null) return `< ${hi} bpm`;
+  if (hi == null) return `> ${lo} bpm`;
+  return `${lo}–${hi} bpm`;
+});
+const colorFor = (i) => zoneColors[i] ?? t.palette[i % t.palette.length];
+
+const barData = data.map((d, i) => ({
+  value: d[MINUTES],
+  itemStyle: { color: colorFor(i) },
 }));
 
 const chart = echarts.init(document.getElementById("container"));
@@ -36,7 +61,7 @@ chart.setOption({
 
   title: {
     text: "bar-heart-rate-zones · javascript · echarts · anyplot.ai",
-    subtext: "60-min Tempo Run  ·  Total: 60 min  ·  Max HR: 185 bpm",
+    subtext: `60-min Tempo Run  ·  Total: ${total} min  ·  Max HR: 185 bpm`,
     left: "center",
     top: 24,
     textStyle: { color: t.ink, fontSize: 22, fontWeight: "bold" },
@@ -52,8 +77,8 @@ chart.setOption({
     formatter: (params) => {
       const idx = params[0].dataIndex;
       return (
-        `<b>${zoneNames[idx].replace(/\n/g, " ")}</b><br/>` +
-        `Duration: <b>${minutes[idx]} min</b><br/>` +
+        `<b>${zoneKeys[idx].replace(/\n/g, " ")}</b><br/>` +
+        `Duration: <b>${data[idx][MINUTES]} min</b><br/>` +
         `HR range: ${hrRanges[idx]}`
       );
     },
@@ -68,7 +93,7 @@ chart.setOption({
 
   xAxis: {
     type: "category",
-    data: zoneNames,
+    data: zoneKeys,
     axisLabel: {
       color: t.inkSoft,
       fontSize: 14,
@@ -77,7 +102,7 @@ chart.setOption({
       // Add HR boundary range as a third line below zone name
       formatter: (value, index) => `${value}\n{hr|${hrRanges[index]}}`,
       rich: {
-        hr: { color: t.inkSoft, fontSize: 11, align: "center" },
+        hr: { color: t.inkSoft, fontSize: 13, align: "center" },
       },
     },
     axisLine: { show: false },
@@ -87,12 +112,12 @@ chart.setOption({
 
   yAxis: {
     type: "value",
-    name: "Time (minutes)",
+    name: MINUTES,
     nameLocation: "middle",
     nameGap: 65,
     nameTextStyle: { color: t.ink, fontSize: 15 },
     min: 0,
-    max: 27,
+    max: Math.ceil(maxMinutes * 1.2),
     axisLabel: {
       color: t.inkSoft,
       fontSize: 14,
@@ -118,13 +143,13 @@ chart.setOption({
         fontWeight: "bold",
         distance: 8,
       },
-      // Highlight Z4+Z5 as the high-intensity tempo-run signature
+      // Highlight the top two zones as the high-intensity tempo-run signature
       markArea: {
         silent: true,
-        data: [
+        data: zoneKeys.length >= 2 ? [
           [
             {
-              xAxis: "Z4\nThreshold",
+              xAxis: zoneKeys[zoneKeys.length - 2],
               itemStyle: {
                 color: THEME === "light"
                   ? "rgba(174, 48, 48, 0.07)"
@@ -135,14 +160,14 @@ chart.setOption({
                 formatter: "High Intensity",
                 position: "insideTop",
                 color: t.inkSoft,
-                fontSize: 11,
+                fontSize: 13,
                 fontStyle: "italic",
                 distance: 8,
               },
             },
-            { xAxis: "Z5\nMaximum" },
+            { xAxis: zoneKeys[zoneKeys.length - 1] },
           ],
-        ],
+        ] : [],
       },
     },
   ],
