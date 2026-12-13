@@ -71,7 +71,10 @@ chart.setOption({
     textStyle: { color: t.ink, fontSize: 22, fontWeight: "bold" }
   },
   legend: {
-    data: ["Experimental data", "Arrhenius fit"],
+    data: [
+      "Experimental data",
+      { name: "Arrhenius fit", icon: "path://M0,40 L100,40 L100,60 L0,60 Z" }
+    ],
     top: 60,
     textStyle: { color: t.inkSoft, fontSize: 14 },
     itemWidth: 22,
@@ -100,7 +103,7 @@ chart.setOption({
     name: "1/T  (×10⁻³ K⁻¹)",
     nameLocation: "middle",
     nameGap: 65,
-    nameTextStyle: { color: t.inkSoft, fontSize: 14 },
+    nameTextStyle: { color: t.inkSoft, fontSize: 16 },
     min: x_lo,
     max: x_hi,
     axisLabel: {
@@ -110,7 +113,7 @@ chart.setOption({
         return (val * 1000).toFixed(2) + "\n(" + Math.round(1 / val) + " K)";
       }
     },
-    axisLine: { lineStyle: { color: t.inkSoft } },
+    axisLine: { onZero: false, lineStyle: { color: t.inkSoft } },
     splitLine: { show: false },
     axisTick: { lineStyle: { color: t.inkSoft } }
   },
@@ -119,8 +122,8 @@ chart.setOption({
     name: "ln(k)",
     nameLocation: "middle",
     nameGap: 56,
-    nameTextStyle: { color: t.inkSoft, fontSize: 14 },
-    axisLabel: { color: t.inkSoft, fontSize: 13 },
+    nameTextStyle: { color: t.inkSoft, fontSize: 16 },
+    axisLabel: { color: t.inkSoft, fontSize: 14 },
     axisLine: { lineStyle: { color: t.inkSoft } },
     splitLine: { lineStyle: { color: t.grid } },
     axisTick: { lineStyle: { color: t.inkSoft } }
@@ -141,10 +144,27 @@ chart.setOption({
     {
       name: "Arrhenius fit",
       type: "line",
-      data: line_data,
+      data: line_data.map((p, i) => i === 28
+        ? {
+            value: p,
+            label: {
+              show: true,
+              position: "right",
+              distance: 18,
+              offset: [0, -48],
+              color: t.ink,
+              fontSize: 15,
+              fontWeight: "bold",
+              lineHeight: 22,
+              formatter: "slope = −Ea/R = −" + Ea_over_R + " K\nEa = " + Ea_kJ + " kJ/mol"
+            }
+          }
+        : p),
       lineStyle: { color: t.palette[1], width: 3 },
       itemStyle: { color: t.palette[1] },
-      symbol: "none",
+      symbol: "circle",
+      symbolSize: 0,
+      showSymbol: true,
       smooth: false,
       z: 5
     }
