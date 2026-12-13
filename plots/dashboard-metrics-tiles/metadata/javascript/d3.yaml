@@ -2,132 +2,125 @@ library: d3
 language: javascript
 specification_id: dashboard-metrics-tiles
 created: '2026-09-01T23:59:27Z'
-updated: '2026-09-02T00:15:26Z'
+updated: '2026-12-13T08:55:32Z'
 generated_by: claude-sonnet
-workflow_run: 33572987177
+workflow_run: 49089151260
 issue: 3791
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/dashboard-metrics-tiles/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/dashboard-metrics-tiles/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/dashboard-metrics-tiles/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/dashboard-metrics-tiles/javascript/d3/plot-dark.html
-quality_score: 91
+quality_score: 89
 review:
   strengths:
-  - 'Both accessibility weaknesses from attempt 1 are fixed: each tile now carries
-    a shape-coded status icon (circle/triangle/square) redundant with the accent-bar
-    color, so status survives without color (VQ-04 CVD-safety).'
-  - The critical-status tile (Disk I/O) now gets a deliberate visual-weight bump —
-    tinted card surface via d3.interpolateRgb and a thicker red border — so the eye
-    lands on the metric that needs attention first, directly addressing the prior
-    data-storytelling weakness.
-  - Correct semantic use of the Imprint palette anchors — brand green for good/favorable,
-    amber for warning, matte red for critical — identical data colors across light
-    and dark renders, theme-adaptive chrome flawless in both.
-  - Thoughtful separation between `favorable` (change-direction color on the arrow
-    indicator) and `status` (absolute-level color on accent bar/icon/sparkline) —
-    a nuance the spec implies but doesn't spell out.
-  - Grid geometry correctly implements the spec's 3x2 layout for 6 tiles with consistent
-    sizing, margins, and gaps; deterministic, realistic ops-metrics data.
+  - Status shape-coded (circle/triangle/square) in addition to color, matched by the
+    legend, so status reads without color
+  - The critical Disk I/O tile gets a d3.interpolateRgb tint and a thicker red border,
+    a focal point on the metric that needs attention
+  - Favorability (arrow color) is kept separate from status (accent, icon, sparkline
+    color), as the spec asks
+  - 'Idiomatic d3: data join for tiles and legend, d3.group regrouping the long table,
+    per-tile scaleLinear, area/line generators with curveMonotoneX that does not overshoot'
   weaknesses:
-  - Sparkline endpoint marker (r=5.5, only up from 4.5 last attempt) and the change-indicator
-    percentage text are still on the small side at the 400px mobile thumbnail scale
-    — still legible but close to the lower bound.
-  - 'D3 usage remains solid but not deeply distinctive: shape generators (area/line/symbol),
-    scaleLinear, and interpolateRgb cover the visual needs well but don''t reach into
-    more advanced D3 modules (e.g. d3-hierarchy, d3-force, d3-geo) that would showcase
-    library mastery further.'
-  - The KPI-tile composition, while well executed, is a fairly conventional dashboard
-    pattern — solid craftsmanship rather than a standout aesthetic risk.
+  - 'Suggestion: clip the accent bar to the card''s rounded corner (a clipPath, or
+    a path with only the left corners rounded) so it does not poke past the 14 px
+    corner radius'
+  - 'Suggestion: a faint baseline or min/max tick on each sparkline area would anchor
+    the fills without adding axes'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1-consistent) canvas.
-      Chrome: Title "dashboard-metrics-tiles · javascript · d3 · anyplot.ai" is dark, bold, centered, fully readable. A Good/Warning/Critical legend with shape-coded symbols (circle/triangle/square) sits below it. Each of the 6 tiles has a colored left accent bar, a small shape-coded status icon next to the metric label, a large bold value + unit, a top-right change indicator (colored triangle + percentage), and a sparkline (area fill + line + endpoint dot). The Disk I/O (critical) tile has a visibly tinted pinkish-red card surface and a thicker red border, clearly distinguishing it from the other five tiles.
-      Data: First-series green (#009E73) used for "good" status tiles/sparklines, amber for "warning", matte red for "critical" — matches the Imprint semantic anchors.
-      Legibility verdict: PASS — all text is dark-on-light and clearly readable, no light-on-light issues.
+      Background: warm off-white #FAF8F1 page with slightly lighter elevated cards and thin grid-colored borders.
+      Chrome: centered bold title 'dashboard-metrics-tiles · javascript · d3 · anyplot.ai' in dark ink; Good/Warning/Critical legend with circle/triangle/square symbols below it; metric labels and units in soft ink; big values in near-black ink - all readable.
+      Data: 3x2 grid of six tiles (CPU Usage, Memory, Response Time / Error Rate, Throughput, Disk I/O). Each has a status-colored left accent bar, a status icon, the label, a top-right change indicator (triangle + percent, green when favorable, red when not), a 54 px value with unit, and an area sparkline with an endpoint dot. Good = #009E73, warning = amber, critical = matte red; the Disk I/O tile has a pink tint and a thicker red border.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17-consistent) canvas.
-      Chrome: Same 6-tile layout on a slightly lighter dark elevated card surface. Title and labels render in light text, fully legible against the dark background — no dark-on-dark failures. The Disk I/O tile again shows a distinct warm dark-red tint and thicker red border relative to the other cards.
-      Data: Colors (green, amber, matte red) are visually identical to the light render — only chrome (background, card fill, text, borders) flips, confirming theme-adaptive tokens are threaded correctly.
-      Legibility verdict: PASS — all text is light-on-dark and clearly readable; brand green and status colors remain visible and distinguishable on the dark surface.
+      Background: warm near-black #1A1A17 page with slightly lighter dark cards.
+      Chrome: title, values and labels in light ink, units and legend text in soft light ink - no dark-on-dark text anywhere.
+      Data: status, arrow and sparkline colors identical to the light render; area fills read as darker tints; the Disk I/O tile keeps its dark-red tint and red border.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes; change-indicator/legend text is
-          small but still legible at native scale
+        comment: All sizes set explicitly in px (title 26, values 54, labels 19, change
+          22, legend 15), within d3's 14–22 px reference or above; readable in both
+          themes; title ~40 % of width, clear of the edges
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between text, icons, sparklines
+        comment: No text collides with text, icons or sparklines in either render
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Sparkline lines/areas clear; endpoint dot (r=5.5) still borderline
-          small at 400px thumbnail
+        comment: 2.5 px sparklines with 15 % area fills and r=6.5 endpoint dots ringed
+          in the card color; legend symbols match the tile icons in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Fixed from attempt 1: shape-coded status icon per tile (circle/triangle/square)
-          is redundant with accent-bar color — CVD-safe'
+        comment: Status is shape-coded (circle/triangle/square) as well as colored;
+          Imprint green and matte red differ strongly in lightness
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3x2 grid proportions clean, title well within bounds, nothing clipped
+        comment: 3x2 grid fills the 3200x1800 canvas with even margins; canvas gate
+          passed; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Mandated title format correct; no traditional axes needed for tile
-          layout
+        comment: N/A for axes (spec permits none); metric labels and units are reader
+          text
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette[0] for good/brand, amber anchor for warning, palette[4]
-          matte red for critical; identical across themes; correct theme backgrounds
+        comment: 'Imprint green #009E73 for good, amber for warning, matte red #AE3030
+          for critical; identical in both renders; #FAF8F1 / #1A1A17 backgrounds with
+          elevated card surfaces'
     design_excellence:
-      score: 16
+      score: 13
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Elevated cards, accent bars, shape-coded icons, deliberate critical-tile
-          tint — polished but a fairly conventional KPI-tile pattern
+        comment: 'A clear typographic hierarchy: 54 px bold value, 22 px soft-ink
+          unit, 19 px soft-ink label; colored accent bars on elevated cards'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 4
         max: 6
         passed: true
-        comment: Generous whitespace, rounded corners, subtle borders, no chartjunk
+        comment: Consistent inner padding, endpoint dots ringed in the card color,
+          subtle card borders; the square accent bar pokes past the rounded card corner
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 4
         max: 6
         passed: true
-        comment: 'Fixed from attempt 1: critical tile now visually emphasized via
-          tint + thicker border, guiding the eye to the metric needing attention'
+        comment: The critical Disk I/O tile gets a tinted surface and a thicker red
+          border, so the eye lands on the metric that needs attention first
     spec_compliance:
       score: 15
       max: 15
@@ -137,28 +130,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Dashboard metric tiles with sparklines and change indicators, as
-          specified
+        comment: KPI tiles with value, label, sparkline and change indicator
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Value, label, sparkline, change indicator with arrow+percentage,
-          status color coding — all present
+        comment: 'C1–C5 all met: prominent value, label, sparkline below the value,
+          arrow + percent with favorability color, status color on the same parts
+          of every tile; 3x2 grid for 6 tiles'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: current_value, history, change_percent, status all mapped correctly
-          per tile
+        comment: Each sparkline scaled to its own range; curveMonotoneX does not overshoot;
+          marks sit at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format; legend maps status colors/shapes correctly
+        comment: Mandated title; Good/Warning/Critical legend matches tile icons
     data_quality:
       score: 15
       max: 15
@@ -168,20 +161,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 6 distinct ops metrics covering value, history, change, status
+        comment: All three statuses, rising and falling changes, favorable and unfavorable
+          changes, mixed units
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral ops-monitoring values (CPU/Memory/Response Time/Error
-          Rate/Throughput/Disk I/O)
+        comment: Neutral ops-monitoring metrics
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values and units (%, ms, req/s) are domain-appropriate
+        comment: No Check values in the Notes; the spec's example (CPU 45 % down 5
+          %, Memory 72 % up 8 %, Response Time 120 ms down 15 %) is reproduced; plausible
+          magnitudes
     code_quality:
       score: 10
       max: 10
@@ -191,34 +186,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-level script, minimal helper functions
+        comment: Flat top-to-bottom script; the tiles.each callback is an iterator
+          lambda; column constants above the Data block
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hardcoded in-memory data
+        comment: Deterministic hardcoded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No extraneous imports; d3 is the pinned global
+        comment: Only the d3 global and harness tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI/interactivity; clear, well-commented structure
+        comment: No fake UI; d3.group/min/max/format used rather than hand-rolled
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Builds a single svg into #container, sized from ANYPLOT_SIZE, no
-          animation'
+        comment: 'Single svg into #container sized from ANYPLOT_SIZE; no transitions'
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -226,24 +221,31 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Idiomatic selection/join, scales, shape generators, symbol generator
+        comment: selectAll/data/join for the tiles and legend, d3.group to regroup
+          the long table, per-tile scaleLinear, d3.area/d3.line generators with datum
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: true
-        comment: d3.symbol with custom shape types and d3.interpolateRgb tile-tint
-          blending go beyond baseline; still short of advanced D3 modules
+        comment: d3.symbol shape types for status and d3.interpolateRgb for the critical-card
+          tint
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T08:52:13Z'
 impl_tags:
   dependencies: []
   techniques:
   - custom-legend
   - layer-composition
+  - html-export
   patterns:
   - data-generation
+  - long-to-wide
   - iteration-over-groups
   dataprep: []
   styling:
+  - minimal-chrome
   - alpha-blending
   - edge-highlighting
