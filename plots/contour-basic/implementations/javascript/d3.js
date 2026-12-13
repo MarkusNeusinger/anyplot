@@ -10,11 +10,11 @@ const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
 // Columns: set these to your data's column names
-const X = "x";  // role: x
-const Y = "y";  // role: y
-const Z = "z (field value)";  // role: z
+const X = "Easting (km)";  // role: x
+const Y = "Northing (km)";  // role: y
+const Z = "Elevation (m)";  // role: z
 
-// Data: "peaks" function on a regular 80 x 80 grid over [-3, 3] x [-3, 3], one record per grid point
+// Data: terrain surface (the "peaks" function) on a regular 80 x 80 grid over [-3, 3] x [-3, 3] km, one record per grid point
 const data = d3.cross(d3.range(80), d3.range(80)).map(([j, i]) => {
   const x = -3 + (6 * i) / 79;
   const y = -3 + (6 * j) / 79;
