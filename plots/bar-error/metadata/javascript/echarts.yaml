@@ -2,137 +2,126 @@ library: echarts
 language: javascript
 specification_id: bar-error
 created: '2026-09-02T12:03:29Z'
-updated: '2026-09-02T12:18:15Z'
+updated: '2026-12-13T16:07:24Z'
 generated_by: claude-sonnet
-workflow_run: 33627423584
+workflow_run: 49131369239
 issue: 2376
-language_version: 22.23.2
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-error/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-error/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-error/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-error/javascript/echarts/plot-dark.html
-quality_score: 89
+quality_score: 84
 review:
   strengths:
-  - Correct, idiomatic implementation of error-bar whiskers via an ECharts custom
-    series with renderItem — precise coordinate mapping via api.coord, with visible
-    caps on both ends as required by the spec.
-  - Theme-adaptive error-bar stroke color (t.ink) correctly flips from black to white
-    between light and dark renders while the bar fill color (palette[0] green) stays
-    pixel-identical — exactly matches the Imprint theme contract.
-  - The added markLine average-yield reference directly addresses the prior review's
-    DE-03 weakness, giving the chart a genuine focal point (viewers can see which
-    treatments beat the mean) instead of six flat, unranked bars.
-  - The subtitle '±1 standard deviation (n = 30 plots per treatment)' satisfies the
-    spec's requirement to explain what the error bars represent, without cluttering
-    the chart with a legend for what is effectively a single data series.
-  - 'Clean chrome: y-axis line/ticks removed, gridlines subtle and horizontal-only,
-    generous y-axis headroom (~15%) so error-bar caps never crowd the top gridline.'
+  - ECharts custom series with renderItem and api.coord draws the error bars through
+    each bar end, with caps at both ends, from data mapped via encode
+  - 'The ink token on the whiskers makes them flip from black to near-white between
+    themes while the #009E73 bars stay identical'
+  - The subtitle states what the error bars represent (±1 SD, n = 30 plots per treatment),
+    which meets C3 without a legend for a single series
+  - The markLine type 'average' lets ECharts compute the reference value; its label
+    sits in clear space above the line at the left
+  - Column constants and Data/Plot blocks make the file easy to adapt to other data
   weaknesses:
-  - 'The new markLine average label (''Average: 23.83 kg'', position: insideEndTop)
-    lands directly on top of the rightmost (Compost) bar and its error-bar whisker
-    — the whisker''s vertical line runs immediately against the left edge of the text,
-    and the dashed average line crosses straight through the middle of the label instead
-    of sitting cleanly above or below it. Move the label to a clear zone, e.g. position:
-    ''start'' near the Control bar (which has the most headroom above its bar/whisker),
-    or place it outside the plot area via markLine label position ''end'' with an
-    offset, so it no longer collides with bar fill or whisker geometry.'
-  - 'Design Excellence is still mid-pack: every bar carries the same flat green with
-    the average line as the only hierarchy device — no additional distinctive ECharts
-    touch (e.g. emphasis styling on the best-performing treatment, or a markArea band
-    for a target range) beyond that one addition.'
+  - 'SC-03 (both): the value axis ends on a tick reading 38, off the 10-unit tick
+    spacing and not a round value → end the axis at 40 (+2), or let ECharts pick a
+    nice max. Likely cause: yAxis max: Math.ceil(maxWithError * 1.15).'
+  - 'Suggestion: build the subtitle''s ''±1 standard deviation (n = 30 …)'' text from
+    constants rather than typing it as a literal'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white.
-      Chrome: Title "bar-error · javascript · echarts · anyplot.ai" centered at top in dark ink, subtitle "Error bars represent ±1 standard deviation (n = 30 plots per treatment)" below it in a softer gray. Y-axis label "Yield (kg per plot)" and x-axis label "Treatment" both present with units. Six category tick labels (Control, Nitrogen, Phosphorus, Potassium, N+P+K, Compost) all legible. Horizontal gridlines are subtle light gray. A new dashed average-yield reference line crosses the plot with the label "Average: 23.83 kg" — the label sits on top of the Compost bar and its error-bar whisker crosses directly through the text, a real overlap (see weaknesses).
-      Data: Six green (#009E73) bars of equal width, each topped with a black error-bar whisker (horizontal caps at top and bottom, vertical connecting line). Bar heights and error magnitudes vary sensibly by treatment (Control lowest ~18.4, N+P+K highest ~29.6).
-      Legibility verdict: PASS (all chrome text readable; the average label text itself is legible despite overlapping the bar/whisker, so this is an overlap/design issue rather than a legibility failure)
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'bar-error · javascript · echarts · anyplot.ai' centered in dark ink; subtitle 'Error bars represent ±1 standard deviation (n = 30 plots per treatment)' in soft ink; y-axis title 'Yield (kg per plot)', x-axis title 'Treatment'; ticks 0, 10, 20, 30, 38; six category labels; subtle horizontal grid. All readable.
+      Data: six #009E73 bars of equal width (Control 18.4 ... N+P+K 29.6) with near-black capped error bars; a dashed soft-ink average line at 23.83 with its label 'Average: 23.83 kg' at the left above the line, clear of the Control bar and whisker.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black.
-      Chrome: Same title/subtitle now in light/off-white ink, axis labels and tick labels rendered in light gray, clearly visible against the dark background. Gridlines subtle but visible. The same average-label overlap with the Compost bar/whisker reproduces identically in this render.
-      Data: Bars remain the identical #009E73 green as the light render (confirmed pixel-matched hue) with error-bar whiskers now rendered in white/light stroke instead of black — correct theme adaptation of the chrome element while data color stayed fixed.
-      Legibility verdict: PASS — no dark-on-dark or light-on-light failures observed; same overlap issue as the light render, not a legibility failure.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, subtitle, axis titles and tick labels in light ink; grid subtle; no dark-on-dark text.
+      Data: bars identical #009E73; whiskers near-white; dashed average line and its label in light soft ink, readable.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All chrome text readable in both themes with explicit font sizes;
-          title/subtitle hierarchy clear
+        comment: All font sizes set (title 22, subtitle 15, axis titles 16, ticks
+          14, average label 13 px); every text element readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: New markLine average label overlaps the Compost bar fill and its
-          error-bar whisker line runs directly through the label text
+        passed: true
+        comment: No text collides with text or data marks in either render
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Error-bar whiskers with clear caps, appropriately sized for 6 categories
+        comment: Six bars at even width; error bars at 2.5 px with 32 px caps clearly
+          visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green bars with black/white whiskers give strong contrast; no red-green
-          reliance
+        comment: Green bars with ink-colored whiskers give strong contrast; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed, good proportions, sensible y-axis headroom, nothing
-          clipped
+        comment: Canvas gate passed (3200x1800); the chart fills the canvas with balanced
+          margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis labels with units (kg per plot)
+        comment: Axis titles 'Treatment' and 'Yield (kg per plot)' are descriptive
+          with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73; backgrounds match theme tokens in both
-          renders'
+        comment: 'Bars use #009E73; backgrounds #FAF8F1 / #1A1A17; whiskers flip with
+          the ink token'
     design_excellence:
-      score: 13
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: Thoughtful subtitle annotation and clean single-accent palette, but
-          overall still a fairly standard bar chart
+        comment: The style-guide baseline with a title/subtitle hierarchy; nothing
+          beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Axis line/ticks removed on y-axis, gridlines subtle and horizontal-only
+        passed: false
+        comment: The spine and grid rules met (y-axis line and ticks hidden, horizontal
+          grid only); nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Average-yield markLine now gives a real focal point/comparison baseline
-          versus the prior flat bars, but its label placement collides with the Compost
-          bar and whisker, undercutting the polish
+        comment: The dashed average line, a choice of the implementation, gives a
+          baseline to compare each treatment against
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -140,27 +129,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct bar chart with error bars
+        comment: Correct bar chart with error bars; the spec is not a -basic variant
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Visible caps, annotation explaining error semantics, consistent styling
-          across categories
+        comment: Caps at both ends, one styling across categories, annotation naming
+          ±1 SD (C2, C3); zero baseline (C1); control first (C4)
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Category on x, value + error correctly mapped to y via encode
+        passed: false
+        comment: Category on x, mean and ±SD bounds on y from zero; the top tick reads
+          38, not a round value (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format exactly; no legend needed for single
-          visible series
+        comment: Title in the mandated format; single series, so the subtitle annotation
+          stands in for a legend
     data_quality:
       score: 15
       max: 15
@@ -170,19 +160,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Category, value, and symmetric error all present
+        comment: Category, value and symmetric error all shown; error bars of different
+          lengths and overlapping ranges
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral agricultural fertilizer-yield scenario
+        comment: Plausible, neutral fertilizer-trial scenario with real treatment
+          names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Sensible yield values (18-30 kg) and SDs (2-3 kg) for the domain
+        comment: Yields of 18-30 kg per plot with SDs of 2-3 kg are sensible; the
+          spec has no Check values line; the average 23.83 matches the six means
     code_quality:
       score: 10
       max: 10
@@ -192,58 +185,63 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat structure, one small necessary render helper for whiskers
+        comment: Top to bottom with column constants, a Data block and a Plot block;
+          renderItem is the library's callback
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hardcoded deterministic data
+        comment: Hard-coded deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the provided globals
+        comment: No imports beyond the harness globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Custom series is the appropriate complexity for error bars in ECharts;
-          no fake UI
+        comment: Custom series is the appropriate route for error bars, which ECharts
+          has no native series for; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Mounts correctly on #container, animation disabled'
+        comment: 'Renders into #container with animation disabled; the harness saves
+          PNG and HTML'
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Custom series + renderItem for whiskers combined with a native markLine
-          average reference is the documented, idiomatic ECharts pattern
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: api.coord-based custom renderItem plus markLine average line are
-          two distinctive touches; label placement keeps this from full marks
+        comment: Custom series with encode for the whiskers and a markLine of type
+          'average' that ECharts computes itself
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: api.coord-based renderItem for the whiskers; nothing else distinctive
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-13T16:03:49Z'
 impl_tags:
   dependencies: []
   techniques:
-  - error-bars
+  - layer-composition
   - annotations
-  patterns:
-  - data-generation
+  - hover-tooltips
+  - html-export
+  patterns: []
   dataprep: []
   styling:
-  - minimal-chrome
+  - grid-styling
