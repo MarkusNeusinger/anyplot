@@ -2,53 +2,49 @@ library: echarts
 language: javascript
 specification_id: line-yield-curve
 created: '2026-06-10T00:59:55Z'
-updated: '2026-06-10T01:19:42Z'
+updated: '2026-12-13T20:26:21Z'
 generated_by: claude-sonnet
-workflow_run: 27245566677
+workflow_run: 49158848934
 issue: 4664
-language_version: 22.22.3
-library_version: 5.5.1
+language_version: 22.23.5
+library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-yield-curve/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-yield-curve/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-yield-curve/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-yield-curve/javascript/echarts/plot-dark.html
-quality_score: 84
+quality_score: 87
 review:
   strengths:
-  - Log maturity axis with [maturity_years, yield] pairs keeps true time spacing
-  - ECharts-native endLabel puts each curve's date at its 30Y point
-  - markArea shades the 1Y–10Y inversion region behind the curves with a label
-  - Theme-adaptive chrome legible in both renders; Imprint palette in canonical order
+  - Log maturity axis with [maturity_years, yield] pairs keeps the true time spacing
+    of the term structure
+  - axisLabel/axisTick customValues put one labeled tick exactly at each of the 11
+    maturities
+  - ECharts-native endLabel names each curve at its 30Y point, in the series color
+  - Series-level markArea shades the 1Y–10Y inversion region behind the curves with
+    an italic label
+  - Theme-adaptive chrome legible in both renders; Imprint palette in canonical order;
+    Y-only grid
   - Realistic U.S. Treasury snapshots tell the zero-rate → hiking → inversion story
   weaknesses:
-  - 'SC-02, SC-03 (both): the x-axis labels only 4 of the 11 maturities, and ''1M''
-    is drawn at 0.1 yr and ''30Y'' at the 35-yr axis end instead of at their maturities
-    → one labeled tick per maturity exactly at its maturity_years. Likely cause: xAxis.axisLabel.formatter
-    mapping decade ticks (0.1, 1, 10, ≥25) to maturity names; use axisLabel/axisTick
-    customValues set to the maturity years.'
-  - 'VQ-05 (both): the x-axis title ''Maturity'' sits only ~10 px above the legend
-    row → at least ~25 px between them (+15 px). Likely cause: xAxis.nameGap 42 with
-    legend.bottom 32 and grid.bottom 110.'
-  - 'DE-02 (both): vertical gridlines run at the x ticks, against the style guide''s
-    Y-only grid for line charts → remove them. Likely cause: xAxis.splitLine with
-    a t.grid lineStyle.'
   - 'Suggestion: give the inverted Mar 2023 curve a slightly heavier line to make
     it the focal curve.'
+  - 'Suggestion: derive the inversion interval from where the last curve''s short
+    yields exceed its 10Y yield instead of fixed 1Y–10Y constants.'
   image_description: |-
     Light render (plot-light.png):
       Background: Warm off-white #FAF8F1 — correct.
-      Chrome: Bold dark title "U.S. Treasury Yield Curves · line-yield-curve · javascript · echarts · anyplot.ai" centred; "Yield (%)" and "Maturity" axis names, the latter directly above the legend row; y ticks 0%–6%, x ticks 1M, 1Y, 10Y, 30Y on a log axis; subtle gridlines on both axes, including vertical lines at the four x ticks. All text readable dark-on-light.
-      Data: Jan 2021 brand green #009E73 rising from ~0.07% to 1.86%; Jul 2022 lavender flat ~3.1–3.3%; Mar 2023 blue humped at 5% and inverted to ~3.96%. Circle markers at 11 maturities, bold series-colored end labels, grey-blue 1Y–10Y band labelled "Inversion Zone". Bottom legend with rounded swatches.
+      Chrome: Bold dark title "U.S. Treasury Yield Curves · line-yield-curve · javascript · echarts · anyplot.ai" centred at about 41% of the width; "Yield (%)" and "Maturity" axis names; y ticks 0%–6%; x ticks labelled 1M, 3M, 6M, 1Y, 2Y, 3Y, 5Y, 7Y, 10Y, 20Y, 30Y, each at its maturity on a log axis; horizontal gridlines only; legend row well below the 'Maturity' title. All text readable dark-on-light.
+      Data: Jan 2021 brand green #009E73 rising from ~0.07% to 1.86%; Jul 2022 lavender flat around 3.1–3.3%; Mar 2023 blue peaking at 5.02% (6M) and inverted to ~3.96%. Circle markers at 11 maturities, bold series-colored end labels, grey-blue 1Y–10Y band labelled "Inversion Zone" behind the curves. Bottom legend with rounded swatches.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: Warm near-black #1A1A17 — correct.
-      Chrome: Title, axis names, ticks and legend in light ink; light subtle gridlines on both axes; no dark-on-dark text.
-      Data: Colors identical to the light render; inversion band reads as a slightly lighter slate band behind the curves.
+      Chrome: Title, axis names, ticks and legend in light ink; subtle horizontal gridlines; no dark-on-dark text.
+      Data: Series colors identical to the light render; inversion band reads as a slightly lighter slate band behind the curves.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -56,45 +52,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicit; readable in both themes
+        comment: All font sizes explicit (title ~18, ticks 14, axis names and legend
+          16); readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; Inversion Zone label clears the Jan 2021 markers
+        comment: No text collisions; the Inversion Zone label stays clear of the Jan
+          2021 line; end labels clear of each other
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 3.5 px lines and size-10 markers suit 11 points; legend swatches
-          match
+        comment: 3.5 px lines and size-10 circle markers suit 11 points per curve;
+          legend swatches match the series colors
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: CVD-distinguishable hues plus direct end labels
+        comment: Green, lavender and blue are CVD-distinguishable, backed by direct
+          end labels
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Axis title 'Maturity' crammed against the legend row (defect line)
+        comment: Plot fills the canvas; 'Maturity' axis title now sits well clear
+          of the legend row; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Maturity'' and ''Yield (%)'' with percent ticks'
+        comment: '''Maturity'' and ''Yield (%)'' with percent tick labels'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, Imprint order, correct backgrounds, identical
-          data colors'
+        comment: 'First series #009E73, Imprint order, #FAF8F1 / #1A1A17 backgrounds,
+          data colors identical across themes'
     design_excellence:
       score: 10
       max: 20
@@ -104,24 +104,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Bold series-colored end labels and descriptive title prefix give
-          a typographic hierarchy beyond baseline
+        comment: Series-colored bold end labels plus a descriptive title prefix give
+          a typographic hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 2
-        max: 6
-        passed: false
-        comment: Direct end labels are a refinement, offset by vertical x gridlines
-          that break the style guide's Y-only grid rule for line charts (defect line)
-      - id: DE-03
-        name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Data chosen to tell the zero-rate → hiking → inversion story; no
-          focal emphasis beyond the required shading
+        comment: Y-only grid with no vertical lines, x ticks only at the 11 maturities,
+          direct end labels in the right margin
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: 'Default: data displayed; the shading is the required inversion highlight,
+          no further focal point chosen'
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -132,23 +132,26 @@ review:
         comment: Multi-curve line chart on a log maturity axis
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 'C2 missed: only 4 of 11 maturities carry tick labels (defect line)'
+        comment: 'All Notes bullets and C1–C5 met: log x by maturity_years, maturity
+          tick labels, three dated curves with legend, shaded inversion zone, percent
+          y-axis with minimal grid'
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: '''1M'' tick at 0.1 yr and ''30Y'' tick at the 35-yr axis end, not
-          at their maturities (defect line)'
+        comment: Each point at its maturity in years; each tick label at its own maturity
+          via customValues; 0–6% y-axis spans all curves
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Correct title format with descriptive prefix; legend gives dates
+        comment: Title 'U.S. Treasury Yield Curves · line-yield-curve · javascript
+          · echarts · anyplot.ai'; legend gives the dates
     data_quality:
       score: 15
       max: 15
@@ -158,20 +161,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Normal, flat and inverted curves, 11 maturities each
+        comment: Normal (Jan 2021), flat (Jul 2022) and inverted (Mar 2023) curves,
+          11 maturities each
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: U.S. Treasury snapshots at real turning points
+        comment: U.S. Treasury snapshots at real turning points of the 2021–2023 hiking
+          cycle
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: Jan 2021 10Y 1.10%, Mar 2023 6M 5.02% vs 10Y 3.96% plausible;
-          0–6% axis spans all curves'
+        comment: 'No Check values in Notes; checked plausibility: Jan 2021 10Y 1.10%,
+          Mar 2023 6M 5.02% vs 10Y 3.96%; axis 0–6%'
     code_quality:
       score: 10
       max: 10
@@ -181,31 +186,32 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script
+        comment: 'Flat script: Columns → Constants → Data → Plot, no entry-point function'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hard-coded data
+        comment: Hard-coded deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only echarts global and tokens
+        comment: Only the echarts global and the theme tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity
+        comment: Appropriate complexity; axis bounds and inversion interval derived
+          from data and named constants
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract, animation:false
+        comment: Mount-node contract, animation:false, current ECharts 6 API (axisLabel.customValues)
     library_mastery:
       score: 7
       max: 10
@@ -215,26 +221,29 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Log value axis with [x,y] pairs, color: t.palette, series-level
-          markArea'
+        comment: 'Log value axis with [x, y] pairs, color: t.palette, series-level
+          markArea, ECharts 6 customValues for ticks'
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: endLabel, labelled markArea, axis-trigger tooltip formatter
+        comment: endLabel direct labels, labelled markArea, customValues ticks at
+          exact maturities, axis-trigger tooltip with maturity name
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-c9b8f090a9.aqr-19d1d793cc.sg-7006008fc6.lib-d5377e7dbd
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-13T20:22:50Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - html-export
   - manual-ticks
+  - hover-tooltips
+  - html-export
   patterns:
-  - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
+  - publication-ready
   - alpha-blending
