@@ -5,7 +5,6 @@
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
-const size = window.ANYPLOT_SIZE;
 
 // Columns: set these to your data's column names
 const REGION = "Region"; // role: x_category
@@ -44,160 +43,107 @@ const regions = regionNames.map((name) => ({
   name,
   values: products.map((p) => data.find((d) => d[REGION] === name && d[PRODUCT] === p)?.[REVENUE] ?? 0),
 }));
-// Segment label text color: white reads well on the brand green and blue
-// slots, but the lighter lavender and ochre slots fall below the WCAG AA
-// large-text 3:1 minimum against white — those get a fixed dark ink label
-// (the fill colors are identical across themes, so it does not follow t.ink).
+// Segment label ink: white reads well on the brand green and blue slots, but
+// the lighter lavender and ochre slots fall below 3:1 against white, so those
+// get a fixed dark ink (fill colors are identical across themes).
 const labelTextColor = products.map((_, i) => (i % 2 === 0 ? "#FFFFFF" : "#1A1A17"));
 
 const regionTotals = regions.map((r) => r.values.reduce((a, b) => a + b, 0));
 const grandTotal = regionTotals.reduce((a, b) => a + b, 0);
 
-// --- Layout geometry (CSS px within the mount) -------------------------------
-const marginLeft = 110;
-const marginRight = 50;
-const marginTop = 160;
-const marginBottom = 110;
-const plotWidth = size.width - marginLeft - marginRight;
-const plotHeight = size.height - marginTop - marginBottom;
-const columnGap = 8;
+// Column x-extents on a 0..grandTotal axis, so column width is proportional to its total
+const regionStarts = regionTotals.map((_, i) => regionTotals.slice(0, i).reduce((a, b) => a + b, 0));
 
-const measureCtx = document.createElement("canvas").getContext("2d");
-function textWidth(text, font) {
-  measureCtx.font = font;
-  return measureCtx.measureText(text).width;
-}
+// One custom series per product line: [x0, x1, y0, y1, value, share]
+const productSeries = products.map((product, pi) => ({
+  type: "custom",
+  name: product,
+  clip: false,
+  renderItem: (params, api) => {
+    const [x0, x1, y0, y1] = [0, 1, 2, 3].map((k) => api.value(k));
+    const topLeft = api.coord([x0, y1]);
+    const bottomRight = api.coord([x1, y0]);
+    const gap = 4;
+    const width = bottomRight[0] - topLeft[0] - 2 * gap;
+    const height = bottomRight[1] - topLeft[1];
+    const children = [
+      {
+        type: "rect",
+        shape: { x: topLeft[0] + gap, y: topLeft[1], width, height },
+        style: api.style({ stroke: t.pageBg, lineWidth: 2 }),
+      },
+    ];
+    if (height > 58) {
+      children.push({
+        type: "text",
+        style: {
+          text: `$${api.value(4)}M`,
+          x: topLeft[0] + gap + width / 2,
+          y: topLeft[1] + height / 2,
+          fill: labelTextColor[pi],
+          fontSize: 16,
+          fontWeight: "bold",
+          align: "center",
+          verticalAlign: "middle",
+        },
+      });
+    }
+    return { type: "group", children };
+  },
+  data: regions.map((region, ri) => {
+    const below = region.values.slice(0, pi).reduce((a, b) => a + b, 0);
+    const value = region.values[pi];
+    const total = regionTotals[ri];
+    return [
+      regionStarts[ri],
+      regionStarts[ri] + total,
+      (below / total) * 100,
+      ((below + value) / total) * 100,
+      value,
+      value / total,
+    ];
+  }),
+}));
 
-// --- Build segment rectangles + per-column metadata --------------------------
-const rects = [];
-const columns = [];
-let xCursor = marginLeft;
-
-regions.forEach((region, ri) => {
-  const total = regionTotals[ri];
-  const columnWidth = (total / grandTotal) * plotWidth;
-  const innerWidth = Math.max(columnWidth - columnGap, 1);
-  let yCursor = marginTop + plotHeight;
-
-  region.values.forEach((value, pi) => {
-    const share = value / total;
-    const segHeight = share * plotHeight;
-    const rectY = yCursor - segHeight;
-    rects.push({
-      // [x, y, w, h, labelText, showLabel, labelColor, regionName, productName, value, share]
-      value: [
-        xCursor,
-        rectY,
-        innerWidth,
-        segHeight,
-        `$${value}M`,
-        segHeight > 58 ? 1 : 0,
-        labelTextColor[pi],
-        region.name,
-        products[pi],
-        value,
-        share,
+// Column captions (region name under each column, bold total above it), kept out of the legend
+const captionSeries = {
+  type: "custom",
+  name: "Region totals",
+  silent: true,
+  clip: false,
+  renderItem: (params, api) => {
+    const xMid = api.value(0);
+    const bottom = api.coord([xMid, 0]);
+    const top = api.coord([xMid, 100]);
+    return {
+      type: "group",
+      children: [
+        {
+          type: "text",
+          x: bottom[0],
+          y: bottom[1] + 16,
+          rotation: Math.PI / 7,
+          style: { text: regionNames[params.dataIndex], fill: t.inkSoft, fontSize: 15, align: "right", verticalAlign: "top" },
+        },
+        {
+          type: "text",
+          x: top[0],
+          y: top[1] - 12,
+          style: {
+            text: `$${api.value(1)}M`,
+            fill: t.ink,
+            fontSize: 15,
+            fontWeight: "bold",
+            align: "center",
+            verticalAlign: "bottom",
+          },
+        },
       ],
-      itemStyle: { color: t.palette[pi] },
-    });
-    yCursor = rectY;
-  });
+    };
+  },
+  data: regions.map((region, ri) => [regionStarts[ri] + regionTotals[ri] / 2, regionTotals[ri]]),
+};
 
-  columns.push({ x: xCursor + innerWidth / 2, name: region.name, total });
-  xCursor += columnWidth;
-});
-
-// --- Graphic overlay: left percentage scale, legend, column labels ----------
-const graphicElements = [];
-
-// Vertical axis line + percentage ticks/labels
-graphicElements.push({
-  type: "line",
-  shape: { x1: marginLeft, y1: marginTop, x2: marginLeft, y2: marginTop + plotHeight },
-  style: { stroke: t.inkSoft, lineWidth: 1.5 },
-  silent: true,
-});
-[0, 25, 50, 75, 100].forEach((pct) => {
-  const y = marginTop + plotHeight * (1 - pct / 100);
-  graphicElements.push({
-    type: "line",
-    shape: { x1: marginLeft - 8, y1: y, x2: marginLeft, y2: y },
-    style: { stroke: t.inkSoft, lineWidth: 1.5 },
-    silent: true,
-  });
-  graphicElements.push({
-    type: "text",
-    x: marginLeft - 14,
-    y,
-    style: { text: `${pct}%`, fill: t.inkSoft, fontSize: 14, align: "right", verticalAlign: "middle" },
-    silent: true,
-  });
-});
-graphicElements.push({
-  type: "text",
-  x: 34,
-  y: marginTop + plotHeight / 2,
-  rotation: -Math.PI / 2,
-  style: { text: "Share of Column Revenue", fill: t.inkSoft, fontSize: 15, align: "center" },
-  silent: true,
-});
-
-// Column labels (region name, rotated to fit narrow columns) + total above bar
-columns.forEach((c) => {
-  graphicElements.push({
-    type: "text",
-    x: c.x,
-    y: marginTop + plotHeight + 16,
-    rotation: Math.PI / 7,
-    style: { text: c.name, fill: t.inkSoft, fontSize: 15, align: "right", verticalAlign: "top" },
-    silent: true,
-  });
-  graphicElements.push({
-    type: "text",
-    x: c.x,
-    y: marginTop - 18,
-    style: {
-      text: `$${c.total}M`,
-      fill: t.ink,
-      fontSize: 15,
-      fontWeight: "bold",
-      align: "center",
-      verticalAlign: "bottom",
-    },
-    silent: true,
-  });
-});
-
-// Manual legend (one swatch per stacked product line, above the plot area)
-const legendFont = "13px sans-serif";
-const swatchSize = 16;
-const swatchGap = 8;
-const itemGap = 36;
-const legendItemWidths = products.map((name) => swatchSize + swatchGap + textWidth(name, legendFont) + itemGap);
-const legendTotalWidth = legendItemWidths.reduce((a, b) => a + b, 0) - itemGap;
-let legendX = size.width / 2 - legendTotalWidth / 2;
-const legendY = 100;
-
-products.forEach((name, pi) => {
-  graphicElements.push({
-    type: "rect",
-    x: legendX,
-    y: legendY,
-    shape: { x: 0, y: 0, width: swatchSize, height: swatchSize, r: 3 },
-    style: { fill: t.palette[pi] },
-    silent: true,
-  });
-  graphicElements.push({
-    type: "text",
-    x: legendX + swatchSize + swatchGap,
-    y: legendY + swatchSize / 2,
-    style: { text: name, fill: t.ink, fontSize: 16, align: "left", verticalAlign: "middle" },
-    silent: true,
-  });
-  legendX += legendItemWidths[pi];
-});
-
-// --- Chart ------------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 
 chart.setOption({
@@ -210,55 +156,40 @@ chart.setOption({
     top: 20,
     textStyle: { color: t.ink, fontSize: 22, fontWeight: "medium" },
   },
-  graphic: graphicElements,
+  legend: {
+    data: products,
+    top: 80,
+    itemWidth: 22,
+    itemHeight: 16,
+    itemGap: 36,
+    textStyle: { color: t.ink, fontSize: 16 },
+  },
+  grid: { left: 110, right: 50, top: 160, bottom: 110 },
+  xAxis: { type: "value", min: 0, max: grandTotal, show: false },
+  yAxis: {
+    type: "value",
+    min: 0,
+    max: 100,
+    interval: 25,
+    name: "Share of Column Revenue",
+    nameLocation: "middle",
+    nameGap: 62,
+    nameTextStyle: { color: t.inkSoft, fontSize: 15 },
+    axisLabel: { color: t.inkSoft, fontSize: 14, formatter: "{value}%" },
+    axisLine: { show: true, lineStyle: { color: t.inkSoft, width: 1.5 } },
+    axisTick: { show: true, lineStyle: { color: t.inkSoft, width: 1.5 } },
+    splitLine: { show: false },
+  },
   tooltip: {
     trigger: "item",
     backgroundColor: t.elevatedBg,
     borderColor: t.inkSoft,
     textStyle: { color: t.ink },
     formatter: (params) => {
-      const [, , , , , , , regionName, productName, value, share] = params.value;
-      return `<b>${regionName} · ${productName}</b><br/>$${value}M &middot; ${(share * 100).toFixed(1)}% of column`;
+      const [, , , , value, share] = params.value;
+      const regionName = regionNames[params.dataIndex];
+      return `<b>${regionName} · ${params.seriesName}</b><br/>$${value}M &middot; ${(share * 100).toFixed(1)}% of column`;
     },
   },
-  series: [
-    {
-      type: "custom",
-      coordinateSystem: null,
-      clip: false,
-      renderItem: (params, api) => {
-        const x = api.value(0);
-        const y = api.value(1);
-        const w = api.value(2);
-        const h = api.value(3);
-        const labelText = api.value(4);
-        const showLabel = api.value(5) === 1;
-        const labelColor = api.value(6);
-        const children = [
-          {
-            type: "rect",
-            shape: { x, y, width: w, height: h },
-            style: api.style({ stroke: t.pageBg, lineWidth: 2 }),
-          },
-        ];
-        if (showLabel) {
-          children.push({
-            type: "text",
-            style: {
-              text: labelText,
-              x: x + w / 2,
-              y: y + h / 2,
-              fill: labelColor,
-              fontSize: 16,
-              fontWeight: "bold",
-              align: "center",
-              verticalAlign: "middle",
-            },
-          });
-        }
-        return { type: "group", children };
-      },
-      data: rects,
-    },
-  ],
+  series: [...productSeries, captionSeries],
 });
