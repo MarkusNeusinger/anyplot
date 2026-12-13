@@ -9,7 +9,13 @@ const margin = { top: 110, right: 284, bottom: 110, left: 120 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data: enzyme activity across a pH gradient, three variants -----------
+// Columns: set these to your data's column names
+const PH = "pH Level"; // role: x
+const Y_COLUMNS = ["Enzyme Activity (%)"]; // role: y
+const ACTIVITY = Y_COLUMNS[0];
+const ENZYME = "Enzyme"; // role: series
+
+// Data: replace this block with your own records, one object per row.
 // Sparse discrete measurements (13 pH readings per enzyme) where each point
 // is a meaningful lab observation, not a dense sampled curve.
 function lcg(seed) {
@@ -20,56 +26,42 @@ function lcg(seed) {
   };
 }
 const rand = lcg(42);
-
 const phLevels = [4.0, 4.5, 5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0, 8.5, 9.0, 9.5, 10.0];
-
-function bellActivity(ph, optimum, sigma, peak) {
-  const gaussian = peak * Math.exp(-((ph - optimum) ** 2) / (2 * sigma ** 2));
-  const noise = (rand() - 0.5) * 4;
-  return Math.max(0, gaussian + noise);
-}
-
 const enzymes = [
-  {
-    name: "Pepsin",
-    optimum: 5.0,
-    sigma: 1.3,
-    peak: 92,
-    color: t.palette[0],
-    symbol: d3.symbolCircle,
-  },
-  {
-    name: "Trypsin",
-    optimum: 7.5,
-    sigma: 1.1,
-    peak: 88,
-    color: t.palette[1],
-    symbol: d3.symbolSquare,
-  },
-  {
-    name: "Alkaline phosphatase",
-    optimum: 9.5,
-    sigma: 1.4,
-    peak: 96,
-    color: t.palette[2],
-    symbol: d3.symbolTriangle,
-  },
+  { name: "Acid phosphatase", optimum: 5.0, sigma: 1.3, peak: 92 },
+  { name: "Trypsin", optimum: 7.5, sigma: 1.1, peak: 88 },
+  { name: "Alkaline phosphatase", optimum: 9.5, sigma: 1.4, peak: 96 },
 ];
+const data = enzymes.flatMap((e) =>
+  phLevels.map((ph) => {
+    const gaussian = e.peak * Math.exp(-((ph - e.optimum) ** 2) / (2 * e.sigma ** 2));
+    return { [PH]: ph, [ACTIVITY]: Math.max(0, gaussian + (rand() - 0.5) * 4), [ENZYME]: e.name };
+  }),
+);
 
-const series = enzymes.map((e) => ({
-  ...e,
-  values: phLevels.map((ph) => ({ ph, activity: bellActivity(ph, e.optimum, e.sigma, e.peak) })),
-}));
+// Plot: reads only data and the constants above
+const symbols = [d3.symbolCircle, d3.symbolSquare, d3.symbolTriangle, d3.symbolDiamond, d3.symbolCross, d3.symbolStar, d3.symbolWye, d3.symbolSquare2];
+const series = d3
+  .groups(
+    data.filter((d) => d[PH] != null && d[ACTIVITY] != null && Number.isFinite(+d[PH]) && Number.isFinite(+d[ACTIVITY])),
+    (d) => d[ENZYME],
+  )
+  .map(([name, values], i) => ({
+    name,
+    values: values.slice().sort((a, b) => a[PH] - b[PH]),
+    color: t.palette[i],
+    symbol: symbols[i % symbols.length],
+  }));
 
 // --- SVG mount ---------------------------------------------------------------
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
 const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
 
 // --- Scales -------------------------------------------------------------------
-const x = d3.scaleLinear().domain([4.0, 10.0]).range([0, iw]);
+const x = d3.scaleLinear().domain(d3.extent(data, (d) => d[PH])).range([0, iw]);
 const y = d3
   .scaleLinear()
-  .domain([0, d3.max(series, (s) => d3.max(s.values, (v) => v.activity)) * 1.1])
+  .domain([0, d3.max(data, (d) => d[ACTIVITY]) * 1.1])
   .nice()
   .range([ih, 0]);
 
@@ -86,7 +78,7 @@ g.append("g")
 const xAxis = g
   .append("g")
   .attr("transform", `translate(0,${ih})`)
-  .call(d3.axisBottom(x).tickValues([4, 5, 6, 7, 8, 9, 10]).tickFormat((d) => d.toFixed(0)));
+  .call(d3.axisBottom(x).ticks(7).tickFormat(d3.format("d")));
 const yAxis = g.append("g").call(d3.axisLeft(y));
 for (const ax of [xAxis, yAxis]) {
   ax.selectAll("text").attr("fill", t.inkSoft).style("font-size", "16px");
@@ -97,16 +89,16 @@ for (const ax of [xAxis, yAxis]) {
 // --- Lines + markers per series -----------------------------------------------
 const line = d3
   .line()
-  .x((d) => x(d.ph))
-  .y((d) => y(d.activity));
+  .x((d) => x(d[PH]))
+  .y((d) => y(d[ACTIVITY]));
 
 for (const s of series) {
-  const peak = s.values.reduce((a, b) => (b.activity > a.activity ? b : a));
+  const peak = s.values.reduce((a, b) => (b[ACTIVITY] > a[ACTIVITY] ? b : a));
 
   // Soft halo behind the optimum point gives each curve a clear focal point.
   g.append("circle")
-    .attr("cx", x(peak.ph))
-    .attr("cy", y(peak.activity))
+    .attr("cx", x(peak[PH]))
+    .attr("cy", y(peak[ACTIVITY]))
     .attr("r", 26)
     .attr("fill", s.color)
     .attr("opacity", 0.16);
@@ -118,11 +110,12 @@ for (const s of series) {
     .attr("stroke-width", 3)
     .attr("d", line);
 
-  g.selectAll(`.marker-${s.name.replace(/\s/g, "")}`)
+  g.append("g")
+    .selectAll("path")
     .data(s.values)
     .join("path")
     .attr("d", (d) => d3.symbol().type(s.symbol).size(d === peak ? 460 : 260)())
-    .attr("transform", (d) => `translate(${x(d.ph)},${y(d.activity)})`)
+    .attr("transform", (d) => `translate(${x(d[PH])},${y(d[ACTIVITY])})`)
     .attr("fill", s.color)
     .attr("stroke", t.pageBg)
     .attr("stroke-width", 2);
@@ -135,7 +128,7 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "18px")
-  .text("pH Level");
+  .text(PH);
 
 g.append("text")
   .attr("transform", "rotate(-90)")
@@ -144,7 +137,7 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "18px")
-  .text("Enzyme Activity (%)");
+  .text(ACTIVITY);
 
 // --- Legend (symbol + color + line swatch per series) -------------------------
 const legend = svg
