@@ -2,63 +2,49 @@ library: echarts
 language: javascript
 specification_id: line-cycle-seasonal
 created: '2026-06-15T04:04:08Z'
-updated: '2026-06-15T04:21:57Z'
+updated: '2026-12-13T19:50:40Z'
 generated_by: claude-sonnet
-workflow_run: 27522972239
+workflow_run: 49155140019
 issue: 8658
-language_version: 22.22.3
-library_version: 5.5.1
+language_version: 22.23.5
+library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-cycle-seasonal/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-cycle-seasonal/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-cycle-seasonal/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-cycle-seasonal/javascript/echarts/plot-dark.html
-quality_score: 89
+quality_score: 86
 review:
   strengths:
-  - Perfect spec compliance — 12 monthly groups, 6-year chronological subseries per
-    group, and horizontal mean reference lines all correctly implemented
-  - Idiomatic ECharts null-separator technique cleanly breaks lines between seasonal
-    groups on a value-type x-axis without faceting
-  - 'Two-tier visual hierarchy: thin (2.5px) green trend lines vs thick (4px) lavender
-    mean lines, reinforced by different colors from the Imprint palette, immediately
-    signals which layer encodes what'
-  - Informative subtitle 'slope of each group reveals within-month trend · bar marks
-    seasonal mean' guides interpretation without requiring annotations
-  - Dynamic title font scaling (Math.max(14, Math.round(22 * 67 / titleText.length)))
-    handles the long descriptive prefix elegantly
-  - LCG fixed-seed RNG gives fully deterministic synthetic data despite the browser
-    environment lacking seeded Math.random()
-  - 'Theme-adaptive chrome is complete: t.ink, t.inkSoft, t.grid tokens used throughout;
-    both renders are fully legible'
-  - Seasonal pattern (winter highs, summer lows) and within-month upward trend (2018→2023)
-    are both clearly visible — demonstrates the dual-pattern insight that defines
-    the cycle plot
+  - 'All five ''A good version shows'' properties met: twelve months in calendar order,
+    chronological thin subseries, a mean bar spanning each group, one shared y axis
+    in a single panel, gaps with no line joining groups'
+  - Idiomatic ECharts null separators with connectNulls:false split one line series
+    into per-month segments on a value x axis
+  - axisLabel.customValues centres each month name under its group without faceting
+  - Two-weight hierarchy (2.5px green subseries vs 4px lavender means) plus a subtitle
+    that explains how to read slope vs mean
+  - Legend uses a custom bar path icon for 'Seasonal mean' that matches the drawn
+    mean bars
+  - Theme tokens (t.ink, t.inkSoft, t.grid, t.palette) used throughout; both renders
+    fully legible
   weaknesses:
-  - Secondary text (subtitle, legend, y-axis name) at fontSize 13px is slightly small
-    for the 3200×1800 canvas; the ECharts library guide recommends ~14px for labels
-    — nudge these to 14px for better mobile readability when scaled to 400px
-  - 'DE-01 limited at 5/8: the design is clean but not exceptional — consider adding
-    subtle vertical dividers or band fills between month groups to strengthen the
-    seasonal-panel visual idiom and separate the spec''s ''subtle gaps or light vertical
-    dividers'' requirement more explicitly'
-  - 'DE-02 limited at 4/6: the x-axis spine (axisLine with inkSoft color) is still
-    present; removing it (axisLine: { show: false }) would give the chart a more refined,
-    open look consistent with the y-axis treatment'
-  - No top-level color array set (option.color = t.palette is missing); colors are
-    set at the series level which works, but following the library pattern guide to
-    set the top-level palette improves consistency
+  - 'VQ-01 (both): the y-axis title ''Electricity Demand (TWh)'' is set at 14px, below
+    the ~16px axis-title reference of the ECharts prompt, and reads small beside the
+    14px tick labels → 16px (+2px). Likely cause: yAxis.nameTextStyle fontSize: 14.'
+  - 'Suggestion: drop the y axis to start nearer the 29 TWh minimum so the band between
+    25 and 29 carries less empty space.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct light theme surface, not pure white.
-      Chrome: Title "Monthly Electricity Demand · line-cycle-seasonal · javascript · echarts · anyplot.ai" in dark ink centered at top, clearly readable. Subtitle in softer dark text below, readable. Y-axis name "Electricity Demand (TWh)" rotated vertically on the left in inkSoft. Tick labels (25–50 on y-axis; Jan–Dec on x-axis) all in dark inkSoft, clearly legible. Legend at bottom with green line+circle for "Monthly demand" and lavender line+circle for "Seasonal mean" — readable.
-      Data: 12 seasonal groups (Jan–Dec) arranged left to right. Each group has 6 connected data points (2018–2023) in #009E73 brand green with size-7 circle markers. A thicker horizontal lavender (#C475FD) mean reference line spans each group. Seasonal pattern clearly visible: Jan/Feb/Dec highest (~47–50 TWh), Jun/Jul lowest (~29–34 TWh). Within-group upward trend (2018→2023) visible especially in Jan, Feb, Dec.
-      Legibility verdict: PASS — all text elements are clearly readable against the warm off-white background.
+      Background: warm off-white #FAF8F1.
+      Chrome: bold dark title 'Monthly Electricity Demand · line-cycle-seasonal · javascript · echarts · anyplot.ai' centred at top with a grey subtitle 'Each group runs oldest to newest year · slope shows the trend within that month · bar marks its mean'; y-axis title 'Electricity Demand (TWh)' rotated at left, ticks 25-50; month names Jan-Dec centred under each group; subtle horizontal grid; legend at bottom: green line+dot 'Monthly demand', lavender bar 'Seasonal mean'. All readable.
+      Data: 12 groups of 6 points (2018-2023) in #009E73 with dot markers, separated by gaps with no joining line; a thick lavender mean bar spans each group. Winter months high (~45-50), summer low (~29-34), upward trend in each month.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct dark theme surface, not pure black.
-      Chrome: Title in light (#F0EFE8) ink, clearly visible against dark background. Subtitle and axis labels in lighter inkSoft — all readable. Y-axis name in light text — readable. X-axis month labels in light text — readable. Legend text in light color — readable. No dark-on-dark failures observed.
-      Data: Data colors are IDENTICAL to light render — #009E73 green trend lines with circle markers, #C475FD lavender mean reference lines. The color identity across themes is preserved correctly. Grid lines are subtle and visible.
-      Legibility verdict: PASS — all text elements are clearly readable against the warm near-black background. No dark-on-dark issues detected.
+      Background: warm near-black #1A1A17.
+      Chrome: title in light ink, subtitle, axis title, ticks and legend in light inkSoft; grid subtle dark grey; no dark-on-dark text.
+      Data: identical #009E73 subseries and lavender mean bars as the light render; legend bar glyph visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 29
@@ -69,54 +55,49 @@ review:
         score: 7
         max: 8
         passed: true
-        comment: All font sizes explicitly set; title scaling formula handles long
-          title well. Secondary text (subtitle, legend, y-axis name) at 13px is slightly
-          small for this canvas — one point deduction.
+        comment: Font sizes set explicitly; all text readable in both themes. Y-axis
+          title at 14px sits below the ~16px axis-title reference (defect line).
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text or element overlaps in either render. Month labels well-spaced
-          along x-axis.
+        comment: No text collisions; subseries and mean bars stay clear of labels.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Trend lines 2.5px, mean lines 4px, circle markers size 7 — all appropriate
-          for 6 data points per group. Both series clearly distinguishable.
+        comment: Lines 2.5px with 7px markers suit 6 points per group; mean bars 4px;
+          legend bar glyph matches the mean marks.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green (#009E73) and lavender (#C475FD) are perceptually distinct
-          under CVD. No red-green sole distinguishing signal.
+        comment: Green vs lavender plus thin-vs-thick line weight; no red-green signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed. Good margins (left:90, right:45, top:120, bottom:68).
-          Plot fills ~75% of canvas. Legend well-positioned at bottom.
+        comment: Canvas gate passed; chart fills the canvas with balanced margins,
+          legend at bottom.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Y-axis: ''Electricity Demand (TWh)'' — descriptive with units. Title
-          includes descriptive prefix ''Monthly Electricity Demand''.'
+        comment: '''Electricity Demand (TWh)'' with unit; month names on x.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: First series uses palette[0]=#009E73, second uses palette[1]=#C475FD.
-          Background transparent (→pageBg). Chrome tokens (t.ink, t.inkSoft, t.grid)
-          used throughout. Both renders theme-correct.
+        comment: 'Subseries #009E73 (Imprint 1), means Imprint 2 lavender, identical
+          in both themes; #FAF8F1 / #1A1A17 surfaces; chrome tokens throughout.'
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -124,26 +105,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above default (4): descriptive title prefix, informative subtitle,
-          deliberate two-color hierarchy (thin trend vs thick mean), dynamic title
-          font scaling. Not exceptional (6+) as overall look remains close to a well-configured
-          default.'
+        comment: 'Above default: explanatory subtitle in inkSoft under the bold title
+          gives a clear typographic hierarchy; two-weight line system (thin green
+          subseries vs thick lavender means).'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Multiple refinements: y-axis line hidden, both axis ticks hidden,
-          x-axis splitLine hidden, grid using subtle t.grid token, transparent background.
-          X-axis spine still present — room for further polish.'
+        comment: 'Above default: month labels centred under each group via customValues,
+          no x ticks or vertical grid, generous inter-group gaps instead of extra
+          dividers.'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Subtitle explicitly names the dual narrative. Thicker mean lines
-          (4px) vs thinner trend lines (2.5px) create visual hierarchy. Both the seasonal
-          pattern and within-month trend are clearly communicable from the chart.
+        comment: 'Above default: subtitle tells the reader how to read slope vs mean;
+          heavier mean bars make the seasonal curve the focal layer.'
     spec_compliance:
       score: 15
       max: 15
@@ -153,32 +132,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct cycle plot (seasonal subseries): 12 monthly groups left-to-right,
-          chronological subseries within each group, horizontal mean reference lines.'
+        comment: Correct cycle plot in a single shared panel.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec features present: seasonal groups by calendar order (Jan–Dec),
-          chronological subseries line per group, horizontal mean reference line per
-          group, shared y-axis, single panel (not faceted).'
+        comment: 'C1–C5 all met: calendar order, chronological thin subseries, per-group
+          mean line spanning the group, shared y, gaps with no joining line, consistent
+          mean style.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X-axis encodes seasons (months), y-axis encodes electricity demand
-          values. All 12×6=72 data points visible.
+        comment: Marks at their values; y axis covers 29–50 TWh with readable 5-unit
+          ticks.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title format: ''Monthly Electricity Demand · line-cycle-seasonal
-          · javascript · echarts · anyplot.ai'' matches {Descriptive Title} · {spec-id}
-          · {language} · {library} · anyplot.ai. Legend labels ''Monthly demand''
-          and ''Seasonal mean'' accurate.'
+        comment: Title 'Monthly Electricity Demand · line-cycle-seasonal · javascript
+          · echarts · anyplot.ai'; legend entries readable.
     data_quality:
       score: 15
       max: 15
@@ -188,23 +164,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'All cycle plot features present and visible: distinct seasonal pattern
-          (winter high, summer low), upward within-month trend across all groups,
-          mean reference lines enabling cross-season comparison.'
+        comment: Seasonal effect (winter high, summer low) and within-month upward
+          trend both visible; 12 groups × 6 years.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Monthly electricity demand (TWh) for a regional grid, 2018–2023.
-          Realistic, neutral, real-world scenario.
+        comment: Regional grid electricity demand 2018–2023; neutral and plausible.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values 28–50 TWh plausible for a moderate regional grid. Seasonal
-          amplitude ~9 TWh and annual growth ~0.8 TWh/yr are physically reasonable.
+        comment: 29–50 TWh monthly with ~9 TWh amplitude and +0.8 TWh/yr; no Check
+          values in the spec.
     code_quality:
       score: 10
       max: 10
@@ -214,36 +188,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: LCG helper is a necessary browser workaround; remaining code is flat
-          procedural. No unnecessary abstractions.
+        comment: Flat top-to-bottom; the seeded LCG helper is allowed.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: LCG seeded at 42 gives fully deterministic output despite browser
-          environment.
+        comment: LCG seeded at 42.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports needed (ECharts is a global). All variables used.
+        comment: No imports; every variable used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, well-organized. Null separators for line breaks is an elegant
-          ECharts idiom. No fake UI.
+        comment: Appropriate complexity, no fake UI.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: ECharts 5.5.1 current API. Output handled by harness.
+        comment: Mount-node contract, animation:false, current ECharts 5 API.
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -251,27 +222,31 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Above default: null separators with connectNulls:false for grouped
-          series, customValues for axis label positioning, emphasis:disabled, scale:true
-          on y-axis — all idiomatic ECharts patterns.'
+        comment: 'Above default: null entries with connectNulls:false break one line
+          series into per-group segments; scale:true y axis; emphasis disabled.'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: The null-separator technique for producing segmented grouped lines
-          on a value-type x-axis is distinctly ECharts. Combined with customValues,
-          this builds the cycle-plot layout without faceting — a non-trivial ECharts-specific
-          approach.
+        passed: false
+        comment: 'Above default: axisLabel.customValues (ECharts 5.5) places month
+          names at group centres on a value axis.'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-13T19:47:38Z'
 impl_tags:
   dependencies: []
   techniques:
+  - custom-legend
   - manual-ticks
-  - html-export
+  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - groupby-aggregation
+  - time-series
   styling:
+  - minimal-chrome
   - grid-styling
