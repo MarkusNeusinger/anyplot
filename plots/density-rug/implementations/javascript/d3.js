@@ -9,10 +9,7 @@ const margin = { top: 90, right: 70, bottom: 110, left: 110 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Reaction times (ms) pooled from two task-difficulty conditions, producing a
-// mildly bimodal distribution — the kind of shape a KDE reveals but a
-// histogram alone can obscure.
+// Seeded generator and Box-Muller normal draw (d3 has no seeded sampler)
 function lcg(seed) {
   let s = seed % 2147483647;
   if (s <= 0) s += 2147483646;
@@ -29,10 +26,22 @@ function randomNormal(rng, mean, std) {
   return mean + std * Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
 }
 
+// Columns: set these to your data's column names
+const REACTION = "Reaction Time (ms)"; // role: values
+
+// Data: replace this block with your own records, one object per row
+// Reaction times pooled from two task-difficulty conditions (a mildly bimodal
+// shape that a KDE reveals but a histogram can obscure).
 const rng = lcg(42);
 const easyTrials = Array.from({ length: 130 }, () => randomNormal(rng, 320, 36));
 const hardTrials = Array.from({ length: 75 }, () => randomNormal(rng, 495, 50));
-const reactionTimes = easyTrials.concat(hardTrials).filter((v) => v > 150 && v < 700);
+const data = easyTrials
+  .concat(hardTrials)
+  .filter((v) => v > 150 && v < 700)
+  .map((v) => ({ [REACTION]: v }));
+
+// Plot: reads only data and the constants above
+const reactionTimes = data.map((d) => d[REACTION]).filter((v) => v != null);
 
 // --- Kernel density estimate --------------------------------------------------
 function kernelGaussian(bandwidth) {
@@ -48,21 +57,20 @@ const domainPad = (dataMax - dataMin) * 0.08;
 const x = d3.scaleLinear().domain([dataMin - domainPad, dataMax + domainPad]).nice().range([0, iw]);
 
 // Silverman's rule of thumb for bandwidth selection.
-const bandwidth = 1.06 * d3.deviation(reactionTimes) * Math.pow(reactionTimes.length, -0.2);
+const bandwidth = 1.06 * (d3.deviation(reactionTimes) || 1) * Math.pow(reactionTimes.length, -0.2);
 const density = kernelDensityEstimator(kernelGaussian(bandwidth), x.ticks(300))(reactionTimes);
 
 const y = d3.scaleLinear().domain([0, d3.max(density, (d) => d[1]) * 1.12]).range([ih, 0]);
 
-// The two reaction-time regimes (fast vs. slow trials) each carve out a local
-// maximum in the KDE; find them so the chart can call them out directly
-// instead of leaving the bimodality as a shape the viewer has to notice alone.
+// The two regimes (fast vs. slow trials) each carve out a local maximum in the
+// KDE; find them so the chart can name them. A unimodal sample yields one.
 function findTwoPeaks(points, minSeparation) {
   const byDensity = points.slice().sort((a, b) => b[1] - a[1]);
   const first = byDensity[0];
   const second = byDensity.find((d) => Math.abs(d[0] - first[0]) > minSeparation);
-  return [first, second].sort((a, b) => a[0] - b[0]);
+  return [first, second].filter(Boolean).sort((a, b) => a[0] - b[0]);
 }
-const [fastPeak, slowPeak] = findTwoPeaks(density, (dataMax - dataMin) * 0.15);
+const peaks = findTwoPeaks(density, (dataMax - dataMin) * 0.15);
 
 // --- SVG mount ----------------------------------------------------------------
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
@@ -123,10 +131,7 @@ g.append("path")
   .attr("stroke-width", 3.5);
 
 // --- Peak annotations: name the two reaction-time regimes --------------------
-const peakLabels = [
-  { peak: fastPeak, text: "Fast trials" },
-  { peak: slowPeak, text: "Slow trials" },
-];
+const peakLabels = peaks.map((peak, i) => ({ peak, text: peaks.length === 2 ? ["Fast trials", "Slow trials"][i] : "Peak" }));
 g.selectAll(".peak-marker")
   .data(peakLabels)
   .join("circle")
@@ -176,7 +181,7 @@ svg
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "20px")
-  .text("Reaction Time (ms)");
+  .text(REACTION);
 
 svg
   .append("text")
