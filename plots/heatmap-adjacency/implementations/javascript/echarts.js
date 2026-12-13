@@ -1,7 +1,7 @@
 // anyplot.ai
 // heatmap-adjacency: Network Adjacency Matrix Heatmap
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 88/100 | Updated: 2026-12-13
+// Quality: 86/100 | Updated: 2026-12-13
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
@@ -128,8 +128,18 @@ const rampAt = (stops, v) => {
 };
 const ramp = Array.from({ length: 256 }, (_, k) => rampAt(t.seqFields, k / 255));
 const weights = data.map((d) => d[WEIGHT]);
-const wMin = Math.min(...weights);
-const wMax = Math.max(...weights);
+// Color-bar domain rounded outward to the 0.2 tick step, so ticks sit at round values.
+const barMin = Math.floor(Math.min(...weights) * 5) / 5;
+const barMax = Math.ceil(Math.max(...weights) * 5) / 5;
+// Same Imprint stops as the cell ramp, laid out as a vertical gradient (high at top).
+const barGradient = {
+  type: "linear",
+  x: 0,
+  y: 0,
+  x2: 0,
+  y2: 1,
+  colorStops: [...t.seqFields].reverse().map(([p, c]) => ({ offset: 1 - p, color: c })),
+};
 
 const nodeName = (k) => nodes[k];
 const chart = echarts.init(document.getElementById("container"));
@@ -149,8 +159,11 @@ chart.setOption({
         ? `${nodeName(p.value[1])} ↔ ${nodeName(p.value[0])}<br/>${WEIGHT}: ${p.value[2].toFixed(2)}`
         : `${nodeName(p.value[1])} ↔ ${nodeName(p.value[0])}<br/>no connection`,
   },
-  grid: { left: 110, right: 170, top: 110, bottom: 90 },
-  xAxis: {
+  grid: [
+    { left: 110, right: 170, top: 110, bottom: 90 },
+    { right: 100, width: 26, top: 420, bottom: 420 },
+  ],
+  xAxis: [{
     type: "category",
     data: nodes,
     position: "bottom",
@@ -161,7 +174,8 @@ chart.setOption({
     // Boundary labels keep the axis readable; hovering reveals each node name.
     axisPointer: { show: true, type: "line", label: { show: true, backgroundColor: t.ink, color: t.pageBg, fontSize: 12 } },
   },
-  yAxis: {
+  { type: "category", gridIndex: 1, data: [0], show: false }],
+  yAxis: [{
     type: "category",
     data: nodes,
     inverse: true,
@@ -171,23 +185,35 @@ chart.setOption({
     axisLabel: { color: t.inkSoft, fontSize: 14, interval: 0, formatter: axisLabelFormatter },
     axisPointer: { show: true, type: "line", label: { show: true, backgroundColor: t.ink, color: t.pageBg, fontSize: 12 } },
   },
+  {
+    type: "value",
+    gridIndex: 1,
+    position: "right",
+    min: barMin,
+    max: barMax,
+    interval: 0.2,
+    name: WEIGHT,
+    nameLocation: "end",
+    nameGap: 16,
+    nameTextStyle: { color: t.ink, fontSize: 14, align: "center" },
+    axisLine: { show: false },
+    axisTick: { show: true, length: 5, lineStyle: { color: t.inkSoft } },
+    splitLine: { show: false },
+    axisLabel: { color: t.inkSoft, fontSize: 14, formatter: (v) => v.toFixed(1) },
+  }],
   // Zoom into a department block to inspect single node pairs.
   dataZoom: [
     { type: "inside", xAxisIndex: 0, filterMode: "none" },
     { type: "inside", yAxisIndex: 0, filterMode: "none" },
   ],
+  // The visualMap only maps colors; the color bar with round ticks is the
+  // second grid, drawn below as a gradient over a value axis.
   visualMap: {
+    show: false,
     type: "continuous",
-    min: wMin,
-    max: wMax,
-    calculable: false,
-    orient: "vertical",
-    right: 16,
-    top: "middle",
-    itemWidth: 22,
-    itemHeight: 260,
-    text: [`${wMax.toFixed(2)} strong`, `${wMin.toFixed(2)} weak`],
-    textStyle: { color: t.inkSoft, fontSize: 14 },
+    min: barMin,
+    max: barMax,
+    seriesIndex: 0,
     inRange: { color: ramp },
   },
   series: [
@@ -208,6 +234,19 @@ chart.setOption({
           `${nodeName(p.value[1])} ↔ ${nodeName(p.value[0])}<br/>notable cross-department bridge (${WEIGHT}: ${weight.get(`${p.value[1]},${p.value[0]}`).toFixed(2)})`,
       },
       z: 10,
+    },
+    {
+      type: "custom",
+      xAxisIndex: 1,
+      yAxisIndex: 1,
+      silent: true,
+      data: [[0, barMin, barMax]],
+      renderItem: (params, api) => {
+        const top = api.coord([0, barMax]);
+        const bottom = api.coord([0, barMin]);
+        const { x, width } = params.coordSys;
+        return { type: "rect", shape: { x, y: top[1], width, height: bottom[1] - top[1] }, style: { fill: barGradient } };
+      },
     },
   ],
 });
