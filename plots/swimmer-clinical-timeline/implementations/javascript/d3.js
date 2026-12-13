@@ -6,52 +6,90 @@
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 
-// --- Data: 20 patients, Phase II oncology trial, 2 treatment arms ---
-const patients = [
-  { id: "PT-001", arm: "Arm A", duration: 28, ongoing: true,  events: [{ t: 3, type: "pr" }, { t: 10, type: "cr" }] },
-  { id: "PT-002", arm: "Arm B", duration: 26, ongoing: true,  events: [{ t: 4, type: "pr" }, { t: 14, type: "cr" }] },
-  { id: "PT-003", arm: "Arm A", duration: 24, ongoing: false, events: [{ t: 5, type: "pr" }, { t: 20, type: "pd" }] },
-  { id: "PT-004", arm: "Arm B", duration: 22, ongoing: true,  events: [{ t: 6, type: "pr" }] },
-  { id: "PT-005", arm: "Arm A", duration: 20, ongoing: false, events: [{ t: 4, type: "ae" }, { t: 18, type: "pd" }] },
-  { id: "PT-006", arm: "Arm B", duration: 20, ongoing: true,  events: [{ t: 5, type: "pr" }, { t: 12, type: "cr" }] },
-  { id: "PT-007", arm: "Arm A", duration: 18, ongoing: false, events: [{ t: 3, type: "pr" }, { t: 14, type: "cr" }, { t: 17, type: "ae" }] },
-  { id: "PT-008", arm: "Arm B", duration: 16, ongoing: false, events: [{ t: 5, type: "pr" }, { t: 14, type: "pd" }] },
-  { id: "PT-009", arm: "Arm A", duration: 16, ongoing: true,  events: [{ t: 4, type: "pr" }] },
-  { id: "PT-010", arm: "Arm B", duration: 14, ongoing: false, events: [{ t: 4, type: "ae" }, { t: 12, type: "pd" }] },
-  { id: "PT-011", arm: "Arm A", duration: 13, ongoing: false, events: [{ t: 3, type: "pr" }, { t: 10, type: "cr" }] },
-  { id: "PT-012", arm: "Arm B", duration: 12, ongoing: false, events: [{ t: 3, type: "pr" }, { t: 10, type: "pd" }] },
-  { id: "PT-013", arm: "Arm A", duration: 10, ongoing: false, events: [{ t: 4, type: "ae" }, { t: 8,  type: "pd" }] },
-  { id: "PT-014", arm: "Arm B", duration: 10, ongoing: true,  events: [{ t: 3, type: "pr" }] },
-  { id: "PT-015", arm: "Arm A", duration: 8,  ongoing: false, events: [{ t: 2, type: "ae" }, { t: 7,  type: "pd" }] },
-  { id: "PT-016", arm: "Arm B", duration: 8,  ongoing: false, events: [{ t: 3, type: "cr" }] },
-  { id: "PT-017", arm: "Arm A", duration: 6,  ongoing: false, events: [{ t: 2, type: "ae" }, { t: 5,  type: "pd" }] },
-  { id: "PT-018", arm: "Arm B", duration: 5,  ongoing: false, events: [{ t: 2, type: "pr" }, { t: 4,  type: "ae" }] },
-  { id: "PT-019", arm: "Arm A", duration: 4,  ongoing: false, events: [{ t: 2, type: "pd" }] },
-  { id: "PT-020", arm: "Arm B", duration: 3,  ongoing: false, events: [{ t: 2, type: "ae" }] },
-];
+// Columns: set these to your data's column names
+const PATIENT = "Patient";  // role: patient_id
+const DURATION = "Months on Treatment";  // role: duration
+const EVENT_TIME = "Event month";  // role: event_time
+const EVENT_TYPE = "Event type";  // role: event_type
+const ARM = "Treatment arm";  // role: group
 
-// Sorted longest-bar-first (top of chart)
-patients.sort((a, b) => b.duration - a.duration);
-
+// Constants
 // Event display config — Imprint palette positions + amber semantic anchor
+const ONGOING = "ongoing";  // event type of a patient still on treatment at data cutoff
+const EVENT_ORDER =["partial_response", "complete_response", "progressive_disease", "adverse_event"];
 const eventColors = {
-  pr: t.palette[2],  // #4467A3 blue   — Partial Response
-  cr: t.palette[3],  // #BD8233 ochre  — Complete Response (next ordinal after PR)
-  pd: t.palette[4],  // #AE3030 red    — Progressive Disease (semantic: bad)
-  ae: t.amber,       // #DDCC77 amber  — Adverse Event (semantic: warning)
+  partial_response: t.palette[2],  // blue  — Partial Response
+  complete_response: t.palette[3],  // ochre — Complete Response
+  progressive_disease: t.palette[4],  // red   — Progressive Disease (semantic: bad)
+  adverse_event: t.amber,  // amber — Adverse Event (semantic: warning)
 };
 const eventLabels = {
-  pr: "Partial Response",
-  cr: "Complete Response",
-  pd: "Progressive Disease",
-  ae: "Adverse Event",
+  partial_response: "Partial Response",
+  complete_response: "Complete Response",
+  progressive_disease: "Progressive Disease",
+  adverse_event: "Adverse Event",
 };
 const eventSymbolTypes = {
-  pr: d3.symbolTriangle,  // up-triangle = improvement
-  cr: d3.symbolStar,      // star = best outcome
-  pd: d3.symbolDiamond,   // diamond = deterioration marker
-  ae: d3.symbolCircle,    // circle = safety event
+  partial_response: d3.symbolTriangle,  // up-triangle = improvement
+  complete_response: d3.symbolStar,  // star = best outcome
+  progressive_disease: d3.symbolDiamond,  // diamond = deterioration marker
+  adverse_event: d3.symbolCircle,  // circle = safety event
 };
+
+// Data: replace with your own rows, one per clinical event of a patient
+// (a patient without events has one row with empty event fields); an
+// ongoing patient has an "ongoing" row at the end of the bar.
+const data = [
+  ["PT-001", "Arm A", 28, true,  [[3, "pr"], [10, "cr"]]],
+  ["PT-002", "Arm B", 26, true,  [[4, "pr"], [14, "cr"]]],
+  ["PT-003", "Arm A", 24, false, [[5, "pr"], [20, "pd"]]],
+  ["PT-004", "Arm B", 22, true,  [[6, "pr"]]],
+  ["PT-005", "Arm A", 20, false, [[4, "ae"], [18, "pd"]]],
+  ["PT-006", "Arm B", 20, true,  [[5, "pr"], [12, "cr"]]],
+  ["PT-007", "Arm A", 18, false, [[3, "pr"], [14, "cr"], [17, "ae"]]],
+  ["PT-008", "Arm B", 16, false, [[5, "pr"], [14, "pd"]]],
+  ["PT-009", "Arm A", 16, true,  [[4, "pr"]]],
+  ["PT-010", "Arm B", 14, false, [[4, "ae"], [12, "pd"]]],
+  ["PT-011", "Arm A", 13, false, [[3, "pr"], [10, "cr"]]],
+  ["PT-012", "Arm B", 12, false, [[3, "pr"], [10, "pd"]]],
+  ["PT-013", "Arm A", 10, false, [[4, "ae"], [8, "pd"]]],
+  ["PT-014", "Arm B", 10, true,  [[3, "pr"]]],
+  ["PT-015", "Arm A", 8,  false, [[2, "ae"], [7, "pd"]]],
+  ["PT-016", "Arm B", 8,  false, [[3, "cr"]]],
+  ["PT-017", "Arm A", 6,  false, [[2, "ae"], [5, "pd"]]],
+  ["PT-018", "Arm B", 5,  false, [[2, "pr"], [4, "ae"]]],
+  ["PT-019", "Arm A", 4,  false, [[2, "pd"]]],
+  ["PT-020", "Arm B", 3,  false, [[2, "ae"]]],
+].flatMap(([id, arm, duration, ongoing, events]) => {
+  const names = { pr: "partial_response", cr: "complete_response", pd: "progressive_disease", ae: "adverse_event" };
+  const rows = events.map(([time, type]) => ({ [PATIENT]: id, [ARM]: arm, [DURATION]: duration, [EVENT_TIME]: time, [EVENT_TYPE]: names[type] }));
+  if (ongoing) rows.push({ [PATIENT]: id, [ARM]: arm, [DURATION]: duration, [EVENT_TIME]: duration, [EVENT_TYPE]: ONGOING });
+  return rows;
+});
+
+// Plot: reads only data and the constants above
+// One record per patient, sorted longest-bar-first (top of chart)
+const patients = Array.from(
+  d3.group(data, (d) => d[PATIENT]),
+  ([id, rows]) => ({
+    id,
+    arm: rows[0][ARM],
+    duration: rows[0][DURATION],
+    ongoing: rows.some((d) => d[EVENT_TYPE] === ONGOING),
+    events: rows.filter((d) => d[EVENT_TIME] != null && d[EVENT_TYPE] != null && d[EVENT_TYPE] !== ONGOING),
+  }),
+).filter((p) => p.duration != null).sort((a, b) => b.duration - a.duration);
+
+// Event types: the known ones in their order, then any others in order of appearance
+const presentTypes = new Set(data.map((d) => d[EVENT_TYPE]).filter((v) => v != null && v !== ONGOING));
+const eventTypes = [...EVENT_ORDER.filter((e) => presentTypes.has(e)), ...[...presentTypes].filter((e) => !EVENT_ORDER.includes(e))];
+const eventColor = (type) => eventColors[type] ?? t.palette[eventTypes.indexOf(type) % t.palette.length];
+const eventSymbol = (type) => eventSymbolTypes[type] ?? d3.symbols[eventTypes.indexOf(type) % d3.symbols.length];
+const eventLabel = (type) => eventLabels[type] ?? type;
+
+// Arms in order of appearance, one Imprint position each
+const arms = Array.from(new Set(data.map((d) => d[ARM])));
+const armColor = (arm) => t.palette[arms.indexOf(arm)];
 
 // --- Layout ---
 const margin = { top: 88, right: 250, bottom: 78, left: 100 };
@@ -67,7 +105,7 @@ const g = svg.append("g")
   .attr("transform", `translate(${margin.left},${margin.top})`);
 
 // --- Scales ---
-const x = d3.scaleLinear().domain([0, 32]).range([0, iw]);
+const x = d3.scaleLinear().domain([0, d3.max(patients, d => d.duration) * 1.15]).range([0, iw]);
 
 const y = d3.scaleBand()
   .domain(patients.map(d => d.id))
@@ -87,8 +125,7 @@ x.ticks(8).forEach(v => {
 });
 
 // --- Median reference line ---
-// Durations sorted: 28,26,24,22,20,20,18,16,16,14,13,12,10,10,8,8,6,5,4,3 → median=(14+13)/2=13.5
-const medianDuration = 13.5;
+const medianDuration = d3.median(patients, d => d.duration);
 g.append("line")
   .attr("x1", x(medianDuration)).attr("x2", x(medianDuration))
   .attr("y1", -18).attr("y2", ih)
@@ -102,7 +139,7 @@ g.append("text")
   .attr("fill", t.ink)
   .style("font-size", "12px")
   .style("font-style", "italic")
-  .text("Median: 13.5 mo");
+  .text(`Median: ${d3.format(".1f")(medianDuration)} mo`);
 
 // --- Horizontal bars (treatment duration) ---
 g.selectAll(".bar")
@@ -112,7 +149,7 @@ g.selectAll(".bar")
   .attr("y", d => y(d.id) + barH * 0.05)
   .attr("width", d => Math.max(x(d.duration), 3))
   .attr("height", barH * 0.9)
-  .attr("fill", d => d.arm === "Arm A" ? t.palette[0] : t.palette[1])
+  .attr("fill", d => armColor(d.arm))
   .attr("fill-opacity", 0.72)
   .attr("rx", 3);
 
@@ -124,16 +161,16 @@ patients.filter(d => d.ongoing).forEach(d => {
   const aw = barH * 0.60;
   g.append("path")
     .attr("d", `M ${cx} ${cy - ah} L ${cx + aw} ${cy} L ${cx} ${cy + ah} Z`)
-    .attr("fill", d.arm === "Arm A" ? t.palette[0] : t.palette[1]);
+    .attr("fill", armColor(d.arm));
 });
 
 // --- Event markers (on top of bars) ---
 patients.forEach(p => {
   p.events.forEach(ev => {
     g.append("path")
-      .attr("transform", `translate(${x(ev.t)},${y(p.id) + barH / 2})`)
-      .attr("d", d3.symbol().type(eventSymbolTypes[ev.type]).size(symSize)())
-      .attr("fill", eventColors[ev.type])
+      .attr("transform", `translate(${x(ev[EVENT_TIME])},${y(p.id) + barH / 2})`)
+      .attr("d", d3.symbol().type(eventSymbol(ev[EVENT_TYPE])).size(symSize)())
+      .attr("fill", eventColor(ev[EVENT_TYPE]))
       .attr("stroke", t.pageBg)
       .attr("stroke-width", 1.5);
   });
@@ -154,7 +191,7 @@ const yAxis = g.append("g")
 
 yAxis.selectAll("text")
   .attr("fill", t.inkSoft)
-  .style("font-size", "12px")
+  .style("font-size", "13px")
   .attr("dx", "-5px");
 yAxis.select(".domain").attr("stroke", "none");
 
@@ -165,7 +202,7 @@ svg.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
   .style("font-size", "14px")
-  .text("Months on Treatment");
+  .text(DURATION);
 
 // --- Legend (right side) ---
 const lx = margin.left + iw + 28;
@@ -186,14 +223,14 @@ function legendHeader(svgEl, x, y, label) {
 // Treatment arms
 legendHeader(svg, lx, ly, "Treatment Arm");
 
-[{ label: "Arm A", c: t.palette[0] }, { label: "Arm B", c: t.palette[1] }].forEach(arm => {
+arms.forEach(arm => {
   ly += 22;
   svg.append("rect")
     .attr("x", lx).attr("y", ly - 8)
     .attr("width", 22).attr("height", 13).attr("rx", 2)
-    .attr("fill", arm.c).attr("fill-opacity", 0.72);
+    .attr("fill", armColor(arm)).attr("fill-opacity", 0.72);
   svg.append("text").attr("x", lx + 28).attr("y", ly + 3)
-    .attr("fill", t.inkSoft).style("font-size", "12px").text(arm.label);
+    .attr("fill", t.inkSoft).style("font-size", "12px").text(arm);
 });
 
 // Status (ongoing indicator)
@@ -212,16 +249,16 @@ svg.append("text").attr("x", lx + 22).attr("y", ly + 4)
 ly += 30;
 legendHeader(svg, lx, ly, "Events");
 
-["pr", "cr", "pd", "ae"].forEach(type => {
+eventTypes.forEach(type => {
   ly += 22;
   svg.append("path")
     .attr("transform", `translate(${lx + 10},${ly})`)
-    .attr("d", d3.symbol().type(eventSymbolTypes[type]).size(70)())
-    .attr("fill", eventColors[type])
+    .attr("d", d3.symbol().type(eventSymbol(type)).size(70)())
+    .attr("fill", eventColor(type))
     .attr("stroke", t.pageBg)
     .attr("stroke-width", 1.5);
   svg.append("text").attr("x", lx + 24).attr("y", ly + 4)
-    .attr("fill", t.inkSoft).style("font-size", "12px").text(eventLabels[type]);
+    .attr("fill", t.inkSoft).style("font-size", "12px").text(eventLabel(type));
 });
 
 // --- Title ---
