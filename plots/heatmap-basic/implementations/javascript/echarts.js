@@ -6,16 +6,20 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: customer-feature correlation matrix (12 features) ---------------
-// Features grouped semantically so block structure shows up: demographics,
-// engagement, friction, and outcomes. Diagonal = 1.0 by construction.
-const features = [
+// Columns: set these to your data's column names
+const X = "Feature";  // role: x
+const Y = "Feature compared with";  // role: y
+const VALUE = "Correlation (r)";  // role: value
+
+// Data: replace this block with your own records, one object per cell.
+// Customer-feature correlation matrix (12 features), grouped semantically so
+// block structure shows up: demographics, engagement, friction, outcomes.
+const names = [
   "Age", "Income", "Tenure",
   "Spend", "Visits", "Engagement",
   "Returns", "Discount", "Support",
   "Satisfaction", "NPS", "Churn",
 ];
-
 const corr = [
   [ 1.00,  0.42,  0.51, -0.12,  0.05, -0.18,  0.09,  0.22, -0.31,  0.27,  0.15, -0.34],
   [ 0.42,  1.00,  0.61,  0.55,  0.18,  0.21, -0.05, -0.42, -0.22,  0.38,  0.31, -0.41],
@@ -30,13 +34,14 @@ const corr = [
   [ 0.15,  0.31,  0.44,  0.39,  0.48,  0.58, -0.08, -0.31, -0.38,  0.78,  1.00, -0.65],
   [-0.34, -0.41, -0.58, -0.46, -0.55, -0.67,  0.13,  0.42,  0.51, -0.71, -0.65,  1.00],
 ];
+const data = names.flatMap((y, i) => names.map((x, j) => ({ [X]: x, [Y]: y, [VALUE]: corr[i][j] })));
 
-const data = [];
-for (let i = 0; i < features.length; i++) {
-  for (let j = 0; j < features.length; j++) {
-    data.push([j, i, corr[i][j]]);
-  }
-}
+// Plot: reads only data and the constants above
+const features = [...new Set(data.map((d) => d[X]))];
+const rows = [...new Set(data.map((d) => d[Y]))];
+const values = data.map((d) => d[VALUE]).filter((v) => v != null);
+const limit = Math.max(...values.map(Math.abs));
+const cells = data.map((d) => [features.indexOf(d[X]), rows.indexOf(d[Y]), d[VALUE]]);
 
 // Imprint diverging ramp (fields stops, midpoint on 0), sampled at 256 even steps
 // because visualMap takes evenly spaced colors only.
@@ -81,7 +86,7 @@ chart.setOption({
   }, { type: "value", gridIndex: 1, show: false }],
   yAxis: [{
     type: "category",
-    data: features,
+    data: rows,
     inverse: true,
     axisLabel: { color: t.inkSoft, fontSize: 16, margin: 14 },
     axisLine: { lineStyle: { color: t.inkSoft } },
@@ -92,10 +97,10 @@ chart.setOption({
     type: "value",
     gridIndex: 1,
     position: "right",
-    min: -1,
-    max: 1,
+    min: -limit,
+    max: limit,
     interval: 0.5,
-    name: "Correlation (r)",
+    name: VALUE,
     nameLocation: "end",
     nameGap: 18,
     nameTextStyle: { color: t.ink, fontSize: 16, align: "center" },
@@ -105,8 +110,8 @@ chart.setOption({
     splitLine: { show: false },
   }],
   visualMap: {
-    min: -1,
-    max: 1,
+    min: -limit,
+    max: limit,
     precision: 1,
     calculable: false,
     orient: "vertical",
@@ -118,9 +123,9 @@ chart.setOption({
     inRange: { color: divRamp },
   },
   series: [{
-    name: "Correlation",
+    name: VALUE,
     type: "heatmap",
-    data: data,
+    data: cells,
     label: {
       show: true,
       fontSize: 14,
@@ -130,7 +135,7 @@ chart.setOption({
       textBorderWidth: 3,
       formatter: function (p) {
         const v = p.value[2];
-        return v.toFixed(2);
+        return v == null ? "" : v.toFixed(2);
       },
     },
     itemStyle: {
