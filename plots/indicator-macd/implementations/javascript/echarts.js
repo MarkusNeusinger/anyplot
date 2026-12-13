@@ -1,7 +1,7 @@
 // anyplot.ai
 // indicator-macd: MACD Technical Indicator Chart
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 81/100 | Updated: 2026-12-13
+// Quality: 84/100 | Updated: 2026-12-13
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
@@ -88,7 +88,7 @@ chart.setOption({
   backgroundColor: "transparent",
   title: {
     text: "indicator-macd · javascript · echarts · anyplot.ai",
-    subtext: `${FAST_PERIOD}-day EMA − ${SLOW_PERIOD}-day EMA, ${SIGNAL_PERIOD}-day signal · MSFT daily close`,
+    subtext: `${FAST_PERIOD}-day EMA − ${SLOW_PERIOD}-day EMA, ${SIGNAL_PERIOD}-day signal · simulated daily close · ▲ bullish / ▼ bearish crossover`,
     left: "center",
     textStyle: { color: t.ink, fontSize: 22 },
     subtextStyle: { color: t.inkSoft, fontSize: 15 },
@@ -124,6 +124,8 @@ chart.setOption({
     type: "value",
     name: "MACD value",
     nameTextStyle: { color: t.inkSoft, fontSize: 14 },
+    min: (v) => Math.floor(v.min),
+    max: (v) => Math.ceil(v.max),
     axisLabel: { color: t.inkSoft, fontSize: 14 },
     axisLine: { show: false },
     splitLine: { lineStyle: { color: t.grid } },
