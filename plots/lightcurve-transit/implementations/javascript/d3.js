@@ -69,13 +69,12 @@ const obs = data
   }))
   .sort((a, b) => a.phase - b.phase);
 
-// Transit window and depth read off the model column
+// Transit window read off the model column
 const baseline = d3.max(obs, (d) => d.model) ?? d3.median(obs, (d) => d.flux) ?? 1;
 const inTransit = obs.filter((d) => d.model < baseline);
 const [phaseIn, phaseOut] = inTransit.length ? d3.extent(inTransit, (d) => d.phase) : [0.5, 0.5];
 const tc = (phaseIn + phaseOut) / 2;
 const halfDur = (phaseOut - phaseIn) / 2;
-const depth = (baseline - (d3.min(obs, (d) => d.model) ?? baseline)) || d3.deviation(obs, (d) => d.flux) || 0.01;
 
 // ±1σ band from the typical photometric error
 const sigma1 = d3.mean(obs, (d) => d.fluxErr);
@@ -93,11 +92,11 @@ svg.append("defs").append("clipPath")
 
 const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
 
-// Scales — tighten Y domain so transit dip fills canvas (avoids 40% empty space)
-const transitBase = baseline - depth; // the transit floor
-const yMin = transitBase - 0.5 * depth;
+// Scales — y domain spans every error bar (flux ± error), so nothing is clipped
+const yLo = d3.min(obs, (d) => d.flux - d.fluxErr);
+const yHi = d3.max(obs, (d) => d.flux + d.fluxErr);
 const xScale = d3.scaleLinear().domain([0, 1]).range([0, iw]);
-const yScale = d3.scaleLinear().domain([yMin, baseline + 0.82 * depth]).nice().range([ih, 0]);
+const yScale = d3.scaleLinear().domain([yLo, yHi]).nice().range([ih, 0]);
 
 // Transit window background — visual storytelling: highlight the ingress/egress window
 g.append("rect")
@@ -205,7 +204,14 @@ g.append("text")
   .text(FLUX);
 
 // Legend
-const lx = iw - 220, ly = 20;
+const lx = iw - 220, ly = 30;
+
+// Backing panel keeps legend text clear of the error bars behind it
+g.append("rect")
+  .attr("x", lx - 24).attr("y", ly - 22)
+  .attr("width", 220).attr("height", 74)
+  .attr("rx", 6)
+  .attr("fill", t.elevatedBg).attr("stroke", t.grid).attr("stroke-width", 1);
 
 // Transit model: confidence band swatch + line
 g.append("rect")
