@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 map-tile-background: Map with Tile Background
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-13
@@ -124,19 +124,26 @@ landmarks = {
 
 df = pd.DataFrame(landmarks)
 
-# Tile grid: 8 wide × 4 tall at zoom 5 gives a 2:1 map (lon ≈ −34° to 56°, lat ≈ 32° to 62°)
-zoom = 5
-tx_min, tx_max = 13, 20
-ty_min, ty_max = 9, 12
+zoom = 6
 
 # Web Mercator projection: lon/lat → tile coordinates (one unit = one tile)
 df["tile_x"] = (df["lon"] + 180) / 360 * (2**zoom)
 df["lat_rad"] = np.radians(df["lat"])
 df["tile_y"] = (1 - np.log(np.tan(df["lat_rad"]) + 1 / np.cos(df["lat_rad"])) / np.pi) / 2 * (2**zoom)
 
-df = df[
-    (df["tile_x"] >= tx_min) & (df["tile_x"] <= tx_max + 1) & (df["tile_y"] >= ty_min) & (df["tile_y"] <= ty_max + 1)
-]
+# View fitted to the data bounds: centred on the landmarks, padded, at the plot's ~2:1 aspect
+view_aspect = 2.0
+x_mid, y_mid = (df["tile_x"].min() + df["tile_x"].max()) / 2, (df["tile_y"].min() + df["tile_y"].max()) / 2
+view_h = max(
+    (df["tile_x"].max() - df["tile_x"].min()) * 1.35 / view_aspect, (df["tile_y"].max() - df["tile_y"].min()) * 1.3
+)
+view_w = view_h * view_aspect
+x_lo, x_hi = x_mid - view_w / 2, x_mid + view_w / 2
+y_lo, y_hi = y_mid - view_h / 2, y_mid + view_h / 2
+
+# Whole tiles that cover the view
+tx_min, tx_max = int(np.floor(x_lo)), int(np.ceil(x_hi)) - 1
+ty_min, ty_max = int(np.floor(y_lo)), int(np.ceil(y_hi)) - 1
 
 # Tile provider: OpenStreetMap standard tiles (CartoDB's public tile URLs now serve an
 # "API key required" placeholder); the tile style does not follow the page theme
@@ -157,10 +164,10 @@ tiles_df = pd.DataFrame(
 )
 
 # Shared scales in tile units; tile y grows southward, so the y scale is reversed
-x_scale = alt.Scale(domain=[tx_min, tx_max + 1], nice=False)
-y_scale = alt.Scale(domain=[ty_min, ty_max + 1], nice=False, reverse=True)
+x_scale = alt.Scale(domain=[x_lo, x_hi], nice=False)
+y_scale = alt.Scale(domain=[y_lo, y_hi], nice=False, reverse=True)
 
-# Layer 1: CartoDB tile background, each tile spanning its own cell
+# Layer 1: OpenStreetMap tile background, each tile spanning its own cell
 tile_layer = (
     alt.Chart(tiles_df)
     .mark_image(aspect=False)
@@ -222,16 +229,16 @@ labels_layer = (
     .encode(x=alt.X("tile_x:Q", scale=x_scale, axis=None), y=alt.Y("tile_y:Q", scale=y_scale, axis=None), text="name:N")
 )
 
-# Layer 4: tile provider attribution (required by CartoDB and OSM license), bottom-right corner
+# Layer 4: tile provider attribution (required by the OSM license), bottom-right corner
 attribution_df = pd.DataFrame(
     {
         "text": ["© OpenStreetMap contributors"],
-        "x": [tx_max + 1 - 0.05],
-        "y": [ty_max + 1 - 0.05],
-        "x0": [tx_max + 1 - 1.35],
-        "x1": [tx_max + 1],
-        "y0": [ty_max + 1 - 0.2],
-        "y1": [ty_max + 1],
+        "x": [x_hi - 0.05],
+        "y": [y_hi - 0.05],
+        "x0": [x_hi - 1.6],
+        "x1": [x_hi],
+        "y0": [y_hi - 0.25],
+        "y1": [y_hi],
     }
 )
 # OSM tiles are light in both themes, so map text keeps the dark ink and sits on a light plate
