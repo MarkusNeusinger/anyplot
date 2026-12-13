@@ -7,121 +7,105 @@
 const t = window.ANYPLOT_TOKENS;
 const isDark = window.ANYPLOT_THEME === "dark";
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Quarterly KPI dashboard — every metric normalised to "% of target achieved"
-// so the four bullets share one common scale, as recommended for comparison.
-const labels = ["Revenue Growth", "Customer Retention", "NPS Score", "On-Time Delivery"];
-const actual = [82, 91, 68, 95];
-const target = [90, 85, 75, 90];
-const ranges = [50, 75, 100]; // poor / satisfactory / good thresholds, shared by all rows
+// Columns: set these to your data's column names
+const LABEL = "Metric";  // role: label
+const ACTUAL = "Actual (% of target)";  // role: actual
+const TARGET = "Target (% of target)";  // role: target
+const RANGES = ["Poor up to", "Satisfactory up to", "Good up to"];  // role: range_
+const [RANGE_1, RANGE_2, RANGE_3] = RANGES;
 
-const bandPoor = labels.map(() => ranges[0]);
-const bandSatisfactory = labels.map(() => ranges[1] - ranges[0]);
-const bandGood = labels.map(() => ranges[2] - ranges[1]);
-const targetPoints = target.map((value, index) => [value, index]);
+// Data: replace this block with your own records, one object per row
+// Quarterly KPI dashboard, every metric normalised to "% of target achieved"
+// so the bullets share one common scale.
+const data = [
+  { [LABEL]: "Revenue Growth", [ACTUAL]: 82, [TARGET]: 90, [RANGE_1]: 50, [RANGE_2]: 75, [RANGE_3]: 100 },
+  { [LABEL]: "Customer Retention", [ACTUAL]: 91, [TARGET]: 85, [RANGE_1]: 50, [RANGE_2]: 75, [RANGE_3]: 100 },
+  { [LABEL]: "NPS Score", [ACTUAL]: 68, [TARGET]: 75, [RANGE_1]: 50, [RANGE_2]: 75, [RANGE_3]: 100 },
+  { [LABEL]: "On-Time Delivery", [ACTUAL]: 95, [TARGET]: 90, [RANGE_1]: 50, [RANGE_2]: 75, [RANGE_3]: 100 },
+];
 
-// Band opacity needs a higher floor in dark theme, or the lightest ("Good")
+// Plot: reads only data and the constants above
+const labels = data.map((d) => d[LABEL]);
+const scaleMax = Math.max(...data.flatMap((d) => [d[RANGE_3], d[ACTUAL], d[TARGET]]).filter((v) => v != null));
+const bands = [
+  { name: RANGE_1, values: data.map((d) => d[RANGE_1]) },
+  { name: RANGE_2, values: data.map((d) => d[RANGE_2] - d[RANGE_1]) },
+  { name: RANGE_3, values: data.map((d) => d[RANGE_3] - d[RANGE_2]) },
+];
+
+// Grayscale bands need a higher opacity floor in dark theme, or the lightest
 // band nearly disappears against the near-black page background.
 const bandOpacity = isDark ? [0.3, 0.2, 0.14] : [0.22, 0.13, 0.06];
+const bandLabels = ["Poor", "Satisfactory", "Good"];
 
-// Callout: highlight the metric with the widest actual-vs-target gap.
-const gaps = actual.map((value, index) => value - target[index]);
-const widestGapIndex = gaps.reduce(
-  (best, gap, index) => (Math.abs(gap) > Math.abs(gaps[best]) ? index : best),
-  0
-);
-const widestGapText = `Widest gap vs. target: ${labels[widestGapIndex]} (${
-  gaps[widestGapIndex] > 0 ? "+" : ""
-}${gaps[widestGapIndex]} pts)`;
-
-// --- Init ---------------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option ---------------------------------------------------------------------
 chart.setOption({
   animation: false,
   backgroundColor: "transparent",
   title: {
     text: "Quarterly KPI Dashboard · bullet-basic · javascript · echarts · anyplot.ai",
-    subtext: widestGapText,
     left: "center",
-    top: 20,
-    textStyle: { color: t.ink, fontSize: 24, fontWeight: 500 },
-    subtextStyle: { color: t.inkSoft, fontSize: 14 },
+    top: 24,
+    textStyle: { color: t.ink, fontSize: 30, fontWeight: 500 },
   },
   legend: {
-    top: 104,
+    top: 84,
     left: "center",
-    data: ["Poor", "Satisfactory", "Good", "Actual", "Target"],
-    itemWidth: 14,
-    itemHeight: 14,
-    textStyle: { color: t.inkSoft, fontSize: 14 },
+    data: [...bandLabels, "Actual", "Target"],
+    itemWidth: 16,
+    itemHeight: 16,
+    textStyle: { color: t.inkSoft, fontSize: 16 },
   },
-  grid: { left: 200, right: 90, top: 180, bottom: 110 },
+  grid: { left: 210, right: 90, top: 150, bottom: 110 },
   xAxis: {
     type: "value",
     min: 0,
-    max: 100,
+    max: scaleMax,
     name: "% of Target",
     nameLocation: "middle",
-    nameGap: 34,
-    nameTextStyle: { color: t.inkSoft, fontSize: 14 },
-    axisLabel: { color: t.inkSoft, fontSize: 14, formatter: "{value}%" },
+    nameGap: 40,
+    nameTextStyle: { color: t.ink, fontSize: 18 },
+    axisLabel: { color: t.inkSoft, fontSize: 16, formatter: "{value}%" },
     axisLine: { lineStyle: { color: t.inkSoft } },
     splitLine: { lineStyle: { color: t.grid } },
   },
-  yAxis: {
-    type: "category",
-    data: labels,
-    inverse: true,
-    axisLabel: { color: t.inkSoft, fontSize: 14 },
-    axisLine: { lineStyle: { color: t.inkSoft } },
-    axisTick: { show: false },
-    splitLine: { show: false },
-  },
+  yAxis: [
+    {
+      type: "category",
+      data: labels,
+      inverse: true,
+      axisLabel: { color: t.ink, fontSize: 16 },
+      axisLine: { lineStyle: { color: t.inkSoft } },
+      axisTick: { show: false },
+      splitLine: { show: false },
+    },
+    // Hidden twin axis: puts the narrow Actual bar on its own slot, centered in the bands
+    { type: "category", data: labels, inverse: true, show: false },
+  ],
   series: [
-    {
-      name: "Poor",
+    ...bands.map((band, i) => ({
+      name: bandLabels[i],
       type: "bar",
       stack: "range",
       barWidth: "55%",
       silent: true,
-      data: bandPoor,
-      itemStyle: { color: t.ink, opacity: bandOpacity[0] },
+      data: band.values,
+      itemStyle: { color: t.ink, opacity: bandOpacity[i] },
       z: 1,
-    },
-    {
-      name: "Satisfactory",
-      type: "bar",
-      stack: "range",
-      barWidth: "55%",
-      silent: true,
-      data: bandSatisfactory,
-      itemStyle: { color: t.ink, opacity: bandOpacity[1] },
-      z: 1,
-    },
-    {
-      name: "Good",
-      type: "bar",
-      stack: "range",
-      barWidth: "55%",
-      silent: true,
-      data: bandGood,
-      itemStyle: { color: t.ink, opacity: bandOpacity[2] },
-      z: 1,
-    },
+    })),
     {
       name: "Actual",
       type: "bar",
       barWidth: "22%",
-      barGap: "-100%",
-      data: actual,
+      yAxisIndex: 1,
+      data: data.map((d) => d[ACTUAL]),
       itemStyle: { color: t.palette[0] },
       label: {
         show: true,
         position: "right",
         color: t.ink,
-        fontSize: 14,
+        fontSize: 16,
         formatter: (p) => `${p.value}%`,
       },
       z: 2,
@@ -131,7 +115,7 @@ chart.setOption({
       type: "scatter",
       symbol: "rect",
       symbolSize: [6, 95],
-      data: targetPoints,
+      data: data.map((d, i) => [d[TARGET], i]),
       itemStyle: { color: t.ink },
       z: 3,
     },
