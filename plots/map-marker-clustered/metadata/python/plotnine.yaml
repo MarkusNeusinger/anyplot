@@ -2,9 +2,9 @@ library: plotnine
 language: python
 specification_id: map-marker-clustered
 created: '2026-01-20T18:52:40Z'
-updated: '2026-12-13T02:44:06Z'
+updated: '2026-12-13T02:50:48Z'
 generated_by: claude-sonnet
-workflow_run: 49057375126
+workflow_run: 49057955273
 issue: 3766
 language_version: 3.14.10
 library_version: 0.15.9
@@ -12,44 +12,41 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/map-marke
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/map-marker-clustered/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 80
+quality_score: 84
 review:
   strengths:
-  - Cluster markers sit at member centroids with legible white bold counts and count-scaled
-    size in both themes
-  - 'Imprint positions 1-4 assigned in canonical order by category frequency, first
-    series #009E73'
-  - Square canvas fits the tall West Coast map with coord_fixed geographic aspect
-  - guides(override_aes) and scale_color_manual(limits=) give filled, visible legend
-    glyphs for only the categories shown
+  - Cluster markers sit at the mean lat/lon of their members (scipy linkage/fcluster
+    + pandas groupby.agg), with bold white counts legible on every fill in both themes
+  - Marker size grows with the count via scale_size_continuous, so the 42-point Los
+    Angeles cluster reads as the smallest group
+  - City labels are placed per city (left, right, above or below) so that none is
+    crossed by a basemap line, in both themes
+  - 'Imprint positions 1-4 assigned by category frequency, Retail first in #009E73;
+    scale_color_manual(limits=) lists only the categories shown'
+  - guides(override_aes) gives filled, visible legend glyphs for both the category
+    and the size legend; legend padded inside its elevated frame
   - Theme tokens threaded through all chrome; no dark-on-dark text
   weaknesses:
-  - 'VQ-02 (both): the city labels are crossed by basemap lines: the California coastline
-    runs through ''Los Angeles'', the OR/WA border through ''Portland'' (whose ''d''
-    also touches its marker) and the WA coast vertex through ''Seattle'' → labels
-    on clear background, free of the boundary lines. Likely cause: city_label_df at
-    lon - 0.8 with ha=''right'' places the text over the simplified coastline path.'
-  - 'VQ-05 (both): the legend title ''Category'' starts on the legend frame''s left
-    edge and ''Entertainment'' ends on its right edge, with no inner padding → at
-    least a few px inside the frame. Likely cause: legend_background frame without
-    legend_margin/legend_box_margin padding.'
-  - 'Suggestion: a few isolated store locations would show individual markers next
-    to the clusters (C2).'
+  - 'Suggestion: close the simplified California outline (its north-east edge at 42°N
+    between -117° and -114.6° is missing, leaving the eastern border as a dangling
+    line) so the basemap reads as complete state shapes.'
+  - 'Suggestion: a few isolated locations away from the metro areas would show individual
+    markers next to the clusters (C2).'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, square 2400x2400 canvas.
-      Chrome: title, axis titles 'Longitude (°)' / 'Latitude (°N)' and ticks in dark ink, all readable; framed legend on the elevated surface with 'Category' and 'Points in cluster'.
-      Data: five cluster circles with white bold counts - Seattle 67 green #009E73, Portland 66 blue, San Francisco 68 purple, Los Angeles 42 ochre, San Diego 57 green - over grey WA/OR/CA outlines; city names in INK_SOFT left of each marker, crossed by boundary lines at Seattle, Portland and Los Angeles. The map fills the left two thirds, legend on the right.
+      Chrome: centered title 'map-marker-clustered · python · plotnine · anyplot.ai', axis titles 'Longitude (°)' / 'Latitude (°N)', ticks in soft ink; framed legend on the elevated surface with 'Category' (Retail, Service, Restaurant, Entertainment) and 'Points in cluster' (50, 60), all text padded inside the frame. All readable.
+      Data: five cluster circles with bold white counts over grey WA/OR/CA outlines - Seattle 67 green #009E73, Portland 66 blue #4467A3, San Francisco 68 purple #C475FD, Los Angeles 42 ochre #BD8233 (smallest), San Diego 57 green. City names in INK_SOFT: Seattle right of its marker, Portland below, San Francisco and San Diego to the left over the ocean, Los Angeles above; no label is crossed by a boundary line. Map fills the left two thirds, legend on the right.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: light ink title, axis titles, ticks, city names and legend text; no dark-on-dark; legend on #242420 with light frame.
-      Data: categorical colors identical to the light render; same layout and label/line crossings.
+      Chrome: title, axis titles, ticks, city names and legend text in light ink; legend on #242420 with a light frame; no dark-on-dark text.
+      Data: categorical colors identical to the light render; size-legend glyphs in light grey; same layout and label placement.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -61,18 +58,18 @@ review:
           in both themes, white counts legible on every marker
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: City labels 'Los Angeles', 'Portland' and 'Seattle' are crossed by
-          basemap boundary lines (defect line)
+        passed: true
+        comment: No text collisions; every city label sits clear of basemap lines
+          and markers
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: Five cluster markers sized 6-11 with white counts; legend glyphs
-          visible and filled in both themes
+          filled and visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -82,11 +79,11 @@ review:
           on saturated fills
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Square canvas suits the tall West Coast map; legend title 'Category'
-          and entry 'Entertainment' touch the legend frame (defect line)
+        passed: true
+        comment: Square canvas suits the tall West Coast map; legend content padded
+          inside its frame; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -98,26 +95,25 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint positions 1-4 in canonical order by frequency (Retail #009E73,
-          Service #C475FD, Restaurant #4467A3, Entertainment #BD8233); backgrounds
-          #FAF8F1 / #1A1A17'
+        comment: 'Imprint positions 1-4 by frequency (Retail #009E73, Service #C475FD,
+          Restaurant #4467A3, Entertainment #BD8233); backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
+        passed: false
         comment: Style-guide baseline typography and palette, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Spine and grid rules met; legend framed on the elevated surface;
-          nothing beyond the baseline
+        comment: Label placement chosen per city (left/right/above/below) to clear
+          every basemap line; legend padded on the elevated surface
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -143,7 +139,8 @@ review:
         passed: true
         comment: 'C1 counts on markers, C2 markers at member centroids, C3 size grows
           with count, C4 dominant-category colors with legend, C5 quiet state-outline
-          basemap: all present'
+          basemap: all present; interactive Notes not applicable to a static library
+          (static image permitted by C6)'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -175,15 +172,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 300 West Coast business locations by type in five real metro areas;
-          neutral and plausible
+        comment: 300 West Coast business locations by type in five metro areas; neutral
+          and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: City coordinates correct (Seattle 47.6/-122.3, SD 32.7/-117.2 read
-          off the axes); counts 67+66+68+42+57 = 300
+        comment: 'Checked: city coordinates (Seattle 47.6/-122.3, San Diego 32.7/-117.2
+          read off the axes); counts 67+66+68+42+57 = 300'
     code_quality:
       score: 10
       max: 10
@@ -213,7 +210,8 @@ review:
         max: 2
         passed: true
         comment: scipy linkage/fcluster and pandas groupby.agg do the clustering;
-          no dead code
+          three geom_text layers only because plotnine takes ha as a parameter; no
+          dead code
       - id: CQ-05
         name: Output & API
         score: 1
@@ -228,7 +226,7 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: Layered grammar with per-layer data; guides(override_aes) for visible
           legend glyphs and scale_color_manual(limits=) to list only the shown categories
       - id: LM-02
@@ -240,12 +238,13 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
-  rendered_at: '2026-12-13T02:40:47Z'
+  rendered_at: '2026-12-13T02:47:37Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
   - annotations
+  - layer-composition
   patterns:
   - data-generation
   dataprep:
@@ -253,3 +252,4 @@ impl_tags:
   - groupby-aggregation
   styling:
   - alpha-blending
+  - grid-styling
