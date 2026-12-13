@@ -7,14 +7,30 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// Net Promoter Score — Q2 2026 customer satisfaction survey (scale 0–100)
-const score = 72;
-const zoneLabel = score >= 70 ? "✓ Promoter Zone"
-               : score >= 30 ? "◎ Passive Zone"
-               : "✗ Detractor Zone";
-const zoneColor = score >= 70 ? "#009E73"
-               : score >= 30 ? "#DDCC77"
-               : "#AE3030";
+// Columns: set these to your data's column names
+const SCORE = "Net Promoter Score"; // role: value
+const LOW = "Scale minimum"; // role: min_value
+const HIGH = "Scale maximum"; // role: max_value
+const BOUNDS = ["Detractor limit", "Promoter limit"]; // role: threshold_
+
+// Data: replace this block with your own record (Q2 2026 customer survey)
+const data = [{ [SCORE]: 72, [LOW]: 0, [HIGH]: 100, [BOUNDS[0]]: 30, [BOUNDS[1]]: 70 }];
+
+// Plot: reads only data and the constants above
+const row = data[0];
+const lo = row[LOW];
+const hi = row[HIGH];
+const score = row[SCORE];
+const cuts = BOUNDS.map((b) => row[b]).filter((v) => v != null);
+const zoneCount = cuts.length + 1;
+// first zone bad (red), last zone good (green), any between fair (amber)
+const zoneColors = Array.from({ length: zoneCount }, (_, i) =>
+  i === 0 ? "#AE3030" : i === zoneCount - 1 ? "#009E73" : "#DDCC77");
+const zoneLabels = Array.from({ length: zoneCount }, (_, i) =>
+  i === 0 ? "✗ Detractor Zone" : i === zoneCount - 1 ? "✓ Promoter Zone" : "◎ Passive Zone");
+const zone = cuts.filter((c) => score >= c).length;
+const bands = [...cuts, hi].map((c, i) => [(c - lo) / (hi - lo), zoneColors[i]]);
+const edges = [lo, ...cuts, hi];
 
 const chart = echarts.init(document.getElementById("container"));
 
@@ -32,26 +48,12 @@ chart.setOption({
       type: "gauge",
       center: ["50%", "58%"],
       radius: "76%",
-      min: 0,
-      max: 100,
+      min: lo,
+      max: hi,
       startAngle: 210,
       endAngle: -30,
       splitNumber: 10,
-      axisLine: {
-        lineStyle: {
-          width: 30,
-          color: [
-            [0.3, "#AE3030"],  // 0–30: poor (matte red)
-            [0.7, "#DDCC77"],  // 30–70: fair (amber)
-            [1.0, "#009E73"],  // 70–100: good (brand green)
-          ],
-        },
-      },
-      progress: {
-        show: true,
-        width: 14,
-        itemStyle: { color: t.palette[0] },
-      },
+      axisLine: { lineStyle: { width: 30, color: bands } },
       pointer: {
         length: "65%",
         width: 8,
@@ -68,12 +70,9 @@ chart.setOption({
       },
       axisLabel: {
         color: t.inkSoft,
-        fontSize: 14,
-        distance: 14,
-        formatter: function (value) {
-          const zones = [0, 30, 70, 100];
-          return zones.includes(Number(value)) ? value : "";
-        },
+        fontSize: 16,
+        distance: 44,
+        formatter: (value) => (edges.includes(Number(value)) ? value : ""),
       },
       anchor: {
         show: true,
@@ -94,16 +93,14 @@ chart.setOption({
       detail: {
         valueAnimation: false,
         offsetCenter: [0, "58%"],
-        formatter: function (value) {
-          return `{val|${value}}\n{lbl|${zoneLabel}}`;
-        },
+        formatter: (value) => `{val|${value}}\n{lbl|${zoneLabels[zone]}}`,
         rich: {
           val: { fontSize: 60, fontWeight: "bold", color: t.ink, lineHeight: 80 },
-          lbl: { fontSize: 18, color: zoneColor, lineHeight: 32 },
+          lbl: { fontSize: 18, color: zoneColors[zone], lineHeight: 32 },
         },
         color: t.ink,
       },
-      data: [{ value: score, name: "Net Promoter Score" }],
+      data: [{ value: score, name: SCORE }],
     },
   ],
 });
