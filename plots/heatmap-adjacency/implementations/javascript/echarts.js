@@ -1,75 +1,101 @@
 // anyplot.ai
 // heatmap-adjacency: Network Adjacency Matrix Heatmap
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 91/100 | Created: 2026-09-05
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 88/100 | Updated: 2026-12-13
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: employee collaboration network, grouped by department -----------
-// Node order is fixed by department membership so the matrix exposes
-// block-diagonal structure (dense intra-department collaboration) without
-// any extra clustering step.
+// Columns: set these to your data's column names
+const SOURCE = "Source"; // role: source
+const TARGET = "Target"; // role: target
+const WEIGHT = "Collaboration strength"; // role: weight
+
+// Data: employee collaboration network, one row per undirected edge. Nodes
+// are listed department by department, so the matrix exposes block-diagonal
+// structure without a separate clustering step.
 const departments = [
   { name: "Engineering", size: 12 },
   { name: "Design", size: 8 },
   { name: "Marketing", size: 10 },
 ];
-
-const nodeNames = [];
-const nodeDept = [];
-departments.forEach((dept, deptIndex) => {
-  for (let i = 1; i <= dept.size; i++) {
-    nodeNames.push(`${dept.name.slice(0, 3).toUpperCase()}-${i}`);
-    nodeDept.push(deptIndex);
-  }
-});
-const n = nodeNames.length;
-
-// Boundary label: show the department name once, centered under its block.
-const boundaryLabel = {};
-let cursor = 0;
-departments.forEach((dept) => {
-  boundaryLabel[cursor + Math.floor((dept.size - 1) / 2)] = dept.name;
-  cursor += dept.size;
-});
-const axisLabelFormatter = (value, index) => boundaryLabel[index] ?? "";
-
-// Fixed-seed LCG so the matrix is reproducible without a browser RNG.
-const makeRng = (seed) => {
-  let state = seed >>> 0;
-  return () => {
-    state = (state * 1664525 + 1013904223) >>> 0;
-    return state / 4294967296;
-  };
+const people = departments.flatMap((dept) =>
+  Array.from({ length: dept.size }, (_, i) => ({
+    id: `${dept.name}-${i + 1}`,
+    group: dept.name,
+  })),
+);
+// Fixed-seed LCG so the network is reproducible without a browser RNG.
+let seedState = 42;
+const rng = () => {
+  seedState = (seedState * 1664525 + 1013904223) >>> 0;
+  return seedState / 4294967296;
 };
-const rng = makeRng(42);
-
-// Symmetric weight matrix: dense within a department, sparse across.
-const weights = Array.from({ length: n }, () => new Array(n).fill(0));
-for (let i = 0; i < n; i++) {
-  for (let j = i + 1; j < n; j++) {
-    const sameDept = nodeDept[i] === nodeDept[j];
-    let w = 0;
-    if (sameDept && rng() > 0.12) {
-      w = 0.35 + rng() * 0.6;
-    } else if (!sameDept && rng() > 0.75) {
-      w = 0.05 + rng() * 0.3;
-    }
-    w = Math.round(w * 100) / 100;
-    weights[i][j] = w;
-    weights[j][i] = w;
+const edgeWeight = (i, j) => {
+  const sameDept = people[i].group === people[j].group;
+  let w = 0;
+  if (sameDept && rng() > 0.12) {
+    w = 0.35 + rng() * 0.6;
+  } else if (!sameDept && rng() > 0.75) {
+    w = 0.05 + rng() * 0.3;
   }
-}
+  return Math.round(w * 100) / 100;
+};
+const data = people
+  .flatMap((a, i) => people.slice(i + 1).map((b, k) => [i, i + 1 + k]))
+  .map(([i, j]) => [i, j, edgeWeight(i, j)])
+  .filter(([, , w]) => w > 0)
+  .map(([i, j, w]) => ({
+    [SOURCE]: people[i].id,
+    [TARGET]: people[j].id,
+    [WEIGHT]: w,
+  }));
 
-// Heatmap cells: [colIndex, rowIndex, weight]. The diagonal (self) is
-// omitted entirely; absent edges (weight 0) get an explicit near-background
-// fill so they read as "no connection" rather than the low end of the scale.
+// Plot: reads only data and the constants above
+// Node order: departments in the order their members first appear as a
+// source, members in natural (numeric) order inside each department.
+// The department is the part of a node id before its trailing number.
+const departmentOf = (id) => String(id).slice(0, String(id).lastIndexOf("-"));
+const departmentRank = [...new Set(data.map((d) => departmentOf(d[SOURCE])))];
+const groupOf = new Map();
+data.forEach((d) => {
+  groupOf.set(d[SOURCE], departmentOf(d[SOURCE]));
+  groupOf.set(d[TARGET], departmentOf(d[TARGET]));
+});
+const rank = (id) => {
+  const r = departmentRank.indexOf(groupOf.get(id));
+  return r < 0 ? departmentRank.length : r;
+};
+const nodes = [...groupOf.keys()].sort(
+  (a, b) => rank(a) - rank(b) || String(a).localeCompare(String(b), undefined, { numeric: true }),
+);
+const index = new Map(nodes.map((name, k) => [name, k]));
+
+// Symmetric weight lookup, both triangles filled; the diagonal stays empty.
+const weight = new Map();
+data.forEach((d) => {
+  const a = index.get(d[SOURCE]);
+  const b = index.get(d[TARGET]);
+  weight.set(`${a},${b}`, d[WEIGHT]);
+  weight.set(`${b},${a}`, d[WEIGHT]);
+});
+
+// Department name once, centered under its block, as the axis label.
+const groups = [...new Set(groupOf.values())];
+const boundaryLabel = {};
+groups.forEach((g) => {
+  const members = nodes.map((name, k) => (groupOf.get(name) === g ? k : -1)).filter((k) => k >= 0);
+  boundaryLabel[members[Math.floor((members.length - 1) / 2)]] = g;
+});
+const axisLabelFormatter = (value, k) => boundaryLabel[k] ?? "";
+
+// Absent edges get an explicit page-like fill so they never read as the low
+// end of the scale; the diagonal (self-pairs) is left out.
 const cells = [];
-for (let row = 0; row < n; row++) {
-  for (let col = 0; col < n; col++) {
-    if (row === col) continue;
-    const w = weights[row][col];
+nodes.forEach((rowName, row) => {
+  nodes.forEach((colName, col) => {
+    if (row === col) return;
+    const w = weight.get(`${row},${col}`) ?? 0;
     cells.push({
       value: [col, row, w],
       itemStyle:
@@ -77,32 +103,37 @@ for (let row = 0; row < n; row++) {
           ? { color: t.elevatedBg, borderColor: t.pageBg, borderWidth: 1 }
           : { borderColor: t.pageBg, borderWidth: 1 },
     });
-  }
-}
-
-// Notable structural exceptions: the strongest cross-department ties that
-// bridge otherwise-separate blocks. Called out with a ring marker so the
-// viewer's eye is drawn past the block-diagonal pattern to the few
-// collaborations that cross department lines.
-const bridges = [];
-for (let i = 0; i < n; i++) {
-  for (let j = i + 1; j < n; j++) {
-    if (nodeDept[i] !== nodeDept[j] && weights[i][j] > 0) {
-      bridges.push([i, j, weights[i][j]]);
-    }
-  }
-}
-bridges.sort((a, b) => b[2] - a[2]);
-const bridgeMarkers = [];
-bridges.slice(0, 3).forEach(([i, j]) => {
-  bridgeMarkers.push([j, i]);
-  bridgeMarkers.push([i, j]);
+  });
 });
 
-// --- Init -------------------------------------------------------------------
+// The strongest cross-department ties get a ring marker (each pair mirrored).
+const bridgeMarkers = data
+  .filter((d) => departmentOf(d[SOURCE]) !== departmentOf(d[TARGET]))
+  .sort((a, b) => b[WEIGHT] - a[WEIGHT])
+  .slice(0, 3)
+  .flatMap((d) => {
+    const i = index.get(d[SOURCE]);
+    const j = index.get(d[TARGET]);
+    return [[j, i], [i, j]];
+  });
+
+// visualMap takes evenly spaced colors, so sample the Imprint field stops.
+const rampAt = (stops, v) => {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
+const ramp = Array.from({ length: 256 }, (_, k) => rampAt(t.seqFields, k / 255));
+const weights = data.map((d) => d[WEIGHT]);
+const wMin = Math.min(...weights);
+const wMax = Math.max(...weights);
+
+const nodeName = (k) => nodes[k];
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option -----------------------------------------------------------------
 chart.setOption({
   animation: false,
   backgroundColor: "transparent",
@@ -115,25 +146,24 @@ chart.setOption({
   tooltip: {
     formatter: (p) =>
       p.value[2] > 0
-        ? `${nodeNames[p.value[1]]} ↔ ${nodeNames[p.value[0]]}<br/>strength: ${p.value[2].toFixed(2)}`
-        : `${nodeNames[p.value[1]]} ↔ ${nodeNames[p.value[0]]}<br/>no connection`,
+        ? `${nodeName(p.value[1])} ↔ ${nodeName(p.value[0])}<br/>${WEIGHT}: ${p.value[2].toFixed(2)}`
+        : `${nodeName(p.value[1])} ↔ ${nodeName(p.value[0])}<br/>no connection`,
   },
   grid: { left: 110, right: 170, top: 110, bottom: 90 },
   xAxis: {
     type: "category",
-    data: nodeNames,
+    data: nodes,
     position: "bottom",
     axisLine: { show: false },
     axisTick: { show: false },
     splitLine: { show: false },
     axisLabel: { color: t.inkSoft, fontSize: 14, interval: 0, formatter: axisLabelFormatter },
-    // Boundary labels keep the 30-node axis readable; hovering near the axis
-    // still reveals the individual node name via the axis pointer.
+    // Boundary labels keep the axis readable; hovering reveals each node name.
     axisPointer: { show: true, type: "line", label: { show: true, backgroundColor: t.ink, color: t.pageBg, fontSize: 12 } },
   },
   yAxis: {
     type: "category",
-    data: nodeNames,
+    data: nodes,
     inverse: true,
     axisLine: { show: false },
     axisTick: { show: false },
@@ -141,25 +171,24 @@ chart.setOption({
     axisLabel: { color: t.inkSoft, fontSize: 14, interval: 0, formatter: axisLabelFormatter },
     axisPointer: { show: true, type: "line", label: { show: true, backgroundColor: t.ink, color: t.pageBg, fontSize: 12 } },
   },
-  // Lets viewers zoom into a department block to inspect individual node
-  // pairs on the 30x30 matrix without cluttering the static view with labels.
+  // Zoom into a department block to inspect single node pairs.
   dataZoom: [
     { type: "inside", xAxisIndex: 0, filterMode: "none" },
     { type: "inside", yAxisIndex: 0, filterMode: "none" },
   ],
   visualMap: {
     type: "continuous",
-    min: 0.05,
-    max: 1,
+    min: wMin,
+    max: wMax,
     calculable: false,
     orient: "vertical",
     right: 16,
     top: "middle",
     itemWidth: 22,
     itemHeight: 260,
-    text: ["Strong", "Weak"],
+    text: [`${wMax.toFixed(2)} strong`, `${wMin.toFixed(2)} weak`],
     textStyle: { color: t.inkSoft, fontSize: 14 },
-    inRange: { color: t.seq },
+    inRange: { color: ramp },
   },
   series: [
     {
@@ -176,7 +205,7 @@ chart.setOption({
       itemStyle: { color: "transparent", borderColor: t.ink, borderWidth: 2 },
       tooltip: {
         formatter: (p) =>
-          `${nodeNames[p.value[1]]} ↔ ${nodeNames[p.value[0]]}<br/>notable cross-department bridge (strength ${weights[p.value[1]][p.value[0]].toFixed(2)})`,
+          `${nodeName(p.value[1])} ↔ ${nodeName(p.value[0])}<br/>notable cross-department bridge (${WEIGHT}: ${weight.get(`${p.value[1]},${p.value[0]}`).toFixed(2)})`,
       },
       z: 10,
     },
