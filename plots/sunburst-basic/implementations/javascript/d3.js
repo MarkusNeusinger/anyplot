@@ -1,70 +1,60 @@
 // anyplot.ai
 // sunburst-basic: Basic Sunburst Chart
-// Library: d3 7.9.0 | JavaScript 22.23.1
-// Quality: 91/100 | Created: 2026-07-26
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-13
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Cloud infrastructure spend, thousands USD/month, by business unit -> service -> workload.
-const data = {
-  name: "Cloud Spend",
-  children: [
-    {
-      name: "Engineering",
-      children: [
-        {
-          name: "Compute",
-          children: [
-            { name: "Production", value: 42 },
-            { name: "Staging", value: 18 },
-            { name: "ML Training", value: 26 },
-          ],
-        },
-        {
-          name: "Storage",
-          children: [
-            { name: "Object Storage", value: 21 },
-            { name: "Block Storage", value: 14 },
-          ],
-        },
-        { name: "Networking", value: 19 },
-      ],
-    },
-    {
-      name: "Data & Analytics",
-      children: [
-        { name: "Data Warehouse", value: 24 },
-        { name: "Streaming Pipeline", value: 16 },
-        {
-          name: "BI Tools",
-          children: [
-            { name: "Dashboards", value: 9 },
-            { name: "Ad-hoc Queries", value: 7 },
-          ],
-        },
-      ],
-    },
-    {
-      name: "Operations",
-      children: [
-        { name: "Monitoring", value: 15 },
-        { name: "Security", value: 12 },
-        { name: "Backup & DR", value: 11 },
-      ],
-    },
-  ],
-};
+// Columns: set these to your data's column names
+const LEVEL_1 = "Business unit"; // role: level_1
+const LEVEL_2 = "Service"; // role: level_2
+const LEVEL_3 = "Workload"; // role: level_3
+const VALUE = "Spend (thousand USD/month)"; // role: value
 
+// Data: cloud infrastructure spend by business unit -> service -> workload,
+// one row per leaf; replace this block with your own records
+const data = [
+  { [LEVEL_1]: "Engineering", [LEVEL_2]: "Compute", [LEVEL_3]: "Production", [VALUE]: 42 },
+  { [LEVEL_1]: "Engineering", [LEVEL_2]: "Compute", [LEVEL_3]: "Staging", [VALUE]: 18 },
+  { [LEVEL_1]: "Engineering", [LEVEL_2]: "Compute", [LEVEL_3]: "ML Training", [VALUE]: 26 },
+  { [LEVEL_1]: "Engineering", [LEVEL_2]: "Storage", [LEVEL_3]: "Object Storage", [VALUE]: 21 },
+  { [LEVEL_1]: "Engineering", [LEVEL_2]: "Storage", [LEVEL_3]: "Block Storage", [VALUE]: 14 },
+  { [LEVEL_1]: "Engineering", [LEVEL_2]: "Networking", [LEVEL_3]: null, [VALUE]: 19 },
+  { [LEVEL_1]: "Data & Analytics", [LEVEL_2]: "Data Warehouse", [LEVEL_3]: null, [VALUE]: 24 },
+  { [LEVEL_1]: "Data & Analytics", [LEVEL_2]: "Streaming Pipeline", [LEVEL_3]: null, [VALUE]: 16 },
+  { [LEVEL_1]: "Data & Analytics", [LEVEL_2]: "BI Tools", [LEVEL_3]: "Dashboards", [VALUE]: 9 },
+  { [LEVEL_1]: "Data & Analytics", [LEVEL_2]: "BI Tools", [LEVEL_3]: "Ad-hoc Queries", [VALUE]: 7 },
+  { [LEVEL_1]: "Operations", [LEVEL_2]: "Monitoring", [LEVEL_3]: null, [VALUE]: 15 },
+  { [LEVEL_1]: "Operations", [LEVEL_2]: "Security", [LEVEL_3]: null, [VALUE]: 12 },
+  { [LEVEL_1]: "Operations", [LEVEL_2]: "Backup & DR", [LEVEL_3]: null, [VALUE]: 11 },
+];
+
+// Plot: reads only data and the constants above
 // --- Layout -------------------------------------------------------------
+// Rows -> nested tree; a row whose deeper level is null ends at its own ring.
+const levels = [LEVEL_1, LEVEL_2, LEVEL_3];
+const nest = (rows, depth) =>
+  Array.from(
+    d3.group(
+      rows.filter((d) => d[levels[depth]] != null),
+      (d) => d[levels[depth]],
+    ),
+    ([name, group]) => {
+      const children = depth + 1 < levels.length ? nest(group, depth + 1) : [];
+      return children.length
+        ? { name, children }
+        : { name, value: d3.sum(group, (d) => d[VALUE]) };
+    },
+  );
+const tree = { name: "root", children: nest(data.filter((d) => d[VALUE] != null), 0) };
 const margin = { top: 130, right: 20, bottom: 20, left: 20 };
 const size = Math.min(width - margin.left - margin.right, height - margin.top - margin.bottom);
 const radius = size / 2;
 
 const root = d3
-  .hierarchy(data)
+  .hierarchy(tree)
   .sum((d) => d.value)
   .sort((a, b) => b.value - a.value);
 d3.partition().size([2 * Math.PI, radius])(root);
