@@ -112,16 +112,17 @@ boundaries.forEach((name, i) => {
 // --- Triple point and critical point markers with annotations ---
 const fmtP = (p) => (p >= 1e6 ? `${d3.format(".1f")(p / 1e6)} MPa` : `${d3.format(".0f")(p)} Pa`);
 [
-  { row: triple, fill: t.ink,        name: "Triple point",   dx: 14,  anchor: "start", dec: 2 },
-  { row: crit,   fill: t.palette[3], name: "Critical point", dx: -14, anchor: "end",   dec: 1 },
+  { row: triple, fill: t.ink,        name: "Triple point",   dx: 14,  anchor: "start", dec: 2, nameDy: -12, valDy: 6 },
+  // Critical point: both lines above the marker, clear of the curve arriving from the lower left
+  { row: crit,   fill: t.palette[3], name: "Critical point", dx: -14, anchor: "end",   dec: 1, nameDy: -34, valDy: -14 },
 ].filter((m) => m.row).forEach((m) => {
   const cx = x(m.row[TEMPERATURE]), cy = y(m.row[PRESSURE]);
   g.append("circle").attr("cx", cx).attr("cy", cy).attr("r", 9)
     .attr("fill", m.fill).attr("stroke", t.pageBg).attr("stroke-width", 3);
-  g.append("text").attr("x", cx + m.dx).attr("y", cy - 12)
+  g.append("text").attr("x", cx + m.dx).attr("y", cy + m.nameDy)
     .attr("text-anchor", m.anchor).attr("fill", t.ink)
     .style("font-size", "14px").style("font-weight", "600").text(m.name);
-  g.append("text").attr("x", cx + m.dx).attr("y", cy + 6)
+  g.append("text").attr("x", cx + m.dx).attr("y", cy + m.valDy)
     .attr("text-anchor", m.anchor).attr("fill", t.inkSoft)
     .style("font-size", "14px")
     .text(`${d3.format(`.${m.dec}f`)(m.row[TEMPERATURE])} K · ${fmtP(m.row[PRESSURE])}`);
