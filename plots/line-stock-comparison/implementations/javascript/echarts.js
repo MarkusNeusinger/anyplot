@@ -14,7 +14,8 @@ const SYMBOL = "Symbol"; // role: symbol
 const PRICE = "Price (USD)"; // role: price
 
 // Data: replace this block with your own records, one object per row
-const symbols = ["AAPL", "GOOGL", "MSFT", "SPY"];
+// Fictional tickers (the last one a fictional broad-market index fund), so no real company is shown with invented returns
+const symbols = ["NVLA", "ORBX", "KITE", "BMKT"];
 const dailyDrifts = [0.00055, 0.00035, 0.0004, 0.00025];
 const dailyVolatilities = [0.016, 0.019, 0.014, 0.009];
 // Tiny LCG: the browser has no seeded Math.random, so this stands in for it.
