@@ -2,134 +2,131 @@ library: d3
 language: javascript
 specification_id: heatmap-polar
 created: '2026-09-05T03:27:59Z'
-updated: '2026-09-05T03:43:20Z'
+updated: '2026-12-13T10:11:44Z'
 generated_by: claude-sonnet
-workflow_run: 33941630423
+workflow_run: 49096325615
 issue: 5244
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-polar/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-polar/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-polar/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-polar/javascript/d3/plot-dark.html
-quality_score: 92
+quality_score: 88
 review:
   strengths:
-  - Explicit peak-traffic annotation (bold outline on the highest-traffic cell, leader
-    line, and "Peak traffic / Tue 8pm · 890 visits" label) now gives the chart a clear
-    focal point and states its insight instead of relying on color alone
-  - Refined colorbar legend with rounded-cap gradient bar and intermediate tick marks
-    at 25/50/75% gives the legend a more graduated, polished feel
-  - 'Correct polar-heatmap geometry via d3.arc(): hour-of-day wraps continuously as
-    the angular axis, day-of-week forms concentric rings from Mon (innermost) to Sun
-    (outermost)'
-  - Sequential Imprint colormap (brand green → blue) is correctly single-polarity
-    for positive visit counts and identical across both themes
-  - Theme-adaptive chrome is fully correct in both renders — background, text, spokes,
-    and cell-separator strokes all pull from window.ANYPLOT_TOKENS
-  - Angular axis labeled at readable 6-hour intervals with spokes; day labels use
-    a stroke halo for legibility over any cell color
-  - Deterministic reproducibility via a tiny seeded LCG (Math.random() correctly avoided
-    since it isn't seedable in-browser)
-  - 'Clean idiomatic D3: canonical selection.data().join() pattern, no fake interactive
-    elements'
+  - 'Correct polar geometry with d3.arc(): 24 equal hour sectors close at 12am without
+    a seam, Mon innermost to Sun outermost, page-colored cell borders stay subordinate'
+  - imprint_seq built from the theme's t.seqFields stops with a positioned d3.scaleLinear,
+    so low values recede and peaks stand out in both themes
+  - Ring labels on an empty 45-degree spoke with paint-order halos stay legible over
+    every cell color
+  - Theme-adaptive chrome throughout via window.ANYPLOT_TOKENS; all text readable
+    in both renders
+  - Column constants and a self-contained Data block keep the plot code data-driven
+    (hour labels, spokes and colorbar values derived from the data)
   weaknesses:
-  - 'CQ-01: three small helper functions (formatHour, lcg, trafficShape) deviate slightly
-    from a strict flat KISS script, though justified by deterministic data generation
-    needs'
-  - 168 densely packed wedges are all individually distinguishable but the chart remains
-    visually busy at a glance — an optional coarser radial value tick could aid quick
-    value estimation beyond the legend
+  - 'SC-03 (both): the colorbar''s labels sit at non-round values (25, 241, 458, 674,
+    890 visits), so a reader reads values off awkward numbers → labelled round ticks
+    across the range, e.g. 200, 400, 600, 800 visits. Likely cause: the legend-tick
+    labels are placed at fixed fractions 0.25/0.5/0.75 of the data extent instead
+    of color.ticks(4) or a d3.axisBottom on a linear scale over the bar.'
+  - 'Suggestion: a dashed or lighter leader line would cross the outer rings less
+    prominently.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (~#FAF8F1), not pure white.
-      Chrome: Bold dark title "heatmap-polar · javascript · d3 · anyplot.ai" centered at top, fully visible. Angular tick labels (12am, 6am, 12pm, 6pm) in soft grey ink around the circle with thin spokes. Day labels (Mon-Sun) in dark ink with a light stroke halo along the upper-right spoke, legible over the varying wedge colors beneath. Bottom colorbar legend has a rounded-cap gradient bar, intermediate tick marks, "25 visits" / "890 visits" min/max labels, and a descriptive caption below — all readable.
-      Data: 168 wedge cells colored on the Imprint sequential scale (brand green #009E73 → blue) show a clear low-traffic majority (green) with two elevated bands (blue) at morning-commute and evening-peak hours. The single highest-traffic cell (Tue 8pm, 890 visits) is outlined in dark ink with a leader line and "Peak traffic" annotation, giving the chart an explicit focal point.
-      Legibility verdict: PASS - all text is readable against the light background, no light-on-light issues.
+      Background: warm off-white #FAF8F1.
+      Chrome: bold dark title 'heatmap-polar · javascript · d3 · anyplot.ai' centered at top; soft-ink hour labels 12am/6am/12pm/6pm at the four spokes; bold Mon-Sun ring labels with page-colored halos along the upper-right 45-degree spoke; 'Peak traffic / Tue 8pm · 890 visits' callout upper left; rounded colorbar at the bottom with '25 visits' and '890 visits' end labels, intermediate ticks now labelled 241, 458, 674, and the caption 'Hourly website visits by day of week'. All readable.
+      Data: 168 ring-segment cells in the light imprint_seq fields ramp (pale mint -> brand green -> teal -> blue -> deep violet). Weekday morning (about 7-10am) and evening (about 6-10pm) bands dark blue/violet; weekend rings and night hours pale mint. Peak cell Tue 8pm outlined in ink. Seamless join at 12am.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (~#1A1A17), not pure black.
-      Chrome: Title, tick labels, and day labels all flip to light/white ink and remain fully legible. Cell-separator strokes and spokes flip to match the dark page background while remaining visible. Peak annotation leader line and outline flip to light ink, still clearly visible against the dark surface. Legend text and gradient bar remain clearly readable.
-      Data: Wedge colors are identical to the light render (brand green → blue), confirming only chrome (background, text, strokes) changed between themes. Peak cell is the same Tue 8pm wedge as in light mode.
-      Legibility verdict: PASS - no dark-on-dark failures found; all chrome elements are light-colored against the near-black background.
+      Background: warm near-black #1A1A17.
+      Chrome: title, hour labels, ring labels (light ink with dark halo), callout, colorbar labels 25/241/458/674/890 and caption all light and readable; cell borders and spokes flip to the dark page color; no dark-on-dark text.
+      Data: same layout and values; the continuous ramp uses the dark fields stops (dark olive -> green -> teal -> pale blue -> lavender), so peaks are bright and lows recede. Peak outline flips to light ink.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicit; day labels use stroke halo for contrast
-          against varying cell colors; readable in both themes
+        comment: All font sizes set in px (title 26, hour labels 18, ring labels 15
+          bold with halo, legend 14, callout 16/14); every text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text or data, including the new peak annotation
+        comment: No text collides with text; ring labels sit on the empty 45-degree
+          spoke with page-colored halos; callout text sits outside the ring
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 168 wedges all individually visible via thin page-bg strokes, dense
-          but not crowded
+        comment: 168 cells clearly visible, separated by thin page-colored borders;
+          colorbar gradient visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: CVD-safe sequential scale
+        comment: Sequential ramp varies strongly in lightness; no red-green reliance
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Well-centered circle, balanced margins, nothing clipped, legend and
-          annotation fully within canvas
+        comment: 'Square 2400x2400 canvas well used: ring fills most of it, colorbar
+          below, balanced margins, nothing clipped'
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive hour/day ticks plus legend caption
+        comment: am/pm hour labels, Mon-Sun ring labels, colorbar ends in visits and
+          a descriptive caption
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Correct imprint_seq, identical data colors across themes, theme-correct
-          chrome and backgrounds
+        comment: 'imprint_seq from t.seqFields with the theme''s fields stops (light:
+          pale mint to deep violet; dark: olive to pale lavender); backgrounds #FAF8F1
+          / #1A1A17; chrome theme-correct'
     design_excellence:
-      score: 17
+      score: 13
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Peak annotation and refined rounded-cap legend with intermediate
-          ticks lift this clearly above a bare default
+        comment: 'Beyond baseline: deliberate weight hierarchy (bold title, bold haloed
+          ring labels, soft-ink hour labels) and a rounded-cap colorbar with caption'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 4
         max: 6
         passed: true
-        comment: Legend polish (rounded ends, tick marks), consistent stroke treatment
-          across wedges and peak outline
+        comment: Ring labels on a dedicated empty 45-degree spoke with paint-order
+          halos; page-colored cell borders that stay subordinate; sparse four-spoke
+          grid
       - id: DE-03
         name: Data Storytelling
-        score: 6
+        score: 4
         max: 6
         passed: true
-        comment: Explicit peak-traffic callout with leader line and label states the
-          insight directly - viewer immediately sees the story
+        comment: 'Chooses its own focal point: the highest-traffic cell outlined in
+          ink with a labelled leader (Tue 8pm, 890 visits)'
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -137,113 +134,126 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct polar heatmap, continuous angular wrap, radial rings
+        comment: 'Correct polar heatmap: hour as angle, day of week as concentric
+          rings'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Readable-interval angular labels, colorbar legend, cell borders,
-          cyclic continuity
+        comment: Seamless wrap at 12am, Mon innermost, every ring labelled, angular
+          labels every 6 h in cyclic order, sequential colormap with colorbar, thin
+          cell borders (C1-C4 met)
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Hour to angle, day to radius, all 168 cells shown
+        passed: false
+        comment: Hour to angle and day to ring correct, all 168 cells at their categories;
+          the colorbar now labels 241/458/674 between its 25 and 890 ends, but at
+          non-round values (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Exact mandated title format; legend accurate
+        comment: Title is exactly 'heatmap-polar · javascript · d3 · anyplot.ai';
+          colorbar labels and caption are reader text
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Morning commute, evening peak, and weekend lazy-midday shapes with
-          noise
+        comment: Shows weekday commute and evening peaks, a weekend midday bump, overnight
+          lows and the seamless midnight wrap
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Website traffic by hour/day, real and neutral
+        comment: 'Hourly website traffic by day of week: plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Plausible visit counts and diurnal/weekly shape
+        comment: 25-890 visits per hour is sensible for a mid-size site; the spec
+          has no Check values
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Small helper functions (lcg, trafficShape, formatHour) reasonable
-          but deviate from a strict flat script
+        comment: 'Reads top to bottom: tokens, column constants, Data block, Plot;
+          only short helpers (formatHour, lcg, bump) and arc accessors'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seeded LCG, fully deterministic
+        comment: Seeded LCG, deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the provided d3 global
+        comment: No imports; only the d3 global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, no fake UI or interactivity
+        comment: Appropriate complexity; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Correct #container mount contract, current D3 v7 join API'
+        comment: 'Renders into #container at ANYPLOT_SIZE; current d3 v7 join API;
+          no animation'
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Canonical d3.arc(), scaleSequential, selection.data().join()
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: d3.arc() radial wedge construction with custom angular/radial mapping
-          is genuinely D3-distinctive
+        comment: 'Idiomatic d3: d3.arc() generator with accessors, selection.data().join(),
+          multi-stop scaleLinear per the library prompt'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Reuses the d3.arc generator for the peak outline and builds the colorbar's
+          SVG linearGradient from the scale
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T10:08:40Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - annotations
   - polar-projection
+  - custom-legend
   - manual-ticks
   patterns:
   - data-generation
   dataprep: []
   styling:
-  - custom-colormap
-  - gradient-fill
+  - minimal-chrome
   - edge-highlighting
+  - gradient-fill
+  - custom-colormap

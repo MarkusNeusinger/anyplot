@@ -2,63 +2,49 @@ library: d3
 language: javascript
 specification_id: heatmap-stripes-climate
 created: '2026-08-25T01:09:38Z'
-updated: '2026-08-25T01:25:37Z'
+updated: '2026-12-13T10:10:34Z'
 generated_by: claude-sonnet
-workflow_run: 32796185366
+workflow_run: 49096086726
 issue: 4423
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-stripes-climate/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-stripes-climate/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-stripes-climate/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-stripes-climate/javascript/d3/plot-dark.html
-quality_score: 95
+quality_score: 82
 review:
   strengths:
-  - SVG defs-based linearGradient with a D3 data-join of <stop> elements — a genuinely
-    D3/SVG-native way to render the continuous color transition, directly addressing
-    the prior review's LM-02 feedback
-  - New record-warmest-year outline adds a real focal point/storytelling layer (theme-adaptive
-    ink stroke, 0.35 opacity) without introducing any axes, labels, or gridlines —
-    addresses the prior review's DE-03 feedback while staying inside the spec's zero-chrome
-    rule
-  - 'Correct temperature semantic exception: diverging stops reordered so cold anomalies
-    read blue and warm anomalies read red, exactly matching the style guide''s domain-convention
-    carve-out'
-  - Symmetric d3.scaleSequential domain ([-extent, extent]) genuinely centers the
-    colormap at zero per spec
-  - 'Pure minimalism preserved: no axes, ticks, gridlines, or labels; equal-width,
-    no-gap, edge-to-edge stripes'
-  - Deterministic, realistic warming curve (~-0.35°C to ~+1.2°C vs. 1961-1990 baseline)
-    matching real HadCRUT/GISS-style magnitudes
-  - Data colors are pixel-identical between light and dark renders; only chrome (title
-    bar, emphasis-outline stroke color) flips theme
-  - Clean, idiomatic D3 with a KISS structure, deterministic LCG seed, and no fake
-    interactivity
+  - 'Imprint diverging fields ramp (t.divFields) reversed for the temperature semantic
+    exception: cold years blue, warm years red, near-zero years in the page color
+    in each theme'
+  - Symmetric zero-centred scaleLinear domain [-extent, 0, extent] so equal anomalies
+    get equal intensity
+  - 175 equal-width, gap-free stripes placed by d3.scaleBand, edge to edge, with no
+    axes, ticks or gridlines
+  - Data join of <stop> elements builds a hard-stop SVG linearGradient, a d3/SVG-native
+    rendering of the band
+  - Column constants and a marked Data block keep the plot code driven by the data
+    alone
   weaknesses:
-  - Spec targets an ~3:1 aspect ratio; the delivered 16:9 landscape canvas (the correct
-    choice of the two platform-gated sizes) still falls short of that target — not
-    actionable in code, purely a platform canvas-gate constraint
-  - The record-warmest-year emphasis outline is subtle (0.35 opacity, 2px stroke)
-    — a slightly stronger stroke or opacity could make the focal point read more immediately
-    without adding any forbidden chrome
-  - Library Mastery could go further — the gradient-stop data-join is a nice touch,
-    but the rest of the implementation (scaleBand, scaleSequential) remains fairly
-    generic D3 usage
+  - 'SC-02 (both): a theme-ink outline rectangle (stroke-opacity 0.35, 2 px) is drawn
+    over the record-warmest stripe near the right edge, breaking the spec''s ''the
+    stripes alone as the plot'' property (C3) → remove the outline so only the stripes
+    remain. Likely cause: the recordYear rect appended after the gradient rect.'
+  - 'Suggestion: a slightly taller title band with more breathing room above the stripes
+    would separate the chrome from the data more calmly.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white title bar at top (~#FAF8F1), matching the Imprint light-theme surface.
-      Chrome: Centered, bold, dark-ink title "heatmap-stripes-climate · javascript · d3 · anyplot.ai" — fully readable, no overlap or clipping. No axes, ticks, labels, or gridlines anywhere, matching the spec's "pure data visualization" requirement.
-      Data: 175 equal-width vertical stripes (years 1850-2024) fill the rest of the canvas edge-to-edge with no gaps, running from a muted pale blue-gray on the left (coolest, earliest years) through a near-neutral middle to a saturated matte red on the right (warmest, most recent years), rendered as a single continuous SVG linearGradient. A thin, subtle ink-colored outline (stroke-opacity 0.35) highlights the single record-warmest stripe near the right edge, adding a focal point without any new data encoding.
-      Legibility verdict: PASS — title fully readable, no dark-on-dark or light-on-light issues.
+      Background: warm off-white #FAF8F1 title band across the top (~80 px of 1800 at display scale).
+      Chrome: centred bold title 'heatmap-stripes-climate · javascript · d3 · anyplot.ai' in dark ink, about a third of the width, fully readable. No axes, ticks, labels or gridlines.
+      Data: 175 equal-width touching stripes fill the rest of the canvas edge to edge: muted slate blues on the left (1850s), near-page off-white stripes through the middle (years near zero), rising through pinks to matte red #AE3030-like on the right; warm and cool years interleave. A faint dark outline marks one stripe near the right edge (record-warmest year).
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black title bar (~#1A1A17), matching the Imprint dark-theme surface.
-      Chrome: Same title now renders in light ink and remains clearly legible — no dark-on-dark issue. The emphasis-outline stroke now renders in light ink (theme-adaptive), visible at the identical x-position as in the light render.
-      Data: Stripe colors are pixel-identical to the light render (same blue-to-red progression and relative saturation pattern, same record-warmest stripe highlighted) — only the chrome (title bar background/text color, outline stroke color) flips between themes, exactly as required.
-      Legibility verdict: PASS — title fully readable, no theme-adaptation failures found.
-
-    Cross-check: cropped both renders around the record-warmest stripe (pixels 2900-3200 of 3200 width) — the outline sits at the identical x-position in both themes, confirming the highlighted year is data-driven and theme-adaptive rather than accidental.
+      Background: warm near-black #1A1A17 title band.
+      Chrome: same title in light ink, clearly readable; no dark-on-dark text.
+      Data: same stripes with the dark theme's fields stops: dim blues on the left, near-zero years recede into the near-black page color in the middle, reds brighten to the right; the record-year outline renders in light ink at the same position. Continuous ramp correctly uses the dark stops.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -69,72 +55,74 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title font-size and weight explicitly set, fully readable in both
-          themes
+        comment: Only text is the mandated title at 22 px / weight 600 in theme ink;
+          fully readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping elements
+        comment: No overlapping text; title sits in its own band above the stripes
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Stripes clearly visible, smooth continuous gradient
+        comment: All 175 stripes visible as distinct equal-width bands in both renders
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Blue-red diverging encoding with good contrast, not red-green-only
+        comment: Blue-red diverging encoding, CVD-safe, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Stripes fill full canvas edge-to-edge, nothing cut off
+        comment: Stripes fill the canvas edge to edge below a 64 px title band; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A - spec forbids axis labels; correctly omitted
+        comment: 'N/A: the spec forbids axes and labels; correctly omitted'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Correct Imprint div stops with temperature semantic exception (cold=blue,
-          warm=red); theme-correct backgrounds in both renders
+        comment: 'imprint_div with the theme''s fields stops (t.divFields), reversed
+          for the temperature semantic exception (cold blue, warm red); near-zero
+          years take the page color; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 16
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Thoughtful semantic color reorder, smooth continuous gradient technique,
-          clearly above library defaults
+        comment: 'Style-guide baseline: Imprint ramp, theme tokens, explicit title
+          size; nothing beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Clean, no grid/spines needed; the new subtle emphasis outline shows
-          attention to detail
+        passed: false
+        comment: Clean edge-to-edge band with no chrome, as the spec mandates; no
+          refinement beyond the baseline
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Record-warmest-year outline creates a genuine focal point and visual
-          hierarchy, guiding the viewer's eye to the extreme
+        passed: false
+        comment: The record-warmest outline is a highlight the characteristic section
+          excludes (stripes alone), so it earns no credit
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -142,27 +130,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct warming-stripes chart type
+        comment: Correct warming-stripes chart
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: No axes/labels/gridlines, equal-width no-gap bars, zero-centered
-          symmetric diverging scale all correct; 16:9 vs. spec's ~3:1 aspect target
-          is a platform canvas-gate constraint, not a code gap
+        passed: false
+        comment: C1, C2, C4 met; C3 (the stripes alone as the plot) is broken by the
+          record-warmest outline rectangle (defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Year to x, anomaly to color, correctly mapped
+        comment: Year to x in chronological order via scaleBand, anomaly to color
+          on a zero-centred symmetric domain
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct, no legend needed for single continuous encoding
+        comment: Title format correct; no legend, which the spec's permission (C5)
+          covers
     data_quality:
       score: 15
       max: 15
@@ -172,21 +161,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full 1850-2024 range shows slow pre-industrial drift and sharp post-1980
-          rise
+        comment: 175 years show the slow early drift, post-1980 rise and interleaved
+          warm/cool years
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real, neutral, comprehensible climate-science scenario
+        comment: Global temperature anomaly vs 1961-1990 baseline, neutral science
+          context
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Anomaly magnitudes (~-0.35 to +1.2°C) match real HadCRUT/GISS-style
-          data
+        comment: Anomalies from about -0.47 to +1.3 °C, plausible HadCRUT-like magnitudes;
+          no Check values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -196,56 +186,60 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, linear top-to-bottom script
+        comment: Column constants, Data block, then Plot; reads top to bottom; seeded
+          LCG is allowed
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic fixed-seed LCG
+        comment: Fixed-seed LCG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only the d3 global used
+        comment: Only the d3 global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake functionality
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, no animation
+        comment: 'Renders into #container per the harness contract; current d3 7 API'
     library_mastery:
-      score: 9
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 3
         max: 5
         passed: true
-        comment: Proper D3 selection/data-join patterns, scaleBand, scaleSequential
+        comment: 'Selections, scaleBand, scaleLinear with the divFields stops and
+          a data join: standard d3, default'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
         passed: true
-        comment: defs-based linearGradient driven by a D3 data-join of <stop> elements
-          is a genuinely D3/SVG-native technique
+        comment: A data join of <stop> elements builds an SVG defs linearGradient
+          with hard stops; one modest SVG/d3-specific technique
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T10:06:38Z'
 impl_tags:
   dependencies: []
-  techniques: []
+  techniques:
+  - gradient-fill
   patterns:
   - data-generation
   dataprep: []
   styling:
-  - custom-colormap
-  - gradient-fill
   - minimal-chrome

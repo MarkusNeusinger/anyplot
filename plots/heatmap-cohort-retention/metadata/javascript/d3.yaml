@@ -2,9 +2,9 @@ library: d3
 language: javascript
 specification_id: heatmap-cohort-retention
 created: '2026-06-20T01:17:13Z'
-updated: '2026-12-13T09:59:08Z'
+updated: '2026-12-13T10:05:47Z'
 generated_by: claude-sonnet
-workflow_run: 49094990419
+workflow_run: 49095736265
 issue: 4570
 language_version: 22.23.5
 library_version: 7.9.2
@@ -12,46 +12,44 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-c
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-cohort-retention/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-cohort-retention/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-cohort-retention/javascript/d3/plot-dark.html
-quality_score: 88
+quality_score: 91
 review:
   strengths:
-  - 'Correct Imprint imprint_seq fields ramp built from t.seqFields with one domain
-    stop per ramp position: pale mint → green → blue → violet on the light page and
-    dark olive → green → pale blue on the dark page, matching the colorbar exactly'
+  - Imprint imprint_seq fields ramp built from t.seqFields with one domain stop per
+    ramp position (0 to the data maximum), pale mint → green → blue → violet on the
+    light page and dark olive → green → pale blue on the dark page, matching the gradient
+    colorbar exactly
   - Cell ink is chosen from the fill's CIELAB lightness (d3.lab(...).l > 55), so every
     retention label stays legible on light and dark cells in both themes
-  - 'Fully data-driven layout: periods, cohorts, extents and the best/worst week-1
-    cohorts all derive from the records via d3.group, d3.maxIndex and d3.minIndex,
-    so the file adapts to other cohort data without typed indexes'
-  - 'Refined heatmap presentation: rounded cells with a 2 px gap, a faint neutral
-    tint for the empty triangle beyond the staircase, and cohort sizes formatted with
-    d3.format('','') beside each cohort label'
-  - 'Clear focal points chosen by the implementation: the best and weakest week-1
-    cohorts are outlined and annotated in the empty triangle with their week-1 retention'
+  - 'Period granularity now matches the cohort step: monthly signup cohorts Jan–Oct
+    2024 with Month 0–9, so the staircase is consistent with the calendar (Jan has
+    10 observed months by October)'
+  - 'Fully data-driven layout: periods, cohorts, extents and the best/worst month-1
+    cohorts derive from the records via d3.group, d3.maxIndex and d3.minIndex, with
+    every mark layer a selectAll().data().join()'
+  - 'Refined presentation: rounded cells with a 2 px gap, a faint neutral tint for
+    the empty triangle beyond the staircase, cohort sizes formatted with d3.format('','')
+    beside each cohort label'
+  - 'Implementation-chosen focal points: the best and weakest month-1 cohorts are
+    outlined and annotated in the empty triangle with their month-1 retention'
   - Colorbar drawn as an SVG linearGradient in defs from the same stops, with a d3.axisRight
     percentage scale
   weaknesses:
-  - 'DQ-03 (both): monthly signup cohorts (Jan–Oct 2024) are paired with weekly periods,
-    yet each later cohort loses exactly one period, so the Jan 2024 cohort stops at
-    Week 9 although by October it would have about 40 weeks observed → make the period
-    granularity match the cohort step (Month 0–9 with monthly cohorts, or weekly cohorts
-    with Week 0–9). Likely cause: the PERIOD constant "Weeks since signup" and the
-    Week N labels on month-cohort data.'
   - 'Suggestion: the Jun and Jul highlight outlines share an edge at 0.55 opacity;
     a slightly inset outline would keep the two frames visually separate.'
-  - 'Suggestion: a descriptive title prefix (e.g. ''SaaS Weekly Retention by Signup
+  - 'Suggestion: a descriptive title prefix (e.g. ''SaaS Monthly Retention by Signup
     Cohort · '') would give the chart context.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1; the empty triangle beyond the staircase carries a faint neutral tint.
-      Chrome: title "heatmap-cohort-retention · javascript · d3 · anyplot.ai" in dark ink at the top, about 47% of the width; cohort labels "Jan 2024 (n=2,450)" … "Oct 2024 (n=2,640)" on the left; "Week 0" … "Week 9" under the grid; axis titles "Weeks since signup" and rotated "Signup cohort"; colorbar titled "Retention" with ticks 0%–100%. All text readable.
-      Data: 10 cohort rows × up to 10 week columns in a triangular staircase. Cells use the Imprint imprint_seq fields ramp (light stops): 100% signup cells dark violet, week-1 values in deep teal/blue, later weeks in brand green fading to pale mint around 14–18%. Labels in light ink on dark cells and dark ink on lighter green cells, all legible. Jul 2024 outlined in green ("↑ Best week-1, 68% retention"), Jun 2024 outlined in red ("↓ Weakest wk-1, 58% retention"), notes placed in the empty triangle.
+      Chrome: title "heatmap-cohort-retention · javascript · d3 · anyplot.ai" in dark ink, about 47% of the width; cohort labels "Jan 2024 (n=2,450)" … "Oct 2024 (n=2,640)" on the left; "Month 0" … "Month 9" under the grid; axis titles "Months since signup" and rotated "Signup cohort"; colorbar titled "Retention" with ticks 0%–100%. All text readable.
+      Data: 10 cohort rows × up to 10 month columns in a triangular staircase on the imprint_seq fields ramp (light stops): 100% signup cells dark violet, month-1 values deep teal/blue, later months brand green fading to pale mint around 14–18%. Cell ink flips light/dark with fill lightness, all labels legible. Jul 2024 outlined in green ("↑ Best month-1, 68% retention"), Jun 2024 outlined in red ("↓ Weakest month-1, 58% retention"), notes in the empty triangle.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 with a slightly elevated tint for the empty triangle.
-      Chrome: title, cohort labels, week labels, axis titles and colorbar ticks all in light ink; no dark-on-dark text.
-      Data: same layout; the continuous ramp takes the dark fields stops (dark olive → brand green → pale blue), so 100% cells are pale lavender-blue with dark ink, mid values brand green, low values deep olive-green with light ink; the colorbar shows the same dark stops. Highlight outlines (green/red) and annotation colors identical to light. All cell labels legible.
+      Chrome: title, cohort labels, month labels, axis titles and colorbar ticks all in light ink; no dark-on-dark text.
+      Data: same layout; the continuous ramp takes the dark fields stops (dark olive → brand green → pale blue), 100% cells pale lavender-blue with dark ink, low values deep olive-green with light ink; colorbar matches. Highlight outline and note colors (#009E73 green, Imprint red) identical to light. All cell labels legible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -83,7 +81,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Lightness-ramp plus in-cell numbers; best/worst carry arrows and
+        comment: Lightness ramp plus in-cell numbers; best/worst carry arrows and
           text, not hue alone
       - id: VQ-05
         name: Layout & Canvas
@@ -91,47 +89,47 @@ review:
         max: 4
         passed: true
         comment: Square grid fills the square canvas; colorbar close to the grid;
-          balanced margins
+          nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Weeks since signup'', ''Signup cohort'', ''Retention'' with %
-          ticks'
+        comment: '''Months since signup'', ''Signup cohort'', colorbar ''Retention''
+          with % ticks'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq fields ramp from t.seqFields with the theme's stops;
-          page backgrounds and chrome theme-correct; highlight colors from the Imprint
-          palette
+        comment: 'imprint_seq fields ramp from t.seqFields with the theme''s stops;
+          backgrounds #FAF8F1/#1A1A17; highlight colors from Imprint positions 1 and
+          5'
     design_excellence:
-      score: 13
+      score: 14
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 6
         max: 8
         passed: true
-        comment: 'Beyond baseline: rounded cells with gaps, bold cell values, colored
-          note titles over muted values, cohort sizes typeset into the labels'
+        comment: 'Raised: rounded cells with gaps, bold cell values, colored note
+          titles over muted values, cohort sizes typeset into the labels'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: 'Beyond baseline: tinted empty triangle, notes placed in the free
-          triangle beside their rows, no grid needed, compact colorbar'
+        comment: 'Raised: tinted empty triangle, notes placed in the free triangle
+          beside their rows, no grid needed, compact colorbar'
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: 'Implementation-chosen focal points: best and weakest week-1 cohorts
-          outlined and annotated'
+        comment: 'Raised: implementation-chosen focal points, best and weakest month-1
+          cohorts outlined and annotated'
     spec_compliance:
       score: 15
       max: 15
@@ -147,16 +145,16 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and C1–C5: 100% week 0, triangle, light→dark (dark→bright
-          on dark page) ramp, % in every cell, cohort size beside labels, Week N labels,
-          colorbar'
+        comment: 'All Notes and C1–C5: 100% at Month 0, triangle, light→dark ramp
+          (theme stops on dark), % in every cell, cohort size beside labels, Month
+          N labels, colorbar'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Cohorts on Y, weeks on X, each cell at its cohort/period; colorbar
-          0–100%
+        comment: Cohorts on Y, periods on X, each cell at its cohort/period; colorbar
+          0–100% with readable ticks
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -164,7 +162,7 @@ review:
         passed: true
         comment: Title in required format; colorbar titled 'Retention' with % ticks
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -172,7 +170,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full staircase of 10 cohorts, steep drop after signup then slow decay,
+        comment: Full 10-cohort staircase, steep drop after signup then slow decay,
           cohorts differing in level
       - id: DQ-02
         name: Realistic Context
@@ -180,14 +178,15 @@ review:
         max: 5
         passed: true
         comment: Neutral SaaS product analytics scenario with plausible cohort sizes
+          (2,450–3,480)
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 'Checked: week 0 = 100% for every cohort; values decline monotonically
-          58–68% → 14%. Month cohorts paired with week periods make the staircase
-          inconsistent with the calendar (defect line)'
+        comment: 'Checked: period 0 = 100% for every cohort; values decline monotonically
+          from 58–68% to 14%; monthly cohorts Jan–Oct with Month 0–9 give a calendar-consistent
+          staircase'
     code_quality:
       score: 10
       max: 10
@@ -225,7 +224,7 @@ review:
         comment: Mount-node contract followed; svg sized from ANYPLOT_SIZE; square
           directive
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -234,23 +233,24 @@ review:
         max: 5
         passed: true
         comment: 'Raised: d3.group for cohort aggregation, d3.maxIndex/minIndex to
-          pick highlights, selectAll().data().join() for every mark layer'
+          pick highlights, selectAll().data().join() for every layer'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
-        passed: false
+        passed: true
         comment: 'Raised: d3.lab perceptual lightness for ink choice, SVG linearGradient
           defs from the ramp stops with d3.axisRight'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  rendered_at: '2026-12-13T09:54:54Z'
+  rendered_at: '2026-12-13T10:02:51Z'
 impl_tags:
   dependencies: []
   techniques:
-  - colorbar
   - annotations
+  - colorbar
+  - layer-composition
   - html-export
   patterns:
   - groupby-aggregation
