@@ -11,25 +11,37 @@ const margin = { top: 170, right: 210, bottom: 90, left: 95 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data (theoretical decomposition, deterministic) -------------------------
-const modelComplexity = d3.range(0, 20.001, 0.25);
-const biasSquared = modelComplexity.map((c) => 5 / (1 + 0.4 * c));
-const variance = modelComplexity.map((c) => 0.011 * c * c);
-const irreducibleError = modelComplexity.map(() => 1.0);
-const totalError = modelComplexity.map(
-  (c, i) => biasSquared[i] + variance[i] + irreducibleError[i]
-);
+// Columns: set these to your data's column names
+const COMPLEXITY = "Model Complexity (Low → High)";  // role: model_complexity
+const BIAS = "Bias²";  // role: bias_squared
+const VARIANCE = "Variance";  // role: variance
+const IRREDUCIBLE = "Irreducible error";  // role: irreducible_error
+const TOTAL = "Total error";  // role: total_error
+const ERROR_TITLE = "Prediction Error";  // role: extra
 
-let optimalIdx = 0;
-for (let i = 1; i < totalError.length; i++) {
-  if (totalError[i] < totalError[optimalIdx]) optimalIdx = i;
-}
-const optimalComplexity = modelComplexity[optimalIdx];
-const optimalError = totalError[optimalIdx];
+// Data: theoretical decomposition, deterministic; replace with your own records
+const data = d3.range(0, 20.001, 0.25).map((c) => {
+  const bias = 5 / (1 + 0.4 * c);
+  const variance = 0.011 * c * c;
+  return {
+    [COMPLEXITY]: c,
+    [BIAS]: bias,
+    [VARIANCE]: variance,
+    [IRREDUCIBLE]: 1.0,
+    [TOTAL]: bias + variance + 1.0,
+  };
+});
+
+// Plot: reads only data and the constants above
+const rows = data.filter((d) => d[COMPLEXITY] != null && d[TOTAL] != null);
+const optimal = d3.least(rows, (d) => d[TOTAL]);
+const optimalComplexity = optimal[COMPLEXITY];
+const optimalError = optimal[TOTAL];
+const [xMin, xMax] = d3.extent(rows, (d) => d[COMPLEXITY]);
 
 // --- Scales --------------------------------------------------------------------
-const x = d3.scaleLinear().domain([0, 20]).range([0, iw]);
-const y = d3.scaleLinear().domain([0, d3.max(totalError) * 1.1]).nice().range([ih, 0]);
+const x = d3.scaleLinear().domain([xMin, xMax]).range([0, iw]);
+const y = d3.scaleLinear().domain([0, d3.max(rows, (d) => d[TOTAL]) * 1.1]).nice().range([ih, 0]);
 
 // --- SVG mount -------------------------------------------------------------------
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
@@ -83,7 +95,7 @@ g.append("circle")
   .attr("cx", x(optimalComplexity)).attr("cy", y(optimalError)).attr("r", 7)
   .attr("fill", t.palette[0]).attr("stroke", t.pageBg).attr("stroke-width", 2);
 
-const optimalAnchor = optimalComplexity > 12 ? "end" : "start";
+const optimalAnchor = optimalComplexity > (xMin + xMax) * 0.6 ? "end" : "start";
 g.append("text")
   .attr("x", x(optimalComplexity) + (optimalAnchor === "end" ? -12 : 12)).attr("y", 46)
   .attr("text-anchor", optimalAnchor)
@@ -91,14 +103,14 @@ g.append("text")
   .text(`Optimal complexity ≈ ${optimalComplexity.toFixed(1)}`);
 
 // --- Curves ----------------------------------------------------------------------
-const line = d3.line().x((d) => x(d.c)).y((d) => y(d.v)).curve(d3.curveMonotoneX);
-const toSeries = (arr) => modelComplexity.map((c, i) => ({ c, v: arr[i] }));
+const line = d3.line().x((d) => x(d[COMPLEXITY])).y((d) => y(d.v)).curve(d3.curveMonotoneX);
+const toSeries = (col) => rows.map((d) => ({ ...d, v: d[col] }));
 
 const curves = [
-  { label: "Bias²", data: toSeries(biasSquared), color: t.palette[1], width: 3, dash: "10,5" },
-  { label: "Variance", data: toSeries(variance), color: t.palette[2], width: 3, dash: "3,3" },
-  { label: "Irreducible error", data: toSeries(irreducibleError), color: t.ink, width: 2.5, dash: "2,6" },
-  { label: "Total error", data: toSeries(totalError), color: t.palette[0], width: 4, dash: "none" },
+  { label: BIAS, data: toSeries(BIAS), color: t.palette[1], width: 3, dash: "10,5" },
+  { label: VARIANCE, data: toSeries(VARIANCE), color: t.palette[2], width: 3, dash: "3,3" },
+  { label: IRREDUCIBLE, data: toSeries(IRREDUCIBLE), color: t.ink, width: 2.5, dash: "2,6" },
+  { label: TOTAL, data: toSeries(TOTAL), color: t.palette[0], width: 4, dash: "none" },
 ];
 
 for (const s of curves) {
@@ -140,13 +152,13 @@ svg.append("text")
 g.append("text")
   .attr("x", iw / 2).attr("y", ih + 60).attr("text-anchor", "middle")
   .attr("fill", t.ink).style("font-size", "18px")
-  .text("Model Complexity (Low → High)");
+  .text(COMPLEXITY);
 
 g.append("text")
   .attr("transform", "rotate(-90)")
   .attr("x", -ih / 2).attr("y", -65).attr("text-anchor", "middle")
   .attr("fill", t.ink).style("font-size", "18px")
-  .text("Prediction Error");
+  .text(ERROR_TITLE);
 
 // --- Title ------------------------------------------------------------------------
 const titleText = "curve-bias-variance-tradeoff · javascript · d3 · anyplot.ai";
