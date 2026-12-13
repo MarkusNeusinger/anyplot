@@ -62,12 +62,9 @@ rows.forEach((r) => {
 const rowIndex = new Map(rows.map((row, i) => [row.name, i]));
 const groupColor = new Map(groups.map((g, i) => [g, t.palette[i % t.palette.length]]));
 
-function hexToRgba(hex, alpha) {
-  const r = parseInt(hex.slice(1, 3), 16);
-  const g = parseInt(hex.slice(3, 5), 16);
-  const b = parseInt(hex.slice(5, 7), 16);
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-}
+// Critical-path hue: the amber anchor on the dark page; a deeper amber on the
+// light page, where #DDCC77 falls to about 1.5:1 (this one holds 4.6:1).
+const criticalColor = window.ANYPLOT_THEME === "light" ? "#8C6D00" : t.amber;
 
 // One bar per row — group headers render as thin outlined spans, tasks as solid bars.
 const barData = rows.map((row, i) => {
@@ -75,7 +72,7 @@ const barData = rows.map((row, i) => {
   return {
     value: [i, row.start, row.end, row.isGroup ? 1 : 0],
     itemStyle: row.isGroup
-      ? { color: hexToRgba(color, 0.28), borderColor: color, borderWidth: 2 }
+      ? { color: echarts.color.modifyAlpha(color, 0.28), borderColor: color, borderWidth: 2 }
       : { color },
   };
 });
@@ -144,7 +141,7 @@ function renderDependency(params, api) {
   const p1 = api.coord([api.value(1), api.value(0)]);
   const p2 = api.coord([api.value(3), api.value(2)]);
   const critical = api.value(4) === 1;
-  const stroke = critical ? t.amber : t.inkSoft;
+  const stroke = critical ? criticalColor : t.inkSoft;
   const lineWidth = critical ? 3 : 2;
   const arrow = critical ? 11 : 9;
   const rowHeight = api.size([0, 1])[1];
@@ -240,7 +237,7 @@ chart.setOption({
       left: "center",
       top: 86,
       children: [
-        ...keyItem(0, t.amber, 3, "Critical path (zero slack)"),
+        ...keyItem(0, criticalColor, 3, "Critical path (zero slack)"),
         ...keyItem(290, t.inkSoft, 2, "Other dependency (has slack)"),
       ],
     },
