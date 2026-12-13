@@ -2,9 +2,9 @@ library: echarts
 language: javascript
 specification_id: heatmap-annotated
 created: '2026-08-05T09:54:02Z'
-updated: '2026-12-13T18:34:24Z'
+updated: '2026-12-13T18:41:54Z'
 generated_by: claude-sonnet
-workflow_run: 49147011126
+workflow_run: 49147756511
 issue: 1824
 language_version: 22.23.5
 library_version: 6.1.0
@@ -12,46 +12,43 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-a
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-annotated/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-annotated/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-annotated/javascript/echarts/plot-dark.html
-quality_score: 87
+quality_score: 88
 review:
   strengths:
   - Label ink per cell is derived from that cell's own color on the same imprint_div
     fields ramp the visualMap uses, so every value stays legible at both ends of the
     ramp in both themes
-  - 'Correct ramp for signed data: t.divFields sampled at 256 even steps with the
-    library prompt''s rampAt, symmetric ±limit range so the page-colored midpoint
-    sits on 0'
+  - 'Correct ramp for signed data: t.divFields sampled at 256 even steps, symmetric
+    ±limit range so the page-colored midpoint sits on 0'
   - Strongest off-diagonal correlation is computed from the records, named in a subtitle
-    and emphasized on both symmetric cells — a clear focal point
-  - 'Idiomatic ECharts: one heatmap series with per-datum label/itemStyle overrides
-    and a calculable continuous visualMap that filters cells interactively in the
-    HTML view'
+    and framed with a complete ink border on both symmetric cells — a clear focal
+    point
+  - Framed cells live in a second heatmap series with a higher z, so the frame is
+    drawn above every neighbouring cell
+  - Idiomatic ECharts heatmap with a calculable continuous visualMap that filters
+    cells interactively in the HTML view
   - 'Clean adaptable structure: column constants with role comments, a marked Data
     block, and plotting code that reads only the records'
   weaknesses:
-  - 'SC-03 (both): the color bar is labelled only at its ends (1.00 and -1.00), so
-    no value between them, not even the 0.00 midpoint, can be read off a color → labelled
-    round ticks across the range, e.g. -1, -0.5, 0, 0.5, 1 (+3 ticks). Likely cause:
-    the continuous visualMap only prints its two endpoint texts.'
-  - 'DE-02 (both): the 4 px ink frame that marks the Temperature ↔ UV Index cells
-    shows only its top and left edges, with a short stub poking past the top-right
-    corner; the right and bottom edges are overdrawn by the neighbouring cells drawn
-    after them → a complete frame on all four sides of each highlighted cell. Likely
-    cause: the per-datum itemStyle borderWidth: 4 is drawn per cell in series order,
-    so later cells paint over its right and bottom halves.'
+  - 'Suggestion: the color-bar tick labels are graphic text placed at fixed pixel
+    offsets (left: width - 66, top: barTop … - 9) that assume the bar stays vertically
+    centered and 360 px tall; deriving them from the visualMap''s own itemHeight would
+    keep them aligned if the layout changes.'
+  - 'Suggestion: the end values (1.00, -1.00) sit left of the bar while the inner
+    ticks sit right of it; placing all five on one side would read as a single scale.'
   - 'Suggestion: shorten the color-bar captions to a single ''Correlation'' title
     so the ends read as plain numbers.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: dark title "heatmap-annotated · javascript · echarts · anyplot.ai" centered at top with a muted subtitle "Strongest link: Temperature ↔ UV Index (0.81)"; 8 metric names as horizontal row labels on the left and 40°-rotated column labels below; a vertical color bar at right titled "Correlation (high)" above 1.00 and "Correlation (low)" below -1.00. All readable, nothing clipped.
-      Data: 8×8 correlation matrix tiled with page-colored gaps; red (negative) through near-page midpoint to blue (positive). Every cell shows its value to 2 decimals; text is near-black on pale cells and near-white on the deep-blue diagonal and the 0.81 cells. The Temperature/UV Index pair is bold with an ink frame that shows on the top and left edges only.
+      Chrome: dark title "heatmap-annotated · javascript · echarts · anyplot.ai" centered at top with a muted subtitle "Strongest link: Temperature ↔ UV Index (0.81)"; 8 metric names as row labels on the left and 40°-rotated column labels below; a vertical color bar at right titled "Correlation (high)" / "Correlation (low)" with labels 1.00 and -1.00 at its ends and 0.50, 0.00, -0.50 along its right side. All readable, nothing clipped.
+      Data: 8×8 correlation matrix tiled with page-colored gaps; red (negative) through a near-page midpoint to blue (positive). Every cell shows its value to 2 decimals; text is near-black on pale cells and near-white on the deep-blue diagonal. The Temperature/UV Index pair is bold with a complete four-sided ink frame on both symmetric cells.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, subtitle, row/column labels and color-bar texts flip to light ink and read clearly; no dark-on-dark text.
-      Data: same layout and values; the diverging fields ramp uses its dark stops (midpoint = page color), so weak correlations recede into the page and the poles stand out; all cell values are light text and legible on every cell. The highlight frame flips to light ink.
+      Chrome: title, subtitle, row/column labels, color-bar captions and tick labels flip to light ink and read clearly; no dark-on-dark text.
+      Data: same layout and values; the diverging fields ramp uses its dark stops (midpoint = page color), so weak correlations recede and the poles stand out; all cell values are light text, legible on every cell. The focal frame flips to light ink and is complete on all four sides.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -63,48 +60,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22, axis labels 14, cell values 13, color bar 13 — all explicit,
-          at the library prompt's reference sizes, readable in both themes
+        comment: Title 22, subtitle 14, axis labels 14, cell values 13, color-bar
+          text 13 — explicit, at the library prompt's reference sizes, readable in
+          both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Rotated x labels, cell values and color-bar text never collide
+        comment: Rotated column labels, cell values, color-bar texts and tick labels
+          never collide
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 64 cells with page-colored gaps; values sized to fit each cell
+        comment: 64 cells with 3 px page-colored gaps; values sized to fit each cell
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red-blue diverging ramp, no red-green; value text contrast-switched
-          per cell
+        comment: Red–blue diverging ramp, no red-green signal; per-cell text contrast
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas, matrix centered and large, color bar at right inside
-          the canvas
+        comment: Square canvas, matrix large and centered, color bar inside the canvas,
+          nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Metric names as categories; the color bar carries 'Correlation (high)'
-          / 'Correlation (low)'
+        comment: Metric names as category labels; the color bar is titled with the
+          variable (Correlation)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_div fields ramp (t.divFields) sampled at 256 steps, page-colored
-          midpoint per theme; backgrounds #FAF8F1 / #1A1A17'
+        comment: 'imprint_div fields ramp (t.divFields) at 256 even steps with the
+          theme''s stops; page-colored midpoint; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 12
       max: 20
@@ -114,25 +112,25 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Typographic hierarchy beyond baseline: muted subtitle under the
-          title, bold weight on the focal values, label ink switched by cell luminance'
+        comment: 'Beyond baseline: computed subtitle naming the strongest link, bold
+          weight on the focal values, label ink switched by cell luminance'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Page-colored 3 px cell gaps and no axis lines/ticks give a clean
-          tiled grid; the highlight frame is drawn incompletely (defect line)
+        comment: Page-colored 3 px cell gaps, no axis lines or ticks, and a complete
+          four-sided ink frame on the focal cells give a clean tiled grid
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: Strongest off-diagonal link computed from the data, named in the
-          subtitle and framed on both symmetric cells — a focal point the Notes do
-          not prescribe
+        comment: Strongest off-diagonal correlation computed from the records, named
+          in the subtitle and framed on both symmetric cells — a focal point the Notes
+          do not prescribe
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -146,21 +144,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes bullets and C1–C4: contrasting text, 2-decimal format,
+        comment: 'All Notes bullets and C1–C4 met: contrasting text, 2-decimal format,
           color bar, diverging map centered on 0'
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: 8×8 grid mapped correctly, symmetric range ±1; color bar labelled
-          only at its ends (defect line)
+        passed: true
+        comment: 8×8 grid mapped correctly, symmetric ±1 range centered on 0; color
+          bar labelled at -1.00, -0.50, 0.00, 0.50, 1.00
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exact; color bar is the legend and is titled
+        comment: Title format exact; the color bar is the legend and carries the variable
+          name
     data_quality:
       score: 15
       max: 15
@@ -183,7 +182,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: All values in [-1, 1], symmetric, diagonal 1.00; signs plausible
+        comment: All values in [-1, 1], symmetric, diagonal 1.00; plausible signs
           (Temperature–UV +0.81, Rainfall–Visibility -0.60). No Check values in the
           spec
     code_quality:
@@ -195,14 +194,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Top to bottom: column constants, Data block, small helpers (rampAt
-          from the library prompt, labelInk, isStrongest), setOption'
+        comment: 'Top to bottom: column constants, Data block, short helpers (rampAt
+          from the library prompt, labelInk, isStrongest, toCell), setOption'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hard-coded matrix
+        comment: Hard-coded matrix, deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -231,30 +230,31 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Heatmap series on category axes with a continuous visualMap, per-datum
-          label and itemStyle overrides instead of extra layers
+        comment: Heatmap series on category axes with a continuous visualMap and per-datum
+          label overrides
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: true
         comment: Calculable (draggable) visualMap filters the cells in the HTML view;
-          per-datum rich overrides
+          series z-order used to lift the framed cells
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-13T18:31:02Z'
+  rendered_at: '2026-12-13T18:38:54Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - annotations
-  - hover-tooltips
   - html-export
+  - hover-tooltips
   patterns:
+  - data-generation
   - matrix-construction
   dataprep:
   - correlation-matrix
   styling:
   - custom-colormap
-  - publication-ready
+  - edge-highlighting
