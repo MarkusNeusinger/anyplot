@@ -1,7 +1,7 @@
 // anyplot.ai
 // funnel-meta-analysis: Meta-Analysis Funnel Plot for Publication Bias
-// Library: d3 7.9.0 | JavaScript 22.22.3
-// Quality: 91/100 | Created: 2026-06-10
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-13
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
@@ -10,33 +10,40 @@ const margin = { top: 80, right: 210, bottom: 90, left: 90 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data (drug vs placebo RCT meta-analysis, 20 studies, deterministic) ---
-const summaryEffect = -0.29;
-const nullEffect = 0;
-const maxSE = 0.50;
+// Columns: set these to your data's column names
+const LOG_OR = "Log Odds Ratio";  // role: effect_size
+const SE = "Standard Error (SE)";  // role: std_error
 
-const studies = [
-  { se: 0.06, logOR: -0.35 },
-  { se: 0.08, logOR: -0.28 },
-  { se: 0.09, logOR: -0.32 },
-  { se: 0.11, logOR: -0.24 },
-  { se: 0.13, logOR: -0.38 },
-  { se: 0.15, logOR: -0.20 },
-  { se: 0.16, logOR: -0.31 },
-  { se: 0.18, logOR: -0.44 },
-  { se: 0.19, logOR: -0.15 },
-  { se: 0.21, logOR: -0.52 },
-  { se: 0.23, logOR: -0.18 },
-  { se: 0.24, logOR: -0.08 },
-  { se: 0.26, logOR: -0.35 },
-  { se: 0.28, logOR: -0.62 },
-  { se: 0.29, logOR:  0.05 },
-  { se: 0.31, logOR: -0.55 },
-  { se: 0.34, logOR: -0.10 },
-  { se: 0.37, logOR: -0.78 },
-  { se: 0.40, logOR:  0.10 },
-  { se: 0.44, logOR: -0.68 },
+// Data: drug vs placebo RCT meta-analysis, 20 studies, deterministic
+const data = [
+  { [SE]: 0.06, [LOG_OR]: -0.35 },
+  { [SE]: 0.08, [LOG_OR]: -0.28 },
+  { [SE]: 0.09, [LOG_OR]: -0.32 },
+  { [SE]: 0.11, [LOG_OR]: -0.24 },
+  { [SE]: 0.13, [LOG_OR]: -0.38 },
+  { [SE]: 0.15, [LOG_OR]: -0.20 },
+  { [SE]: 0.16, [LOG_OR]: -0.31 },
+  { [SE]: 0.18, [LOG_OR]: -0.44 },
+  { [SE]: 0.19, [LOG_OR]: -0.15 },
+  { [SE]: 0.21, [LOG_OR]: -0.52 },
+  { [SE]: 0.23, [LOG_OR]: -0.18 },
+  { [SE]: 0.24, [LOG_OR]: -0.08 },
+  { [SE]: 0.26, [LOG_OR]: -0.35 },
+  { [SE]: 0.28, [LOG_OR]: -0.62 },
+  { [SE]: 0.29, [LOG_OR]:  0.05 },
+  { [SE]: 0.31, [LOG_OR]: -0.55 },
+  { [SE]: 0.34, [LOG_OR]: -0.10 },
+  { [SE]: 0.37, [LOG_OR]: -0.78 },
+  { [SE]: 0.40, [LOG_OR]:  0.10 },
+  { [SE]: 0.44, [LOG_OR]: -0.68 },
 ];
+
+// Plot: reads only data and the constants above
+const rows = data.filter((d) => d[LOG_OR] != null && d[SE] != null && d[SE] > 0);
+const nullEffect = 0;
+// Fixed-effect pooled estimate: inverse-variance weighted mean
+const summaryEffect = d3.sum(rows, (d) => d[LOG_OR] / d[SE] ** 2) / d3.sum(rows, (d) => 1 / d[SE] ** 2);
+const maxSE = Math.ceil(d3.max(rows, (d) => d[SE]) * 10) / 10;
 
 // --- SVG mount ---
 const svg = d3.select("#container")
@@ -111,10 +118,10 @@ g.append("line")
 
 // --- Study points ---
 g.selectAll(".study")
-  .data(studies)
+  .data(rows)
   .join("circle").attr("class", "study")
-  .attr("cx", d => x(d.logOR))
-  .attr("cy", d => y(d.se))
+  .attr("cx", d => x(d[LOG_OR]))
+  .attr("cy", d => y(d[SE]))
   .attr("r", 8)
   .attr("fill", t.palette[0]).attr("fill-opacity", 0.85)
   .attr("stroke", t.pageBg).attr("stroke-width", 1.5);
@@ -142,13 +149,13 @@ svg.append("text")
   .attr("y", height - 18)
   .attr("text-anchor", "middle")
   .attr("fill", t.ink).style("font-size", "16px")
-  .text("Log Odds Ratio");
+  .text(LOG_OR);
 
 svg.append("text")
   .attr("transform", `translate(22,${margin.top + ih / 2}) rotate(-90)`)
   .attr("text-anchor", "middle")
   .attr("fill", t.ink).style("font-size", "16px")
-  .text("Standard Error (SE)");
+  .text(SE);
 
 // --- Legend ---
 const legendItems = [
