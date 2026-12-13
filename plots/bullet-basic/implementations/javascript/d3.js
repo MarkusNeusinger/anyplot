@@ -122,7 +122,7 @@ const xAxis = g
   .append("g")
   .attr("transform", `translate(0,${ih})`)
   .call(d3.axisBottom(x).ticks(Math.round(scaleMax / tickStep)).tickFormat((v) => `${v}%`));
-xAxis.selectAll("text").attr("fill", t.inkSoft).style("font-size", "13px");
+xAxis.selectAll("text").attr("fill", t.inkSoft).style("font-size", "14px");
 xAxis.selectAll("line").attr("stroke", t.grid);
 xAxis.select(".domain").attr("stroke", t.inkSoft);
 
@@ -162,7 +162,7 @@ for (const item of legendItems) {
     .attr("y", 0)
     .attr("dy", "0.35em")
     .attr("fill", t.inkSoft)
-    .style("font-size", "13px")
+    .style("font-size", "14px")
     .text(item.text);
   lx += 24 + label.node().getComputedTextLength() + 26;
 }
