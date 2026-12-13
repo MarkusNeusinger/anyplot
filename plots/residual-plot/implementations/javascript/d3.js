@@ -48,14 +48,13 @@ points.forEach((d) => {
 const N_BINS = 20;
 const fittedMax = d3.max(points, (d) => d.fitted);
 const binWidth = fittedMax / N_BINS;
-const bins = Array.from({ length: N_BINS }, () => []);
-points.forEach((d) => {
-  const idx = Math.min(N_BINS - 1, Math.floor(d.fitted / binWidth));
-  bins[idx].push(d.residual);
-});
-const smoothed = bins
-  .map((vals, i) => (vals.length ? { fitted: (i + 0.5) * binWidth, residual: d3.mean(vals) } : null))
-  .filter((d) => d !== null);
+const smoothed = d3
+  .bin()
+  .value((d) => d.fitted)
+  .domain([0, fittedMax])
+  .thresholds(d3.range(1, N_BINS).map((i) => i * binWidth))(points)
+  .filter((bin) => bin.length)
+  .map((bin) => ({ fitted: (bin.x0 + bin.x1) / 2, residual: d3.mean(bin, (d) => d.residual) }));
 
 // --- SVG mount ---------------------------------------------------------------
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
@@ -79,14 +78,14 @@ g.append("g")
   .call((ax) => ax.select(".domain").remove())
   .call((ax) => ax.selectAll("line").attr("stroke", t.grid));
 
-// --- +/-2 sigma band (muted fill, identifies the potential-outlier zone) ---
+// --- +/-2 sigma band (soft ink fill, identifies the potential-outlier zone) ---
 g.append("rect")
   .attr("x", 0)
   .attr("y", y(outlierThreshold))
   .attr("width", iw)
   .attr("height", y(-outlierThreshold) - y(outlierThreshold))
-  .attr("fill", t.muted)
-  .attr("fill-opacity", 0.1);
+  .attr("fill", t.inkSoft)
+  .attr("fill-opacity", 0.08);
 
 g.selectAll(".band-line")
   .data([outlierThreshold, -outlierThreshold])
