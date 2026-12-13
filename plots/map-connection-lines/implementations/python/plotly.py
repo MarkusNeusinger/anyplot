@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 map-connection-lines: Connection Lines Map (Origin-Destination)
 Library: plotly 6.7.0 | Python 3.13.13
 Quality: 84/100 | Updated: 2026-05-28
@@ -8,6 +8,7 @@ import os
 
 import numpy as np
 import plotly.graph_objects as go
+from plotly.colors import sample_colorscale
 
 
 # Theme tokens
@@ -16,6 +17,13 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
+
+# Imprint sequential ramp for marks (lines on the page), per theme
+SEQ_MARKS = (
+    [[0.0, "#009E73"], [0.687, "#024582"], [1.0, "#351E45"]]
+    if THEME == "light"
+    else [[0.0, "#6F7E20"], [0.21, "#009E73"], [1.0, "#CDD9FF"]]
+)
 
 # Data: Major global flight routes between airports
 np.random.seed(42)
@@ -69,16 +77,13 @@ else:
 # Create figure
 fig = go.Figure()
 
-# Flight routes — both color and width encode passenger volume (imprint_seq: #009E73 → #4467A3)
+# Flight routes — both color and width encode passenger volume (imprint_seq marks ramp)
 for origin, dest, passengers in routes:
     origin_lat, origin_lon, origin_city = airports[origin]
     dest_lat, dest_lon, dest_city = airports[dest]
 
     t = (passengers - min_pass) / (max_pass - min_pass)
-    rc = int(0x00 + t * (0x44 - 0x00))
-    gc = int(0x9E + t * (0x67 - 0x9E))
-    bc = int(0x73 + t * (0xA3 - 0x73))
-    route_color = f"#{rc:02X}{gc:02X}{bc:02X}"
+    route_color = sample_colorscale(SEQ_MARKS, t)[0]
     line_width = 2 + t * 7  # 2–9 px
     opacity = 0.45 + t * 0.35  # 0.45–0.80
 
@@ -98,10 +103,7 @@ for origin, dest, passengers in routes:
 # Visual legend — three representative passenger volume levels with matching line style
 for leg_label, leg_pass in [("Low (1.6M/yr)", 1600), ("Medium (2.9M/yr)", 2900), ("High (4.2M/yr)", 4200)]:
     t = (leg_pass - min_pass) / (max_pass - min_pass)
-    rc = int(0x00 + t * (0x44 - 0x00))
-    gc = int(0x9E + t * (0x67 - 0x9E))
-    bc = int(0x73 + t * (0xA3 - 0x73))
-    leg_color = f"#{rc:02X}{gc:02X}{bc:02X}"
+    leg_color = sample_colorscale(SEQ_MARKS, t)[0]
     fig.add_trace(
         go.Scattergeo(
             lon=[None],
@@ -134,7 +136,7 @@ fig.add_trace(
         lon=airport_lons,
         lat=airport_lats,
         mode="markers+text",
-        marker={"size": 12, "color": "#BD8233", "line": {"width": 2, "color": INK}},
+        marker={"size": 9, "color": "#BD8233", "line": {"width": 2, "color": INK}},
         text=airport_codes,
         textposition=airport_textpos,
         textfont={"size": 10, "color": INK, "family": "Arial"},
