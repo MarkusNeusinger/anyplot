@@ -2,9 +2,9 @@ library: d3
 language: javascript
 specification_id: line-multi
 created: '2026-08-05T07:47:03Z'
-updated: '2026-12-13T11:18:21Z'
+updated: '2026-12-13T11:24:28Z'
 generated_by: claude-sonnet
-workflow_run: 49102390138
+workflow_run: 49103083003
 issue: 1825
 language_version: 22.23.5
 library_version: 7.9.2
@@ -12,30 +12,26 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-mult
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-multi/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-multi/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-multi/javascript/d3/plot-dark.html
-quality_score: 86
+quality_score: 87
 review:
   strengths:
   - Direct end-of-line labels in each series color let every city be read without
     the legend
   - d3.curveMonotoneX joins the monthly points smoothly without overshooting the data
+  - Y domain from d3.extent with a 4 % pad fits the axis to the data (about -0.7 to
+    30.3 °C)
   - Markers outlined in the page color stay distinct from the lines and at the Cairo/Singapore
     crossings
   - All chrome threaded through ANYPLOT_TOKENS; both themes fully legible, Imprint
     colors identical across themes
   weaknesses:
-  - 'SC-03 (both): the y axis runs from -5 to 35 °C while the data spans 0.4-29.2
-    °C, so about a quarter of the plot height (below 0 and above 30) stays empty →
-    limits a little outside the data, about -2 to 31 (lower bound +3, upper -4). Likely
-    cause: the ±2 padding on the y domain followed by .nice(), which rounds out to
-    the next multiple of 5.'
-  - 'Suggestion: the legend row and the direct end labels both name every city; one
-    of them could carry the identification alone, or the legend entries could sit
-    closer together instead of spreading 300 px apart.'
+  - 'Suggestion: the legend row and the direct end labels both name every city; the
+    legend entries could sit closer together instead of spreading 300 px apart.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 page with a slightly lighter rounded elevated plot panel.
-      Chrome: bold title 'Monthly Average Temperatures by City · line-multi · javascript · d3 · anyplot.ai' centered at top; horizontal legend row below it; y axis 'Avg. Temperature (°C)' -5 to 35, x axis 'Month' Jan-Dec; subtle horizontal grid; all text dark and readable.
-      Data: four smooth lines with outlined markers - Reykjavik #009E73 (first), London lavender, Cairo blue, Singapore ochre; colored bold end labels at Dec; Cairo crosses Singapore around Jun and Sep.
+      Chrome: bold title 'Monthly Average Temperatures by City · line-multi · javascript · d3 · anyplot.ai' centered at top; horizontal legend row (line+marker glyphs) below it; y axis 'Avg. Temperature (°C)' with ticks 0-30, domain about -0.7 to 30.3; x axis 'Month' Jan-Dec; subtle horizontal grid; all text dark and readable.
+      Data: four smooth lines with page-outlined markers - Reykjavik #009E73 (first), London lavender, Cairo blue, Singapore ochre; bold colored end labels at Dec; Cairo crosses Singapore around Jun and Sep. The lines now fill the panel height.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -45,7 +41,6 @@ review:
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -53,21 +48,21 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit px sizes (title 18, axis titles 16, ticks/legend 14, end
-          labels 13 bold); all readable in both themes
+        comment: Explicit px sizes (title 18, axis titles 16, ticks and legend 14,
+          end labels 13 bold); all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; Cairo/Singapore markers touch at the crossings,
-          which C6 permits
+        comment: No text collisions; markers meeting at the Cairo/Singapore crossings
+          are permitted by C6
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 3 px lines and r=6 markers with a page-colored outline suit 12 points
+        comment: 3 px lines and r=6 markers outlined in the page color suit 12 points
           per series; legend glyphs match the marks
       - id: VQ-04
         name: Color Accessibility
@@ -87,7 +82,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: '''Avg. Temperature (°C)'' and ''Month'' are descriptive with unit'
+        comment: '''Avg. Temperature (°C)'' and ''Month'' are descriptive, with unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -95,8 +90,8 @@ review:
         passed: true
         comment: 'Imprint order from #009E73; #FAF8F1 / #1A1A17 backgrounds; colors
           identical across themes'
+      score: 30
     design_excellence:
-      score: 11
       max: 20
       items:
       - id: DE-01
@@ -104,8 +99,8 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Rounded elevated plot panel and bold colored end labels set a typographic
-          hierarchy beyond the baseline
+        comment: Rounded elevated plot panel and bold series-colored end labels add
+          a typographic hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
@@ -120,8 +115,8 @@ review:
         passed: false
         comment: Direct end-of-line labels let the reader follow each city without
           the legend; no further focal point
+      score: 11
     spec_compliance:
-      score: 14
       max: 15
       items:
       - id: SC-01
@@ -135,24 +130,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Distinct colors, legend, markers for sparse data, 4 series; all C
-          bullets met
+        comment: Distinct colors, legend naming every series, markers for sparse data,
+          4 series; C1-C5 met
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Y axis runs -5 to 35 for data 0.4-29.2; the band below 0 and above
-          30 stays empty (defect line)
+        passed: true
+        comment: y axis fitted to the data (about -0.7 to 30.3 °C) with ticks 0-30
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title format correct with descriptive prefix; legend names every
-          city
-    data_quality:
+          city with matching line+marker glyphs
       score: 15
+    data_quality:
       max: 15
       items:
       - id: DQ-01
@@ -161,7 +155,7 @@ review:
         max: 6
         passed: true
         comment: Crossing lines (Cairo/Singapore), different levels and volatility
-          shown
+          all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -173,10 +167,10 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Temperatures sensible per climate (Reykjavik 0-13, Singapore ~27-28
-          °C); no Check values in the spec
+        comment: Temperatures sensible per climate (Reykjavik 0.4-12.9, Singapore
+          26.9-28.4 °C); the spec has no Check values
+      score: 15
     code_quality:
-      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -196,7 +190,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Only the d3 global
+        comment: Only the d3 global and harness tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -208,28 +202,30 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract, svg sized to ANYPLOT_SIZE, D3 7 API
+        comment: Mount-node contract, svg sized to ANYPLOT_SIZE, D3 7 API, no animation
+      score: 10
     library_mastery:
-      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: d3.line with path datum, selection .join for markers, scalePoint/scaleLinear
-          with nice(), axisBottom/axisLeft, scaleOrdinal over the palette
+        passed: true
+        comment: d3.line with path datum, selection .join for markers, scalePoint/scaleLinear,
+          axisBottom/axisLeft, scaleOrdinal over the palette, d3.extent for the domain
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: d3.curveMonotoneX gives smooth curves without overshoot
+        comment: d3.curveMonotoneX gives smooth curves without overshooting the monthly
+          values
+      score: 6
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  rendered_at: '2026-12-13T11:15:28Z'
+  rendered_at: '2026-12-13T11:21:54Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -237,9 +233,9 @@ impl_tags:
   - custom-legend
   - html-export
   patterns:
-  - data-generation
   - wide-to-long
   - iteration-over-groups
   dataprep: []
   styling:
-  - publication-ready
+  - edge-highlighting
+  - grid-styling
