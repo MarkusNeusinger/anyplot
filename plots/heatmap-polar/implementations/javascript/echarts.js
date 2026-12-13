@@ -84,12 +84,21 @@ const chart = echarts.init(document.getElementById("container"));
 chart.setOption({
   animation: false,
   backgroundColor: "transparent",
-  title: {
-    text: title,
-    left: "center",
-    top: 24,
-    textStyle: { color: t.ink, fontSize: 18, fontWeight: 500 },
-  },
+  title: [
+    {
+      text: title,
+      left: "center",
+      top: 24,
+      textStyle: { color: t.ink, fontSize: 18, fontWeight: 500 },
+    },
+    // names the quantity the color bar encodes, above its top end
+    {
+      text: VISITS + " per hour",
+      right: 40,
+      top: 360,
+      textStyle: { color: t.ink, fontSize: 15, fontWeight: 500 },
+    },
+  ],
   polar: { center: ["46%", "56%"], radius: ["16%", "78%"] },
   angleAxis: {
     type: "category",
@@ -134,7 +143,7 @@ chart.setOption({
     top: "middle",
     itemHeight: 320,
     orient: "vertical",
-    text: ["High", "Low"],
+    text: [String(Math.max(...values)), String(Math.min(...values))],
     textStyle: { color: t.inkSoft, fontSize: 15 },
     inRange: { color: ramp },
   },
