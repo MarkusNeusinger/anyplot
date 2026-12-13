@@ -2,53 +2,51 @@ library: d3
 language: javascript
 specification_id: quiver-basic
 created: '2026-07-24T18:27:10Z'
-updated: '2026-07-24T18:44:03Z'
+updated: '2026-12-13T12:54:22Z'
 generated_by: claude-sonnet
-workflow_run: 30116648727
+workflow_run: 49111360785
 issue: 1014
-language_version: 22.23.1
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/quiver-basic/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/quiver-basic/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/quiver-basic/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/quiver-basic/javascript/d3/plot-dark.html
-quality_score: 92
+quality_score: 83
 review:
   strengths:
-  - Physically motivated rotating-eddy vortex (u = -y·decay, v = x·decay with Gaussian
-    decay from the core) reads clearly as counterclockwise rotation with speed peaking
-    mid-radius and decaying toward both the core and the far field
-  - 'Attempt-1 weaknesses fully addressed: near-core arrows now get a minimum shaft
-    length (minShaftLen) so low-magnitude vectors stay legible, a dashed radial guide
-    circle marks the eddy core''s decay radius for storytelling, and axis domain lines
-    were lightened (stroke-width 0.75, opacity 0.5) for visual refinement'
-  - Arrow color correctly encodes current magnitude with the Imprint sequential palette
-    (imprint_seq, green→blue), identical between light and dark renders; legend gradient
-    stops exactly match the interpolateRgbBasis scale used on the data
-  - Square orientation correctly forced via equal x/y pixel scale (side = min(availW,
-    availH)) so vector angles render undistorted
-  - 225-arrow 15x15 grid with no overlap or crowding at any density level, confirmed
-    on close inspection of the eddy core, canvas edges, and corners
-  - Clean, deterministic, KISS-structured code with no fake interactivity, correct
-    mount-node contract, and no animation
+  - Arrows are tail-anchored at every grid point with one shared length scale (cellSize*0.85/maxMag),
+    so the counterclockwise eddy and its mid-radius speed peak read at a glance
+  - Axis domains padded by about one arrow length so every edge arrow stays inside
+    the frame and clear of the tick labels
+  - Magnitude coloring uses the theme's imprint_seq marks stops through a multi-stop
+    d3.scaleLinear, with the color bar's gradient stops bound from the same tokens
+    via a data join
+  - Equal pixels per km in a square plot area keep vector angles undistorted
+  - 'Clean adaptable structure: role constants, one Data block of records, plot code
+    that reads only the constants; deterministic'
   weaknesses:
-  - Magnitude is non-monotonic with radius (peaks around r≈1.73km, decays both toward
-    the core and toward the domain edge), so the outer ring reads as 'weak' the same
-    way the core does — a subtle nuance a casual viewer could misread without extra
-    context; not a required fix but a nice-to-have for a future pass
-  - Title occupies roughly 40-45% of the square canvas width — legible and unclipped,
-    but there is headroom to grow it slightly for a stronger visual anchor if revisited
+  - 'SC-03 (both): the speed color bar labels only its endpoints 0 and 1.1, so a speed
+    cannot be read off an arrow''s color → labelled round ticks across the range (0,
+    0.25, 0.5, 0.75, 1.0). Likely cause: two hand-placed text elements instead of
+    a d3.axisBottom on a scale over the bar.'
+  - 'DQ-03 (both): the peak current speed is 1.1 cm/s, roughly an order of magnitude
+    below a real ocean eddy (typically 10-50 cm/s) → scale the components so the peak
+    reads in that range (about ×20-40). Likely cause: the unit-free u = -y·decay,
+    v = x·decay labelled cm/s without a velocity scale.'
+  - 'Suggestion: a key arrow giving the length scale (which the spec permits) would
+    let lengths be read in cm/s without the color bar.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white.
-      Chrome: Bold dark-ink title "quiver-basic · javascript · d3 · anyplot.ai" centered at top. Dark axis labels "Distance east of eddy core (km)" / "Distance north of eddy core (km)" with legible tick labels -3..3 on both axes. Subtle light-gray reference grid at each integer tick. A dashed light-gray circle marks the eddy core's characteristic decay radius. All chrome text confirmed fully readable against the light background, no clipping at any edge (verified via close crops of top, bottom, left, and center regions).
-      Data: 15x15 grid (225 points) of arrows forming a clear counterclockwise vortex pattern around the origin. Arrows are colored from Imprint brand green (#009E73, low magnitude, near core and far field) to Imprint blue (#4467A3, higher magnitude, mid-radius) via the imprint_seq sequential scale. A gradient legend "Current speed" (0 cm/s – 1.1 cm/s) sits top-right with matching gradient stops. The exact stagnation point at the eddy core is marked with a small green dot; near-zero vectors elsewhere get a minimum shaft length so direction stays readable.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'quiver-basic · javascript · d3 · anyplot.ai' centred at top (~48% of width); dark axis titles 'Distance east of eddy core (km)' / 'Distance north of eddy core (km)'; grey tick labels −3..3 on both axes; faint grey grid at integer ticks; color bar 'Current speed (cm/s)' top-right with labels 0 and 1.1. All readable, nothing clipped.
+      Data: 15x15 grid of tail-anchored arrows forming a counterclockwise eddy; lengths proportional to speed, longest at mid-radius, stubs near the core (center arrow omitted, zero field) and at the corners; colored by the imprint_seq marks ramp from green #009E73 (slow) through blue to dark navy (fast). Edge arrows stay inside the frame.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black.
-      Chrome: Same title, axis labels, and tick labels now rendered in light ink — clearly legible, no dark-on-dark issues anywhere (title, axis labels, tick labels, and legend text all confirmed light-colored on the dark surface). Gridlines and the dashed core-radius guide remain subtly visible without competing with the data.
-      Data: Arrow colors, positions, lengths, and the gradient legend are pixel-identical to the light render — only chrome (background, text, grid) flips between themes, confirming correct theme-adaptive implementation. The stagnation dot at the core is still the same brand green.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title and axis titles in light ink, tick labels and color-bar text light grey; grid subtle but visible. No dark-on-dark text anywhere.
+      Data: same arrows and positions; the continuous ramp switches to the dark-theme marks stops (olive → green #009E73 → pale teal → lavender for fast), as intended for continuous data; the color bar matches. Brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -60,51 +58,51 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (26px title, 18px axis labels, 14px
-          ticks, 13px legend); readable at full size in both themes; title fits without
-          clipping
+        comment: Explicit sizes (28px title, 18px axis titles, 14px ticks and color-bar
+          text); all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlap confirmed via close crops of core, edges, and corners
+        comment: No text collisions; the axis padding keeps every edge arrow clear
+          of the tick labels
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Minimum shaft length fix resolved the prior attempt's faint near-core
-          arrows; 225 arrows well spaced with no crowding
+        comment: 225 arrows at 2.5px shafts with solid heads, well spaced; weak far-field
+          arrows still visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green-to-blue sequential scale, not red-green, good contrast against
-          both backgrounds
+        comment: Single-hue-family sequential ramp with luminance steps, no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot area fills a well-balanced majority of the square canvas with
-          even margins
+        comment: Equal-aspect square plot area fills the square canvas with balanced
+          margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis labels with units (km, cm/s)
+        comment: Descriptive axis titles with km units; color bar names speed in cm/s
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq correctly used for single-polarity magnitude data, first
-          stop is #009E73, identical data colors across themes, theme-correct backgrounds'
+        comment: 'Magnitude uses imprint_seq marks stops (t.seqMarks) with the theme''s
+          own stops; backgrounds #FAF8F1/#1A1A17'
     design_excellence:
-      score: 15
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -112,24 +110,24 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Physically motivated color-coded vortex shows real thought, but overall
-          chrome/legend treatment remains fairly standard
+        comment: 'Beyond baseline: equal-pixel-per-km square frame so angles are undistorted,
+          color bar right-aligned to the plot edge in the header band'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Axis domain lines lightened per prior feedback (stroke-width 0.75,
-          opacity 0.5), subtle grid, generous margins
+        passed: false
+        comment: 'Beyond baseline: axis domain padded by about one arrow length so
+          the edge arrows stay inside the frame, softened domain lines'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: New dashed radial guide circle at the core decay radius plus magnitude
-          coloring gives a clear, immediate read of the vortex structure
+        passed: false
+        comment: Field displayed with the Notes-allowed magnitude coloring; no hierarchy
+          chosen beyond it
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -137,28 +135,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct quiver plot with arrows at grid points
+        comment: Correct quiver plot, single vector field, no excluded layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: x, y, u, v grid; uniform spacing; scaled arrow length; magnitude
-          color encoding all present
+        comment: Uniform grid, one shared length scale, magnitude colour with a named
+          color bar (C1-C4, C6 met)
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: X/Y correctly mapped, full domain shown
+        passed: false
+        comment: Arrows tail-anchored at their grid points with lengths proportional
+          to magnitude; color bar carries only its two endpoint labels (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format exactly; legend labels correct
+        comment: Title in the mandated format; color bar titled 'Current speed (cm/s)'
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -166,20 +165,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows full magnitude range including the near-zero stagnation point
-          and the peak mid-radius band
+        comment: Rotation, stagnation core, speed peak at mid-radius and decay to
+          the edge all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral oceanographic eddy/current-survey scenario
+        comment: Neutral oceanographic eddy on a buoy grid
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Plausible values and proportions for a coastal current survey
+        passed: false
+        comment: Peak speed 1.1 cm/s is far below a real ocean eddy (defect line);
+          no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -189,51 +189,53 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Clean top-to-bottom flow: data, layout, scales, draw'
+        comment: 'Top to bottom: columns, Data block, plot; no functions beyond the
+          short mag() helper'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic formula, no randomness
+        comment: Deterministic formula
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only the d3 global used, no unused code
+        comment: Only the d3 global and tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI or over-engineering
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, no animation, single svg appended
+        comment: Mount-node contract, single svg, no animation
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Correct use of d3 scales, axis generators, and data joins; per-arrow
-          compound marks via .each is a common but not the most vectorized D3 pattern
+        passed: false
+        comment: Data join for the arrows, d3.extent/d3.max domains, multi-stop scaleLinear
+          built from the token stops, gradient stops bound with a data join
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
-        passed: true
-        comment: Manual arrowhead trigonometry and cell-density-aware length scaling
-          are D3-specific low-level SVG techniques not easily replicated in higher-level
-          chart libraries
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T12:50:29Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -243,5 +245,4 @@ impl_tags:
   - data-generation
   dataprep: []
   styling:
-  - alpha-blending
   - gradient-fill
