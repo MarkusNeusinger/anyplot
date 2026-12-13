@@ -2,9 +2,9 @@ library: echarts
 language: javascript
 specification_id: candlestick-basic
 created: '2026-08-24T19:55:32Z'
-updated: '2026-12-13T16:58:01Z'
+updated: '2026-12-13T17:05:19Z'
 generated_by: claude-sonnet
-workflow_run: 49136718651
+workflow_run: 49137485636
 issue: 812
 language_version: 22.23.5
 library_version: 6.1.0
@@ -12,49 +12,45 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/candlesti
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/candlestick-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/candlestick-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/candlestick-basic/javascript/echarts/plot-dark.html
-quality_score: 83
+quality_score: 84
 review:
   strengths:
   - 'Native ECharts candlestick series with itemStyle color/color0 and borderColor/borderColor0
     maps bullish days to brand green #009E73 and bearish days to matte red #AE3030,
     identical in both themes'
-  - 'Candles alone, as the basic variant asks: bodies span open to close, thin 1 px
-    wicks run low to high through the body center, no overlays or callouts'
+  - 'Candles alone, as the basic variant asks: bodies span open to close, thin wicks
+    run low to high through the body centre, no overlays, reference lines or callouts'
   - 'yAxis scale: true fits the price axis to the data ($144-$162) instead of forcing
-    zero, with $-formatted ticks and a ''Price (USD)'' axis name'
+    zero, with $-formatted ticks'
+  - 'Both axes are titled for a reader: ''Trading day (2024)'' derived from the data''s
+    year and ''ACME Corp. share price (USD)'' naming the instrument and unit'
   - 'Category axis over trading days removes weekend gaps deliberately; labels thinned
-    with interval: 2 so 1/2, 1/5, 1/10 ... fit the daily frequency without crowding'
-  - 'Theme tokens threaded through title, ticks, axis line and grid: both renders
-    fully legible, subtle grid in each theme'
-  - 'Data block in the records form with role constants (DATE/OPEN/HIGH/LOW/CLOSE),
-    fixed-seed LCG, animation: false and the mount-node contract; tooltip trigger
-    ''axis'' gives OHLC on hover in the HTML'
+    with interval: 2 so dates fit the daily frequency without crowding'
+  - 'Theme tokens threaded through title, ticks, axis names, axis line and grid: both
+    renders fully legible with a subtle grid'
+  - 'Records-form data block with role constants, fixed-seed LCG, animation: false
+    and the mount-node contract; axis-triggered tooltip gives OHLC per day in the
+    HTML view'
   weaknesses:
-  - 'VQ-06 (both): the x-axis has no title and the labels ''1/2'' ... ''2/8'' never
-    show the year, so the reader cannot tell which period is plotted → an x-axis name
-    such as ''Trading day (2024)'' or a year in the date format. Likely cause: xAxis
-    without name and labelOf returning only month/day.'
-  - 'DQ-02 (both): the series is an anonymous ''Price (USD)'' with no instrument,
-    so the scenario reads as a generic random walk → name a fictional ticker or instrument,
-    for example in the optional descriptive title prefix or the axis name. Likely
-    cause: no instrument label in the data block or title.'
-  - 'Suggestion: the ''Price (USD)'' axis name could use the library prompt''s axis-title
-    style (t.ink, 16 px) to sit one step above the tick labels in the hierarchy.'
+  - 'Suggestion: the two axis titles could use the library prompt''s axis-title style
+    (t.ink, 16 px) to sit one step above the 14 px tick labels in the hierarchy.'
+  - 'Suggestion: the price-axis name could carry a short fictional ticker (for example
+    ''ACME'') beside the company name, as finance charts usually do.'
   image_description: |-
     Light render (plot-light.png):
       Background: Warm off-white consistent with #FAF8F1, not pure white.
-      Chrome: Bold centered title "candlestick-basic · javascript · echarts · anyplot.ai" in dark ink; axis name "Price (USD)" top-left in soft gray; y ticks $144-$162 in $3 steps and x date ticks 1/2, 1/5, 1/10 ... 2/8 (every third trading day) in soft gray; subtle light-gray horizontal grid only; dark x-axis baseline. No legend (single series). All text readable.
-      Data: 30 daily candles, brand green #009E73 for close above open and matte red #AE3030 for close below; thin wicks in the candle color run through body centers, bodies wide with clear gaps between neighbors. Price dips to ~$144 around 1/18-1/19, then climbs to ~$160 in early February. Near-doji at 1/24 collapses to a thin body (permitted). No overlays, lines or callouts.
+      Chrome: Bold centred title "candlestick-basic · javascript · echarts · anyplot.ai" in dark ink (~33 % of width); price-axis name "ACME Corp. share price (USD)" top-left above the plot in soft grey; y ticks $144-$162 in $3 steps; x tick labels 1/2, 1/5, 1/10 ... 2/8 (every third trading day) and a centred x-axis title "Trading day (2024)" below them; subtle light-grey horizontal grid only; dark x baseline. No legend (single series). All text readable, nothing clipped.
+      Data: 30 daily candles, brand green #009E73 for close above open, matte red #AE3030 for close below; thin wicks in the candle colour run through the body centres; bodies wide with clear gaps between neighbours. Price dips to ~$144 around 1/18-1/19, then climbs to ~$160 in early February. Near-doji around 1/24 collapses to a thin body (permitted). No overlays, lines or callouts.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: Warm near-black consistent with #1A1A17, not pure black.
-      Chrome: Title in light ink, axis name and ticks in light soft gray, grid lines dim gray, baseline light; no dark-on-dark text anywhere.
-      Data: Candle colors identical to the light render (#009E73 up, #AE3030 down); both remain clearly distinguishable from the dark surface; wicks visible.
+      Chrome: Title in light ink, axis names and tick labels in light soft grey, grid lines dim grey, light baseline; no dark-on-dark text anywhere.
+      Data: Candle colours identical to the light render (#009E73 up, #AE3030 down); both clearly distinguishable from the dark surface; wicks visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -62,8 +58,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes (title 22, ticks and axis name 14); all text
-          readable at full size in both themes
+        comment: Explicit sizes (title 22, ticks and axis names 14); all text readable
+          at full size in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -75,15 +71,14 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 30 sparse candles with wide bodies and visible thin wicks, separated
-          neighbors
+        comment: 30 sparse candles with wide bodies, visible thin wicks, separated
+          neighbours
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Green #009E73 and red #AE3030 differ strongly in luminance as well
-          as hue'
+        comment: 'Green #009E73 and red #AE3030 differ in luminance as well as hue'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -93,11 +88,11 @@ review:
           gate passed
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Price axis named with unit; x-axis untitled and the year never shown
-          (defect line)
+        passed: true
+        comment: 'Both axes titled for a reader: ''Trading day (2024)'' and ''ACME
+          Corp. share price (USD)'' with unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -106,7 +101,7 @@ review:
         comment: Brand green up / matte red down per the finance semantic exception;
           backgrounds theme-correct
     design_excellence:
-      score: 9
+      score: 8
       max: 20
       items:
       - id: DE-01
@@ -117,18 +112,18 @@ review:
         comment: Style-guide baseline with $-formatted ticks; nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 2
         max: 6
         passed: false
-        comment: Label interval chosen for 30 daily periods, y-axis line dropped,
-          x split lines off, clean candle spacing
+        comment: Spine and grid rules met; label interval and dropped y axis line
+          are baseline choices
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed plainly; no hierarchy chosen beyond the Notes (correct
-          for a basic variant)
+        comment: Data displayed plainly; no hierarchy beyond the Notes (correct for
+          a basic variant)
     spec_compliance:
       score: 15
       max: 15
@@ -145,7 +140,7 @@ review:
         max: 4
         passed: true
         comment: Green/red up/down, wicks thinner than bodies, daily date labels,
-          subtle grid; C1-C5 all met
+          subtle grid; C1-C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -158,9 +153,9 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format; single series, legend N/A
+        comment: Title in the mandated format; single series, legend N/A
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -172,18 +167,18 @@ review:
           dip and a rally
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: Plausible daily stock moves around $150, but the instrument is anonymous
-          (defect line)
+        passed: true
+        comment: Plausible daily moves of a named fictional stock (ACME Corp.) around
+          $150; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Daily moves of a few dollars, high >= max(open, close) and low <=
-          min(open, close) by construction; no Check values in the spec
+        comment: Daily moves of a few dollars around $150; high >= max(open, close),
+          low <= min(open, close) by construction; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -211,7 +206,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 99 lines, no dead code, no fake UI
+        comment: No dead code, no fake UI, nothing a shorter call replaces
       - id: CQ-05
         name: Output & API
         score: 1
@@ -238,14 +233,13 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-13T16:54:26Z'
+  rendered_at: '2026-12-13T17:02:21Z'
 impl_tags:
   dependencies: []
   techniques:
   - hover-tooltips
-  - html-export
   patterns:
   - data-generation
-  dataprep:
-  - time-series
-  styling: []
+  dataprep: []
+  styling:
+  - grid-styling

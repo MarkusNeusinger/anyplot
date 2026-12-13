@@ -1,57 +1,64 @@
 // anyplot.ai
 // circlepacking-basic: Circle Packing Chart
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 90/100 | Created: 2026-09-02
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-13
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: R&D budget hierarchy (root -> division -> team), $ millions -----
-const records = [
-  { id: "root", parent: null, value: null, label: "R&D Portfolio" },
-  { id: "cloud", parent: "root", value: null, label: "Cloud Platform" },
-  { id: "ai", parent: "root", value: null, label: "AI Research" },
-  { id: "hardware", parent: "root", value: null, label: "Hardware Engineering" },
-  { id: "mobile", parent: "root", value: null, label: "Mobile Apps" },
+// Columns: set these to your data's column names
+const ID = "id"; // role: id
+const PARENT = "parent"; // role: parent
+const VALUE = "value"; // role: value
+const LABEL = "label"; // role: label
 
-  { id: "cloud-compute", parent: "cloud", value: 18, label: "Compute Infra" },
-  { id: "cloud-storage", parent: "cloud", value: 12, label: "Storage Systems" },
-  { id: "cloud-network", parent: "cloud", value: 9, label: "Networking" },
-  { id: "cloud-k8s", parent: "cloud", value: 15, label: "Kubernetes Platform" },
-  { id: "cloud-db", parent: "cloud", value: 11, label: "Database Services" },
-  { id: "cloud-devops", parent: "cloud", value: 7, label: "DevOps Tooling" },
+// Data: R&D budget hierarchy (root -> division -> team), $ millions
+const data = [
+  { [ID]: "root", [PARENT]: null, [VALUE]: null, [LABEL]: "R&D Portfolio" },
+  { [ID]: "cloud", [PARENT]: "root", [VALUE]: null, [LABEL]: "Cloud Platform" },
+  { [ID]: "ai", [PARENT]: "root", [VALUE]: null, [LABEL]: "AI Research" },
+  { [ID]: "hardware", [PARENT]: "root", [VALUE]: null, [LABEL]: "Hardware Engineering" },
+  { [ID]: "mobile", [PARENT]: "root", [VALUE]: null, [LABEL]: "Mobile Apps" },
 
-  { id: "ai-llm", parent: "ai", value: 26, label: "Large Language Models" },
-  { id: "ai-vision", parent: "ai", value: 14, label: "Computer Vision" },
-  { id: "ai-rl", parent: "ai", value: 8, label: "Reinforcement Learning" },
-  { id: "ai-mlops", parent: "ai", value: 10, label: "MLOps" },
-  { id: "ai-labeling", parent: "ai", value: 6, label: "Data Labeling" },
-  { id: "ai-safety", parent: "ai", value: 9, label: "AI Safety" },
+  { [ID]: "cloud-compute", [PARENT]: "cloud", [VALUE]: 18, [LABEL]: "Compute Infra" },
+  { [ID]: "cloud-storage", [PARENT]: "cloud", [VALUE]: 12, [LABEL]: "Storage Systems" },
+  { [ID]: "cloud-network", [PARENT]: "cloud", [VALUE]: 9, [LABEL]: "Networking" },
+  { [ID]: "cloud-k8s", [PARENT]: "cloud", [VALUE]: 15, [LABEL]: "Kubernetes Platform" },
+  { [ID]: "cloud-db", [PARENT]: "cloud", [VALUE]: 11, [LABEL]: "Database Services" },
+  { [ID]: "cloud-devops", [PARENT]: "cloud", [VALUE]: 7, [LABEL]: "DevOps Tooling" },
 
-  { id: "hw-chip", parent: "hardware", value: 22, label: "Chip Design" },
-  { id: "hw-sensors", parent: "hardware", value: 10, label: "Sensors" },
-  { id: "hw-power", parent: "hardware", value: 7, label: "Power Systems" },
-  { id: "hw-thermal", parent: "hardware", value: 6, label: "Thermal Engineering" },
-  { id: "hw-proto", parent: "hardware", value: 9, label: "Prototyping Lab" },
-  { id: "hw-qa", parent: "hardware", value: 5, label: "Quality Testing" },
+  { [ID]: "ai-llm", [PARENT]: "ai", [VALUE]: 26, [LABEL]: "Large Language Models" },
+  { [ID]: "ai-vision", [PARENT]: "ai", [VALUE]: 14, [LABEL]: "Computer Vision" },
+  { [ID]: "ai-rl", [PARENT]: "ai", [VALUE]: 8, [LABEL]: "Reinforcement Learning" },
+  { [ID]: "ai-mlops", [PARENT]: "ai", [VALUE]: 10, [LABEL]: "MLOps" },
+  { [ID]: "ai-labeling", [PARENT]: "ai", [VALUE]: 6, [LABEL]: "Data Labeling" },
+  { [ID]: "ai-safety", [PARENT]: "ai", [VALUE]: 9, [LABEL]: "AI Safety" },
 
-  { id: "mob-ios", parent: "mobile", value: 13, label: "iOS Development" },
-  { id: "mob-android", parent: "mobile", value: 13, label: "Android Development" },
-  { id: "mob-sdk", parent: "mobile", value: 8, label: "Cross-platform SDK" },
-  { id: "mob-analytics", parent: "mobile", value: 5, label: "App Analytics" },
-  { id: "mob-ux", parent: "mobile", value: 6, label: "UX Research" },
-  { id: "mob-push", parent: "mobile", value: 4, label: "Push Notifications" },
+  { [ID]: "hw-chip", [PARENT]: "hardware", [VALUE]: 22, [LABEL]: "Chip Design" },
+  { [ID]: "hw-sensors", [PARENT]: "hardware", [VALUE]: 10, [LABEL]: "Sensors" },
+  { [ID]: "hw-power", [PARENT]: "hardware", [VALUE]: 7, [LABEL]: "Power Systems" },
+  { [ID]: "hw-thermal", [PARENT]: "hardware", [VALUE]: 6, [LABEL]: "Thermal Engineering" },
+  { [ID]: "hw-proto", [PARENT]: "hardware", [VALUE]: 9, [LABEL]: "Prototyping Lab" },
+  { [ID]: "hw-qa", [PARENT]: "hardware", [VALUE]: 5, [LABEL]: "Quality Testing" },
+
+  { [ID]: "mob-ios", [PARENT]: "mobile", [VALUE]: 13, [LABEL]: "iOS Development" },
+  { [ID]: "mob-android", [PARENT]: "mobile", [VALUE]: 13, [LABEL]: "Android Development" },
+  { [ID]: "mob-sdk", [PARENT]: "mobile", [VALUE]: 8, [LABEL]: "Cross-platform SDK" },
+  { [ID]: "mob-analytics", [PARENT]: "mobile", [VALUE]: 5, [LABEL]: "App Analytics" },
+  { [ID]: "mob-ux", [PARENT]: "mobile", [VALUE]: 6, [LABEL]: "UX Research" },
+  { [ID]: "mob-push", [PARENT]: "mobile", [VALUE]: 4, [LABEL]: "Push Notifications" },
 ];
 
-// --- Build the tree ----------------------------------------------------
+// Plot: build the tree from the rows
 const byId = {};
-records.forEach((rec) => {
-  byId[rec.id] = { ...rec, children: [] };
+data.forEach((d) => {
+  byId[d[ID]] = { value: d[VALUE], label: String(d[LABEL] ?? d[ID]), parent: d[PARENT], children: [] };
 });
-records.forEach((rec) => {
-  if (rec.parent !== null) byId[rec.parent].children.push(byId[rec.id]);
+// A row whose parent is absent is left out, like a row without a value.
+data.forEach((d) => {
+  if (d[PARENT] != null && byId[d[PARENT]]) byId[d[PARENT]].children.push(byId[d[ID]]);
 });
-const root = byId.root;
+const root = data.map((d) => byId[d[ID]]).find((n) => !byId[n.parent]);
 
 // --- Circle packing: deterministic spiral seed + iterative repulsion -------
 // (per spec notes: "pack circles efficiently using force simulation";
@@ -111,7 +118,7 @@ const packCircles = (nodes) => {
 // Internal-node radius is the enclosing circle of its packed children.
 const layoutNode = (node) => {
   if (node.children.length === 0) {
-    node.r = Math.sqrt(node.value);
+    node.r = Math.sqrt(node.value ?? 0);
     return;
   }
   node.children.forEach(layoutNode);
@@ -128,7 +135,7 @@ placeAbsolute(root, 0, 0);
 
 // --- Budget rollups (for tooltips: every node, not just leaves, gets a $ total) --
 const computeTotal = (node) => {
-  node.total = node.children.length === 0 ? node.value : node.children.reduce((sum, c) => sum + computeTotal(c), 0);
+  node.total = node.children.length === 0 ? (node.value ?? 0) : node.children.reduce((sum, c) => sum + computeTotal(c), 0);
   return node.total;
 };
 computeTotal(root);
@@ -321,7 +328,7 @@ const seriesData = flatData.map((d) => {
   if (d.depth === 1) {
     return {
       value: [d.x, d.y, d.r],
-      itemStyle: { color: d.color, opacity: 0.85, borderColor: t.pageBg, borderWidth: 2.5 },
+      itemStyle: { color: mixColor(d.color, "#FAF8F1", 0.85), opacity: 1, borderColor: t.pageBg, borderWidth: 2.5 },
       label: d.label,
       amount: d.amount,
     };
@@ -330,7 +337,7 @@ const seriesData = flatData.map((d) => {
   // the composited leaf color is pixel-identical between light and dark.
   return {
     value: [d.x, d.y, d.r],
-    itemStyle: { color: mixColor(d.color, "#000000", 0.82), opacity: 1, borderColor: t.pageBg, borderWidth: 1.2 },
+    itemStyle: { color: mixColor(d.color, "#1A1A17", 0.82), opacity: 1, borderColor: t.pageBg, borderWidth: 1.2 },
     label: d.label,
     amount: d.amount,
   };
