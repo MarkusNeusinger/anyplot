@@ -2,9 +2,9 @@ library: d3
 language: javascript
 specification_id: quiver-basic
 created: '2026-07-24T18:27:10Z'
-updated: '2026-12-13T12:54:22Z'
+updated: '2026-12-13T13:00:35Z'
 generated_by: claude-sonnet
-workflow_run: 49111360785
+workflow_run: 49112161609
 issue: 1014
 language_version: 22.23.5
 library_version: 7.9.2
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/quiver-ba
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/quiver-basic/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/quiver-basic/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/quiver-basic/javascript/d3/plot-dark.html
-quality_score: 83
+quality_score: 85
 review:
   strengths:
   - Arrows are tail-anchored at every grid point with one shared length scale (cellSize*0.85/maxMag),
@@ -20,33 +20,25 @@ review:
   - Axis domains padded by about one arrow length so every edge arrow stays inside
     the frame and clear of the tick labels
   - Magnitude coloring uses the theme's imprint_seq marks stops through a multi-stop
-    d3.scaleLinear, with the color bar's gradient stops bound from the same tokens
-    via a data join
+    d3.scaleLinear, and the color bar's gradient stops and its d3.axisBottom ticks
+    are bound to the same data
   - Equal pixels per km in a square plot area keep vector angles undistorted
   - 'Clean adaptable structure: role constants, one Data block of records, plot code
     that reads only the constants; deterministic'
   weaknesses:
-  - 'SC-03 (both): the speed color bar labels only its endpoints 0 and 1.1, so a speed
-    cannot be read off an arrow''s color → labelled round ticks across the range (0,
-    0.25, 0.5, 0.75, 1.0). Likely cause: two hand-placed text elements instead of
-    a d3.axisBottom on a scale over the bar.'
-  - 'DQ-03 (both): the peak current speed is 1.1 cm/s, roughly an order of magnitude
-    below a real ocean eddy (typically 10-50 cm/s) → scale the components so the peak
-    reads in that range (about ×20-40). Likely cause: the unit-free u = -y·decay,
-    v = x·decay labelled cm/s without a velocity scale.'
   - 'Suggestion: a key arrow giving the length scale (which the spec permits) would
     let lengths be read in cm/s without the color bar.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title 'quiver-basic · javascript · d3 · anyplot.ai' centred at top (~48% of width); dark axis titles 'Distance east of eddy core (km)' / 'Distance north of eddy core (km)'; grey tick labels −3..3 on both axes; faint grey grid at integer ticks; color bar 'Current speed (cm/s)' top-right with labels 0 and 1.1. All readable, nothing clipped.
+      Chrome: bold dark title 'quiver-basic · javascript · d3 · anyplot.ai' centred at top (~45% of width); dark axis titles 'Distance east of eddy core (km)' / 'Distance north of eddy core (km)'; grey tick labels -3..3 on both axes; faint grey grid at integer ticks; color bar 'Current speed (cm/s)' top-right with tick marks and labels 0, 10, 20, 30. All readable, nothing clipped.
       Data: 15x15 grid of tail-anchored arrows forming a counterclockwise eddy; lengths proportional to speed, longest at mid-radius, stubs near the core (center arrow omitted, zero field) and at the corners; colored by the imprint_seq marks ramp from green #009E73 (slow) through blue to dark navy (fast). Edge arrows stay inside the frame.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title and axis titles in light ink, tick labels and color-bar text light grey; grid subtle but visible. No dark-on-dark text anywhere.
-      Data: same arrows and positions; the continuous ramp switches to the dark-theme marks stops (olive → green #009E73 → pale teal → lavender for fast), as intended for continuous data; the color bar matches. Brand green clearly visible.
+      Chrome: title and axis titles in light ink, tick labels and color-bar title/ticks light grey; grid subtle but visible. No dark-on-dark text anywhere.
+      Data: same arrows and positions; the continuous ramp uses the dark-theme marks stops (olive -> green #009E73 -> pale teal -> lavender for fast), as intended for continuous data; the color bar matches. Brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -65,29 +57,28 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the axis padding keeps every edge arrow clear
-          of the tick labels
+        comment: No text collisions; axis padding keeps every edge arrow clear of
+          the tick labels
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 225 arrows at 2.5px shafts with solid heads, well spaced; weak far-field
+        comment: 225 arrows with 2.5px shafts and solid heads, well spaced; weak far-field
           arrows still visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single-hue-family sequential ramp with luminance steps, no red-green
-          signal
+        comment: Sequential ramp with clear luminance steps; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Equal-aspect square plot area fills the square canvas with balanced
-          margins
+        comment: Equal-aspect square plot area fills the square 2400x2400 canvas with
+          balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -99,8 +90,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Magnitude uses imprint_seq marks stops (t.seqMarks) with the theme''s
-          own stops; backgrounds #FAF8F1/#1A1A17'
+        comment: 'Magnitude uses imprint_seq marks stops (t.seqMarks) with each theme''s
+          own stops; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 10
       max: 20
@@ -110,15 +101,16 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Beyond baseline: equal-pixel-per-km square frame so angles are undistorted,
-          color bar right-aligned to the plot edge in the header band'
+        comment: 'Beyond baseline: equal pixels per km in a square frame so angles
+          render undistorted; color bar right-aligned to the plot edge in the header
+          band'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: 'Beyond baseline: axis domain padded by about one arrow length so
-          the edge arrows stay inside the frame, softened domain lines'
+        comment: 'Beyond baseline: axis domains padded by about one arrow length so
+          edge arrows stay inside the frame; softened domain lines'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -127,7 +119,7 @@ review:
         comment: Field displayed with the Notes-allowed magnitude coloring; no hierarchy
           chosen beyond it
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -135,21 +127,22 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct quiver plot, single vector field, no excluded layers
+        comment: Correct quiver plot, single vector field, no excluded layers (C6)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Uniform grid, one shared length scale, magnitude colour with a named
-          color bar (C1-C4, C6 met)
+        comment: Uniform grid, tail-anchored arrows with heads, one shared length
+          scale, magnitude color with a named color bar (C1-C4, C6 met)
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Arrows tail-anchored at their grid points with lengths proportional
-          to magnitude; color bar carries only its two endpoint labels (defect line)
+        passed: true
+        comment: Arrows tail-anchored at their grid points, lengths proportional to
+          magnitude; color bar has a d3.axisBottom with round ticks 0/10/20/30 so
+          speeds can be read off
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -157,7 +150,7 @@ review:
         passed: true
         comment: Title in the mandated format; color bar titled 'Current speed (cm/s)'
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -165,8 +158,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Rotation, stagnation core, speed peak at mid-radius and decay to
-          the edge all shown
+        comment: Rotation, near-zero core, mid-radius speed peak and decay to the
+          edges all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -175,11 +168,12 @@ review:
         comment: Neutral oceanographic eddy on a buoy grid
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Peak speed 1.1 cm/s is far below a real ocean eddy (defect line);
-          no Check values in the spec
+        passed: true
+        comment: Peak about 31 cm/s (r=sqrt(3) maximum of r*exp(-r^2/6)*30, read off
+          the color bar's 30 tick) is plausible for an ocean eddy; no Check values
+          in the spec
     code_quality:
       score: 10
       max: 10
@@ -189,8 +183,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Top to bottom: columns, Data block, plot; no functions beyond the
-          short mag() helper'
+        comment: 'Top to bottom: role constants, Data block, plot; only the short
+          mag() helper and the d3 .each callback'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -224,8 +218,9 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Data join for the arrows, d3.extent/d3.max domains, multi-stop scaleLinear
-          built from the token stops, gradient stops bound with a data join
+        comment: Data join for the arrow groups, d3.extent/d3.max domains, multi-stop
+          scaleLinear from the token stops, gradient stops bound with a data join,
+          axis generators
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -235,14 +230,17 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  rendered_at: '2026-12-13T12:50:29Z'
+  rendered_at: '2026-12-13T12:57:45Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
-  - custom-legend
+  - patches
+  - html-export
   patterns:
   - data-generation
   dataprep: []
   styling:
-  - gradient-fill
+  - custom-colormap
+  - grid-styling
+  - publication-ready

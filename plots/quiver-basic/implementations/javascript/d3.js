@@ -1,7 +1,7 @@
 // anyplot.ai
 // quiver-basic: Basic Quiver Plot
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 83/100 | Updated: 2026-12-13
+// Quality: 85/100 | Updated: 2026-12-13
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -18,7 +18,7 @@ const data = Array.from({ length: 15 * 15 }, (_, k) => {
   const x = -3 + (6 * Math.floor(k / 15)) / 14;
   const y = -3 + (6 * (k % 15)) / 14;
   const decay = Math.exp(-(x * x + y * y) / 6);
-  return { [EAST]: x, [NORTH]: y, [U]: -y * decay, [V]: x * decay };
+  return { [EAST]: x, [NORTH]: y, [U]: -y * decay * 30, [V]: x * decay * 30 }; // peak about 31 cm/s
 });
 
 // Plot: reads only data and the constants above
@@ -169,21 +169,14 @@ svg
   .attr("fill", t.inkSoft)
   .style("font-size", "14px")
   .text("Current speed (cm/s)");
-svg
-  .append("text")
-  .attr("x", legendX)
-  .attr("y", legendY + legendH + 20)
-  .attr("fill", t.inkSoft)
-  .style("font-size", "14px")
-  .text("0");
-svg
-  .append("text")
-  .attr("x", legendX + legendW)
-  .attr("y", legendY + legendH + 20)
-  .attr("text-anchor", "end")
-  .attr("fill", t.inkSoft)
-  .style("font-size", "14px")
-  .text(maxMag.toFixed(1));
+const barScale = d3.scaleLinear().domain([0, maxMag]).range([0, legendW]);
+const barAxis = svg
+  .append("g")
+  .attr("transform", `translate(${legendX},${legendY + legendH})`)
+  .call(d3.axisBottom(barScale).ticks(4).tickSize(5));
+barAxis.selectAll("text").attr("fill", t.inkSoft).style("font-size", "14px");
+barAxis.selectAll("line").attr("stroke", t.inkSoft);
+barAxis.select(".domain").remove();
 
 // Title
 svg
