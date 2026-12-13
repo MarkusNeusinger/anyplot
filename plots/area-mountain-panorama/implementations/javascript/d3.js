@@ -1,7 +1,7 @@
 // anyplot.ai
 // area-mountain-panorama: Mountain Panorama Profile with Labeled Peaks
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-13
+// Quality: 88/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -76,14 +76,14 @@ const skyGrad = defs.append("linearGradient")
   .attr("id", "grad-sky").attr("x1", "0").attr("y1", "0").attr("x2", "0").attr("y2", "1");
 const skyStops = theme === "light"
   ? [["0%", "#6FB2D2"], ["65%", "#BDD9EE"], ["100%", "#DCEEF8"]]
-  : [["0%", "#030A12"], ["65%", "#0B1A28"], ["100%", "#15283A"]];
+  : [["0%", "#14283D"], ["65%", "#2A4A68"], ["100%", "#3F6485"]];
 skyGrad.selectAll("stop").data(skyStops).join("stop")
   .attr("offset", (d) => d[0]).attr("stop-color", (d) => d[1]);
 
 // Silhouette gradient (rock face: lighter at the crest, darker at the base)
 const silGrad = defs.append("linearGradient")
   .attr("id", "grad-sil").attr("x1", "0").attr("y1", "0").attr("x2", "0").attr("y2", "1");
-silGrad.selectAll("stop").data([["0%", "#1E3044"], ["100%", "#0C1520"]]).join("stop")
+silGrad.selectAll("stop").data([["0%", "#0E1822"], ["100%", "#06090D"]]).join("stop")
   .attr("offset", (d) => d[0]).attr("stop-color", (d) => d[1]);
 
 const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
@@ -148,17 +148,17 @@ summits.forEach((s, i) => {
   s.labelY = labelY(s.level);
 });
 
-const lineColor = theme === "light" ? "#8AABBF" : "#6F8CA0";
-const dotColor = theme === "light" ? "#B0CCDA" : "#8AA4B6";
+const lineColor = t.inkSoft;
+const dotColor = t.inkSoft;
 const peaks = g.selectAll(".peak").data(summits).join("g").attr("class", "peak");
 peaks.append("line")
   .attr("x1", (s) => s.px).attr("x2", (s) => s.px)
   .attr("y1", (s) => s.py - (s.anchor ? 7 : 5)).attr("y2", (s) => s.labelY + (s.anchor ? 30 : 26))
   .attr("stroke", (s) => (s.anchor ? t.palette[0] : lineColor))
-  .attr("stroke-width", (s) => (s.anchor ? 2 : 1))
+  .attr("stroke-width", (s) => (s.anchor ? 2.4 : 1.4))
   .attr("stroke-dasharray", (s) => (s.anchor ? null : "3,2"));
 peaks.append("circle")
-  .attr("cx", (s) => s.px).attr("cy", (s) => s.py).attr("r", (s) => (s.anchor ? 5 : 3))
+  .attr("cx", (s) => s.px).attr("cy", (s) => s.py).attr("r", (s) => (s.anchor ? 5.5 : 3.5))
   .attr("fill", (s) => (s.anchor ? t.palette[0] : dotColor));
 peaks.append("text")
   .attr("x", (s) => s.px).attr("y", (s) => s.labelY).attr("text-anchor", "middle")
