@@ -232,6 +232,18 @@ svg
   .attr("stroke-width", 1);
 
 svg
+  .selectAll("text.legend-tick-label")
+  .data([0.25, 0.5, 0.75])
+  .join("text")
+  .attr("class", "legend-tick-label")
+  .attr("x", (frac) => legendX + frac * legendWidth)
+  .attr("y", legendY + legendHeight + 26)
+  .attr("text-anchor", "middle")
+  .attr("fill", t.inkSoft)
+  .style("font-size", "14px")
+  .text((frac) => Math.round(minVisits + frac * (maxVisits - minVisits)));
+
+svg
   .append("text")
   .attr("x", legendX)
   .attr("y", legendY - 12)
@@ -252,7 +264,7 @@ svg
 svg
   .append("text")
   .attr("x", width / 2)
-  .attr("y", legendY + legendHeight + 26)
+  .attr("y", legendY + legendHeight + 56)
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
   .style("font-size", "14px")
