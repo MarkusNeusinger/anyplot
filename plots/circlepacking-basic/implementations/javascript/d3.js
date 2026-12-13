@@ -151,22 +151,60 @@ const fitLabel = (d, fontSize) => {
   return label.length > maxChars ? `${label.slice(0, maxChars - 1)}…` : label;
 };
 
-// Category labels sit near the top rim, clear of the packed children below.
-g.selectAll("text.category")
-  .data(packNodes.filter((d) => d.depth === 1 && d.r > 40))
+// A label for a parent circle goes into the topmost clear spot of that circle:
+// the box must lie inside the parent and clear of every child circle.
+const clearSpot = (d, w, h) => {
+  const gap = 3;
+  for (let y = d.y - d.r + h / 2 + gap; y <= d.y + d.r - h / 2; y += 4) {
+    const half = Math.sqrt(Math.max(0, (d.r - gap) ** 2 - (Math.abs(y - d.y) + h / 2) ** 2));
+    const xs = d3.range(0, half - w / 2 + 1, 4).flatMap((o) => (o === 0 ? [d.x] : [d.x - o, d.x + o]));
+    const x = xs.find((cx) =>
+      d.children.every((c) => {
+        const nx = Math.max(cx - w / 2, Math.min(c.x, cx + w / 2));
+        const ny = Math.max(y - h / 2, Math.min(c.y, y + h / 2));
+        return Math.hypot(c.x - nx, c.y - ny) > c.r + gap;
+      }),
+    );
+    if (x !== undefined) return { x, y };
+  }
+  return null;
+};
+
+const parentLabels = packNodes
+  .filter((d) => d.children && d.r > 40)
+  .map((d) => {
+    const size = d.depth === 1 ? 18 : 14;
+    const text = fitLabel(d, size);
+    return { d, size, text, spot: clearSpot(d, text.length * size * estCharWidth, size * 1.2) };
+  })
+  .filter((l) => l.spot);
+
+g.selectAll("text.parent")
+  .data(parentLabels)
   .join("text")
-  .attr("class", "category")
-  .attr("x", (d) => d.x)
-  .attr("y", (d) => d.y - d.r + 26)
+  .attr("class", "parent")
+  .attr("x", (l) => l.spot.x)
+  .attr("y", (l) => l.spot.y)
+  .attr("dy", "0.35em")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
-  .style("font-size", "17px")
-  .style("font-weight", "700")
-  .text((d) => fitLabel(d, 17));
+  .style("font-size", (l) => `${l.size}px`)
+  .style("font-weight", (l) => (l.d.depth === 1 ? "700" : "600"))
+  .text((l) => l.text);
 
-// Leaf labels sit centered — leaves have no children to be covered by. Only
-// leaves large enough to stay legible once the PNG is scaled down to a
-// mobile-width thumbnail get a label; the font-size floor is raised to match.
+// Leaf labels sit centered — leaves have no children to be covered by. The text
+// color is whichever of ink and page color contrasts more with the blended fill.
+const luminance = (c) => {
+  const { r, g: gr, b } = d3.rgb(c);
+  const lin = (v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  return 0.2126 * lin(r) + 0.7152 * lin(gr) + 0.0722 * lin(b);
+};
+const contrast = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+const leafTextColor = (d) => {
+  const fill = d3.rgb(d3.interpolateRgb(t.pageBg, color(categoryOf(d).id))(opacityByDepth[3]));
+  const lf = luminance(fill);
+  return contrast(lf, luminance(t.ink)) >= contrast(lf, luminance(t.pageBg)) ? t.ink : t.pageBg;
+};
 const leafFontSize = (d) => Math.min(16, Math.max(13, d.r / 3));
 g.selectAll("text.leaf")
   .data(packNodes.filter((d) => !d.children && d.r > 34))
@@ -176,7 +214,7 @@ g.selectAll("text.leaf")
   .attr("y", (d) => d.y)
   .attr("dy", "0.35em")
   .attr("text-anchor", "middle")
-  .attr("fill", t.pageBg)
+  .attr("fill", leafTextColor)
   .style("font-size", (d) => `${leafFontSize(d)}px`)
   .text((d) => fitLabel(d, leafFontSize(d)));
 
