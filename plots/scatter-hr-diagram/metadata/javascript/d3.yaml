@@ -2,9 +2,9 @@ library: d3
 language: javascript
 specification_id: scatter-hr-diagram
 created: '2026-08-26T11:06:03Z'
-updated: '2026-12-13T13:37:05Z'
+updated: '2026-12-13T13:44:12Z'
 generated_by: claude-sonnet
-workflow_run: 49115533782
+workflow_run: 49116462548
 issue: 4558
 language_version: 22.23.5
 library_version: 7.9.2
@@ -12,50 +12,43 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-h
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-hr-diagram/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-hr-diagram/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-hr-diagram/javascript/d3/plot-dark.html
-quality_score: 81
+quality_score: 86
 review:
   strengths:
   - Spectral colors mapped to Imprint members by semantic cue (O/B blue, A cyan, K
-    ochre, M red) with the amber anchor for F/G, identical in both themes
-  - Secondary d3.axisTop on the shared log scale places O-M at the log-midpoint of
-    each class's temperature band
+    ochre, M red) with the amber anchor for F/G, identical in both themes and in conventional
+    hot-to-cool order
+  - Secondary d3.axisTop on the shared reversed log scale places O-M at the log-midpoint
+    of each class's temperature band
   - Scale domains, region-label positions and legend entries derive from the data
     via d3.extent and d3.median
-  - Idiomatic D3 data joins, reversed log x and log y with every star at its own value
+  - Idiomatic D3 data joins (selectAll().data().join()) with every star at its own
+    temperature and luminosity on reversed log x and log y
+  - 'Sun label carries a t.pageBg halo (paint-order: stroke) so it stays legible over
+    the dense main sequence in both themes'
+  - Legend sits in the right margin beside the plot area with clear spacing between
+    its title and first row
   - Theme tokens threaded through all chrome; both renders fully legible
   weaknesses:
-  - 'VQ-02 (both): the legend title ''Spectral type'' sits only 12 px above the first
-    row''s baseline at 13 px type, so its descenders touch the ''O / B'' label and
-    swatch → at least 18 px between title and first row (+6 px). Likely cause: title
-    y = legendY - 12 with rows starting at legendY.'
-  - 'VQ-02 (both): the bold ''Sun'' label is drawn on top of the dense F/G/K main-sequence
-    points to the right of the Sun marker → keep the label legible off the marks,
-    e.g. a t.pageBg halo stroke (paint-order: stroke). Likely cause: label at x+18
-    with no halo.'
-  - 'VQ-05 (both): the legend is squeezed into the top-right canvas corner about 20
-    px below the top edge, above the plot, while the 170 px right margin beside the
-    plot area stays empty → place the legend in the right margin beside the plot.
-    Likely cause: legendX = iw - 175, legendY = -118.'
-  - 'VQ-06 (both): the y-axis title ''Luminosity (L / L_sun)'' carries the code-style
-    subscript ''L_sun'' → reader text such as ''Luminosity (L / L☉)'' or ''(solar
-    luminosities)''. Likely cause: the LUMINOSITY constant.'
   - 'Suggestion: set the ''Main sequence'' label alongside the diagonal band instead
-    of about two decades below it.'
+    of about one and a half decades below it.'
+  - 'Suggestion: tighten the top margin so the empty band between the title and the
+    spectral-class axis shrinks.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: bold title 'scatter-hr-diagram · javascript · d3 · anyplot.ai' centered (~30% width); axis titles 'Surface Temperature (K)' and 'Luminosity (L / L_sun)' dark ink; reversed log x ticks 40,000-3,000, log y ticks 0.0001-1,000,000; bold O B A F G K M top axis; italic region labels; legend 'Spectral type' top-right corner, its title touching the 'O / B' row. All readable.
-      Data: ~320 stars; O/B blue #4467A3, A cyan #2ABCCD, F/G amber #DDCC77, K ochre #BD8233, M red #AE3030; Sun as a large amber circle with dark ring and bold 'Sun' label overlapping neighboring points. Main-sequence diagonal, red giant clump, supergiants across the top, white dwarfs lower-left.
+      Chrome: bold title 'scatter-hr-diagram · javascript · d3 · anyplot.ai' centered; axis titles 'Surface Temperature (K)' and 'Luminosity (L / L☉)' in dark ink; reversed log x ticks 40,000-3,000, log y ticks 0.0001-1,000,000; bold O B A F G K M top axis; italic region labels (Supergiants, Red giants, Main sequence, White dwarfs); 'Spectral type' legend in the right margin beside the plot, title well clear of the 'O / B' row. All readable.
+      Data: ~320 stars, r=4.5 at 0.72 opacity; O/B blue, A cyan, F/G amber, K ochre, M red; Sun as a large amber circle with dark ink ring and bold haloed 'Sun' label. Main-sequence diagonal upper-left to lower-right, red giant clump above it at 3,400-5,000 K, supergiants across the top, white dwarfs lower-left.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, axis titles, ticks, top axis, region labels and legend in light ink, all readable; no dark-on-dark text.
-      Data: categorical colors identical to the light render; the Sun's ring flips to light ink.
+      Data: categorical colors identical to the light render (only the blend against the page differs at 0.72 opacity); the Sun's ring flips to light ink and its label halo to the dark page.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -63,22 +56,22 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit px sizes (22 title, 18 axis titles, 14-15 ticks, 13 legend);
-          all text readable in both themes
+        comment: Explicit px sizes (22 title, 18 axis titles, 14-15 ticks, 13 legend,
+          15 region labels); all text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: Legend title touches the first legend row; bold 'Sun' label sits
-          over the dense main-sequence points (defect lines)
+        passed: true
+        comment: Legend title clear of its first row; haloed Sun label stays legible
+          over the main-sequence points
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: r=4.5 markers at 0.72 opacity suit ~320 stars; legend swatches match
-          the marks in both themes
+        comment: r=4.5 markers at 0.72 opacity with a page-colored outline suit ~320
+          stars; legend swatches match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -88,18 +81,18 @@ review:
           signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Legend crammed into the top-right canvas corner while the 170 px
-          right margin beside the plot stays empty (defect line)
+        passed: true
+        comment: Plot fills the canvas; legend in the right margin beside the plot;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Temperature axis titled with unit; luminosity title carries the code-style
-          'L_sun' (defect line)
+        passed: true
+        comment: Temperature axis titled with unit; luminosity as 'Luminosity (L /
+          L☉)'
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -108,24 +101,24 @@ review:
         comment: Imprint members by semantic cue (O/B blue, A cyan, K ochre, M red)
           plus the amber anchor for F/G; identical in both themes; chrome theme-correct
     design_excellence:
-      score: 9
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: Style-guide baseline plus italic region labels and a bold spectral-class
-          top axis as a second typographic level; nothing further
+        comment: 'Beyond baseline: italic region labels and a bold spectral-class
+          top axis form a second typographic level distinct from the numeric ticks'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Grid density chosen for this chart (five temperature gridlines on
-          the log axis, aligned with ticks); region labels in clear space; legend
-          placement unrefined
+        comment: Grid density chosen for this chart (five temperature gridlines aligned
+          with ticks); region labels in clear space; Sun label halo; legend set in
+          the margin with measured spacing
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -185,8 +178,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: Sun at 5772 K / 1 L_sun on the band; white dwarfs 1e-4
-          to 3e-2 L_sun at 8,000-40,000 K; supergiants 2e4-1e6 L_sun - all plausible'
+        comment: 'Checked: Sun at 5772 K / 1 L☉ on the band; MS L ∝ T^7 gives ~8e5
+          L☉ at 40,000 K; white dwarfs 1e-4 to 3e-2 L☉ at 8,000-40,000 K; supergiants
+          2e4-1e6 L☉ - all plausible'
     code_quality:
       score: 10
       max: 10
@@ -196,8 +190,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom; only short helpers (PRNG, spectralTypeFromTemp, label
-          positioning)
+        comment: Top-to-bottom; only short helpers (seeded LCG, spectralTypeFromTemp,
+          region-label positioning)
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -221,7 +215,7 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract, current D3 7 API
+        comment: Mount-node contract, current D3 7 API, no animation
     library_mastery:
       score: 6
       max: 10
@@ -232,7 +226,7 @@ review:
         max: 5
         passed: false
         comment: Data joins with selectAll().data().join(), d3.scaleLog with clamp,
-          d3.extent/d3.median, axis generators
+          d3.extent/d3.median, d3.format, axis generators
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -243,14 +237,13 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  rendered_at: '2026-12-13T13:33:14Z'
+  rendered_at: '2026-12-13T13:40:59Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - custom-legend
   - manual-ticks
-  - twin-axes
   - html-export
   patterns:
   - data-generation
@@ -258,4 +251,3 @@ impl_tags:
   styling:
   - alpha-blending
   - edge-highlighting
-  - grid-styling
