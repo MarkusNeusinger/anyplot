@@ -160,7 +160,7 @@ tracks.forEach((track) => {
     .attr("x", 6)
     .attr("y", track.y0 + 15)
     .attr("fill", t.inkSoft)
-    .style("font-size", "12px")
+    .style("font-size", "14px")
     .text(track.note);
 });
 
@@ -310,7 +310,7 @@ for (const scale of [
   yVariant,
 ]) {
   const axis = g.append("g").call(d3.axisLeft(scale).ticks(3).tickSize(-4));
-  axis.selectAll("text").attr("fill", t.inkSoft).style("font-size", "12px");
+  axis.selectAll("text").attr("fill", t.inkSoft).style("font-size", "14px");
   axis.selectAll("line").attr("stroke", t.grid);
   axis.select(".domain").remove();
 }
@@ -319,6 +319,11 @@ for (const scale of [
 const regulatoryTrack = trackAt(3);
 const regulatoryY0 = regulatoryTrack.y0 + regulatoryTrack.height * 0.25;
 const regulatoryHeight = regulatoryTrack.height * 0.5;
+// One Imprint color per element type (red is skipped to stay clear of the ochre), in order of appearance
+const regulatoryColor = d3
+  .scaleOrdinal()
+  .domain(new Set(regulatoryTrack.rows.map((d) => d[FEATURE_TYPE])))
+  .range(t.palette.slice(3).filter((_, i) => i !== 1));
 
 g.selectAll(".regulatory")
   .data(regulatoryTrack.rows)
@@ -328,8 +333,8 @@ g.selectAll(".regulatory")
   .attr("y", regulatoryY0)
   .attr("width", (d) => Math.max(2, x(d[END]) - x(d[START])))
   .attr("height", regulatoryHeight)
-  .attr("fill", t.palette[3])
-  .attr("opacity", 0.85)
+  .attr("fill", (d) => regulatoryColor(d[FEATURE_TYPE]))
+  .attr("opacity", 0.9)
   .attr("stroke", t.pageBg)
   .attr("stroke-width", 1);
 
@@ -341,7 +346,7 @@ g.selectAll(".regulatory-label")
   .attr("y", regulatoryY0 + regulatoryHeight + 18)
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
-  .style("font-size", "12px")
+  .style("font-size", "14px")
   .text((d) => d[LABEL]);
 
 // Shared x-axis (genomic position)
