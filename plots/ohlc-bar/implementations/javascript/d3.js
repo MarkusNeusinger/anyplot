@@ -1,7 +1,7 @@
 // anyplot.ai
 // ohlc-bar: OHLC Bar Chart
-// Library: d3 7.9.0 | JavaScript 22.23.2
-// Quality: 93/100 | Created: 2026-09-02
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 84/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -9,20 +9,25 @@ const margin = { top: 110, right: 60, bottom: 90, left: 110 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data: 45 trading days of synthetic OHLC prices, fixed-seed LCG --------
+// Columns: set these to your data's column names
+const DATE = "Date"; // role: date
+const OPEN = "Open (USD)"; // role: open
+const HIGH = "High (USD)"; // role: high
+const LOW = "Low (USD)"; // role: low
+const CLOSE = "Close (USD)"; // role: close
+
+// Data: replace this block with your own records, one object per row (dates as ISO strings)
 let seed = 42;
 function lcgRandom() {
   seed = (seed * 1664525 + 1013904223) % 4294967296;
   return seed / 4294967296;
 }
-
-const numDays = 45;
-let date = new Date(2024, 2, 1);
+const rows = [];
+let day = Date.UTC(2024, 2, 1);
 let prevClose = 128;
-const data = [];
-while (data.length < numDays) {
-  const day = date.getDay();
-  if (day !== 0 && day !== 6) {
+while (rows.length < 45) {
+  const weekday = new Date(day).getUTCDay();
+  if (weekday !== 0 && weekday !== 6) {
     const drift = (lcgRandom() - 0.48) * 3.2;
     const open = prevClose + (lcgRandom() - 0.5) * 1.4;
     const close = open + drift;
@@ -30,24 +35,26 @@ while (data.length < numDays) {
     const wickDown = lcgRandom() * 1.6;
     const high = Math.max(open, close) + wickUp;
     const low = Math.min(open, close) - wickDown;
-    data.push({ date: new Date(date), open, high, low, close });
+    rows.push({ [DATE]: new Date(day).toISOString().slice(0, 10), [OPEN]: open, [HIGH]: high, [LOW]: low, [CLOSE]: close });
     prevClose = close;
   }
-  date.setDate(date.getDate() + 1);
+  day += 86400000;
 }
+const data = rows;
 
-// --- SVG mount ---------------------------------------------------------------
+// Plot: reads only data and the constants above
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
 const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
 
-// --- Scales --------------------------------------------------------------------
+// Scales
+const ohlc = data.filter((d) => d[DATE] != null && [OPEN, HIGH, LOW, CLOSE].every((k) => d[k] != null));
 const x = d3
   .scaleBand()
-  .domain(data.map((d) => d.date.toISOString()))
+  .domain(ohlc.map((d) => d[DATE]))
   .range([0, iw])
   .padding(0.35);
 
-const priceExtent = d3.extent(data.flatMap((d) => [d.high, d.low]));
+const priceExtent = d3.extent(ohlc.flatMap((d) => [d[HIGH], d[LOW]]));
 const pad = (priceExtent[1] - priceExtent[0]) * 0.08;
 const y = d3
   .scaleLinear()
@@ -63,7 +70,7 @@ g.append("g")
   .attr("stroke", t.grid);
 
 // --- Axes ------------------------------------------------------------------------
-const tickEvery = Math.ceil(numDays / 9);
+const tickEvery = Math.ceil(ohlc.length / 9);
 const xAxis = g
   .append("g")
   .attr("transform", `translate(0,${ih})`)
@@ -71,7 +78,7 @@ const xAxis = g
     d3
       .axisBottom(x)
       .tickValues(x.domain().filter((_, i) => i % tickEvery === 0))
-      .tickFormat((d) => d3.timeFormat("%b %d")(new Date(d)))
+      .tickFormat((d) => d3.utcFormat("%b %d")(new Date(d)))
   );
 const yAxis = g.append("g").call(d3.axisLeft(y).tickFormat((d) => `$${d.toFixed(0)}`));
 
@@ -99,48 +106,48 @@ const downColor = t.palette[4]; // matte red — close < open (finance semantic 
 
 const bars = g
   .selectAll(".ohlc-bar")
-  .data(data)
+  .data(ohlc)
   .join("g")
   .attr("class", "ohlc-bar")
-  .attr("transform", (d) => `translate(${x(d.date.toISOString()) + bw / 2},0)`);
+  .attr("transform", (d) => `translate(${x(d[DATE]) + bw / 2},0)`);
 
 bars
   .append("line")
   .attr("x1", 0)
   .attr("x2", 0)
-  .attr("y1", (d) => y(d.high))
-  .attr("y2", (d) => y(d.low))
-  .attr("stroke", (d) => (d.close >= d.open ? upColor : downColor))
+  .attr("y1", (d) => y(d[HIGH]))
+  .attr("y2", (d) => y(d[LOW]))
+  .attr("stroke", (d) => (d[CLOSE] >= d[OPEN] ? upColor : downColor))
   .attr("stroke-width", 2.5);
 
 bars
   .append("line")
   .attr("x1", -tickLen)
   .attr("x2", 0)
-  .attr("y1", (d) => y(d.open))
-  .attr("y2", (d) => y(d.open))
-  .attr("stroke", (d) => (d.close >= d.open ? upColor : downColor))
+  .attr("y1", (d) => y(d[OPEN]))
+  .attr("y2", (d) => y(d[OPEN]))
+  .attr("stroke", (d) => (d[CLOSE] >= d[OPEN] ? upColor : downColor))
   .attr("stroke-width", 2.5);
 
 bars
   .append("line")
   .attr("x1", 0)
   .attr("x2", tickLen)
-  .attr("y1", (d) => y(d.close))
-  .attr("y2", (d) => y(d.close))
-  .attr("stroke", (d) => (d.close >= d.open ? upColor : downColor))
+  .attr("y1", (d) => y(d[CLOSE]))
+  .attr("y2", (d) => y(d[CLOSE]))
+  .attr("stroke", (d) => (d[CLOSE] >= d[OPEN] ? upColor : downColor))
   .attr("stroke-width", 2.5);
 
 // --- Moving-average overlay (d3-shape line generator, smoothed) ------------------
 const maWindow = 8;
-const maData = data
-  .map((d, i) => (i < maWindow - 1 ? null : { date: d.date, value: d3.mean(data.slice(i - maWindow + 1, i + 1), (s) => s.close) }))
+const maData = ohlc
+  .map((d, i) => (i < maWindow - 1 ? null : { key: d[DATE], value: d3.mean(ohlc.slice(i - maWindow + 1, i + 1), (s) => s[CLOSE]) }))
   .filter((d) => d !== null);
 
 const maLine = d3
   .line()
   .curve(d3.curveMonotoneX)
-  .x((d) => x(d.date.toISOString()) + bw / 2)
+  .x((d) => x(d.key) + bw / 2)
   .y((d) => y(d.value));
 
 g.append("path")
@@ -154,7 +161,7 @@ g.append("path")
 
 // --- Extreme callouts (highlight the period high/low for a clear focal point) ----
 function addExtremeCallout(point, priceKey, label, direction) {
-  const cx = x(point.date.toISOString()) + bw / 2;
+  const cx = x(point[DATE]) + bw / 2;
   const cy = y(point[priceKey]);
   const leaderLen = 30;
   const textY = cy + (direction === "up" ? -leaderLen - 6 : leaderLen + 6);
@@ -201,10 +208,10 @@ function addExtremeCallout(point, priceKey, label, direction) {
     .attr("stroke", t.grid);
 }
 
-const maxHighPoint = data.reduce((a, b) => (b.high > a.high ? b : a));
-const minLowPoint = data.reduce((a, b) => (b.low < a.low ? b : a));
-addExtremeCallout(maxHighPoint, "high", "High", "up");
-addExtremeCallout(minLowPoint, "low", "Low", "down");
+const maxHighPoint = ohlc.reduce((a, b) => (b[HIGH] > a[HIGH] ? b : a));
+const minLowPoint = ohlc.reduce((a, b) => (b[LOW] < a[LOW] ? b : a));
+addExtremeCallout(maxHighPoint, HIGH, "High", "up");
+addExtremeCallout(minLowPoint, LOW, "Low", "down");
 
 // --- Legend (semantic up/down colors + moving-average key) -----------------------
 const legend = svg.append("g").attr("transform", `translate(${width - margin.right - 190},${margin.top - 80})`);
