@@ -4,19 +4,18 @@
 // Quality: 92/100 | Created: 2026-09-02
 
 //# anyplot-orientation: landscape
-const t = window.ANYPLOT_TOKENS;
-const { width, height } = window.ANYPLOT_SIZE;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Cohort of 240 students tracked across four semesters, transitioning between
-// declared academic tracks. Categories persist across time points, so each
-// keeps the same Imprint color throughout.
-const categories = ["STEM", "Business", "Humanities", "Undeclared"];
-const stages = ["Semester 1", "Semester 2", "Semester 3", "Semester 4"];
+// Columns: set these to your data's column names
+const STAGE = "Semester";  // role: time_point
+const SOURCE = "Track";  // role: category
+const NEXT_STAGE = "Next semester";  // role: time_point
+const TARGET = "Next track";  // role: category
+const FLOW = "Students moving";  // role: flow
+const VALUE = "Students";  // role: value
 
-const initialCounts = { STEM: 70, Business: 60, Humanities: 50, Undeclared: 60 };
-
-// transitions[s] = flows from stages[s] to stages[s + 1]
+// Data: replace this block with your own records, one row per transition
+// Cohort of 240 students tracked across four semesters between declared
+// academic tracks; each track keeps one Imprint color throughout.
 const transitions = [
   [
     ["STEM", "STEM", 55], ["STEM", "Business", 10], ["STEM", "Undeclared", 5],
@@ -37,14 +36,36 @@ const transitions = [
     ["Undeclared", "STEM", 4], ["Undeclared", "Business", 8], ["Undeclared", "Humanities", 3], ["Undeclared", "Undeclared", 20],
   ],
 ];
+const data = transitions.flatMap((stageRows, s) =>
+  stageRows.map(([source, target, flow]) => ({
+    [STAGE]: `Semester ${s + 1}`,
+    [NEXT_STAGE]: `Semester ${s + 2}`,
+    [SOURCE]: source,
+    [TARGET]: target,
+    [FLOW]: flow,
+  }))
+);
 
-// Node totals per stage, derived from the transition matrices (column sums).
-const counts = [initialCounts];
-for (const stageTransitions of transitions) {
-  const next = Object.fromEntries(categories.map((c) => [c, 0]));
-  for (const [, target, value] of stageTransitions) next[target] += value;
-  counts.push(next);
-}
+// Plot: reads only data and the constants above
+const t = window.ANYPLOT_TOKENS;
+const { width, height } = window.ANYPLOT_SIZE;
+
+// Stages, categories and their order come from the records.
+const rows = data.filter((d) => d[FLOW] != null && d[TARGET] != null);
+const stages = [...new Set(rows.flatMap((d) => [d[STAGE], d[NEXT_STAGE]]))];
+const categories = [...new Set([...rows.map((d) => d[SOURCE]), ...rows.map((d) => d[TARGET])])];
+
+// Block sizes: a stage's outgoing flows for the first column, incoming flows after.
+const counts = stages.map((stage, s) =>
+  Object.fromEntries(
+    categories.map((c) => [
+      c,
+      s === 0
+        ? d3.sum(rows.filter((d) => d[STAGE] === stage && d[SOURCE] === c), (d) => d[FLOW])
+        : d3.sum(rows.filter((d) => d[NEXT_STAGE] === stage && d[TARGET] === c), (d) => d[FLOW]),
+    ])
+  )
+);
 
 // --- Layout -------------------------------------------------------------
 const margin = { top: 130, right: 190, bottom: 70, left: 190 };
@@ -72,7 +93,8 @@ const nodes = counts.map((stageCounts) => {
 
 // Sub-stack each node's outgoing/incoming flows in fixed category order so
 // ribbons never cross within the same node.
-const links = transitions.map((stageTransitions, s) => {
+const links = stages.slice(0, -1).map((stage, s) => {
+  const stageTransitions = rows.filter((d) => d[STAGE] === stage && d[NEXT_STAGE] === stages[s + 1]).map((d) => [d[SOURCE], d[TARGET], d[FLOW]]);
   const sourceOffset = Object.fromEntries(categories.map((c) => [c, nodes[s][c].y0]));
   const targetOffset = Object.fromEntries(categories.map((c) => [c, nodes[s + 1][c].y0]));
   const sorted = [...stageTransitions].sort(
@@ -148,7 +170,7 @@ for (let s = 1; s < stages.length - 1; s++) {
       .attr("text-anchor", "middle")
       .attr("dominant-baseline", "central")
       .attr("fill", "#FFFFFF")
-      .style("font-size", "11px")
+      .style("font-size", "14px")
       .style("font-weight", "600")
       .style("paint-order", "stroke")
       .style("stroke", "rgba(0,0,0,0.55)")
@@ -209,7 +231,7 @@ const labelStage = (s, anchor, dx) => {
       .attr("fill", t.inkSoft)
       .style("font-size", "13px")
       .style("font-weight", "400")
-      .text(`${counts[s][c]} students`);
+      .text(`${counts[s][c]} ${VALUE.toLowerCase()}`);
   }
 };
 labelStage(0, "end", -nodeWidth / 2 - 12);
