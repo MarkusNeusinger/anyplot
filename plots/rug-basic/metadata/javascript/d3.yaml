@@ -2,55 +2,49 @@ library: d3
 language: javascript
 specification_id: rug-basic
 created: '2026-07-25T07:03:40Z'
-updated: '2026-07-25T07:18:33Z'
+updated: '2026-12-13T13:15:50Z'
 generated_by: claude-sonnet
-workflow_run: 30148453111
+workflow_run: 49113578695
 issue: 978
-language_version: 22.23.1
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/rug-basic/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/rug-basic/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/rug-basic/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/rug-basic/javascript/d3/plot-dark.html
-quality_score: 96
+quality_score: 83
 review:
   strengths:
-  - 'Fully addresses attempt 1''s feedback: rug-tick opacity is now derived from local
-    pixel density (d3.scaleLinear over a neighbor-count density measure), so individual
-    observations stay distinguishable even in the densest cluster instead of merging
-    into a solid band'
-  - A tinted lane band + 'Individual requests' caption now visually and textually
-    links the rug strip to the histogram above it, closing the previous DE-02 gap
-  - Explicit storytelling callouts ('gap', 'slow retries') with dashed guide lines
-    name the exact insight the rug reveals that the histogram bins hide -- direct
-    visual hierarchy and a clear focal point
-  - 'Realistic, neutral, deterministic data (seeded LCG): a lognormal API response-time
-    cluster plus a small retry/timeout cluster, genuinely exercising the rug plot''s
-    purpose of showing gaps and outliers'
-  - 'Idiomatic modern d3: d3.bin(), d3.scaleLinear, d3.axisBottom/Left, d3.max/mean/extent,
-    and the .join() selection pattern throughout'
-  - 'Both renders are fully theme-correct: identical #009E73 data color, correct #FAF8F1/#1A1A17
-    backgrounds, all text legible in both themes, no dark-on-dark or light-on-light
-    failures'
+  - Rug strip draws one 2 px tick per observation at its exact x value with one consistent
+    34 px height, perpendicular to the x axis, sharing the histogram's x scale
+  - Uniform stroke-opacity 0.6 lets overlapping ticks stack, so the 100–200 ms core
+    reads darker than the isolated ticks at 55 ms and 545 ms, as the spec's Notes
+    ask
+  - 'The histogram complement is built idiomatically: d3.bin() on the shared x domain,
+    data-joined rects via .join(), d3.axisLeft/axisBottom with token-colored ticks
+    and text'
+  - Realistic, neutral API response-time scenario (lognormal fast responses plus a
+    small slow-retry cluster near 500 ms) shows clustering, a wide gap and edge outliers
+  - 'Both renders are theme-correct: #FAF8F1 / #1A1A17 surfaces, #009E73 data in both,
+    every label readable'
+  - Compact, top-to-bottom code with column constants and a seeded LCG for deterministic
+    data
   weaknesses:
-  - Design Excellence is still built on a single flat accent color with no broader
-    typographic hierarchy (callout labels and axis labels share the same weight/style
-    family) -- minor, since the Imprint single-series rule limits palette options
-  - The 'gap' and 'slow retries' dashed guide lines run through empty histogram space,
-    which works but is a fairly plain annotation style -- a small marker or shaded
-    band at the callout x-position would read even more polished
+  - 'Suggestion: the histogram''s fill-opacity of 0.55 reads somewhat muddy on the
+    dark surface; a slightly higher opacity there would give the bars more presence
+    while the rug keeps its own alpha.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 -- not pure white, not dark.
-      Chrome: Bold dark title "rug-basic · javascript · d3 · anyplot.ai" centered at top. Axis labels "Response Time (ms)" (x) and "Number of Requests" (y) in dark ink, 16px. Tick labels on both axes dark and legible. Subtle horizontal-only gridlines behind the histogram. Two dashed vertical guide lines labeled "gap" and "slow retries" in soft ink point at the empty region (~380-460ms) and the retry cluster (~500ms). A light-green tinted lane sits below the histogram holding the rug strip, captioned "Individual requests" in the top-right of the lane.
-      Data: Green (#009E73) histogram bars show a main lognormal peak (~100-240ms) and a small secondary cluster (~460-550ms) separated by a visible gap. Below, the rug strip renders one thin green tick per observation, with per-tick opacity driven by local density -- ticks in the dense core are still individually distinguishable (not a merged solid band), while isolated ticks in sparse regions are strongly visible.
-      Legibility verdict: PASS -- all text (title, axis labels, tick labels, callout labels, caption) is clearly readable against the light background.
+      Background: Warm off-white, consistent with #FAF8F1.
+      Chrome: Bold dark title "rug-basic · javascript · d3 · anyplot.ai" centered at top; y-axis label "Number of Requests" and x-axis label "Response Time (ms)" in dark ink at 16 px; tick labels 0–30 (y) and 0–550 (x) in soft ink at 14 px; subtle horizontal gridlines over the histogram area only.
+      Data: #009E73 histogram bars (fill-opacity 0.55) show a lognormal main peak around 100–240 ms with a tail to ~280 ms, a wide empty gap from ~300 to ~460 ms, and a small cluster at ~460–560 ms. Below, a separate rug strip of thin #009E73 ticks (one per request, equal height) sits just above the x axis; the dense core reads visibly darker where ticks overlap, isolated ticks stay visible. No callouts, reference lines or bands.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 -- not pure black, not light.
-      Chrome: Same title, axis labels, tick labels, callout labels, and caption now render in light/off-white ink -- fully legible, no dark-on-dark failures anywhere. Gridlines and guide lines remain subtle but visible. The rug lane's tint is a darker green wash appropriate for the dark surface.
-      Data: Histogram bars and rug ticks are the identical #009E73 green as the light render, confirming only chrome flipped. Same cluster/gap/outlier structure and same density-driven rug-tick opacity behavior are visible.
-      Legibility verdict: PASS -- no dark-on-dark or unreadable text; brand green reads clearly on the near-black surface.
+      Background: Warm near-black, consistent with #1A1A17.
+      Chrome: Same title, axis labels and tick labels now in light ink, all clearly readable; no dark-on-dark text. Gridlines subtle but visible.
+      Data: Same #009E73 for bars and rug ticks as the light render (bars appear deeper because the 0.55 alpha blends with the dark surface). Rug ticks are visible against the dark page; clusters read denser, isolated ticks at both ends stay visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -61,70 +55,69 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit px font sizes; all text readable in both themes
+        comment: Explicit px sizes (22/16/14) per the d3 prompt; all text readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between text, callouts, and data elements
+        comment: No text collisions; rug overlap is the intended translucent stacking
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Density-derived opacity scale fixes the prior merged-band issue --
-          ticks stay distinguishable even in the dense core
+        comment: 2 px rug ticks at alpha 0.6 visible on both surfaces; 180 points,
+          density handled by alpha
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single-hue accent, adequate contrast, no red-green reliance
+        comment: Single hue, good contrast, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; balanced proportions; nothing clipped
+        comment: Canvas gate passed; drawing fills the canvas, nothing clipped, labels
+          balanced
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive labels with units (ms, count)
+        comment: Response Time (ms) and Number of Requests, descriptive with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73; correct light/dark backgrounds; identical
-          data color across themes'
+        comment: '#009E73 for the single series in both themes; correct backgrounds'
     design_excellence:
-      score: 16
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: false
-        comment: Tinted lane, storytelling callouts, and density encoding show intentional
-          polish, but still one flat accent color with no broader typographic hierarchy
+        comment: Style-guide baseline typography and color, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Spines minimal, grid subtle, generous whitespace; tinted band + caption
-          now link the two panels (fixes attempt-1 gap)
+        passed: false
+        comment: Grid restricted to the histogram band and a gap separating rug strip;
+          the baseline spine and grid rules, nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 6
+        score: 2
         max: 6
-        passed: true
-        comment: Explicit 'gap' and 'slow retries' callouts with guide lines name
-          the exact insight the rug reveals -- clear focal points and hierarchy
+        passed: false
+        comment: Data displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -134,28 +127,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Genuine rug strip (one tick per observation) used as the spec-recommended
-          complement to a histogram
+        comment: Rug strip complementing a histogram, as the Notes allow; no reference
+          lines, bands or callouts
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Semi-transparency for overlap, consistent small tick height, x-axis
-          position
+        comment: 'C1 one perpendicular tick per value, C2 consistent small height,
+          C3 semi-transparent ticks so clusters read darker, C4 no extras: all met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = response time shared across panels; Y = request count
+        comment: Ticks at exact x values, no displacement; x from 0 covers all data;
+          y from 0 for bar counts
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format exactly; no legend needed for single
-          series
+        comment: Title in the required format; single series, legend N/A
     data_quality:
       score: 15
       max: 15
@@ -165,20 +158,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows clustering, a gap, and outliers -- all aspects the spec calls
-          out
+        comment: Shows clusters, a wide gap and isolated edge ticks
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: API response-time data with a retry cluster is plausible and neutral
+        comment: 'API response times with a slow-retry cluster: plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 0-550ms range is sensible for the domain
+        comment: 'No check values in the spec; checked: fast responses centred near
+          140 ms, retries near 500 ms, both sensible for an API'
     code_quality:
       score: 10
       max: 10
@@ -188,55 +181,55 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No classes; only small helper closures for the seeded RNG
+        comment: Top to bottom; only the seeded lcg/gaussian helpers
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG, fully deterministic
+        comment: Seeded LCG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only the global d3, no unused imports
+        comment: Only the d3 global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI/interactivity; appropriate complexity for the density
-          calc
+        comment: d3.bin for the histogram, no hand-rolled algorithm, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Builds one svg into #container per the mount-node contract; no animation'
+        comment: 'Single svg into #container, D3 7 API, no animation'
     library_mastery:
-      score: 10
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: d3.bin, scaleLinear, axisBottom/Left, extent/mean/max, modern .join()
-          pattern
+        passed: false
+        comment: d3.bin().domain(x.domain()) shares one scale between histogram and
+          rug; .join() data binding; axis generators reused for gridlines
       - id: LM-02
         name: Distinctive Features
-        score: 5
+        score: 1
         max: 5
-        passed: true
-        comment: Local-density-driven opacity scale for rug ticks is a genuine D3-specific
-          technique, directly answering attempt-1's LM-02 feedback
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T13:12:48Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - layer-composition
   patterns:
   - data-generation
@@ -244,4 +237,3 @@ impl_tags:
   - binning
   styling:
   - alpha-blending
-  - grid-styling
