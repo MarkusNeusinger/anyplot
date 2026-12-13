@@ -1,7 +1,7 @@
 // anyplot.ai
 // curve-oc: Operating Characteristic (OC) Curve
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 82/100 | Updated: 2026-12-13
+// Quality: 85/100 | Updated: 2026-12-13
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
@@ -62,8 +62,21 @@ const refLineStyle = {
   data: [
     { name: "AQL (2%)",  xAxis: AQL,  label: { position: "end", fontSize: 16 } },
     { name: "LTPD (10%)", xAxis: LTPD, label: { position: "end", fontSize: 16 } },
-    { name: "1−α = 95%", yAxis: 0.95, label: { position: "insideEndTop" } },
-    { name: "β = 10%",   yAxis: 0.10, label: { position: "insideEndTop" } },
+  ],
+};
+
+// Risks read off the first plan's curve: producer's risk at AQL, consumer's risk at LTPD
+const firstPlan = data.filter((d) => d[PLAN] === plans[0]);
+const probAt = (p) => firstPlan.reduce((a, b) => (Math.abs(b[FRACTION] - p) < Math.abs(a[FRACTION] - p) ? b : a))[PROBABILITY];
+const riskPoints = {
+  silent: true,
+  symbol: "circle",
+  symbolSize: 16,
+  itemStyle: { color: t.palette[0], borderColor: t.pageBg, borderWidth: 2 },
+  label: { show: true, fontSize: 16, color: t.ink, position: "right", distance: 12 },
+  data: [
+    { coord: [AQL, probAt(AQL)], label: { formatter: `α = ${((1 - probAt(AQL)) * 100).toFixed(0)}%` } },
+    { coord: [LTPD, probAt(LTPD)], label: { formatter: `β = ${(probAt(LTPD) * 100).toFixed(0)}%`, position: "top", offset: [58, -60] } },
   ],
 };
 
@@ -75,7 +88,7 @@ const curveSeries = plans.map((plan, idx) => ({
   itemStyle: { color: t.palette[idx] },
   symbol: "none",
   z: 3,
-  ...(idx === 0 ? { markLine: refLineStyle } : {}),
+  ...(idx === 0 ? { markLine: refLineStyle, markPoint: riskPoints } : {}),
 }));
 
 const chart = echarts.init(document.getElementById("container"));
@@ -89,12 +102,6 @@ chart.setOption({
     top: 24,
     textStyle: { color: t.ink, fontSize: 22, fontWeight: "500" },
   },
-  subtitle: {
-    text: "Acceptance Sampling Plans — Probability of Acceptance vs Fraction Defective",
-    left: "center",
-    top: 58,
-    textStyle: { color: t.ink, fontSize: 17 },
-  },
   legend: {
     top: 100,
     right: 36,
@@ -104,7 +111,7 @@ chart.setOption({
     itemWidth: 28,
     itemHeight: 4,
   },
-  grid: { left: 120, right: 200, top: 145, bottom: 90 },
+  grid: { left: 120, right: 200, top: 100, bottom: 90 },
   xAxis: {
     type: "value",
     name: FRACTION,

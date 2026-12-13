@@ -1,11 +1,12 @@
 // anyplot.ai
 // density-rug: Density Plot with Rug Marks
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 91/100 | Created: 2026-09-02
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic fixed-seed LCG) -------------------------
+// Constants
+// Fixed-seed LCG: the browser has no seeded RNG
 function makeLcg(seed) {
   let state = seed >>> 0;
   return () => {
@@ -13,46 +14,47 @@ function makeLcg(seed) {
     return state / 4294967296;
   };
 }
-const rand = makeLcg(42);
 
-function gaussianSample() {
-  const u1 = Math.max(rand(), 1e-9);
-  const u2 = rand();
-  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-}
+// Columns: set these to your data's column names
+const REACTION_TIME = "Reaction time (ms)"; // role: values
 
-// Reaction times (ms) from a two-speed mixture of responders — a KDE reveals
-// the bimodal shape that a plain histogram bin width could easily hide, and
-// the rug preserves exactly which trials produced each reading.
-const sampleSize = 180;
-const reactionTimesMs = [];
-for (let i = 0; i < sampleSize; i++) {
-  const isQuickResponder = rand() < 0.55;
-  const mean = isQuickResponder ? 320 : 480;
-  const std = isQuickResponder ? 35 : 50;
-  reactionTimesMs.push(mean + gaussianSample() * std);
-}
+// Data: replace this block with your own records, one object per row
+// Reaction times from a two-speed mixture of responders: a KDE reveals the
+// bimodal shape that a plain histogram bin width could easily hide, and the
+// rug preserves exactly which trials produced each reading.
+const data = (() => {
+  const rand = makeLcg(42);
+  const gaussianSample = () => {
+    const u1 = Math.max(rand(), 1e-9);
+    const u2 = rand();
+    return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+  };
+  return Array.from({ length: 180 }, () => {
+    const isQuickResponder = rand() < 0.55;
+    const mean = isQuickResponder ? 320 : 480;
+    const std = isQuickResponder ? 35 : 50;
+    return { [REACTION_TIME]: mean + gaussianSample() * std };
+  });
+})();
 
-// --- Kernel density estimate --------------------------------------------------
-const n = reactionTimesMs.length;
-const meanMs = reactionTimesMs.reduce((sum, v) => sum + v, 0) / n;
-const variance =
-  reactionTimesMs.reduce((sum, v) => sum + (v - meanMs) ** 2, 0) / (n - 1);
-const stdMs = Math.sqrt(variance);
-const bandwidth = 1.06 * stdMs * Math.pow(n, -1 / 5); // Silverman's rule of thumb
+// Plot: reads only data and the constants above
+// Kernel density estimate (Gaussian kernel, Silverman's rule of thumb)
+const values = data.map((d) => d[REACTION_TIME]).filter((v) => v != null);
+const n = values.length;
+const meanValue = values.reduce((sum, v) => sum + v, 0) / n;
+const variance = values.reduce((sum, v) => sum + (v - meanValue) ** 2, 0) / (n - 1);
+const bandwidth = 1.06 * Math.sqrt(variance) * Math.pow(n, -1 / 5);
 
 function densityAt(x) {
-  const sum = reactionTimesMs.reduce((acc, xi) => {
+  const sum = values.reduce((acc, xi) => {
     const u = (x - xi) / bandwidth;
     return acc + Math.exp(-0.5 * u * u) / Math.sqrt(2 * Math.PI);
   }, 0);
   return sum / (n * bandwidth);
 }
 
-const minObs = Math.min(...reactionTimesMs);
-const maxObs = Math.max(...reactionTimesMs);
-const gridStart = minObs - 3 * bandwidth;
-const gridEnd = maxObs + 3 * bandwidth;
+const gridStart = Math.min(...values) - 3 * bandwidth;
+const gridEnd = Math.max(...values) + 3 * bandwidth;
 const gridSteps = 220;
 const densityPoints = [];
 for (let i = 0; i <= gridSteps; i++) {
@@ -73,7 +75,7 @@ const yAxisMax = maxDensity * 1.15;
 const rugTickHeight = (rugBandTop - rugBandBottom) * 0.55;
 const rugJitterRange = rugBandTop - rugBandBottom - rugTickHeight;
 const jitterRand = makeLcg(7);
-const rugTickTops = reactionTimesMs.map(() => -jitterRand() * rugJitterRange);
+const rugTickTops = values.map(() => -jitterRand() * rugJitterRange);
 
 // --- Init ---------------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
@@ -102,7 +104,7 @@ chart.setOption({
   },
   xAxis: {
     type: "value",
-    name: "Reaction time (ms)",
+    name: REACTION_TIME,
     nameLocation: "middle",
     nameGap: 46,
     nameTextStyle: { color: t.ink, fontSize: 16 },
@@ -155,7 +157,7 @@ chart.setOption({
       name: "Individual trials (rug)",
       type: "custom",
       coordinateSystem: "cartesian2d",
-      data: reactionTimesMs,
+      data: values,
       itemStyle: { color: t.palette[0], opacity: 0.3 },
       z: 3,
       renderItem: (params, api) => {
