@@ -119,6 +119,10 @@ const loessData = Array.from({ length: LOESS_POINTS }, (_, q) => {
   return [qx, loessAt(qx)];
 });
 
+// Axis limits fitted to the data, rounded out to whole units
+const fcValues = genes.map((d) => d[LOG_FC]);
+const yLimits = [Math.floor(Math.min(...fcValues)), Math.ceil(Math.max(...fcValues))];
+
 const chart = echarts.init(document.getElementById("container"));
 chart.setOption({
   animation: false,
@@ -149,7 +153,8 @@ chart.setOption({
   grid: { left: 100, right: 60, top: 80, bottom: 100 },
   xAxis: {
     type: "value",
-    scale: true,
+    min: Math.floor(xMin),
+    max: Math.ceil(xMax),
     name: MEAN_EXPR,
     nameLocation: "center",
     nameGap: 46,
@@ -161,7 +166,8 @@ chart.setOption({
   },
   yAxis: {
     type: "value",
-    scale: true,
+    min: yLimits[0],
+    max: yLimits[1],
     name: LOG_FC,
     nameLocation: "center",
     nameGap: 58,
