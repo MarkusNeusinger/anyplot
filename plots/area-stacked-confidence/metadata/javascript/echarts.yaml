@@ -2,9 +2,9 @@ library: echarts
 language: javascript
 specification_id: area-stacked-confidence
 created: '2026-08-26T17:57:11Z'
-updated: '2026-12-13T15:55:55Z'
+updated: '2026-12-13T16:03:13Z'
 generated_by: claude-sonnet
-workflow_run: 49129955801
+workflow_run: 49130891456
 issue: 3549
 language_version: 22.23.5
 library_version: 6.1.0
@@ -12,46 +12,36 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/area-stac
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/area-stacked-confidence/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/area-stacked-confidence/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/area-stacked-confidence/javascript/echarts/plot-dark.html
-quality_score: 83
+quality_score: 85
 review:
   strengths:
-  - 'Canonical ECharts band idiom: invisible lower-bound line plus a width series
-    on a private named stack (band{i}), so each band floats at its own series'' cumulative
-    edge and follows the same stack order as the central areas.'
-  - Bands placed at z:2 above all z:1 opaque areas, so every band stays visible where
-    it reaches into the layer above in both themes.
-  - Legend now keys the bands with a rect 'Uncertainty band' entry next to the three
-    series, and the subtitle says the range widens across the forecast horizon.
-  - Deterministic, neutral energy-mix scenario where uncertainty is narrow for historical
-    quarters and widens over the forecast horizon.
-  - Records-based Data block with role constants (QUARTER, SERIES, bound suffixes)
-    and plot code that reads only data and the constants.
+  - 'Canonical ECharts band construction: invisible lower-bound line plus a width
+    series on a private named stack, with z-levels painting every band above the opaque
+    layers, so each band sits on its own series'' cumulative edge'
+  - Bands stay narrow over the historical quarters and widen across the forecast horizon
+    from Q1 '24, so where the estimate becomes uncertain reads at a glance
+  - Theme tokens threaded through all chrome; title, subtitle, legend and ticks readable
+    in both renders
   weaknesses:
-  - 'SC-02, VQ-03 (both): each band''s lower half is drawn over its own series'' opaque
-    fill in the same hue at 0.28 alpha and vanishes, so the symmetric ±5–27 % bands
-    read as one-sided bands above each edge (C2, C4) → a band that is visible on both
-    sides of its edge, e.g. a lighter tint of the series colour or a translucent central
-    fill so the band shows through. Likely cause: band areaStyle {color, opacity:
-    0.28} drawn over central areaStyle {color, opacity: 1} of the same colour.'
-  - 'Suggestion: tint the ''Uncertainty band'' legend swatch closer to the translucent
-    series colours, or note that bands take each series'' colour.'
+  - 'Suggestion: tint the ''Uncertainty band'' legend swatch toward the lightened
+    series colours, or say in the legend that each band takes its series'' colour.'
   - 'Suggestion: a gradient fill from lower to upper bound, which the Notes mention
-    as an option, could make the widening forecast band read more clearly.'
+    as an option, could make the widening forecast bands read more clearly.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1.
-      Chrome: centred title 'Energy Mix by Source · area-stacked-confidence · javascript · echarts · anyplot.ai' in dark ink, grey subtitle explaining the bands, legend (Solar, Wind, Natural Gas, grey rect 'Uncertainty band') directly below; y-axis title 'Energy Consumption (TWh)', ticks 0-350 and quarter labels Q1 '20 to Q4 '25 all dark and readable; subtle horizontal grid.
-      Data: three opaque stacked areas from zero — Solar #009E73 at the bottom, Wind #C475FD, Natural Gas #4467A3 on top (total ~200 rising to ~287). Translucent bands sit on each stacked edge, thin until Q4 '23 then widening; visible only above each edge (Solar's band tints Wind violet-grey, Wind's band tints Gas, Gas's band is pale blue-grey on the page), the lower halves disappear into their own fills.
+      Background: warm off-white #FAF8F1
+      Chrome: title 'Energy Mix by Source · area-stacked-confidence · javascript · echarts · anyplot.ai', grey subtitle, legend (Solar, Wind, Natural Gas, Uncertainty band), y title 'Energy Consumption (TWh)', ticks 0-350 and Q1 '20-Q4 '25 — all dark text, readable
+      Data: three opaque stacked areas, Solar #009E73 at the bottom, Wind purple, Natural Gas blue; each edge carries a lighter-tint translucent band visible above and below the edge, narrow until Q4 '23 then widening to ±27% by Q4 '25; top of stack ~302
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17.
-      Chrome: title, subtitle, legend text, axis title and tick labels in light ink, all readable; no dark-on-dark text; grid subtle.
-      Data: series colours identical to the light render; Gas band reads as a dark slate strip on the page, the other bands as on light.
+      Background: warm near-black #1A1A17
+      Chrome: same text in light ink, subtle grid; no dark-on-dark text
+      Data: identical series colours to the light render; bands identical, the gas band's upper half over the background reads as a muted grey-blue
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -59,52 +49,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 18, subtitle 15, legend/axis name 16, ticks
-          14 CSS px); all text readable in both themes.
+        comment: Title ~20px, subtitle 15, legend/axis title 16, ticks 14 — all explicit
+          and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; band overlap into neighbouring layers is permitted
-          by the spec.
+        comment: No text collisions; band overlap between layers is permitted by the
+          spec
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Each band's lower half sits on its own opaque layer in the same hue
-          at 0.28 alpha and disappears (defect line), so only the upper half of each
-          band shows.
+        passed: true
+        comment: Bands visible on both sides of every stacked edge in both themes
+          (lightened tint over the own layer); 24-point areas need no markers; legend
+          glyphs visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/purple/blue differ strongly in luminance and hue; no red-green
-          reliance.
+        comment: Green/purple/blue Imprint hues are CVD-distinguishable; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Legend tucked under the subtitle and plot top at 145 px; drawing
-          fills the canvas with balanced margins.
+        comment: Plot fills the landscape canvas; nothing clipped; 350 headroom tick
+          is the next nice step above the 302 top
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Y-axis 'Energy Consumption (TWh)' with units; quarter tick labels
-          are self-explanatory on x.
+        comment: '''Energy Consumption (TWh)'' with unit; quarter labels on x'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Solar #009E73, Wind #C475FD, Natural Gas #4467A3 in canonical Imprint
-          order, identical in both themes; backgrounds #FAF8F1 / #1A1A17; chrome uses
-          theme tokens.'
+        comment: 'Imprint positions 1-3 from t.palette, Solar = #009E73; backgrounds
+          #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
       score: 9
       max: 20
@@ -114,25 +102,23 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: Style-guide baseline with a centred title/subtitle hierarchy; nothing
-          decided clearly beyond it.
+        comment: Style-guide baseline with title/subtitle hierarchy; nothing clearly
+          beyond it
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
-        passed: true
-        comment: 'Baseline: no axis line or ticks on y, subtle horizontal grid; nothing
-          beyond.'
+        passed: false
+        comment: Baseline spine/grid treatment; nothing beyond
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: 'Data chosen to tell a story: bands stay narrow over the historical
-          quarters and widen across the forecast horizon from Q1 ''24, so where the
-          estimate becomes uncertain is visible at a glance.'
+        comment: Data built so bands stay narrow over history and widen across the
+          forecast horizon from Q1 '24, the focal point the subtitle names
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -140,30 +126,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Stacked area chart with per-series confidence bands, as the spec
-          names.
+        comment: Stacked area chart with per-series confidence bands
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'C1, C3, C5 met (legend now has an ''Uncertainty band'' entry); C2/C4
-          partly missed: each band''s lower half is invisible on its own layer, so
-          the symmetric bands read one-sided (defect line).'
+        passed: true
+        comment: 'C1–C5 met: stacked layers from zero, lighter semi-transparent bands
+          on each edge, same stack order, symmetric bands, legend entry for bands'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Stack from a zero baseline, quarters on x, cumulative TWh on y; axis
-          to 350 is the next nice tick above the 302 band top.
+        comment: Zero baseline, quarters on x, cumulative TWh on y; marks at their
+          values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'Energy Mix by Source · area-stacked-confidence · javascript
-          · echarts · anyplot.ai' matches the format; legend entries match series.
+        comment: Title format correct with descriptive prefix; legend names each series
+          and the band
     data_quality:
       score: 15
       max: 15
@@ -173,24 +157,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Stacking, per-series bands, symmetric bounds and widening forecast
-          uncertainty all shown for every series.
+        comment: Stacking, per-series bands, symmetric bounds and widening uncertainty
+          all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Real, neutral scenario: quarterly energy consumption by Solar, Wind
-          and Natural Gas with a forecast horizon.'
+        comment: Neutral, plausible energy-mix scenario (Solar, Wind, Natural Gas)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: bounds are value*(1±pct), symmetric; pct 5% historical,
-          rising to 27% by Q4 ''25; Natural Gas declines from 95 to about 58 TWh,
-          never reaching its 20 TWh floor. Magnitudes plausible for a regional grid.
-          No Check values in the spec.'
+        comment: 'Checked in code: bounds value*(1±pct), pct 5% historical rising
+          to 27% at Q4 ''25; magnitudes 38–122 TWh plausible; no Check values in spec'
     code_quality:
       score: 10
       max: 10
@@ -200,33 +181,32 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; Data block arrow functions and the per-group forEach
-          with written-out series are fine.
+        comment: Top to bottom; short lighten helper above its use costs nothing
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Closed-form deterministic data, no RNG.
+        comment: Deterministic closed-form data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only the harness globals (echarts, ANYPLOT_TOKENS).
+        comment: Only harness globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; the empty legend-only series is the usual
-          ECharts way to key a non-series element.
+        comment: Appropriate complexity; legend-only empty series is the usual ECharts
+          key idiom
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract, animation:false, no explicit size or devicePixelRatio.
+        comment: Mount-node contract, animation:false
     library_mastery:
       score: 6
       max: 10
@@ -236,28 +216,24 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Canonical ECharts band idiom: an invisible lower-bound line plus
-          a width series on a private named stack, with z-levels putting bands above
-          opaque areas.'
+        comment: Invisible lower-bound line + width series on a private stack, z-levels
+          to paint bands over opaque areas — idiomatic ECharts band
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: 'Named stack groups (stack: ''total'' vs private ''band{i}'') to
-          float bands at their own cumulative height, a distinctive ECharts mechanism;
-          axis tooltip in the HTML.'
+        passed: false
+        comment: Named stack groups ('total' vs 'band{i}') float bands at their cumulative
+          height; axis tooltip in HTML
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-13T15:52:18Z'
+  rendered_at: '2026-12-13T16:00:10Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
   - custom-legend
-  - hover-tooltips
-  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
@@ -265,3 +241,4 @@ impl_tags:
   - cumulative-sum
   styling:
   - alpha-blending
+  - minimal-chrome
