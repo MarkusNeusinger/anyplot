@@ -15,11 +15,10 @@ const BLOCK_FILL = "#1A1A17";
 const ENTRY_FILL = "#FAF8F1";
 const NUMBER_FILL = "#4A4A44";
 
-// --- Data: symmetric 13x13 block pattern (180-degree rotational symmetry) --
+// Data: symmetric 13x13 block pattern (180-degree rotational symmetry)
 // Only the top half (rows 0-6, row 6 is the center row) is authored by hand;
 // the bottom half is derived by point-reflection so symmetry is exact by
 // construction rather than by manually mirrored coordinates.
-const N = 13;
 const half = [
   ".....#.#.....",
   ".....#.#.....",
@@ -29,13 +28,16 @@ const half = [
   ".#.........#.",
   "....#.#.#....",
 ];
-const grid = [];
-for (let r = 0; r <= 6; r++) {
-  grid[r] = half[r].split("").map((ch) => (ch === "#" ? 1 : 0));
+const N = half[0].length;
+const data = [];
+for (let r = 0; r < half.length; r++) {
+  data[r] = half[r].split("").map((ch) => (ch === "#" ? 1 : 0));
 }
-for (let r = 7; r < N; r++) {
-  grid[r] = grid[N - 1 - r].slice().reverse();
+for (let r = half.length; r < N; r++) {
+  data[r] = data[N - 1 - r].slice().reverse();
 }
+
+// Plot: reads only data
 
 // --- Clue numbering: standard newspaper-crossword rule -----------------
 // A white cell starts a number if it opens an across run (no white cell to
@@ -45,11 +47,11 @@ const numbers = new Map();
 let clueNumber = 1;
 for (let r = 0; r < N; r++) {
   for (let c = 0; c < N; c++) {
-    if (grid[r][c] === 1) continue;
+    if (data[r][c] === 1) continue;
     const startsAcross =
-      (c === 0 || grid[r][c - 1] === 1) && c + 1 < N && grid[r][c + 1] === 0;
+      (c === 0 || data[r][c - 1] === 1) && c + 1 < N && data[r][c + 1] === 0;
     const startsDown =
-      (r === 0 || grid[r - 1][c] === 1) && r + 1 < N && grid[r + 1][c] === 0;
+      (r === 0 || data[r - 1][c] === 1) && r + 1 < N && data[r + 1][c] === 0;
     if (startsAcross || startsDown) {
       numbers.set(`${r},${c}`, clueNumber++);
     }
@@ -74,7 +76,7 @@ const g = svg.append("g").attr("transform", `translate(${gridX},${gridY})`);
 const cells = d3.cross(d3.range(N), d3.range(N)).map(([r, c]) => ({
   r,
   c,
-  blocked: grid[r][c] === 1,
+  blocked: data[r][c] === 1,
   number: numbers.get(`${r},${c}`),
 }));
 
