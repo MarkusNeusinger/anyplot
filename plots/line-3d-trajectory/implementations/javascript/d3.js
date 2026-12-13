@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-3d-trajectory: 3D Line Plot for Trajectory Visualization
-// Library: d3 7.9.0 | JavaScript 22.23.2
-// Quality: pending | Created: 2026-09-10
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 79/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
