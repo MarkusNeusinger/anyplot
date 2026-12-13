@@ -69,15 +69,19 @@ for (const r of returns) {
 
 const binCenters = counts.map((_, i) => min + (i + 0.5) * binWidth);
 const densities = counts.map((c) => c / (n * binWidth));
-const normalCurve = binCenters.map((x) => normalPdf(x));
+const curveSteps = 120;
+const normalCurve = Array.from({ length: curveSteps + 1 }, (_, i) => {
+  const x = min + (i / curveSteps) * (max - min);
+  return [x, normalPdf(x)];
+});
 
 const tailLo = mean - 2 * std;
 const tailHi = mean + 2 * std;
+// one record per bin: [left edge, right edge, density], colored by tail membership
 const barData = binCenters.map((x, i) => ({
-  value: densities[i],
+  value: [min + i * binWidth, min + (i + 1) * binWidth, densities[i]],
   itemStyle: { color: x < tailLo || x > tailHi ? t.amber : t.palette[0] },
 }));
-const categories = binCenters.map((x) => `${x.toFixed(1)}%`);
 
 // --- Title (fontsize scales with title length, 67-char baseline) ------------
 const titleText =
@@ -117,18 +121,17 @@ chart.setOption({
     data: ["Daily returns", "Normal fit"],
     itemWidth: 24,
     itemHeight: 14,
-    textStyle: { color: t.inkSoft, fontSize: 15 },
+    textStyle: { color: t.inkSoft, fontSize: 16 },
   },
-  tooltip: { trigger: "axis" },
+  tooltip: { trigger: "item" },
   grid: { left: 100, right: 60, top: 150, bottom: 110 },
   xAxis: {
-    type: "category",
-    data: categories,
+    type: "value",
     name: RETURNS,
     nameLocation: "middle",
     nameGap: 46,
     nameTextStyle: { color: t.ink, fontSize: 16 },
-    axisLabel: { color: t.inkSoft, fontSize: 13, interval: 2 },
+    axisLabel: { color: t.inkSoft, fontSize: 14, formatter: "{value} %" },
     axisLine: { lineStyle: { color: t.inkSoft } },
     axisTick: { show: false },
     splitLine: { show: false },
@@ -139,7 +142,7 @@ chart.setOption({
     nameLocation: "middle",
     nameGap: 60,
     nameTextStyle: { color: t.ink, fontSize: 16 },
-    axisLabel: { color: t.inkSoft, fontSize: 13 },
+    axisLabel: { color: t.inkSoft, fontSize: 14 },
     axisLine: { show: false },
     axisTick: { show: false },
     splitLine: { lineStyle: { color: t.grid } },
@@ -147,9 +150,24 @@ chart.setOption({
   series: [
     {
       name: "Daily returns",
-      type: "bar",
+      type: "custom",
       data: barData,
-      barCategoryGap: "10%",
+      encode: { x: [0, 1], y: 2 },
+      itemStyle: { color: t.palette[0] },
+      renderItem: (params, api) => {
+        const topLeft = api.coord([api.value(0), api.value(2)]);
+        const bottomRight = api.coord([api.value(1), 0]);
+        return {
+          type: "rect",
+          shape: {
+            x: topLeft[0],
+            y: topLeft[1],
+            width: bottomRight[0] - topLeft[0],
+            height: bottomRight[1] - topLeft[1],
+          },
+          style: api.style({ stroke: t.pageBg, lineWidth: 1 }),
+        };
+      },
       z: 2,
     },
     {
@@ -157,7 +175,6 @@ chart.setOption({
       type: "line",
       data: normalCurve,
       symbol: "none",
-      smooth: true,
       lineStyle: { width: 3, color: t.palette[1] },
       itemStyle: { color: t.palette[1] },
       z: 3,
@@ -166,6 +183,7 @@ chart.setOption({
   graphic: [
     {
       type: "rect",
+      z: 100,
       left: boxX,
       top: boxY,
       shape: { width: boxW, height: boxH, r: 10 },
@@ -173,18 +191,21 @@ chart.setOption({
     },
     {
       type: "text",
+      z: 101,
       left: boxX + 24,
       top: boxY + 20,
       style: { text: "Statistics", fill: t.ink, fontSize: 17, fontWeight: "bold" },
     },
     ...statLines.map((line, i) => ({
       type: "text",
+      z: 101,
       left: boxX + 24,
       top: boxY + 54 + i * 26,
       style: { text: line, fill: t.inkSoft, fontSize: 15 },
     })),
     {
       type: "rect",
+      z: 101,
       left: boxX + 24,
       top: boxY + boxH - 30,
       shape: { width: 16, height: 16, r: 3 },
@@ -192,9 +213,10 @@ chart.setOption({
     },
     {
       type: "text",
+      z: 101,
       left: boxX + 48,
       top: boxY + boxH - 29,
-      style: { text: "Tail region (|z| > 2)", fill: t.inkSoft, fontSize: 13 },
+      style: { text: "Tail region (|z| > 2)", fill: t.inkSoft, fontSize: 14 },
     },
   ],
 });
