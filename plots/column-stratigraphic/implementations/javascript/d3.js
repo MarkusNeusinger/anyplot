@@ -10,30 +10,39 @@ const margin = { top: 92, right: 48, bottom: 56, left: 96 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data: synthetic sedimentary section, depth increasing downward ---------
-// Imprint palette is assigned per lithology; the fill PATTERN is the primary
-// (redundant) encoding so the section reads even in grayscale.
-const lithologies = {
-  Sandstone: { color: t.palette[0] }, // brand green — first categorical series
-  Shale: { color: t.palette[1] },
-  Limestone: { color: t.palette[2] },
-  Siltstone: { color: t.palette[3] },
-  Conglomerate: { color: t.palette[4] },
-  Mudstone: { color: t.palette[5] },
-};
+// Columns: set these to your data's column names
+const TOP = "Top (m)"; // role: top
+const BOTTOM = "Bottom (m)"; // role: bottom
+const LITHOLOGY = "Lithology"; // role: lithology
+const FORMATION = "Formation"; // role: formation
+const AGE = "Geological age"; // role: age
 
-const layers = [
-  { top: 0, bottom: 24, lithology: "Sandstone", formation: "Mesa Verde Sandstone", age: "Cretaceous" },
-  { top: 24, bottom: 58, lithology: "Shale", formation: "Mancos Shale", age: "Cretaceous" },
-  { top: 58, bottom: 72, lithology: "Limestone", formation: "Greenhorn Limestone", age: "Cretaceous" },
-  { top: 72, bottom: 104, lithology: "Siltstone", formation: "Morrison Siltstone", age: "Jurassic" },
-  { top: 104, bottom: 132, lithology: "Sandstone", formation: "Entrada Sandstone", age: "Jurassic" },
-  { top: 132, bottom: 168, lithology: "Conglomerate", formation: "Chinle Conglomerate", age: "Triassic" },
-  { top: 168, bottom: 192, lithology: "Mudstone", formation: "Moenkopi Mudstone", age: "Triassic" },
-  { top: 192, bottom: 222, lithology: "Limestone", formation: "Kaibab Limestone", age: "Permian" },
-  { top: 222, bottom: 260, lithology: "Sandstone", formation: "Coconino Sandstone", age: "Permian" },
+// Data: synthetic sedimentary section, depth increasing downward
+const data = [
+  { [TOP]: 0, [BOTTOM]: 24, [LITHOLOGY]: "Sandstone", [FORMATION]: "Mesa Verde Sandstone", [AGE]: "Cretaceous" },
+  { [TOP]: 24, [BOTTOM]: 58, [LITHOLOGY]: "Shale", [FORMATION]: "Mancos Shale", [AGE]: "Cretaceous" },
+  { [TOP]: 58, [BOTTOM]: 72, [LITHOLOGY]: "Limestone", [FORMATION]: "Greenhorn Limestone", [AGE]: "Cretaceous" },
+  { [TOP]: 72, [BOTTOM]: 104, [LITHOLOGY]: "Siltstone", [FORMATION]: "Morrison Siltstone", [AGE]: "Jurassic" },
+  { [TOP]: 104, [BOTTOM]: 132, [LITHOLOGY]: "Sandstone", [FORMATION]: "Entrada Sandstone", [AGE]: "Jurassic" },
+  { [TOP]: 132, [BOTTOM]: 168, [LITHOLOGY]: "Conglomerate", [FORMATION]: "Chinle Conglomerate", [AGE]: "Triassic" },
+  { [TOP]: 168, [BOTTOM]: 192, [LITHOLOGY]: "Mudstone", [FORMATION]: "Moenkopi Mudstone", [AGE]: "Triassic" },
+  { [TOP]: 192, [BOTTOM]: 222, [LITHOLOGY]: "Limestone", [FORMATION]: "Kaibab Limestone", [AGE]: "Permian" },
+  { [TOP]: 222, [BOTTOM]: 260, [LITHOLOGY]: "Sandstone", [FORMATION]: "Coconino Sandstone", [AGE]: "Permian" },
 ];
-const maxDepth = layers[layers.length - 1].bottom;
+
+// Plot: reads only data and the constants above
+const layers = data.filter((d) => d[TOP] != null && d[BOTTOM] != null && d[LITHOLOGY] != null);
+const maxDepth = d3.max(layers, (d) => d[BOTTOM]);
+
+// Imprint palette per lithology in order of appearance (cycled past eight); the fill
+// PATTERN is the primary (redundant) encoding so the section reads even in grayscale.
+const lithologyNames = Array.from(new Set(layers.map((d) => d[LITHOLOGY])));
+const lithologies = Object.fromEntries(
+  lithologyNames.map((name, i) => [name, { color: t.palette[i % t.palette.length] }])
+);
+// Pattern per lithology: standard symbol by name, otherwise cycled by position
+const PATTERN_KINDS = ["Sandstone", "Shale", "Limestone", "Siltstone", "Conglomerate", "Mudstone"];
+const patternKind = (name, i) => (PATTERN_KINDS.includes(name) ? name : PATTERN_KINDS[i % PATTERN_KINDS.length]);
 
 // --- Layout columns (x positions inside g) ----------------------------------
 const axisX = 64; // depth axis line
@@ -49,7 +58,7 @@ const defs = svg.append("defs");
 const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
 
 // --- Depth scale (increases downward) ---------------------------------------
-const y = d3.scaleLinear().domain([0, maxDepth]).range([0, ih]);
+const y = d3.scaleLinear().domain([d3.min(layers, (d) => d[TOP]), maxDepth]).range([0, ih]);
 
 // --- Lithology fill patterns (approximate FGDC/USGS symbols) -----------------
 // One <pattern> per lithology; the pattern strokes use the lithology colour so
@@ -95,7 +104,7 @@ function buildPattern(id, kind, color) {
     p.append("circle").attr("cx", 6).attr("cy", 10).attr("r", 1.4).attr("fill", color);
   }
 }
-Object.entries(lithologies).forEach(([name, def]) => buildPattern(`pat-${name}`, name, def.color));
+lithologyNames.forEach((name, i) => buildPattern(`pat-${name}`, patternKind(name, i), lithologies[name].color));
 
 // --- A filled lithology box: colour tint base + pattern overlay + ink outline
 function drawLithoBox(parent, x, yy, w, h, name) {
@@ -107,11 +116,11 @@ function drawLithoBox(parent, x, yy, w, h, name) {
 
 // --- Lithology column -------------------------------------------------------
 layers.forEach((d) => {
-  drawLithoBox(g, colLeft, y(d.top), colWidth, y(d.bottom) - y(d.top), d.lithology);
+  drawLithoBox(g, colLeft, y(d[TOP]), colWidth, y(d[BOTTOM]) - y(d[TOP]), d[LITHOLOGY]);
 });
 
 // --- Depth axis (meters, increasing downward) -------------------------------
-const depthAxis = g.append("g").attr("transform", `translate(${axisX},0)`).call(d3.axisLeft(y).tickValues(d3.range(0, maxDepth + 1, 40)).tickSize(7));
+const depthAxis = g.append("g").attr("transform", `translate(${axisX},0)`).call(d3.axisLeft(y).ticks(7).tickSize(7));
 depthAxis.selectAll("text").attr("fill", t.inkSoft).style("font-size", "15px");
 depthAxis.selectAll("line").attr("stroke", t.inkSoft);
 depthAxis.select(".domain").attr("stroke", t.inkSoft);
@@ -119,10 +128,10 @@ g.append("text").attr("transform", "rotate(-90)").attr("x", -ih / 2).attr("y", a
   .attr("text-anchor", "middle").attr("fill", t.ink).style("font-size", "17px").text("Depth (m)");
 
 // --- Age / period band (merge consecutive layers of the same age) -----------
-const periods = d3.groups(layers, (d) => d.age).map(([age, rows]) => ({
+const periods = d3.groups(layers.filter((d) => d[AGE] != null), (d) => d[AGE]).map(([age, rows]) => ({
   age,
-  top: d3.min(rows, (r) => r.top),
-  bottom: d3.max(rows, (r) => r.bottom),
+  top: d3.min(rows, (r) => r[TOP]),
+  bottom: d3.max(rows, (r) => r[BOTTOM]),
 }));
 periods.forEach((p) => {
   // boundary rule across the whole strip at each period change
@@ -137,13 +146,13 @@ g.append("text").attr("x", ageX).attr("y", -16).attr("text-anchor", "middle")
 
 // --- Formation labels with leader lines -------------------------------------
 layers.forEach((d) => {
-  const midY = (y(d.top) + y(d.bottom)) / 2;
+  const midY = (y(d[TOP]) + y(d[BOTTOM])) / 2;
   g.append("line").attr("x1", colRight).attr("x2", formX - 8).attr("y1", midY).attr("y2", midY)
     .attr("stroke", t.grid).attr("stroke-width", 1.5);
   g.append("text").attr("x", formX).attr("y", midY).attr("dominant-baseline", "middle")
-    .attr("fill", t.ink).style("font-size", "16px").text(d.formation);
+    .attr("fill", t.ink).style("font-size", "16px").text(d[FORMATION] ?? "");
   g.append("text").attr("x", formX).attr("y", midY + 22).attr("dominant-baseline", "middle")
-    .attr("fill", t.inkSoft).style("font-size", "13px").text(`${d.lithology} · ${d.bottom - d.top} m`);
+    .attr("fill", t.inkSoft).style("font-size", "15px").text(`${d[LITHOLOGY]} · ${d[BOTTOM] - d[TOP]} m`);
 });
 
 // --- Lithology legend (top-right) -------------------------------------------
@@ -157,7 +166,7 @@ const legX = colRight + 470;
 const legY = 6;
 const legend = g.append("g").attr("transform", `translate(${legX},${legY})`);
 legend.append("text").attr("x", 0).attr("y", -10).attr("fill", t.inkSoft)
-  .style("font-size", "15px").style("font-weight", "600").text("Lithology");
+  .style("font-size", "15px").style("font-weight", "600").text(LITHOLOGY);
 legendNames.forEach((name, i) => {
   const cx = (i % legCols) * legColW;
   const cy = Math.floor(i / legCols) * rowH + 8;
