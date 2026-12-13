@@ -1,52 +1,45 @@
 // anyplot.ai
 // arc-basic: Basic Arc Diagram
-// Library: d3 7.9.0 | JavaScript 22.23.2
-// Quality: 91/100 | Created: 2026-08-24
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 const margin = { top: 100, right: 60, bottom: 90, left: 60 };
 const iw = width - margin.left - margin.right;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Character interactions across chapters of a novel, in order of first appearance.
-const characters = [
-  "Elena",
-  "Marcus",
-  "Priya",
-  "Tobias",
-  "Wren",
-  "Osei",
-  "Ingrid",
-  "Ravi",
-  "Nadia",
-  "Colton",
-  "Beatrix",
-  "Sana",
+// Columns: set these to your data's column names
+const SOURCE = "source"; // role: source
+const TARGET = "target"; // role: target
+const WEIGHT = "weight"; // role: weights
+
+// Data: character interactions across chapters of a novel, one row per connection
+const data = [
+  { [SOURCE]: "Elena", [TARGET]: "Marcus", [WEIGHT]: 8 },
+  { [SOURCE]: "Elena", [TARGET]: "Priya", [WEIGHT]: 5 },
+  { [SOURCE]: "Marcus", [TARGET]: "Tobias", [WEIGHT]: 6 },
+  { [SOURCE]: "Priya", [TARGET]: "Tobias", [WEIGHT]: 3 },
+  { [SOURCE]: "Priya", [TARGET]: "Wren", [WEIGHT]: 7 },
+  { [SOURCE]: "Tobias", [TARGET]: "Osei", [WEIGHT]: 4 },
+  { [SOURCE]: "Wren", [TARGET]: "Osei", [WEIGHT]: 2 },
+  { [SOURCE]: "Wren", [TARGET]: "Ingrid", [WEIGHT]: 6 },
+  { [SOURCE]: "Osei", [TARGET]: "Ravi", [WEIGHT]: 3 },
+  { [SOURCE]: "Ingrid", [TARGET]: "Ravi", [WEIGHT]: 5 },
+  { [SOURCE]: "Ingrid", [TARGET]: "Nadia", [WEIGHT]: 4 },
+  { [SOURCE]: "Ravi", [TARGET]: "Colton", [WEIGHT]: 2 },
+  { [SOURCE]: "Nadia", [TARGET]: "Colton", [WEIGHT]: 6 },
+  { [SOURCE]: "Nadia", [TARGET]: "Beatrix", [WEIGHT]: 3 },
+  { [SOURCE]: "Colton", [TARGET]: "Sana", [WEIGHT]: 5 },
+  { [SOURCE]: "Beatrix", [TARGET]: "Sana", [WEIGHT]: 4 },
+  { [SOURCE]: "Elena", [TARGET]: "Wren", [WEIGHT]: 3 },
+  { [SOURCE]: "Marcus", [TARGET]: "Osei", [WEIGHT]: 2 },
+  { [SOURCE]: "Elena", [TARGET]: "Sana", [WEIGHT]: 2 },
+  { [SOURCE]: "Priya", [TARGET]: "Ingrid", [WEIGHT]: 3 },
 ];
 
-const interactions = [
-  { source: "Elena", target: "Marcus", weight: 8 },
-  { source: "Elena", target: "Priya", weight: 5 },
-  { source: "Marcus", target: "Tobias", weight: 6 },
-  { source: "Priya", target: "Tobias", weight: 3 },
-  { source: "Priya", target: "Wren", weight: 7 },
-  { source: "Tobias", target: "Osei", weight: 4 },
-  { source: "Wren", target: "Osei", weight: 2 },
-  { source: "Wren", target: "Ingrid", weight: 6 },
-  { source: "Osei", target: "Ravi", weight: 3 },
-  { source: "Ingrid", target: "Ravi", weight: 5 },
-  { source: "Ingrid", target: "Nadia", weight: 4 },
-  { source: "Ravi", target: "Colton", weight: 2 },
-  { source: "Nadia", target: "Colton", weight: 6 },
-  { source: "Nadia", target: "Beatrix", weight: 3 },
-  { source: "Colton", target: "Sana", weight: 5 },
-  { source: "Beatrix", target: "Sana", weight: 4 },
-  { source: "Elena", target: "Wren", weight: 3 },
-  { source: "Marcus", target: "Osei", weight: 2 },
-  { source: "Elena", target: "Sana", weight: 2 },
-  { source: "Priya", target: "Ingrid", weight: 3 },
-];
+// Plot: reads only data and the constants above
+// Nodes: distinct endpoints in the order they first appear in the data
+const characters = Array.from(new Set(data.flatMap((d) => [d[SOURCE], d[TARGET]])));
 
 // --- SVG mount ----------------------------------------------------------------
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
@@ -54,7 +47,7 @@ const svg = d3.select("#container").append("svg").attr("width", width).attr("hei
 const axisY = height - margin.bottom;
 const x = d3.scalePoint().domain(characters).range([0, iw]).padding(0.5);
 
-const maxWeight = d3.max(interactions, (d) => d.weight);
+const maxWeight = d3.max(data, (d) => d[WEIGHT]);
 const strokeWidth = d3.scaleLinear().domain([1, maxWeight]).range([1.5, 7]);
 const opacity = d3.scaleLinear().domain([1, maxWeight]).range([0.25, 0.65]);
 
@@ -63,26 +56,26 @@ const opacity = d3.scaleLinear().domain([1, maxWeight]).range([0.25, 0.65]);
 // dominate the domain and compress the other 19 arcs into a thin band -
 // ordering is preserved (the long-range arc still reads as tallest) while the
 // short/medium arcs fill much more of the available canvas height.
-const maxSpan = d3.max(interactions, (d) => Math.abs(x(d.source) - x(d.target)));
+const maxSpan = d3.max(data, (d) => Math.abs(x(d[SOURCE]) - x(d[TARGET])));
 const arcHeight = d3.scaleSqrt().domain([0, maxSpan]).range([40, axisY - margin.top - 40]);
 
 const g = svg.append("g").attr("transform", `translate(${margin.left},0)`);
 
 // --- Arcs -----------------------------------------------------------------
 g.selectAll("path")
-  .data(interactions)
+  .data(data)
   .join("path")
   .attr("d", (d) => {
-    const x1 = x(d.source);
-    const x2 = x(d.target);
+    const x1 = x(d[SOURCE]);
+    const x2 = x(d[TARGET]);
     const xm = (x1 + x2) / 2;
     const h = arcHeight(Math.abs(x1 - x2));
     return `M ${x1} ${axisY} Q ${xm} ${axisY - h * 2} ${x2} ${axisY}`;
   })
   .attr("fill", "none")
   .attr("stroke", t.palette[0])
-  .attr("stroke-width", (d) => strokeWidth(d.weight))
-  .attr("stroke-opacity", (d) => opacity(d.weight))
+  .attr("stroke-width", (d) => strokeWidth(d[WEIGHT]))
+  .attr("stroke-opacity", (d) => opacity(d[WEIGHT]))
   .attr("stroke-linecap", "round");
 
 // --- Baseline ---------------------------------------------------------------
