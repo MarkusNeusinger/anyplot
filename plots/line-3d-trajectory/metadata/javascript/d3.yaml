@@ -2,130 +2,152 @@ library: d3
 language: javascript
 specification_id: line-3d-trajectory
 created: '2026-09-10T00:13:44Z'
-updated: '2026-09-10T00:28:48Z'
+updated: '2026-12-13T10:59:54Z'
 generated_by: claude-sonnet
-workflow_run: 34419468335
+workflow_run: 49100516219
 issue: 3182
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-3d-trajectory/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-3d-trajectory/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-3d-trajectory/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-3d-trajectory/javascript/d3/plot-dark.html
-quality_score: 86
+quality_score: 79
 review:
   strengths:
-  - Genuine drag-driven 3D re-projection (d3.drag handler recomputes YAW/PITCH and
-    redraws on every frame) — real interactivity, not simulated
-  - Physically accurate Lorenz attractor generated via in-memory RK4 integration with
-    the classic chaotic parameter set (sigma=10, rho=28, beta=8/3)
-  - 'Thoughtful depth cues: stroke width and opacity scale with projected camera depth,
-    so near segments read bolder/more opaque and far segments fade back'
-  - Time-progression colorbar correctly uses the Imprint sequential palette (imprint_seq)
-    and is identical between light and dark renders
-  - Explicit font sizes throughout and consistent theme-token usage (t.ink / t.inkSoft
-    / t.grid) for all chrome elements in both themes
+  - 'Genuine d3.drag rotation: the drag handler updates yaw/pitch and re-projects
+    the scene through join-based redraws, refitting the scale each frame'
+  - Continuous time encoding uses the imprint_seq marks stops of each theme (t.seqMarks),
+    so the line keeps contrast on both pages
+  - 'Depth cueing: stroke width and opacity scale with projected camera depth, so
+    near strands read bold and far strands recede'
+  - Physically correct Lorenz attractor from in-memory RK4 integration with the classic
+    chaotic parameters, deterministic and inside the spec's point range
+  - Axis titles placed 45 px beyond each axis end along the axis direction, clear
+    of tick labels and lines
   weaknesses:
-  - Fixed initial camera angle (YAW=-0.95, PITCH=0.42) presents the attractor as a
-    single spiraling vortex rather than the Lorenz attractor's iconic two-lobe 'butterfly'
-    structure — a different default rotation would make the chaotic wing-switching
-    immediately recognizable and improve data storytelling
-  - X-axis and Y-axis tick labels cluster near the shared origin corner at the bottom
-    of the frame, making it slightly harder to tell at a glance which number belongs
-    to which axis
-  - Axis tick label font-size (12px) is noticeably smaller than the axis title font-size
-    (17px) — could be bumped slightly (e.g. to 13-14px) for better proportional balance
+  - 'VQ-02 (both): Z-axis tick labels ''20'' and ''30'' sit under the left-wing strands
+    and the Z axis line runs straight through ''40'' and ''10'' → labels offset to
+    the outside of each axis, clear of the line and the trajectory by at least 6 px.
+    Likely cause: tick text centered on the projected tick point with only a +16 px
+    y shift (line 191-192).'
+  - 'VQ-05 (both): the scene is height-limited, so the trajectory spans only the middle
+    of the canvas and about a quarter of the width on the left is empty → a projected
+    scene whose width uses the canvas (a yaw that spreads the frame horizontally,
+    or the 2400×2400 square canvas). Likely cause: scale = 0.9 * min(iw/…, ih/…) bound
+    by ih for the tall Lorenz extent.'
+  - 'SC-02 (both): the Notes call interactive zoom critical, but only rotation is
+    wired → add d3.zoom (wheel) that scales the projection. Likely cause: only d3.drag
+    is attached to the svg.'
+  - 'SC-02 (both): at YAW=-0.42 the two wings are seen nearly edge-on, so the left
+    wing collapses into a narrow sliver and the loops of the right wing into a thin
+    ellipse, flattening the loop planes (C2) → an oblique angle that shows both the
+    wing separation and the open loops. Likely cause: YAW/PITCH initial values (lines
+    66-67).'
+  - 'SC-03 (both): the colorbar is labelled only at ''t = 0'' and ''t = 40'' → round
+    ticks 0, 10, 20, 30, 40 along the bar. Likely cause: two hand-placed text elements
+    instead of d3.axisRight on a time scale.'
+  - 'CQ-01 (code): line 145 `function redraw()` holds the floor grid, the axis frame
+    and the trajectory drawing, with computeFit() wrapping the projection → keep the
+    drawing in top-level joins and let a short drag handler only update their attributes.
+    Likely cause: one redraw function for initial render and rotation.'
+  - 'Suggestion: a small depth note or fog legend could tell the reader that line
+    width and opacity encode depth, not data.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Title "Lorenz Attractor · line-3d-trajectory · javascript · d3 · anyplot.ai" in dark ink, bold, centered top. "Drag to rotate" subtitle in soft gray below it. Three axis lines (X (state), Y (state), Z (state)) drawn as a 3D reference frame with tick dots and numeric tick labels in soft gray, axis titles in dark ink. A subtle floor grid in light gray sits beneath the trajectory. A vertical colorbar legend labeled "Time" with "t = end" (top, blue) and "t = 0" (bottom, green) sits at the upper right.
-      Data: A single continuous 3D trajectory (Lorenz attractor) rendered as many connected line chunks, colored along a green-to-blue sequential gradient representing time progression, with line width/opacity varying by projected depth (nearer segments bolder, farther segments thinner/fainter).
-      Legibility verdict: PASS — all title, subtitle, axis labels, tick labels, and legend text are clearly readable against the light background; no light-on-light issues.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'Lorenz Attractor · line-3d-trajectory · javascript · d3 · anyplot.ai' in dark ink, bold, centered; 'Drag to rotate' subtitle in soft grey. A hand-built 3D frame: X axis running right, Y axis toward the lower left, Z axis vertical, each with dot ticks and soft-grey tick labels (X −10/0/10, Y −20..20, Z 10..40) and bold dark axis titles 'X (state)', 'Y (state)', 'Z (state)' beyond the axis ends. Subtle light-grey floor grid. Colorbar 'Time (t)' at upper right, labelled 't = 40' top and 't = 0' bottom. Z tick labels 20 and 30 sit under the left-wing strands, and the Z axis line runs through 40 and 10.
+      Data: one Lorenz trajectory as a continuous line colored green (#009E73, t=0) through deep blue to dark violet (t=40), with near strands bolder and far strands thinner/fainter. The two wings are seen nearly edge-on: the left wing a tall narrow sliver, the right a narrow ellipse, joined at the crossing; the green transient start enters from the lower middle.
+      Legibility verdict: PASS — all text readable, dark text on the light page.
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Same title and subtitle now in light/white text, clearly visible against the dark background. Axis lines, tick labels, and axis titles rendered in light gray/white, fully legible. Floor grid rendered in a dim gray, subtle but visible. Colorbar legend text in light gray, readable.
-      Data: The trajectory and colorbar gradient colors (green-to-blue) are pixel-identical to the light render — confirms only chrome (background, text, grid) flips between themes, data colors are constant.
-      Legibility verdict: PASS — no dark-on-dark failures; all text elements (title, subtitle, axis titles, tick labels, legend text) are clearly legible against the near-black background.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles and colorbar title in light ink; tick labels and subtitle in light soft grey; floor grid dim grey but visible. No dark-on-dark text.
+      Data: same geometry; the continuous ramp correctly flips to the dark marks stops: olive (t=0) through brand green to pale blue (t=40), all strands clearly visible on the dark page. Colorbar matches.
+      Legibility verdict: PASS — no dark-on-dark failures.
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 27
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set; readable in both themes; tick labels
-          slightly small relative to axis titles
+        comment: Explicit px sizes (title 22, axis titles 20, ticks and colorbar labels
+          15) at the d3 reference; readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 4
         max: 6
-        passed: true
-        comment: No hard overlap, but X/Y tick labels cluster near the shared origin
-          corner
+        passed: false
+        comment: Z tick labels 20/30 sit under the left-wing strands and the Z axis
+          line runs through 40 and 10 (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 1601 points, chunked with depth-scaled width/opacity — well adapted
-          to density
+        comment: 1601-point line drawn in 8-point chunks, 1.8-3.4 px wide with depth-scaled
+          opacity; every strand visible against both pages
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green-to-blue sequential gradient, CVD-safe, no red-green reliance
+        comment: Single sequential Imprint ramp, luminance-ordered, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 3
         max: 4
-        passed: true
-        comment: 3D frame + labels occupy a large majority of the canvas; some empty
-          space within the frame around the compact trajectory core
+        passed: false
+        comment: 'Scene is height-limited: the trajectory fills only the central part
+          of the canvas and about a quarter of the width on the left stays empty (defect
+          line)'
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: X/Y/Z (state) labels are as descriptive as dimensionless Lorenz state
-          variables allow
+        comment: 'X (state), Y (state), Z (state) and Time (t): as descriptive as
+          the dimensionless Lorenz variables allow'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq used for continuous time encoding; theme-correct backgrounds
-          and chrome in both renders
+        comment: 'imprint_seq marks stops of the render''s theme (t.seqMarks): green
+          to deep blue to violet on light, olive to green to pale blue on dark; backgrounds
+          #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 15
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Custom gradient palette, depth shading, intentional hierarchy — above
-          library defaults
+        passed: false
+        comment: 'Beyond baseline: bold ink axis titles over soft tick labels, a quiet
+          ''Drag to rotate'' subtitle, depth-scaled stroke width and opacity giving
+          the line an atmospheric 3D read'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Subtle floor grid, generous whitespace, refined typography
+        passed: false
+        comment: Hand-built 3D frame with a subtle floor grid and colorbar anchored
+          to the projected scene edge rather than a fixed offset
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Color + depth create visual hierarchy, but the chosen viewing angle
-          obscures the attractor's iconic double-wing structure
+        passed: false
+        comment: Depth cueing (near strands bold and opaque, far strands thin and
+          faded) gives a focal foreground the Notes do not prescribe
     spec_compliance:
-      score: 15
+      score: 12
       max: 15
       items:
       - id: SC-01
@@ -136,111 +158,121 @@ review:
         comment: Correct 3D connected-line trajectory plot
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 2
         max: 4
-        passed: true
-        comment: Sequential connection, color gradient for time, genuine interactive
-          rotation, 1601 points within spec's 100-2000 range
+        passed: false
+        comment: Smooth sequential line, time gradient with colorbar, drag rotation
+          present; zoom from the Notes is missing, and the wings are seen nearly edge-on
+          (C2) (defect lines)
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: X/Y/Z correctly mapped to Lorenz state variables, full range shown
+        passed: false
+        comment: x/y/z mapped correctly; the colorbar is labelled only at t = 0 and
+          t = 40, no intermediate round ticks (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct with descriptive prefix; legend labels (Time,
-          t=0, t=end) match data
+        comment: Title in the mandated format with descriptive prefix; colorbar titled
+          with the variable it encodes
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: Long integration window covers wing-switching, but the current angle
-          doesn't clearly surface the double-lobe structure
+        comment: Long integration (t = 0..40) shows the transient start and repeated
+          wing switching of the attractor
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real, neutral scientific scenario (chaotic dynamical system)
+        comment: Lorenz attractor, a neutral, classic scientific trajectory
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Classic Lorenz parameters (sigma=10, rho=28, beta=8/3) — factually
-          standard chaotic regime
+        comment: 'Checked: sigma=10, rho=28, beta=8/3, RK4 with dt=0.005, 1601 plotted
+          points (inside 100-2000); Z axis reaches about 45 as the Lorenz attractor
+          does'
     code_quality:
-      score: 9
+      score: 8
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 1
         max: 3
-        passed: true
-        comment: Small helper functions (lorenzDeriv, rk4Step, redraw) are used but
-          necessary for the numerical integration and projection
+        passed: false
+        comment: redraw() (line 145) holds the floor grid, the axis frame and the
+          trajectory drawing; computeFit() wraps the projection fit (defect line)
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic fixed initial condition, no RNG
+        comment: 'Deterministic: fixed initial state [1,1,1], no randomness'
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only the d3 global is used, no extraneous imports
+        comment: Only the d3 global and harness tokens used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, no fake functionality, genuine interactivity implemented properly
+        comment: The 3D projection is written out because d3 has no 3D projection;
+          no fake UI, no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Renders into #container per the D3 mount contract'
+        comment: 'Renders into #container per the harness mount contract, no animation'
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Idiomatic data joins, scales, and drag behavior
+        passed: false
+        comment: Data joins (selectAll/data/join) for floor lines and trajectory chunks,
+          d3.line with curveCatmullRom, d3.scaleLinear for ramp, depth and ticks,
+          d3.extent/d3.mean
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: Genuine drag-driven re-projection is a distinctive D3 capability,
-          hard to replicate cleanly in most other libraries
+        passed: false
+        comment: Genuine d3.drag re-projection with join-based redraw and an SVG linearGradient
+          colorbar; rotation itself is required by the Notes
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T10:55:41Z'
 impl_tags:
   dependencies: []
   techniques:
   - 3d-projection
   - colorbar
-  - manual-ticks
+  - custom-legend
   patterns:
   - data-generation
-  dataprep:
-  - normalization
+  dataprep: []
   styling:
-  - gradient-fill
+  - custom-colormap
   - alpha-blending
+  - gradient-fill
+  - grid-styling
