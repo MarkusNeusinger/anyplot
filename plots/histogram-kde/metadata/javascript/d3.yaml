@@ -2,140 +2,129 @@ library: d3
 language: javascript
 specification_id: histogram-kde
 created: '2026-08-05T03:59:55Z'
-updated: '2026-08-05T04:14:34Z'
+updated: '2026-12-13T10:25:29Z'
 generated_by: claude-sonnet
-workflow_run: 30973549214
+workflow_run: 49097516918
 issue: 1823
-language_version: 22.23.1
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/histogram-kde/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-kde/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/histogram-kde/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-kde/javascript/d3/plot-dark.html
-quality_score: 89
+quality_score: 84
 review:
   strengths:
-  - Target-spec reference line (dashed, at 12.00mm, italic label) now ties the chart
-    directly to the QC narrative embedded in the data generation, directly addressing
-    the attempt-1 DE-03 feedback
-  - Rug plot along the x-axis baseline adds textural detail showing the raw 500-observation
-    density without cluttering the histogram
-  - Refined legend swatch (rounded rect with stroke matching fill) reads as more polished
-    than a flat rectangle
-  - Correct, well-implemented Gaussian KDE (manual kernel + Silverman's rule bandwidth)
-    since d3 has no built-in KDE
-  - Histogram and KDE both scaled as density so the curves are directly comparable,
-    matching the spec exactly
-  - Semi-transparent (alpha 0.5) histogram bars with a contrasting Imprint palette[1]
-    KDE line, clearly distinguishable in both themes
-  - Theme-adaptive chrome correctly implemented — identical data colors between renders,
-    correctly flipped chrome tokens
-  - Realistic, neutral QC dataset (bolt head diameter around a 12.00mm target) with
-    a plausible drift mechanism
-  - Deterministic and reproducible via a fixed-seed LCG
+  - Histogram and KDE share one density scale (bin count divided by n times bin width,
+    Gaussian kernel averaged with d3.mean), so the curve runs at the level of the
+    bar tops
+  - 'Semi-transparent #009E73 bars with a 3.5 px #C475FD curve: the KDE stays visible
+    along its whole length in both themes'
+  - 'Silverman bandwidth and 30-threshold d3.bin agree: the curve follows the mild
+    left skew without chasing the single tall bin at 11.98-12.00 mm'
+  - Theme tokens threaded through every text, grid and axis element; categorical colors
+    identical across renders
+  - 'Idiomatic D3 7: selection.join for bars, a gridline axis with its domain removed
+    via .call, d3.line with an explicit curve'
+  - Data block with a DIAMETER column constant and records keyed by it, so the plot
+    code adapts to other data
   weaknesses:
-  - 'Design Excellence is improved but still moderate: the peak of the distribution
-    sits visibly left of the target line, but nothing calls out that gap as the insight
-    (e.g. an annotation like ''peak drifted 0.02mm below spec'') — the viewer has
-    to infer the story themselves'
-  - Legend and axis typography still follow template base sizes with no extra hierarchy
-    (e.g. bolding the axis titles or varying weight to draw the eye)
-  - Bin count (30) with a Silverman's-rule KDE bandwidth smooths over the secondary
-    low-diameter subpopulation baked into the data generator (10% drifted parts around
-    11.86mm) — the resulting curve reads as a single left-skewed mode rather than
-    a visible bimodal signature, so the 'early tool wear' story from the code comments
-    isn't fully legible in the chart itself
+  - 'Suggestion: the drifted 10 % sub-population at 11.86 mm (0.14 mm below nominal
+    with sd 0.05) only adds a faint shoulder; a wider offset in the generator would
+    make the tool-wear mode visible in both bars and curve.'
+  - 'Suggestion: the 12 px italic target label is the smallest text on the chart;
+    14 px would match the tick labels.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (~#FAF8F1), not pure white.
-      Chrome: Bold dark title "histogram-kde · javascript · d3 · anyplot.ai" centered at top; dark axis titles "Bolt Head Diameter (mm)" / "Density"; dark tick labels on both axes; subtle light-gray y-axis-only gridlines; thin bottom/left domain lines only (no full box). A dashed vertical reference line at x=12.00 is labeled "Target spec 12.00mm" in italic gray text near the top of the plot. All chrome text is clearly readable against the light background.
-      Data: Histogram bars in Imprint palette[0] green (#009E73) at ~50% opacity, bell-shaped from ~11.75-12.20mm with a mild left-skew tail and a slightly left-of-target peak (~11.98mm) against the 12.00mm target line. A smooth lavender (palette[1], #C475FD) KDE line tracks the bars closely. A green rug of short tick marks along the x-axis baseline shows the raw 500 observations. Legend top-right: rounded-rect green swatch "Observed frequency", lavender line swatch "KDE estimate".
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title "histogram-kde · javascript · d3 · anyplot.ai" centered at the top; dark axis titles "Bolt Head Diameter (mm)" and "Density"; dark-grey tick labels 11.75-12.20 (x) and 0-8 (y); subtle light y-only gridlines; left and bottom domain lines only; dashed vertical line at 12.00 with italic "Target spec 12.00mm" label; legend top right. All text readable.
+      Data: ~22 contiguous bins in #009E73 at 50 % opacity with thin page-colored gaps, tallest bin ~7.8 at 11.98-12.00; mild left tail toward 11.76; lavender #C475FD KDE curve peaking ~6.1 near 11.99 and tapering to ~0 at both ends of the data range; faint green rug along the baseline.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (~#1A1A17), not pure black.
-      Chrome: Same title, axis titles, tick labels, and "Target spec 12.00mm" annotation now rendered in light/white-ish text, all clearly legible against the dark background. Gridlines remain subtle but visible. No dark-on-dark failures observed anywhere (title, axes, legend, annotation all readable).
-      Data: Histogram bars, KDE line, and rug use the identical #009E73 / #C475FD colors from the light render — only chrome (background, text, grid) flipped, confirmed identical positions/shape of all data elements.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles, tick labels, target label and legend text in light ink, all clearly readable; grid lines subtle but visible; no dark-on-dark text.
+      Data: identical #009E73 bars (reading as deep green at 50 % opacity on the dark page) and identical #C475FD curve; the curve stays clearly visible over every bar.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes (14/16/22/12px italic), readable in both themes;
-          standard template scale leaves little headroom for mobile-thumbnail legibility
+        comment: Font sizes explicitly set (22 px title, 16 px axis titles, 14 px
+          ticks and legend, 12 px italic target label); all text readable in both
+          themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between title, legend, target-line annotation, axes,
-          or data
+        comment: 'No text collisions: legend, target label, axes and title all clear'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 30 bins for 500 points well-chosen; 3.5px KDE stroke and rug ticks
-          read clearly at both densities
+        comment: 500 observations in ~22 density bins at 0.5 alpha, 3.5 px KDE stroke;
+          legend swatch and line sample match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green + lavender, not red-green dependent, distinguishable in both
-          themes
+        comment: Green bars vs lavender curve differ in hue and lightness; no red-green
+          reliance
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); balanced margins, no overflow or
-          cut-off content
+        comment: Canvas gate passed (3200x1800); plot fills the canvas with balanced
+          margins, legend inside the empty top-right corner
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive with units (mm)
+        comment: '''Bolt Head Diameter (mm)'' with unit, ''Density'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: palette[0]/palette[1] canonical order; correct theme-adaptive backgrounds
-          and chrome
+        comment: 'Bars #009E73 (palette[0]), curve #C475FD (palette[1]); #FAF8F1 /
+          #1A1A17 backgrounds, chrome flips correctly'
     design_excellence:
-      score: 13
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: false
-        comment: Rug plot and refined rounded-rect legend swatch add polish beyond
-          the attempt-1 baseline, but still short of publication-level design
+        comment: The style-guide baseline (Imprint palette, theme tokens, explicit
+          sizes); the rounded stroked legend swatch is minor polish, nothing decided
+          beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: false
-        comment: Rug texture and refined legend swatch are new refinements; y-axis-only
-          grid and no full box remain solid but not exceptional
+        comment: 'Beyond the baseline: page-colored 2 px gaps separating the bins,
+          y-only grid built from a tickless axis, legend tucked into the empty corner'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: false
-        comment: Target-spec reference line now surfaces the QC narrative and shows
-          the peak sitting left of target; not fully annotated to call out the gap
-          explicitly
+        comment: Data displayed; the target line is an unrequested annotation layer
+          and earns no credit, no hierarchy chosen beyond it
     spec_compliance:
       score: 15
       max: 15
@@ -145,26 +134,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Histogram + KDE overlay, correct
+        comment: Histogram with KDE overlay
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Alpha ~0.5 bars, density y-axis, chosen bin count/bandwidth, contrasting
-          colors
+        comment: Alpha 0.5 bars, density-scaled y axis, Silverman bandwidth with 30-threshold
+          bins, contrasting curve color; C1-C5 all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=diameter, Y=density, full range shown
+        comment: x = diameter, y = density; x axis fitted to the data extent, y from
+          zero; readable round ticks; curveNatural over 200 grid points shows no overshoot
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exact match; legend labels correct
+        comment: Title exact; legend keys bars and curve; target line directly labelled
     data_quality:
       score: 15
       max: 15
@@ -174,20 +164,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Histogram, KDE, density scaling, sensible bin/bandwidth, rug showing
-          raw observations
+        comment: Histogram and KDE on a common density scale with a mild left skew
+          the curve follows
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral QC scenario (bolt head diameter gauge station)
+        comment: 'Neutral QC scenario: bolt head diameters around a 12.00 mm nominal'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Sensible mm-scale values and tolerances for the domain
+        comment: Diameters 11.76-12.20 mm and densities up to ~8 /mm are consistent
+          (peak ~6 x spread ~0.15 mm integrates to ~1); no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -197,7 +188,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No classes; minimal necessary helpers only (LCG, gaussian kernel)
+        comment: Top to bottom; top-level lcg() and a short kernel helper; nesting
+          only inside the Data block IIFE
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -209,45 +201,50 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond global d3
+        comment: Only the d3 global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI
+        comment: d3.bin, d3.deviation and d3.mean do the computing; the written-out
+          1-D Gaussian KDE is allowed since d3 has none
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Mounts to #container per contract, no animation, modern .join()
-          API'
+        comment: 'Mounts one svg in #container sized from ANYPLOT_SIZE, no transitions,
+          D3 7 API'
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: d3.bin(), scaleLinear, axisBottom/Left, .join(), d3.line with curveNatural
-          — solid modern d3 v7 idioms
+        passed: false
+        comment: 'Modern D3 7 idioms beyond the skeleton: selection.join, a grid built
+          from axisLeft(y).tickSize(-iw).tickFormat('''') with .call removing the
+          domain, d3.line with an explicit curve factory'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
         passed: false
-        comment: Manual Gaussian KDE with Silverman's rule (d3 has no built-in KDE)
-          plus rug via data-join is genuine distinctive work, though still a common
-          technique reused across libraries
+        comment: Nothing beyond what the library prompt mandates; the rug data join
+          is an unrequested addition and earns no credit
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T10:22:01Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
+  - layer-composition
   - custom-legend
+  - annotations
   patterns:
   - data-generation
   dataprep:

@@ -1,7 +1,7 @@
 // anyplot.ai
 // histogram-overlapping: Overlapping Histograms
-// Library: d3 7.9.0 | JavaScript 22.23.2
-// Quality: 88/100 | Created: 2026-08-18
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 88/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -9,65 +9,67 @@ const margin = { top: 130, right: 260, bottom: 110, left: 130 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data (in-memory, deterministic LCG) ------------------------------------
-function makeLcg(seed) {
+// Constants
+const BIN_WIDTH = 5; // score points per bin, shared by every group
+
+// Columns: set these to your data's column names
+const SCORE = "Test Score"; // role: values
+const GROUP = "Group"; // role: group
+const COUNT = "Number of Students"; // role: extra
+
+// Data: replace this block with your own records, one object per row
+const makeLcg = (seed) => {
   let state = seed;
   return () => {
     state = (state * 1664525 + 1013904223) % 4294967296;
     return state / 4294967296;
   };
-}
-
-function randomNormal(rng, mean, sd) {
+};
+const rng = makeLcg(42);
+const randomNormal = (mean, sd) => {
   const u1 = Math.max(rng(), 1e-9);
   const u2 = rng();
-  const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-  return mean + z * sd;
-}
+  return mean + Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2) * sd;
+};
+const data = [
+  ["Control group", 68, 11],
+  ["Treatment group", 78, 10],
+].flatMap(([label, mean, sd]) =>
+  Array.from({ length: 260 }, () => ({
+    [GROUP]: label,
+    [SCORE]: Math.min(100, Math.max(0, randomNormal(mean, sd))),
+  }))
+);
 
-const rng = makeLcg(42);
-const groups = [
-  { label: "Control group", mean: 68, sd: 11, n: 260 },
-  { label: "Treatment group", mean: 78, sd: 10, n: 260 },
-];
+// Plot: reads only data and the constants above
+const rows = data.filter((d) => d[SCORE] != null);
+const groups = Array.from(new Set(rows.map((d) => d[GROUP])));
 
-const records = [];
-for (const grp of groups) {
-  for (let i = 0; i < grp.n; i++) {
-    const score = Math.min(100, Math.max(0, randomNormal(rng, grp.mean, grp.sd)));
-    records.push({ group: grp.label, value: score });
-  }
-}
-
-// --- Shared bins across both groups, tightened to the actual data range -----
-const allValues = records.map((d) => d.value);
-const [dataMin, dataMax] = d3.extent(allValues);
-const binWidth = 5;
-const domainMin = Math.max(0, Math.floor(dataMin / binWidth) * binWidth - binWidth);
-const domainMax = Math.min(100, Math.ceil(dataMax / binWidth) * binWidth);
-const binCount = Math.round((domainMax - domainMin) / binWidth);
+// Shared bin edges across all groups, tightened to the data range
+const [dataMin, dataMax] = d3.extent(rows, (d) => d[SCORE]);
+const domainMin = Math.floor(dataMin / BIN_WIDTH) * BIN_WIDTH - BIN_WIDTH;
+const domainMax = Math.ceil(dataMax / BIN_WIDTH) * BIN_WIDTH;
 const binner = d3
   .bin()
   .domain([domainMin, domainMax])
-  .thresholds(d3.range(binCount + 1).map((i) => domainMin + i * binWidth));
+  .thresholds(d3.range(domainMin, domainMax + BIN_WIDTH / 2, BIN_WIDTH));
 
 const binsByGroup = groups.map((grp) => ({
-  label: grp.label,
-  bins: binner(records.filter((d) => d.group === grp.label).map((d) => d.value)),
+  label: grp,
+  bins: binner(rows.filter((d) => d[GROUP] === grp).map((d) => d[SCORE])),
+  mean: d3.mean(rows.filter((d) => d[GROUP] === grp), (d) => d[SCORE]),
 }));
-
 const maxCount = d3.max(binsByGroup.flatMap((g) => g.bins.map((b) => b.length)));
 
-// --- SVG mount ----------------------------------------------------------------
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
 const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
 
-// --- Scales ---------------------------------------------------------------
+// Scales
 const x = d3.scaleLinear().domain([domainMin, domainMax]).range([0, iw]);
 const y = d3.scaleLinear().domain([0, maxCount]).nice().range([ih, 0]);
-const color = d3.scaleOrdinal().domain(groups.map((grp) => grp.label)).range(t.palette);
+const color = d3.scaleOrdinal().domain(groups).range(t.palette);
 
-// --- Gridlines (y-axis only) ---------------------------------------------
+// Gridlines (y-axis only)
 g.append("g")
   .attr("class", "grid")
   .call(d3.axisLeft(y).tickSize(-iw).tickFormat(""))
@@ -75,7 +77,7 @@ g.append("g")
   .selectAll("line")
   .attr("stroke", t.grid);
 
-// --- Axes -----------------------------------------------------------------
+// Axes
 const xAxis = g
   .append("g")
   .attr("transform", `translate(0,${ih})`)
@@ -89,7 +91,7 @@ for (const ax of [xAxis, yAxis]) {
 xAxis.selectAll(".tick line").remove();
 yAxis.selectAll(".tick line").remove();
 
-// --- Overlapping histogram bars --------------------------------------------
+// Overlapping histogram bars, all rising from the same baseline
 for (const grp of binsByGroup) {
   g.append("g")
     .selectAll("rect")
@@ -105,42 +107,35 @@ for (const grp of binsByGroup) {
     .attr("stroke-width", 1.5);
 }
 
-// --- Mean markers (data storytelling: highlights the Treatment-group shift) -
-const meansByGroup = groups.map((grp) => ({
-  label: grp.label,
-  mean: d3.mean(
-    records.filter((d) => d.group === grp.label),
-    (d) => d.value
-  ),
-}));
+// Mean markers: dashed group-colored line, label in ink for contrast on both pages
 const meanLine = d3.line();
-meansByGroup.forEach((gm, i) => {
-  const mx = x(gm.mean);
+binsByGroup.forEach((grp, i) => {
+  const mx = x(grp.mean);
   const topY = -(16 + (i % 2) * 24);
   g.append("path")
     .attr("d", meanLine([[mx, ih], [mx, topY]]))
     .attr("fill", "none")
-    .attr("stroke", color(gm.label))
+    .attr("stroke", color(grp.label))
     .attr("stroke-width", 2)
     .attr("stroke-dasharray", "6,4");
   g.append("text")
     .attr("x", mx)
     .attr("y", topY - 8)
     .attr("text-anchor", "middle")
-    .attr("fill", color(gm.label))
-    .style("font-size", "13px")
+    .attr("fill", t.ink)
+    .style("font-size", "14px")
     .style("font-weight", "600")
-    .text(`${gm.label.replace(" group", "")} mean: ${gm.mean.toFixed(1)}`);
+    .text(`${grp.label} mean: ${grp.mean.toFixed(1)}`);
 });
 
-// --- Axis labels -------------------------------------------------------------
+// Axis labels
 g.append("text")
   .attr("x", iw / 2)
   .attr("y", ih + 68)
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "16px")
-  .text("Test Score");
+  .text(SCORE);
 
 g.append("text")
   .attr("transform", "rotate(-90)")
@@ -149,9 +144,9 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "16px")
-  .text("Number of Students");
+  .text(COUNT);
 
-// --- Legend ------------------------------------------------------------------
+// Legend
 const legend = svg
   .append("g")
   .attr("transform", `translate(${margin.left + iw + 48},${margin.top + 24})`);
@@ -162,9 +157,9 @@ groups.forEach((grp, i) => {
     .append("rect")
     .attr("width", 26)
     .attr("height", 26)
-    .attr("fill", color(grp.label))
+    .attr("fill", color(grp))
     .attr("fill-opacity", 0.55)
-    .attr("stroke", color(grp.label))
+    .attr("stroke", color(grp))
     .attr("stroke-width", 1.5);
   row
     .append("text")
@@ -172,10 +167,10 @@ groups.forEach((grp, i) => {
     .attr("y", 20)
     .attr("fill", t.inkSoft)
     .style("font-size", "16px")
-    .text(grp.label);
+    .text(grp);
 });
 
-// --- Title ------------------------------------------------------------------
+// Title
 const title = "A/B Test Scores · histogram-overlapping · javascript · d3 · anyplot.ai";
 svg
   .append("text")
