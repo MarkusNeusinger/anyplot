@@ -2,132 +2,130 @@ library: d3
 language: javascript
 specification_id: timeline-basic
 created: '2026-09-09T20:02:32Z'
-updated: '2026-09-09T20:46:51Z'
+updated: '2026-12-13T14:55:07Z'
 generated_by: claude-sonnet
-workflow_run: 34397827702
+workflow_run: 49123718663
 issue: 2443
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/timeline-basic/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/timeline-basic/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/timeline-basic/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/timeline-basic/javascript/d3/plot-dark.html
-quality_score: 91
+quality_score: 87
 review:
   strengths:
-  - All 14 events from the data array now render correctly with a visible marker,
-    stem, and both labels in both themes — the correctness bug from Attempt 3 (4/14
-    missing events) is fully fixed.
-  - 'Theme-adaptive chrome is threaded through every element: backgrounds match #FAF8F1/#1A1A17,
-    and all text/ticks flip to the correct ink token with no dark-on-dark or light-on-light
-    failures.'
-  - 'Categorical data colors are pixel-identical between light and dark renders, with
-    the first category (Platform) correctly mapped to Imprint #009E73 and the remaining
-    three categories following canonical palette order.'
-  - Major/minor milestone hierarchy (diamond vs. circle markers via d3.symbol, bolder
-    labels, longer stems) gives the timeline a genuine focal point and visual storytelling
-    device.
-  - Deterministic per-side tier cycling replaces the earlier over-engineered collision-avoidance
-    system with a simpler, provably-safe layout that guarantees no two same-side neighbors
-    share a vertical level.
-  - Title follows the exact mandated format with a sensible descriptive prefix; legend
-    order matches category color order.
+  - Markers sit at their true UTC dates on d3.scaleUtc, so clusters (Feb, early Jun,
+    late Oct/early Nov) and gaps read as real elapsed time
+  - Three fixed stem tiers per side alternate labels above and below the spine with
+    no collisions among 14 events
+  - Two-level label typography (bold ink event name, smaller inkSoft date) and category-colored
+    stems tie each label to its marker
+  - 'Basic variant respected: markers, connectors and labels only, with the four categories
+    keyed in a legend in canonical Imprint order'
+  - Theme tokens threaded through every element; both renders read cleanly
+  - 'Adaptable structure: column constants with role comments, ISO-date records, categories
+    derived from the data'
   weaknesses:
-  - 'Design excellence is good but not exceptional: the alternating tiered-stem layout
-    is a well-executed but still fairly standard timeline treatment — a subtler design
-    flourish (e.g. a connecting curve, or emphasis beyond size/weight for major milestones)
-    could push this further.'
-  - 'Library mastery is solid but not deeply distinctive: d3.symbol() diamond/circle
-    differentiation is a nice touch, but the implementation otherwise relies on common
-    scaleTime/scaleOrdinal/selection.join patterns without a more advanced D3-specific
-    technique (e.g. d3-force for label collision avoidance, or a custom axis).'
+  - 'Suggestion: a ''%b %d'' date format would distinguish same-month events such
+    as Design System v1 (Feb 3) and Mobile App v1.0 (Feb 20), which now both read
+    ''Feb 2025''.'
+  - 'Suggestion: the legend could sit a little closer to the lowest label tier to
+    tighten the vertical rhythm.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Title "Product Roadmap · timeline-basic · javascript · d3 · anyplot.ai" in bold dark ink at top center; horizontal dark spine with subtle grey monthly tick marks running across the middle; bold dark-ink event-name labels and lighter soft-ink "Mon YYYY" date sub-labels alternating above/below the spine; centered bottom legend with 4 category swatches (Platform/Mobile/Analytics/Security). All chrome text is clearly readable against the light background.
-      Data: All 14 events render with a colored stem + marker (diamond for the 4 "major" milestones — Platform Beta Launch, API v2 Release, Predictive Insights, Platform GA Release — circle for the other 10). First category (Platform) uses Imprint #009E73 green; Mobile uses lavender, Analytics uses blue, Security uses ochre — matching canonical Imprint palette order.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'Product Roadmap · timeline-basic · javascript · d3 · anyplot.ai' in bold dark ink at top centre; dark-grey horizontal spine across the middle with faint month tick marks; bold dark event names with smaller soft-ink 'Mon YYYY' dates; four-entry category legend centred at the bottom. All text readable.
+      Data: 14 circle markers with white page rings on the spine, each with a category-colored stem; labels alternate above/below on three stem tiers per side. Platform #009E73 (first), Mobile #C475FD, Analytics #4467A3, Security #BD8233.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Same layout, spine, tick marks, and legend, with all chrome (title, event names, dates, legend text, spine, ticks) recolored to light-ink tones. No dark-on-dark failures observed anywhere.
-      Data: All 14 events render identically to the light render; marker/stem colors are pixel-identical between the two renders — confirming only chrome flipped, as required.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: same layout; title, event names, dates, legend text and spine flip to light tones; no dark-on-dark text anywhere.
+      Data: marker, stem and legend colors identical to the light render; only chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes; sizes appropriate for major/minor
-          hierarchy
+        comment: All sizes set explicitly (title 24px, event names 16px/600, dates
+          13px, legend 15px); every label readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Deterministic per-side tiering keeps all 14 labels clear of each
-          other
+        comment: Three-tier stems per side keep all 14 name/date pairs clear of each
+          other and of the stems
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All 14 markers render with clear diamond/circle distinction — the
-          Attempt 3 missing-events bug is fixed
+        comment: 14 circle markers (symbol size 160) with page-colored ring read clearly
+          against spine; legend swatches match markers
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Four perceptually distinct hues, no red-green-only signal
+        comment: Four well-separated Imprint hues; every event is also named directly,
+          so hue is never the only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); no overflow or clipping
+        comment: Spine spans the full width, label tiers fill the height between title
+          and legend; balanced margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title matches mandated format exactly; date labels are descriptive
+        comment: No value axis by design (spec permission); every event carries a
+          readable Mon YYYY date label; descriptive title prefix
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Canonical Imprint order; first series #009E73; backgrounds theme-correct
-          in both renders'
+        comment: 'Platform #009E73 first, then Mobile #C475FD, Analytics #4467A3,
+          Security #BD8233 in canonical order, identical across themes; #FAF8F1 /
+          #1A1A17 backgrounds, theme-correct chrome'
     design_excellence:
-      score: 15
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Diamond/circle major-minor hierarchy and stroke-ringed markers show
-          real design intent
+        comment: 'Beyond baseline: two-level label typography (600-weight ink name
+          over smaller inkSoft date), page-colored marker ring, category-colored stems
+          tying label to marker'
       - id: DE-02
         name: Visual Refinement
-        score: 5
-        max: 6
-        passed: true
-        comment: Clean spine, subtle month ticks, generous whitespace, no clutter
-      - id: DE-03
-        name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: Complete 14-event roadmap with major-milestone emphasis now tells
-          the full story; layout is still fairly standard for the genre
+        comment: 'Beyond baseline: three fixed stem tiers per side give a calm, collision-free
+          rhythm; subtle unlabeled month ticks on the spine; 8% date padding keeps
+          end labels off the edges'
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Data displayed cleanly with no hierarchy chosen beyond the Notes
+          (correct for the basic variant)
     spec_compliance:
       score: 15
       max: 15
@@ -137,26 +135,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct event-timeline chart
+        comment: Horizontal event timeline with markers, connectors and labels only;
+          no excluded additions
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Alternating labels, category color-coding, appropriate date formatting
-          all present
+        comment: Horizontal orientation, labels alternating above/below, month-scale
+          date format, category color-coding with legend all present
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Dates correctly mapped along time scale; all events shown
+        comment: Markers at their UTC dates on d3.scaleUtc; spacing equals elapsed
+          time (e.g. Jan 15 sits half a month right of the Jan 1 tick); only labels
+          are offset
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format; legend labels match category names
+        comment: Title 'Product Roadmap · timeline-basic · javascript · d3 · anyplot.ai';
+          legend names all four categories in color order
     data_quality:
       score: 15
       max: 15
@@ -166,19 +168,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All 14 defined events now visible in both renders
+        comment: 14 events over a year with clusters (Feb, Jun, late Oct/Nov) and
+          gaps (Jul, Mar-Apr), four categories
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral product-roadmap milestone data
+        comment: Plausible, neutral product roadmap (SOC 2, SSO, API v2, GA release)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 14 events across a 1-year span is well within the spec's 5-50 range
+        comment: 'Checked: date labels match ISO dates in the data block; marker positions
+          match the month ticks; no check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -188,34 +192,35 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No classes; simple map/each loops
+        comment: 'Top to bottom: tokens, column constants, Data block, Plot; the .each
+          callback is an API callback'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic in-memory data
+        comment: Hard-coded deterministic records
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only the d3 global is used, no unused imports
+        comment: Only the d3 global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Simplified deterministic tier-cycling layout replaced the earlier
-          over-engineered collision logic
+        comment: 183 lines, no dead code, nothing hand-rolled that d3 computes
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Mounts into #container per the harness contract, no animation'
+        comment: 'Single svg sized from ANYPLOT_SIZE in #container, no animation,
+          D3 7 UTC API'
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -223,21 +228,29 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Idiomatic selection.join, scaleTime, scaleOrdinal usage
+        comment: selection.join data binding, d3.scaleUtc + d3.extent domain, scaleOrdinal
+          over t.palette, d3.utcFormat, categories from a Set of the records
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: d3.symbol() diamond/circle hierarchy is a real distinctive technique,
-          but overall usage stays close to common D3 patterns
+        passed: false
+        comment: d3-time interval API drives the month ticks (x.ticks(d3.utcMonth.every(1)))
+          and d3.symbol generates the markers
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T14:51:22Z'
 impl_tags:
   dependencies: []
   techniques:
+  - annotations
   - custom-legend
+  - manual-ticks
   patterns:
-  - data-generation
+  - iteration-over-groups
   dataprep:
   - time-series
-  styling: []
+  styling:
+  - minimal-chrome
+  - edge-highlighting
