@@ -1,7 +1,7 @@
 // anyplot.ai
 // contour-density: Density Contour Plot
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-13
+// Quality: 87/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -164,7 +164,10 @@ chart.setOption({
     min: LEVEL_FRACTIONS[0],
     max: LEVEL_FRACTIONS[LEVEL_FRACTIONS.length - 1],
     inRange: { color: seqRamp },
-    text: ["High density", "Low density"],
+    text: [
+      `High density\n${Math.round(LEVEL_FRACTIONS[LEVEL_FRACTIONS.length - 1] * 100)}% of peak`,
+      `${Math.round(LEVEL_FRACTIONS[0] * 100)}% of peak\nLow density`,
+    ],
     textStyle: { color: t.inkSoft, fontSize: 13 },
     itemWidth: 16,
     itemHeight: 200,
