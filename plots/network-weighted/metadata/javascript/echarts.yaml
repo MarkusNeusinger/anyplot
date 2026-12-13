@@ -2,58 +2,48 @@ library: echarts
 language: javascript
 specification_id: network-weighted
 created: '2026-09-02T04:35:54Z'
-updated: '2026-09-02T04:55:09Z'
+updated: '2026-12-13T20:55:09Z'
 generated_by: claude-sonnet
-workflow_run: 33590334883
+workflow_run: 49162024598
 issue: 3290
-language_version: 22.23.2
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-weighted/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-weighted/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/network-weighted/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/network-weighted/javascript/echarts/plot-dark.html
-quality_score: 93
+quality_score: 85
 review:
   strengths:
-  - 'All three attempt-1 weaknesses are demonstrably fixed: node label fontSize raised
-    13→17 (clearly more legible at full res and materially better at the 400px thumbnail),
-    the force-layout now spreads the four clusters much more evenly across the 2400x2400
-    square (top strip and far corners no longer empty), and the subtitle now states
-    the explicit numeric weight range ("3–16") satisfying the spec''s weight-scale-annotation
-    suggestion'
-  - 'Correct Imprint palette order across both themes: Biology=#009E73 (first series,
-    brand green), Computer Science=lavender, Physics=blue, Chemistry=ochre — identical
-    data colors light/dark, theme-correct chrome backgrounds'
-  - Realistic, neutral research-collaboration dataset (16 institutions, 4 fields,
-    cross-cluster edges) with both node size (weighted degree) and edge width (pairwise
-    weight) correctly min-max normalized
-  - 'Idiomatic, sophisticated ECharts graph-series usage: tuned force layout (repulsion,
-    edgeLength range, gravity, friction, circular initLayout for determinism), categories
-    wired to legend, emphasis.focus:''adjacency'', labelLayout.moveOverlap'
-  - Clean, deterministic, KISS code with no fake interactivity; follows the mount-node
-    contract exactly (no explicit size/devicePixelRatio, animation:false)
+  - 'Native ECharts graph series with force layout: categories bound to the legend,
+    links carry their value, edge width and node size computed from the data'
+  - emphasis.focus 'adjacency' and draggable nodes give a useful HTML exploration
+    view
+  - Imprint palette in canonical order with theme tokens threaded through title, subtitle,
+    labels and legend; both renders fully readable
+  - Subtitle states both encodings and the 3-16 weight range, so the weight scale
+    is explained
   weaknesses:
-  - Node labels (fontSize 17) are still small at the ~400px mobile thumbnail — legible
-    with effort but not comfortably so; further increasing to ~19-20px or abbreviating
-    the longest institution names (e.g. 'Wellcome Sanger', 'Tokyo Chem Institute')
-    would help without much room left to push given 16 concurrently-labeled nodes
-  - A thin residual whitespace band remains in the extreme top-left and top-right
-    corners of the square canvas even after the retuned force layout — minor, cosmetic
-    only
+  - 'VQ-02 (both): about nine node labels (Caltech Physics, ETH Zurich Chem, Scripps
+    Research, Max Planck Chem, Stanford Bio Lab, MIT CSAIL, Carnegie Mellon, Broad
+    Institute, Berkeley AI Research) are crossed by edges running straight through
+    their text → keep labels clear of the edge strokes with a page-colored halo (textBorderColor
+    set to the page token, textBorderWidth about 4). Likely cause: series label without
+    textBorderColor/textBorderWidth.'
+  - 'Suggestion: a small sample-width key (e.g. 3, 9 and 16 papers) beside the subtitle
+    would let the reader read weights off individual edges.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Title "network-weighted · javascript · echarts · anyplot.ai" centered top in dark ink; subtitle below it in softer ink stating "Edge thickness = co-authored papers, 3–16 (2020–2024) · node size = total collaborations" (explicit numeric weight-scale annotation, added since attempt 1); 4-item category legend (Biology, Computer Science, Physics, Chemistry) centered at the bottom with matching color swatches; node name labels beneath each node in soft ink. All chrome text is clearly readable against the light background.
-      Data: Four force-directed clusters (Biology=teal-green #009E73, Computer Science=lavender, Physics=blue, Chemistry=ochre) spread much more evenly across the square canvas than in attempt 1 — nodes now reach near all four quadrants instead of hugging a diagonal band. Edge thickness visibly varies with weight (thin ~3-weight edges vs. thick ~16-weight edges clearly distinguishable) and node size visibly varies with weighted degree (CERN, MIT CSAIL, Max Planck Chem read as clear hubs).
+      Background: warm off-white #FAF8F1, square 2400x2400 canvas.
+      Chrome: title "network-weighted · javascript · echarts · anyplot.ai" in dark ink at the top, soft-ink subtitle "Edge thickness = co-authored papers, 3–16 (2020–2024) · node size = total collaborations", four-entry field legend centred at the bottom; node labels in soft ink below each node. All readable.
+      Data: 16 institution nodes in four force-laid clusters (Biology #009E73, Computer Science lavender, Physics blue, Chemistry ochre), node size by weighted degree (MIT CSAIL, CERN, Max Planck Chem largest), translucent grey edges from 2 px to 15 px by weight. Several edges run through node labels.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Same title/subtitle/legend/label layout, rendered in light ink on the dark surface — no dark-on-dark failures; every label, tick, and legend swatch text is clearly visible.
-      Data: The four category colors (green/lavender/blue/ochre) are pixel-identical to the light render, confirming only chrome flipped and not data colors. Same well-balanced cluster spread as the light render.
+      Background: warm near-black #1A1A17.
+      Chrome: same layout; title and legend in light ink, subtitle and node labels in light soft ink; no dark-on-dark text.
+      Data: category colors identical to the light render; grey edges remain visible, thin ones included.
       Legibility verdict: PASS
-
-    Mobile-thumbnail spot check (plot-light_400.png): title, subtitle, and legend remain fully readable at 400px width; node labels are small but present and legible with effort — a real improvement over attempt 1's fontSize:13, though still the tightest-margin item in the review.
   criteria_checklist:
     visual_quality:
       score: 28
@@ -61,76 +51,78 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Node label fontSize raised 13→17; readable at full res, small but
-          legible at 400px thumbnail
+        comment: All sizes set explicitly (title 22, subtitle 15, node labels 17,
+          legend 16); readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 4
         max: 6
         passed: true
-        comment: No text/data collisions in either render
+        comment: About nine node labels (Caltech Physics, ETH Zurich Chem, Scripps
+          Research, Max Planck Chem, Stanford Bio Lab, MIT CSAIL, Carnegie Mellon,
+          Broad Institute, Berkeley AI Research) are struck through by edges, with
+          no halo (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Edge widths and node sizes clearly distinguishable across the weight/degree
-          range
+        comment: Thinnest 2 px edges visible on both surfaces; node sizes 34-80 px
+          clearly distinct
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette, adequate contrast, no red-green-only signal
+        comment: Imprint categories with grey edges; no red-green sole signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Force layout retuned and now spreads clusters far more evenly across
-          the square canvas; a thin whitespace band remains in the extreme top corners
+        comment: Network fills the square canvas evenly; nothing cut off; legend centred
+          at the bottom
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive title plus subtitle explaining both edge-weight and node-size
-          encodings with units
+        comment: No axes (N/A); the subtitle names both encodings with units and period
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Canonical Imprint order (green/lavender/blue/ochre), correct theme-adaptive
-          chrome backgrounds
+        comment: 'Biology #009E73 first, Imprint order; backgrounds #FAF8F1 / #1A1A17;
+          data colors identical across themes'
     design_excellence:
-      score: 16
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 7
+        score: 5
         max: 8
         passed: true
-        comment: Tuned force-layout parameters, weighted node/edge encodings, well-balanced
-          cluster spread
+        comment: Clear title/subtitle/label hierarchy with soft-ink subtitle and labels
+          against ink title, beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Clean legend/label placement, collision-avoidance via labelLayout,
-          near-even whitespace
+        comment: Slight edge curveness and translucent edges kept under the nodes;
+          label placement below each node
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Node size and edge width create a clear hub/strength hierarchy, though
-          no explicit narrative emphasis beyond the encoding itself
+        passed: false
+        comment: Hubs read from node size, which the Notes allow; no focal point chosen
+          beyond that
     spec_compliance:
       score: 15
       max: 15
@@ -140,28 +132,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Genuine weighted network/graph via ECharts graph series
+        comment: Weighted network via the ECharts graph series with force layout
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Weight-scale now explicitly annotated in the subtitle ("3–16"), addressing
-          attempt 1's gap
+        comment: C1 width grows with weight, C2 force layout with clusters, C3 subtitle
+          states the 3-16 scale, C4 size and color named, C5 nodes and labels on top
+          of edges
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Edge weight → line width, weighted degree → node size, category →
-          color, all correctly wired
+        comment: Edge width linear in weight, node size linear in weighted degree;
+          layout-positioned type
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format exactly; legend labels match category
-          names
+        comment: Title in the required format; legend names the four fields
     data_quality:
       score: 15
       max: 15
@@ -171,22 +163,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 16 nodes, 26 weighted edges, 4 categories — covers all plot-type
-          aspects
+        comment: Hubs, clusters, cross-group bridges, light peripheral links all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral research-collaboration domain (real institution
-          names, no controversial framing)
+        comment: 'Neutral science scenario: research collaboration between institutions'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 16-50 node range per spec; weight values (3-16 papers) sensible for
-          the domain
+        comment: 16 nodes within 10-50; 3-16 co-authored papers over 2020-2024 plausible;
+          no Check values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -196,58 +186,63 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script with only small computational helper arrow functions,
-          no classes
+        comment: Top to bottom, two short arrow helpers above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully hard-coded, deterministic data
+        comment: Hard-coded data; force layout with circular initLayout
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports; only the global echarts is used
+        comment: Only the global echarts and the tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI/interactivity
+        comment: Appropriate complexity; weighted degree has no library call
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Mount-node contract followed exactly: no explicit size/devicePixelRatio,
-          animation:false'
+        comment: Mount-node contract followed, animation false
     library_mastery:
-      score: 9
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: graph series with force layout is the idiomatic ECharts approach
-          for weighted networks
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: emphasis.focus:'adjacency' and labelLayout.moveOverlap are ECharts-distinctive
-          graph features, well applied
+        comment: graph series with categories bound to the legend and links carrying
+          value; force layout options tuned
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: emphasis.focus 'adjacency', labelLayout.moveOverlap and draggable
+          nodes, ECharts graph features
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-13T20:52:09Z'
 impl_tags:
   dependencies: []
-  techniques: []
+  techniques:
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
-  dataprep: []
+  - groupby-aggregation
+  dataprep:
+  - normalization
   styling:
   - alpha-blending
   - publication-ready
