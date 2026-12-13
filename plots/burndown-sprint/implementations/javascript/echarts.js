@@ -1,7 +1,7 @@
 // anyplot.ai
 // burndown-sprint: Agile Sprint Burndown Chart
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-13
+// Quality: 86/100 | Updated: 2026-12-13
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
@@ -17,17 +17,17 @@ const SCOPE_CHANGE = "Scope change (story points)";  // role: scope_change
 // Weekend days have no reading (null): the actual series stays flat over them.
 const data = [
   { [DAY]: "2025-06-01", [REMAINING]: 40, [IDEAL]: 40, [SCOPE_CHANGE]: null },
-  { [DAY]: "2025-06-02", [REMAINING]: 37, [IDEAL]: 37, [SCOPE_CHANGE]: null },
-  { [DAY]: "2025-06-03", [REMAINING]: 33, [IDEAL]: 33, [SCOPE_CHANGE]: null },
+  { [DAY]: "2025-06-02", [REMAINING]: 37, [IDEAL]: 36.667, [SCOPE_CHANGE]: null },
+  { [DAY]: "2025-06-03", [REMAINING]: 33, [IDEAL]: 33.333, [SCOPE_CHANGE]: null },
   { [DAY]: "2025-06-04", [REMAINING]: 30, [IDEAL]: 30, [SCOPE_CHANGE]: null },
-  { [DAY]: "2025-06-05", [REMAINING]: 34, [IDEAL]: 27, [SCOPE_CHANGE]: 8 },
-  { [DAY]: "2025-06-06", [REMAINING]: 30, [IDEAL]: 23, [SCOPE_CHANGE]: null },
+  { [DAY]: "2025-06-05", [REMAINING]: 34, [IDEAL]: 26.667, [SCOPE_CHANGE]: 8 },
+  { [DAY]: "2025-06-06", [REMAINING]: 30, [IDEAL]: 23.333, [SCOPE_CHANGE]: null },
   { [DAY]: "2025-06-07", [REMAINING]: null, [IDEAL]: 20, [SCOPE_CHANGE]: null },
-  { [DAY]: "2025-06-08", [REMAINING]: null, [IDEAL]: 17, [SCOPE_CHANGE]: null },
-  { [DAY]: "2025-06-09", [REMAINING]: 25, [IDEAL]: 13, [SCOPE_CHANGE]: null },
+  { [DAY]: "2025-06-08", [REMAINING]: null, [IDEAL]: 16.667, [SCOPE_CHANGE]: null },
+  { [DAY]: "2025-06-09", [REMAINING]: 25, [IDEAL]: 13.333, [SCOPE_CHANGE]: null },
   { [DAY]: "2025-06-10", [REMAINING]: 20, [IDEAL]: 10, [SCOPE_CHANGE]: null },
-  { [DAY]: "2025-06-11", [REMAINING]: 14, [IDEAL]: 7, [SCOPE_CHANGE]: null },
-  { [DAY]: "2025-06-12", [REMAINING]: 8, [IDEAL]: 3, [SCOPE_CHANGE]: null },
+  { [DAY]: "2025-06-11", [REMAINING]: 14, [IDEAL]: 6.667, [SCOPE_CHANGE]: null },
+  { [DAY]: "2025-06-12", [REMAINING]: 8, [IDEAL]: 3.333, [SCOPE_CHANGE]: null },
   { [DAY]: "2025-06-13", [REMAINING]: 3, [IDEAL]: 0, [SCOPE_CHANGE]: null },
 ];
 
@@ -40,6 +40,8 @@ const ideal = dated.filter((d) => d[IDEAL] != null).map((d) => [at(d), d[IDEAL]]
 const scopeDays = dated.filter((d) => d[SCOPE_CHANGE] != null);
 const gaps = dated.filter((d) => d[REMAINING] == null).map(at);
 const lastPoint = actual[actual.length - 1];
+const lastIdeal = ideal.find((p) => p[0] === lastPoint[0])[1];
+const status = lastPoint[1] > lastIdeal ? "behind schedule" : "ahead of schedule";
 const yMax = Math.max(...dated.map((d) => Math.max(d[REMAINING] ?? 0, d[IDEAL] ?? 0))) * 1.25;
 const utcLabel = (ms, opts) => new Date(ms).toLocaleDateString("en-US", { timeZone: "UTC", ...opts });
 
@@ -56,12 +58,17 @@ chart.setOption({
     left: "center",
     top: 20,
     textStyle: { color: t.ink, fontSize: 22, fontWeight: "bold" },
+    subtext: "Actual above the dashed ideal line = behind schedule  ·  below it = ahead of schedule",
+    subtextStyle: { color: t.inkSoft, fontSize: 16 },
+    itemGap: 10,
   },
 
+  // Line series get line glyphs that inherit their width and dash
   legend: {
-    top: 60,
+    top: 90,
+    itemWidth: 44,
+    itemHeight: 14,
     textStyle: { color: t.ink, fontSize: 16 },
-    icon: "roundRect",
   },
 
   tooltip: {
@@ -77,7 +84,7 @@ chart.setOption({
     },
   },
 
-  grid: { left: 120, right: 160, top: 120, bottom: 80 },
+  grid: { left: 120, right: 160, top: 160, bottom: 80 },
 
   xAxis: {
     type: "time",
@@ -120,7 +127,7 @@ chart.setOption({
       // Sprint outcome callout
       endLabel: {
         show: true,
-        formatter: `${lastPoint[1]} pts remaining`,
+        formatter: `${lastPoint[1]} pts remaining\n${status}`,
         color: t.ink,
         fontSize: 14,
         fontWeight: "bold",
