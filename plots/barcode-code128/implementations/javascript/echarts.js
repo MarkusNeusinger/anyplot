@@ -5,6 +5,7 @@
 
 const t = window.ANYPLOT_TOKENS;
 
+// Constants
 // --- Code 128 Subset B pattern table -----------------------------------------
 // Standard-compliant bar/space module widths for symbol values 0-102 (each sums
 // to 11 modules). Used both for character data (value = ASCII code - 32) and for
@@ -37,9 +38,10 @@ const START_B_VALUE = 104;
 const STOP = [2, 3, 3, 1, 1, 1, 2];
 const QUIET_MODULES = 10; // >=10x per the Code 128 spec's minimum quiet-zone width
 
-// --- Data: a logistics package-tracking label --------------------------------
+// Data: replace this block with your own text, for example a shipping label code
 const content = "PKG-48213-RX";
 
+// Plot: everything below derives from content and the constants above
 // --- Encode: Start B + data symbols + check symbol (mod 103) + Stop ----------
 const symbolPatterns = [START_B];
 let checksum = START_B_VALUE;
