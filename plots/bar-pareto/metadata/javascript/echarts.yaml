@@ -2,136 +2,135 @@ library: echarts
 language: javascript
 specification_id: bar-pareto
 created: '2026-06-20T17:07:22Z'
-updated: '2026-06-20T17:13:32Z'
+updated: '2026-12-13T16:15:55Z'
 generated_by: claude-sonnet
-workflow_run: 27877945024
+workflow_run: 49132243376
 issue: 4550
-language_version: 22.22.3
-library_version: 5.5.1
+language_version: 22.23.5
+library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-pareto/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-pareto/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-pareto/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-pareto/javascript/echarts/plot-dark.html
-quality_score: 91
+quality_score: 81
 review:
   strengths:
-  - 'Correct Pareto chart with all required features: descending bars, cumulative
-    % line on secondary y-axis, amber 80% threshold markLine'
-  - 'Perfect Imprint palette usage: brand green #009E73 bars, lavender #C475FD cumulative
-    line, amber #DDCC77 threshold — all semantically correct'
-  - 'Excellent theme adaptation: warm off-white light bg, near-black dark bg, chrome
-    tokens consistently applied with no dark-on-dark failures'
-  - Realistic, neutral customer complaint data that demonstrates the Pareto principle
-    clearly
-  - Responsive title font scaling for the longer-than-67-char title
-  - ECharts-idiomatic dual y-axis configuration with markLine for the 80% threshold
+  - 'Every spec feature in place: bars sorted descending from a zero baseline, the
+    cumulative line on a 0–100% secondary axis with one marker centered over each
+    bar, and the 80% reference line visible in both themes'
+  - 'Clean theme adaptation: chrome threads ink, inkSoft and grid tokens, data colors
+    stay identical across the two renders'
+  - 'Idiomatic ECharts: a yAxis array with yAxisIndex and the reference line as a
+    series markLine on the percentage axis'
+  - The sort and the cumulative share are derived from the records, so the chart stays
+    a Pareto chart on other data
   weaknesses:
-  - 'DE-01 moderate: design is solid and intentional but could be elevated further
-    — e.g. adding a subtle gradient on bars, or highlighting the categories below
-    the 80% threshold with a different shade to reinforce the Pareto story'
-  - 'DE-02 moderate: axis lines are shown on all three axes; consider hiding the x-axis
-    spine (show: false) and the right y-axis axisLine to create a cleaner L-shaped
-    frame'
-  - 'LM-02 moderate: markLine is a good ECharts-specific feature, but the implementation
-    could further showcase ECharts uniqueness — e.g. using rich text labels on bars
-    to show percentage contribution inline, or using barGap/barCategoryGap for spacing
-    control'
+  - 'VQ-01 (light): the "80% threshold" label is 13 px text in amber #DDCC77, about
+    1.5:1 against the #FAF8F1 page, and reads faint beside the other chrome → a theme-adaptive
+    ink color for the label text (t.inkSoft), keeping the amber dashed line. Likely
+    cause: markLine.label.color "#DDCC77".'
+  - 'VQ-01 (both): the y-axis titles "Count" and "Cumulative %" are 14 px in inkSoft,
+    below the 16 px axis-title reference of the echarts prompt and no larger than
+    the tick labels → 16 px (+2 px) in t.ink. Likely cause: yAxis nameTextStyle fontSize
+    14 with color t.inkSoft.'
+  - 'Suggestion: tint the bars right of the 80% crossing a lighter step so the vital
+    few read apart from the trivial many.'
+  - 'Suggestion: a tooltip with axisPointer (trigger "axis") would let the HTML view
+    show count and cumulative share per category together.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct, not pure white.
-      Chrome: Title "Customer Complaints · bar-pareto · javascript · echarts · anyplot.ai" in dark ink at top center, clearly readable. Left y-axis labeled "Count", right y-axis labeled "Cumulative %" — both readable. Tick labels in inkSoft (dark grey) — all legible. Legend shows "Count" (green swatch) and "Cumulative %" (lavender swatch) at top center. Subtle horizontal grid lines from left y-axis. X-axis labels slightly rotated 18°, all 8 category names fully readable without clipping.
-      Data: 8 descending bars in brand green #009E73 (System Downtime tallest at 142, Poor Support shortest at 13). Cumulative % line in lavender #C475FD with circular markers at the center-top of each bar, climbing from ~30% to 100%. Amber (#DDCC77) dashed horizontal reference line at 80% on the secondary axis with "80% threshold" label at the far right.
-      Legibility verdict: PASS — all text readable, no dark-on-light failures.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'Customer Complaints · bar-pareto · javascript · echarts · anyplot.ai' in dark ink at top center; legend Count / Cumulative % below it; y-axis titles 'Count' (left) and 'Cumulative %' (right) small at the axis tops; left ticks 0–150 step 30, right ticks 0%–100% step 20%; 8 category labels rotated 18°; subtle light-grey grid. All readable; the amber '80% threshold' label at the right end of the reference line is faint on the light page.
+      Data: 8 descending #009E73 bars (System Downtime 142 → Poor Support 13); lavender #C475FD cumulative line with circle markers centered over each bar rising from ~30% to 100%; amber #DDCC77 dashed line at 80%, crossed between Data Loss (78.6%) and UI Glitches (87.3%).
+      Legibility verdict: PASS (threshold label faint but legible)
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct, not pure black.
-      Chrome: Title and axis labels rendered in light-colored text (ink token for dark theme), clearly visible against the dark background. Legend text light-colored. Tick labels use inkSoft-dark token (light grey). Grid lines subtle. No dark-on-dark failures observed — all chrome elements correctly adapt.
-      Data: Bar colors identical to light render — brand green #009E73 bars, lavender #C475FD cumulative line, amber #DDCC77 threshold dashed line. Data identity between themes is confirmed.
-      Legibility verdict: PASS — all text readable in dark mode, no dark-on-dark issues.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, legend, axis titles and tick labels in light ink tokens, clearly readable; grid dim but visible; no dark-on-dark text; the amber threshold label reads well here.
+      Data: green bars, lavender line and markers, amber dashed line identical to the light render.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 8
+        score: 6
         max: 8
-        passed: true
-        comment: All font sizes explicitly set (title scaled by length, axis labels
-          14px, legend 16px). Readable in both themes, balanced proportions, no overflow.
+        passed: false
+        comment: Sizes set explicitly (title 22 px scaled by length, ticks 14 px,
+          legend 16 px); the amber threshold label is faint on light and the axis
+          titles sit at 14 px below their 16 px reference (two defect lines)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text or data elements. Rotated x-axis labels (18°)
-          are non-overlapping.
+        comment: No text collisions; 18° rotated category labels clear each other;
+          the line crossing the bars hides nothing
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 'Bars appropriately wide (barMaxWidth: 72), line markers visible
-          (symbolSize: 12), 80% threshold dashed line clearly visible.'
+        comment: 8 broad bars (barMaxWidth 72), 12 px line markers, 3 px line, 2 px
+          dashed reference line, all clearly visible in both themes; legend swatches
+          match
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green bars + lavender line + amber threshold — all perceptually distinct,
-          no red-green-only signaling.
+        comment: Green bars vs lavender line vs amber dashed line differ in hue, lightness
+          and mark form; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed. Good proportions, balanced margins (left:100,
-          right:110, top:120, bottom:100). Plot fills canvas well.
+        comment: Canvas gate passed; plot area fills the 3200×1800 canvas with balanced
+          margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Left y-axis: ''Count'', right y-axis: ''Cumulative %'' (with % unit),
-          x-axis categories. All descriptive.'
+        comment: Both y axes named (Count, Cumulative %), percent ticks formatted,
+          categories self-describing
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73 (brand green), second series #C475FD (lavender,
-          Imprint palette[1]), amber #DDCC77 threshold (semantic anchor). Light bg
-          #FAF8F1, dark bg #1A1A17. Chrome correctly adapts. Data colors identical
-          across themes.'
+        comment: 'Bars #009E73, line Imprint position 2 lavender, threshold in the
+          amber semantic anchor; #FAF8F1 / #1A1A17 surfaces, data colors identical
+          across themes'
     design_excellence:
-      score: 13
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: true
-        comment: 'Above library defaults: intentional semantic color use (amber for
-          threshold), responsive title scaling, Imprint palette correctly applied.
-          Not yet publication-quality exceptional.'
+        passed: false
+        comment: Style-guide baseline with a length-scaled title; nothing decided
+          beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: 'Good: tick marks removed, subtle grid from t.grid token, transparent
-          background, roundRect legend icons. Could improve: x-axis and right y-axis
-          lines still showing.'
+        passed: false
+        comment: Ticks removed, grid only from the left axis; the spine and grid rules
+          met, nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Amber 80% threshold creates clear focal point. Descending bar pattern
-          guides the eye. The Pareto story is visually legible. Could add bar labels
-          or highlight below-80% categories for more emphasis.
+        passed: false
+        comment: The 80% line is the spec's own focal point; no hierarchy chosen beyond
+          the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -141,30 +140,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct Pareto chart: descending bars + cumulative % line overlay
-          on secondary y-axis.'
+        comment: 'Pareto chart: descending bars with a cumulative line on a secondary
+          axis'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec features: bars sorted descending, cumulative % line, secondary
-          y-axis (0-100%), 80% reference line, markers at center-top of each bar.'
+        comment: Descending sort, secondary 0–100% axis, 80% reference line, one marker
+          centered over each bar; C1–C4 all shown
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = complaint categories, left Y = counts, right Y = cumulative %.
-          All correctly mapped.
+        comment: Count axis from zero to 150, percentage axis 0–100%, markers at their
+          cumulative values; readable ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''Customer Complaints · bar-pareto · javascript · echarts
-          · anyplot.ai'' — correct format with descriptive prefix. Legend: ''Count''
-          and ''Cumulative %'' match series.'
+        comment: Title 'Customer Complaints · bar-pareto · javascript · echarts ·
+          anyplot.ai'; legend Count / Cumulative % matches the series
     data_quality:
       score: 15
       max: 15
@@ -174,24 +172,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: '8 categories showing clear Pareto distribution: dominant contributors
-          (System Downtime, Slow Performance) and long tail (Missing Features, Poor
-          Support). All features of the chart type demonstrated.'
+        comment: 8 categories with a steep head and long tail; the cumulative line
+          crosses 80% between the 4th and 5th category
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Customer complaint categories for a software product — realistic,
-          neutral, business context with appropriate category names.
+        comment: Software customer-complaint categories, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Counts 13–142 are plausible for complaint tracking. The distribution
-          follows a realistic Pareto pattern (top 3 categories account for ~67% of
-          issues).
+        comment: Counts 13–142 (total 471); checked the first cumulative point 142/471
+          = 30.1% and the 4th 370/471 = 78.6% against the render; no Check values
+          in the spec
     code_quality:
       score: 10
       max: 10
@@ -201,62 +197,65 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Clean linear structure: data → cumulative computation → chart init
-          → setOption. No functions or classes.'
+        comment: 'Top-down: tokens → column constants → Data block → derived arrays
+          → setOption; no wrapping function'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Data is hard-coded, fully deterministic. No RNG needed.
+        comment: Fixed records, deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports (uses window globals as expected for ECharts). No unused
-          references.
+        comment: No imports; only the harness globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean ECharts configuration. Title scaling logic is concise. Comment
-          on amber anchor is informative without being excessive.
+        comment: Short, direct option object; the cumulative share is a single running
+          sum
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'animation: false set, echarts.init on #container, no explicit width/height
-          passed. Harness handles PNG/HTML output.'
+        comment: 'echarts.init on #container, animation false, harness writes PNG
+          and HTML'
     library_mastery:
-      score: 8
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: 'Expert use of ECharts API: yAxis as array for dual-axis, markLine
-          for threshold, series yAxisIndex, barMaxWidth, symbolSize on line series.'
+        passed: false
+        comment: yAxis array with yAxisIndex binding, axisLabel formatter template
+          '{value}%', and the reference line as a series markLine on the percentage
+          axis's own coordinates
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
-        passed: true
-        comment: Uses ECharts-specific markLine (with silent, symbol none, label formatting),
-          dual yAxis, barMaxWidth. Could further showcase ECharts uniqueness (e.g.
-          rich text labels, barGap control, or ECharts tooltip customization).
+        passed: false
+        comment: Nothing beyond the dual axis and reference line the spec asks for
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-13T16:12:41Z'
 impl_tags:
   dependencies: []
   techniques:
   - twin-axes
+  - layer-composition
   - html-export
   patterns:
   - data-generation
   dataprep:
   - cumulative-sum
-  styling: []
+  styling:
+  - grid-styling
