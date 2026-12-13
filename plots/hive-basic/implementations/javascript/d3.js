@@ -8,101 +8,95 @@
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 
-// --- Data: software module dependency network -------------------------------
-// Three axes group modules by architectural layer. Edges run strictly from a
-// higher layer to a lower one (interface -> utility -> core), so every edge
-// crosses axes — the standard hive-plot convention of never linking two nodes
-// on the same axis.
-const AXES = [
-  {
-    key: "core",
-    label: "core",
-    modules: [
-      "kernel", "scheduler", "memory-mgr", "io-driver", "syscall",
-      "bootloader", "filesystem", "network-stack", "process-mgr", "device-mgr",
-    ],
-  },
-  {
-    key: "utility",
-    label: "utility",
-    modules: [
-      "logger", "config", "string-utils", "math-utils", "json-parser",
-      "compressor", "validator", "cache", "serializer", "metrics",
-    ],
-  },
-  {
-    key: "interface",
-    label: "interface",
-    modules: [
-      "rest-api", "grpc-service", "cli", "websocket", "auth-gateway",
-      "admin-ui", "webhook", "graphql", "sdk-client", "plugin-api",
-    ],
-  },
-];
+// Columns: set these to your data's column names
+const SOURCE = "source"; // role: source
+const TARGET = "target"; // role: target
+const SOURCE_GROUP = "source_group"; // role: source_group
+const TARGET_GROUP = "target_group"; // role: target_group
 
-// Fixed-seed LCG — Math.random() is not reproducible.
-const lcg = (seed) => {
-  let s = seed;
-  return () => {
+// Data: software module dependency network, one object per edge. Edges run
+// from a higher layer to a lower one, so every edge crosses axes — the hive
+// plot convention of never linking two nodes on the same axis.
+const data = (() => {
+  const layers = {
+    core: ["kernel", "scheduler", "memory-mgr", "io-driver", "syscall",
+      "bootloader", "filesystem", "network-stack", "process-mgr", "device-mgr"],
+    utility: ["logger", "config", "string-utils", "math-utils", "json-parser",
+      "compressor", "validator", "cache", "serializer", "metrics"],
+    interface: ["rest-api", "grpc-service", "cli", "websocket", "auth-gateway",
+      "admin-ui", "webhook", "graphql", "sdk-client", "plugin-api"],
+  };
+  // Fixed-seed LCG — Math.random() is not reproducible.
+  let s = 42;
+  const rand = () => {
     s = (s * 1664525 + 1013904223) % 4294967296;
     return s / 4294967296;
   };
-};
-const rand = lcg(42);
-const randInt = (min, max) => min + Math.floor(rand() * (max - min + 1));
-const sample = (arr, n) => {
-  const pool = [...arr];
-  const picked = [];
-  for (let i = 0; i < n && pool.length > 0; i++) {
-    picked.push(pool.splice(Math.floor(rand() * pool.length), 1)[0]);
+  const randInt = (min, max) => min + Math.floor(rand() * (max - min + 1));
+  const sample = (arr, n) => {
+    const pool = [...arr];
+    const picked = [];
+    for (let i = 0; i < n && pool.length > 0; i++) {
+      picked.push(pool.splice(Math.floor(rand() * pool.length), 1)[0]);
+    }
+    return picked;
+  };
+  const withGroup = (group) => layers[group].map((name) => ({ name, group }));
+  const rows = [];
+  const link = (from, to) =>
+    rows.push({
+      [SOURCE]: from.name,
+      [TARGET]: to.name,
+      [SOURCE_GROUP]: from.group,
+      [TARGET_GROUP]: to.group,
+    });
+  for (const from of withGroup("utility")) {
+    for (const to of sample(withGroup("core"), randInt(1, 3))) link(from, to);
   }
-  return picked;
-};
+  for (const from of withGroup("interface")) {
+    const pool = [...withGroup("core"), ...withGroup("utility")];
+    for (const to of sample(pool, randInt(2, 4))) link(from, to);
+  }
+  return rows;
+})();
 
-const nodes = AXES.flatMap((axis) =>
-  axis.modules.map((name) => ({ id: `${axis.key}:${name}`, name, axis: axis.key }))
+// Plot: nodes, degrees and axes are all derived from the edge records
+const nodeGroup = new Map();
+const degree = new Map();
+for (const d of data) {
+  nodeGroup.set(d[SOURCE], d[SOURCE_GROUP]);
+  nodeGroup.set(d[TARGET], d[TARGET_GROUP]);
+  degree.set(d[SOURCE], (degree.get(d[SOURCE]) || 0) + 1);
+  degree.set(d[TARGET], (degree.get(d[TARGET]) || 0) + 1);
+}
+const nodes = [...nodeGroup].map(([id, group]) => ({ id, group }));
+
+// Axes ordered by how often their nodes are depended on (foundation layer first)
+const incoming = d3.rollup(data, (v) => v.length, (d) => d[TARGET_GROUP]);
+const groups = [...new Set(nodes.map((n) => n.group))].sort(
+  (a, b) => (incoming.get(b) || 0) - (incoming.get(a) || 0) || d3.ascending(a, b)
 );
-const coreIds = AXES[0].modules.map((m) => `core:${m}`);
-const utilityIds = AXES[1].modules.map((m) => `utility:${m}`);
-const interfaceIds = AXES[2].modules.map((m) => `interface:${m}`);
 
-const edges = [];
-for (const id of utilityIds) {
-  for (const target of sample(coreIds, randInt(1, 3))) edges.push({ source: id, target });
-}
-for (const id of interfaceIds) {
-  const pool = [...coreIds, ...utilityIds];
-  for (const target of sample(pool, randInt(2, 4))) edges.push({ source: id, target });
-}
-
-const degree = new Map(nodes.map((n) => [n.id, 0]));
-for (const e of edges) {
-  degree.set(e.source, degree.get(e.source) + 1);
-  degree.set(e.target, degree.get(e.target) + 1);
-}
-
-// --- Layout -------------------------------------------------------------------
-// Geometry tuned for the 1200x1200 square mount: the "core" axis points up,
-// the other two point down-left/down-right, so the triangle is taller above
-// its center than below — cy is pulled down from the mount's midpoint, but
-// only slightly, so the single upward axis still starts close under the
-// subtitle instead of leaving a dead gap across the top of the canvas.
+// Geometry: the first axis points up, the others follow clockwise; the center
+// sits a little below the middle because the single upward axis is the longest
+// stretch above it.
 const cx = width / 2;
-const cy = 760;
-const innerR = 55;
-const outerR = 580;
+const cy = height * 0.63;
+const innerR = width * 0.046;
+const outerR = width * 0.483;
 
-const axisAngle = (i) => -Math.PI / 2 + i * ((2 * Math.PI) / 3);
-const axisColor = d3.scaleOrdinal().domain(AXES.map((a) => a.key)).range(t.palette);
-const radiusScale = d3.scaleSqrt().domain([1, d3.max([...degree.values()])]).range([6, 13]);
+const axisAngle = (i) => -Math.PI / 2 + i * ((2 * Math.PI) / groups.length);
+const axisColor = d3.scaleOrdinal().domain(groups).range(t.palette);
+const radiusScale = d3.scaleSqrt().domain(d3.extent(degree.values())).range([6, 13]);
 
+// Distance from the center is the node's degree rank on its axis
 const nodePos = new Map();
-AXES.forEach((axis, i) => {
+groups.forEach((group, i) => {
   const angle = axisAngle(i);
   const axisNodes = nodes
-    .filter((n) => n.axis === axis.key)
-    .sort((a, b) => degree.get(a.id) - degree.get(b.id));
-  const place = d3.scaleLinear().domain([0, axisNodes.length - 1]).range([innerR, outerR]);
+    .filter((n) => n.group === group)
+    .sort((a, b) => degree.get(a.id) - degree.get(b.id) || d3.ascending(a.id, b.id));
+  const place = d3.scaleLinear().domain([0, Math.max(1, axisNodes.length - 1)]).range([innerR, outerR]);
   axisNodes.forEach((n, rank) => {
     const r = place(rank);
     nodePos.set(n.id, {
@@ -110,63 +104,56 @@ AXES.forEach((axis, i) => {
       y: cy + r * Math.sin(angle),
       r,
       angle,
-      color: axisColor(axis.key),
+      color: axisColor(group),
     });
   });
 });
 
-// --- SVG mount ------------------------------------------------------------
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
 
-// --- Edges: quadratic curves bulging toward the center (hive-plot bundling) -
-const edgeLayer = svg.append("g").attr("fill", "none");
-edgeLayer
+// Edges: quadratic curves bowing toward the center (hive-plot bundling)
+svg
+  .append("g")
+  .attr("fill", "none")
   .selectAll("path")
-  .data(edges)
+  .data(data)
   .join("path")
-  .attr("d", (e) => {
-    const s = nodePos.get(e.source);
-    const t2 = nodePos.get(e.target);
-    const ux = Math.cos(s.angle) + Math.cos(t2.angle);
-    const uy = Math.sin(s.angle) + Math.sin(t2.angle);
+  .attr("d", (d) => {
+    const s = nodePos.get(d[SOURCE]);
+    const e = nodePos.get(d[TARGET]);
+    const ux = Math.cos(s.angle) + Math.cos(e.angle);
+    const uy = Math.sin(s.angle) + Math.sin(e.angle);
     const len = Math.hypot(ux, uy) || 1;
-    const controlR = ((s.r + t2.r) / 2) * 0.25;
-    const qx = cx + (ux / len) * controlR;
-    const qy = cy + (uy / len) * controlR;
-    return `M${s.x},${s.y} Q${qx},${qy} ${t2.x},${t2.y}`;
+    const controlR = ((s.r + e.r) / 2) * 0.25;
+    return `M${s.x},${s.y} Q${cx + (ux / len) * controlR},${cy + (uy / len) * controlR} ${e.x},${e.y}`;
   })
-  .attr("stroke", (e) => nodePos.get(e.source).color)
+  .attr("stroke", (d) => nodePos.get(d[SOURCE]).color)
   .attr("stroke-width", 1.1)
   .attr("stroke-opacity", 0.22);
 
-// --- Axes -------------------------------------------------------------------
+// Axes and their labels
 const axisLayer = svg.append("g");
-AXES.forEach((axis, i) => {
+groups.forEach((group, i) => {
   const angle = axisAngle(i);
-  const x1 = cx + innerR * Math.cos(angle);
-  const y1 = cy + innerR * Math.sin(angle);
-  const x2 = cx + outerR * Math.cos(angle);
-  const y2 = cy + outerR * Math.sin(angle);
   axisLayer
     .append("line")
-    .attr("x1", x1).attr("y1", y1).attr("x2", x2).attr("y2", y2)
+    .attr("x1", cx + innerR * Math.cos(angle)).attr("y1", cy + innerR * Math.sin(angle))
+    .attr("x2", cx + outerR * Math.cos(angle)).attr("y2", cy + outerR * Math.sin(angle))
     .attr("stroke", t.inkSoft)
     .attr("stroke-width", 1.5);
-
-  const lx = cx + (outerR + 34) * Math.cos(angle);
-  const ly = cy + (outerR + 34) * Math.sin(angle);
   axisLayer
     .append("text")
-    .attr("x", lx).attr("y", ly)
+    .attr("x", cx + (outerR + 34) * Math.cos(angle))
+    .attr("y", cy + (outerR + 34) * Math.sin(angle))
     .attr("text-anchor", "middle")
     .attr("dominant-baseline", "middle")
-    .attr("fill", axisColor(axis.key))
+    .attr("fill", axisColor(group))
     .style("font-size", "18px")
     .style("font-weight", "600")
-    .text(axis.label);
+    .text(group);
 });
 
-// --- Nodes --------------------------------------------------------------------
+// Nodes
 svg
   .append("g")
   .selectAll("circle")
@@ -179,7 +166,7 @@ svg
   .attr("stroke", t.pageBg)
   .attr("stroke-width", 1.5);
 
-// --- Title ------------------------------------------------------------------
+// Title and caption
 svg
   .append("text")
   .attr("x", width / 2).attr("y", 56)
@@ -195,4 +182,4 @@ svg
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
   .style("font-size", "16px")
-  .text("Software module dependency network — node radius encodes degree");
+  .text("Software module dependency network — distance from center and node radius encode degree");
