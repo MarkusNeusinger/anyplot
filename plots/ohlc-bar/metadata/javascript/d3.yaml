@@ -2,125 +2,125 @@ library: d3
 language: javascript
 specification_id: ohlc-bar
 created: '2026-09-02T04:42:08Z'
-updated: '2026-09-02T04:57:22Z'
+updated: '2026-12-13T12:14:56Z'
 generated_by: claude-sonnet
-workflow_run: 33591489311
+workflow_run: 49107685953
 issue: 3293
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ohlc-bar/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ohlc-bar/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/ohlc-bar/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/ohlc-bar/javascript/d3/plot-dark.html
-quality_score: 93
+quality_score: 84
 review:
   strengths:
-  - Correct, unambiguous OHLC visual encoding (vertical high-low line, left tick =
-    open, right tick = close), clearly distinct from a candlestick chart
-  - 'Directly addresses attempt-1 feedback: adds an 8-day moving-average overlay (d3-shape
-    line generator with curveMonotoneX) and dynamic high/low extreme callouts (live
-    getBBox-based box sizing) for real data storytelling and distinctive D3 mastery'
-  - Smart use of the finance semantic-color exception (palette[0] brand green / palette[4]
-    matte red) with an explicit legend that documents the mapping
-  - 'Realistic synthetic data generation: weekday-only trading days, LCG-seeded drift/wick
-    logic producing a believable trending series across 45 bars'
-  - Both renders are fully theme-correct — identical data colors, properly flipped
-    chrome, no legibility failures in either theme
+  - 'Unambiguous OHLC encoding: thin high-low line, left open tick, right close tick,
+    one <g> per bar bound with a D3 data join'
+  - Up/down colors from the Imprint finance pair (palette[0] / palette[4]) with a
+    legend, identical in both themes and backed by the tick direction
+  - Weekly, rotated %b %d date ticks fit the daily frequency; price axis padded and
+    niced without a forced zero
+  - Plot code reads only the role constants and records; d3.utcFormat on ISO dates
+    keeps the axis time-zone independent
+  - Fully theme-correct chrome in both renders
   weaknesses:
-  - Callout label text (13px) and legend text (15px) are on the smaller side of the
-    range; verify they stay comfortably legible at the ~400px mobile thumbnail scale
-  - Aesthetic polish is solid but still fairly conventional for an OHLC composition
-    — a future pass could push typography hierarchy or stroke treatments further for
-    extra refinement
+  - 'CQ-01 (code): addExtremeCallout holds about 45 lines of drawing (leader, ring,
+    label, box) inside a helper, well past a few lines → draw the two callouts at
+    the top level or drop them, since the spec does not request callouts. Likely cause:
+    the addExtremeCallout function.'
+  - 'Suggestion: the High/Low callouts are an annotation layer the spec does not request
+    (style guide: callouts only when requested); removing them would keep the focus
+    on the bars.'
+  - 'Suggestion: an x-axis title from the DATE constant would mirror the Price (USD)
+    title.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white.
-      Chrome: Title "ohlc-bar · javascript · d3 · anyplot.ai" centered top in bold dark text; Y-axis tick labels ($124-$140) and rotated (-30°) X-axis date labels (Mar 01-Apr 26) in dark/soft text; "Price (USD)" y-axis title; top-right legend with "Up (close > open)" / "Down (close < open)" / "8-Day MA" entries; two annotated callouts ("High $137.15", "Low $125.51") with dashed leader lines and boxed labels on an elevated-bg card. All text is clearly readable against the light background, no overlaps or clipping observed.
-      Data: First-series green is #009E73 (up bars), down bars use matte red #AE3030 (finance semantic exception) — both correctly documented in the legend. A dashed 8-day moving-average line in ink color tracks the trend across the 45-day series.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title "ohlc-bar · javascript · d3 · anyplot.ai" centered at top; y-axis ticks $124-$140 and rotated (-30°) weekly date ticks Mar 01-Apr 26 in soft ink at 14 px; "Price (USD)" y-axis title; top-right legend (Up / Down / 8-Day MA); two boxed callouts "High $137.15" and "Low $125.51" with dotted leaders. Subtle horizontal grid behind the bars. All text readable.
+      Data: 45 trading-day OHLC bars, thin vertical high-low lines with a left open tick and a right close tick; up bars #009E73, down bars matte red #AE3030; dashed ink 8-day moving average from the 8th bar on.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black.
-      Chrome: Same layout with all text flipped to light tones (title, tick labels, legend, y-axis title, callout labels). No dark-on-dark issues detected — every text element (including the smaller callout and legend text) has clear contrast against the near-black surface.
-      Data: Bar colors (green/red) and the moving-average line are pixel-identical to the light render; only chrome flipped, confirming correct theme-adaptive implementation.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, tick labels, axis title, legend and callout text flip to light tones; callout cards on the elevated dark surface; grid subtle. No dark-on-dark text anywhere.
+      Data: green/red bar colors identical to the light render; MA line flips to a light ink dash.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes, readable in both themes; small callout/legend
-          text is a minor mobile-scale caution
+        comment: Explicit px sizes (title 22, axis title 16, ticks 14, legend 15);
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Rotated ticks, thinned tick cadence, legend, and callout boxes avoid
-          all collisions
+        comment: Thinned, rotated date ticks; legend and callout boxes clear of other
+          text; MA line crosses bars but hides nothing
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Tick length and stroke-width well-matched to ~45-bar density
+        comment: 2.5 px strokes and ~45% band ticks suit 45 bars
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Redundant tick-position encoding plus CVD-tuned green/matte-red pair,
-          not color-alone
+        comment: Direction also reads from tick positions, so green/red is not the
+          sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed, generous margins, nothing clipped, callouts fit
-          inside bounds
+        comment: Canvas gate passed; plot fills the canvas, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Y-axis has units; dates self-explanatory on X
+        comment: Price (USD) with unit; date axis self-explanatory
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: palette[0] up / palette[4] down finance exception, correct theme
-          backgrounds, identical data colors across themes
+        comment: palette[0] up, palette[4] down (semantic finance pair); theme backgrounds
+          correct; data colors identical across themes
     design_excellence:
-      score: 15
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
-        passed: true
-        comment: High/low callouts and MA overlay add intentional hierarchy beyond
-          a plain bar chart
+        passed: false
+        comment: Style-guide baseline; nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Spines removed, subtle grid, elevated-bg callout cards; room for
-          further stroke/typography polish
+        passed: false
+        comment: Spine and grid rules met; nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Extreme-value callouts plus 8-day MA trend line create clear focal
-          points and guide the viewer
+        passed: false
+        comment: The 8-day moving average gives the trend a focal line the implementation
+          chose itself; the high/low callouts earn nothing (the style guide reserves
+          callouts for specs that request them)
     spec_compliance:
       score: 15
       max: 15
@@ -130,25 +130,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct OHLC bar with open/close ticks, not candlestick
+        comment: Correct OHLC bars, not candlesticks
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: All five OHLC fields, up/down color, date formatting, gridlines
+        comment: Thin high-low lines, left open / right close ticks, up/down colors,
+          date formatting, grid lines (C1-C4 all shown)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = date band scale, Y = price linear niced domain
+        comment: Marks at data values; price axis spans lows/highs without forced
+          zero
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Exact mandated title; accurate legend labels including new MA entry
+        comment: Mandated title; legend keys every color and the MA dash
     data_quality:
       score: 15
       max: 15
@@ -158,30 +160,31 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All OHLC components visible, both directions represented
+        comment: Up and down bars, long and short ranges, opens/closes at extremes
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Weekday-only trading days, realistic drift/wick, neutral subject
+        comment: Weekday-only daily stock prices with plausible drift; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: $124-$140 range plausible for a mid-cap equity
+        comment: $124-$140 equity price range, daily moves of ~$1-4; no Check values
+          in the spec
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Flat script; the single addExtremeCallout helper is reasonable DRY
-          reuse for two call sites
+        passed: false
+        comment: addExtremeCallout is a ~45-line drawing helper, well past a few lines
+          (defect line)
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -193,48 +196,50 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Only the d3 global used
+        comment: Only the d3 global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI
+        comment: d3.mean/d3.extent used; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, current d3 v7 API, animation-free
+        comment: Mount-node contract, d3 v7 API, no animation
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: scaleBand/scaleLinear, .join() data-binding, axis generators, plus
-          idiomatic d3-shape line/mean usage
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
-        passed: true
-        comment: d3-shape curveMonotoneX line generator and live getBBox-based callout
-          sizing are genuinely D3-specific techniques
+        passed: false
+        comment: Data join of one <g> per bar with nested lines, axis generators reused
+          for the grid, d3.mean for the rolling window
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: d3.line with curveMonotoneX for the MA (no overshoot); getBBox sizing
+          serves the out-of-scope callouts and earns nothing
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T12:11:50Z'
 impl_tags:
   dependencies: []
   techniques:
-  - manual-ticks
-  - custom-legend
   - annotations
+  - custom-legend
   patterns:
   - data-generation
   dataprep:
-  - time-series
   - rolling-window
+  - time-series
   styling:
   - grid-styling
