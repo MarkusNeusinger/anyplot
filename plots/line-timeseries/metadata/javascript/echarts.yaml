@@ -12,118 +12,111 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-time
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-timeseries/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-timeseries/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-timeseries/javascript/echarts/plot-dark.html
-quality_score: 88
+quality_score: 84
 review:
   strengths:
-  - Peak, trough, and average markLine/markPoint annotations add genuine data storytelling
-    beyond a plain line — the trough label correctly uses an explicit position/offset
-    to avoid overlap
-  - Time axis with native ECharts date formatting cleanly adapts tick density across
-    the full year (2025, Mar, May, Jul, Sep, Nov) with no rotation needed
-  - 'Theme-adaptive chrome is fully correct in both renders: warm off-white/near-black
-    backgrounds, ink/inkSoft text tokens, subtle grid opacity, first series is Imprint
-    #009E73'
-  - Deterministic fixed-seed LCG generates a realistic seasonal temperature curve
-    (trend + noise) with a plausible 0-24°C annual range
-  - 'Clean idiomatic ECharts usage: single flat setOption call, dataZoom (inside),
-    animation disabled, no explicit width/height/devicePixelRatio on init'
+  - Native ECharts time axis picks month ticks (2025, Mar, May, Jul, Sep, Nov) at
+    regular calendar intervals without rotation
+  - 'Theme tokens carry every chrome element: both renders are readable, with #009E73
+    identical across themes'
+  - 'Library-native interactivity: inside dataZoom gives wheel and drag zoom over
+    the year in the HTML view'
   weaknesses:
-  - 'Peak annotation overlap: the markPoint circle for the peak (23.9°C) renders directly
-    on top of the label text (overlapping the decimal point), visible identically
-    in both light and dark renders — the trough markPoint already sets an explicit
-    label `position: "right", offset: [8, 0]` to avoid exactly this; apply the same
-    (or `position: "top"`) to the peak''s markPoint data entry so the dot no longer
-    sits inside the text.'
+  - 'VQ-02 (both): the peak markPoint dot is drawn on top of its ''23.9°C'' label
+    and covers the decimal point → move the label clear of the dot by about 8 px (label
+    position ''right'' with offset [8, 0], as the trough label already has). Likely
+    cause: the peak markPoint data entry has no label position, so the label is centered
+    on the symbol.'
+  - 'Suggestion: set useUTC: true and build the points as millisecond timestamps,
+    as the library prompt describes, so placement does not depend on the browser''s
+    time zone.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Title "Outdoor Temperature · line-timeseries · javascript · echarts · anyplot.ai" is centered, bold, dark ink, fully legible. "Temperature (°C)" y-axis name sits top-left (ECharts default end-location), "Date" x-axis name centered below — both dark ink, clearly readable. Tick labels (0-25 y-axis, month labels 2025/Mar/May/Jul/Sep/Nov on x-axis) are soft dark gray, legible, evenly spaced with no overlap. Grid lines are subtle, visible but not competing with data. Dashed "Avg 12°C" reference line and label sit comfortably inside the right margin (confirmed via pixel crop — not clipped).
-      Data: Single brand-green (#009E73) line, no symbols shown (appropriate for 365 dense points), 3px width. Peak marker (23.9°C, circle) and trough marker (0.1°C, circle) are visible; trough label is offset to the right of its dot with no overlap, but the peak label's dot sits directly on top of/inside the "23.9°C" text (confirmed via pixel crop), partially obscuring the decimal point — a real, if minor, overlap defect.
-      Legibility verdict: PASS (all chrome text readable; the peak-label/marker overlap is a localized annotation glitch, not a legibility failure of chrome or axes).
+      Background: warm off-white, consistent with #FAF8F1.
+      Chrome: bold centered title 'Outdoor Temperature · line-timeseries · javascript · echarts · anyplot.ai', 'Temperature (°C)' at top left, 'Date' below the x-axis, y ticks 0–25 and month ticks 2025/Mar/May/Jul/Sep/Nov in soft dark gray, subtle grid on both axes. All of it is readable.
+      Data: one #009E73 line, 3 px, no symbols, 365 daily values with a seasonal arc. The trough dot has its '0.1°C' label to its right, inside the plot. The peak dot is drawn on top of its '23.9°C' label and hides the decimal point. A dashed gray 'Avg 12°C' mean line has its label in the right margin.
+      Legibility verdict: PASS (the peak label is partly covered by its dot)
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Title, axis names, and tick labels all render in light ink tones (confirmed via crop — "Avg 12°C" label is light gray, fully legible against the dark background). No dark-on-dark failures found anywhere. Grid lines subtle and visible.
-      Data: Line and marker colors are pixel-identical to the light render — brand green #009E73 unchanged, confirming only chrome flipped between themes. The same peak-label/marker overlap present in light also appears here identically.
-      Legibility verdict: PASS (no dark-on-dark issues; same isolated peak-annotation overlap as light render).
+      Background: warm near-black, consistent with #1A1A17.
+      Chrome: title, axis names, ticks and the 'Avg 12°C' label in light ink; the grid is subtle and visible. No dark-on-dark text.
+      Data: the line and dots are the same #009E73 as in light, and the peak dot covers the label the same way.
+      Legibility verdict: PASS (same peak-label overlap)
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicit, well-proportioned, readable in both themes;
-          peak label partially obscured by its own marker dot
+        comment: Explicit sizes (title 22/20, axis names 16, ticks 14, labels 13),
+          readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 3
+        score: 5
         max: 6
         passed: false
-        comment: Peak markPoint circle overlaps the '23.9°C' label text in both renders
-          (trough label correctly avoids this via explicit position/offset)
+        comment: Peak markPoint dot sits on the '23.9°C' label and hides its decimal
+          point (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Line width and marker sizes well-adapted to 365-point density; no
-          symbols on the line itself, prominent circles for peak/trough
+        comment: 3 px line without symbols suits 365 dense points; peak/trough dots
+          visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single-series green line with dashed neutral avg reference — high
-          contrast, no red-green dependency
+        comment: Single green line plus neutral dashed reference; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Balanced margins, plot fills a healthy majority of the canvas, nothing
-          cut off (Avg 12°C label confirmed not clipped at right edge)
+        comment: Balanced margins, plot fills the canvas, nothing cut off; annotation
+          labels stay inside the plot
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '"Date" and "Temperature (°C)" — descriptive with units'
+        comment: '''Date'' and ''Temperature (°C)'' with unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is Imprint #009E73, identical across themes; backgrounds
-          and chrome correctly theme-adaptive in both renders'
+        comment: 'First series #009E73, identical across themes; #FAF8F1 / #1A1A17
+          surfaces, theme-correct chrome'
     design_excellence:
-      score: 14
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
-        passed: true
-        comment: Thoughtful use of markLine/markPoint annotations beyond a plain line,
-          clean typography — clearly above a configured default
+        passed: false
+        comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Subtle grid, axis ticks removed (axisTick show:false), generous whitespace
-          — good but not exhaustive polish
+        passed: false
+        comment: Spine and grid rules met, ticks removed; nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Peak/trough/average annotations create a clear visual hierarchy and
-          guide the viewer to key insights
+        passed: false
+        comment: Peak and trough markers with the annual mean line give the seasonal
+          curve a focal structure the Notes do not prescribe
     spec_compliance:
       score: 15
       max: 15
@@ -133,27 +126,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct time series line chart
+        comment: Time series line on a true time axis
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Native time axis with adaptive date formatting, grid lines on both
-          axes, no overlapping ticks
+        comment: C1 one line in time order on a time axis; C2 month ticks at regular
+          calendar intervals; C3 grid on both axes; C4 n/a (no missing values); C5
+          y axis spans the data
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Date on x, temperature on y, full year of data visible
+        comment: Date on x, temperature on y, whole year visible, marks at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct with descriptive prefix; no legend needed for
-          a single series
+        comment: Title format correct with descriptive prefix; single series needs
+          no legend (N/A)
     data_quality:
       score: 15
       max: 15
@@ -163,20 +157,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Seasonal trend, noise, peak, trough, and average all represented
+        comment: Full year of daily data with seasonal trend and noise across month-level
+          ticks
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Outdoor temperature over a year — real, neutral, comprehensible scenario
+        comment: Daily outdoor temperature, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 0-24°C annual range with a sinusoidal seasonal shape is physically
-          plausible for a temperate climate
+        comment: 0.1–23.9 °C over a year is plausible for a temperate climate; no
+          Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -186,51 +181,60 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat data -> init -> option script, no functions/classes
+        comment: Top to bottom, data then option; seeded LCG generator is allowed
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG (seed=42)
+        comment: Fixed seed 42
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the global echarts/tokens contract
+        comment: Only the echarts global and tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI or interactivity
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Follows the mount-node contract exactly: no explicit size, no devicePixelRatio,
-          animation:false'
+        comment: Mount-node contract, animation false, current API
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: Time axis, markPoint/markLine, dataZoom(inside) all used via the
-          high-level option API as ECharts recommends
+        passed: false
+        comment: Native time axis fed ISO date strings, series-level markPoint/markLine,
+          dataZoom inside, all in one setOption
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: markPoint/markLine annotations and native time-axis formatting are
-          ECharts-distinctive, not trivially replicated elsewhere
+        passed: false
+        comment: Series-level markPoint/markLine statistical marks are an ECharts-native
+          feature
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  last_kept:
+    pr: 21046
+    code: regression
+    note: '#21046 was kept because the review found it worse than the live version
+      here: Trough label ''0.1°C'' moved from beside its dot inside the plot to below
+      the x-axis line, in the tick-label row next to ''2025'', where it reads like
+      an axis label (lower-left corner of the plot, both re. Keep these as the live
+      version has them.'
 impl_tags:
   dependencies: []
   techniques:
