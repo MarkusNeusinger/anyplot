@@ -140,18 +140,29 @@ const topDriver = loadings.reduce((best, d) => (Math.abs(d.pc1) > Math.abs(best.
 
 const maxScoreRadius = d3.max(scores, (d) => Math.hypot(d.pc1, d.pc2));
 const arrowScale = 0.85 * maxScoreRadius;
-const extent = maxScoreRadius * 1.3;
+const LABEL_PUSH = 1.1;
+// Domain: every score, the unit circle and the label anchors, centered per axis at one common scale
+const xs = [...scores.map((d) => d.pc1), ...loadings.map((d) => d.pc1 * arrowScale * LABEL_PUSH), -arrowScale, arrowScale];
+const ys = [...scores.map((d) => d.pc2), ...loadings.map((d) => d.pc2 * arrowScale * LABEL_PUSH), -arrowScale, arrowScale];
+const [xLo, xHi] = d3.extent(xs);
+const [yLo, yHi] = d3.extent(ys);
+const xPad = 0.7; // room for the label text beside its anchor
+const yPad = 0.25;
+const xDomain = [xLo - xPad, xHi + xPad];
+const yDomain = [yLo - yPad, yHi + yPad];
 
-// Layout: equal-aspect plot area so loading-vector angles read true
-const margin = { top: 160, right: 190, bottom: 110, left: 130 };
+// Layout: equal-aspect plot area (same pixels per unit on both axes) so loading-vector angles read true
+const margin = { top: 150, right: 230, bottom: 110, left: 130 };
 const availW = width - margin.left - margin.right;
 const availH = height - margin.top - margin.bottom;
-const plotSize = Math.min(availW, availH);
-const xOffset = margin.left + (availW - plotSize) / 2;
-const yOffset = margin.top + (availH - plotSize) / 2;
+const pxPerUnit = Math.min(availW / (xDomain[1] - xDomain[0]), availH / (yDomain[1] - yDomain[0]));
+const plotW = pxPerUnit * (xDomain[1] - xDomain[0]);
+const plotH = pxPerUnit * (yDomain[1] - yDomain[0]);
+const xOffset = margin.left + (availW - plotW) / 2;
+const yOffset = margin.top + (availH - plotH) / 2;
 
-const x = d3.scaleLinear().domain([-extent, extent]).range([xOffset, xOffset + plotSize]);
-const y = d3.scaleLinear().domain([-extent, extent]).range([yOffset + plotSize, yOffset]);
+const x = d3.scaleLinear().domain(xDomain).range([xOffset, xOffset + plotW]);
+const y = d3.scaleLinear().domain(yDomain).range([yOffset + plotH, yOffset]);
 const color = d3.scaleOrdinal().domain(groups).range(t.palette);
 
 // SVG mount
@@ -183,7 +194,7 @@ svg
   .attr("stroke-dasharray", "6,5");
 
 // Axes
-const xAxisG = svg.append("g").attr("transform", `translate(0,${yOffset + plotSize})`).call(d3.axisBottom(x).ticks(6));
+const xAxisG = svg.append("g").attr("transform", `translate(0,${yOffset + plotH})`).call(d3.axisBottom(x).ticks(6));
 const yAxisG = svg.append("g").attr("transform", `translate(${xOffset},0)`).call(d3.axisLeft(y).ticks(6));
 for (const axisG of [xAxisG, yAxisG]) {
   axisG.selectAll("text").attr("fill", t.inkSoft).style("font-size", "14px");
@@ -193,8 +204,8 @@ for (const axisG of [xAxisG, yAxisG]) {
 
 svg
   .append("text")
-  .attr("x", xOffset + plotSize / 2)
-  .attr("y", yOffset + plotSize + 70)
+  .attr("x", xOffset + plotW / 2)
+  .attr("y", yOffset + plotH + 70)
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "17px")
@@ -202,7 +213,7 @@ svg
 
 svg
   .append("text")
-  .attr("transform", `translate(${xOffset - 80},${yOffset + plotSize / 2}) rotate(-90)`)
+  .attr("transform", `translate(${xOffset - 80},${yOffset + plotH / 2}) rotate(-90)`)
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "17px")
@@ -238,8 +249,8 @@ svg
   .selectAll(".loading-label")
   .data(loadings)
   .join("text")
-  .attr("x", (d) => x(d.pc1 * arrowScale * 1.2))
-  .attr("y", (d) => y(d.pc2 * arrowScale * 1.2))
+  .attr("x", (d) => x(d.pc1 * arrowScale * LABEL_PUSH))
+  .attr("y", (d) => y(d.pc2 * arrowScale * LABEL_PUSH))
   .attr("text-anchor", (d) => (d.pc1 >= 0 ? "start" : "end"))
   .attr("dominant-baseline", (d) => (d.pc2 >= 0 ? "auto" : "hanging"))
   .attr("fill", t.ink)
@@ -251,8 +262,8 @@ svg
   .text((d) => d.name);
 
 // Legend
-const legendX = xOffset + plotSize + 30;
-const legendY = yOffset + plotSize / 2 - (groups.length * 44) / 2;
+const legendX = xOffset + plotW + 70;
+const legendY = yOffset + plotH / 2 - (groups.length * 44) / 2;
 svg
   .append("text")
   .attr("x", legendX)
