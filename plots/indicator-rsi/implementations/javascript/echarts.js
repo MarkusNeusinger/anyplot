@@ -73,11 +73,6 @@ const data = (() => {
 })();
 
 // Plot: reads only data and the constants above
-const hexToRgba = (hex, alpha) => {
-  const [r, g, b] = [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16));
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-};
-
 const points = data
   .filter((d) => d[DATE] != null && d[RSI] != null)
   .map((d) => [new Date(d[DATE]).getTime(), d[RSI]]);
@@ -126,8 +121,8 @@ chart.setOption({
       markArea: {
         silent: true,
         data: [
-          [{ yAxis: OVERBOUGHT, itemStyle: { color: hexToRgba(t.palette[4], 0.1) } }, { yAxis: 100 }],
-          [{ yAxis: 0, itemStyle: { color: hexToRgba(t.inkSoft, 0.12) } }, { yAxis: OVERSOLD }],
+          [{ yAxis: OVERBOUGHT, itemStyle: { color: echarts.color.modifyAlpha(t.palette[4], 0.1) } }, { yAxis: 100 }],
+          [{ yAxis: 0, itemStyle: { color: echarts.color.modifyAlpha(t.inkSoft, 0.12) } }, { yAxis: OVERSOLD }],
         ],
       },
       markLine: {
