@@ -1,28 +1,27 @@
 // anyplot.ai
 // pyramid-basic: Basic Pyramid Chart
-// Library: d3 7.9.0 | JavaScript 22.23.2
-// Quality: 96/100 | Created: 2026-09-05
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 
-// Data — streaming-service subscriber counts by age bracket (thousands).
-// Two competing services, symmetric axis scale, revealing an age-driven
-// crossover in preference. NovaPlay ticks up slightly at 55–64 before its
-// final drop — a small real-world irregularity rather than a clean decay.
-const ageGroups = [
-  { category: "18–24", auroraStream: 18, novaPlay: 42 },
-  { category: "25–34", auroraStream: 28, novaPlay: 38 },
-  { category: "35–44", auroraStream: 35, novaPlay: 30 },
-  { category: "45–54", auroraStream: 44, novaPlay: 24 },
-  { category: "55–64", auroraStream: 52, novaPlay: 26 },
-  { category: "65+", auroraStream: 46, novaPlay: 10 },
-];
-const maxValue = 60;
-// First bracket where AuroraStream overtakes NovaPlay — called out below.
-const crossoverIndex = ageGroups.findIndex((d) => d.auroraStream > d.novaPlay);
+// Columns: set these to your data's column names
+const AGE = "Age group"; // role: category
+const AURORA = "AuroraStream"; // role: value_left
+const NOVA = "NovaPlay"; // role: value_right
 
-// Layout — two mirrored bar areas separated by a gap for center category labels.
+// Data: streaming-service subscribers by age bracket, one object per row
+const data = [
+  { [AGE]: "18–24", [AURORA]: 18, [NOVA]: 42 },
+  { [AGE]: "25–34", [AURORA]: 28, [NOVA]: 38 },
+  { [AGE]: "35–44", [AURORA]: 35, [NOVA]: 30 },
+  { [AGE]: "45–54", [AURORA]: 44, [NOVA]: 24 },
+  { [AGE]: "55–64", [AURORA]: 52, [NOVA]: 26 },
+  { [AGE]: "65+", [AURORA]: 46, [NOVA]: 10 },
+];
+
+// Plot: reads only data and the constants above
 const margin = { top: 130, right: 70, bottom: 90, left: 70 };
 const innerWidth = width - margin.left - margin.right;
 const innerHeight = height - margin.top - margin.bottom;
@@ -32,29 +31,20 @@ const leftX0 = margin.left;
 const rightX0 = margin.left + sideWidth + centerGap;
 const centerX = margin.left + sideWidth + centerGap / 2;
 
-// Scales
-const xLeft = d3.scaleLinear().domain([0, maxValue]).range([sideWidth, 0]);
-const xRight = d3.scaleLinear().domain([0, maxValue]).range([0, sideWidth]);
+// One symmetric scale for both sides
+const maxValue = d3.max(data, (d) => Math.max(d[AURORA] ?? 0, d[NOVA] ?? 0));
+const xLeft = d3.scaleLinear().domain([0, maxValue * 1.12]).nice().range([sideWidth, 0]);
+const xRight = xLeft.copy().range([0, sideWidth]);
+// Youngest group at the bottom, ascending upward
 const y = d3
   .scaleBand()
-  .domain(ageGroups.map((d) => d.category))
+  .domain(data.map((d) => d[AGE]).reverse())
   .range([0, innerHeight])
   .padding(0.28);
 
-// SVG mount
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
-
-// Crossover row highlight — the bracket where AuroraStream first overtakes
-// NovaPlay, drawn behind everything else so it reads as a subtle backdrop.
-const crossoverCategory = ageGroups[crossoverIndex].category;
-svg
-  .append("rect")
-  .attr("x", leftX0)
-  .attr("y", margin.top + y(crossoverCategory))
-  .attr("width", innerWidth)
-  .attr("height", y.bandwidth())
-  .attr("fill", t.grid)
-  .attr("opacity", 0.5);
+const rows = data.filter((d) => d[AGE] != null);
+const bandCenter = (d) => margin.top + y(d[AGE]) + y.bandwidth() / 2;
 
 // Center divider
 svg
@@ -66,103 +56,77 @@ svg
   .attr("stroke", t.grid)
   .attr("stroke-width", 1);
 
-// Left bars (AuroraStream)
+// Left bars
 svg
   .selectAll(".bar-left")
-  .data(ageGroups)
+  .data(rows.filter((d) => d[AURORA] != null))
   .join("rect")
-  .attr("x", (d) => leftX0 + xLeft(d.auroraStream))
-  .attr("y", (d) => margin.top + y(d.category))
-  .attr("width", (d) => sideWidth - xLeft(d.auroraStream))
+  .attr("x", (d) => leftX0 + xLeft(d[AURORA]))
+  .attr("y", (d) => margin.top + y(d[AGE]))
+  .attr("width", (d) => sideWidth - xLeft(d[AURORA]))
   .attr("height", y.bandwidth())
   .attr("fill", t.palette[0]);
 
-// Right bars (NovaPlay)
+// Right bars
 svg
   .selectAll(".bar-right")
-  .data(ageGroups)
+  .data(rows.filter((d) => d[NOVA] != null))
   .join("rect")
   .attr("x", rightX0)
-  .attr("y", (d) => margin.top + y(d.category))
-  .attr("width", (d) => xRight(d.novaPlay))
+  .attr("y", (d) => margin.top + y(d[AGE]))
+  .attr("width", (d) => xRight(d[NOVA]))
   .attr("height", y.bandwidth())
   .attr("fill", t.palette[1]);
 
-// Trend lines through each bar's tip — a d3-shape line generator with a
-// Catmull-Rom curve, distinct from a plain bar/axis composition and doubling
-// as a visual thread that carries the eye through the age-driven crossover.
-const bandCenter = (d) => margin.top + y(d.category) + y.bandwidth() / 2;
-const lineGen = d3.line().curve(d3.curveCatmullRom.alpha(0.5));
-svg
-  .append("path")
-  .attr("d", lineGen(ageGroups.map((d) => [leftX0 + xLeft(d.auroraStream), bandCenter(d)])))
-  .attr("fill", "none")
-  .attr("stroke", t.palette[0])
-  .attr("stroke-width", 2)
-  .attr("stroke-dasharray", "2,4")
-  .attr("stroke-linecap", "round")
-  .attr("opacity", 0.8);
-svg
-  .append("path")
-  .attr("d", lineGen(ageGroups.map((d) => [rightX0 + xRight(d.novaPlay), bandCenter(d)])))
-  .attr("fill", "none")
-  .attr("stroke", t.palette[1])
-  .attr("stroke-width", 2)
-  .attr("stroke-dasharray", "2,4")
-  .attr("stroke-linecap", "round")
-  .attr("opacity", 0.8);
-
-// Value labels at each bar's tip.
+// Value labels at each bar's tip
 svg
   .selectAll(".value-label-left")
-  .data(ageGroups)
+  .data(rows.filter((d) => d[AURORA] != null))
   .join("text")
-  .attr("x", (d) => leftX0 + xLeft(d.auroraStream) - 8)
+  .attr("x", (d) => leftX0 + xLeft(d[AURORA]) - 8)
   .attr("y", bandCenter)
   .attr("dy", "0.35em")
   .attr("text-anchor", "end")
   .attr("fill", t.inkSoft)
-  .style("font-size", "13px")
-  .text((d) => d.auroraStream);
+  .style("font-size", "14px")
+  .text((d) => d[AURORA]);
 svg
   .selectAll(".value-label-right")
-  .data(ageGroups)
+  .data(rows.filter((d) => d[NOVA] != null))
   .join("text")
-  .attr("x", (d) => rightX0 + xRight(d.novaPlay) + 8)
+  .attr("x", (d) => rightX0 + xRight(d[NOVA]) + 8)
   .attr("y", bandCenter)
   .attr("dy", "0.35em")
   .attr("text-anchor", "start")
   .attr("fill", t.inkSoft)
-  .style("font-size", "13px")
-  .text((d) => d.novaPlay);
+  .style("font-size", "14px")
+  .text((d) => d[NOVA]);
 
-// Center category labels — the crossover bracket is emphasized (bolder,
-// full-ink) so the point where AuroraStream overtakes NovaPlay reads clearly.
+// Center category labels
 svg
   .selectAll(".category-label")
-  .data(ageGroups)
+  .data(rows)
   .join("text")
   .attr("x", centerX)
   .attr("y", bandCenter)
   .attr("dy", "0.35em")
   .attr("text-anchor", "middle")
-  .attr("fill", (d) => (d.category === crossoverCategory ? t.ink : t.inkSoft))
-  .style("font-size", "15px")
-  .style("font-weight", (d) => (d.category === crossoverCategory ? "700" : "400"))
-  .text((d) => d.category);
+  .attr("fill", t.ink)
+  .style("font-size", "16px")
+  .text((d) => d[AGE]);
 
-// Small caption under the crossover category naming the story explicitly.
+// Category axis title above the central label column
 svg
   .append("text")
   .attr("x", centerX)
-  .attr("y", margin.top + y(crossoverCategory) + y.bandwidth() / 2 + 22)
+  .attr("y", margin.top - 14)
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
-  .style("font-size", "11px")
-  .style("font-style", "italic")
-  .text("crossover");
+  .style("font-size", "16px")
+  .style("font-weight", "600")
+  .text(AGE);
 
-// Value axes (bottom, mirrored)
+// Value axes (bottom, mirrored: magnitudes on both sides)
 const leftAxis = svg
   .append("g")
   .attr("transform", `translate(${leftX0},${margin.top + innerHeight})`)
@@ -190,8 +154,8 @@ svg
 // Legend
 const legend = svg.append("g").attr("transform", `translate(${margin.left + innerWidth / 2}, 78)`);
 const legendItems = [
-  { label: "AuroraStream", color: t.palette[0], dx: -170 },
-  { label: "NovaPlay", color: t.palette[1], dx: 20 },
+  { label: AURORA, color: t.palette[0], dx: -170 },
+  { label: NOVA, color: t.palette[1], dx: 20 },
 ];
 for (const item of legendItems) {
   legend
@@ -206,7 +170,7 @@ for (const item of legendItems) {
     .attr("x", item.dx + 22)
     .attr("y", 0)
     .attr("fill", t.inkSoft)
-    .style("font-size", "15px")
+    .style("font-size", "16px")
     .text(item.label);
 }
 

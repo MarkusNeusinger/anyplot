@@ -1,16 +1,19 @@
 // anyplot.ai
 // psychrometric-basic: Psychrometric Chart for HVAC
-// Library: d3 7.9.0 | JavaScript 22.22.3
-// Quality: 92/100 | Created: 2026-06-16
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 89/100 | Updated: 2026-12-13
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 
-// ── Moist-air psychrometrics at sea-level pressure (ASHRAE, 101.325 kPa) ──────
-// All thermodynamic property lines are derived analytically from these
-// closed-form relations — nothing is loaded from disk or the network.
-const P = 101.325; // total atmospheric pressure, kPa
+// Constants
+const P = 101.325; // total atmospheric pressure, kPa (sea level)
+
+// Data: moist-air psychrometrics at sea-level pressure (ASHRAE). All property
+// lines are derived analytically from these closed-form relations — nothing is
+// loaded from disk or the network. Replace the parameters at the end to chart
+// another range, other line values or another process.
 
 // Saturation vapour pressure over water (kPa), Tetens approximation, T in °C
 const pws = (T) => 0.61078 * Math.exp((17.27 * T) / (T + 237.3));
@@ -40,17 +43,29 @@ const wFromEnthalpy = (T, h) => ((h - 1.006 * T) / (2501 + 1.86 * T)) * 1000;
 const wFromVolume = (T, v) =>
   (((v * P) / (0.287042 * (T + 273.15)) - 1) / 1.607858) * 1000;
 
-// ── Domain ───────────────────────────────────────────────────────────────────
-const T_MIN = -10;
-const T_MAX = 50;
-const W_MIN = 0;
-const W_MAX = 30; // g/kg — caps the chart; the saturation curve exits the top
+const data = {
+  tRange: [-10, 50], // dry-bulb range, °C
+  wMax: 30, // g/kg — caps the chart; the saturation curve exits the top
+  rh: [10, 20, 30, 40, 50, 60, 70, 80, 90, 100], // %
+  wetBulb: [-5, 0, 5, 10, 15, 20, 25, 30], // °C
+  enthalpy: [20, 40, 60, 80, 100], // kJ/kg dry air
+  volume: [0.78, 0.82, 0.86, 0.9, 0.94], // m³/kg dry air
+  comfort: { tRange: [20, 26], rhRange: [0.3, 0.6] }, // °C, fraction
+  process: { from: { T: 30, rh: 0.55 }, to: { T: 13, rh: 0.9 } }, // cool + dehumidify
+};
 
-// Property-line families to draw
-const rhValues = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
-const wetBulbValues = [-5, 0, 5, 10, 15, 20, 25, 30];
-const enthalpyValues = [20, 40, 60, 80, 100];
-const volumeValues = [0.78, 0.82, 0.86, 0.9, 0.94];
+// Plot: reads only data and the constants above
+const [T_MIN, T_MAX] = data.tRange;
+const W_MIN = 0;
+const W_MAX = data.wMax;
+const rhValues = data.rh;
+const wetBulbValues = data.wetBulb;
+const enthalpyValues = data.enthalpy;
+const volumeValues = data.volume;
+const [C_T0, C_T1] = data.comfort.tRange;
+const [C_RH0, C_RH1] = data.comfort.rhRange;
+const state1 = data.process.from;
+const state2 = data.process.to;
 
 // ── Theme-mapped Imprint colours ─────────────────────────────────────────────
 const RH_COLOR = t.palette[0]; // brand green — primary family
@@ -217,8 +232,8 @@ const halo = (sel) =>
 // ── Specific-volume lines (drawn first, behind everything) ───────────────────
 volumeValues.forEach((v) => {
   const pts = sample((T) => wFromVolume(T, v));
-  drawCurve(pts, VOL_COLOR, 1.1, "1 4", 0.7, moist);
-  const a = anchorAtW(pts, 3, 1.5, true);
+  drawCurve(pts, VOL_COLOR, 1.6, "1.5 4", 0.9, moist);
+  const a = anchorAtW(pts, 1.8, 1.5, true);
   if (a) {
     halo(
       plot
@@ -227,7 +242,7 @@ volumeValues.forEach((v) => {
         .attr("text-anchor", "middle")
         .attr("dy", -4)
         .attr("fill", VOL_COLOR)
-        .style("font-size", "12px")
+        .style("font-size", "14px")
         .text(v.toFixed(2)),
     );
   }
@@ -237,7 +252,10 @@ volumeValues.forEach((v) => {
 enthalpyValues.forEach((h) => {
   const pts = sample((T) => wFromEnthalpy(T, h));
   drawCurve(pts, ENTH_COLOR, 1.1, "5 4", 0.62, moist);
-  const a = anchorNearSat(pts, 1.5);
+  // Slide the label a few °C down its line so it clears the wet-bulb label
+  // that sits at the same saturation crossing.
+  const near = anchorNearSat(pts, 1.5);
+  const a = near && (pts.find((p) => p.T >= near.T + 3 && p.W > W_MIN + 1.5) ?? near);
   if (a) {
     halo(
       plot
@@ -246,7 +264,7 @@ enthalpyValues.forEach((h) => {
         .attr("text-anchor", "middle")
         .attr("dy", -4)
         .attr("fill", ENTH_COLOR)
-        .style("font-size", "12px")
+        .style("font-size", "14px")
         .text(h),
     );
   }
@@ -268,7 +286,7 @@ wetBulbValues.forEach((twb) => {
         .attr("text-anchor", "middle")
         .attr("dy", -4)
         .attr("fill", WB_COLOR)
-        .style("font-size", "12px")
+        .style("font-size", "14px")
         .text(twb),
     );
   }
@@ -276,10 +294,10 @@ wetBulbValues.forEach((twb) => {
 
 // ── Comfort zone (≈20–26 °C, 30–60 % RH) — bounded by RH curves ──────────────
 const comfortPts = [];
-for (let T = 20; T <= 26.001; T += 0.5) comfortPts.push([x(T), y(wFromRH(T, 0.3))]);
-for (let rh = 0.3; rh <= 0.601; rh += 0.05) comfortPts.push([x(26), y(wFromRH(26, rh))]);
-for (let T = 26; T >= 19.999; T -= 0.5) comfortPts.push([x(T), y(wFromRH(T, 0.6))]);
-for (let rh = 0.6; rh >= 0.299; rh -= 0.05) comfortPts.push([x(20), y(wFromRH(20, rh))]);
+for (let T = C_T0; T <= C_T1 + 1e-3; T += 0.5) comfortPts.push([x(T), y(wFromRH(T, C_RH0))]);
+for (let rh = C_RH0; rh <= C_RH1 + 1e-3; rh += 0.05) comfortPts.push([x(C_T1), y(wFromRH(C_T1, rh))]);
+for (let T = C_T1; T >= C_T0 - 1e-3; T -= 0.5) comfortPts.push([x(T), y(wFromRH(T, C_RH1))]);
+for (let rh = C_RH1; rh >= C_RH0 - 1e-3; rh -= 0.05) comfortPts.push([x(C_T0), y(wFromRH(C_T0, rh))]);
 plot
   .append("path")
   .attr("d", "M" + comfortPts.map((p) => p.join(",")).join("L") + "Z")
@@ -291,11 +309,11 @@ plot
 halo(
   plot
     .append("text")
-    .attr("x", x(23))
-    .attr("y", y(wFromRH(23, 0.45)))
+    .attr("x", x((C_T0 + C_T1) / 2))
+    .attr("y", y(wFromRH((C_T0 + C_T1) / 2, (C_RH0 + C_RH1) / 2)))
     .attr("text-anchor", "middle")
     .attr("fill", COMFORT_COLOR)
-    .style("font-size", "13px")
+    .style("font-size", "14px")
     .style("font-weight", "700")
     .text("Comfort"),
 );
@@ -304,7 +322,7 @@ halo(
 rhValues.forEach((rh) => {
   const frac = rh / 100;
   const pts = sample((T) => wFromRH(T, frac));
-  const saturation = rh === 100;
+  const saturation = rh === d3.max(rhValues);
   drawCurve(
     pts,
     RH_COLOR,
@@ -323,7 +341,7 @@ rhValues.forEach((rh) => {
         .attr("text-anchor", "middle")
         .attr("dy", -5)
         .attr("fill", RH_COLOR)
-        .style("font-size", saturation ? "15px" : "12.5px")
+        .style("font-size", saturation ? "16px" : "14px")
         .style("font-weight", saturation ? "700" : "600")
         .text(saturation ? "100% (Saturation)" : rh + "%"),
     );
@@ -331,8 +349,6 @@ rhValues.forEach((rh) => {
 });
 
 // ── Example HVAC process: cooling & dehumidification ─────────────────────────
-const state1 = { T: 30, rh: 0.55 };
-const state2 = { T: 13, rh: 0.9 };
 const p1 = { x: x(state1.T), y: y(wFromRH(state1.T, state1.rh)) };
 const p2 = { x: x(state2.T), y: y(wFromRH(state2.T, state2.rh)) };
 plot
@@ -345,9 +361,9 @@ plot
   .attr("stroke-width", 3.2)
   .attr("marker-end", "url(#processArrow)");
 [
-  { p: p1, label: "1" },
-  { p: p2, label: "2" },
-].forEach(({ p, label }) => {
+  { p: p1, label: "1", side: 1 }, // label right of the point
+  { p: p2, label: "2", side: -1 }, // label left, clear of the arrowhead
+].forEach(({ p, label, side }) => {
   plot
     .append("circle")
     .attr("cx", p.x)
@@ -359,7 +375,8 @@ plot
   halo(
     plot
       .append("text")
-      .attr("x", p.x + 11)
+      .attr("x", p.x + side * 11)
+      .attr("text-anchor", side > 0 ? "start" : "end")
       .attr("y", p.y + 5)
       .attr("fill", t.ink)
       .style("font-size", "14px")
@@ -440,7 +457,7 @@ legendItems.forEach((it, i) => {
     .attr("x", 44)
     .attr("y", yy + 5)
     .attr("fill", t.inkSoft)
-    .style("font-size", "13.5px")
+    .style("font-size", "14px")
     .text(it.label);
 });
 
