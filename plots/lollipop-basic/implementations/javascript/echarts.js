@@ -1,23 +1,34 @@
 // anyplot.ai
 // lollipop-basic: Basic Lollipop Chart
-// Library: echarts 5.5.1 | JavaScript 22.23.0
-// Quality: 88/100 | Created: 2026-07-01
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 81/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (average annual salary by profession, USD thousands) --------------
-const professions = [
-  "Software Eng.", "Data Scientist", "Physician",
-  "Financial Analyst", "UX Designer", "Project Manager",
-  "Mechanical Eng.", "Marketing Mgr.", "Nurse", "Teacher"
-];
-const salaries = [125, 118, 115, 95, 88, 85, 82, 75, 68, 58];
-const avg = Math.round(salaries.reduce((a, b) => a + b, 0) / salaries.length);
+// Columns: set these to your data's column names
+const PROFESSION = "Profession";  // role: category
+const SALARY = "Avg. annual salary (USD thousands)";  // role: value
 
-// --- Init -------------------------------------------------------------------
+// Data: replace this block with your own records, one object per row (sorted by value, descending)
+const data = [
+  { [PROFESSION]: "Software Eng.", [SALARY]: 125 },
+  { [PROFESSION]: "Data Scientist", [SALARY]: 118 },
+  { [PROFESSION]: "Physician", [SALARY]: 115 },
+  { [PROFESSION]: "Financial Analyst", [SALARY]: 95 },
+  { [PROFESSION]: "UX Designer", [SALARY]: 88 },
+  { [PROFESSION]: "Project Manager", [SALARY]: 85 },
+  { [PROFESSION]: "Mechanical Eng.", [SALARY]: 82 },
+  { [PROFESSION]: "Marketing Mgr.", [SALARY]: 75 },
+  { [PROFESSION]: "Nurse", [SALARY]: 68 },
+  { [PROFESSION]: "Teacher", [SALARY]: 58 },
+];
+
+// Plot: reads only data and the constants above
+const professions = data.map((d) => d[PROFESSION]);
+const salaries = data.map((d) => d[SALARY]);
+
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option -----------------------------------------------------------------
 chart.setOption({
   animation: false,
   color: t.palette,
@@ -28,28 +39,25 @@ chart.setOption({
     top: 28,
     textStyle: { color: t.ink, fontSize: 22, fontWeight: "normal" }
   },
-  grid: { left: 90, right: 80, top: 90, bottom: 120 },
+  grid: { left: 90, right: 60, top: 90, bottom: 120 },
   xAxis: {
     type: "category",
     data: professions,
-    axisLabel: {
-      color: t.inkSoft,
-      fontSize: 14,
-      rotate: 30,
-      interval: 0
-    },
+    name: PROFESSION,
+    nameLocation: "middle",
+    nameGap: 85,
+    nameTextStyle: { color: t.ink, fontSize: 16 },
+    axisLabel: { color: t.inkSoft, fontSize: 14, rotate: 30, interval: 0 },
     axisLine: { show: false },
     axisTick: { show: false },
     splitLine: { show: false }
   },
   yAxis: {
     type: "value",
-    name: "Avg. Annual Salary (USD thousands)",
+    name: SALARY,
     nameLocation: "middle",
     nameGap: 65,
-    nameTextStyle: { color: t.inkSoft, fontSize: 14 },
-    min: 0,
-    max: 150,
+    nameTextStyle: { color: t.ink, fontSize: 16 },
     axisLabel: { color: t.inkSoft, fontSize: 14 },
     axisLine: { show: false },
     axisTick: { show: false },
@@ -61,18 +69,6 @@ chart.setOption({
       data: salaries,
       barWidth: 2,
       itemStyle: { color: t.palette[0] },
-      markLine: {
-        symbol: "none",
-        silent: true,
-        lineStyle: { color: t.inkSoft, type: "dashed", width: 1.5 },
-        label: {
-          position: "end",
-          formatter: "Avg: " + avg + "K",
-          color: t.inkSoft,
-          fontSize: 13
-        },
-        data: [{ yAxis: avg, name: "Average" }]
-      },
       z: 1
     },
     {

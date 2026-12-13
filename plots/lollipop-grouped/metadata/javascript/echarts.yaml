@@ -2,125 +2,123 @@ library: echarts
 language: javascript
 specification_id: lollipop-grouped
 created: '2026-09-02T02:40:39Z'
-updated: '2026-09-02T02:44:57Z'
+updated: '2026-12-13T20:31:16Z'
 generated_by: claude-sonnet
-workflow_run: 33583642689
+workflow_run: 49159414729
 issue: 3485
-language_version: 22.23.2
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/lollipop-grouped/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/lollipop-grouped/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/lollipop-grouped/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/lollipop-grouped/javascript/echarts/plot-dark.html
-quality_score: 91
+quality_score: 86
 review:
   strengths:
-  - Correctly builds a grouped lollipop chart via a custom renderItem series (the
-    only native way in ECharts), with clean per-series offset logic so the three series
-    sit side by side within each category band
-  - Data sorted by total revenue descending, giving the chart a clear visual hierarchy
-    from top to bottom
-  - 'Perfect Imprint palette compliance: first series is #009E73, remaining series
-    follow canonical order, and both renders keep identical data colors with fully
-    theme-correct chrome'
-  - 'Clean layout: no overlapping text or marks, generous whitespace, all font sizes
-    explicitly set and well-balanced between axes'
-  - White stroke around each marker cleanly separates dots from stems and background,
-    improving legibility
+  - Builds the grouped lollipop with an ECharts custom series whose renderItem draws
+    a thin stem from the shared zero baseline and a circular head, offsetting each
+    series by a fraction of the category band from api.size, so groups scale with
+    the axis
+  - Regions sorted by total revenue (computed from the data, not hand-ordered) with
+    horizontal orientation for the long region labels such as 'Middle East & Africa'
+  - 'Imprint palette in canonical order (Hardware #009E73 first), identical data colors
+    in both renders, theme tokens threaded through title, legend, axes, grid and tooltip'
+  - A page-colored stroke ring on each marker separates the head from its stem and
+    from the background in both themes
+  - Item tooltip with a formatter naming series, region and '$xxM' value adds detail
+    in the HTML view; animation disabled for the harness
   weaknesses:
-  - 'CQ-01: the makeRenderItem() closure factory is a function, deviating slightly
-    from a flat top-to-bottom KISS structure — justified by the ECharts custom-series
-    API but still a minor structural deduction'
-  - 'DE-01/DE-03: design is clean but stops at sorted-order hierarchy; direct value
-    labels next to markers or a highlighted top region would push storytelling further'
-  - 'LM-02: the renderItem-based lollipop is distinctive to ECharts among the JS libraries
-    but is a fairly standard community pattern for this exact chart type, not a rare
-    feature'
+  - 'Suggestion: the axis title ''Revenue ($M)'' uses inkSoft like the tick labels;
+    the library prompt''s ink for axis names would set it apart from the ticks'
+  - 'Suggestion: the ~80 px band between the legend and the plot top could be tightened
+    slightly to give the groups more height'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white.
-      Chrome: Title "lollipop-grouped · javascript · echarts · anyplot.ai" centered at top in bold dark ink; legend (Hardware/Software/Services) centered below title with colored swatches; y-axis region labels (North America, Asia Pacific, Europe, Latin America, Middle East & Africa) in dark-gray ink; x-axis "Revenue ($M)" label and 0-70 tick labels in soft dark gray; subtle vertical gridlines. All fully readable against the light background.
-      Data: Three lollipop series per region — Hardware (brand green #009E73), Software (lavender), Services (blue) — thin stems from x=0 to circular markers with a light stroke outline. Values decrease from North America (highest) to Middle East & Africa (lowest), sorted by total revenue.
+      Background: Warm off-white matching #FAF8F1, not pure white.
+      Chrome: Bold dark title "lollipop-grouped · javascript · echarts · anyplot.ai" centered at top; centered legend Hardware / Software / Services below it; region labels North America, Asia Pacific, Europe, Latin America, Middle East & Africa on the left in soft dark ink; x ticks 0–70 and the axis title "Revenue ($M)"; subtle vertical grid lines. All text readable.
+      Data: 15 horizontal lollipops, three per region side by side (Hardware #009E73, Software lavender, Services blue) in the same order in every group, thin stems from x = 0 to circular heads with a page-colored ring; clearly wider gaps between regions than within them; regions sorted by total revenue, top to bottom.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black.
-      Chrome: Same title, legend, and axis labels now rendered in light/off-white ink, fully legible against the dark background; gridlines are subtle light lines at low opacity. No dark-on-dark text anywhere.
-      Data: Confirmed identical data colors to the light render (green, lavender, blue) — only chrome (background, text, grid) flipped, exactly per the theme-adaptive chrome rule.
+      Background: Warm near-black matching #1A1A17, not pure black.
+      Chrome: Title and legend text in light ink, region labels, ticks and axis title in light-gray soft ink, grid lines subtle dark gray. No dark-on-dark text anywhere.
+      Data: Series colors identical to the light render (green, lavender, blue); only chrome flipped; marker rings take the dark page color.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set, readable in both themes, well-proportioned
-          title
+        comment: Font sizes set explicitly (title 22, legend and region labels 16,
+          ticks 14); readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text or marks
+        comment: No text or mark collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Marker/stem sizes well-adapted to the sparse (15-point) dataset
+        comment: Heads at r=15 and 4 px stems suit the 15 sparse points; legend swatches
+          match series colors in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Good contrast, CVD-safe 3-series palette
+        comment: Green, lavender and blue differ in hue and lightness; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot area fills ~75% of the mount, balanced margins
+        comment: Plot fills the landscape canvas with balanced margins; nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '"Revenue ($M)" has units'
+        comment: '''Revenue ($M)'' with units; region names as category labels'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, canonical order, theme-correct chrome both
-          renders'
+        comment: 'Hardware #009E73 first, Imprint order, theme-correct backgrounds'
     design_excellence:
-      score: 15
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Custom-built lollipop renderer with thoughtful offset/stroke details,
-          clearly above library defaults
+        comment: Page-colored ring on each head separating it from its stem, clear
+          size hierarchy title > labels > ticks
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Subtle grid, no box frame, generous whitespace, marker stroke for
-          definition
+        comment: Grid only along the value axis, category ticks removed, group band
+          ratio chosen so between-group gaps clearly exceed within-group spacing
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Sorted by total revenue descending gives clear top-to-bottom hierarchy
+        passed: false
+        comment: Sorting by total is what the Notes ask; no further focal point chosen
     spec_compliance:
       score: 15
       max: 15
@@ -130,110 +128,117 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct grouped lollipop chart, horizontal orientation for long region
-          labels
+        comment: Grouped lollipop, horizontal for long labels
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Thin stems, circular markers, per-series offset, legend, sorted categories
-          — all present
+        comment: Thin stems, circular colored markers, side-by-side offset, legend,
+          sorted categories; C1–C4 all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=revenue, Y=category, all data visible
+        comment: Marks at their values on an untruncated axis from 0 to 70
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct, legend labels match series names
+        comment: Mandated title format; legend names the three product lines
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Shows meaningful variation across regions and series
+        comment: 5 regions x 3 series with rank changes in size across groups
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Realistic, neutral business scenario (revenue by product line/region)
+        comment: Revenue by product line and world region, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Plausible revenue magnitudes and regional ordering
+        comment: Plausible $9M–$68M revenue figures; no Check values in the spec
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Uses a renderItem closure factory — justified by the ECharts custom-series
-          API but not a flat script
+        comment: Reads top to bottom; the named renderItem is what the ECharts custom
+          series asks for
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hardcoded data
+        comment: Deterministic hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports, uses global echarts/tokens only
+        comment: Only the echarts global and the tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for a custom series, no fake UI
+        comment: Appropriate complexity for a custom series; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Follows mount-node contract, animation disabled, no explicit size/DPR
+        comment: Mount-node contract, animation off, current API
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Custom series with renderItem is exactly the library-recommended
-          pattern for chart types with no built-in support
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: renderItem-based custom rendering is distinctive to ECharts among
-          JS libraries
+        comment: Custom series with renderItem, encode, api.coord and api.size, the
+          library's route for a chart type it lacks
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Band-relative offsets from api.size inside renderItem graphics groups
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-13T20:28:08Z'
 impl_tags:
   dependencies: []
   techniques:
+  - custom-series
+  - legends
   - hover-tooltips
+  - html-export
   patterns:
-  - data-generation
   - iteration-over-groups
-  dataprep: []
+  - explicit-figure
+  dataprep:
+  - sorting
+  - groupby-aggregation
   styling:
   - edge-highlighting
+  - grid-styling
