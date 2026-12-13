@@ -127,7 +127,7 @@ chart.setOption({
           show: true,
           position: "inside",
           color: "#FFFFFF",
-          fontSize: 12,
+          fontSize: 14,
           fontWeight: 600,
           formatter: (params) =>
             params.dataIndex === months.length - 1 ? `+${subsGrowthPct}%` : "",
@@ -155,7 +155,7 @@ chart.setOption({
         lineStyle: { color: t.inkSoft, type: "dashed", width: 1.5 },
         label: {
           color: t.inkSoft,
-          fontSize: 12,
+          fontSize: 14,
           formatter: `Avg total: $${avgTotal}K`,
           // Start of the line sits above the shorter January stack, clear of the bars.
           position: "insideStartTop",
