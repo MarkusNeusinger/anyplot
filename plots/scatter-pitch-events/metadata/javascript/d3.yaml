@@ -2,60 +2,64 @@ library: d3
 language: javascript
 specification_id: scatter-pitch-events
 created: '2026-06-21T06:23:21Z'
-updated: '2026-06-21T06:51:41Z'
+updated: '2026-12-13T13:43:45Z'
 generated_by: claude-sonnet
-workflow_run: 27895467095
+workflow_run: 49116255969
 issue: 4417
-language_version: 22.22.3
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-pitch-events/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-pitch-events/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-pitch-events/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-pitch-events/javascript/d3/plot-dark.html
-quality_score: 91
+quality_score: 84
 review:
   strengths:
-  - 'Accurate FIFA-spec pitch diagram with all required markings: penalty areas, goal
-    areas, center circle, halfway line, corner arcs, and goal posts'
-  - Four distinct marker shapes (circle, star, triangle, diamond) plus Imprint palette
-    colors provide excellent CVD-safe redundant encoding for event types
-  - Directional arrows for passes and shots with filled vs hollow markers elegantly
-    encode both trajectory and outcome in a single mark
-  - Deterministic LCG with seed ensures reproducible output; idiomatic D3 usage (d3.line(),
-    d3.arc(), SVG defs/markers, .join() data binding)
-  - 'Correct 105:68 pitch aspect ratio maintained; theme-adaptive pitch background
-    (#3a7d44 light / #1e3a28 dark) and page chrome'
-  - Imprint palette in canonical order (pass=#009E73, shot=#C475FD, tackle=#4467A3,
-    interception=#BD8233); correct page backgrounds both renders
+  - 'Accurate FIFA pitch: penalty and goal areas, centre circle, penalty arcs via
+    d3.arc, corner arcs curving inward and goals, all at true 105:68 proportion'
+  - Four distinct shapes plus Imprint colors in canonical order give a redundant,
+    CVD-robust event-type encoding identical in both themes
+  - 'Idiomatic D3: selection.join data binding for markers and arrows, d3.line for
+    markings, per-type SVG <marker> arrowheads with orient=auto'
+  - 'Theme-adaptive pitch greens and chrome: title and legend use ink tokens and read
+    cleanly on #FAF8F1 and #1A1A17'
+  - Adaptable data block with role constants; event types, colors and legend derive
+    from the records
   weaknesses:
-  - Pass/shot arrow lines are thin (1.2px CSS = 2.4px native); at mobile scale (~400px
-    wide) these become sub-pixel and effectively invisible — increase stroke-width
-    to at least 2px CSS
-  - Legend layout uses fixed pixel offsets (tSp=185, oSp=220) that could misalign
-    if pitch position shifts; two-row legend has good content but could benefit from
-    a subtle background box (t.elevatedBg) to delineate it from the pitch area
-  - 'CQ-01: Seven helper functions (rand, rr, starP, triP, diaP, prect, parc) — reasonable
-    for complexity but slightly non-KISS; D3-idiomatic alternatives (d3.symbol() for
-    marker shapes) could reduce custom path code'
-  - 'DE-02: Legend could be more polished with a bounding box or frame (using t.elevatedBg)
-    so text doesn''t float disconnected below the pitch'
+  - 'VQ-03 (both): unsuccessful events are hollow outlines at opacity 0.55 and their
+    pass/shot arrows at opacity 0.18, so hollow passes and tackles and most failed-pass
+    arrows almost disappear into the pitch, worst on the light #3a7d44 surface, against
+    the spec''s bullet that unsuccessful events stay visible → keep the hollow encoding
+    but raise hollow-marker opacity to about 0.85 and stroke to about 2.4 px, and
+    unsuccessful arrows to about 0.4 opacity (+0.3 / +0.22). Likely cause: .attr("opacity",
+    ... ? 0.9 : 0.55) on .ev-mark and ? 0.7 : 0.18 on .ev-arr.'
+  - 'VQ-04 (light): the #009E73 pass markers sit on the #3a7d44 light pitch, two mid
+    greens with roughly 1.4:1 luminance contrast, so passes separate from the turf
+    only by saturation → a pitch surface that contrasts with the markers, e.g. a darker
+    or desaturated light-theme pitch green like the dark theme''s #1e3a28. Likely
+    cause: PITCH_BG light value #3a7d44.'
+  - 'CQ-04 (code): lines 21-34 hand-write circle, 10-vertex star, triangle and diamond
+    SVG paths that d3.symbol computes → d3.symbol().type(d3.symbolCircle / d3.symbolStar
+    / d3.symbolTriangle / d3.symbolDiamond).size(...) translated to the event position.
+    Likely cause: the SHAPES array of path builders.'
+  - 'Suggestion: arrowheads (markerWidth 5 at a 1.2 px stroke) are small; slightly
+    larger heads would read the direction faster.'
+  - 'Suggestion: a light framed legend panel would tie the legend rows to the pitch.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) outer canvas — correct theme surface.
-      Pitch: Vibrant green (#3a7d44) with white semi-transparent pitch lines (outline, halfway line, penalty areas, goal areas, center circle, penalty arcs, corner arcs, goals).
-      Chrome: Title "scatter-pitch-events · javascript · d3 · anyplot.ai" rendered in dark ink at top center, clearly readable. Two-row legend below pitch with dark text labels (Pass, Shot, Tackle, Interception; Successful/Unsuccessful).
-      Data: Pass circles in #009E73, Shot stars in #C475FD, Tackle triangles in #4467A3, Interception diamonds in #BD8233. Arrows visible for passes (distributed across pitch) and shots (converging to right goal). Filled markers = successful, hollow = unsuccessful.
-      Legibility verdict: PASS — all title and legend text clearly readable against warm off-white.
+      Background: warm off-white #FAF8F1 page; pitch in a mid green (#3a7d44) with translucent white markings and dark-green goal boxes outside both goal lines.
+      Chrome: bold title "scatter-pitch-events · javascript · d3 · anyplot.ai" top centre in dark ink; two legend rows below the pitch (Pass/Shot/Tackle/Interception; Successful (filled)/Unsuccessful (hollow)) in dark ink - all readable. No axes (permitted).
+      Data: pass circles #009E73 with thin green arrows, shot stars purple fanning into the right goal, tackle triangles blue, interception diamonds amber; filled = successful, hollow = unsuccessful. Hollow markers and 0.18-opacity failed arrows are faint on the green turf; pass green vs pitch green has low contrast.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) outer canvas — correct dark theme surface.
-      Pitch: Darker green (#1e3a28) with white pitch lines, slightly more muted appearance appropriate for dark theme.
-      Chrome: Title and legend text rendered in light ink (#F0EFE8 / #B8B7B0 tokens), clearly readable against near-black background. No dark-on-dark failures detected.
-      Data: Colors are identical to light render — pass=#009E73, shot=#C475FD, tackle=#4467A3, interception=#BD8233. Arrows and filled/hollow encoding preserved exactly as in light render.
-      Legibility verdict: PASS — all chrome elements readable; data colors correctly unchanged from light render.
+      Background: warm near-black #1A1A17 page; pitch in a deep green (#1e3a28) with white markings.
+      Chrome: title and legend text in light ink, clearly readable; no dark-on-dark text.
+      Data: categorical colors identical to the light render (#009E73, purple, blue, amber); markers contrast better against the darker pitch; hollow markers still faint but visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 28
       max: 30
       items:
       - id: VQ-01
@@ -63,76 +67,76 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Font sizes explicitly set (22px title, 14px legend), readable in
-          both light and dark renders; no axis labels needed for a pitch map
+        comment: Title 22px, legend 14px set explicitly, within the library prompt's
+          14-22px range; all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlap; data marker overlap in shot zone is inherent and
-          expected for converging shot trajectories
+        comment: No text collisions; marker and arrow crowding in front of goal is
+          permitted by the spec
       - id: VQ-03
         name: Element Visibility
         score: 5
         max: 6
-        passed: true
-        comment: Markers well-sized (mPx*0.9 radius); arrows slightly thin (1.2px
-          CSS) for mobile readability
+        passed: false
+        comment: Filled markers well sized; unsuccessful hollow markers (0.55 opacity)
+          and their arrows (0.18 opacity) nearly vanish on the green pitch, mostly
+          in light (defect line)
       - id: VQ-04
         name: Color Accessibility
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: CVD-safe Imprint palette with shape redundancy (circle/star/triangle/diamond)
-          makes encoding robust
+        passed: false
+        comment: 'Shape redundancy helps CVD, but the #009E73 pass markers sit on
+          the #3a7d44 pitch green with low contrast in the light render (defect line)'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Correct 105:68 aspect ratio; good canvas utilization; balanced margins;
-          legend clearly below pitch
+        comment: Pitch fills the landscape canvas at 105:68 with the legend centred
+          underneath; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axis labels required for pitch map; title format 'scatter-pitch-events
-          · javascript · d3 · anyplot.ai' is correct
+        comment: No axes needed (spec permits); title correct
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette in canonical order (palette[0–3]); page backgrounds
-          correct (#FAF8F1/#1A1A17); data colors identical across themes; pitch green
-          is a semantic exception
+        comment: 'Imprint positions 1-4 in canonical order (pass #009E73, shot, tackle,
+          interception), identical across themes; page #FAF8F1/#1A1A17; pitch green
+          is the spec''s requested surface'
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Professional football analytics aesthetic; custom theme-adaptive
-          pitch colors; above library defaults
+        comment: Theme-specific pitch greens with a darker goal-box fill and translucent
+          white markings give a coherent broadcast-pitch look beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: No spines (appropriate); opacity encoding for outcome; legend floats
-          without background frame
+        comment: Outcome opacity split on arrows de-clutters the shot fan; legend
+          split into type and outcome rows centred on the pitch
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Shot convergence to right goal creates natural focal point; outcome
-          fill/hollow encoding tells success story
+        comment: Opacity hierarchy pushes successful events forward and lets the few
+          scored shots stand out from the hollow misses
     spec_compliance:
       score: 15
       max: 15
@@ -142,27 +146,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct soccer pitch event map with markers and directional arrows
+        comment: Correct soccer pitch event map
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All features: pitch markings, 4 event types with distinct shapes/colors,
-          outcome encoding, arrows for passes/shots'
+        comment: 'All Notes and good-version bullets met: full FIFA markings, distinct
+          shapes and colors, fill/hollow outcome, arrows for passes and shots, 105:68'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X/Y correctly mapped to pitch coordinates (0–105m / 0–68m)
+        comment: Markers at their pitch coordinates via linear scales sharing one
+          px/m factor; no displacement
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exact; legend covers event types and outcome encoding
-          comprehensively
+        comment: Title format exact; legend explains every shape/color and the outcome
+          encoding
     data_quality:
       score: 15
       max: 15
@@ -172,87 +177,91 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All 4 event types shown with both outcomes; passes distributed across
-          pitch; shots in attack zone; deterministic 120 events
+        comment: All four event types with both outcomes; passes across the pitch,
+          shots in the attacking third
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Realistic neutral soccer analytics scenario; shots concentrated in
-          attacking third; pass success rate ~78%
+        comment: Neutral, plausible synthetic match segment (120 events, ~78% pass
+          success)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: FIFA-standard pitch dimensions (105m × 68m); realistic penalty area
-          positions; goal dimensions accurate
+        comment: 'Checked: pitch 105x68, penalty area 16.5x40.3, goal area 5.5x18.3,
+          circle r 9.15, spots at 11 m, goal 7.32 wide - all match FIFA'
     code_quality:
       score: 9
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Seven helper functions (rand, rr, starP, triP, diaP, prect, parc)
-          — reasonable for spec complexity but not fully flat
+        comment: Reads top to bottom; short helpers (prect, parc, shape paths) above
+          first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic LCG (seed 12345) ensures reproducible output across
-          runs
+        comment: Fixed-seed LCG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only d3 global used; no unnecessary imports; window.ANYPLOT_* correctly
-          consumed
+        comment: Only the d3 global and harness tokens
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Clean, appropriate complexity; good use of D3 idioms; no fake functionality
+        passed: false
+        comment: Circle/star/triangle/diamond paths written out by hand where d3.symbol
+          computes them (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Correct D3 harness contract: SVG into #container, sized from window.ANYPLOT_SIZE;
-          harness writes both PNG and HTML'
+        comment: Mount-node contract followed; svg sized from ANYPLOT_SIZE; harness
+          writes PNG+HTML
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: 'Expert D3: d3.scaleLinear, d3.line(), d3.arc(), SVG defs/markers,
-          .join() data binding, margin convention'
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: 'D3-distinctive: d3.line() for pitch outlines, d3.arc() for penalty
-          arcs, SVG marker definitions for arrows, data-driven .join() rendering'
+        comment: selection.join data binding for markers and arrows, d3.line for pitch
+          lines, d3.arc for penalty arcs, scaleOrdinal over the palette
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: SVG <marker> defs with orient=auto per event type for arrowheads,
+          d3.arc for penalty arcs
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T13:40:01Z'
 impl_tags:
   dependencies: []
   techniques:
+  - custom-markers
+  - annotations
   - custom-legend
-  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
   - alpha-blending
+  - minimal-chrome
