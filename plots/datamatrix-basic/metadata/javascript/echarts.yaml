@@ -2,53 +2,54 @@ library: echarts
 language: javascript
 specification_id: datamatrix-basic
 created: '2026-09-02T00:09:26Z'
-updated: '2026-09-02T00:25:32Z'
+updated: '2026-12-13T17:40:22Z'
 generated_by: claude-sonnet
-workflow_run: 33573649259
+workflow_run: 49141217270
 issue: 3811
-language_version: 22.23.2
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/datamatrix-basic/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/datamatrix-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/datamatrix-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/datamatrix-basic/javascript/echarts/plot-dark.html
-quality_score: 91
+quality_score: 80
 review:
   strengths:
-  - Structural (finder + timing) modules now render in Imprint brand green (palette[0])
-    while payload modules stay on the ink token, directly resolving the prior review's
-    VQ-07 finding without losing the spec's L-shaped finder / alternating timing pattern.
-  - Deterministic mulberry32 RNG seeded from the content string gives fully reproducible
-    payload noise across runs.
-  - 'Correct mount-node contract: echarts.init with no explicit width/height or devicePixelRatio,
-    animation: false, and window.__anyplotReady set from the ''finished'' event.'
-  - 'Both renders are theme-correct: #FAF8F1 / #1A1A17 backgrounds, brand green constant
-    across themes, ink token flips for payload contrast, no dark-on-dark or light-on-light
-    text.'
-  - 'Canvas gate passed cleanly at 2400x2400 with the //# anyplot-orientation: square
-    directive, matching the natural square aspect of a Data Matrix symbol.'
-  - Realistic, neutral example payload (industrial part/lot serial string) fits the
-    spec's stated use cases.
+  - 'Every module is pure ink on the page: finder, clock and payload in one tone,
+    the plain black-on-white symbol the basic variant asks for in the light render'
+  - 'Idiomatic ECharts route: one custom series with renderItem drawing a rect per
+    dark module, sized with api.size([1, 1]) on a hidden category grid'
+  - Square canvas with a 2-module quiet zone free of text and marks on every side
+  - Deterministic mulberry32 seeded from the content string; the payload stand-in
+    is documented as non-scannable
+  - 'Mount contract met: animation off, __anyplotReady set on ''finished'''
   weaknesses:
-  - 'Design excellence is capped by the format itself: a single accent color plus
-    a binary grid leaves limited room for typographic hierarchy or compositional flourish
-    beyond the structure/payload color split already applied — acceptable for this
-    plot type, not a defect.'
-  - Only one distinctive ECharts technique is exercised (custom series with renderItem);
-    reasonable given ECharts has no native barcode chart type, but leaves LM-02 short
-    of a second differentiator.
+  - 'SC-02 (dark): the symbol is inverted: modules render near-white on the #1A1A17
+    page and the quiet zone is dark, so the dark render is not black on white → keep
+    the modules black and draw a white tile (symbol plus quiet zone) behind it in
+    the dark theme, which the spec permits (C3, C4). Likely cause: module fill t.ink
+    and no background rect, so the ink token flips with the theme.'
+  - 'SC-02 (both): the clock tracks run out of phase with the finder: the top row
+    starts with two dark modules at the upper-left corner, the right column has two
+    dark modules above the lower-right corner, and the upper-right corner is dark
+    → top row dark on even columns (sCol % 2 === 0), right column dark on even rows
+    counted from the bottom (sRow % 2 === 0), so the upper-right corner is light and
+    every track alternates from the finder (C2). Likely cause: dark = (sRow + sCol)
+    % 2 === 0 for both clock tracks.'
+  - 'Suggestion: scale the grid up (about 1100 px instead of 900 px) so the symbol
+    fills more of the square canvas.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1), matches the required light-theme surface.
-      Chrome: Title "datamatrix-basic · javascript · echarts · anyplot.ai" is centered near the top in dark ink text, clearly legible, not overflowing the canvas. No axis lines, ticks, or grid are shown (correctly hidden for this plot type).
-      Data: A 24x24 module grid forms the Data Matrix symbol. The left column and bottom row render as a solid green (#009E73) L-shaped finder pattern. The top row and right column render an alternating green/off-white checkerboard timing pattern. The interior payload cells render as near-black (ink) squares against the off-white background, giving strong black-on-white contrast for the encoded region. A visible quiet zone (2 modules) of page background surrounds the whole symbol.
+      Background: warm off-white #FAF8F1.
+      Chrome: centred title "datamatrix-basic · javascript · echarts · anyplot.ai" in dark ink, readable; no axes, ticks or grid.
+      Data: a 20x20 Data Matrix in near-black ink modules: solid L finder on the left column and bottom row, alternating clock tracks on the top row and right column (out of phase: two dark modules at the upper-left and lower-right junctions, dark upper-right corner), pseudo-random payload inside, a 2-module quiet zone of page color around it. No green or other tint.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17), matches the required dark-theme surface.
-      Chrome: Same title, now rendered in light ink text, clearly legible against the dark background, correctly positioned and not clipped.
-      Data: Same 24x24 grid and same green (#009E73) finder/timing pattern — identical brand-green pixels to the light render, confirming the data color is theme-independent as required. Interior payload cells render as near-white (ink token flipped for dark theme) squares against the near-black background, preserving strong contrast for the encoded region. Quiet zone matches the dark page background.
-      Legibility verdict: PASS (checked a zoomed crop of the bottom margin — no residual chrome or text, no dark-on-dark artifacts)
+      Background: warm near-black #1A1A17.
+      Chrome: same title in light ink, readable; no dark-on-dark text.
+      Data: same module layout, but the modules flip to near-white on the dark page, so the symbol reads inverted (light modules on dark, dark quiet zone) instead of black on a white tile.
+      Legibility verdict: PASS (text); symbol polarity inverted
   criteria_checklist:
     visual_quality:
       score: 30
@@ -59,73 +60,71 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title clearly readable in both themes, no light-on-light or dark-on-dark
+        comment: Title at 22 px set explicitly, readable in both themes; no other
+          text
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between title and grid
+        comment: 'Nothing collides: the title sits well above the symbol'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 24x24 module grid, all cells crisply visible at this resolution
+        comment: 20x20 modules render as crisp, equal squares in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/ink/background contrast is solid in both themes, no red-green
-          reliance
+        comment: Two-tone ink/page contrast, no color-only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400 canvas gate passed, symbol well-centered with balanced
-          margins, nothing clipped
+        comment: Square 2400x2400 canvas, symbol centred with a generous margin, nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes needed for this plot type; title matches required format
-          exactly
+        comment: 'N/A: no data axes for a barcode; title in the mandated format'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Structural modules use palette[0] #009E73, identical across themes;
-          backgrounds are #FAF8F1/#1A1A17'
+        comment: 'Backgrounds #FAF8F1 / #1A1A17, modules on the ink token, no off-palette
+          color'
     design_excellence:
-      score: 13
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: true
-        comment: Deliberate green/ink split gives a professional, intentional look;
-          format itself limits further sophistication
+        passed: false
+        comment: 'Style-guide baseline: clean title and ink modules, nothing beyond
+          it'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: No axes/grid clutter, generous quiet-zone whitespace, clean composition
+        passed: false
+        comment: Axes hidden as the plot type demands; no refinement beyond the baseline
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Green finder/timing vs. ink payload creates a clear structure-vs-data
-          hierarchy cue
+        passed: false
+        comment: The symbol is displayed; no hierarchy chosen beyond the spec
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -133,29 +132,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct Data Matrix layout: L-shaped finder + alternating timing
-          + payload interior'
+        comment: 'Data Matrix symbol: finder L, clock tracks, payload, quiet zone;
+          no extra layers'
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 2
         max: 4
-        passed: true
-        comment: Quiet zone (2 modules), solid L-finder, alternating timing track,
-          high-contrast payload all present
+        passed: false
+        comment: Dark render inverts the symbol (light modules on dark, no white tile),
+          and the clock tracks are out of phase with the finder corner (defect lines)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Deterministic pseudo-random payload stands in for ECC 200 encoding,
-          clearly documented as non-scannable; acceptable given no in-browser encoder
+        comment: Modules sit on the regular module grid; the payload stand-in is documented
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required '{spec-id} · javascript · echarts · anyplot.ai'
-          format; no legend needed
+        comment: Title matches '{spec-id} · javascript · echarts · anyplot.ai'; no
+          legend needed
     data_quality:
       score: 15
       max: 15
@@ -165,21 +163,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Finder pattern, timing pattern, quiet zone, and payload region all
-          represented
+        comment: Finder, clock, payload and quiet zone all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: PART:TRQ-4471/LOT:2609A is a plausible, neutral industrial serialization
-          string
+        comment: Plausible, neutral industrial part/lot serial
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 20x20 symbol size is a realistic ECC 200 module count
+        comment: 20x20 is a valid ECC 200 square symbol size; 2-module quiet zone;
+          no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -189,52 +186,53 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Single small RNG helper, no classes, flat script
+        comment: Flat top-to-bottom script; the short mulberry32 seeded generator
+          costs nothing
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed seed derived deterministically from content string
+        comment: Seed derived deterministically from the content string
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; uses only the global echarts
+        comment: No imports; uses the global echarts
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI/interactivity; clear comments explain the structure/payload
-          split rationale
+        comment: Compact single custom series, no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation disabled, __anyplotReady signaled
-          from 'finished'
+        comment: Mount-node contract, animation off, __anyplotReady on 'finished'
     library_mastery:
-      score: 8
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
-        passed: true
-        comment: Idiomatic use of custom series + cartesian2d coordinate system for
-          a chart type ECharts has no native support for
+        passed: false
+        comment: 'Custom series with renderItem on a hidden category grid: the idiomatic
+          ECharts route for a module grid, no more than default credit'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 1
         max: 5
-        passed: true
-        comment: renderItem custom rendering is ECharts' standout escape hatch, well
-          applied; only one such technique used
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-13T17:36:56Z'
 impl_tags:
   dependencies: []
   techniques:
