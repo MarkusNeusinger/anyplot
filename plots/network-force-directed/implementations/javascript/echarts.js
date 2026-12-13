@@ -1,7 +1,7 @@
 // anyplot.ai
 // network-force-directed: Force-Directed Graph
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 83/100 | Updated: 2026-12-13
+// Quality: 85/100 | Updated: 2026-12-13
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -116,6 +116,16 @@ chart.setOption({
     top: 24,
     textStyle: { color: t.ink, fontSize: 22, fontWeight: "bold" },
   },
+  graphic: {
+    type: "text",
+    left: "center",
+    bottom: 22,
+    style: {
+      text: "Node size = number of dependencies · color = layer",
+      fill: t.inkSoft,
+      fontSize: 16,
+    },
+  },
   legend: {
     data: groups,
     top: 66,
@@ -132,7 +142,7 @@ chart.setOption({
       type: "graph",
       layout: "force",
       top: 110,
-      bottom: 20,
+      bottom: 60,
       left: 20,
       right: 20,
       data: nodes,
@@ -144,6 +154,8 @@ chart.setOption({
         position: "right",
         fontSize: 14,
         color: t.inkSoft,
+        textBorderColor: t.pageBg,
+        textBorderWidth: 5,
       },
       labelLayout: { hideOverlap: true },
       lineStyle: {
