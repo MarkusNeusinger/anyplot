@@ -2,9 +2,9 @@ library: echarts
 language: javascript
 specification_id: hexbin-map-geographic
 created: '2026-08-25T02:08:35Z'
-updated: '2026-12-13T18:57:33Z'
+updated: '2026-12-13T19:04:36Z'
 generated_by: claude-sonnet
-workflow_run: 49149375644
+workflow_run: 49150194938
 issue: 3767
 language_version: 22.23.5
 library_version: 6.1.0
@@ -12,91 +12,89 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/hexbin-ma
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/hexbin-map-geographic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/hexbin-map-geographic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/hexbin-map-geographic/javascript/echarts/plot-dark.html
-quality_score: 81
+quality_score: 82
 review:
   strengths:
-  - 'Real hexagonal binning drawn through an ECharts custom series: regular pointy-top
-    cells of equal size with shared edges, each sitting over the pickups it aggregates'
-  - Continuous visualMap on dimension 2 feeds the fill through api.visual('color'),
-    using the theme's imprint_seq fields stops sampled with rampAt
-  - Translucent cells (0.65) with page-colored strokes over an ocean tint and coastline
-    give geographic context in both themes
+  - 'Real hexagonal binning through an ECharts custom series: regular pointy-top cells
+    of equal size with shared edges, each over the pickups it aggregates, on an axis
+    ratio that matches cos(latitude) at 37.77°'
+  - Continuous visualMap on dimension 2 feeds the fill through api.visual('color')
+    with the theme's imprint_seq fields stops; color bar names the statistic and its
+    range (0 to 43 pickups)
+  - Translucent cells (0.65) with page-colored strokes over an ocean tint and coastline;
+    pickups are now filtered to the land side of the coastline
   - Library-native tooltips give count, total fare, mean fare and cell-center coordinates
     per hexagon
-  - 'Clean adaptable layout: column constants, one Data block of records, deterministic
+  - 'Adaptable layout: column constants, one Data block of records, deterministic
     LCG'
   weaknesses:
-  - 'VQ-01 (both): the axis titles ''Longitude''/''Latitude'' render at 14 px and
-    the tick labels at 13 px, below the ECharts reference of 16 px for axis titles
-    and 14 px for ticks, and read small on the 1600 px mount → axis titles 16 px (+2
-    px), tick labels 14 px (+1 px). Likely cause: nameTextStyle fontSize 14 and axisLabel
-    fontSize 13 on both axes.'
-  - 'SC-02, SC-03 (both): the color bar carries no values, only the words ''More pickups''
-    / ''Fewer pickups'', so no count can be read off a hexagon''s color and the legend
-    does not show the scale (C3) → labelled counts on the bar, at least 0 and the
-    maximum count, or round ticks across its range. Likely cause: visualMap text set
-    to the two words instead of numbers, calculable:false hides the handle values.'
-  - 'DQ-02 (both): about 25 cells of taxi pickups lie west of the drawn coastline,
-    inside the Pacific ocean tint (e.g. the column at -122.55° and the cells at -122.52°,
-    37.74–37.80°), and a few east of -122.35° sit in the Bay → pickups generated on
-    land only. Likely cause: the Sunset District hotspot''s longitude spread 0.02/0.79
-    with only a bounding-box filter, no land mask.'
-  - 'Suggestion: add the San Francisco Bay shoreline to the base map so the eastern
-    cells have geographic context as well.'
-  - 'Suggestion: drop the clip on the top row or extend LAT_MAX slightly so the cut
-    half-hexagons along 37.81° read as whole cells.'
+  - 'SC-02 (both): the base map (C4) is crude: the coastline line is drawn with smooth:
+    0.3 while the ocean fill uses the same points as straight segments, leaving a
+    grey sliver between curve and fill around 37.71–37.79° and a fill edge that runs
+    east along 37.705° past the line; the Bay shoreline is absent → one coastline
+    geometry for line and fill (drop the smoothing) and the eastern shoreline drawn.
+    Likely cause: the Coastline series'' smooth: 0.3 against the straight OCEAN_POLYGON,
+    and a COASTLINE that covers only the Pacific side.'
+  - 'SC-03 (both): the color bar is labelled only at its ends, ''0 pickups'' and ''43
+    pickups'', so a count cannot be read off a mid-ramp color → round labelled values
+    across the range (0, 10, 20, 30, 40). Likely cause: visualMap text holds only
+    the two end labels; a piecewise visualMap or labelled steps would carry them.'
+  - 'DQ-02 (both): cells east of about -122.38° (the column at -122.36° to -122.335°,
+    37.71–37.79°) put taxi pickups in San Francisco Bay → pickups generated on land
+    only on the east side as well. Likely cause: the Financial District and Mission
+    hotspots'' longitude spread with a land mask only on the Pacific side.'
+  - 'Suggestion: extend LAT_MAX slightly so the clipped half-hexagons along 37.81°
+    read as whole cells.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white consistent with #FAF8F1, not pure white.
-      Chrome: centered dark-ink title 'SF Taxi Pickups · hexbin-map-geographic · javascript · echarts · anyplot.ai' (~47% of width); 'Longitude'/'Latitude' axis titles and degree-formatted ticks (-122.58° … -122.33°, 37.70° … 37.81°) in soft ink, readable; vertical color bar at right labelled 'More pickups' (top) / 'Fewer pickups' (bottom), no numeric values.
-      Data: about 200 translucent pointy-top hexagons with pale page-colored edges, colored by count on the imprint_seq fields ramp: pale mint at the edges, green and teal in the middle, blue to dark aubergine-mauve over the Financial District/Mission hotspots. A grey-blue ocean tint fills the west of a thin grey coastline curve; around 25 cells sit inside the ocean tint. Top row clipped at the plot edge.
-      Legibility verdict: PASS (axis titles and ticks somewhat small but readable).
+      Chrome: centered dark-ink title 'SF Taxi Pickups · hexbin-map-geographic · javascript · echarts · anyplot.ai' (~47% of width); 'Longitude'/'Latitude' axis titles at 16 px and degree-formatted ticks (-122.58° … -122.33°, 37.70° … 37.81°) at 14 px in soft ink, readable; vertical color bar at right labelled '43 pickups' (top) / '0 pickups' (bottom).
+      Data: about 190 translucent pointy-top hexagons with page-colored edges, colored by count on the imprint_seq fields ramp: mint at the fringe, green and teal in the middle, blue to mauve over the Financial District and Mission hotspots (first-series green #009E73 sits mid-ramp). Grey-blue ocean tint west of a thin smoothed grey coastline; the western cells now stop at the coastline, a few edge cells straddle it. A sliver between the smoothed coastline and the straight ocean-fill edge is visible near 37.72–37.79°. Cells reach east to -122.335°. Top row clipped at the plot edge.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black consistent with #1A1A17, not pure black.
-      Chrome: title, axis titles, ticks and color-bar words in light ink, all readable; no dark-on-dark text.
-      Data: same cells and layout; the continuous ramp uses the dark stops (dark olive at low counts through green and teal to pale lavender-white at the hotspots), as a continuous ramp should; dark-navy ocean tint with a light-grey coastline; cell edges in page color.
-      Legibility verdict: PASS.
+      Chrome: title, axis titles, ticks and color-bar labels in light ink, all readable; no dark-on-dark text.
+      Data: same cells and layout; the continuous ramp uses the dark stops (dark olive at low counts through green and teal to pale lavender at the hotspots), as a continuous ramp should; dark-navy ocean tint, light-grey coastline, cell edges in page color.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: Title, axis titles, ticks and color-bar text readable in both themes;
-          axis titles at 14 px and tick labels at 13 px sit below the ECharts reference
-          of 16 px / 14 px (defect line)
+        passed: true
+        comment: Title 26 px length-scaled, axis titles 16 px, ticks 14 px, color-bar
+          text 16 px; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text, cells, the color bar or the coastline
+        comment: No text collides with cells, the coastline or the color bar
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 'About 200 cells at radius 30 px, 0.65 opacity with a page-colored
-          1 px stroke: every cell visible in both themes'
+        comment: About 190 cells at radius 30, 0.65 opacity with a page-colored 1
+          px stroke, all visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single sequential ramp running in lightness, no red-green signal;
-          contrast adequate on both surfaces
+        comment: Single sequential ramp running in lightness; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Landscape 3200x1800, map fills the canvas, color bar at right, nothing
-          cut off
+        comment: 3200x1800 landscape, map fills the canvas with the color bar at right;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -108,8 +106,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Fields stops of imprint_seq (t.seqFields) sampled at 256 steps with
-          rampAt; backgrounds #FAF8F1 / #1A1A17; theme stops per render'
+        comment: 'imprint_seq fields stops (t.seqFields) per theme sampled at 256
+          steps; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 9
       max: 20
@@ -120,20 +118,20 @@ review:
         max: 8
         passed: true
         comment: 'Style-guide baseline: theme tokens, Imprint ramp, explicit sizes,
-          length-scaled title; nothing beyond it'
+          length-scaled title'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: 'Raised by one: page-colored hexagon strokes separate the cells crisply
-          and the grid is dropped for a map look; degree-suffixed ticks'
+        comment: 'Raised by one: page-colored hexagon strokes separate cells crisply,
+          grid dropped for a map look, degree-suffixed ticks'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
-        comment: The hotspots emerge from the data; no hierarchy chosen beyond that
+        passed: true
+        comment: Hotspots emerge from the data; no hierarchy chosen beyond that
     spec_compliance:
       score: 13
       max: 15
@@ -143,31 +141,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct hexagonal-binning map: regular pointy-top grid of equal
-          cells with shared edges'
+        comment: 'Hexagonal-binning map: regular pointy-top grid of equal cells with
+          shared edges'
       - id: SC-02
         name: Required Features
         score: 3
         max: 4
         passed: false
-        comment: Binning, count coloring, translucency, coastline base map and hover
-          tooltips with count/sum/mean/coordinates are present; the color legend shows
-          no scale values (C3) — defect line
+        comment: 'Binning, count coloring, translucency, numeric color bar and tooltips
+          present; the base map (C4) is crude: smoothed coastline and straight-edged
+          ocean fill disagree, no Bay shoreline (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 2
         max: 3
         passed: false
-        comment: Lon on x, lat on y, cells sit at the bins' centers; the color bar
-          carries no labelled values, so no count can be read off a color (defect
-          line)
+        comment: Lon on x, lat on y, cells at bin centers; the color bar is labelled
+          only at its ends (0 and 43), no round ticks across the range (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'SF Taxi Pickups · hexbin-map-geographic · javascript · echarts
-          · anyplot.ai' in the mandated format; color bar names the statistic (pickups)
+        comment: Mandated title format with 'SF Taxi Pickups' prefix; color bar names
+          the statistic (pickups)
     data_quality:
       score: 14
       max: 15
@@ -177,22 +174,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Count drawn by color; sum and mean of fares in the tooltip; dense
-          core, sparse edges and gaps all shown
+        comment: Count by color; sum and mean of fares in the tooltip; dense core,
+          sparse fringe, gaps
       - id: DQ-02
         name: Realistic Context
         score: 4
         max: 5
         passed: false
-        comment: Plausible SF taxi scenario with named neighborhoods, but about 25
-          pickup cells lie in the Pacific west of the drawn coastline (defect line)
+        comment: Plausible SF taxi scenario on land west of the coastline, but cells
+          east of about -122.38° lie in San Francisco Bay (defect line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: About 2,600 points within the spec's 1,000+ range; fares $6–$40 plausible;
-          lat/lon within SF bounds. No Check values in the Notes
+        comment: About 2,500 points within the 1,000+ range; fares $6-$40; coordinates
+          within SF bounds. No Check values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -202,8 +199,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom script; project/unproject/nearestHexCell are short
-          helpers above first use, renderItem callbacks are what ECharts asks for
+        comment: Top-to-bottom script; project/unproject/nearestHexCell/coastLon are
+          short math helpers, renderItem callbacks are what ECharts asks for
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -215,21 +212,20 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports; only the harness globals
+        comment: No imports; harness globals only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: 'Hex binning written out is fine: ECharts has no hexbin; no fake
-          UI'
+        comment: 'Hex binning written out is fine: ECharts has no hexbin; rampAt follows
+          the library prompt''s sampling recipe'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'echarts.init on #container, animation:false, no size/devicePixelRatio;
-          harness writes plot-{theme}.png/.html'
+        comment: 'echarts.init on #container, animation:false; harness writes plot-{theme}.png/.html'
     library_mastery:
       score: 6
       max: 10
@@ -239,30 +235,32 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Raised by one: custom series with encode/dimensions on cartesian2d,
-          visualMap dimension 2 driving the fill through api.visual(''color'')'
+        comment: 'Raised by one: custom series with dimensions/encode on cartesian2d,
+          visualMap dimension 2 feeding api.visual(''color'')'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: true
         comment: 'Raised by one: custom-series renderItem polygons tied to a continuous
-          visualMap and per-series tooltip formatter — ECharts-specific'
+          visualMap, per-series tooltip formatter'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-13T18:53:51Z'
+  rendered_at: '2026-12-13T19:01:16Z'
 impl_tags:
   dependencies: []
   techniques:
+  - custom-series
   - colorbar
   - hover-tooltips
-  - html-export
-  - layer-composition
-  - patches
+  - polygon-overlay
   patterns:
   - data-generation
+  - seeded-rng
   dataprep:
-  - binning
+  - hexagonal-binning
+  - aggregation
   styling:
   - alpha-blending
+  - theme-tokens
