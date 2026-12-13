@@ -7,73 +7,69 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data -------------------------------------------------------------------
-// BTC/USD order book snapshot, mid price ~60,000
-const MID_PRICE = 60000;
-const SPREAD = 12; // 12 USD spread
+// Columns: set these to your data's column names
+const PRICE = "Price (USD)"; // role: price
+const QUANTITY = "Quantity (BTC)"; // role: quantity
+const SIDE = "Side"; // role: side
 
-// Fixed-seed LCG for reproducible synthetic data
-function lcg(seed) {
-  let s = seed;
-  return () => { s = (1664525 * s + 1013904223) & 0xffffffff; return (s >>> 0) / 0xffffffff; };
-}
-const rand = lcg(42);
+// Data: replace this block with your own order book, one object per price level
+// BTC/USD snapshot, mid price ~60,000, 50 levels per side, quantities growing away from the mid
+const data = (() => {
+  // Fixed-seed LCG: the browser has no seeded RNG
+  let s = 42;
+  const rand = () => {
+    s = (1664525 * s + 1013904223) & 0xffffffff;
+    return (s >>> 0) / 0xffffffff;
+  };
+  const rows = [];
+  for (const [side, sign] of [["bid", -1], ["ask", 1]]) {
+    for (let i = 0; i < 50; i++) {
+      const price = Math.round((60000 + sign * (6 + i * 12 + rand() * 4)) * 10) / 10;
+      const distFactor = 1 + i * 0.04 + rand() * 0.5;
+      const qty = Math.round((0.15 + distFactor * 0.12 + rand() * 0.3) * 100) / 100;
+      rows.push({ [PRICE]: price, [QUANTITY]: qty, [SIDE]: side });
+    }
+  }
+  return rows;
+})();
 
-// Generate 50 bid levels (below mid, best bid = MID_PRICE - SPREAD/2)
-const BID_COUNT = 50;
-const ASK_COUNT = 50;
-const HALF_SPREAD = SPREAD / 2;
+// Plot: reads only data and the constants above
+// The side whose levels sit lower in price is the bid side, the other the ask side
+const rows = data.filter((d) => d[PRICE] != null && d[QUANTITY] != null);
+const sides = [...new Set(rows.map((d) => d[SIDE]))];
+const meanPrice = (side) => {
+  const p = rows.filter((d) => d[SIDE] === side).map((d) => d[PRICE]);
+  return p.reduce((a, b) => a + b, 0) / p.length;
+};
+sides.sort((a, b) => meanPrice(a) - meanPrice(b));
+const bidSide = sides[0];
+const askSide = sides.length > 1 ? sides[sides.length - 1] : null;
 
-// Bids: price levels from best bid down to ~59,400
-// Quantities grow away from mid (wall effect)
-const bidLevels = [];
-for (let i = 0; i < BID_COUNT; i++) {
-  const price = Math.round((MID_PRICE - HALF_SPREAD - i * 12 - rand() * 4) * 10) / 10;
-  const distFactor = 1 + i * 0.04 + rand() * 0.5;
-  const qty = Math.round((0.15 + distFactor * 0.12 + rand() * 0.3) * 100) / 100;
-  bidLevels.push({ price, qty });
-}
+// Cumulative quantity per side, accumulated from the best price outward
+const cumulative = (side, nearestFirst) => {
+  const levels = rows.filter((d) => d[SIDE] === side).sort((a, b) => nearestFirst(a[PRICE], b[PRICE]));
+  let sum = 0;
+  return levels.map((d) => [d[PRICE], (sum += d[QUANTITY])]);
+};
+const bidFromMid = cumulative(bidSide, (a, b) => b - a); // best bid first
+const askFromMid = askSide === null ? [] : cumulative(askSide, (a, b) => a - b); // best ask first
+const bidData = [...bidFromMid].reverse(); // ECharts needs ascending x
+const hasBoth = askFromMid.length > 0;
 
-// Asks: price levels from best ask up to ~60,600
-const askLevels = [];
-for (let i = 0; i < ASK_COUNT; i++) {
-  const price = Math.round((MID_PRICE + HALF_SPREAD + i * 12 + rand() * 4) * 10) / 10;
-  const distFactor = 1 + i * 0.04 + rand() * 0.5;
-  const qty = Math.round((0.15 + distFactor * 0.12 + rand() * 0.3) * 100) / 100;
-  askLevels.push({ price, qty });
-}
+const lowest = bidData[0][0];
+const highest = hasBoth ? askFromMid.at(-1)[0] : bidFromMid[0][0];
+const midPrice = hasBoth ? (bidFromMid[0][0] + askFromMid[0][0]) / 2 : bidFromMid[0][0];
+const spread = hasBoth ? askFromMid[0][0] - bidFromMid[0][0] : 0;
+const midLabel = `$${midPrice.toLocaleString("en-US")}  Spread: $${spread.toFixed(1)}`;
 
-// Cumulative quantities (from mid outward)
-let bidCum = 0;
-const bidData = bidLevels.map(({ price, qty }) => {
-  bidCum += qty;
-  return [price, Math.round(bidCum * 100) / 100];
-});
+const pad = (highest - lowest) * 0.017;
+const xMin = lowest - pad;
+const xMax = highest + pad;
+const peak = Math.max(bidFromMid.at(-1)[1], hasBoth ? askFromMid.at(-1)[1] : 0);
+const yMax = Math.ceil((peak * 1.08) / 5) * 5;
 
-let askCum = 0;
-const askData = askLevels.map(({ price, qty }) => {
-  askCum += qty;
-  return [price, Math.round(askCum * 100) / 100];
-});
-
-// Bids are stored high→low (best bid first), ECharts needs low→high for xAxis
-bidData.reverse();
-
-// Mid price and spread annotation
-const midPriceLabel = `$${MID_PRICE.toLocaleString()}`;
-const spreadLabel = `Spread: $${SPREAD}`;
-
-// X-axis range
-const xMin = bidData[0][0] - 20;
-const xMax = askData[askData.length - 1][0] + 20;
-
-// Y-axis max (rounded to avoid float overflow tick)
-const yMax = Math.ceil(Math.max(bidCum, askCum) * 1.08);
-
-// --- Init -------------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option -----------------------------------------------------------------
 chart.setOption({
   animation: false,
   color: t.palette,
@@ -83,24 +79,24 @@ chart.setOption({
     text: "BTC/USD Order Book · depth-order-book · javascript · echarts · anyplot.ai",
     left: "center",
     top: 18,
-    textStyle: { color: t.ink, fontSize: 18, fontWeight: "500" },
+    textStyle: { color: t.ink, fontSize: 20, fontWeight: "500" },
   },
 
-  grid: { left: 90, right: 60, top: 80, bottom: 80 },
+  grid: { left: 95, right: 60, top: 90, bottom: 80 },
 
   tooltip: {
     trigger: "axis",
     axisPointer: { type: "line", lineStyle: { color: t.inkSoft, width: 1, type: "dashed" } },
     backgroundColor: t.elevatedBg,
     borderColor: t.grid,
-    textStyle: { color: t.ink, fontSize: 13 },
+    textStyle: { color: t.ink, fontSize: 14 },
     formatter: (params) => {
       if (!params || params.length === 0) return "";
       const p = params[0].data[0];
       const rows = params.map(
         (s) => `<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${s.color};margin-right:6px;"></span>${s.seriesName}: <b>${s.data[1].toFixed(2)} BTC</b>`
       );
-      return `<div style="padding:4px 8px"><b>$${p.toLocaleString()}</b><br/>${rows.join("<br/>")}</div>`;
+      return `<div style="padding:4px 8px"><b>$${p.toLocaleString("en-US")}</b><br/>${rows.join("<br/>")}</div>`;
     },
   },
 
@@ -108,13 +104,13 @@ chart.setOption({
     type: "value",
     min: xMin,
     max: xMax,
-    name: "Price (USD)",
+    name: PRICE,
     nameLocation: "middle",
     nameGap: 48,
-    nameTextStyle: { color: t.inkSoft, fontSize: 14 },
+    nameTextStyle: { color: t.ink, fontSize: 16 },
     axisLabel: {
       color: t.inkSoft,
-      fontSize: 13,
+      fontSize: 14,
       formatter: (v) => `$${(v / 1000).toFixed(1)}k`,
     },
     axisLine: { lineStyle: { color: t.inkSoft } },
@@ -126,16 +122,13 @@ chart.setOption({
     name: "Cumulative Volume (BTC)",
     nameLocation: "middle",
     nameGap: 65,
-    nameTextStyle: { color: t.inkSoft, fontSize: 14 },
+    nameTextStyle: { color: t.ink, fontSize: 16 },
     min: 0,
     max: yMax,
-    axisLabel: { color: t.inkSoft, fontSize: 13, formatter: (v) => v.toFixed(0) },
+    axisLabel: { color: t.inkSoft, fontSize: 14, formatter: (v) => v.toFixed(0) },
     axisLine: { lineStyle: { color: t.inkSoft } },
     splitLine: { lineStyle: { color: t.grid, width: 1 } },
   },
-
-  // Mid price vertical line + spread annotation
-  markLine: {},
 
   series: [
     {
@@ -144,8 +137,9 @@ chart.setOption({
       step: "end",
       data: bidData,
       symbol: "none",
-      lineStyle: { color: "#009E73", width: 2 },
-      areaStyle: { color: "#009E73", opacity: 0.25 },
+      lineStyle: { color: t.palette[0], width: 2 },
+      areaStyle: { color: t.palette[0], opacity: 0.25 },
+      // Mid price line with the spread annotation
       markLine: {
         symbol: "none",
         silent: true,
@@ -154,9 +148,9 @@ chart.setOption({
           show: true,
           position: "end",
           rotate: 0,
-          formatter: `${midPriceLabel}  ${spreadLabel}`,
+          formatter: midLabel,
           color: t.ink,
-          fontSize: 13,
+          fontSize: 14,
           fontWeight: "500",
           backgroundColor: t.elevatedBg,
           padding: [4, 8],
@@ -164,29 +158,29 @@ chart.setOption({
           borderColor: t.grid,
           borderWidth: 1,
         },
-        data: [{ xAxis: MID_PRICE }],
+        data: [{ xAxis: midPrice }],
       },
     },
     {
       name: "Asks",
       type: "line",
       step: "start",
-      data: askData,
+      data: askFromMid,
       symbol: "none",
-      lineStyle: { color: "#AE3030", width: 2 },
-      areaStyle: { color: "#AE3030", opacity: 0.25 },
+      lineStyle: { color: t.palette[4], width: 2 },
+      areaStyle: { color: t.palette[4], opacity: 0.25 },
     },
   ],
 
   legend: {
     top: 50,
     right: 60,
-    textStyle: { color: t.ink, fontSize: 15 },
+    textStyle: { color: t.ink, fontSize: 16 },
     itemWidth: 20,
     itemHeight: 12,
     data: [
-      { name: "Bids", itemStyle: { color: "#009E73" } },
-      { name: "Asks", itemStyle: { color: "#AE3030" } },
+      { name: "Bids", itemStyle: { color: t.palette[0] } },
+      { name: "Asks", itemStyle: { color: t.palette[4] } },
     ],
   },
 });
