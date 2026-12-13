@@ -297,20 +297,31 @@ svg
   .style("font-size", "14px")
   .attr("fill", t.inkSoft)
   .text(SALES);
-svg
-  .append("text")
-  .attr("x", legendX + legendW + 8)
-  .attr("y", legendY + 5)
-  .style("font-size", "13px")
+const legendScale = d3
+  .scaleLinear()
+  .domain([minValue, maxValue])
+  .range([legendY + legendH, legendY]);
+const legendTicks = legendScale.ticks(6);
+const legendG = svg.append("g");
+legendG
+  .selectAll("line")
+  .data(legendTicks)
+  .join("line")
+  .attr("x1", legendX + legendW)
+  .attr("x2", legendX + legendW + 6)
+  .attr("y1", (v) => legendScale(v))
+  .attr("y2", (v) => legendScale(v))
+  .attr("stroke", t.inkSoft)
+  .attr("stroke-width", 1.5);
+legendG
+  .selectAll("text")
+  .data(legendTicks)
+  .join("text")
+  .attr("x", legendX + legendW + 12)
+  .attr("y", (v) => legendScale(v) + 5)
+  .style("font-size", "14px")
   .attr("fill", t.inkSoft)
-  .text(maxValue);
-svg
-  .append("text")
-  .attr("x", legendX + legendW + 8)
-  .attr("y", legendY + legendH)
-  .style("font-size", "13px")
-  .attr("fill", t.inkSoft)
-  .text(minValue);
+  .text((v) => v);
 
 // Title
 svg
