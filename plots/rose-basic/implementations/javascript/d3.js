@@ -7,44 +7,46 @@
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Monthly rainfall for a temperate coastal city (mm), Jan at 12 o'clock
-const monthlyRainfall = [
-  { month: "Jan", mm: 142 },
-  { month: "Feb", mm: 118 },
-  { month: "Mar", mm: 98 },
-  { month: "Apr", mm: 68 },
-  { month: "May", mm: 47 },
-  { month: "Jun", mm: 38 },
-  { month: "Jul", mm: 19 },
-  { month: "Aug", mm: 24 },
-  { month: "Sep", mm: 52 },
-  { month: "Oct", mm: 96 },
-  { month: "Nov", mm: 151 },
-  { month: "Dec", mm: 158 },
+// Columns: set these to your data's column names
+const MONTH = "Month";  // role: category
+const RAINFALL = "Rainfall (mm)";  // role: value
+
+// Data: replace this block with your own records, one object per row
+// Monthly rainfall for a temperate coastal city (mm), first row at 12 o'clock
+const data = [
+  { [MONTH]: "Jan", [RAINFALL]: 142 },
+  { [MONTH]: "Feb", [RAINFALL]: 118 },
+  { [MONTH]: "Mar", [RAINFALL]: 98 },
+  { [MONTH]: "Apr", [RAINFALL]: 68 },
+  { [MONTH]: "May", [RAINFALL]: 47 },
+  { [MONTH]: "Jun", [RAINFALL]: 38 },
+  { [MONTH]: "Jul", [RAINFALL]: 19 },
+  { [MONTH]: "Aug", [RAINFALL]: 24 },
+  { [MONTH]: "Sep", [RAINFALL]: 52 },
+  { [MONTH]: "Oct", [RAINFALL]: 96 },
+  { [MONTH]: "Nov", [RAINFALL]: 151 },
+  { [MONTH]: "Dec", [RAINFALL]: 158 },
 ];
 
-// --- Layout -------------------------------------------------------------------
+// Plot: reads only data and the constants above
 const marginTop = 110;
 const cx = width / 2;
 const cy = marginTop + (height - marginTop) / 2;
 const maxRadius = Math.min(width, height - marginTop) / 2 - 110;
 
-// --- Scales ---------------------------------------------------------------------
-const angleStep = (2 * Math.PI) / monthlyRainfall.length;
+// Scales
+const rows = data.filter((d) => d[RAINFALL] != null);
+const angleStep = (2 * Math.PI) / data.length;
 const wedgeAngle = angleStep * 0.82;
-const maxRainfall = d3.max(monthlyRainfall, (d) => d.mm);
+const maxRainfall = d3.max(rows, (d) => d[RAINFALL]);
 const radius = d3.scaleLinear().domain([0, maxRainfall]).nice().range([0, maxRadius]);
-// Explicit lightness-scaled hex per value (not `fill-opacity`) so equal rainfall
-// values read as the same color in both themes — opacity would otherwise blend
-// against the theme-dependent page background and shift hue between renders.
-const wedgeColor = d3.scaleLinear().domain([0, maxRainfall]).range(["#BFE9DB", t.palette[0]]);
 
-monthlyRainfall.forEach((d, i) => {
-  d.centerAngle = i * angleStep;
-  d.startAngle = d.centerAngle - wedgeAngle / 2;
-  d.endAngle = d.centerAngle + wedgeAngle / 2;
-});
+const angles = data.map((d, i) => ({
+  row: d,
+  centerAngle: i * angleStep,
+  startAngle: i * angleStep - wedgeAngle / 2,
+  endAngle: i * angleStep + wedgeAngle / 2,
+}));
 
 // --- SVG mount --------------------------------------------------------------------
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
@@ -71,7 +73,7 @@ plot
   .join("text")
   .attr("class", "grid-label")
   .attr("x", 8)
-  .attr("y", (d) => radius(d) + 4)
+  .attr("y", (d) => radius(d) - 8)
   .attr("fill", t.inkSoft)
   .style("font-size", "16px")
   .text((d) => `${d} mm`);
@@ -80,17 +82,17 @@ plot
 const wedge = d3
   .arc()
   .innerRadius(0)
-  .outerRadius((d) => radius(d.mm))
+  .outerRadius((d) => radius(d.row[RAINFALL]))
   .startAngle((d) => d.startAngle)
   .endAngle((d) => d.endAngle);
 
 plot
   .selectAll("path.wedge")
-  .data(monthlyRainfall)
+  .data(angles.filter((d) => d.row[RAINFALL] != null))
   .join("path")
   .attr("class", "wedge")
   .attr("d", wedge)
-  .attr("fill", (d) => wedgeColor(d.mm))
+  .attr("fill", t.palette[0])
   .attr("stroke", t.pageBg)
   .attr("stroke-width", 2);
 
@@ -99,7 +101,7 @@ const labelRadius = maxRadius + 46;
 
 plot
   .selectAll("text.month-label")
-  .data(monthlyRainfall)
+  .data(angles)
   .join("text")
   .attr("class", "month-label")
   .attr("x", (d) => labelRadius * Math.sin(d.centerAngle))
@@ -112,7 +114,7 @@ plot
   })
   .attr("fill", t.inkSoft)
   .style("font-size", "16px")
-  .text((d) => d.month);
+  .text((d) => d.row[MONTH]);
 
 // --- Title --------------------------------------------------------------------------
 svg
