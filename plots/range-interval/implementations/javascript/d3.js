@@ -61,7 +61,7 @@ const meanLine = d3
   .line()
   .x((d) => x(d[MONTH]) + x.bandwidth() / 2)
   .y((d) => y(mid(d)))
-  .curve(d3.curveCatmullRom.alpha(0.5));
+  .curve(d3.curveMonotoneX);
 
 g.append("path")
   .datum(valid)
