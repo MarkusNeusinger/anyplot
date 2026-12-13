@@ -7,7 +7,14 @@ const t = window.ANYPLOT_TOKENS;
 const UP = t.palette[0]; // #009E73 — bullish (price up)
 const DOWN = "#AE3030"; // matte red — bearish (price down), semantic finance exception
 
-// --- Data (in-memory, deterministic) ----------------------------------------
+// Columns: set these to your data's column names
+const DATE = "Date"; // role: date
+const OPEN = "Open"; // role: open
+const HIGH = "High"; // role: high
+const LOW = "Low"; // role: low
+const CLOSE = "Close"; // role: close
+
+// Data: replace this block with your own records, one object per row
 // Small fixed-seed LCG stands in for a seeded RNG (browser has none).
 let seed = 42;
 function rand() {
@@ -16,47 +23,38 @@ function rand() {
 }
 
 const N = 30;
-const dates = [];
-const cursor = new Date(2024, 0, 2);
-while (dates.length < N) {
-  const weekday = cursor.getDay();
-  if (weekday !== 0 && weekday !== 6) {
-    dates.push(`${cursor.getMonth() + 1}/${cursor.getDate()}`);
-  }
-  cursor.setDate(cursor.getDate() + 1);
+const days = [];
+const cursor = new Date(Date.UTC(2024, 0, 2));
+while (days.length < N) {
+  const weekday = cursor.getUTCDay();
+  if (weekday !== 0 && weekday !== 6) days.push(cursor.toISOString().slice(0, 10));
+  cursor.setUTCDate(cursor.getUTCDate() + 1);
 }
 
 let price = 148;
-const ohlc = [];
-for (let i = 0; i < N; i++) {
+const data = days.map((day) => {
   const open = price;
   const drift = (rand() - 0.47) * 6;
   const close = Math.max(20, open + drift);
   const high = Math.max(open, close) + rand() * 2.5;
   const low = Math.min(open, close) - rand() * 2.5;
-  ohlc.push([
-    Number(open.toFixed(2)),
-    Number(close.toFixed(2)),
-    Number(low.toFixed(2)),
-    Number(high.toFixed(2)),
-  ]);
   price = close;
-}
-
-// 5-day simple moving average of the close price, for trend context.
-const MA_PERIOD = 5;
-const closes = ohlc.map((bar) => bar[1]);
-const ma5 = closes.map((_, i) => {
-  if (i < MA_PERIOD - 1) return null;
-  let sum = 0;
-  for (let j = i - MA_PERIOD + 1; j <= i; j++) sum += closes[j];
-  return Number((sum / MA_PERIOD).toFixed(2));
+  return {
+    [DATE]: day,
+    [OPEN]: Number(open.toFixed(2)),
+    [HIGH]: Number(high.toFixed(2)),
+    [LOW]: Number(low.toFixed(2)),
+    [CLOSE]: Number(close.toFixed(2)),
+  };
 });
 
-// --- Init --------------------------------------------------------------------
+// Plot: reads only data and the constants above
+const labelOf = (iso) => {
+  const d = new Date(iso);
+  return `${d.getUTCMonth() + 1}/${d.getUTCDate()}`;
+};
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option --------------------------------------------------------------------
 chart.setOption({
   animation: false,
   backgroundColor: "transparent",
@@ -65,17 +63,11 @@ chart.setOption({
     left: "center",
     textStyle: { color: t.ink, fontSize: 22 },
   },
-  legend: {
-    top: 56,
-    left: "center",
-    textStyle: { color: t.ink, fontSize: 14 },
-    data: ["5-Day MA"],
-  },
-  grid: { left: 90, right: 60, top: 130, bottom: 70 },
+  grid: { left: 90, right: 60, top: 100, bottom: 70 },
   tooltip: { trigger: "axis" },
   xAxis: {
     type: "category",
-    data: dates,
+    data: data.map((d) => labelOf(d[DATE])),
     boundaryGap: true,
     axisLabel: { color: t.inkSoft, fontSize: 14, interval: 2 },
     axisLine: { lineStyle: { color: t.inkSoft } },
@@ -94,33 +86,13 @@ chart.setOption({
     {
       type: "candlestick",
       name: "OHLC",
-      data: ohlc,
+      // ECharts candlestick order: open, close, low, high
+      data: data.map((d) => [d[OPEN], d[CLOSE], d[LOW], d[HIGH]]),
       itemStyle: {
         color: UP,
         color0: DOWN,
         borderColor: UP,
         borderColor0: DOWN,
-      },
-    },
-    {
-      type: "line",
-      name: "5-Day MA",
-      data: ma5,
-      symbol: "none",
-      lineStyle: { color: t.palette[1], width: 2 },
-      itemStyle: { color: t.palette[1] },
-      markPoint: {
-        symbolSize: 52,
-        itemStyle: { color: t.palette[1] },
-        label: {
-          color: t.pageBg,
-          fontSize: 12,
-          formatter: (p) => Math.round(p.value),
-        },
-        data: [
-          { type: "max", name: "Peak" },
-          { type: "min", name: "Trough" },
-        ],
       },
     },
   ],
