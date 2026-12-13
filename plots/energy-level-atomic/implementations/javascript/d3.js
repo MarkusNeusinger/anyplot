@@ -5,31 +5,63 @@
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
-const margin = { top: 120, right: 200, bottom: 90, left: 120 };
+const margin = { top: 120, right: 130, bottom: 90, left: 120 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data: hydrogen atom energy levels (in-memory, deterministic) ----------
-// E(n) = -13.606 / n^2 eV — Rydberg formula for the hydrogen atom
-const RYDBERG_EV = 13.606;
-const levels = d3.range(1, 7).map((n) => ({ n, energy: -RYDBERG_EV / (n * n) }));
-const energyOf = (n) => levels.find((l) => l.n === n).energy;
+// Columns: set these to your data's column names
+const LEVEL = "Level"; // role: level
+const ENERGY = "Energy (eV)"; // role: energy
+const TRANSITION_TO = "Transition to"; // role: transition_to
+const WAVELENGTH = "Wavelength (nm)"; // role: wavelength
 
-// Transitions: emission (downward, upper -> lower) and one absorption (upward)
-const transitions = [
-  { from: 1, to: 3, kind: "absorption", series: "Absorption" },
-  { from: 2, to: 1, kind: "emission", series: "Lyman series" },
-  { from: 3, to: 1, kind: "emission", series: "Lyman series" },
-  { from: 4, to: 1, kind: "emission", series: "Lyman series" },
-  { from: 3, to: 2, kind: "emission", series: "Balmer series" },
-  { from: 4, to: 2, kind: "emission", series: "Balmer series" },
-].map((tr) => {
-  const deltaE = Math.abs(energyOf(tr.to) - energyOf(tr.from));
-  const wavelengthNm = 1239.84 / deltaE; // E = hc / lambda, hc = 1239.84 eV*nm
-  return { ...tr, deltaE, wavelengthNm };
+// Data: hydrogen atom, one row per level and transition that starts at it
+// E(n) = -13.606 / n^2 eV (Rydberg formula); wavelength from E = hc / lambda
+const RYDBERG_EV = 13.606;
+const HC_EV_NM = 1239.84;
+const energyOfN = (n) => -RYDBERG_EV / (n * n);
+const transitionPairs = [[1, 3], [2, 1], [3, 1], [4, 1], [3, 2], [4, 2]]; // [from n, to n]
+const data = d3.range(1, 7).flatMap((n) => {
+  const starts = transitionPairs.filter(([from]) => from === n);
+  if (starts.length === 0) {
+    return [{ [LEVEL]: `n = ${n}`, [ENERGY]: energyOfN(n), [TRANSITION_TO]: null, [WAVELENGTH]: null }];
+  }
+  return starts.map(([, to]) => ({
+    [LEVEL]: `n = ${n}`,
+    [ENERGY]: energyOfN(n),
+    [TRANSITION_TO]: `n = ${to}`,
+    [WAVELENGTH]: HC_EV_NM / Math.abs(energyOfN(to) - energyOfN(n)),
+  }));
 });
 
-// --- SVG mount ---------------------------------------------------------------
+// Plot: reads only data and the constants above
+// Levels: one entry per distinct level, lowest energy first
+const levels = Array.from(
+  d3.rollup(
+    data.filter((d) => d[ENERGY] != null),
+    (v) => v[0][ENERGY],
+    (d) => d[LEVEL]
+  ),
+  ([name, energy]) => ({ name, energy })
+).sort((a, b) => a.energy - b.energy);
+const energyOf = new Map(levels.map((l) => [l.name, l.energy]));
+
+// Emission runs down (to a lower level), absorption up; series name groups the arrows
+const SERIES_BY_LOWER_LEVEL = { "n = 1": "Lyman series", "n = 2": "Balmer series" };
+const transitions = data
+  .filter((d) => d[TRANSITION_TO] != null && d[WAVELENGTH] != null)
+  .filter((d) => energyOf.has(d[LEVEL]) && energyOf.has(d[TRANSITION_TO]))
+  .map((d) => {
+    const up = energyOf.get(d[TRANSITION_TO]) > energyOf.get(d[LEVEL]);
+    const lower = up ? d[LEVEL] : d[TRANSITION_TO];
+    return {
+      from: d[LEVEL],
+      to: d[TRANSITION_TO],
+      wavelength: d[WAVELENGTH],
+      series: up ? "Absorption" : SERIES_BY_LOWER_LEVEL[lower] ?? `Emission to ${lower}`,
+    };
+  });
+
 const svg = d3
   .select("#container")
   .append("svg")
@@ -39,34 +71,35 @@ const svg = d3
 
 const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
 
-// --- Scales -------------------------------------------------------------------
-// Square-root transform on the (negative) energy axis spreads out the levels
-// that converge near the ionization limit, per the spec's nonlinear-scale note.
+// Scales: a square-root transform on the (negative) energy axis spreads out the
+// levels that converge near the ionization limit (the spec's nonlinear-scale note)
 const minEnergy = d3.min(levels, (d) => d.energy);
-const y = d3.scalePow().exponent(0.5).domain([minEnergy, 0]).range([ih, 0]);
+const IONIZATION_EV = 0;
+const y = d3.scalePow().exponent(0.5).domain([minEnergy, IONIZATION_EV]).range([ih, 0]);
 
-const levelLineWidth = iw * 0.54;
+const levelLineWidth = iw * 0.78;
 const arrowX = d3
   .scalePoint()
   .domain(transitions.map((_, i) => i))
   .range([50, levelLineWidth - 50])
   .padding(1);
 
-const wavelengths = transitions.map((tr) => tr.wavelengthNm);
-const [minWl, maxWl] = d3.extent(wavelengths);
-const color = d3.scaleSequential(d3.interpolateRgbBasis(t.seq)).domain([minWl, maxWl]);
+// Arrow color: Imprint sequential marks ramp, stops placed at their positions
+const [minWl, maxWl] = d3.extent(transitions, (d) => d.wavelength);
+const color = d3
+  .scaleLinear()
+  .domain(t.seqMarks.map(([p]) => minWl + p * (maxWl - minWl)))
+  .range(t.seqMarks.map(([, c]) => c))
+  .clamp(true);
 
-// --- Y axis (energy) -----------------------------------------------------------
-const tickValues = [...levels.map((d) => d.energy), 0];
-const yAxis = g
-  .append("g")
-  .call(
-    d3
-      .axisLeft(y)
-      .tickValues(tickValues)
-      .tickFormat((d) => (d === 0 ? "0 eV" : `${d.toFixed(2)} eV`))
-      .tickSize(6)
-  );
+// Y axis (energy)
+const yAxis = g.append("g").call(
+  d3
+    .axisLeft(y)
+    .tickValues([...levels.map((d) => d.energy), IONIZATION_EV])
+    .tickFormat((d) => (d === 0 ? "0" : d.toFixed(2)))
+    .tickSize(6)
+);
 yAxis.selectAll("text").attr("fill", t.inkSoft).style("font-size", "15px");
 yAxis.selectAll("line").attr("stroke", t.grid);
 yAxis.select(".domain").attr("stroke", t.inkSoft);
@@ -74,31 +107,31 @@ yAxis.select(".domain").attr("stroke", t.inkSoft);
 g.append("text")
   .attr("transform", "rotate(-90)")
   .attr("x", -ih / 2)
-  .attr("y", -88)
+  .attr("y", -78)
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "17px")
-  .text("Energy (eV)");
+  .text(ENERGY);
 
-// --- Ionization limit reference line -------------------------------------------
+// Ionization limit reference line
 g.append("line")
   .attr("x1", 0)
   .attr("x2", levelLineWidth)
-  .attr("y1", y(0))
-  .attr("y2", y(0))
+  .attr("y1", y(IONIZATION_EV))
+  .attr("y2", y(IONIZATION_EV))
   .attr("stroke", t.inkSoft)
   .attr("stroke-width", 2)
   .attr("stroke-dasharray", "8,6");
 
 g.append("text")
   .attr("x", levelLineWidth + 14)
-  .attr("y", y(0) + 5)
+  .attr("y", y(IONIZATION_EV) + 5)
   .attr("fill", t.inkSoft)
   .style("font-size", "15px")
   .style("font-style", "italic")
   .text("Ionization limit");
 
-// --- Energy level lines ----------------------------------------------------
+// Energy level lines
 g.selectAll(".level-line")
   .data(levels)
   .join("line")
@@ -120,16 +153,16 @@ g.selectAll(".level-label")
   .attr("fill", t.ink)
   .style("font-size", "16px")
   .style("font-weight", "500")
-  .text((d) => `n = ${d.n}`);
+  .text((d) => d.name);
 
-// --- Transition arrows, colored by transition wavelength -----------------------
+// Transition arrows, colored by wavelength
 const headLen = 14;
 transitions.forEach((tr, i) => {
   const x = arrowX(i);
-  const yFrom = y(energyOf(tr.from));
-  const yTo = y(energyOf(tr.to));
+  const yFrom = y(energyOf.get(tr.from));
+  const yTo = y(energyOf.get(tr.to));
   const dir = yTo > yFrom ? 1 : -1; // +1 = pointing down (emission), -1 = up (absorption)
-  const c = color(tr.wavelengthNm);
+  const c = color(tr.wavelength);
 
   g.append("line")
     .attr("x1", x)
@@ -140,10 +173,7 @@ transitions.forEach((tr, i) => {
     .attr("stroke-width", 3.5);
 
   g.append("path")
-    .attr(
-      "d",
-      `M ${x - 7} ${yTo - dir * headLen} L ${x + 7} ${yTo - dir * headLen} L ${x} ${yTo} Z`
-    )
+    .attr("d", `M ${x - 7} ${yTo - dir * headLen} L ${x + 7} ${yTo - dir * headLen} L ${x} ${yTo} Z`)
     .attr("fill", c);
 
   g.append("text")
@@ -151,10 +181,10 @@ transitions.forEach((tr, i) => {
     .attr("y", (yFrom + yTo) / 2)
     .attr("fill", t.inkSoft)
     .style("font-size", "13px")
-    .text(`${tr.wavelengthNm.toFixed(1)} nm`);
+    .text(`${tr.wavelength.toFixed(1)} nm`);
 });
 
-// --- Series group labels beneath the plot ---------------------------------------
+// Series group labels beneath the plot
 const seriesGroups = d3.rollup(
   transitions.map((tr, i) => ({ ...tr, x: arrowX(i) })),
   (v) => d3.mean(v, (d) => d.x),
@@ -171,7 +201,7 @@ for (const [series, cx] of seriesGroups) {
     .text(series);
 }
 
-// --- Direction legend ------------------------------------------------------
+// Direction legend
 g.append("text")
   .attr("x", 0)
   .attr("y", 22)
@@ -179,30 +209,30 @@ g.append("text")
   .style("font-size", "13px")
   .text("↓ emission   ↑ absorption");
 
-// --- Wavelength colorbar legend (vertical, in the right margin) ----------------
-const barX = iw + 44;
+// Wavelength colorbar legend (vertical, right of the level labels)
 const barWidth = 22;
 const barHeight = 300;
+const barX = levelLineWidth + 170;
 const barY = (ih - barHeight) / 2;
 
-const gradientId = "wavelength-gradient";
-const defs = svg.append("defs");
-const gradient = defs
+const gradient = svg
+  .append("defs")
   .append("linearGradient")
-  .attr("id", gradientId)
+  .attr("id", "wavelength-gradient")
   .attr("x1", "0")
   .attr("x2", "0")
   .attr("y1", "0")
   .attr("y2", "1");
-gradient.append("stop").attr("offset", "0%").attr("stop-color", t.seq[0]);
-gradient.append("stop").attr("offset", "100%").attr("stop-color", t.seq[1]);
+t.seqMarks.forEach(([p, c]) => {
+  gradient.append("stop").attr("offset", `${p * 100}%`).attr("stop-color", c);
+});
 
 g.append("rect")
   .attr("x", barX)
   .attr("y", barY)
   .attr("width", barWidth)
   .attr("height", barHeight)
-  .attr("fill", `url(#${gradientId})`)
+  .attr("fill", "url(#wavelength-gradient)")
   .attr("stroke", t.inkSoft)
   .attr("stroke-width", 1);
 
@@ -224,7 +254,7 @@ g.append("text")
   .style("font-size", "14px")
   .text("Wavelength");
 
-// --- Title ------------------------------------------------------------------
+// Title
 svg
   .append("text")
   .attr("x", width / 2)
