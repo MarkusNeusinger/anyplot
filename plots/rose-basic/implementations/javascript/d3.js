@@ -1,7 +1,7 @@
 // anyplot.ai
 // rose-basic: Basic Rose Chart
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 82/100 | Updated: 2026-12-13
+// Quality: 83/100 | Updated: 2026-12-13
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -37,7 +37,7 @@ const maxRadius = Math.min(width, height - marginTop) / 2 - 110;
 // Scales
 const rows = data.filter((d) => d[RAINFALL] != null);
 const angleStep = (2 * Math.PI) / data.length;
-const wedgeAngle = angleStep * 0.82;
+const wedgeAngle = angleStep;
 const maxRainfall = d3.max(rows, (d) => d[RAINFALL]);
 const radius = d3.scaleLinear().domain([0, maxRainfall]).nice().range([0, maxRadius]);
 
