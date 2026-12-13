@@ -8,8 +8,8 @@
 // Columns: set these to your data's column names
 const STAGE = "Semester";  // role: time_point
 const SOURCE = "Track";  // role: category
-const NEXT_STAGE = "Next semester";  // role: time_point
-const TARGET = "Next track";  // role: category
+const NEXT_STAGE = "Next semester";
+const TARGET = "Next track";
 const FLOW = "Students moving";  // role: flow
 const VALUE = "Students";  // role: value
 
@@ -55,14 +55,13 @@ const rows = data.filter((d) => d[FLOW] != null && d[TARGET] != null);
 const stages = [...new Set(rows.flatMap((d) => [d[STAGE], d[NEXT_STAGE]]))];
 const categories = [...new Set([...rows.map((d) => d[SOURCE]), ...rows.map((d) => d[TARGET])])];
 
-// Block sizes: a stage's outgoing flows for the first column, incoming flows after.
+// Block sizes: incoming flows, or outgoing flows for a stage nothing flows into.
 const counts = stages.map((stage, s) =>
   Object.fromEntries(
     categories.map((c) => [
       c,
-      s === 0
-        ? d3.sum(rows.filter((d) => d[STAGE] === stage && d[SOURCE] === c), (d) => d[FLOW])
-        : d3.sum(rows.filter((d) => d[NEXT_STAGE] === stage && d[TARGET] === c), (d) => d[FLOW]),
+      d3.sum(rows.filter((d) => d[NEXT_STAGE] === stage && d[TARGET] === c), (d) => d[FLOW]) ||
+        d3.sum(rows.filter((d) => d[STAGE] === stage && d[SOURCE] === c), (d) => d[FLOW]),
     ])
   )
 );
@@ -176,7 +175,7 @@ for (let s = 1; s < stages.length - 1; s++) {
       .style("stroke", "rgba(0,0,0,0.55)")
       .style("stroke-width", "3px")
       .style("stroke-linejoin", "round")
-      .text(counts[s][c]);
+      .text(`${c} ${counts[s][c]}`);
   }
 }
 
