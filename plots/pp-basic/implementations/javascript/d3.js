@@ -1,7 +1,7 @@
 // anyplot.ai
 // pp-basic: Probability-Probability (P-P) Plot
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 82/100 | Updated: 2026-12-13
+// Quality: 83/100 | Updated: 2026-12-13
 
 //# anyplot-orientation: square
 
@@ -50,8 +50,12 @@ const distName = data[0][DISTRIBUTION];
 const distLabel = distName.charAt(0).toUpperCase() + distName.slice(1);
 
 const margin = { top: 95, right: 70, bottom: 110, left: 110 };
-const iw = width - margin.left - margin.right;
-const ih = height - margin.top - margin.bottom;
+// Square plot area: equal steps of probability are equally long on both axes
+const side = Math.min(width - margin.left - margin.right, height - margin.top - margin.bottom);
+const iw = side;
+const ih = side;
+margin.left += (width - margin.left - margin.right - side) / 2;
+margin.top += (height - margin.top - margin.bottom - side) / 2;
 
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
 const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
