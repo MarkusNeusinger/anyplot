@@ -10,61 +10,64 @@ const margin = { top: 90, right: 60, bottom: 100, left: 120 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data: relative letter frequencies at each aligned position of a
-// synthetic transcription-factor binding-site motif (10 positions, DNA) -----
-const motif = [
-  { position: 1, freqs: { A: 0.7, C: 0.1, G: 0.1, T: 0.1 } },
-  { position: 2, freqs: { A: 0.05, C: 0.05, G: 0.8, T: 0.1 } },
-  { position: 3, freqs: { A: 0.05, C: 0.05, G: 0.05, T: 0.85 } },
-  { position: 4, freqs: { A: 0.3, C: 0.25, G: 0.25, T: 0.2 } },
-  { position: 5, freqs: { A: 0.1, C: 0.75, G: 0.1, T: 0.05 } },
-  { position: 6, freqs: { A: 0.9, C: 0.04, G: 0.03, T: 0.03 } },
-  { position: 7, freqs: { A: 0.4, C: 0.3, G: 0.2, T: 0.1 } },
-  { position: 8, freqs: { A: 0.2, C: 0.1, G: 0.65, T: 0.05 } },
-  { position: 9, freqs: { A: 0.1, C: 0.25, G: 0.1, T: 0.55 } },
-  { position: 10, freqs: { A: 0.28, C: 0.27, G: 0.24, T: 0.21 } },
-];
-
-// Shannon-entropy information content: DNA alphabet ceiling is log2(4) = 2 bits.
-const MAX_BITS = 2;
-const infoContent = (freqs) => {
-  const entropy = Object.values(freqs).reduce((sum, p) => (p > 0 ? sum - p * Math.log2(p) : sum), 0);
-  return MAX_BITS - entropy;
-};
-
-const stacks = motif.map((d) => {
-  const infoBits = infoContent(d.freqs);
-  const letters = Object.entries(d.freqs)
-    .sort((a, b) => a[1] - b[1]) // ascending: least-frequent letter drawn first (bottom), most-frequent lands on top
-    .map(([letter, freq]) => ({ letter, height: freq * infoBits }));
-  return { position: d.position, infoBits, letters };
-});
-
-// Most-conserved position (highest information content) — storytelling focal point.
-const peak = stacks.reduce((max, s) => (s.infoBits > max.infoBits ? s : max));
-
-// Standard nucleotide color convention (A green / C blue / G ochre / T red),
-// mapped onto the closest Imprint hues — a domain-convention semantic exception.
-const LETTER_COLOR = { A: t.palette[0], C: t.palette[2], G: t.palette[3], T: t.palette[4] };
-
 // Distinctive typeface pairing: serif display face for the title, workhorse
 // sans-serif for chrome/glyphs.
 const TITLE_FONT = "Georgia, 'Times New Roman', serif";
 const CHROME_FONT = "-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif";
 
-// --- Scales ------------------------------------------------------------
+// Constants
+// Standard nucleotide color convention (A green / C blue / G ochre / T red),
+// mapped onto the closest Imprint hues: a domain-convention semantic exception.
+const LETTER_COLOR = { A: t.palette[0], C: t.palette[2], G: t.palette[3], T: t.palette[4] };
+
+// Columns: set these to your data's column names
+const POSITION = "Position"; // role: position
+const LETTER = "Letter"; // role: letter
+const FREQUENCY = "Relative frequency"; // role: frequency
+
+// Data: relative letter frequencies at each aligned position of a synthetic
+// transcription-factor binding-site motif (10 positions, DNA). Replace with your own records.
+const data = [
+  [0.7, 0.1, 0.1, 0.1],
+  [0.05, 0.05, 0.8, 0.1],
+  [0.05, 0.05, 0.05, 0.85],
+  [0.3, 0.25, 0.25, 0.2],
+  [0.1, 0.75, 0.1, 0.05],
+  [0.9, 0.04, 0.03, 0.03],
+  [0.4, 0.3, 0.2, 0.1],
+  [0.2, 0.1, 0.65, 0.05],
+  [0.1, 0.25, 0.1, 0.55],
+  [0.28, 0.27, 0.24, 0.21],
+].flatMap((freqs, i) =>
+  ["A", "C", "G", "T"].map((letter, j) => ({ [POSITION]: i + 1, [LETTER]: letter, [FREQUENCY]: freqs[j] })),
+);
+
+// Plot
+// Shannon-entropy information content; the ceiling is log2(alphabet size), 2 bits for DNA.
+const maxBits = Math.log2(new Set(data.map((d) => d[LETTER])).size);
+const stacks = Array.from(d3.group(data, (d) => d[POSITION]), ([position, rows]) => {
+  const present = rows.filter((d) => d[FREQUENCY] != null && d[FREQUENCY] > 0);
+  const infoBits = maxBits + d3.sum(present, (d) => d[FREQUENCY] * Math.log2(d[FREQUENCY]));
+  const letters = present
+    .slice()
+    .sort((a, b) => a[FREQUENCY] - b[FREQUENCY]) // ascending: least-frequent letter drawn first (bottom), most-frequent lands on top
+    .map((d) => ({ letter: d[LETTER], height: d[FREQUENCY] * infoBits }));
+  return { position, infoBits, letters };
+});
+
+// Scales
 const x = d3
   .scaleBand()
-  .domain(motif.map((d) => d.position))
+  .domain(stacks.map((s) => s.position))
   .range([0, iw])
   .padding(0.18);
-const y = d3.scaleLinear().domain([0, MAX_BITS]).range([ih, 0]);
+const y = d3.scaleLinear().domain([0, maxBits]).range([ih, 0]);
 
-// --- SVG mount -----------------------------------------------------------
+// SVG mount
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
 const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
 
-// Subtle y-axis gridlines only (bar-like stacked chart)
+// Subtle y-axis gridlines only
 g.append("g")
   .selectAll("line")
   .data(y.ticks(4))
@@ -76,7 +79,7 @@ g.append("g")
   .attr("stroke", t.grid)
   .attr("stroke-width", 1);
 
-// --- Letter stacks: glyphs stretched to fill their allocated cell ----------
+// Letter stacks: glyphs stretched to fill their allocated cell
 const colWidth = x.bandwidth();
 for (const stack of stacks) {
   let cumulative = 0;
@@ -94,7 +97,7 @@ for (const stack of stacks) {
       .attr("y", 0)
       .style("font-family", CHROME_FONT)
       .style("font-weight", "900")
-      .style("fill", LETTER_COLOR[item.letter])
+      .style("fill", LETTER_COLOR[item.letter] ?? t.palette[1])
       .text(item.letter);
 
     const bbox = glyph.node().getBBox();
@@ -106,7 +109,7 @@ for (const stack of stacks) {
   }
 }
 
-// --- Axes ------------------------------------------------------------------
+// Axes
 const xAxis = g
   .append("g")
   .attr("transform", `translate(0,${ih})`)
@@ -118,7 +121,7 @@ const yAxis = g.append("g").call(d3.axisLeft(y).ticks(4).tickSize(0).tickPadding
 yAxis.selectAll("text").attr("fill", t.inkSoft).style("font-family", CHROME_FONT).style("font-size", "16px");
 yAxis.select(".domain").attr("stroke", t.inkSoft);
 
-// --- Axis labels -------------------------------------------------------
+// Axis labels
 g.append("text")
   .attr("x", iw / 2)
   .attr("y", ih + 70)
@@ -126,7 +129,7 @@ g.append("text")
   .attr("fill", t.ink)
   .style("font-family", CHROME_FONT)
   .style("font-size", "18px")
-  .text("Position");
+  .text(POSITION);
 
 g.append("text")
   .attr("transform", "rotate(-90)")
@@ -138,30 +141,7 @@ g.append("text")
   .style("font-size", "18px")
   .text("Information content (bits)");
 
-// --- Storytelling callout: flag the single most-conserved position ---------
-const peakX = x(peak.position) + colWidth / 2;
-const peakTopY = y(peak.infoBits);
-
-g.append("line")
-  .attr("x1", peakX)
-  .attr("x2", peakX)
-  .attr("y1", peakTopY - 34)
-  .attr("y2", peakTopY - 6)
-  .attr("stroke", t.inkSoft)
-  .attr("stroke-width", 1.5)
-  .attr("stroke-dasharray", "3,3");
-
-g.append("text")
-  .attr("x", peakX)
-  .attr("y", peakTopY - 42)
-  .attr("text-anchor", "middle")
-  .attr("fill", t.inkSoft)
-  .style("font-family", CHROME_FONT)
-  .style("font-style", "italic")
-  .style("font-size", "14px")
-  .text("Most conserved position");
-
-// --- Title ---------------------------------------------------------------
+// Title
 svg
   .append("text")
   .attr("x", width / 2)
