@@ -2,112 +2,114 @@ library: d3
 language: javascript
 specification_id: curve-power-duration
 created: '2026-06-13T22:31:43Z'
-updated: '2026-06-13T22:53:04Z'
+updated: '2026-12-13T08:54:57Z'
 generated_by: claude-sonnet
-workflow_run: 27480499382
+workflow_run: 49089004981
 issue: 8647
-language_version: 22.22.3
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/curve-power-duration/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/curve-power-duration/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/curve-power-duration/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/curve-power-duration/javascript/d3/plot-dark.html
-quality_score: 90
+quality_score: 84
 review:
   strengths:
-  - 'Clean D3 idioms throughout: scaleLog, line with CatmullRom curve, SVG clipPath,
-    axisBottom with custom tickValues/tickFormat — all idiomatic'
-  - Deterministic LCG (seed=42) ensures reproducibility in the browser environment
-    where Math.random cannot be seeded
-  - Solid linestyle for empirical MMP vs dashed for CP model provides redundant encoding
-    beyond color alone
-  - 'All required spec features present: log X-axis, human-readable tick labels, empirical
-    MMP curve, CP model overlay (dashed), reference duration markers (5s/1min/5min/20min
-    FTP), CP horizontal asymptote with label'
-  - 'Perfect data quality: physiologically accurate CP=280W, W’=20000J cyclist, monotonically-enforced
-    empirical curve, neuromuscular-to-aerobic blend model'
-  - 'Correct Imprint palette: palette[0] (#009E73) for empirical curve, palette[1]
-    (#C475FD) for model fit; chrome tokens used throughout for theme-adaptive text
-    and grid'
-  - Clip path correctly prevents the CP model line (which diverges to infinity at
-    t→0) from overflowing the plot area
+  - 'Idiomatic D3 throughout: d3.scaleLog with axisBottom tickValues/tickFormat turning
+    seconds into human-readable 1s / 5min / 1h ticks, d3.line().defined() for missing
+    values, and data joins for the dots and the grid'
+  - 'The empirical MMP curve is the clear primary series (solid #009E73, 3.5 px stroke,
+    r=6 dots with page-colored rings), and the dashed lavender CP model stays distinguishable
+    where the two nearly coincide'
+  - An SVG clipPath keeps the hyperbolic model line, which diverges toward 20 000
+    W at 1 s, inside the plot area instead of stretching the y-axis
+  - The CP asymptote comes from a least-squares fit of the model column against 1/duration
+    and is labeled in the right margin, so the label follows the data when the records
+    are replaced
+  - Reference markers at 5 s, 1 min, 5 min and 20 min (FTP) sit at their log positions
+    as half-opacity dashed lines that stay behind the data
+  - Theme tokens are used for every piece of chrome, so both renders are fully legible
+    and the series colors are identical in both
   weaknesses:
-  - Reference marker labels and legend text at 13px CSS (26px source) are slightly
-    small; prefer 14–15px CSS so they remain readable when the PNG is scaled to ~400px
-    mobile width
-  - Empirical curve dots at r=4px CSS (8px source) are quite small for a 3200-px canvas
-    and barely distinguishable at mobile scale — increase to r=6px CSS
-  - 'Design Excellence could be elevated: consider adding explicit power-value annotations
-    at the 5s / 5min / 20min reference durations (watt callouts) to create a clearer
-    focal point and push storytelling beyond neutral display'
+  - 'VQ-02 (both): the vertical reference lines run straight through their own labels
+    ("5 s", "1 min", "5 min", "20 min (FTP)") at the top of the plot → keep each label
+    clear of its marker line (for example, end the line below the label or add a page-colored
+    backing behind the text). Likely cause: reference lines drawn from y1=0 while
+    the labels sit at y=18/34 centered on the same x.'
+  - 'DQ-03 (both): the 1 s sprint peak reads about 1450 W on the y-axis, while the
+    spec''s example cyclist peaks near 1100 W → about 1100 W (−350 W). Likely cause:
+    empiricalBase blends in CP + W''/t at weight ~0.02 at 1 s, which adds about 390
+    W (20 280 W × 0.019) to the 1100 W neuromuscular term.'
+  - 'Suggestion: a few watt callouts at the reference durations (the Notes allow them)
+    would give the reader the 5 s, 5 min and 20 min values without reading them off
+    the grid.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 — correct
-      Chrome: Title "curve-power-duration · javascript · d3 · anyplot.ai" in dark ink at 22px CSS — fully visible. Axis labels "Duration (log scale)" and "Mean-Maximal Power (W)" in dark ink at 16px CSS — clearly readable. X-axis tick labels (1s, 5s, 15s, 30s, 1min, 5min, 10min, 20min, 1h, 3h, 5h) and Y-axis tick labels (0W–1600W) at 14px CSS — clearly readable. Reference duration labels (5s, 1min, 5min, 20min / FTP) at 13px CSS — readable but slightly small.
-      Data: Empirical MMP curve in #009E73 (brand green), solid line with small dots (r=4px). CP model fit in #C475FD (lavender), dashed line that diverges steeply at short durations and converges toward CP at long durations. CP asymptote dashed line at 280W with "CP = 280 W" label at right margin. Subtle vertical reference markers with annotations. Legend in bottom-right with elevated-bg box.
-      Legibility verdict: PASS — all text readable; no light-on-light issues.
+      Background: warm off-white #FAF8F1, correct.
+      Chrome: title "curve-power-duration · javascript · d3 · anyplot.ai" bold dark ink, about 32% of the width; axis titles "Duration (log scale)" and "Mean-Maximal Power (W)" in dark ink; x ticks 1s, 5s, 15s, 30s, 1min, 5min, 10min, 20min, 1h, 3h, 5h and y ticks 0 W–1600 W in ink-soft; reference labels "5 s", "1 min", "5 min", "20 min (FTP)" at the top, crossed by their dashed marker lines; "CP = 280 W" in the right margin. All readable.
+      Data: empirical MMP curve solid #009E73 with 40 r=6 dots, falling from ~1450 W at 1 s to ~280 W at 5 h, never rising; CP model fit dashed lavender #C475FD entering from the top near 15 s, crossing the curve near 40 s and merging with it from ~3 min; gray dashed CP asymptote at 280 W; legend box bottom-right on the elevated surface.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 — correct
-      Chrome: Title and axis labels render in light ink (#F0EFE8 / #B8B7B0) — clearly visible against dark background. Tick labels light-colored — no dark-on-dark failures. Reference marker labels and legend text also appear in light tones. CP asymptote label "CP = 280 W" visible on right side.
-      Data: Empirical MMP curve remains identical #009E73 green; CP model fit remains #C475FD lavender — data colors are identical to light render, only chrome flipped. Legend box uses elevated dark background (#242420), looks clean.
-      Legibility verdict: PASS — all text readable against dark background; no dark-on-dark failures observed.
+      Background: warm near-black #1A1A17, correct.
+      Chrome: title, axis titles, ticks, reference labels and the CP label all in light ink, clearly readable; no dark-on-dark text. Grid subtle but visible. Legend box on the dark elevated surface with light text.
+      Data: identical #009E73 empirical curve and #C475FD dashed model as in the light render; only the chrome flipped.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set; title 22px, axis labels 16px, ticks
-          14px — well-proportioned. Minor: reference/legend text at 13px CSS (26px
-          source) is slightly small at mobile scale.'
+        comment: 'Title 22px, axis titles 16px, ticks, reference labels and legend
+          14px: at the JavaScript reference sizes, readable in both themes'
       - id: VQ-02
         name: No Overlap
-        score: 6
-        max: 6
-        passed: true
-        comment: No overlapping text or data elements in either render.
-      - id: VQ-03
-        name: Element Visibility
         score: 5
         max: 6
         passed: true
-        comment: Main curves clearly visible. Empirical dot radius 4px CSS (8px source)
-          is slightly small at 3200px canvas — barely distinguishable at mobile scale.
+        comment: The reference marker lines run through their own labels at the top
+          (defect line); no other collisions
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: 40 sparse points drawn as prominent r=6 dots on a 3.5px line; legend
+          glyphs match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green (#009E73) vs lavender (#C475FD) are distinct hues; solid vs
-          dashed linestyle provides redundant encoding — CVD-safe.
+        comment: 'Green vs lavender plus solid vs dashed: redundant encoding, CVD-safe'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Generous balanced margins (100/120/90/120). Plot fills canvas well.
-          No clipping. Canvas gate passed.
+        comment: Canvas gate passed; plot fills the canvas with balanced margins;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X: ''Duration (log scale)'', Y: ''Mean-Maximal Power (W)'' — descriptive
-          with units.'
+        comment: Mean-Maximal Power (W); Duration (log scale) with duration units
+          on every tick
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: palette[0]=#009E73 for empirical MMP; palette[1]=#C475FD for CP model.
-          Chrome tokens used throughout. Both themes correct.
+        comment: 'palette[0] #009E73 first series, palette[1] for the model; correct
+          backgrounds in both themes'
     design_excellence:
-      score: 13
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -115,25 +117,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Clean professional look above library defaults. Thoughtful series
-          distinction (solid+dots vs dashed), subtle reference lines, proper legend
-          box. Not quite FiveThirtyEight-level.
+        comment: 'Hierarchy chosen beyond the baseline: heavy solid primary curve
+          with ringed dots vs thinner dashed model, two-line ''20 min (FTP)'' label,
+          CP value placed in the right margin'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Y-axis grid only with t.grid color, reference lines at 0.5 opacity,
-          asymptote at 0.65 opacity, no top/right spines. Good refinement above defaults.
+        comment: Reference lines at 0.5 opacity and asymptote at 0.65 recede behind
+          the data; clip path keeps the diverging model tidy
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: 'Reference markers at training-relevant durations guide the viewer.
-          CP asymptote shows aerobic ceiling. Model overlay tells the CP/W'' story.
-          Missing: explicit power callouts at key reference durations would elevate
-          storytelling.'
+        comment: Data displayed with the annotations the Notes ask for; no focal point
+          chosen beyond them
     spec_compliance:
       score: 15
       max: 15
@@ -143,31 +143,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct power-duration curve with log X-axis, empirical MMP + CP
-          model overlay.
+        comment: Power duration curve on a log time axis with CP model overlay
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All required features: log scale, human-readable ticks, empirical
-          curve, dashed model line, 4 reference markers, CP asymptote with label.'
+        comment: 'C1 human-readable log ticks, C2 non-increasing empirical curve,
+          C3 dashed secondary model leveling toward CP, C4 four reference markers
+          with labels, C5 labeled CP asymptote: all shown'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Duration (log seconds) on X, watts on Y. Monotonic enforcement applied.
-          Model converges to CP at long durations.
+        comment: Duration on log x, watts on y from 0; dots at their values; domain
+          from d3.extent
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''curve-power-duration · javascript · d3 · anyplot.ai'' —
-          correct format. Legend: ''Empirical MMP'' and ''CP model fit'' — appropriate.'
+        comment: Mandated title format; legend 'Empirical MMP' / 'CP model fit' with
+          matching glyphs
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -175,22 +175,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows neuromuscular peak at short durations, characteristic decay,
-          model convergence, CP asymptote, reference training thresholds.
+        comment: Sprint ceiling, steep decay, long flat tail, model divergence at
+          short durations and convergence to CP
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Synthetic well-trained cyclist matching spec parameters (CP=280W,
-          W'=20000J, sprint ~1100W). Cycling analytics is neutral.
+        comment: Synthetic well-trained cyclist, neutral sports-science context
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: CP=280W, W'=20000J, sprint peak ~1100W — all physiologically accurate
-          for a well-trained amateur/club cyclist.
+        comment: 'Checked: CP 280 W (asymptote label and tail), W'' 20 000 J in the
+          model, durations 1 s–5 h. The 1 s peak reads ~1450 W, not the spec''s ~1100
+          W (defect line)'
     code_quality:
       score: 10
       max: 10
@@ -200,67 +200,66 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Small helper functions (logspace, lcg, empiricalBase) are necessary
-          for this JavaScript implementation; overall flow is Data → SVG → Scales
-          → Annotations → Lines → Axes → Labels → Legend → Title.
+        comment: Constants → Data block (IIFE with seeded LCG) → Plot, top to bottom;
+          helpers only inside the Data block
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic LCG with fixed seed 42 ensures reproducibility in the
-          browser environment.
+        comment: Fixed-seed LCG (42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports needed; uses only provided globals (d3, ANYPLOT_TOKENS,
-          ANYPLOT_SIZE).
+        comment: No imports; only harness globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, well-organized D3 code. No fake functionality or over-engineering.
+        comment: Least-squares CP fit is short and uses d3.mean/d3.sum; d3 has no
+          regression call
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: D3 is interactive; harness handles PNG/HTML output. Current D3 7.9.0
-          API used.
+        comment: Mount-node contract followed; D3 7 API; no animation
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: 'Excellent D3 idioms: scaleLog, line() with curveCatmullRom, axisBottom/Left
-          with tickValues/tickFormat, selectAll/data/join for dots and gridlines.'
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: 'Uses D3-distinctive features: curveCatmullRom.alpha(0.5) for smooth
-          curves, SVG clipPath for model line overflow prevention, custom log-scale
-          tick formatter, d3.scaleLog domain/range setup.'
+        comment: d3.line().defined() for missing values, data joins for dots and grid,
+          axis tickValues/tickFormat on scaleLog, domains from d3.extent/d3.max
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: SVG clipPath applied to the paths, centripetal curveCatmullRom.alpha(0.5)
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T08:51:11Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - manual-ticks
   - custom-legend
+  - layer-composition
+  - html-export
   patterns:
   - data-generation
-  - iteration-over-groups
   dataprep:
-  - interpolation
+  - regression
   styling:
-  - alpha-blending
+  - edge-highlighting
   - grid-styling
