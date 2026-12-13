@@ -1,7 +1,7 @@
 // anyplot.ai
 // curve-oc: Operating Characteristic (OC) Curve
-// Library: echarts 5.5.1 | JavaScript 22.22.3
-// Quality: 89/100 | Created: 2026-06-20
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 82/100 | Updated: 2026-12-13
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
@@ -26,19 +26,32 @@ function ocProb(n, c, p) {
   return Math.min(1, Math.max(0, sum));
 }
 
-// --- Data -------------------------------------------------------------------
-const X_MAX = 0.20;
-const pVals = Array.from({ length: 201 }, (_, i) => (i * X_MAX) / 200);
+// Columns: set these to your data's column names
+const FRACTION = "Fraction Defective (p)";  // role: fraction_defective
+const PROBABILITY = "Probability of Acceptance";  // role: probability_acceptance
+const PLAN = "Sampling plan";  // role: sample_plan
 
-const AQL  = 0.02;   // Acceptable Quality Level
-const LTPD = 0.10;   // Lot Tolerance Percent Defective
+// Constants
+const AQL = 0.02;   // Acceptable Quality Level
+const LTPD = 0.10;  // Lot Tolerance Percent Defective
 
+// Data: one record per (plan, fraction defective); replace with your own rows
 const PLANS = [
-  { n:  50, c: 1, label: "n=50, c=1"  },
-  { n:  50, c: 2, label: "n=50, c=2"  },
-  { n: 100, c: 2, label: "n=100, c=2" },
-  { n: 100, c: 3, label: "n=100, c=3" },
+  { n: 50, c: 1 },
+  { n: 50, c: 2 },
+  { n: 100, c: 2 },
+  { n: 100, c: 3 },
 ];
+const data = PLANS.flatMap(({ n, c }) =>
+  Array.from({ length: 201 }, (_, i) => {
+    const p = +((i * 0.2) / 200).toFixed(6);
+    return { [FRACTION]: p, [PROBABILITY]: +ocProb(n, c, p).toFixed(6), [PLAN]: `n=${n}, c=${c}` };
+  })
+);
+
+// Plot: reads only data and the constants above
+const plans = [...new Set(data.map((d) => d[PLAN]))];
+const xMax = Math.max(...data.map((d) => d[FRACTION]));
 
 const refLineStyle = {
   silent: true,
@@ -47,17 +60,17 @@ const refLineStyle = {
   lineStyle: { type: "dashed", color: t.inkSoft, width: 1.5, opacity: 0.65 },
   label: { show: true, fontSize: 14, color: t.inkSoft, formatter: "{b}" },
   data: [
-    { name: "AQL (2%)",  xAxis: AQL,  label: { position: "insideStartTop" } },
-    { name: "LTPD (10%)", xAxis: LTPD, label: { position: "insideStartTop" } },
+    { name: "AQL (2%)",  xAxis: AQL,  label: { position: "end", fontSize: 16 } },
+    { name: "LTPD (10%)", xAxis: LTPD, label: { position: "end", fontSize: 16 } },
     { name: "1−α = 95%", yAxis: 0.95, label: { position: "insideEndTop" } },
     { name: "β = 10%",   yAxis: 0.10, label: { position: "insideEndTop" } },
   ],
 };
 
-const curveSeries = PLANS.map((plan, idx) => ({
-  name: plan.label,
+const curveSeries = plans.map((plan, idx) => ({
+  name: plan,
   type: "line",
-  data: pVals.map((p) => [+(p.toFixed(6)), +(ocProb(plan.n, plan.c, p).toFixed(6))]),
+  data: data.filter((d) => d[PLAN] === plan).map((d) => [d[FRACTION], d[PROBABILITY]]),
   lineStyle: { width: 3.5, color: t.palette[idx] },
   itemStyle: { color: t.palette[idx] },
   symbol: "none",
@@ -65,7 +78,6 @@ const curveSeries = PLANS.map((plan, idx) => ({
   ...(idx === 0 ? { markLine: refLineStyle } : {}),
 }));
 
-// --- Chart ------------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 chart.setOption({
   animation: false,
@@ -95,12 +107,12 @@ chart.setOption({
   grid: { left: 120, right: 200, top: 145, bottom: 90 },
   xAxis: {
     type: "value",
-    name: "Fraction Defective (p)",
+    name: FRACTION,
     nameLocation: "middle",
     nameGap: 52,
     nameTextStyle: { color: t.ink, fontSize: 18 },
     min: 0,
-    max: X_MAX,
+    max: xMax,
     axisLabel: {
       color: t.inkSoft,
       fontSize: 14,
@@ -111,7 +123,7 @@ chart.setOption({
   },
   yAxis: {
     type: "value",
-    name: "Probability of Acceptance",
+    name: PROBABILITY,
     nameLocation: "middle",
     nameGap: 70,
     nameTextStyle: { color: t.ink, fontSize: 18 },

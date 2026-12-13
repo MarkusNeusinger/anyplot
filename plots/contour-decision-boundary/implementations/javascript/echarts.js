@@ -8,7 +8,7 @@ const t = window.ANYPLOT_TOKENS;
 
 // Constants
 const K = 9; // neighbors that vote in the k-NN classifier
-const MESH = 180; // mesh cells per axis for the decision surface
+const MESH = 200; // mesh cells per axis for the decision surface
 
 // Columns: set these to your data's column names
 const LENGTH = "Petal Length (cm)"; // role: X1
@@ -193,7 +193,7 @@ chart.setOption({
       z: 4,
       symbol: "diamond",
       symbolSize: 26,
-      itemStyle: { borderColor: t.amber, borderWidth: 3 },
+      itemStyle: { color: t.pageBg, borderColor: t.amber, borderWidth: 3 },
       data: misclassified,
     },
   ],
