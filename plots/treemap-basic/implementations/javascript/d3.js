@@ -6,54 +6,42 @@
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// R&D budget allocation ($ thousands) by division and project
-const data = {
+// Columns: set these to your data's column names
+const DIVISION = "Division";  // role: category
+const PROJECT = "Project";  // role: subcategory
+const BUDGET = "Budget ($ thousands)";  // role: value
+
+// Data: replace this block with your own records, one object per row
+const data = [
+  { [DIVISION]: "Software Engineering", [PROJECT]: "Platform Core", [BUDGET]: 420 },
+  { [DIVISION]: "Software Engineering", [PROJECT]: "Mobile Apps", [BUDGET]: 310 },
+  { [DIVISION]: "Software Engineering", [PROJECT]: "DevOps Tooling", [BUDGET]: 180 },
+  { [DIVISION]: "Software Engineering", [PROJECT]: "API Gateway", [BUDGET]: 140 },
+  { [DIVISION]: "Hardware Engineering", [PROJECT]: "Sensor R&D", [BUDGET]: 260 },
+  { [DIVISION]: "Hardware Engineering", [PROJECT]: "PCB Design", [BUDGET]: 190 },
+  { [DIVISION]: "Hardware Engineering", [PROJECT]: "Prototyping Lab", [BUDGET]: 150 },
+  { [DIVISION]: "Data Science", [PROJECT]: "ML Platform", [BUDGET]: 240 },
+  { [DIVISION]: "Data Science", [PROJECT]: "Forecasting Models", [BUDGET]: 170 },
+  { [DIVISION]: "Data Science", [PROJECT]: "Data Pipeline", [BUDGET]: 130 },
+  { [DIVISION]: "Product Design", [PROJECT]: "UX Research", [BUDGET]: 150 },
+  { [DIVISION]: "Product Design", [PROJECT]: "Visual Design", [BUDGET]: 110 },
+  { [DIVISION]: "Quality Assurance", [PROJECT]: "Automated Testing", [BUDGET]: 160 },
+  { [DIVISION]: "Quality Assurance", [PROJECT]: "Manual QA", [BUDGET]: 90 },
+];
+
+// Plot: reads only data and the constants above
+const tree = {
   name: "root",
-  children: [
-    {
-      name: "Software Engineering",
-      children: [
-        { name: "Platform Core", value: 420 },
-        { name: "Mobile Apps", value: 310 },
-        { name: "DevOps Tooling", value: 180 },
-        { name: "API Gateway", value: 140 },
-      ],
-    },
-    {
-      name: "Hardware Engineering",
-      children: [
-        { name: "Sensor R&D", value: 260 },
-        { name: "PCB Design", value: 190 },
-        { name: "Prototyping Lab", value: 150 },
-      ],
-    },
-    {
-      name: "Data Science",
-      children: [
-        { name: "ML Platform", value: 240 },
-        { name: "Forecasting Models", value: 170 },
-        { name: "Data Pipeline", value: 130 },
-      ],
-    },
-    {
-      name: "Product Design",
-      children: [
-        { name: "UX Research", value: 150 },
-        { name: "Visual Design", value: 110 },
-      ],
-    },
-    {
-      name: "Quality Assurance",
-      children: [
-        { name: "Automated Testing", value: 160 },
-        { name: "Manual QA", value: 90 },
-      ],
-    },
-  ],
+  children: Array.from(
+    d3.group(
+      data.filter((d) => d[BUDGET] != null),
+      (d) => d[DIVISION],
+    ),
+    ([name, rows]) => ({ name, children: rows.map((d) => ({ name: d[PROJECT], value: d[BUDGET] })) }),
+  ),
 };
 
-const divisions = data.children.map((d) => d.name);
+const divisions = tree.children.map((d) => d.name);
 const color = d3.scaleOrdinal().domain(divisions).range(t.palette);
 
 // --- Layout -------------------------------------------------------------------
@@ -62,7 +50,7 @@ const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
 const root = d3
-  .hierarchy(data)
+  .hierarchy(tree)
   .sum((d) => d.value)
   .sort((a, b) => b.value - a.value);
 
@@ -140,26 +128,26 @@ projectGroup
   .attr("stroke", t.pageBg)
   .attr("stroke-width", 2);
 
-const labelableProjects = projectGroup.filter((d) => d.x1 - d.x0 > 90 && d.y1 - d.y0 > 34);
+const labelableProjects = projectGroup.filter((d) => d.x1 - d.x0 > d.data.name.length * 8 + 16 && d.y1 - d.y0 > 38);
 
 labelableProjects
   .append("text")
   .attr("x", (d) => d.x0 + 8)
-  .attr("y", (d) => d.y0 + 20)
+  .attr("y", (d) => d.y0 + 22)
   .attr("fill", (d) => d.label)
-  .style("font-size", "13px")
+  .style("font-size", "14px")
   .style("font-weight", "600")
   .style("font-family", "system-ui, sans-serif")
   .text((d) => d.data.name);
 
 labelableProjects
-  .filter((d) => d.y1 - d.y0 > 52)
+  .filter((d) => d.y1 - d.y0 > 56)
   .append("text")
   .attr("x", (d) => d.x0 + 8)
-  .attr("y", (d) => d.y0 + 38)
+  .attr("y", (d) => d.y0 + 42)
   .attr("fill", (d) => d.label)
   .attr("opacity", 0.85)
-  .style("font-size", "12px")
+  .style("font-size", "14px")
   .style("font-family", "system-ui, sans-serif")
   .text((d) => `$${d.data.value}k`);
 
