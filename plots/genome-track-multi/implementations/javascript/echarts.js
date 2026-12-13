@@ -12,7 +12,7 @@ const COVERAGE = "coverage";
 const VARIANTS = "variants";
 const REGULATORY = "regulatory";
 const KIND_HEIGHT = { [GENES]: 190, [COVERAGE]: 170, [VARIANTS]: 190, [REGULATORY]: 150 };
-const UNIT_LABEL = { [COVERAGE]: "Depth", [VARIANTS]: "Qual" };
+const UNIT_LABEL = { [COVERAGE]: "Depth (×)", [VARIANTS]: "Quality (Phred)" };
 
 // Columns: set these to your data's column names
 const CHROMOSOME = "chromosome"; // role: chromosome
@@ -36,8 +36,8 @@ const data = (() => {
   };
 
   const genes = [
-    { name: "GeneA", strand: "+", exons: [[140701000, 140701500], [140702800, 140703400], [140704600, 140705100], [140706400, 140707000], [140707600, 140708000]] },
-    { name: "GeneB", strand: "-", exons: [[140710500, 140711100], [140712300, 140712900], [140714000, 140714600], [140715800, 140716400], [140717800, 140718500]] },
+    { name: "CDK19L", strand: "+", exons: [[140701000, 140701500], [140702800, 140703400], [140704600, 140705100], [140706400, 140707000], [140707600, 140708000]] },
+    { name: "SLC52B", strand: "-", exons: [[140710500, 140711100], [140712300, 140712900], [140714000, 140714600], [140715800, 140716400], [140717800, 140718500]] },
   ];
   const variants = [
     [140701200, 42, "SNP"], [140702900, 55, "SNP"], [140703600, 28, "Indel"], [140704800, 60, "SNP"], [140706100, 33, "SNP"],
@@ -46,7 +46,7 @@ const data = (() => {
   ];
   const regulatory = [
     ["Promoter", 140700550, 140701000], ["Enhancer", 140708800, 140709400],
-    ["Promoter", 140718500, 140718950], ["Enhancer", 140719300, 140719900],
+    ["Promoter", 140718000, 140718450], ["Enhancer", 140719200, 140719800],
   ];
   const insideExon = (pos) => genes.some((g) => g.exons.some(([s, e]) => pos >= s && pos <= e));
 
@@ -174,7 +174,7 @@ if (layout[GENES]) {
       type: "text",
       x: xPix(gStart),
       y: yIn(GENES, 9.5),
-      style: { text: `${name} (${strand})`, fill: color, fontSize: 13, fontWeight: "bold" },
+      style: { text: `${name} (${strand})`, fill: color, fontSize: 14, fontWeight: "bold" },
     });
   });
 }
@@ -191,7 +191,7 @@ rowsOf(REGULATORY).forEach((r) => {
     type: "text",
     x: xPix(r[START]),
     y: yIn(REGULATORY, 9.2),
-    style: { text: r[LABEL] ?? r[FEATURE_TYPE], fill: color, fontSize: 12, fontWeight: "bold" },
+    style: { text: r[LABEL] ?? r[FEATURE_TYPE], fill: color, fontSize: 14, fontWeight: "bold" },
   });
 });
 
@@ -208,20 +208,20 @@ ticks.forEach((x) => {
   graphicEls.push(
     { type: "line", z: -10, shape: { x1: px, y1: layout[trackNames[0]].top, x2: px, y2: AXIS_Y }, style: { stroke: t.grid, lineWidth: 1 } },
     { type: "line", shape: { x1: px, y1: AXIS_Y, x2: px, y2: AXIS_Y + 6 }, style: { stroke: t.inkSoft, lineWidth: 1 } },
-    { type: "text", x: px, y: AXIS_Y + 26, style: { text: x.toLocaleString("en-US"), fill: t.inkSoft, fontSize: 13, textAlign: "center" } },
+    { type: "text", x: px, y: AXIS_Y + 26, style: { text: x.toLocaleString("en-US"), fill: t.inkSoft, fontSize: 14, textAlign: "center" } },
   );
 });
 graphicEls.push({
   type: "text",
   x: GRID_LEFT + GRID_WIDTH / 2,
   y: AXIS_Y + 52,
-  style: { text: `${CHROM} position (bp)`, fill: t.inkSoft, fontSize: 14, textAlign: "center" },
+  style: { text: `${CHROM} position (bp)`, fill: t.inkSoft, fontSize: 16, textAlign: "center" },
 });
 
 // Value tracks (coverage, variants) are ECharts grids; their unit labels sit in the top-right corner
 const valueTracks = trackNames.filter((n) => UNIT_LABEL[n]);
 valueTracks.forEach((n) =>
-  graphicEls.push({ type: "text", x: GRID_LEFT + GRID_WIDTH - 6, y: layout[n].top + 10, style: { text: UNIT_LABEL[n], fill: t.inkSoft, fontSize: 12, textAlign: "right" } }),
+  graphicEls.push({ type: "text", x: GRID_LEFT + GRID_WIDTH - 6, y: layout[n].top + 10, style: { text: UNIT_LABEL[n], fill: t.inkSoft, fontSize: 14, textAlign: "right" } }),
 );
 const niceMax = (v) => {
   const mag = 10 ** Math.floor(Math.log10(v));
@@ -251,7 +251,7 @@ const valueAxis = (n) => ({
   position: "right",
   axisLine: { show: false },
   axisTick: { show: false },
-  axisLabel: { color: t.inkSoft, fontSize: 12 },
+  axisLabel: { color: t.inkSoft, fontSize: 14 },
   splitLine: { show: false },
 });
 
@@ -273,7 +273,7 @@ chart.setOption({
     itemWidth: 14,
     itemHeight: 14,
     itemGap: 16,
-    textStyle: { color: t.inkSoft, fontSize: 13 },
+    textStyle: { color: t.inkSoft, fontSize: 16 },
   },
   grid: valueTracks.map((n) => ({ left: GRID_LEFT, right: GRID_RIGHT, top: layout[n].top, height: layout[n].h })),
   xAxis: valueTracks.map((n) => ({ gridIndex: valueTracks.indexOf(n), type: "value", min: REGION_START, max: REGION_END, show: false })),
