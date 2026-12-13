@@ -90,7 +90,7 @@ g.append("text")
   .attr("x", iw - 6)
   .attr("y", y2(THRESHOLD) - 7)
   .attr("text-anchor", "end")
-  .attr("fill", t.amber)
+  .attr("fill", t.inkSoft)
   .style("font-size", "14px")
   .style("font-weight", "600")
   .text(THRESHOLD_LABEL);
