@@ -2,9 +2,9 @@ library: d3
 language: javascript
 specification_id: point-basic
 created: '2026-09-05T10:44:38Z'
-updated: '2026-12-13T12:31:56Z'
+updated: '2026-12-13T12:38:36Z'
 generated_by: claude-sonnet
-workflow_run: 49109329470
+workflow_run: 49110001567
 issue: 2551
 language_version: 22.23.5
 library_version: 7.9.2
@@ -12,37 +12,32 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/point-bas
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/point-basic/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/point-basic/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/point-basic/javascript/d3/plot-dark.html
-quality_score: 84
+quality_score: 87
 review:
   strengths:
   - Idiomatic d3 data join of row groups translated to each band centre, so whisker,
     caps, marker and value label share one position
   - Opacity hierarchy (whisker 0.45, caps 0.7, opaque marker with page-colored halo)
     makes each estimate the first read in both themes
+  - Value axis fitted to the intervals (d3.min/d3.max padded and .nice()), so the
+    seven intervals use the full plot width
   - Rows ranked by estimate against a single mean reference line, the one reference
     line the Notes allow
   - Fully theme-adaptive chrome from ANYPLOT_TOKENS; brand green identical in both
     renders and all text legible on both surfaces
-  - Adaptable data block with role constants; axis title comes from the ESTIMATE constant
-    and missing estimates are filtered out
   weaknesses:
-  - 'SC-03 (both): the value axis runs 0–10 while every interval lies between 5.1
-    and 8.8, so the left half of the plot area (0–5) is empty and the intervals are
-    squeezed into the right half → fit the domain to the data with a little room,
-    e.g. d3.extent of LOWER/UPPER padded and .nice() (about 5–9). Likely cause: `d3.scaleLinear().domain([0,
-    Math.ceil(maxUpper + 0.5)])` at line 49 pins the lower bound to 0.'
   - 'Suggestion: a slightly heavier whisker opacity in the dark render would lift
     the interval lines further off the #1A1A17 page.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white, matches #FAF8F1.
-      Chrome: bold dark title "point-basic · javascript · d3 · anyplot.ai" centred at top; seven category labels on the left (Checkout Flow, Customer Support, Search Relevance, Mobile App, Delivery Speed, Product Packaging, Return Process) ranked by estimate; x ticks 0–10 in steps of 2; axis title "Mean Satisfaction Score (1–10 scale)"; subtle vertical grid; dashed ink mean line at 7.2 labelled "Mean: 7.2" above the plot; a bold value column (8.4 … 5.8) right of the widest interval. All text readable.
-      Data: #009E73 markers (r=10, page-colored halo) on translucent green whiskers with end caps; all intervals sit between 5.1 and 8.8, leaving the 0–5 half of the plot empty.
+      Chrome: bold dark title "point-basic · javascript · d3 · anyplot.ai" centred at top; seven category labels on the left (Checkout Flow, Customer Support, Search Relevance, Mobile App, Delivery Speed, Product Packaging, Return Process) ranked by estimate; x ticks 5–9 in steps of 1; axis title "Mean Satisfaction Score (1–10 scale)"; subtle vertical grid; dashed ink mean line at 7.2 labelled "Mean: 7.2" above the plot; bold value column (8.4 … 5.8) right of the widest interval. All text readable.
+      Data: #009E73 markers (r=10, page-colored halo) on translucent green whiskers with end caps; intervals 5.1–8.8 now spread across the whole plot width.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black, matches #1A1A17.
-      Chrome: same layout; title, category labels, ticks, axis title, mean label and value column are light text, all readable; no dark-on-dark text. Mean line light grey dashed.
+      Chrome: same layout; title, category labels, ticks, axis title, mean label and value column in light text, all readable; no dark-on-dark text. Mean line light grey dashed.
       Data: identical #009E73 markers; whiskers and caps in the same green at reduced opacity read darker on the dark page but stay visible.
       Legibility verdict: PASS
   criteria_checklist:
@@ -55,8 +50,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit px sizes (26 title, 18 axis title, 16 ticks and value labels);
-          every text readable in both themes
+        comment: Explicit px sizes (26 title, 18 axis title, 16 ticks, category and
+          value labels); every text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -69,29 +64,29 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Seven sparse rows with 10 px markers and 2.5 px whiskers and caps,
+        comment: Seven sparse rows with r=10 markers and 2.5 px whiskers and caps,
           visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single green series with a neutral ink reference line; no red-green
+        comment: Single green series and a neutral ink reference line; no red-green
           signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); margins hold the title, tick labels
-          and the value column, balanced
+        comment: Canvas gate passed (3200x1800); intervals now spread across the full
+          plot width, margins hold the labels and value column
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axis title 'Mean Satisfaction Score (1–10 scale)' names the measure
-          and scale; categories read as plain names
+        comment: Axis title 'Mean Satisfaction Score (1–10 scale)' names measure and
+          scale; categories are plain names
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -100,33 +95,33 @@ review:
         comment: '#009E73 single series, #FAF8F1 / #1A1A17 backgrounds, identical
           data color in both renders'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
+        passed: false
         comment: 'Beyond the baseline: an opacity hierarchy (whisker 0.45, caps 0.7,
-          opaque marker) and page-colored marker halos make the estimate the primary
+          opaque marker) with page-colored marker halos makes each estimate the first
           read'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
-        passed: true
+        passed: false
         comment: Value labels aligned in one column past the widest interval, axis
-          domain lines removed, grid only on the value axis
+          domain lines removed, grid only on the value axis, tuned tick padding
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: Chose the overall mean as the reference and ranked rows by estimate,
-          so each area reads above or below average
+        passed: false
+        comment: Chose the overall mean as the reference the Notes allow, so each
+          area reads above or below average; ranking by estimate itself is C4 compliance
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -134,23 +129,22 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct horizontal point-estimate plot; the single mean reference
-          line is the one the Notes allow
+        comment: Horizontal point-estimate plot; the single mean reference line is
+          the one reference line the Notes allow
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'Markers, interval lines, end caps, horizontal layout, ordered by
-          estimate and one reference line: every Notes and C bullet met'
+        comment: 'Markers, interval lines, caps at both ends, horizontal layout ordered
+          by estimate: every Notes bullet and C1–C5 met'
       - id: SC-03
         name: Data Mapping
-        score: 1
+        score: 3
         max: 3
-        passed: false
-        comment: Axis runs 0–10 while every interval lies between 5.1 and 8.8, leaving
-          the left half of the plot empty (defect line); likely cause `domain([0,
-          Math.ceil(maxUpper + 0.5)])`
+        passed: true
+        comment: Value axis 5–9 fitted to the intervals (5.1–8.8) with a little room;
+          markers at their estimates
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -209,7 +203,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; d3.mean/d3.max/d3.format used rather than
+        comment: Appropriate complexity; d3.mean/d3.min/d3.max/d3.format rather than
           hand-rolled computation
       - id: CQ-05
         name: Output & API
@@ -226,10 +220,10 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: 'Beyond the default: one data join of row groups translated to the
-          band centre so whiskers, caps, markers and labels inherit the position;
-          axis generators tuned with tickSize/tickPadding/tickFormat'
+          band centre so whiskers, caps, marker and label inherit the position; axis
+          generators tuned with tickSize/tickPadding/tickFormat'
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -240,15 +234,14 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  rendered_at: '2026-12-13T12:28:57Z'
+  rendered_at: '2026-12-13T12:35:54Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - layer-composition
   - html-export
-  patterns:
-  - data-generation
+  patterns: []
   dataprep: []
   styling:
   - alpha-blending
