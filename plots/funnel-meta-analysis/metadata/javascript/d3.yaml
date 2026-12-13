@@ -2,58 +2,47 @@ library: d3
 language: javascript
 specification_id: funnel-meta-analysis
 created: '2026-06-10T04:05:34Z'
-updated: '2026-06-10T04:12:15Z'
+updated: '2026-12-13T09:37:31Z'
 generated_by: claude-sonnet
-workflow_run: 27252061284
+workflow_run: 49093088724
 issue: 4590
-language_version: 22.22.3
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/funnel-meta-analysis/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/funnel-meta-analysis/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/funnel-meta-analysis/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/funnel-meta-analysis/javascript/d3/plot-dark.html
-quality_score: 91
+quality_score: 86
 review:
   strengths:
-  - Full spec compliance — inverted SE y-axis (0 at top), study scatter, pooled effect
-    line, null effect reference, and pseudo-95% CI funnel bounds are all correctly
-    implemented
-  - Excellent data quality — 20 RCT studies with realistic log-OR and SE values showing
-    clear publication-bias asymmetry
-  - Perfect code quality — deterministic hard-coded data, clean linear D3 structure,
-    idiomatic .join() binding and axisBottom/Left usage
-  - Strong visual quality — all font sizes explicitly set (title 22px bold, axis labels
-    16px, tick labels 14px, legend 14px), no overlap or overflow
-  - Proper Imprint palette usage — study points use palette[0] (#009E73), pooled effect
-    uses palette[2] (#4467A3), backgrounds and chrome flip correctly between light
-    and dark themes
+  - 'Full funnel anatomy per the spec: inverted SE axis, straight pseudo-95% limits
+    from the apex, solid pooled line and a distinct dashed null line'
+  - Pooled effect computed from the data (inverse-variance mean via d3.sum), so the
+    line and the funnel apex follow the studies
+  - 'Idiomatic D3: linear scales with .nice(), axisBottom/axisLeft, .join() data binding,
+    all chrome from theme tokens'
+  - 'Clear hierarchy: colored pooled line as focal mark against neutral dashed limits,
+    with a faint tinted funnel region'
+  - Readable in both themes with explicit px font sizes; data colors identical across
+    themes
   weaknesses:
-  - 'Design Excellence below publication-ready: funnel polygon is very subtle (0.08
-    opacity) but the overall aesthetic is competent rather than exceptional — the
-    chart lacks the visual polish of a truly standout design (DE-01 5/8)'
-  - 'Visual refinement is good but could go further: adding a light drop-shadow or
-    elevated box for the legend, and removing even the axis domain lines (L-frame)
-    would elevate the refinement score (DE-02 4/6)'
-  - 'No data storytelling annotations: the asymmetry in the funnel (studies clustering
-    left) is visually obvious but adding a callout or shading for the asymmetry region
-    would actively guide the viewer to the publication-bias insight (DE-03 4/6)'
-  - 'LM-02 (Distinctive D3 Features): the funnel polygon and reference lines use basic
-    SVG rather than D3 path generators — using d3.line() for the funnel boundary lines
-    or d3.area() for the filled region would demonstrate more idiomatic D3 mastery'
+  - 'Suggestion: drawing the funnel limits and region with d3.line()/d3.area() would
+    show more of D3''s shape generators than raw polygon and line elements.'
+  - 'Suggestion: the x domain pads to -1.6 on the left, leaving an empty strip beside
+    the funnel base; a tighter symmetric pad around the funnel would give the scatter
+    more width.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct theme surface, not pure white
-      Chrome: Title "funnel-meta-analysis · javascript · d3 · anyplot.ai" in bold dark ink (~60-65% canvas width), Y-axis label "Standard Error (SE)" rotated vertically on the left in dark ink, X-axis label "Log Odds Ratio" at the bottom in dark ink, tick labels in secondary ink (#4A4A44) at 14px — all clearly readable against the light background
-      Data: 20 study points as green circles (#009E73, palette[0]) with white-background stroke for definition, r=8, fill-opacity=0.85. Funnel pseudo-CI region shown as a light-filled triangle (fill-opacity=0.08 of inkSoft) with dashed boundaries (10,6 pattern). Pooled effect shown as a solid blue vertical line (#4467A3, palette[2]). Null effect (OR=1) shown as a thinner dashed vertical line (5,5 pattern). Both vertical reference lines clearly distinguish pooled estimate (-0.29 log OR) from null effect (0). Studies show clear asymmetric distribution — more studies on the left/negative side, some outside the funnel bounds on the left, suggesting publication bias.
-      Legend: Top-right corner outside plot area, 4 items: Study circle (green), Pooled effect line (blue), 95% pseudo-CI (dashed), No effect (dashed). Text in dark ink, legible.
-      Legibility verdict: PASS — all text readable, no light-on-light issues
+      Background: warm off-white #FAF8F1, correct.
+      Chrome: bold title 'funnel-meta-analysis · javascript · d3 · anyplot.ai' centered at top; y-axis title 'Standard Error (SE)' rotated left, x-axis title 'Log Odds Ratio' bottom; ticks 0.0-0.5 (inverted, 0 at top) and -1.5..0.5 in soft ink; subtle grid; legend top right (Study, Pooled effect, 95% pseudo-CI, No effect). All readable.
+      Data: 20 green #009E73 study circles with page-colored outlines; faint gray funnel triangle with dashed limits from the apex at about -0.31; solid blue pooled-effect line at about -0.31; thin dashed null line at 0. Scatter is lopsided, lower-right sparse.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct dark theme surface, not pure black
-      Chrome: Title in light near-white ink, axis labels and tick labels in light secondary ink (#B8B7B0 equivalent) — all clearly readable against the dark background. No dark-on-dark failures observed.
-      Data: Study point colors are identical to the light render — same green (#009E73) circles, same blue pooled effect line, same dashed null reference line, same gray funnel polygon with near-identical fill. Data colors are theme-independent as required.
-      Grid lines visible as subtle light-on-dark lines. Funnel boundaries visible as dashed near-white lines.
-      Legibility verdict: PASS — all text readable against dark background, no dark-on-dark failures
+      Background: warm near-black #1A1A17, correct.
+      Chrome: title, axis titles and ticks in light ink, legend text light; grid subtle; no dark-on-dark text.
+      Data: same green circles (now with dark outlines), same blue pooled line; funnel limits and null line flip to light dashes; funnel region a faint lighter gray. Data colors identical to light.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -64,54 +53,53 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 22px/600, axis labels 16px,
-          tick labels 14px, legend 14px). Well-proportioned, readable in both themes,
-          no overflow.
+        comment: Every font size set in px (title 22px/600, axis titles 16px, ticks
+          and legend 14px, the library prompt's sizes); all text readable in both
+          themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping elements. Study points are spread across the funnel
-          area. Legend is in the right margin and clear of the plot area.
+        comment: No text collides with text or data; the 20 studies are well separated;
+          legend sits in the right margin clear of the plot
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 20 study points at r=8, fill-opacity=0.85 — well-sized for 20 data
-          points. All points clearly visible.
+        comment: 20 sparse points at r=8 with a page-colored outline, clearly visible;
+          legend glyphs match the marks and lines in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette used correctly. Green (#009E73) circles with white
-          stroke on cream/dark backgrounds — good contrast. No red-green sole distinction.
+        comment: Green points, blue pooled line and neutral ink dashes differ in hue
+          and lightness; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Good canvas utilization. Plot occupies the main area, legend is in
-          right margin, margins are generous. No canvas gate failure.
+        comment: Plot fills the canvas with the legend in the right margin; nothing
+          cut off; title well proportioned
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X: ''Log Odds Ratio'' (descriptive with implicit units), Y: ''Standard
-          Error (SE)'' (descriptive with units). Title matches required format.'
+        comment: '''Log Odds Ratio'' and ''Standard Error (SE)'' are descriptive reader
+          text'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Study points use palette[0] (#009E73). Pooled effect uses palette[2]
-          (#4467A3). Light bg is pageBg (#FAF8F1), dark bg is #1A1A17. Chrome flips
-          correctly. No custom hexes.'
+        comment: 'Studies in #009E73 (palette[0]), pooled line palette[2]; chrome
+          from tokens, #FAF8F1 / #1A1A17 surfaces; data colors identical in both themes'
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -119,27 +107,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above well-configured default. Intentional design: white-stroke
-          study points, differentiated dash patterns for line types, restrained 0.08
-          opacity funnel fill, organized multi-symbol legend. Not exceptional but
-          clearly polished.'
+        comment: 'Above the baseline: a faint ink-tinted funnel region (0.08) under
+          the dashed limits, page-colored marker outlines, distinct dash patterns
+          per reference line'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Subtle grid using t.grid token, clean L-shaped axis frame, restrained
-          funnel fill opacity, generous whitespace margins. Clearly above library
-          defaults.
+        comment: Legend glyphs replicate each line's exact dash and width; generous,
+          balanced whitespace; minor beyond the spine/grid rules
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Data chosen to show clear asymmetry (studies cluster left, suggesting
-          publication bias). Blue pooled effect line creates visual focal point vs.
-          dashed null reference. Visual hierarchy through color contrast guides the
-          viewer to the key comparison.
+        comment: 'A chosen hierarchy: the solid colored pooled line is the focal mark
+          against neutral dashed limits and null line, so the leftward asymmetry reads
+          at a glance'
     spec_compliance:
       score: 15
       max: 15
@@ -149,31 +134,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct funnel plot: inverted SE y-axis (0 at top), study scatter,
-          funnel CI bounds, pooled effect line, null reference.'
+        comment: Correct funnel plot; no unasked layers (null line and pseudo-CI are
+          required)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All required features: inverted SE axis, pooled effect vertical
-          line, pseudo-95% CI funnel bounds (1.96*SE), study points, null effect reference.
-          20 studies (within 8-30 range).'
+        comment: 'All Notes and C1-C4 met: inverted SE axis, pooled vertical line,
+          two straight pseudo-95% limits from the apex, points at (effect, SE), dashed
+          null line distinct from the pooled line'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = log odds ratio, Y = standard error (inverted). All 20 studies
-          visible. Correct axis orientations.
+        comment: Points at their data values, no jitter; y domain 0-0.5 covers SE
+          0.06-0.44; x axis fitted to the funnel base
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''funnel-meta-analysis · javascript · d3 · anyplot.ai'' —
-          correct format. Legend: Study, Pooled effect, 95% pseudo-CI, No effect —
-          all correctly labeled.'
+        comment: Title in the mandated format; legend keys Study, Pooled effect, 95%
+          pseudo-CI, No effect match the marks
     data_quality:
       score: 15
       max: 15
@@ -183,25 +167,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all funnel plot features: asymmetric distribution, studies
-          inside and outside CI bounds, pooled vs. null effect comparison. Studies
-          span full SE range from 0.06 to 0.44.'
+        comment: Shows a symmetric-limits funnel, studies spread with SE, asymmetric
+          scatter (lower-right sparse) and pooled effect away from null
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Drug vs. placebo RCT meta-analysis context is realistic and neutral.
-          Log ORs (-0.78 to 0.10) and SEs (0.06 to 0.44) are realistic for clinical
-          trial meta-analyses.
+        comment: Drug vs placebo RCT meta-analysis, 20 trials, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Log ORs, standard errors, and pooled estimate (-0.29) all within
-          realistic ranges for drug efficacy studies. Clear protective drug effect
-          with heterogeneity.
+        comment: 'Checked: pooled effect computed as the inverse-variance mean (line
+          45) = -0.313, and the pooled line and funnel apex sit at about -0.31 in
+          both renders; log ORs -0.78..0.10 and SEs 0.06..0.44 realistic; limits at
+          pooled ±1.96·SE'
     code_quality:
       score: 10
       max: 10
@@ -211,64 +193,61 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Clean linear structure: data constants → SVG mount → scales → gridlines
-          → funnel elements → axes → labels → legend → title. No functions or classes.'
+        comment: Top-to-bottom script, no functions or wrappers
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: All data hard-coded deterministically. No random generation needed.
+        comment: Hard-coded deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Uses only global d3 and window.ANYPLOT_* globals. No unused imports.
+        comment: Only the d3 global and harness globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean idiomatic D3 using .join(), axisBottom/Left, proper scale/range
-          patterns. No over-engineering or fake functionality.
+        comment: Appropriate complexity, no fake functionality
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: D3 is an interactive library — harness produces plot-{theme}.png
-          and plot-{theme}.html. D3 7.9.0 current API used correctly.
+        comment: 'Mount-node contract followed (svg sized to ANYPLOT_SIZE in #container);
+          harness emits png+html; D3 7 API'
     library_mastery:
-      score: 8
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: 'Expertly uses D3 high-level API: d3.select().append(''svg''), .join()
-          data binding, d3.axisBottom/Left, d3.scaleLinear, window.ANYPLOT_SIZE/TOKENS.
-          Proper margin convention and axis transform.'
+        comment: 'Idiomatic D3: scaleLinear with .nice(), axisBottom/axisLeft, .join()
+          data binding, d3.sum/d3.max compute the pooled estimate and the SE range'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
-        passed: true
-        comment: Uses D3 scale transformations for the SVG coordinate system, custom
-          axis styling via D3 selection API. However, funnel polygon and boundary
-          lines use raw SVG polygon/line elements rather than d3.line()/d3.area()
-          generators — missed opportunity for more idiomatic D3.
+        passed: false
+        comment: 'Default: scales, axes and join are the library prompt''s baseline;
+          funnel drawn with raw polygon/line elements, no distinctive d3 feature'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T09:34:09Z'
 impl_tags:
   dependencies: []
   techniques:
+  - annotations
   - custom-legend
-  patterns:
-  - data-generation
-  - iteration-over-groups
+  patterns: []
   dataprep: []
   styling:
   - alpha-blending
-  - edge-highlighting
+  - publication-ready
