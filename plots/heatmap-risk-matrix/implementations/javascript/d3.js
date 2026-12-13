@@ -13,6 +13,8 @@ const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 const cellSize = Math.floor(Math.min(iw, ih) / 5);
 const gridSide = cellSize * 5;
+// Center the grid and its legend block horizontally on the canvas
+margin.left = Math.floor((width - gridSide) / 2);
 
 // Semantic risk zone colors — traffic-light domain convention (semantic exception of the Imprint palette)
 const ZONE = [
@@ -88,7 +90,7 @@ g.selectAll("text.score")
   .attr("y", (d) => y(d.i) + 22)
   .attr("text-anchor", "end")
   .attr("fill", t.ink)
-  .attr("fill-opacity", 0.35)
+  .attr("fill-opacity", 0.65)
   .style("font-size", "14px")
   .text((d) => d.score);
 
