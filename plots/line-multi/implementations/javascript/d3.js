@@ -45,15 +45,14 @@ const series = cities.map((city) => ({
     .map((d) => ({ month: d[MONTH], value: d[TEMPERATURE] })),
 }));
 
-const temps = data.map((d) => d[TEMPERATURE]).filter((v) => v != null);
-const yDomain = [
-  Math.floor(Math.min(...temps)) - 2,
-  Math.ceil(Math.max(...temps)) + 2,
-];
+// Y limits sit a little outside the data (no .nice(), which would round out to the next multiple of 5)
+const [tempMin, tempMax] = d3.extent(data, (d) => d[TEMPERATURE]);
+const yPad = (tempMax - tempMin) * 0.04;
+const yDomain = [tempMin - yPad, tempMax + yPad];
 
 // Scales
 const x = d3.scalePoint().domain(months).range([0, iw]).padding(0.5);
-const y = d3.scaleLinear().domain(yDomain).nice().range([ih, 0]);
+const y = d3.scaleLinear().domain(yDomain).range([ih, 0]);
 
 // SVG mount
 const svg = d3
