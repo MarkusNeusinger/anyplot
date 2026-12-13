@@ -6,51 +6,60 @@
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Website visits by hour of day (angular, 24 bins, wraps continuously) and day
-// of week (radial, 7 rings — Mon innermost). Native ECharts `heatmap` series
-// only supports cartesian2d/calendar/matrix coordinate systems, so the polar
-// cells are drawn with a `custom` series whose renderItem builds a `sector`
-// shape from the polar coordinate system's own angle/radius mapping — the
-// documented ECharts mechanism for chart types the built-in series don't cover.
-const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-const hours = Array.from({ length: 24 }, (_, h) => h);
+// Columns: set these to your data's column names
+const DAY = "Day of week"; // role: radial
+const HOUR = "Hour of day"; // role: angular
+const VISITS = "Website visits"; // role: value
 
-let seed = 42;
-function rand() {
-  seed = (seed * 1664525 + 1013904223) % 4294967296;
-  return seed / 4294967296;
+// Seeded generator so every render draws the same data
+function makeLcg(seed) {
+  let s = seed;
+  return () => {
+    s = (s * 1664525 + 1013904223) % 4294967296;
+    return s / 4294967296;
+  };
 }
 
-const cells = [];
-let maxVisits = 0;
-days.forEach((day, dayIdx) => {
-  const isWeekend = dayIdx >= 5;
-  hours.forEach((hour, hourIdx) => {
+// Data: replace this block with your own records, one object per row
+const rand = makeLcg(42);
+const data = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].flatMap((day, dayIdx) =>
+  Array.from({ length: 24 }, (_, hour) => {
+    const isWeekend = dayIdx >= 5;
     const businessBump = !isWeekend && hour >= 9 && hour <= 17 ? 400 : 0;
     const lunchBump = !isWeekend && (hour === 12 || hour === 13) ? 150 : 0;
-    const eveningBump = isWeekend && hour >= 18 && hour <= 23 ? 350 : 0;
+    const eveningBump = isWeekend && hour >= 18 ? 350 : 0;
     const overnightDip = hour <= 5 ? -90 : 0;
     const base = 150 + businessBump + lunchBump + eveningBump + overnightDip;
-    const visits = Math.max(15, Math.round(base + rand() * 100 - 50));
-    maxVisits = Math.max(maxVisits, visits);
-    // [radiusIndex, angleIndex, value] — matches the polar coord order (radius, angle)
-    // used by the polar custom-series API (see renderItem below).
-    cells.push([dayIdx, hourIdx, visits]);
-  });
-});
+    return { [DAY]: day, [HOUR]: hour, [VISITS]: Math.max(15, Math.round(base + rand() * 100 - 50)) };
+  })
+);
 
-// --- Custom-series renderItem: one annular sector per (day, hour) cell ------
+// Plot: reads only data and the constants above
+const days = [...new Set(data.map((d) => d[DAY]))];
+const hours = [...new Set(data.map((d) => d[HOUR]))];
+const values = data.map((d) => d[VISITS]).filter((v) => v != null);
+// [radiusIndex, angleIndex, value] — the order the polar custom series expects
+const cells = data.map((d) => [days.indexOf(d[DAY]), hours.indexOf(d[HOUR]), d[VISITS]]);
+
+// visualMap takes evenly spaced colors only, so sample the Imprint fields ramp at 256 steps
+const rampAt = (stops, v) => {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
+const ramp = Array.from({ length: 256 }, (_, k) => rampAt(t.seqFields, k / 255));
+
+// One annular sector per (day, hour) cell. ECharts' native heatmap has no polar
+// coordinate system, so a custom series draws the sectors from the polar mapping.
 function renderItem(params, api) {
-  const radiusIdx = api.value(0);
-  const angleIdx = api.value(1);
-  const point = api.coord([radiusIdx, angleIdx]); // [x, y, radius, angleRad]
-  const size = api.size([1, 1], [radiusIdx, angleIdx]); // [radiusBand, angleBandRad]
-  // zrender's `sector` shape sweeps its angle in the opposite rotational
-  // direction from the polar coordinate system's own angle convention (the
-  // one that places the angleAxis tick labels), so the raw coordinate-system
-  // angle must be negated here or every cell renders mirrored across the
-  // horizontal axis relative to its labeled hour.
+  if (api.value(2) == null) return null;
+  const point = api.coord([api.value(0), api.value(1)]); // [x, y, radius, angleRad]
+  const size = api.size([1, 1], [api.value(0), api.value(1)]); // [radiusBand, angleBandRad]
+  // zrender's sector sweeps in the opposite rotational direction from the polar
+  // coordinate system's angle, so the angle is negated to match the axis labels.
   const angle = -point[3];
   return {
     type: "sector",
@@ -62,18 +71,15 @@ function renderItem(params, api) {
       startAngle: angle - size[1] / 2,
       endAngle: angle + size[1] / 2,
     },
-    style: api.style({
-      fill: api.visual("color"),
-      stroke: t.pageBg,
-      lineWidth: 1.5,
-    }),
+    style: api.style({ fill: api.visual("color"), stroke: t.pageBg, lineWidth: 1.5 }),
   };
 }
 
-// --- Init ---------------------------------------------------------------
-const chart = echarts.init(document.getElementById("container"));
-
 const title = "Website Traffic by Hour & Day · heatmap-polar · javascript · echarts · anyplot.ai";
+const hourLabel = (h) => `${h % 12 || 12}${h < 12 ? "am" : "pm"}`;
+const labelEvery = Math.max(1, Math.round(hours.length / 4));
+
+const chart = echarts.init(document.getElementById("container"));
 
 chart.setOption({
   animation: false,
@@ -84,7 +90,7 @@ chart.setOption({
     top: 24,
     textStyle: { color: t.ink, fontSize: 18, fontWeight: 500 },
   },
-  polar: { center: ["50%", "56%"], radius: ["16%", "80%"] },
+  polar: { center: ["46%", "56%"], radius: ["16%", "78%"] },
   angleAxis: {
     type: "category",
     data: hours.map(String),
@@ -94,25 +100,15 @@ chart.setOption({
     z: 10,
     axisLabel: {
       color: t.inkSoft,
-      fontSize: 14,
-      formatter: (value) => {
-        const hour = Number(value);
-        if (hour === 0) return "12am";
-        if (hour === 6) return "6am";
-        if (hour === 12) return "12pm";
-        if (hour === 18) return "6pm";
-        return "";
-      },
+      fontSize: 15,
+      formatter: (value, index) => (index % labelEvery === 0 ? hourLabel(Number(value)) : ""),
     },
     axisLine: { lineStyle: { color: t.inkSoft } },
     axisTick: { show: false },
     splitLine: { show: false },
   },
-  // z:10 lifts the axis group above the custom sector series — the radius axis
-  // sits inside the fully-covered ring (its own polar coordinate slot), so
-  // without a higher z its day labels would be painted first and hidden
-  // beneath the opaque cells. The elevated-bg label chip keeps them legible
-  // against whichever cell color ends up underneath.
+  // z lifts the radius labels above the opaque sector cells. They are plain
+  // outlined text (no box), so they hide only their own glyph pixels.
   radiusAxis: {
     type: "category",
     data: days,
@@ -121,10 +117,9 @@ chart.setOption({
     axisLabel: {
       color: t.ink,
       fontSize: 15,
-      fontWeight: 500,
-      backgroundColor: t.elevatedBg,
-      padding: [5, 9],
-      borderRadius: 5,
+      fontWeight: 600,
+      textBorderColor: t.pageBg,
+      textBorderWidth: 4,
     },
     axisLine: { show: false },
     axisTick: { show: false },
@@ -133,24 +128,17 @@ chart.setOption({
   visualMap: {
     type: "continuous",
     dimension: 2,
-    min: 0,
-    max: maxVisits,
-    right: 60,
+    min: Math.min(...values),
+    max: Math.max(...values),
+    right: 70,
     top: "middle",
     itemHeight: 320,
     orient: "vertical",
     text: ["High", "Low"],
-    textStyle: { color: t.inkSoft, fontSize: 14 },
-    inRange: { color: t.seq },
+    textStyle: { color: t.inkSoft, fontSize: 15 },
+    inRange: { color: ramp },
   },
-  series: [
-    {
-      type: "custom",
-      coordinateSystem: "polar",
-      data: cells,
-      renderItem,
-    },
-  ],
+  series: [{ type: "custom", coordinateSystem: "polar", data: cells, renderItem }],
 });
 
 chart.on("finished", () => {
