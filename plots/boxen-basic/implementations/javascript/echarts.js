@@ -117,6 +117,13 @@ function renderOutlier(params, api) {
   };
 }
 
+// Opaque level fill: the brand green mixed toward the page color by the level's strength,
+// so each level reads as one tone matching its legend swatch (no see-through compositing)
+function shade(fg, bg, strength) {
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(bg, k) + (ch(fg, k) - ch(bg, k)) * strength).toString(16).padStart(2, "0")).join("");
+}
+
 // Boxes are pushed narrowest-first so the widest (quartile) box paints last and
 // sits on top, producing the classic stepped/nested letter-value silhouette.
 const boxSeries = [];
@@ -126,7 +133,7 @@ for (let levelIdx = LEVEL_COUNT - 1; levelIdx >= 0; levelIdx--) {
     name: meta.label,
     type: "custom",
     renderItem: renderBox,
-    itemStyle: { color: t.palette[0], opacity: meta.opacity },
+    itemStyle: { color: shade(t.palette[0], t.pageBg, meta.opacity) },
     data: stats.map((s, catIdx) => [catIdx, s.levels[levelIdx].low, s.levels[levelIdx].high, meta.widthFrac]),
     tooltip: {
       formatter: (p) =>
