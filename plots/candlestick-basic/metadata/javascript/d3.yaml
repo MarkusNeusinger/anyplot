@@ -2,9 +2,9 @@ library: d3
 language: javascript
 specification_id: candlestick-basic
 created: '2026-08-24T19:52:26Z'
-updated: '2026-12-13T08:15:07Z'
+updated: '2026-12-13T08:21:02Z'
 generated_by: claude-sonnet
-workflow_run: 49085496186
+workflow_run: 49086132766
 issue: 812
 language_version: 22.23.5
 library_version: 7.9.2
@@ -12,32 +12,27 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/candlesti
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/candlestick-basic/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/candlestick-basic/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/candlestick-basic/javascript/d3/plot-dark.html
-quality_score: 84
+quality_score: 85
 review:
   strengths:
-  - Bull/bear signal carried twice, hue (Imprint green vs. the red semantic anchor)
-    and hollow vs. filled bodies, so it survives colour-vision deficiency
+  - Bull/bear signal carried twice, by hue (Imprint brand green vs. the red loss anchor)
+    and by hollow vs. filled bodies, so it survives colour-vision deficiency
   - 'Idiomatic nested d3 data join: one translated <g> per candle holding its wick
-    line and body rect, placed by scaleBand/scaleLinear'
-  - 'Correct candle anatomy: 2px wicks clearly thinner than the bodies, price axis
-    fitted to lows and highs with round $5 ticks'
+    line and body rect, placed by scaleBand and scaleLinear'
+  - 'Correct candle anatomy: 2px wicks clearly thinner than ~29px bodies with clear
+    gaps, price axis fitted to lows and highs with round $5 ticks'
+  - 'Trading-day calendar: 40 weekday sessions Sep 08 to Oct 31 2025 on a band scale,
+    so the ''Trading Date'' axis carries no weekend candles'
   - 'Theme-correct in both renders: identical data colours, only chrome flips, all
     text legible'
-  - 'Clean adaptable structure: role constants, one Data block of records, plot code
-    reading only constants and data'
   weaknesses:
-  - 'DQ-03 (both): the ''Trading Date'' axis runs 40 consecutive calendar days, so
-    Saturdays and Sundays such as Sep 06/07 2025 carry candles a stock exchange never
-    trades → business days only (skip weekend dates, about 28 fewer calendar days
-    spanned at 40 candles). Likely cause: Date.UTC(2025, 8, 1 + i) steps every calendar
-    day.'
   - 'Suggestion: the legend sits on the title''s line at the top left; moving it just
     above the plot''s right edge would separate it from the centred title.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white matching #FAF8F1, not pure white.
-      Chrome: bold centred title 'candlestick-basic · javascript · d3 · anyplot.ai'; top-left legend with a hollow green 'Bullish (close ≥ open)' and a filled red 'Bearish (close < open)' swatch; y-axis 'Share Price (USD)' with $175-$190 ticks; x-axis 'Trading Date' with -30° labels Sep 01 … Oct 07 every 4th day; subtle horizontal grid only. All text dark on light and readable.
-      Data: 40 daily candles from ~$181 rising to a ~$191 high mid-September and ranging $182-186 into October; up candles hollow with #009E73 outline and wick, down candles solid Imprint red; 2px wicks, ~29px bodies. No annotations.
+      Chrome: bold centred title 'candlestick-basic · javascript · d3 · anyplot.ai'; top-left legend with a hollow green 'Bullish (close ≥ open)' and a filled red 'Bearish (close < open)' swatch; y-axis 'Share Price (USD)' with $175-$190 ticks; x-axis 'Trading Date' with -30° labels Sep 08, Sep 12, Sep 18, Sep 24, Sep 30, Oct 06, Oct 10, Oct 16, Oct 22, Oct 28 every 4th trading day (uneven calendar steps show weekends skipped); subtle horizontal grid only. All text dark on light and readable.
+      Data: 40 daily candles from ~$181 rising to a ~$191 high late September and ranging $182-186 into late October; up candles hollow with #009E73 outline and wick, down candles solid Imprint red; 2px wicks, ~29px bodies with clear gaps. No annotations.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -68,8 +63,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 2px wicks and about 29px bodies suit 40 candles; legend swatches
-          match the marks in both themes
+        comment: 2px wicks and ~29px bodies suit 40 candles; legend swatches match
+          the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -82,7 +77,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Plot area fills the canvas with balanced margins; nothing cut off
+        comment: Plot area fills the 3200x1800 canvas with balanced margins; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -106,14 +102,14 @@ review:
         max: 8
         passed: false
         comment: '+1 over default: hollow-up / filled-down body convention chosen
-          deliberately as a second cue, a typographic hierarchy of 22/16/14px'
+          deliberately as a second cue, 22/16/14px typographic hierarchy'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
         comment: '+1 over default: horizontal-only grid chosen for reading price levels,
-          axis ticks recoloured to the grid token, hollow bodies filled with the page
+          tick marks recoloured to the grid token, hollow bodies filled with the page
           colour'
       - id: DE-03
         name: Data Storytelling
@@ -138,7 +134,7 @@ review:
         max: 4
         passed: true
         comment: OHLC body + wick, green/red up/down, thin wicks, date-formatted time
-          axis, subtle grid all present
+          axis, subtle grid; C1-C5 all met
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -153,7 +149,7 @@ review:
         passed: true
         comment: Title in the mandated format; two-entry legend explains both encodings
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -171,12 +167,12 @@ review:
         comment: Daily share prices of a stock, neutral business scenario
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
+        passed: true
         comment: 'Prices ~$176-191 with daily moves of a few dollars are plausible;
-          checked dates: 40 consecutive calendar days include weekends (e.g. Sep 06/07
-          2025) on a ''Trading Date'' axis (defect line)'
+          checked dates: 40 weekday sessions Sep 08 - Oct 31 2025, no weekend candles
+          on the ''Trading Date'' axis'
     code_quality:
       score: 10
       max: 10
@@ -232,16 +228,18 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  rendered_at: '2026-12-13T08:12:00Z'
+  rendered_at: '2026-12-13T08:18:25Z'
 impl_tags:
   dependencies: []
   techniques:
   - custom-legend
   - manual-ticks
+  - layer-composition
   - html-export
   patterns:
   - data-generation
-  dataprep: []
+  dataprep:
+  - time-series
   styling:
-  - minimal-chrome
   - grid-styling
+  - edge-highlighting
