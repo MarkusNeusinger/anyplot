@@ -1,7 +1,7 @@
 // anyplot.ai
 // diagnostic-regression-panel: Regression Diagnostic Panel (Four-Plot Display)
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 83/100 | Updated: 2026-12-13
+// Quality: 86/100 | Updated: 2026-12-13
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
@@ -202,14 +202,14 @@ const rankByCooksD = data
   .sort((a, b) => cooksDistance[b] - cooksDistance[a]);
 const influentialIdx = new Set(rankByCooksD.slice(0, INFLUENTIAL_COUNT));
 
-function withInfluentialLabel(x, y, obsIdx) {
+function withInfluentialLabel(x, y, obsIdx, position = "top") {
   if (!influentialIdx.has(obsIdx)) return [x, y];
   return {
     value: [x, y],
     label: {
       show: true,
       formatter: `#${obsIdx + 1}`,
-      position: "top",
+      position,
       color: t.ink,
       fontSize: 13,
       fontWeight: "bold",
@@ -233,6 +233,7 @@ const qqData = sortedByStdResid.map((obsIdx, rank) => {
     theoreticalQuantile,
     standardizedResiduals[obsIdx],
     obsIdx,
+    "bottom",
   );
 });
 const theoreticalQuantiles = sortedByStdResid.map((_, rank) =>
@@ -259,8 +260,8 @@ const residualsVsLeverageData = data.map((_, i) =>
 );
 const maxLeverage = Math.max(...leverage);
 const maxAbsStdResid = Math.max(...standardizedResiduals.map(Math.abs));
-const contourHMax = Math.min(0.85, maxLeverage * 1.35);
-const contourYCap = Math.max(6, maxAbsStdResid + 1);
+const contourHMax = maxLeverage * 1.5;
+const contourYCap = maxAbsStdResid * 1.4;
 
 function cooksContourBranch(cooksD, sign) {
   const hMin =
@@ -487,8 +488,8 @@ chart.setOption({
       xAxisIndex: 3,
       yAxisIndex: 3,
       data: residualsVsLeverageData,
-      symbolSize: 11,
-      itemStyle: { color: t.palette[0], opacity: 0.65 },
+      symbolSize: 15,
+      itemStyle: { color: t.palette[0], opacity: 0.8 },
     },
     {
       type: "line",
@@ -525,7 +526,7 @@ chart.setOption({
       endLabel: {
         show: true,
         formatter: "D=1.0",
-        color: t.amber,
+        color: t.ink,
         fontSize: 12,
       },
     },
