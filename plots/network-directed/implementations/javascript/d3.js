@@ -1,7 +1,7 @@
 // anyplot.ai
 // network-directed: Directed Network Graph
-// Library: d3 7.9.0 | JavaScript 22.23.2
-// Quality: 92/100 | Created: 2026-09-05
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 87/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -10,56 +10,69 @@ const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 const radius = 26;
 
-// --- Data: a software package dependency graph (in-memory, deterministic) --
-// Four build tiers, left-to-right; arrows point from a package to the
-// package it imports (its dependency).
-const tiers = [
-  { name: "Entry points", color: t.palette[0], ids: ["app", "cli", "worker"] },
-  { name: "Services", color: t.palette[1], ids: ["api", "admin", "scheduler"] },
-  { name: "Middleware", color: t.palette[2], ids: ["auth", "cache", "queue"] },
-  { name: "Foundation", color: t.palette[3], ids: ["db", "config", "logging", "utils"] },
-];
+// Columns: set these to your data's column names
+const SOURCE = "source"; // role: source
+const TARGET = "target"; // role: target
+const SOURCE_GROUP = "source_group"; // role: source_group
+const TARGET_GROUP = "target_group"; // role: target_group
 
-const rawEdges = [
+// Data: a software package dependency graph, one row per edge; an arrow runs
+// from a package to the package it imports (its dependency)
+const layerOf = {
+  app: "Entry points", cli: "Entry points", worker: "Entry points",
+  api: "Services", admin: "Services", scheduler: "Services",
+  auth: "Middleware", cache: "Middleware", queue: "Middleware",
+  db: "Foundation", config: "Foundation", logging: "Foundation", utils: "Foundation",
+};
+const imports = [
   ["app", "api"], ["app", "admin"],
   ["cli", "scheduler"], ["cli", "admin"],
-  ["worker", "scheduler"], ["worker", "queue"],
+  ["worker", "scheduler"],
   ["api", "auth"], ["api", "cache"],
+  ["worker", "queue"],
   ["admin", "auth"], ["admin", "db"],
   ["scheduler", "queue"], ["scheduler", "db"],
   ["auth", "db"], ["auth", "config"],
   ["cache", "config"], ["cache", "logging"],
   ["queue", "config"], ["queue", "utils"],
 ];
-
-// Weight each edge by its target's in-degree: packages many others depend on
-// ("db", "config") read as thicker, more prominent arrows — a data-driven
-// stand-in for the spec's optional edge-weight attribute.
-const inDegree = d3.rollup(rawEdges, (v) => v.length, ([, target]) => target);
-const weightScale = d3
-  .scaleLinear()
-  .domain([1, d3.max(inDegree.values())])
-  .range([2, 3.2])
-  .clamp(true);
-const edges = rawEdges.map(([source, target]) => ({
-  source,
-  target,
-  weight: weightScale(inDegree.get(target)),
+const data = imports.map(([source, target]) => ({
+  [SOURCE]: source,
+  [TARGET]: target,
+  [SOURCE_GROUP]: layerOf[source],
+  [TARGET_GROUP]: layerOf[target],
 }));
 
-// --- Layout: fixed layered columns; every tier's node row spans the same
-// fraction of the plot height regardless of node count, so all four columns
-// use the canvas evenly instead of the shortest tier leaving slack below it.
+// Plot: reads only data and the constants above
+const edgeRows = data.filter((d) => d[SOURCE] != null && d[TARGET] != null);
+
+// Nodes in order of appearance, each with its group; groups become the tiers
+const nodeGroup = new Map();
+for (const d of edgeRows) {
+  if (!nodeGroup.has(d[SOURCE])) nodeGroup.set(d[SOURCE], d[SOURCE_GROUP]);
+  if (!nodeGroup.has(d[TARGET])) nodeGroup.set(d[TARGET], d[TARGET_GROUP]);
+}
+const groups = [...new Set(nodeGroup.values())];
+const groupColor = d3.scaleOrdinal().domain(groups).range(t.palette);
+
+// The data has no weight column, so every edge shares one stroke width and
+// one arrowhead size.
+const edgeWidth = 2.5;
+const edges = edgeRows.map((d) => ({ source: d[SOURCE], target: d[TARGET] }));
+
+// Layout: one column per group; every column's node row spans the same
+// fraction of the plot height regardless of node count.
+const tierX = d3.scalePoint().domain(groups).range([margin.left, margin.left + iw]);
 const yScale = d3.scaleLinear().domain([0, 1]).range([margin.top + ih * 0.08, margin.top + ih * 0.92]);
 
 const nodeById = new Map();
-tiers.forEach((tier, ti) => {
-  const x = margin.left + ti * (iw / (tiers.length - 1));
-  tier.ids.forEach((id, i) => {
-    const frac = tier.ids.length > 1 ? i / (tier.ids.length - 1) : 0.5;
-    nodeById.set(id, { id, x, y: yScale(frac), tier: ti, color: tier.color });
+for (const group of groups) {
+  const ids = [...nodeGroup].filter(([, g]) => g === group).map(([id]) => id);
+  ids.forEach((id, i) => {
+    const frac = ids.length > 1 ? i / (ids.length - 1) : 0.5;
+    nodeById.set(id, { id, x: tierX(group), y: yScale(frac), tier: groups.indexOf(group), color: groupColor(group) });
   });
-});
+}
 
 // Trim a quadratic curve to the circle boundary at both ends so the
 // arrowhead lands right at the node edge instead of under the fill.
@@ -85,10 +98,11 @@ svg
   .append("marker")
   .attr("id", "arrowhead")
   .attr("viewBox", "0 0 10 10")
-  .attr("refX", 9)
+  .attr("refX", 10)
   .attr("refY", 5)
-  .attr("markerWidth", 8)
-  .attr("markerHeight", 8)
+  .attr("markerUnits", "userSpaceOnUse")
+  .attr("markerWidth", 16)
+  .attr("markerHeight", 16)
   .attr("orient", "auto")
   .append("path")
   .attr("d", "M0,0 L10,5 L0,10 Z")
@@ -100,17 +114,16 @@ svg
   .data(edges)
   .join("path")
   .attr("class", "edge")
-  .attr("d", (d, i) => {
+  .attr("d", (d) => {
     const source = nodeById.get(d.source);
     const target = nodeById.get(d.target);
-    const skipsTier = target.tier - source.tier > 1;
-    const bow = skipsTier ? (i % 2 === 0 ? 60 : -60) : 0;
+    const bow = target.tier - source.tier === 1 ? 0 : -60;
     return edgePath(source, target, bow);
   })
   .attr("fill", "none")
   .attr("stroke", t.inkSoft)
   .attr("stroke-opacity", 0.85)
-  .attr("stroke-width", (d) => d.weight)
+  .attr("stroke-width", edgeWidth)
   .attr("marker-end", "url(#arrowhead)");
 
 // --- Nodes --------------------------------------------------------------------
@@ -133,24 +146,24 @@ node
   .attr("y", radius + 22)
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
-  .style("font-size", "13px")
+  .style("font-size", "14px")
   .style("font-weight", 500)
   .text((d) => d.id);
 
 // --- Tier headers (double as the color legend) -------------------------------
 svg
   .selectAll("text.tier")
-  .data(tiers)
+  .data(groups)
   .join("text")
   .attr("class", "tier")
-  .attr("x", (d, i) => margin.left + i * (iw / (tiers.length - 1)))
+  .attr("x", (d) => tierX(d))
   .attr("y", margin.top - 46)
   .attr("text-anchor", "middle")
-  .attr("fill", (d) => d.color)
+  .attr("fill", (d) => groupColor(d))
   .style("font-size", "14px")
   .style("font-weight", 700)
   .style("letter-spacing", "0.5px")
-  .text((d) => d.name.toUpperCase());
+  .text((d) => d.toUpperCase());
 
 // --- Title ---------------------------------------------------------------------
 svg

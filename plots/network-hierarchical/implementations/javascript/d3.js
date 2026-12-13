@@ -1,58 +1,65 @@
 // anyplot.ai
 // network-hierarchical: Hierarchical Network Graph with Tree Layout
-// Library: d3 7.9.0 | JavaScript 22.23.2
-// Quality: 91/100 | Created: 2026-09-02
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 82/100 | Updated: 2026-12-13
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 
-// --- Data: a repository directory tree, root -> file leaves at varying depths
-const projectTree = {
-  name: "project/",
-  children: [
-    { name: "README.md" },
-    { name: "package.json" },
-    {
-      name: "src/",
-      children: [
-        { name: "components/", children: [{ name: "Button.tsx" }, { name: "Card.tsx" }] },
-        { name: "utils/", children: [{ name: "format.ts" }] },
-        {
-          name: "api/",
-          children: [{ name: "client.ts" }, { name: "v2/", children: [{ name: "endpoints.ts" }] }],
-        },
-        { name: "hooks/", children: [{ name: "useAuth.ts" }] },
-      ],
-    },
-    {
-      name: "tests/",
-      children: [
-        { name: "unit/", children: [{ name: "button.test.ts" }] },
-        { name: "integration/", children: [{ name: "api.test.ts" }] },
-      ],
-    },
-    {
-      name: "docs/",
-      children: [
-        { name: "quickstart.md" },
-        { name: "reference/", children: [{ name: "api.md" }] },
-      ],
-    },
-    { name: "config/", children: [{ name: "env/", children: [{ name: ".env.example" }] }] },
-  ],
-};
+// Columns: set these to your data's column names
+const NODE = "Node"; // role: node
+const PARENT = "Parent"; // role: parent
 
+// Data: a repository directory tree, one row per node (parent null at the root)
+const data = [
+  { [NODE]: "project/", [PARENT]: null },
+  { [NODE]: "README.md", [PARENT]: "project/" },
+  { [NODE]: "package.json", [PARENT]: "project/" },
+  { [NODE]: "src/", [PARENT]: "project/" },
+  { [NODE]: "components/", [PARENT]: "src/" },
+  { [NODE]: "Button.tsx", [PARENT]: "components/" },
+  { [NODE]: "Card.tsx", [PARENT]: "components/" },
+  { [NODE]: "utils/", [PARENT]: "src/" },
+  { [NODE]: "format.ts", [PARENT]: "utils/" },
+  { [NODE]: "api/", [PARENT]: "src/" },
+  { [NODE]: "client.ts", [PARENT]: "api/" },
+  { [NODE]: "v2/", [PARENT]: "api/" },
+  { [NODE]: "endpoints.ts", [PARENT]: "v2/" },
+  { [NODE]: "hooks/", [PARENT]: "src/" },
+  { [NODE]: "useAuth.ts", [PARENT]: "hooks/" },
+  { [NODE]: "tests/", [PARENT]: "project/" },
+  { [NODE]: "unit/", [PARENT]: "tests/" },
+  { [NODE]: "button.test.ts", [PARENT]: "unit/" },
+  { [NODE]: "integration/", [PARENT]: "tests/" },
+  { [NODE]: "api.test.ts", [PARENT]: "integration/" },
+  { [NODE]: "docs/", [PARENT]: "project/" },
+  { [NODE]: "quickstart.md", [PARENT]: "docs/" },
+  { [NODE]: "reference/", [PARENT]: "docs/" },
+  { [NODE]: "api.md", [PARENT]: "reference/" },
+  { [NODE]: "config/", [PARENT]: "project/" },
+  { [NODE]: "env/", [PARENT]: "config/" },
+  { [NODE]: ".env.example", [PARENT]: "env/" },
+];
+
+// Plot
 // --- Layout: radial tree — angle spreads siblings around a full circle,
 // radius directly encodes depth, giving leaf labels far more room than a
 // linear column and making organizational depth read at a glance ----------
-const root = d3.hierarchy(projectTree);
+// Rows are de-duplicated by node; a row whose parent is absent hangs off the first root
+const rows = Array.from(d3.group(data, (d) => d[NODE]).values(), (g) => g[0]);
+const ids = new Set(rows.map((d) => d[NODE]));
+const rootId = (rows.find((d) => d[PARENT] == null || !ids.has(d[PARENT])) ?? rows[0])[NODE];
+const root = d3
+  .stratify()
+  .id((d) => d[NODE])
+  .parentId((d) => (d[NODE] === rootId ? null : ids.has(d[PARENT]) && d[PARENT] !== d[NODE] ? d[PARENT] : rootId))(rows);
 const maxDepth = d3.max(root.descendants(), (d) => d.depth);
 
-const titleZone = 190; // title + horizontal legend row
+const titleZone = 150; // title + horizontal legend row
 const bottomMargin = 30;
 const availableHeight = height - titleZone - bottomMargin;
-const labelPadding = 140; // room for outward-pointing leaf labels
+const labelPadding = 110; // room for outward-pointing leaf labels
 const maxRadius = Math.min(width, availableHeight) / 2 - labelPadding;
 const cx = width / 2;
 const cy = titleZone + availableHeight / 2;
@@ -96,16 +103,23 @@ node
   .attr("stroke", t.pageBg)
   .attr("stroke-width", 1.5);
 
+// Leaf labels continue outward along their ray; folder labels sit beside the
+// ray, above it, so the child nodes on the ray never cover them
+const flip = (d) => d.x >= Math.PI;
 node
   .append("text")
-  .attr("x", (d) => (d.x < Math.PI ? 1 : -1) * (depthRadius(d.depth) + 8))
+  .attr("x", (d) => (d.depth === 0 ? 0 : (flip(d) ? -1 : 1) * (d.children ? depthRadius(d.depth) + 2 : depthRadius(d.depth) + 8)))
+  .attr("y", (d) => (d.depth === 0 ? 34 : d.children ? (flip(d) ? 1 : -1) * 14 : 0))
   .attr("dy", "0.32em")
-  .attr("text-anchor", (d) => (d.x < Math.PI ? "start" : "end"))
-  .attr("transform", (d) => (d.x >= Math.PI ? "rotate(180)" : null))
+  .attr("text-anchor", (d) => (d.depth === 0 ? "middle" : flip(d) ? "end" : "start"))
+  .attr("transform", (d) => (d.depth === 0 ? `rotate(${90 - (d.x * 180) / Math.PI})` : flip(d) ? "rotate(180)" : null))
+  .attr("stroke", t.pageBg)
+  .attr("stroke-width", 4)
+  .attr("paint-order", "stroke")
   .attr("fill", t.inkSoft)
   .style("font-size", (d) => (d.depth === 0 ? "17px" : "14px"))
   .style("font-weight", (d) => (d.depth === 0 ? "600" : "400"))
-  .text((d) => d.data.name);
+  .text((d) => d.id);
 
 // --- Legend: depth level meaning, one row under the title -------------------
 const legendData = d3.range(maxDepth + 1).map((depth) => ({
@@ -113,7 +127,7 @@ const legendData = d3.range(maxDepth + 1).map((depth) => ({
   label: depth === 0 ? "Root" : `Depth ${depth}`,
 }));
 const legendItemWidth = 140;
-const legendY = 120;
+const legendY = 95;
 const legendStartX = width / 2 - (legendData.length * legendItemWidth) / 2 + legendItemWidth / 2;
 
 const legend = svg.append("g");
