@@ -2,9 +2,9 @@ library: echarts
 language: javascript
 specification_id: line-win-probability
 created: '2026-06-21T03:55:43Z'
-updated: '2026-12-13T20:25:21Z'
+updated: '2026-12-13T20:32:22Z'
 generated_by: claude-sonnet
-workflow_run: 49158660805
+workflow_run: 49159582250
 issue: 4418
 language_version: 22.23.5
 library_version: 6.1.0
@@ -12,44 +12,42 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-win-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-win-probability/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-win-probability/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-win-probability/javascript/echarts/plot-dark.html
-quality_score: 86
+quality_score: 85
 review:
   strengths:
   - 'areaStyle with origin: 50 on two clamped series gives the home/away fills natively,
-    split at the 50% baseline'
+    switching exactly at the 50% crossings'
   - markLine and markPoint on the data series draw the 50% reference, quarter dividers
-    and the five scoring events at their positions on the line
+    and the five scoring events at their positions
   - axisLabel formatter turns minutes into Kickoff/Q2/Half/Q4/Final so each swing
     can be placed in the game
   - 'Theme tokens throughout: chrome flips cleanly, data colors identical in both
     themes'
-  - Role constants and a record-based data block make the file adaptable to other
-    games
+  - Consistent fictional score sequence (7-0, 7-7, 7-14, 14-14, 17-14) matching the
+    final-score annotation
   weaknesses:
-  - 'VQ-01 (both): axis titles and legend text at 14 px, below the ECharts reference
-    of 16 px, read small beside the 22 px title → 16 px (+2 px). Likely cause: nameTextStyle.fontSize
-    and legend.textStyle.fontSize = 14.'
-  - 'DQ-02 (both): real NFL franchises ''Atlanta Falcons'' and ''Baltimore Ravens''
-    carry an invented game and final score → replace with a fictional matchup (e.g.
-    invented team names). Likely cause: the team names in the legend, final-score
-    text and data comment.'
-  - 'DQ-03 (both): the annotated score sequence is impossible: ''TD 7–0'' is followed
-    by ''TD 7–14'' and ''TD 7–21'' by ''TD 21–21'', each a 14-point jump from one
-    touchdown → a score sequence where each annotated event adds 7 (TD) or 3 (FG).
-    Likely cause: the scoringEvents labels.'
-  - 'Suggestion: a subtle vertical gradient on the team fills, stronger away from
-    the 50% line, could deepen the momentum read.'
+  - 'VQ-01 (both): tick labels and event labels at 13 px, below the ECharts reference
+    of 14 px, read small beside the 16 px axis titles → 14 px (+1 px). Likely cause:
+    axisLabel.fontSize and the markPoint label fontSize = 13.'
+  - 'DQ-03 (both): the line ends at 85% at the ''Final'' tick although the game is
+    decided (Gulls win 17–14) and the description says the line reaches 100% or 0%
+    at game end → end at 100% (+15 points). Likely cause: the last keyPoints entry
+    [60, 85] and the pushed end point.'
+  - 'Suggestion: the markPoint pin''s round head sits a few pixels above the line;
+    symbol: ''circle'' would put each event dot exactly on the line.'
+  - 'Suggestion: the series comments still say ''Ravens'' and ''Falcons'' (lines 124,
+    136); update them to the Wolves and Gulls.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: centered bold title 'Win Probability · line-win-probability · javascript · echarts · anyplot.ai'; y-axis title 'Home Win Probability' with 0%–100% ticks every 25%; x-axis title 'Game Time (minutes)' with Kickoff/Q2/Half/Q4/Final ticks; faint vertical quarter dividers; legend 'Falcons (Home)' / 'Ravens (Away)' bottom right; 'Final: Falcons 24 – Ravens 21' bold in the top-right area; 'Even' label under the right end of the dashed 50% line. All dark text, readable.
-      Data: near-black 2.5 px line from 50% up to ~65%, down through 50% to ~18%, back up to 85% at Final; area above 50% filled #009E73 at low opacity, below filled Imprint red; five team-colored event pins with bold labels (TD 7–0, TD 7–14, TD 7–21, TD 21–21, FG 24–21) placed above/below the line, none overlapping it.
+      Chrome: centered bold title 'Win Probability · line-win-probability · javascript · echarts · anyplot.ai'; y-axis title 'Home Win Probability' with 0%-100% ticks every 25%; x-axis title 'Game Time (minutes)' with Kickoff/Q2/Half/Q4/Final ticks; faint vertical quarter dividers; legend 'Gulls (Home)' / 'Wolves (Away)' bottom right; bold 'Final: Gulls 17 – Wolves 14' in the top-right area; 'Even' label under the right end of the dashed 50% line. All dark text, readable.
+      Data: near-black 2.5 px line from 50% up to ~65%, down through 50% to ~18%, back up to 85% at Final; area above 50% filled #009E73 at low opacity, below filled matte red #AE3030; five team-colored event pins with bold labels (TD 7–0, TD 7–7, TD 7–14, TD 14–14, FG 17–14) above/below the line.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, axis titles, ticks, legend, final score and 'Even' in light ink; dividers and dashed 50% line light grey; no dark-on-dark text.
-      Data: line flips to near-white; fill and event-label colors are the same #009E73 green and Imprint red as in the light render (fills appear darker as the translucent fill sits on the dark page).
+      Data: line flips to near-white; fill and event-label colors are the same #009E73 and #AE3030 as in the light render (fills read darker as the translucent fill sits on the dark page).
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -61,53 +59,53 @@ review:
         score: 7
         max: 8
         passed: false
-        comment: All sizes set and readable in both themes; event labels 13 px. Axis
-          titles and legend at 14 px sit below the ECharts reference of 16 px and
-          read small beside the 22 px title (defect line)
+        comment: Title, axis titles, legend and final score at the 16-22 px references;
+          tick and event labels at 13 px sit below the 14 px reference (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 'No collisions: event labels clear of the line, ''Even'' label at
-          the right end below the reference line, final score clear of the line'
+        comment: 'No collisions: event labels clear of the line, ''Even'' label below
+          the right end of the reference line, final score clear of the line'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 2.5 px ink line, 0.28-opacity team fills and size-10 event pins are
-          all clearly visible in both themes; legend swatches match the fills
+        comment: 2.5 px ink line, 0.28-opacity team fills and event pins clearly visible
+          in both themes; legend swatches match the fills
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/red fills are also separated by position (above/below the 50%
-          line), so color is not the sole signal; good contrast in both themes
+        comment: Green/red fills are also separated by position above/below the 50%
+          line, so color is not the sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
         comment: Plot fills the landscape canvas with balanced margins; nothing cut
-          off; empty top band is the spec's fixed 0-100% axis
+          off; the empty top band is the spec's fixed 0-100% axis
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Game Time (minutes)'' and ''Home Win Probability'' with % tick
-          formatter are descriptive'
+        comment: '''Game Time (minutes)'' and ''Home Win Probability'' with % ticks
+          are descriptive'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Home = #009E73 (first Imprint color), away = Imprint red; backgrounds
-          #FAF8F1/#1A1A17; data colors identical across themes, chrome flips'
+        comment: 'Home = #009E73, away = Imprint matte red #AE3030 (semantic for the
+          trailing/loss side); backgrounds #FAF8F1/#1A1A17; data colors identical
+          across themes'
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -115,24 +113,23 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Beyond baseline: quarter tick labels renamed Kickoff/Q2/Half/Q4/Final,
-          event labels bold in the scoring team''s color, neutral ink line laid over
-          translucent team fills'
+        comment: 'Raised to 5: quarter ticks renamed Kickoff/Q2/Half/Q4/Final, bold
+          event labels in the leading team''s color, neutral ink line over translucent
+          team fills'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: false
-        comment: 'Beyond baseline: no horizontal grid and no y-axis line, quarter
-          dividers are the only vertical grid, axis ticks suppressed, legend tucked
-          bottom-right'
+        comment: 'Raised to 3: no horizontal grid and no y-axis line, quarter dividers
+          as the only grid, axis ticks suppressed, legend tucked bottom-right'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: false
-        comment: Event labels colored by the scoring team and placed above/below the
-          line by which side leads, so the comeback reads at a glance
+        comment: 'Raised to 3: event labels colored and placed above/below by which
+          side leads, so the comeback reads at a glance'
     spec_compliance:
       score: 15
       max: 15
@@ -142,32 +139,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct win-probability line chart with baseline-split team fills
+        comment: Correct win-probability line with baseline-split team fills
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and C1-C5 met: fixed 0-100% y axis, dashed 50% reference
-          line, home/away fills split at 50%, five scoring events annotated on the
-          line, quarter markers, final score in the top-right corner clear of the
-          line'
+        comment: 'All Notes and C1-C5 met: fixed 0-100% y axis, dashed 50% reference,
+          fills split at 50%, five scoring events on the line, quarter markers, final
+          score top right clear of the line'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = game minute 0-60, y = home win probability; marks at their data
-          values, linear segments without overshoot
+        comment: x = game minute 0-60, y = home win probability; linear segments without
+          overshoot
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'Win Probability · line-win-probability · javascript · echarts
-          · anyplot.ai' correct; legend Falcons (Home) / Ravens (Away) keys both fills
+          · anyplot.ai' correct; legend Gulls (Home) / Wolves (Away) keys both fills
     data_quality:
-      score: 13
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -175,23 +171,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows early lead, two crossings of 50%, deep deficit, comeback and
-          a finish near 85%
+        comment: Early lead, two crossings of 50%, deep deficit and comeback
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: NFL comeback is a plausible, neutral scenario, but real franchises
-          (Falcons, Ravens) carry an invented game and score (defect line)
+        passed: true
+        comment: Fictional matchup Harbor Gulls vs Summit Wolves, a plausible, neutral
+          football comeback
       - id: DQ-03
         name: Appropriate Scale
         score: 3
         max: 4
         passed: false
-        comment: 'Probabilities 0-100% and a 60-minute game are sensible; no Check
-          values in the spec. The annotated score sequence is inconsistent: 7-0 to
-          7-14 and 7-21 to 21-21 each by a single TD (defect line)'
+        comment: No Check values in the spec. Score sequence 7-0, 7-7, 7-14, 14-14,
+          17-14 is consistent (each TD +7, FG +3); but the line ends at 85% at the
+          Final whistle of a decided game, where the description says it reaches 100%
+          (defect line)
     code_quality:
       score: 10
       max: 10
@@ -201,20 +197,20 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Reads top to bottom: role constants, Data block ending in data,
-          Plot; only arrow callbacks passed to map/filter/formatter'
+        comment: Role constants, Data block, Plot; only arrow callbacks passed to
+          map/filter/formatter
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hard-coded key points with deterministic interpolation, no RNG
+        comment: Hard-coded key points with deterministic interpolation
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; uses the harness globals only
+        comment: No imports; harness globals only
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -226,8 +222,7 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: 'echarts.init on #container without size or DPR, animation: false;
-          harness writes PNG/HTML'
+        comment: 'echarts.init on #container, animation: false; harness writes PNG/HTML'
     library_mastery:
       score: 6
       max: 10
@@ -237,28 +232,31 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: 'Raised to 4: idiomatic declarative option with markLine (50% reference,
-          quarter dividers) and markPoint attached to the data series, axisLabel formatter
-          mapping minutes to quarter names'
+        comment: 'Raised to 4: declarative option with markLine (50% reference, quarter
+          dividers) and markPoint on the data series, axisLabel formatter mapping
+          minutes to quarter names'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: 'Raised to 2: areaStyle.origin = 50 makes ECharts fill each clamped
-          series from the baseline natively'
+        comment: 'Raised to 2: areaStyle.origin = 50 fills each clamped series from
+          the baseline natively'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-13T20:21:26Z'
+  rendered_at: '2026-12-13T20:29:09Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - layer-composition
   - manual-ticks
+  - html-export
   patterns:
   - data-generation
   dataprep:
   - interpolation
   styling:
   - alpha-blending
+  - minimal-chrome
