@@ -5,9 +5,7 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ---------------------------------------
-// Parcel delivery times (minutes) — right-skewed: most deliveries are quick,
-// a long tail of delayed ones (Erlang-distributed via a fixed-seed LCG).
+// Seeded generator: the browser has no seedable Math.random
 function makeLcg(seed) {
   let state = seed;
   return function random() {
@@ -15,42 +13,37 @@ function makeLcg(seed) {
     return state / 4294967296;
   };
 }
-const random = makeLcg(42);
 
-const sampleCount = 400;
-const deliveryTimes = [];
-for (let i = 0; i < sampleCount; i++) {
+// Columns: set these to your data's column names
+const DELIVERY = "Delivery Time (minutes)"; // role: values
+
+// Data: replace this block with your own records, one object per row
+// Parcel delivery times — right-skewed: most deliveries are quick, a long tail
+// of delayed ones (Erlang-distributed via a fixed-seed LCG).
+const random = makeLcg(42);
+const data = Array.from({ length: 400 }, () => {
   let erlangSum = 0;
   for (let j = 0; j < 3; j++) {
     erlangSum += -Math.log(random());
   }
-  deliveryTimes.push(8 + erlangSum * 6);
-}
+  return { [DELIVERY]: 8 + erlangSum * 6 };
+});
 
+// Plot: reads only data and the constants above
+const values = data.map((d) => d[DELIVERY]).filter((v) => v != null);
 const binCount = 22;
-const minValue = Math.min(...deliveryTimes);
-const maxValue = Math.max(...deliveryTimes);
+const minValue = Math.min(...values);
+const maxValue = Math.max(...values);
 const binWidth = (maxValue - minValue) / binCount;
 const binCounts = new Array(binCount).fill(0);
-deliveryTimes.forEach((value) => {
-  const index = Math.min(
-    Math.floor((value - minValue) / binWidth),
-    binCount - 1,
-  );
+values.forEach((value) => {
+  const index = Math.min(Math.floor((value - minValue) / binWidth), binCount - 1);
   binCounts[index]++;
 });
 const binLabels = binCounts.map((_, i) => Math.round(minValue + i * binWidth));
 
-const mean = deliveryTimes.reduce((sum, v) => sum + v, 0) / deliveryTimes.length;
-const meanBinIndex = Math.min(
-  Math.floor((mean - minValue) / binWidth),
-  binCount - 1,
-);
-
-// --- Init -------------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option -----------------------------------------------------------------
 chart.setOption({
   animation: false,
   color: t.palette,
@@ -64,7 +57,7 @@ chart.setOption({
   xAxis: {
     type: "category",
     data: binLabels,
-    name: "Delivery Time (minutes)",
+    name: DELIVERY,
     nameLocation: "middle",
     nameGap: 45,
     nameTextStyle: { color: t.ink, fontSize: 16 },
@@ -91,18 +84,6 @@ chart.setOption({
       data: binCounts,
       barCategoryGap: "0%",
       itemStyle: { color: t.palette[0], borderColor: t.pageBg, borderWidth: 1 },
-      markLine: {
-        symbol: "none",
-        silent: true,
-        lineStyle: { color: t.ink, type: "dashed", width: 2 },
-        label: {
-          formatter: `Mean: ${mean.toFixed(1)} min`,
-          color: t.ink,
-          fontSize: 13,
-          position: "insideEndTop",
-        },
-        data: [{ xAxis: meanBinIndex }],
-      },
     },
   ],
 });
