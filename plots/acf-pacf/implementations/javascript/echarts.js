@@ -1,31 +1,36 @@
 // anyplot.ai
 // acf-pacf: Autocorrelation and Partial Autocorrelation (ACF/PACF) Plot
-// Library: echarts 5.5.1 | JavaScript 22.22.3
-// Quality: 88/100 | Created: 2026-06-10
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 87/100 | Updated: 2026-12-13
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
-// Seeded LCG for deterministic data generation
-let _seed = 42;
-function _lcg() {
-  _seed = (Math.imul(_seed, 1664525) + 1013904223) >>> 0;
-  return _seed / 0x100000000;
-}
-function _randn() {
-  const u1 = _lcg() + 1e-10, u2 = _lcg();
-  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-}
+// Columns: set these to your data's column names
+const DAY = "Day";  // role: timestamp
+const ANOMALY = "Temperature anomaly (°C)";  // role: value
 
-// Generate AR(2) time series: x_t = 0.6*x_{t-1} + 0.25*x_{t-2} + ε_t
-// Represents daily temperature anomaly residuals (°C)
-const N = 300;
-const series = new Array(N).fill(0);
-for (let i = 2; i < N; i++) {
-  series[i] = 0.6 * series[i - 1] + 0.25 * series[i - 2] + _randn();
-}
+// Data: replace this block with your own series, one object per observation in time order
+// Synthetic AR(2) daily temperature anomalies: x_t = 0.6*x_{t-1} + 0.25*x_{t-2} + noise
+const data = (() => {
+  let seed = 42;
+  const lcg = () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 0x100000000;
+  };
+  const randn = () => {
+    const u1 = lcg() + 1e-10, u2 = lcg();
+    return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+  };
+  const x = new Array(300).fill(0);
+  for (let i = 2; i < x.length; i++) x[i] = 0.6 * x[i - 1] + 0.25 * x[i - 2] + randn();
+  return x.map((v, i) => ({ [DAY]: i + 1, [ANOMALY]: v }));
+})();
 
-const MAX_LAG = 35;
+// Plot: reads only data and the constants above
+const series = data.map((d) => d[ANOMALY]).filter((v) => v != null);
+const N = series.length;
+const MAX_LAG = Math.min(35, N - 2);
 const ci = 1.96 / Math.sqrt(N);
 
 // Sample ACF at lags 0..MAX_LAG
@@ -54,11 +59,20 @@ for (let k = 2; k <= MAX_LAG; k++) {
   pacf.push(pkk);
 }
 
+// Axis limits from the data, on a 0.25 grid so ticks stay round
+const STEP = 0.25;
+const limits = (vals) => [
+  Math.floor(Math.min(...vals, -ci) / STEP) * STEP,
+  Math.ceil((Math.max(...vals, ci) + 0.01) / STEP) * STEP,
+];
+const [acfLo, acfHi] = limits(acf);
+const [pacfLo, pacfHi] = limits(pacf);
+
 // Color tokens: palette[0] = ACF green #009E73, palette[1] = PACF lavender #C475FD
 const SIG_ACF    = t.palette[0];
-const INSIG_ACF  = "rgba(0,158,115,0.28)";
+const INSIG_ACF  = "rgba(0,158,115,0.35)";
 const SIG_PACF   = t.palette[1];
-const INSIG_PACF = "rgba(196,117,253,0.28)";
+const INSIG_PACF = "rgba(196,117,253,0.35)";
 
 // Shared 36-slot category axis (lags 0–35) for both panels so bars align vertically
 const lagLabels = Array.from({ length: MAX_LAG + 1 }, (_, i) => String(i));
@@ -86,7 +100,7 @@ chart.setOption({
 
   title: {
     text: "acf-pacf · javascript · echarts · anyplot.ai",
-    subtext: "AR(2) daily temperature anomalies  ·  N = 300  ·  95% CI shown",
+    subtext: `Daily temperature anomalies  ·  N = ${N}  ·  95% CI shown`,
     left: "center",
     top: 16,
     textStyle:    { color: t.ink,     fontSize: 22, fontWeight: "600" },
@@ -117,7 +131,7 @@ chart.setOption({
       nameLocation: "middle",
       nameGap: 38,
       nameTextStyle: { color: t.ink, fontSize: 15, fontWeight: "500" },
-      axisLabel: { color: t.inkSoft, fontSize: 13 },
+      axisLabel: { color: t.inkSoft, fontSize: 14 },
       axisLine:  { lineStyle: { color: t.inkSoft } },
       axisTick:  { show: false },
       splitLine: { show: false }
@@ -132,10 +146,10 @@ chart.setOption({
       nameLocation: "middle",
       nameGap: 52,
       nameTextStyle: { color: t.ink, fontSize: 15, fontWeight: "500" },
-      min: -0.35,
-      max: 1.05,
-      interval: 0.25,
-      axisLabel: { color: t.inkSoft, fontSize: 13, formatter: v => v.toFixed(2) },
+      min: acfLo,
+      max: acfHi,
+      interval: STEP,
+      axisLabel: { color: t.inkSoft, fontSize: 14, formatter: v => v.toFixed(2) },
       axisLine:  { show: true, lineStyle: { color: t.inkSoft } },
       splitLine: { lineStyle: { color: t.grid } }
     },
@@ -146,10 +160,10 @@ chart.setOption({
       nameLocation: "middle",
       nameGap: 52,
       nameTextStyle: { color: t.ink, fontSize: 15, fontWeight: "500" },
-      min: -0.40,
-      max: 0.85,
-      interval: 0.25,
-      axisLabel: { color: t.inkSoft, fontSize: 13, formatter: v => v.toFixed(2) },
+      min: pacfLo,
+      max: pacfHi,
+      interval: STEP,
+      axisLabel: { color: t.inkSoft, fontSize: 14, formatter: v => v.toFixed(2) },
       axisLine:  { show: true, lineStyle: { color: t.inkSoft } },
       splitLine: { lineStyle: { color: t.grid } }
     }
