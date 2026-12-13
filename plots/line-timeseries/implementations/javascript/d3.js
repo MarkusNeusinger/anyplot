@@ -9,7 +9,11 @@ const margin = { top: 100, right: 60, bottom: 70, left: 110 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data: daily closing price random walk over one trading year -----------
+// Columns: set these to your data's column names
+const DATE = "Date";  // role: date
+const CLOSE = "Closing Price (USD)";  // role: value
+
+// Data: replace this block with your own records, one object per row
 function lcg(seed) {
   let state = seed;
   return () => {
@@ -18,30 +22,31 @@ function lcg(seed) {
   };
 }
 const random = lcg(42);
-
-const startDate = new Date(2024, 0, 1);
 let price = 148;
 const data = Array.from({ length: 365 }, (_, i) => {
-  const date = new Date(startDate);
-  date.setDate(date.getDate() + i);
   price = Math.max(price + (random() - 0.485) * 3.4, 20);
-  return { date, close: Math.round(price * 100) / 100 };
+  return {
+    [DATE]: new Date(Date.UTC(2024, 0, 1 + i)).toISOString().slice(0, 10),
+    [CLOSE]: Math.round(price * 100) / 100,
+  };
 });
 
-// --- 30-day rolling average via d3.cumsum prefix sums -----------------------
-// Smooths the daily noise into a trend line, giving the viewer a focal point
-// beyond the raw series (an expanding window for the first 29 days).
+// Plot: reads only data and the constants above
+const series = data.filter((d) => d[DATE] != null && d[CLOSE] != null).map((d) => ({ date: new Date(d[DATE]), close: d[CLOSE] }));
+
+// 30-day rolling average via d3.cumsum prefix sums: smooths the daily noise into
+// a trend line (an expanding window for the first 29 days).
 const WINDOW = 30;
-const cum = d3.cumsum(data, (d) => d.close);
-const rolling = data.map((d, i) => {
+const cum = d3.cumsum(series, (d) => d.close);
+const rolling = series.map((d, i) => {
   const lo = Math.max(0, i - WINDOW + 1);
   const sum = cum[i] - (lo > 0 ? cum[lo - 1] : 0);
   return { date: d.date, avg: sum / (i - lo + 1) };
 });
 
 // --- Scales -------------------------------------------------------------
-const x = d3.scaleTime().domain(d3.extent(data, (d) => d.date)).range([0, iw]);
-const y = d3.scaleLinear().domain(d3.extent(data, (d) => d.close)).nice().range([ih, 0]);
+const x = d3.scaleUtc().domain(d3.extent(series, (d) => d.date)).range([0, iw]);
+const y = d3.scaleLinear().domain(d3.extent(series, (d) => d.close)).nice().range([ih, 0]);
 
 // --- SVG mount ------------------------------------------------------------
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
@@ -67,7 +72,7 @@ const area = d3
   .y1((d) => y(d.close))
   .curve(d3.curveMonotoneX);
 
-g.append("path").datum(data).attr("fill", t.palette[0]).attr("fill-opacity", 0.12).attr("d", area);
+g.append("path").datum(series).attr("fill", t.palette[0]).attr("fill-opacity", 0.12).attr("d", area);
 
 // --- Line: intelligent date axis handles the temporal formatting -----------
 const line = d3
@@ -77,7 +82,7 @@ const line = d3
   .curve(d3.curveMonotoneX);
 
 g.append("path")
-  .datum(data)
+  .datum(series)
   .attr("fill", "none")
   .attr("stroke", t.palette[0])
   .attr("stroke-width", 3)
@@ -102,7 +107,7 @@ g.append("path")
   .attr("d", avgLine);
 
 // --- Axes -------------------------------------------------------------------
-// d3's default time-scale tick format is already "smart": it switches
+// d3's default UTC time-scale tick format is already "smart": it switches
 // resolution (year / month / day / hour) to match the ticks it selects for
 // the current domain, so no custom multi-format function is needed here.
 const xAxis = g.append("g").attr("transform", `translate(0,${ih})`).call(d3.axisBottom(x).ticks(10));
@@ -124,7 +129,7 @@ svg
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "16px")
-  .text("Closing Price (USD)");
+  .text(CLOSE);
 
 // --- X-axis label ---------------------------------------------------------
 svg
@@ -134,7 +139,7 @@ svg
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "16px")
-  .text("Date");
+  .text(DATE);
 
 // --- Title ------------------------------------------------------------------
 svg
@@ -164,5 +169,5 @@ legendItems.forEach((item, i) => {
     .attr("stroke", item.stroke)
     .attr("stroke-width", 3)
     .attr("stroke-dasharray", item.dash);
-  row.append("text").attr("x", 28).attr("y", 4).attr("fill", t.inkSoft).style("font-size", "13px").text(item.label);
+  row.append("text").attr("x", 28).attr("y", 4).attr("fill", t.inkSoft).style("font-size", "14px").text(item.label);
 });
