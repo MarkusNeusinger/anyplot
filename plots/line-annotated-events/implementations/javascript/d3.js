@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-annotated-events: Annotated Line Plot with Event Markers
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-13
+// Quality: 88/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -62,12 +62,14 @@ const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.t
 
 // --- Scales ------------------------------------------------------------------
 const x = d3
-  .scaleTime()
+  .scaleUtc()
   .domain(d3.extent(series, (d) => d.date))
   .range([0, iw]);
+const [valueMin, valueMax] = d3.extent(series, (d) => d.value);
+const valuePad = (valueMax - valueMin) * 0.06;
 const y = d3
   .scaleLinear()
-  .domain([0, d3.max(series, (d) => d.value) * 1.08])
+  .domain([valueMin - valuePad, valueMax + valuePad])
   .nice()
   .range([ih, 0]);
 
@@ -89,7 +91,7 @@ const xAxis = g
   .append("g")
   .attr("transform", `translate(0,${ih})`)
   .call(d3.axisBottom(x).ticks(d3.utcMonth.every(1)).tickFormat(monthTickFormat));
-const yAxis = g.append("g").call(d3.axisLeft(y).ticks(6).tickFormat((d) => `${d}k`));
+const yAxis = g.append("g").call(d3.axisLeft(y).ticks(6));
 for (const ax of [xAxis, yAxis]) {
   ax.selectAll("text").attr("fill", t.inkSoft).style("font-size", "14px");
   ax.selectAll("line").attr("stroke", t.grid);
@@ -105,15 +107,6 @@ g.append("text")
   .attr("fill", t.ink)
   .style("font-size", "16px")
   .text(USERS);
-
-// --- Area fill: subtle wash under the trend line for extra polish -----------
-const area = d3
-  .area()
-  .x((d) => x(d.date))
-  .y0(ih)
-  .y1((d) => y(d.value))
-  .curve(d3.curveMonotoneX);
-g.append("path").datum(series).attr("fill", t.palette[0]).attr("fill-opacity", 0.12).attr("d", area);
 
 // --- Event markers: dashed reference lines + alternating labels -------------
 // Built via D3's idiomatic selection.data(...).join(...) pattern rather than

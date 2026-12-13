@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-arrhenius: Arrhenius Plot for Reaction Kinetics
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-13
+// Quality: 85/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -165,11 +165,23 @@ svg.append("text")
   .style("font-size", "16px")
   .text("ln(k / s⁻¹)");
 
-// Annotation box: upper-right of the plot area, where the falling line leaves the corner empty
-const boxX = iw * 0.58;
-const boxY = ih * 0.1;
+// Annotation box: just above the fit line at its midpoint, tied to the line by a leader
 const boxW = 255;
 const boxH = 90;
+const anchorX = xScale((xDomain[0] + xDomain[1]) / 2);
+const anchorY = yScale(regSlope * ((xDomain[0] + xDomain[1]) / 2) + regIntercept);
+const boxX = anchorX + 40;
+const boxY = anchorY - boxH - 40;
+
+g.append("line")
+  .attr("x1", anchorX).attr("y1", anchorY)
+  .attr("x2", boxX).attr("y2", boxY + boxH)
+  .attr("stroke", t.palette[1])
+  .attr("stroke-width", 1.5);
+g.append("circle")
+  .attr("cx", anchorX).attr("cy", anchorY)
+  .attr("r", 4)
+  .attr("fill", t.palette[1]);
 
 g.append("rect")
   .attr("x", boxX).attr("y", boxY)
@@ -190,7 +202,7 @@ g.append("text")
   .attr("x", boxX + 14).attr("y", boxY + 52)
   .attr("fill", t.ink)
   .style("font-size", "15px")
-  .text(`Ea/R = ${Math.round(eaOverR).toLocaleString("en-US")} K`);
+  .text(`slope = −Ea/R = −${Math.round(eaOverR).toLocaleString("en-US")} K`);
 
 g.append("text")
   .attr("x", boxX + 14).attr("y", boxY + 74)
