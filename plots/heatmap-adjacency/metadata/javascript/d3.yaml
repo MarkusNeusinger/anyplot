@@ -2,12 +2,12 @@ library: d3
 language: javascript
 specification_id: heatmap-adjacency
 created: '2026-09-05T03:05:19Z'
-updated: '2026-09-05T03:20:34Z'
+updated: '2026-12-13T09:50:43Z'
 generated_by: claude-sonnet
-workflow_run: 33940539585
+workflow_run: 49094208674
 issue: 5240
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-adjacency/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-adjacency/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-adjacency/javascript/d3/plot-light.html
@@ -15,42 +15,48 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-a
 quality_score: 88
 review:
   strengths:
-  - Correct Imprint sequential palette (brand green -> blue) for the continuous edge-weight
-    data, with identical data colors across light/dark and fully theme-adaptive chrome
-    (background, text, grid, legend all flip correctly)
-  - Department block-diagonal structure is clearly visible via subtle separators plus
-    an appropriate outer matrix frame (the enclosed-heatmap-grid spine exception applies
-    here)
-  - Computed, data-driven insight annotation (densest cluster, sparsest cross-team
-    pair) adds genuine storytelling beyond a plain grid
-  - Colorbar legend paired with an explicit 'No link' swatch disambiguates absent
-    edges from low-weight edges
-  - Deterministic LCG-based data generation and clean idiomatic d3 join pattern (selection.data().join()),
-    d3.quantize for gradient stops, axisRight for the legend scale
+  - 'Cells are colored with the Imprint sequential field stops of the rendered theme
+    (t.seqFields through a piecewise d3.scaleLinear), so weight reads as a clear lightness
+    ramp in both themes: pale mint to deep violet on light, olive to pale blue on
+    dark'
+  - Colorbar domain runs from the true minimum to the true maximum weight, so every
+    color in the bar appears in the matrix; a separate 'No link' swatch keeps absent
+    edges distinct from weak ones
+  - Symmetric 40x40 matrix with both triangles filled and nodes ordered by department,
+    so four dense blocks sit on the diagonal with sparse cross-team cells between
+    them
+  - Department labels at the group boundaries on both axes, subtle t.grid separators,
+    and an outer frame give the blocks a clear structure without per-node clutter
+  - Computed insight line (densest cluster with its average weight, sparsest cross-team
+    pair) gives the reader a focal point drawn from the data
+  - 'Idiomatic d3: one data join of rect cells, piecewise scaleLinear over the theme
+    stops, d3.quantize for the gradient stops, axisRight for the colorbar ticks'
+  - Data block with column constants and a seeded LCG keeps the render deterministic
+    and the code reusable with other edge lists
   weaknesses:
-  - Roughly 15% of the square canvas height below the matrix/legend cluster is unused
-    whitespace, unbalanced against the tighter margins elsewhere -- grow gridSize
-    proportionally or rebalance margin.top/margin.bottom so the matrix better fills
-    the available height
-  - The legend gradient's domain starts at 0, but the minimum actual edge weight is
-    ~0.1-0.35, so the bottom of the colorbar shows a color that never appears anywhere
-    in the matrix -- minor polish item, consider anchoring the color domain closer
-    to the true data minimum
+  - 'Suggestion: the department is inferred by stripping the trailing number from
+    each node name; a separate group column would keep the block ordering working
+    on data whose node names do not follow that pattern.'
+  - 'Suggestion: the ''No link'' label ends about 30 px from the right canvas edge
+    while the left margin is about 160 px; shifting the matrix and legend a little
+    to the left would balance the composition.'
+  - 'Suggestion: the colorbar has no tick at its lower end (about 0.10), so the lowest
+    weight shown is read by estimate; a tick at the data minimum would anchor it.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 -- not pure white.
-      Chrome: Bold dark title "heatmap-adjacency · javascript · d3 · anyplot.ai", a lighter gray subtitle, and an italic gray insight line ("Densest cluster: Engineering ... sparsest cross-team ties: Engineering-Marketing") all clearly legible against the light background. Department labels (Product/Engineering/Marketing/Sales) sit above and rotated to the left of the matrix in a soft dark gray, fully readable. Colorbar tick labels and "Collaboration strength" legend title are legible in the same soft gray.
-      Data: 40x40 symmetric adjacency matrix, sequential Imprint green-to-blue scale (imprint_seq) for edge weight; "No link" cells render as a distinct near-background swatch (elevatedBg) rather than the data color, with a separate legend swatch confirming this. Block-diagonal structure (dense within-department squares, sparse cross-department scatter) is clearly visible, separated by subtle grid lines and an outer black-ish frame.
+      Background: warm off-white, matches #FAF8F1, not pure white.
+      Chrome: bold dark title "heatmap-adjacency · javascript · d3 · anyplot.ai", a gray subtitle (40-person collaboration network across 4 departments) and an italic gray insight line (densest cluster Engineering, avg weight 0.65; sparsest cross-team ties Marketing–Engineering). Department labels Product, Marketing, Engineering and Sales sit above the matrix and rotated on its left. Vertical colorbar on the right, titled "Collaboration strength", with ticks 0.20 to 0.95, and a "No link" swatch below it. All text is clearly readable.
+      Data: 40x40 symmetric matrix with four dense blocks on the diagonal (8, 9, 14 and 9 nodes) and scattered light-mint cross-team cells. Weights use the light Imprint sequential field stops (pale mint to #009E73 to deep blue to dark violet). Absent edges are near-white cells, distinct from the mint low-weight cells. Thin subtle separators at the department boundaries and a dark outer frame.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 -- not pure black.
-      Chrome: Title, subtitle, and insight line render in light ink tones, clearly readable against the dark background. Department labels and colorbar text render in a light gray, no dark-on-dark issues found anywhere (title, ticks, legend text all flipped correctly).
-      Data: Same sequential green-to-blue cell colors as the light render, confirmed identical -- only the background/text/frame chrome changed. Block-diagonal structure and "No link" swatch remain equally legible.
+      Background: warm near-black, matches #1A1A17, not pure black.
+      Chrome: title in light ink, subtitle, insight line, department labels, colorbar title and ticks and "No link" in light gray. All readable, no dark-on-dark text. The outer frame flips to light ink.
+      Data: same matrix and layout. The continuous ramp uses the dark field stops (olive to #009E73 to pale blue), so strong edges are light and weak edges dark olive, still distinct from the #242420-like no-link cells. Brand green #009E73 is visible in the middle of the ramp.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -58,72 +64,72 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (14-22px); readable in both themes,
-          no clipping
+        comment: Font sizes set explicitly (13-22 px); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text or data elements observed
+        comment: No text collisions; header, department labels and colorbar each have
+          clear space
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 40x40 cells sized generously enough to remain visible and distinguishable
+        comment: 40x40 cells large and distinct; colorbar and no-link swatch visible
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Sequential green-blue scale, no red-green sole signal, good contrast
+        comment: Sequential ramp with a monotonic lightness change; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: ~15% of canvas height below the matrix+legend is unused, unbalanced
-          whitespace
+        passed: true
+        comment: Matrix fills the square canvas from header to bottom margin; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Department group labels + explicitly labeled 'Collaboration strength'
-          colorbar
+        comment: Department labels on both axes, colorbar titled 'Collaboration strength'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq correctly used for single-polarity continuous data; theme-correct
-          chrome in both renders
+        comment: Imprint sequential field stops of each theme (t.seqFields); backgrounds
+          and chrome theme-correct
     design_excellence:
-      score: 13
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Above library defaults: department separators, frame, colorbar with
-          no-link swatch, typography hierarchy'
+        passed: false
+        comment: Three-level header hierarchy (bold title, subtitle, italic insight
+          line) and a no-link swatch beside the colorbar
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Subtle separators, appropriate spine exception for an enclosed heatmap
-          grid; some whitespace imbalance
+        passed: false
+        comment: Separators at the department boundaries in the subtle grid token
+          against a full-ink frame; header spacing chosen so the labels breathe
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
-        passed: true
-        comment: Computed insight annotation (densest cluster / sparsest cross-team
-          pair) guides the reader beyond raw display
+        passed: false
+        comment: Computed insight line names the densest cluster and the sparsest
+          cross-team pair
     spec_compliance:
       score: 15
       max: 15
@@ -133,27 +139,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct adjacency matrix heatmap
+        comment: Network adjacency matrix heatmap
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Symmetric matrix filling both triangles, distinct no-link background,
-          colorbar legend, group-boundary tick labels per spec's large-network allowance
+        comment: Square matrix, department ordering, both triangles, distinct no-link
+          tone, colorbar, group-boundary labels (C1-C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Rows/columns consistently ordered by department, full data shown
-          on both axes
+        comment: Each edge at its source row and target column; colorbar fitted to
+          the weight range
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exact; colorbar legend labeled correctly
+        comment: Mandated title; colorbar and no-link key
     data_quality:
       score: 15
       max: 15
@@ -163,21 +169,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Dense within-department blocks, sparse cross-team edges, and absent
-          edges all represented
+        comment: Dense blocks, sparse cross-team edges, absent edges and an empty
+          diagonal all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible workplace collaboration-network scenario
+        comment: Neutral workplace collaboration network across four departments
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Collaboration-strength weights and within/cross-team density ranges
-          are realistic
+        comment: Weights 0.10-0.95; within-team 0.35-0.95, cross-team 0.10-0.40; no
+          Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -187,60 +193,64 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-to-bottom script, no functions/classes
+        comment: 'Top to bottom: column constants, Data block, matrix build, drawing;
+          only the seeded rand helper inside the Data block'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG PRNG
+        comment: Seeded LCG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only the d3 global is used
+        comment: Only the d3 global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for a weighted adjacency matrix, no fake UI
+        comment: Appropriate complexity; d3.extent, d3.quantize used where available
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, single svg appended, current d3 API
+        comment: 'Single svg in #container, current d3 7 API, no animation'
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Idiomatic data joins, scales, axisRight; manual rect grid is the
-          correct approach since d3 has no built-in matrix layout
+        passed: false
+        comment: One selection.data().join('rect') for the cells, piecewise d3.scaleLinear
+          over the theme stops, axisRight for the colorbar
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: d3.quantize gradient stops and a hand-built SVG linearGradient legend
-          are library-specific touches
+        passed: false
+        comment: SVG linearGradient colorbar with stops sampled by d3.quantize
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T09:47:26Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
-  - manual-ticks
+  - custom-legend
   - annotations
   patterns:
   - data-generation
   - matrix-construction
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - adjacency-matrix
   styling:
-  - custom-colormap
+  - publication-ready
