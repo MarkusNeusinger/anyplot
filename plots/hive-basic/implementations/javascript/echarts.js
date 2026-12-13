@@ -1,7 +1,7 @@
 // anyplot.ai
 // hive-basic: Basic Hive Plot
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-13
+// Quality: 85/100 | Updated: 2026-12-13
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -119,9 +119,7 @@ function circularMean(a, b) {
   const x = (Math.cos(a) + Math.cos(b)) / 2;
   return Math.atan2(y, x);
 }
-function nodeRadius(node) {
-  return 7 + node.degree * 1.4;
-}
+const NODE_RADIUS = 12;
 
 // --- Render: axes, edges (bowed toward center), nodes ------------------------
 function renderAxis(params) {
@@ -182,7 +180,7 @@ function renderNode(params) {
   const [x, y] = toXY(node.radius, node.angle);
   return {
     type: "circle",
-    shape: { cx: x, cy: y, r: nodeRadius(node) },
+    shape: { cx: x, cy: y, r: NODE_RADIUS },
     style: { fill: t.palette[node.axisIdx], stroke: t.pageBg, lineWidth: 2 },
   };
 }
@@ -218,7 +216,7 @@ chart.setOption({
     left: "center",
     top: 20,
     textStyle: { color: t.ink, fontSize: 22 },
-    subtext: "Distance from the center = number of connections (degree)",
+    subtext: "Distance from the center = rank by number of connections (degree), fewest nearest",
     subtextStyle: { color: t.inkSoft, fontSize: 17 },
   },
   tooltip: {
