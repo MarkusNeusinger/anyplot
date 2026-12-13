@@ -9,30 +9,29 @@ const { width, height } = window.ANYPLOT_SIZE;
 // Constants: base-map context and the unit of the measurement
 const UNIT = "µg/m³";
 const HEX_SIZE = 24; // hexagon center-to-corner, CSS px
-// River waypoints, used only as base-map context under the hexagons
+// Coastline waypoints (west to east): the sea lies south of this line
+const COAST_LON_LAT = [
+  [-74.34, 40.655],
+  [-74.26, 40.645],
+  [-74.2, 40.615],
+  [-74.12, 40.605],
+  [-74.04, 40.62],
+  [-73.98, 40.595],
+  [-73.94, 40.575],
+  [-73.9, 40.56],
+];
+// River waypoints: a water band that joins the sea, drawn under the hexagons
 const RIVER_LON_LAT = [
-  [-74.3, 40.6],
-  [-74.18, 40.66],
-  [-74.05, 40.72],
-  [-73.94, 40.78],
-  [-73.82, 40.84],
-  [-73.7, 40.9],
+  [-74.04, 40.62],
+  [-74.0, 40.68],
+  [-73.97, 40.74],
+  [-73.9, 40.82],
+  [-73.82, 40.88],
+  [-73.7, 40.94],
 ];
-// Street waypoints: a second base-map cue, thin and neutral so they read as streets
-const STREET_LON_LATS = [
-  [
-    [-74.3, 40.615],
-    [-74.0, 40.622],
-    [-73.75, 40.615],
-    [-73.68, 40.605],
-  ],
-  [
-    [-73.98, 40.58],
-    [-73.965, 40.7],
-    [-73.945, 40.78],
-    [-73.9, 40.92],
-  ],
-];
+// Street grid: spacing in degrees of the avenues (north-south) and streets (east-west)
+const GRID_STEP_LON = 0.04;
+const GRID_STEP_LAT = 0.03;
 
 // Columns: set these to your data's column names
 const LON = "Longitude"; // role: lon
@@ -171,36 +170,63 @@ svg
   .attr("height", mapH);
 const mapG = g.append("g").attr("clip-path", "url(#map-clip)");
 
-// River: base-map context drawn under the hexagons
+// Base map under the hexagons: street grid on land, sea and river as water
 const geoLine = d3
   .line()
   .x((d) => xScale(d[0]))
   .y((d) => yScale(d[1]))
   .curve(d3.curveBasis);
+const WATER_COLOR = t.palette[2]; // semantic exception: water takes the Imprint blue
+
+const avenues = d3.range(Math.ceil(lonMin / GRID_STEP_LON) * GRID_STEP_LON, lonMax, GRID_STEP_LON);
+const streets = d3.range(Math.ceil(latMin / GRID_STEP_LAT) * GRID_STEP_LAT, latMax, GRID_STEP_LAT);
+mapG
+  .selectAll("line.street")
+  .data([
+    ...avenues.map((lon) => ({ x1: xScale(lon), x2: xScale(lon), y1: 0, y2: mapH })),
+    ...streets.map((lat) => ({ x1: 0, x2: mapW, y1: yScale(lat), y2: yScale(lat) })),
+  ])
+  .join("line")
+  .attr("class", "street")
+  .attr("x1", (d) => d.x1)
+  .attr("x2", (d) => d.x2)
+  .attr("y1", (d) => d.y1)
+  .attr("y2", (d) => d.y2)
+  .attr("stroke", t.inkSoft)
+  .attr("stroke-width", 1.5)
+  .attr("opacity", 0.18);
+
+// Sea: closed below the coastline, with an opaque page-colored base so streets stop at the shore
+const seaPath = d3
+  .line()
+  .x((d) => xScale(d[0]))
+  .y((d) => yScale(d[1]))
+  .curve(d3.curveCatmullRom)(COAST_LON_LAT);
+const seaD = `${seaPath}L${mapW + 10},${mapH + 10}L-10,${mapH + 10}Z`;
+for (const [fill, alpha] of [
+  [t.pageBg, 1],
+  [WATER_COLOR, 0.28],
+]) {
+  mapG.append("path").attr("d", seaD).attr("fill", fill).attr("opacity", alpha);
+}
+mapG
+  .append("path")
+  .attr("d", seaPath)
+  .attr("fill", "none")
+  .attr("stroke", WATER_COLOR)
+  .attr("stroke-width", 3)
+  .attr("opacity", 0.8);
+
 mapG
   .append("path")
   .datum(RIVER_LON_LAT)
   .attr("d", geoLine)
   .attr("fill", "none")
-  .attr("stroke", t.inkSoft)
-  .attr("stroke-width", 30)
+  .attr("stroke", WATER_COLOR)
+  .attr("stroke-width", 22)
   .attr("stroke-linecap", "round")
   .attr("stroke-linejoin", "round")
-  .attr("opacity", 0.18);
-
-// Streets: thin dashed neutral lines, a second geographic cue
-mapG
-  .selectAll("path.street")
-  .data(STREET_LON_LATS)
-  .join("path")
-  .attr("class", "street")
-  .attr("d", geoLine)
-  .attr("fill", "none")
-  .attr("stroke", t.inkSoft)
-  .attr("stroke-width", 3)
-  .attr("stroke-linecap", "round")
-  .attr("stroke-dasharray", "2,5")
-  .attr("opacity", 0.4);
+  .attr("opacity", 0.3);
 
 // Tooltip: real hover, only live in the exported interactive HTML
 const tooltip = d3
