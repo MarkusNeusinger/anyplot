@@ -1,7 +1,7 @@
 // anyplot.ai
 // mohr-circle: Mohr's Circle for Stress Analysis
-// Library: d3 7.9.0 | JavaScript 22.23.2
-// Quality: 94/100 | Created: 2026-08-26
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-13
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
@@ -10,11 +10,12 @@ const margin = { top: 100, right: 90, bottom: 120, left: 130 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data: a steel plate element under combined loading (in-memory, fixed) --
+// Data: a steel plate element under combined loading (in-memory, fixed); replace with your own stress state
 const sigmaX = 90; // normal stress, x-face (MPa)
 const sigmaY = 20; // normal stress, y-face (MPa)
 const tauXY = 30; // shear stress, xy-plane (MPa)
 
+// Plot: everything below derives from the stress state above
 const center = (sigmaX + sigmaY) / 2;
 const radius = Math.sqrt(((sigmaX - sigmaY) / 2) ** 2 + tauXY ** 2);
 const sigma1 = center + radius; // major principal stress
