@@ -1,7 +1,7 @@
 // anyplot.ai
 // eye-diagram-basic: Signal Integrity Eye Diagram
 // Library: echarts 5.5.1 | JavaScript 22.22.3
-// Quality: 85/100 | Created: 2026-06-18
+// Quality: pending | Created: 2026-06-18
 
 const t = window.ANYPLOT_TOKENS;
 
