@@ -24,51 +24,29 @@ const QUARTERS = 4;
 const EVEN = 0.5;  // even odds: the reference line and the home/away split
 
 // Data
-const data = [
-  { [MINUTE]: 0.0, [WIN_PROB]: 0.500, [EVENT]: null },
-  { [MINUTE]: 1.0, [WIN_PROB]: 0.520, [EVENT]: null },
-  { [MINUTE]: 2.0, [WIN_PROB]: 0.550, [EVENT]: null },
-  { [MINUTE]: 3.5, [WIN_PROB]: 0.540, [EVENT]: null },
-  { [MINUTE]: 5.0, [WIN_PROB]: 0.580, [EVENT]: null },
-  { [MINUTE]: 6.0, [WIN_PROB]: 0.600, [EVENT]: "Portland 9-4 run" },
-  { [MINUTE]: 7.0, [WIN_PROB]: 0.580, [EVENT]: null },
-  { [MINUTE]: 8.5, [WIN_PROB]: 0.620, [EVENT]: null },
-  { [MINUTE]: 10.0, [WIN_PROB]: 0.650, [EVENT]: null },
-  { [MINUTE]: 11.5, [WIN_PROB]: 0.640, [EVENT]: null },
-  { [MINUTE]: 12.0, [WIN_PROB]: 0.630, [EVENT]: null },
-  { [MINUTE]: 13.0, [WIN_PROB]: 0.610, [EVENT]: null },
-  { [MINUTE]: 14.5, [WIN_PROB]: 0.570, [EVENT]: null },
-  { [MINUTE]: 16.0, [WIN_PROB]: 0.530, [EVENT]: null },
-  { [MINUTE]: 17.0, [WIN_PROB]: 0.480, [EVENT]: null },
-  { [MINUTE]: 18.0, [WIN_PROB]: 0.410, [EVENT]: "Houston 10-2 run" },
-  { [MINUTE]: 19.0, [WIN_PROB]: 0.430, [EVENT]: null },
-  { [MINUTE]: 20.0, [WIN_PROB]: 0.450, [EVENT]: null },
-  { [MINUTE]: 21.0, [WIN_PROB]: 0.460, [EVENT]: null },
-  { [MINUTE]: 22.0, [WIN_PROB]: 0.475, [EVENT]: null },
-  { [MINUTE]: 23.0, [WIN_PROB]: 0.460, [EVENT]: null },
-  { [MINUTE]: 24.0, [WIN_PROB]: 0.450, [EVENT]: null },
-  { [MINUTE]: 25.0, [WIN_PROB]: 0.470, [EVENT]: null },
-  { [MINUTE]: 26.5, [WIN_PROB]: 0.510, [EVENT]: null },
-  { [MINUTE]: 28.0, [WIN_PROB]: 0.540, [EVENT]: null },
-  { [MINUTE]: 29.0, [WIN_PROB]: 0.560, [EVENT]: null },
-  { [MINUTE]: 30.0, [WIN_PROB]: 0.575, [EVENT]: null },
-  { [MINUTE]: 31.5, [WIN_PROB]: 0.540, [EVENT]: null },
-  { [MINUTE]: 33.0, [WIN_PROB]: 0.530, [EVENT]: null },
-  { [MINUTE]: 34.5, [WIN_PROB]: 0.565, [EVENT]: null },
-  { [MINUTE]: 36.0, [WIN_PROB]: 0.570, [EVENT]: null },
-  { [MINUTE]: 37.0, [WIN_PROB]: 0.550, [EVENT]: null },
-  { [MINUTE]: 38.5, [WIN_PROB]: 0.520, [EVENT]: null },
-  { [MINUTE]: 39.5, [WIN_PROB]: 0.480, [EVENT]: null },
-  { [MINUTE]: 40.5, [WIN_PROB]: 0.440, [EVENT]: null },
-  { [MINUTE]: 41.0, [WIN_PROB]: 0.390, [EVENT]: "Houston 3PT+foul" },
-  { [MINUTE]: 42.0, [WIN_PROB]: 0.430, [EVENT]: null },
-  { [MINUTE]: 43.0, [WIN_PROB]: 0.500, [EVENT]: null },
-  { [MINUTE]: 44.0, [WIN_PROB]: 0.580, [EVENT]: "Lillard 3-PT" },
-  { [MINUTE]: 45.0, [WIN_PROB]: 0.680, [EVENT]: null },
-  { [MINUTE]: 46.0, [WIN_PROB]: 0.750, [EVENT]: null },
-  { [MINUTE]: 47.0, [WIN_PROB]: 0.820, [EVENT]: null },
-  { [MINUTE]: 48.0, [WIN_PROB]: 0.850, [EVENT]: null },
+// Synthetic NBA play-by-play: win probability at key plays, sampled every 0.8 minutes
+// with a small seeded wobble between them (fixed-seed LCG, so the data is deterministic)
+const KEY_PLAYS = [
+  [0, 0.5, null], [3.2, 0.56, null], [6.4, 0.62, "Portland 9-4 run"], [10.4, 0.66, null],
+  [14.4, 0.58, null], [18.4, 0.4, "Houston 10-2 run"], [22.4, 0.46, null], [26.4, 0.53, null],
+  [30.4, 0.59, null], [34.4, 0.54, null], [38.4, 0.5, null], [41.6, 0.36, "Houston 3PT+foul"],
+  [43.2, 0.46, null], [44.8, 0.62, "Portland 3-PT"], [46.4, 0.84, null], [48, 1.0, null],
 ];
+const makeLcg = (seed) => () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296;
+const rand = makeLcg(7);
+const baseline = (m) => {
+  const j = Math.max(1, KEY_PLAYS.findIndex((k) => k[0] >= m));
+  const [m0, p0] = KEY_PLAYS[j - 1];
+  const [m1, p1] = KEY_PLAYS[j];
+  return p0 + ((m - m0) / (m1 - m0)) * (p1 - p0);
+};
+const eventAt = new Map(KEY_PLAYS.filter((k) => k[2] != null).map((k) => [k[0], k[2]]));
+const data = d3.range(0, 61).map((i) => {
+  const minute = Math.round(i * 8) / 10;
+  const keyed = KEY_PLAYS.some((k) => k[0] === minute);
+  const wobble = keyed ? 0 : (rand() - 0.5) * 0.024;
+  return { [MINUTE]: minute, [WIN_PROB]: Math.round((baseline(minute) + wobble) * 1000) / 1000, [EVENT]: eventAt.get(minute) ?? null };
+});
 
 // Plot
 
@@ -94,33 +72,31 @@ const x = d3.scaleLinear().domain([0, gameEnd]).range([0, iw]);
 const y = d3.scaleLinear().domain([0, 1]).range([ih, 0]);
 const midY = y(EVEN);
 
-// Area fills (Math.min/max trick splits fill at the 50% baseline)
-const homeArea = d3.area()
+// Area between the line and the 50% baseline; clipped above/below 50% so the fill
+// changes exactly where the line's own curve crosses it
+const lineArea = d3.area()
   .x(d => x(d[MINUTE]))
   .y0(midY)
-  .y1(d => Math.min(y(d[WIN_PROB]), midY))  // fills above 50% only
+  .y1(d => y(d[WIN_PROB]))
   .curve(d3.curveMonotoneX);
 
-const awayArea = d3.area()
-  .x(d => x(d[MINUTE]))
-  .y0(midY)
-  .y1(d => Math.max(y(d[WIN_PROB]), midY))  // fills below 50% only
-  .curve(d3.curveMonotoneX);
-
-// Win probability line
 const lineGen = d3.line()
   .x(d => x(d[MINUTE]))
   .y(d => y(d[WIN_PROB]))
   .curve(d3.curveMonotoneX);
 
-// Draw areas first (behind line)
-g.append("path").datum(rows)
-  .attr("fill", HOME_COLOR).attr("fill-opacity", 0.22)
-  .attr("d", homeArea);
+const defs = svg.append("defs");
+defs.append("clipPath").attr("id", "clip-home").append("rect")
+  .attr("x", 0).attr("y", 0).attr("width", iw).attr("height", midY);
+defs.append("clipPath").attr("id", "clip-away").append("rect")
+  .attr("x", 0).attr("y", midY).attr("width", iw).attr("height", ih - midY);
 
-g.append("path").datum(rows)
-  .attr("fill", AWAY_COLOR).attr("fill-opacity", 0.22)
-  .attr("d", awayArea);
+[["clip-home", HOME_COLOR], ["clip-away", AWAY_COLOR]].forEach(([clip, color]) => {
+  g.append("path").datum(rows)
+    .attr("clip-path", `url(#${clip})`)
+    .attr("fill", color).attr("fill-opacity", 0.22)
+    .attr("d", lineArea);
+});
 
 // Subtle horizontal grid lines at 25% and 75%
 [0.25, 0.75].forEach(pct => {
@@ -145,7 +121,7 @@ g.append("line")
   .attr("x1", 0).attr("x2", iw)
   .attr("y1", midY).attr("y2", midY)
   .attr("stroke", t.inkSoft)
-  .attr("stroke-width", 1.5)
+  .attr("stroke-width", 2)
   .attr("stroke-dasharray", "8,4");
 
 // Quarter period labels near top of chart area
@@ -224,9 +200,9 @@ keyEvents.forEach(ev => {
     .attr("stroke-width", 1.5);
 
   g.append("text")
-    .attr("x", cx)
-    .attr("y", above ? cy - 13 : cy + 24)
-    .attr("text-anchor", "middle")
+    .attr("x", above ? cx - 10 : cx)
+    .attr("y", above ? cy - 12 : cy + 26)
+    .attr("text-anchor", above ? "end" : "middle")
     .attr("fill", t.inkSoft)
     .style("font-size", "12px")
     .text(ev[EVENT]);
