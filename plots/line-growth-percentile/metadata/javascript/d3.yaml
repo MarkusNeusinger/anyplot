@@ -2,9 +2,9 @@ library: d3
 language: javascript
 specification_id: line-growth-percentile
 created: '2026-06-20T09:41:14Z'
-updated: '2026-12-13T11:11:28Z'
+updated: '2026-12-13T11:18:04Z'
 generated_by: claude-sonnet
-workflow_run: 49101594819
+workflow_run: 49102445383
 issue: 4555
 language_version: 22.23.5
 library_version: 7.9.2
@@ -12,104 +12,91 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-grow
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-growth-percentile/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-growth-percentile/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-growth-percentile/javascript/d3/plot-dark.html
-quality_score: 82
+quality_score: 86
 review:
   strengths:
   - Bands built with d3.area y0/y1 between adjacent percentiles, opacity graduated
-    0.28/0.19/0.10 from the extremes to the median as the Notes ask
+    from the extremes to the median as the Notes ask, with a theme-aware boost so
+    the steps separate on the dark page
   - Centripetal d3.curveCatmullRom.alpha(0.5) keeps the reference curves smooth without
     overshoot and never crossing
-  - Median emphasized with a 2.5 px stroke and a bold P50 label; percentile labels
-    sit beside each curve's end on the right margin
+  - Median emphasized with a 2.5 px stroke and a bold ink P50 label; percentile labels
+    beside each curve's end on the right margin, readable in both themes
   - 'Patient trajectory in Imprint green #009E73 with page-colored marker rings stands
-    out against the blue boys'' bands in both themes'
-  - Theme tokens threaded through all chrome (ink, inkSoft, grid, pageBg); categorical
-    colors identical in both renders
-  - Role constants and a Data block of records with null patient cells; domains and
-    labels derived from the data
+    out against the blue boys'' bands'
+  - Theme tokens threaded through all chrome; y domain fitted to the reference data
   weaknesses:
-  - 'VQ-01 (dark): the non-median percentile labels (P3, P10, P25, P75, P90, P97)
-    are #4467A3 at opacity 0.65 on #1A1A17, roughly 2:1 contrast, and read dim → at
-    least 4.5:1, e.g. full opacity with a lighter blue tone in dark, or t.inkSoft
-    text. Likely cause: .attr("fill", BAND_COL).attr("opacity", 0.65) on the label
-    texts (lines 113-114).'
-  - 'VQ-03 (dark): the bands (opacity 0.10-0.28) and the 1 px non-median curves (opacity
-    0.55) of #4467A3 read faint on #1A1A17, the inner bands barely separating from
-    the page → raise the band and curve opacities for the dark theme (about +0.1 to
-    +0.15). Likely cause: one opacity formula (line 70) and stroke opacity (line 103)
-    for both themes.'
-  - 'SC-03 (both): the y axis starts at 0 kg while the lowest reference value is 2.5
-    kg, leaving about an eighth of the plot height empty below the bands → start the
-    domain a little below d3.min of the P3 column (about 2 kg). Likely cause: y domain
-    [0, yTop] on line 58.'
   - 'Suggestion: derive the y headroom for the legend from the legend''s height instead
     of the 1.163 factor.'
+  - 'Suggestion: tick and percentile labels at 13 px could move to the d3 prompt''s
+    14 px reference for consistency with the axis titles.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title 'Boys Weight-for-Age · line-growth-percentile · javascript · d3 · anyplot.ai' in bold dark ink, subtitle 'WHO Growth Standards · Boys 0–36 months', axis titles Age (months) / Weight (kg), ticks 0-36 by 3 and 0-20 by 2, subtle horizontal grid; all readable.
-      Data: six blue #4467A3 bands, darker at P3-P10 and P90-P97, lightest around the median; thin curves with a thick P50; P3-P97 labels at the right margin, P50 bold; green #009E73 patient line with seven ringed markers running just above the median; legend top right.
+      Chrome: bold title 'Boys Weight-for-Age · line-growth-percentile · javascript · d3 · anyplot.ai', subtitle 'WHO Growth Standards · Boys 0–36 months', axis titles Age (months) / Weight (kg), x ticks 0-36 by 3, y ticks 2-20 by 2, subtle horizontal grid; legend top right; all readable.
+      Data: six #4467A3 bands, darker at P3-P10 and P90-P97, lightest at the median; thin curves with a thick P50; P3-P97 labels in soft ink at the right margin, P50 bold dark ink; green #009E73 patient line with seven ringed markers just above the median.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, subtitle, axis titles and ticks in light ink, readable; grid subtle. No dark-on-dark chrome.
-      Data: same #4467A3 bands and #009E73 patient series as light; bands read as faint navy and the inner steps separate only weakly; the non-median percentile labels are dim blue on the dark page.
-      Legibility verdict: PASS with a weakness (dim percentile labels)
+      Chrome: title, subtitle, axis titles, ticks and legend text in light ink; percentile labels light grey with a bright bold P50; grid subtle. No dark-on-dark text.
+      Data: same #4467A3 bands and #009E73 patient series as light; bands and curves raised in opacity so the inner and outer band steps separate visibly.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
-        passed: false
-        comment: Sizes set explicitly (title ~20 px, axis titles 15 px, ticks 13 px);
-          all chrome readable in both themes, but the non-median percentile labels
-          (#4467A3 at opacity 0.65) read dim on the dark page (defect line)
+        passed: true
+        comment: Sizes set explicitly (title ~20 px, axis titles 15 px, ticks and
+          P labels 13 px); percentile labels now in inkSoft/ink, readable in both
+          themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or data; right-margin labels are well
-          spaced, legend sits in empty space above P97
+        comment: No text collides with text or data; right-margin labels well spaced,
+          legend in empty headroom above P97
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Patient markers and line prominent; in the dark render the 0.10-0.28
-          opacity bands and 1 px curves at 0.55 opacity read faint (defect line)
+        passed: true
+        comment: Bands and curves visible in both themes; dark theme gets +0.12 opacity
+          so inner band steps separate; patient markers prominent
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Green patient series vs blue reference bands: CVD-safe, distinct
-          luminance'
+        comment: Green patient series against blue bands; contrast holds without relying
+          on red-green
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Drawing fills the canvas; margins hold title, labels and right-margin
-          percentile labels; legend near the data
+        comment: Plot fills the 3200x1800 canvas with balanced margins; nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Age (months), Weight (kg): descriptive with units'
+        comment: Age (months) and Weight (kg) with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Patient series #009E73; bands in Imprint blue #4467A3 (boys convention
-          the spec asks for); backgrounds #FAF8F1 / #1A1A17; chrome theme-correct'
+        comment: 'Patient series #009E73 (first Imprint position); boys'' bands in
+          Imprint blue #4467A3 per the spec''s gender convention; backgrounds #FAF8F1
+          / #1A1A17; categorical colors identical in both renders'
     design_excellence:
       score: 10
       max: 20
@@ -119,25 +106,25 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond baseline: subtitle naming the reference standard, bold median
-          label in the label column, title size scaled to its length'
+        comment: 'Beyond baseline: descriptive subtitle under the title, title size
+          scaled to its length, bold ink P50 label as a typographic anchor among the
+          right-margin labels'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: 'Beyond baseline: legend tucked into the empty top-right space, labels
-          aligned to curve ends, line-weight hierarchy (1 px curves vs 2.5 px median),
-          page-colored ring on patient dots'
+        comment: 'Beyond baseline: legend placed in the headroom above P97, right-margin
+          labels aligned at a fixed gutter, x ticks on the 3-month visit grid'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: true
-        comment: Patient focal point and median emphasis are what the Notes prescribe;
-          no hierarchy chosen beyond them
+        comment: Data displayed with the hierarchy the Notes prescribe (median emphasis,
+          contrasting patient); no further focal point chosen
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -145,29 +132,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Growth chart with percentile bands and patient overlay
+        comment: Growth chart with percentile bands and overlaid patient trajectory
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and C1-C5 present: graduated bands, emphasized P50, right-margin
-          P3-P97 labels at curve ends, connected green patient markers, age in months'
+        comment: 'All Notes and A-good-version bullets met: 7 curves, graduated bands,
+          emphasized P50, right-margin P labels, connected contrasting patient markers,
+          age in months, blue for boys'
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: x/y correct; y axis starts at 0 while the lowest reference is 2.5
-          kg, leaving an empty band at the bottom (defect line)
+        passed: true
+        comment: x/y correct; y domain starts at 2 kg just below the lowest reference
+          value, no empty band
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'Boys Weight-for-Age · line-growth-percentile · javascript
-          · d3 · anyplot.ai' correct; legend entries Patient trajectory / WHO reference
-          bands; percentile curves directly labelled
+          · d3 · anyplot.ai' correct; legend Patient trajectory / WHO reference bands;
+          curves directly labelled
     data_quality:
       score: 15
       max: 15
@@ -178,22 +166,21 @@ review:
         max: 6
         passed: true
         comment: Seven curves, six bands fanning with age, steep early growth flattening,
-          patient trajectory with irregular-free visits
+          patient trajectory with a slight dip
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'WHO weight-for-age, boys 0-36 months, well-child visits: real clinical
-          scenario'
+        comment: 'WHO weight-for-age boys 0-36 months with well-child visits: real
+          clinical scenario'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: P3 at birth 2.5 kg and P50 at birth 3.5 kg (WHO ~2.5 /
-          3.3), P50 at 36 months 14.0 kg (WHO ~14.3); curves ordered at every age;
-          plausible approximation'
+        comment: 'Checked: P3/P50 at birth 2.5/3.5 kg (WHO ~2.5/3.3), P50 at 36 months
+          14.0 kg (WHO ~14.3); curves ordered at every age. Spec has no Check values'
     code_quality:
       score: 10
       max: 10
@@ -203,8 +190,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Top to bottom: role constants, Data block (IIFE inside the Data
-          block costs nothing), plot code; no wrapper functions'
+        comment: 'Top to bottom: role constants, Data block IIFE, plot code; no wrapper
+          functions'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -216,20 +203,20 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: d3 global only, no imports
+        comment: d3 global only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Area/line generators in loops, no written-out algorithm
+        comment: Area/line generators in loops; no written-out algorithm
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Mount-node contract respected (ANYPLOT_SIZE, single svg in #container),
-          no animations, current D3 7 API'
+        comment: 'Mount-node contract respected (ANYPLOT_SIZE, one svg in #container),
+          no animation, current D3 7 API'
     library_mastery:
       score: 6
       max: 10
@@ -239,27 +226,26 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Idiomatic d3: d3.area with y0/y1 for bands, d3.line generators,
-          data join for dots and grid, d3.axis with tickValues/tickFormat; .defined()
-          guards for null values'
+        comment: 'Idiomatic d3: d3.area y0/y1 bands, d3.line generators with .defined(),
+          data joins for dots and grid, d3.axis with tickValues/tickFormat'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: true
-        comment: d3.curveCatmullRom.alpha(0.5) (centripetal Catmull-Rom, no overshoot)
-          for clinically smooth curves
+        comment: d3.curveCatmullRom.alpha(0.5) (centripetal, no overshoot) keeps the
+          reference curves smooth and non-crossing
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  rendered_at: '2026-12-13T11:07:49Z'
+  rendered_at: '2026-12-13T11:15:03Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
+  - annotations
   - custom-legend
   - manual-ticks
-  - annotations
   - html-export
   patterns:
   - data-generation
@@ -268,4 +254,3 @@ impl_tags:
   styling:
   - alpha-blending
   - edge-highlighting
-  - grid-styling

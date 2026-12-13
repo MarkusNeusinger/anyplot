@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-growth-percentile: Pediatric Growth Chart with Percentile Curves
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 82/100 | Updated: 2026-12-13
+// Quality: 86/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -55,7 +55,10 @@ const patient = rows.filter((d) => Number.isFinite(d[PATIENT_AGE]) && Number.isF
 const ages = rows.map((d) => d[AGE]);
 const x = d3.scaleLinear().domain(d3.extent(ages)).range([0, iw]);
 const yTop = d3.max(rows, (d) => d3.max(PERCENTILES, (p) => d[p])) * 1.163;
-const y = d3.scaleLinear().domain([0, yTop]).range([ih, 0]);
+const yBottom = d3.min(rows, (d) => d[PERCENTILES[0]]) * 0.8;
+const y = d3.scaleLinear().domain([yBottom, yTop]).range([ih, 0]);
+// Blue on the dark page needs more opacity for the bands and curves to separate
+const boost = window.ANYPLOT_THEME === "dark" ? 0.12 : 0;
 
 // SVG
 const svg = d3.select("#container").append("svg")
@@ -67,7 +70,7 @@ const mid = (PERCENTILES.length - 1) / 2;
 const median = PERCENTILES[Math.floor(PERCENTILES.length / 2)];
 PERCENTILES.slice(0, -1).forEach((lo, i) => {
   const hi = PERCENTILES[i + 1];
-  const opacity = 0.10 + (Math.abs(i + 0.5 - mid) - 0.5) * 0.09;
+  const opacity = 0.10 + boost + (Math.abs(i + 0.5 - mid) - 0.5) * 0.09;
   const areaFn = d3.area()
     .defined((d) => Number.isFinite(d[lo]) && Number.isFinite(d[hi]))
     .x((d) => x(d[AGE]))
@@ -100,7 +103,7 @@ for (const p of PERCENTILES) {
     .attr("fill", "none")
     .attr("stroke", BAND_COL)
     .attr("stroke-width", isMed ? 2.5 : 1)
-    .attr("opacity", isMed ? 0.9 : 0.55);
+    .attr("opacity", isMed ? 0.9 : 0.55 + boost);
 }
 
 // Percentile labels on the right margin, beside the end of each curve
@@ -110,8 +113,7 @@ for (const p of PERCENTILES) {
   svg.append("text")
     .attr("x", margin.left + iw + 8)
     .attr("y", margin.top + y(lastRef[p]) + 4)
-    .attr("fill", BAND_COL)
-    .attr("opacity", isMed ? 0.95 : 0.65)
+    .attr("fill", isMed ? t.ink : t.inkSoft)
     .style("font-size", isMed ? "14px" : "13px")
     .style("font-weight", isMed ? "700" : "400")
     .text(p);
