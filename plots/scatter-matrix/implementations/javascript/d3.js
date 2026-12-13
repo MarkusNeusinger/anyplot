@@ -1,53 +1,58 @@
 // anyplot.ai
 // scatter-matrix: Scatter Plot Matrix
-// Library: d3 7.9.0 | JavaScript 22.23.2
-// Quality: 93/100 | Created: 2026-09-09
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 87/100 | Updated: 2026-12-13
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 
-// --- Data (in-memory, deterministic Iris-like flower measurements) ---------
-function lcg(seed) {
-  let s = seed >>> 0;
-  return () => {
+// Columns: set these to your data's column names
+const VARIABLES = ["Sepal Length (cm)", "Sepal Width (cm)", "Petal Length (cm)", "Petal Width (cm)"]; // role: variable_
+const SPECIES = "Species"; // role: group
+
+// Data: replace this block with your own records, one object per row
+// (deterministic Iris-like flower measurements from a seeded LCG)
+const data = (() => {
+  let s = 42;
+  const rand = () => {
     s = (Math.imul(s, 1103515245) + 12345) >>> 0;
     return s / 4294967296;
   };
-}
-const rand = lcg(42);
-function gaussian() {
-  const u1 = Math.max(rand(), 1e-9);
-  const u2 = rand();
-  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-}
+  const gaussian = () => {
+    const u1 = Math.max(rand(), 1e-9);
+    const u2 = rand();
+    return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+  };
+  const profiles = [
+    { name: "Setosa", sepalLength: [5.0, 0.35], sepalWidth: [3.4, 0.38], petalLength: [1.5, 0.17], widthRatio: 0.168 },
+    { name: "Versicolor", sepalLength: [5.9, 0.52], sepalWidth: [2.77, 0.31], petalLength: [4.26, 0.47], widthRatio: 0.312 },
+    { name: "Virginica", sepalLength: [6.59, 0.64], sepalWidth: [2.97, 0.32], petalLength: [5.55, 0.55], widthRatio: 0.366 },
+  ];
+  const rows = [];
+  profiles.forEach((p) => {
+    for (let i = 0; i < 50; i++) {
+      const sepalLength = p.sepalLength[0] + p.sepalLength[1] * gaussian();
+      const sepalWidth = p.sepalWidth[0] + p.sepalWidth[1] * gaussian();
+      const petalLength = Math.max(p.petalLength[0] + p.petalLength[1] * gaussian(), 0.1);
+      const petalWidth = Math.max(petalLength * p.widthRatio + 0.08 * gaussian(), 0.05);
+      rows.push({
+        [SPECIES]: p.name,
+        [VARIABLES[0]]: sepalLength,
+        [VARIABLES[1]]: sepalWidth,
+        [VARIABLES[2]]: petalLength,
+        [VARIABLES[3]]: petalWidth,
+      });
+    }
+  });
+  return rows;
+})();
 
-const species = [
-  { name: "Setosa", n: 50, sepalLength: [5.0, 0.35], sepalWidth: [3.4, 0.38], petalLength: [1.5, 0.17], widthRatio: 0.168 },
-  { name: "Versicolor", n: 50, sepalLength: [5.9, 0.52], sepalWidth: [2.77, 0.31], petalLength: [4.26, 0.47], widthRatio: 0.312 },
-  { name: "Virginica", n: 50, sepalLength: [6.59, 0.64], sepalWidth: [2.97, 0.32], petalLength: [5.55, 0.55], widthRatio: 0.366 },
-];
+// Plot: reads only data and the constants above
+const n = VARIABLES.length;
+const groups = [...new Set(data.map((d) => d[SPECIES]))];
 
-const data = [];
-species.forEach((sp) => {
-  for (let i = 0; i < sp.n; i++) {
-    const sepalLength = sp.sepalLength[0] + sp.sepalLength[1] * gaussian();
-    const sepalWidth = sp.sepalWidth[0] + sp.sepalWidth[1] * gaussian();
-    const petalLength = Math.max(sp.petalLength[0] + sp.petalLength[1] * gaussian(), 0.1);
-    const petalWidth = Math.max(petalLength * sp.widthRatio + 0.08 * gaussian(), 0.05);
-    data.push({ species: sp.name, sepalLength, sepalWidth, petalLength, petalWidth });
-  }
-});
-
-const variables = [
-  { key: "sepalLength", label: "Sepal Length (cm)" },
-  { key: "sepalWidth", label: "Sepal Width (cm)" },
-  { key: "petalLength", label: "Petal Length (cm)" },
-  { key: "petalWidth", label: "Petal Width (cm)" },
-];
-const n = variables.length;
-
-// --- Layout (square grid, centered, room for title/legend/axis labels) -----
+// Layout (square grid, centered, room for title/legend/axis labels)
 const margin = { top: 160, right: 60, bottom: 110, left: 140 };
 const gridBoxW = width - margin.left - margin.right;
 const gridBoxH = height - margin.top - margin.bottom;
@@ -56,24 +61,23 @@ const offsetX = margin.left + (gridBoxW - cell * n) / 2;
 const offsetY = margin.top + (gridBoxH - cell * n) / 2;
 const inset = cell * 0.12;
 
-// --- Scales: shared per-column (x) and per-row (y) so points align --------
-function paddedExtent(values) {
+// Scales: shared per-column (x) and per-row (y) so points align
+const paddedExtent = (values) => {
   const [lo, hi] = d3.extent(values);
   const pad = (hi - lo) * 0.1 || 1;
   return [lo - pad, hi + pad];
-}
-const colScales = variables.map((v) =>
-  d3.scaleLinear().domain(paddedExtent(data.map((d) => d[v.key]))).range([inset, cell - inset])
+};
+const colScales = VARIABLES.map((v) =>
+  d3.scaleLinear().domain(paddedExtent(data.map((d) => d[v]))).range([inset, cell - inset])
 );
-const rowScales = variables.map((v) =>
-  d3.scaleLinear().domain(paddedExtent(data.map((d) => d[v.key]))).range([cell - inset, inset])
+const rowScales = VARIABLES.map((v) =>
+  d3.scaleLinear().domain(paddedExtent(data.map((d) => d[v]))).range([cell - inset, inset])
 );
-const color = d3.scaleOrdinal().domain(species.map((s) => s.name)).range(t.palette);
+const color = d3.scaleOrdinal().domain(groups).range(t.palette);
 
-// --- SVG mount ---------------------------------------------------------------
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
 
-// --- Matrix cells: scatter off-diagonal, pooled histogram on the diagonal ---
+// Matrix cells: scatter off-diagonal, stacked per-group histogram on the diagonal
 for (let r = 0; r < n; r++) {
   for (let c = 0; c < n; c++) {
     const g = svg
@@ -88,22 +92,22 @@ for (let r = 0; r < n; r++) {
       .attr("stroke-opacity", 0.35);
 
     if (r === c) {
-      // Stacked per-species histogram: shared bin boundaries across species so
-      // the diagonal carries the same categorical story as the off-diagonal scatters.
+      // Shared bin boundaries across groups so the diagonal carries the same
+      // categorical story as the off-diagonal scatters.
       const domain = colScales[c].domain();
-      const overallBins = d3.bin().domain(domain).thresholds(10)(data.map((d) => d[variables[c].key]));
+      const overallBins = d3.bin().domain(domain).thresholds(10)(data.map((d) => d[VARIABLES[c]]));
       const thresholds = overallBins.slice(1).map((b) => b.x0);
-      const perSpeciesBins = species.map((sp) => {
-        const values = data.filter((d) => d.species === sp.name).map((d) => d[variables[c].key]);
+      const perGroupBins = groups.map((name) => {
+        const values = data.filter((d) => d[SPECIES] === name).map((d) => d[VARIABLES[c]]);
         return d3.bin().domain(domain).thresholds(thresholds)(values);
       });
       const segments = [];
       overallBins.forEach((b, i) => {
         let cum = 0;
-        species.forEach((sp, si) => {
-          const count = perSpeciesBins[si][i].length;
+        groups.forEach((name, gi) => {
+          const count = perGroupBins[gi][i].length;
           if (count > 0) {
-            segments.push({ x0: b.x0, x1: b.x1, y0: cum, y1: cum + count, name: sp.name });
+            segments.push({ x0: b.x0, x1: b.x1, y0: cum, y1: cum + count, name });
           }
           cum += count;
         });
@@ -125,12 +129,12 @@ for (let r = 0; r < n; r++) {
         .attr("fill-opacity", 0.75);
     } else {
       g.selectAll("circle")
-        .data(data)
+        .data(data.filter((d) => d[VARIABLES[c]] != null && d[VARIABLES[r]] != null))
         .join("circle")
-        .attr("cx", (d) => colScales[c](d[variables[c].key]))
-        .attr("cy", (d) => rowScales[r](d[variables[r].key]))
+        .attr("cx", (d) => colScales[c](d[VARIABLES[c]]))
+        .attr("cy", (d) => rowScales[r](d[VARIABLES[r]]))
         .attr("r", 2.3)
-        .attr("fill", (d) => color(d.species))
+        .attr("fill", (d) => color(d[SPECIES]))
         .attr("fill-opacity", 0.55);
     }
 
@@ -139,7 +143,7 @@ for (let r = 0; r < n; r++) {
         .append("g")
         .attr("transform", `translate(0,${cell - inset})`)
         .call(d3.axisBottom(colScales[c]).ticks(3).tickSize(4));
-      axis.selectAll("text").attr("fill", t.inkSoft).style("font-size", "12px");
+      axis.selectAll("text").attr("fill", t.inkSoft).style("font-size", "14px");
       axis.selectAll("line").attr("stroke", t.grid);
       axis.select(".domain").attr("stroke", t.grid);
     }
@@ -148,14 +152,14 @@ for (let r = 0; r < n; r++) {
         .append("g")
         .attr("transform", `translate(${inset},0)`)
         .call(d3.axisLeft(rowScales[r]).ticks(3).tickSize(4));
-      axis.selectAll("text").attr("fill", t.inkSoft).style("font-size", "12px");
+      axis.selectAll("text").attr("fill", t.inkSoft).style("font-size", "14px");
       axis.selectAll("line").attr("stroke", t.grid);
       axis.select(".domain").attr("stroke", t.grid);
     }
   }
 }
 
-// --- Outer boundary: single crisp frame around the whole matrix ------------
+// Outer boundary: single crisp frame around the whole matrix
 svg
   .append("rect")
   .attr("x", offsetX)
@@ -166,44 +170,44 @@ svg
   .attr("stroke", t.grid)
   .attr("stroke-width", 1.5);
 
-// --- Edge labels: variable names along the bottom row and left column ------
-variables.forEach((v, c) => {
+// Edge labels: variable names along the bottom row and left column
+VARIABLES.forEach((v, c) => {
   svg
     .append("text")
     .attr("x", offsetX + c * cell + cell / 2)
-    .attr("y", offsetY + n * cell + 46)
+    .attr("y", offsetY + n * cell + 50)
     .attr("text-anchor", "middle")
     .attr("fill", t.ink)
-    .style("font-size", "15px")
-    .text(v.label);
+    .style("font-size", "18px")
+    .text(v);
 });
-variables.forEach((v, r) => {
+VARIABLES.forEach((v, r) => {
   svg
     .append("text")
     .attr("transform", `translate(${offsetX - 90},${offsetY + r * cell + cell / 2}) rotate(-90)`)
     .attr("text-anchor", "middle")
     .attr("fill", t.ink)
-    .style("font-size", "15px")
-    .text(v.label);
+    .style("font-size", "18px")
+    .text(v);
 });
 
-// --- Legend (species groupings) ---------------------------------------------
+// Legend (one entry per group)
 const legendY = 96;
-const itemWidth = 190;
-const legendStartX = width / 2 - (species.length * itemWidth) / 2 + itemWidth / 2;
-species.forEach((sp, i) => {
+const itemWidth = 200;
+const legendStartX = width / 2 - (groups.length * itemWidth) / 2 + itemWidth / 2;
+groups.forEach((name, i) => {
   const lx = legendStartX + i * itemWidth;
-  svg.append("circle").attr("cx", lx).attr("cy", legendY).attr("r", 7).attr("fill", color(sp.name));
+  svg.append("circle").attr("cx", lx).attr("cy", legendY).attr("r", 7).attr("fill", color(name));
   svg
     .append("text")
     .attr("x", lx + 16)
-    .attr("y", legendY + 5)
+    .attr("y", legendY + 6)
     .attr("fill", t.inkSoft)
-    .style("font-size", "15px")
-    .text(sp.name);
+    .style("font-size", "18px")
+    .text(name);
 });
 
-// --- Title -------------------------------------------------------------------
+// Title
 svg
   .append("text")
   .attr("x", width / 2)
