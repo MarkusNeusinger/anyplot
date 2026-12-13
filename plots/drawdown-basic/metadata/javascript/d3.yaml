@@ -2,9 +2,9 @@ library: d3
 language: javascript
 specification_id: drawdown-basic
 created: '2026-08-24T23:13:40Z'
-updated: '2026-12-13T09:10:55Z'
+updated: '2026-12-13T09:18:10Z'
 generated_by: claude-sonnet
-workflow_run: 49090545861
+workflow_run: 49091259051
 issue: 3752
 language_version: 22.23.5
 library_version: 7.9.2
@@ -12,55 +12,45 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/drawdown-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/drawdown-basic/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/drawdown-basic/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/drawdown-basic/javascript/d3/plot-dark.html
-quality_score: 81
+quality_score: 86
 review:
   strengths:
-  - 'Drawdown computed correctly as the decline from the running maximum: the curve
-    stays at or below 0 % and reaches zero only at new highs, with zero at the top
-    of the axis'
-  - 'Semantic Imprint colors: loss red #AE3030 for the drawdown line and fill, brand
-    green for the recovery marker; data colors are identical in light and dark'
-  - SVG linearGradient built through d3 defs gives the fill a depth cue that deepens
-    toward the larger losses
-  - All three required statistics (max drawdown, duration, recovery time) are shown
-    in a compact subtitle clear of the curve
-  - 'Idiomatic D3 7: scaleUtc/utcFormat, d3.area and d3.line generators, data-joined
-    gridlines, theme tokens on every chrome element'
+  - 'Drawdown computed as the decline from the running maximum: the curve stays at
+    or below 0 % and touches zero only at new highs, with zero at the top of the axis'
+  - Strictly increasing weekday dates (7*floor(i/5) + i%5) give a clean, continuous
+    line and fill with no back-steps
+  - Every return to zero is marked with a small hollow brand-green circle, and the
+    recovery from the maximum drawdown gets a larger, labelled marker, a clear two-level
+    hierarchy
+  - 'The ''Max drawdown: -13.6%'' label sits below the trough marker in empty space,
+    clear of the line'
+  - SVG linearGradient built through d3 defs and selection.call gives the loss fill
+    a depth cue that deepens toward larger losses
+  - 'Idiomatic D3 7: scaleUtc with utcFormat, d3.area and d3.line generators, data-joined
+    gridlines and recovery markers, theme tokens on every chrome element'
   weaknesses:
-  - 'SC-03 (both): the trading-day dates are not monotonic (Date.UTC(2023,0,2+floor(i/5*7)+(i%5))
-    steps back 2 days after every fifth day, so 151 of 755 steps go back in time and
-    only 455 of 756 dates are unique). The line and fill zigzag back over earlier
-    dates and show as broken back-and-forth strokes (for example near Apr 2023 at
-    -4.8 %) → strictly increasing weekday dates, one per point (for example day offset
-    7*floor(i/5) + (i%5)). Likely cause: Math.floor((i / 5) * 7) instead of 7 * Math.floor(i
-    / 5) in the Data block.'
-  - 'VQ-02 (both): the bold ''Max drawdown: -13.6%'' label sits 20 px above the trough
-    marker, where the steep descending line runs through the word ''drawdown'' → place
-    it clear of the line (for example below the marker, where the space under -14
-    % is empty). Likely cause: labelDy = -20 whenever the trough is below 35 % of
-    the plot height.'
-  - 'SC-02 (both): only the recovery after the max drawdown is marked, although the
-    curve returns to zero (new highs) many times in 2023-2024; the Notes and C3 ask
-    for recovery points where the drawdown returns to zero → mark each return to zero
-    with a small marker. Likely cause: a single recoveryIdx circle.'
-  - 'Suggestion: the stats line reads ''Duration: 69 trading days · Recovery: 123
-    days''; both values are index steps, so ''Recovery: 123 trading days'' would keep
-    the units consistent.'
+  - 'DQ-03 (both): the statistics line reads ''Recovery: 123 days'', but the value
+    is a count of trading-day steps (trough late Feb 2025 to recovery Aug 2025 is
+    about 175 calendar days), while the duration beside it says ''trading days'' →
+    label it ''123 trading days'' (or compute calendar days from the dates). Likely
+    cause: recoveryText = `${recoveryTime} days` on a trading-day index difference.'
+  - 'Suggestion: marking the peak that starts the maximum drawdown would show the
+    period''s start as well as its trough and recovery.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
       Chrome: bold dark title 'drawdown-basic · javascript · d3 · anyplot.ai' centered; inkSoft subtitle 'Max drawdown: -13.6% · Duration: 69 trading days · Recovery: 123 days'; dark axis titles 'Date' and 'Drawdown from Peak (%)'; tick labels Apr 2023 … Oct 2025 and 0% … -16% in soft gray; faint horizontal grid; dark zero baseline at the top. All readable.
-      Data: matte red #AE3030 drawdown line (2.5 px) with a red gradient fill, faint near zero and deeper toward the bottom; many drawdown cycles down to -11 % and a max of -13.6 % in Feb 2025, marked by a red dot with a bold dark label that the steep line crosses; a hollow brand-green #009E73 circle at 0 % in Aug 2025 labelled 'Recovery from max drawdown'. The line shows broken back-and-forth strokes where the dates step backwards.
+      Data: matte red loss line (2.5 px) over a red gradient fill that is faint near zero and deeper toward the bottom; a continuous, clean line with many drawdown cycles to about -11 % and the max of -13.6 % in late Feb 2025, marked with a red dot and a bold dark label below it in empty space; about 30 small hollow brand-green #009E73 circles on the zero line at every return to zero, and a larger green circle at Aug 2025 labelled 'Recovery from max drawdown'. The last drawdown is still open at the end (about -10.6 %).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, subtitle, axis titles and tick labels in light ink and soft light gray; faint grid; the zero baseline is a light rule and clearly visible. No dark-on-dark text.
-      Data: identical red line and fill, the gradient darker against the dark page; the same green recovery marker and label; the max-drawdown label in light ink. Categorical colors match the light render.
+      Chrome: title, subtitle, axis titles and tick labels in light ink / soft light gray; faint grid; zero baseline a light rule, clearly visible. No dark-on-dark text.
+      Data: identical red line and fill (gradient reads darker on the dark page), the same green recovery markers and label, the max-drawdown label in light ink. Categorical colors identical to the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -72,23 +62,24 @@ review:
           no dark-on-dark
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: 'The bold ''Max drawdown: -13.6%'' label sits on the trough''s line,
-          which runs through the word ''drawdown'' (defect line)'
+        comment: No text collides with data; the max-drawdown label sits below the
+          trough in empty space
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 2.5 px line for 756 points and r=6-7 markers read clearly
+        comment: 2.5 px line suits 756 points; markers r=4-7 read clearly
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red and green markers both carry text labels; no color-only signal
+        comment: Red loss line and green recovery markers both carry text labels;
+          no color-only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -106,10 +97,10 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint loss red #AE3030 for the drawdown, brand green for recovery;
+        comment: 'Imprint loss red for the drawdown, brand green #009E73 for recoveries;
           correct #FAF8F1/#1A1A17 backgrounds'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -117,24 +108,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: A deliberate title, stats subtitle and chart hierarchy, plus the
-          depth gradient, go beyond the baseline
+        comment: Title, inkSoft statistics subtitle and chart form a deliberate hierarchy;
+          depth gradient beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
+        passed: false
         comment: Vertical fill gradient that deepens with loss; tick marks removed
           on both axes
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: The highlight and stats are what the Notes prescribe; no hierarchy
-          chosen beyond them
+        comment: 'Two-level recovery hierarchy: small markers for every new high,
+          a larger labelled one for the max-drawdown recovery'
     spec_compliance:
-      score: 12
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -145,26 +136,26 @@ review:
         comment: Correct drawdown area chart; no unasked layers
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Only the recovery after the max drawdown is marked; the other returns
-          to zero are unmarked (C3, defect line)
+        comment: 'All Notes features: fill, max-drawdown marker and label, recovery
+          points at every return to zero, statistics, visible zero line'
       - id: SC-03
         name: Data Mapping
-        score: 1
+        score: 3
         max: 3
-        passed: false
-        comment: The date generator is non-monotonic (151 of 755 steps go back in
-          time), so the path zigzags back on itself (defect line)
+        passed: true
+        comment: Monotonic weekday dates; marks at their data values; zero at the
+          top of the axis
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exact; single series, so a legend is N/A
+        comment: Title format exact; single series, legend N/A
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -172,8 +163,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Many drawdown cycles of varying depth, one deep max drawdown and
-          its recovery
+        comment: Many drawdown cycles of varying depth, a deep max drawdown with recovery,
+          and an open final drawdown
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -182,11 +173,12 @@ review:
         comment: Neutral, plausible 3-year portfolio NAV
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Drift 0.03 %/day and volatility 1.1 %/day give realistic -2 to -14
-          % drawdowns. No Check values in the spec
+        comment: 'Drift 0.03 %/day and volatility 1.1 %/day give realistic -2 to -14
+          % drawdowns; the stats are computed, not placed, but ''Recovery: 123 days''
+          is a trading-day count labelled as days (defect line)'
     code_quality:
       score: 10
       max: 10
@@ -214,7 +206,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; no fake UI
+        comment: Appropriate complexity; d3 has no cumulative max, so the short loop
+          is fine
       - id: CQ-05
         name: Output & API
         score: 1
@@ -230,27 +223,30 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: d3.area/d3.line generators, scaleUtc with utcFormat, a data join
-          for the gridlines, axis generators
+        comment: d3.area/d3.line generators, scaleUtc with utcFormat, data joins for
+          gridlines, axis generators
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: SVG linearGradient built through d3 defs for a depth-graded fill
+        comment: SVG linearGradient built through d3 defs and selection.call for a
+          depth-graded fill
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  rendered_at: '2026-12-13T09:07:24Z'
+  rendered_at: '2026-12-13T09:14:45Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - gradient-fill
+  - layer-composition
+  - html-export
   patterns:
   - data-generation
   dataprep:
-  - cumulative-max
+  - time-series
   styling:
+  - gradient-fill
   - alpha-blending
-  - publication-ready
+  - grid-styling

@@ -1,7 +1,7 @@
 // anyplot.ai
 // errorbar-basic: Basic Error Bar Plot
-// Library: d3 7.9.0 | JavaScript 22.23.1
-// Quality: 86/100 | Created: 2026-06-30
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 84/100 | Updated: 2026-12-13
 
 //# anyplot-orientation: landscape
 
@@ -12,54 +12,49 @@ const margin = { top: 85, right: 55, bottom: 95, left: 105 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// Crop yield (t/ha) by fertilizer treatment — field trial, n=20 plots per group
+// Columns: set these to your data's column names
+const TREATMENT = "Fertilizer Treatment";  // role: x
+const YIELD = "Crop Yield (t/ha)";  // role: y
+const SD = "Standard Deviation (t/ha)";  // role: error
+
+// Data: crop yield by fertilizer treatment, field trial with n=20 plots per group
 const data = [
-  { treatment: "Control",    mean: 3.2, sd: 0.38 },
-  { treatment: "Nitrogen",   mean: 4.8, sd: 0.52 },
-  { treatment: "Phosphorus", mean: 4.1, sd: 0.45 },
-  { treatment: "Potassium",  mean: 3.9, sd: 0.41 },
-  { treatment: "NPK",        mean: 5.7, sd: 0.61 },
-  { treatment: "Organic",    mean: 4.4, sd: 0.49 },
+  { [TREATMENT]: "Control",    [YIELD]: 3.2, [SD]: 0.38 },
+  { [TREATMENT]: "Nitrogen",   [YIELD]: 4.8, [SD]: 0.52 },
+  { [TREATMENT]: "Phosphorus", [YIELD]: 4.1, [SD]: 0.45 },
+  { [TREATMENT]: "Potassium",  [YIELD]: 3.9, [SD]: 0.41 },
+  { [TREATMENT]: "NPK",        [YIELD]: 5.7, [SD]: 0.61 },
+  { [TREATMENT]: "Organic",    [YIELD]: 4.4, [SD]: 0.49 },
 ];
 
-// SVG mount
+// Plot: reads only data and the constants above
+const rows = data.filter((d) => d[YIELD] != null);
 const svg = d3.select("#container")
   .append("svg")
   .attr("width", width)
   .attr("height", height);
 const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
 
-// Ordinal color scale — each treatment gets a distinct Imprint palette color
+// Ordinal color scale: each treatment takes its Imprint palette position
 const color = d3.scaleOrdinal()
-  .domain(data.map((d) => d.treatment))
+  .domain(new Set(rows.map((d) => d[TREATMENT])))
   .range(t.palette);
 
 // Scales
 const x = d3.scaleBand()
-  .domain(data.map((d) => d.treatment))
+  .domain(color.domain())
   .range([0, iw])
   .padding(0.35);
 
-const yMin = d3.min(data, (d) => d.mean - d.sd) - 0.5;
+const lo = d3.min(rows, (d) => d[YIELD] - d[SD]);
+const hi = d3.max(rows, (d) => d[YIELD] + d[SD]);
 const y = d3.scaleLinear()
-  .domain([yMin, d3.max(data, (d) => d.mean + d.sd) + 0.4])
+  .domain([lo - (hi - lo) * 0.1, hi + (hi - lo) * 0.08])
   .nice()
   .range([ih, 0]);
 
-// Helper: horizontal center of each band
-const cx = (d) => x(d.treatment) + x.bandwidth() / 2;
+const cx = (d) => x(d[TREATMENT]) + x.bandwidth() / 2;
 const capHalf = x.bandwidth() * 0.22;
-
-// Subtle column highlight behind the top-performing NPK treatment
-const npk = data.find((d) => d.treatment === "NPK");
-g.append("rect")
-  .attr("x", x("NPK") - 8)
-  .attr("y", 0)
-  .attr("width", x.bandwidth() + 16)
-  .attr("height", ih)
-  .attr("fill", color("NPK"))
-  .attr("opacity", 0.07)
-  .attr("rx", 4);
 
 // Horizontal gridlines (y-axis only)
 const gridG = g.append("g").attr("class", "grid");
@@ -81,58 +76,48 @@ for (const ax of [xAxis, yAxis]) {
   ax.select(".domain").attr("stroke", t.inkSoft);
 }
 
-// Vertical error bar stems
-g.selectAll(".errbar").data(data).join("line")
+// Error bar stems
+g.selectAll(".errbar").data(rows).join("line")
   .attr("class", "errbar")
   .attr("x1", cx).attr("x2", cx)
-  .attr("y1", (d) => y(d.mean - d.sd))
-  .attr("y2", (d) => y(d.mean + d.sd))
-  .attr("stroke", (d) => color(d.treatment))
+  .attr("y1", (d) => y(d[YIELD] - d[SD]))
+  .attr("y2", (d) => y(d[YIELD] + d[SD]))
+  .attr("stroke", (d) => color(d[TREATMENT]))
   .attr("stroke-width", 2.5);
 
 // Upper caps
-g.selectAll(".cap-top").data(data).join("line")
+g.selectAll(".cap-top").data(rows).join("line")
   .attr("class", "cap-top")
   .attr("x1", (d) => cx(d) - capHalf).attr("x2", (d) => cx(d) + capHalf)
-  .attr("y1", (d) => y(d.mean + d.sd)).attr("y2", (d) => y(d.mean + d.sd))
-  .attr("stroke", (d) => color(d.treatment)).attr("stroke-width", 2.5);
+  .attr("y1", (d) => y(d[YIELD] + d[SD])).attr("y2", (d) => y(d[YIELD] + d[SD]))
+  .attr("stroke", (d) => color(d[TREATMENT])).attr("stroke-width", 2.5);
 
 // Lower caps
-g.selectAll(".cap-bot").data(data).join("line")
+g.selectAll(".cap-bot").data(rows).join("line")
   .attr("class", "cap-bot")
   .attr("x1", (d) => cx(d) - capHalf).attr("x2", (d) => cx(d) + capHalf)
-  .attr("y1", (d) => y(d.mean - d.sd)).attr("y2", (d) => y(d.mean - d.sd))
-  .attr("stroke", (d) => color(d.treatment)).attr("stroke-width", 2.5);
+  .attr("y1", (d) => y(d[YIELD] - d[SD])).attr("y2", (d) => y(d[YIELD] - d[SD]))
+  .attr("stroke", (d) => color(d[TREATMENT])).attr("stroke-width", 2.5);
 
-// Mean value circles
-g.selectAll("circle").data(data).join("circle")
+// Mean markers, drawn on top of the stems
+g.selectAll("circle").data(rows).join("circle")
   .attr("cx", cx)
-  .attr("cy", (d) => y(d.mean))
+  .attr("cy", (d) => y(d[YIELD]))
   .attr("r", 9)
-  .attr("fill", (d) => color(d.treatment))
+  .attr("fill", (d) => color(d[TREATMENT]))
   .attr("stroke", t.pageBg)
   .attr("stroke-width", 2.5);
 
-// Mean value labels — shown below each circle for quick reading
-g.selectAll(".mean-val").data(data).join("text")
+// Mean value labels beside each marker, clear of the stem
+g.selectAll(".mean-val").data(rows).join("text")
   .attr("class", "mean-val")
-  .attr("x", cx)
-  .attr("y", (d) => y(d.mean) + 26)
-  .attr("text-anchor", "middle")
-  .attr("fill", (d) => color(d.treatment))
-  .style("font-size", "13px")
+  .attr("x", (d) => cx(d) + 20)
+  .attr("y", (d) => y(d[YIELD]) + 5)
+  .attr("text-anchor", "start")
+  .attr("fill", (d) => color(d[TREATMENT]))
+  .style("font-size", "14px")
   .style("font-weight", "500")
-  .text((d) => d.mean.toFixed(1));
-
-// NPK best-performer annotation
-g.append("text")
-  .attr("x", cx(npk))
-  .attr("y", y(npk.mean + npk.sd) - 16)
-  .attr("text-anchor", "middle")
-  .attr("fill", color("NPK"))
-  .style("font-size", "13px")
-  .style("font-weight", "700")
-  .text("★ Top yield");
+  .text((d) => d[YIELD].toFixed(1));
 
 // Axis labels
 g.append("text")
@@ -141,7 +126,7 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "16px")
-  .text("Fertilizer Treatment");
+  .text(TREATMENT);
 
 g.append("text")
   .attr("transform", "rotate(-90)")
@@ -150,7 +135,7 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "16px")
-  .text("Crop Yield (t/ha)");
+  .text(YIELD);
 
 // Title
 svg.append("text")
