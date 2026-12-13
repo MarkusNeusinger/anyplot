@@ -1,7 +1,8 @@
 // anyplot.ai
 // nyquist-basic: Nyquist Plot for Control Systems
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 79/100 | Updated: 2026-12-13
+// Quality: 84/100 | Updated: 2026-12-13
+//# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -26,12 +27,12 @@ const pos = data.filter((d) => d[REAL] != null && d[IMAG] != null);
 const neg = [...pos].reverse().map((d) => ({ ...d, [IMAG]: -d[IMAG] }));
 
 // Layout — square inner plot centred in landscape canvas
-const margin = { top: 72, right: 50, bottom: 80, left: 80 };
+const margin = { top: 80, right: 200, bottom: 80, left: 90 };
 const iw = width  - margin.left - margin.right;
 const ih = height - margin.top  - margin.bottom;
-const ps = Math.min(iw, ih); // square side (height-limited: 748 px at 1600×900)
+const ps = Math.min(iw, ih); // square side
 const ox = margin.left + (iw - ps) / 2; // left edge of square plot
-const oy = margin.top;                   // top  edge of square plot
+const oy = margin.top + (ih - ps) / 2;  // top edge of square plot, centred vertically
 
 // Equal-range scales for 1:1 aspect ratio — unit circle stays circular
 const xLo = Math.min(-1, d3.min(pos, (d) => d[REAL])) - 2; // keeps the critical point in view
@@ -117,7 +118,7 @@ clipped.append("path")
   .attr("d", lineGen);
 
 // Direction arrows showing increasing frequency
-[70, 105, 185, 305, 435].forEach((i) => {
+[70, 140, 250, 335, 385].forEach((i) => {
   if (i + 4 >= pos.length) return;
   const p1 = pos[i], p2 = pos[i + 4];
   clipped.append("line")
@@ -135,11 +136,11 @@ const phaseXover = leftHalf.length
   ? leftHalf.reduce((best, d) => (Math.abs(d[IMAG]) < Math.abs(best[IMAG]) ? d : best))
   : null;
 const annotPts = [
-  { row: nearest(0.3), label: "ω = 0.3", dx: 14, dy: -10, anchor: "start" },
+  { row: nearest(0.3), label: "ω = 0.3", dx: 16, dy: 26, anchor: "start" },
   { row: nearest(1.0), label: "ω = 1.0", dx: -14, dy: 20, anchor: "end" },
   { row: nearest(2.0), label: "ω = 2.0", dx: -14, dy: 20, anchor: "end" },
   ...(phaseXover
-    ? [{ row: phaseXover, label: `ω = ${phaseXover[OMEGA].toFixed(2)} (phase crossover)`, dx: 12, dy: 38, anchor: "start" }]
+    ? [{ row: phaseXover, label: `ω = ${phaseXover[OMEGA].toFixed(2)} (phase crossover)`, dx: 12, dy: 92, anchor: "start" }]
     : []),
 ];
 annotPts.forEach(({ row, label, dx, dy, anchor }) => {
@@ -147,6 +148,13 @@ annotPts.forEach(({ row, label, dx, dy, anchor }) => {
   clipped.append("circle")
     .attr("cx", xSc(p.re)).attr("cy", ySc(p.im)).attr("r", 7)
     .attr("fill", t.palette[2]).attr("stroke", t.pageBg).attr("stroke-width", 2.5);
+  if (dy > 60) {
+    // leader line: the label sits clear of the unit circle, so tie it to its point
+    clipped.append("line")
+      .attr("x1", xSc(p.re)).attr("y1", ySc(p.im))
+      .attr("x2", xSc(p.re) + dx).attr("y2", ySc(p.im) + dy - 18)
+      .attr("stroke", t.inkSoft).attr("stroke-width", 1.5);
+  }
   clipped.append("text")
     .attr("x", xSc(p.re) + dx).attr("y", ySc(p.im) + dy)
     .attr("fill", t.ink).style("font-size", "14px").style("font-weight", "500")
@@ -168,11 +176,6 @@ clipped.append("text")
   .attr("fill", "#AE3030").style("font-size", "14px").style("font-weight", "600")
   .attr("text-anchor", "start")
   .text("(−1, 0)");
-
-// Starting-point dot (DC gain: ω → 0⁺)
-clipped.append("circle")
-  .attr("cx", xSc(pos[0][REAL])).attr("cy", ySc(pos[0][IMAG])).attr("r", 8)
-  .attr("fill", t.palette[0]).attr("stroke", t.pageBg).attr("stroke-width", 2.5);
 
 // Axes
 const xAxisG = root.append("g").attr("transform", `translate(0,${ps})`).call(
@@ -234,16 +237,6 @@ legendItems.forEach(({ color, label, solid, opacity, type }, i) => {
     .attr("fill", t.inkSoft).style("font-size", "14px")
     .text(label);
 });
-
-// Transfer function note below legend
-svg.append("text")
-  .attr("x", lx).attr("y", ly0 + legendItems.length * 32 + 24)
-  .attr("fill", t.inkSoft).style("font-size", "12px").style("font-style", "italic")
-  .text("G(s) = 48 /");
-svg.append("text")
-  .attr("x", lx).attr("y", ly0 + legendItems.length * 32 + 40)
-  .attr("fill", t.inkSoft).style("font-size", "12px").style("font-style", "italic")
-  .text("[(s+1)(s+2)(s+3)]");
 
 // Title
 svg.append("text")
