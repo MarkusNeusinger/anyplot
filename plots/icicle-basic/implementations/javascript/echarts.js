@@ -5,78 +5,68 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic): a small project file tree -----------
-// Folders carry no explicit value; their value is the sum of their children.
-const rawNodes = [
-  { name: "Project", parent: null },
-  { name: "Src", parent: "Project" },
-  { name: "Docs", parent: "Project" },
-  { name: "Tests", parent: "Project" },
-  { name: "Assets", parent: "Project" },
-  { name: "Components", parent: "Src" },
-  { name: "Utils", parent: "Src" },
-  { name: "Api", parent: "Src" },
-  { name: "Styles", parent: "Src" },
-  { name: "Unit", parent: "Tests" },
-  { name: "Integration", parent: "Tests" },
-  { name: "Fonts", parent: "Assets" },
-  { name: "Header.js", parent: "Components", value: 4.2 },
-  { name: "Footer.js", parent: "Components", value: 3.1 },
-  { name: "Sidebar.js", parent: "Components", value: 5.6 },
-  { name: "Modal.js", parent: "Components", value: 2.8 },
-  { name: "format.js", parent: "Utils", value: 1.9 },
-  { name: "validate.js", parent: "Utils", value: 2.4 },
-  { name: "client.js", parent: "Api", value: 6.7 },
-  { name: "endpoints.js", parent: "Api", value: 3.3 },
-  { name: "theme.css", parent: "Styles", value: 2.1 },
-  { name: "layout.css", parent: "Styles", value: 1.6 },
-  { name: "guide.md", parent: "Docs", value: 8.4 },
-  { name: "api.md", parent: "Docs", value: 5.9 },
-  { name: "changelog.md", parent: "Docs", value: 3.2 },
-  { name: "format.test.js", parent: "Unit", value: 2.0 },
-  { name: "validate.test.js", parent: "Unit", value: 2.2 },
-  { name: "api.test.js", parent: "Integration", value: 4.5 },
-  { name: "logo.svg", parent: "Assets", value: 1.2 },
-  { name: "icons.svg", parent: "Assets", value: 3.8 },
-  { name: "Inter.woff2", parent: "Fonts", value: 45.0 },
-  { name: "Mono.woff2", parent: "Fonts", value: 38.0 },
+// Columns: set these to your data's column names
+const NAME = "name"; // role: name
+const PARENT = "parent"; // role: parent
+const SIZE = "size_kb"; // role: value
+
+// Data: a small project file tree, one object per node
+const data = [
+  { [NAME]: "Project", [PARENT]: null, [SIZE]: null },
+  { [NAME]: "Src", [PARENT]: "Project", [SIZE]: null },
+  { [NAME]: "Docs", [PARENT]: "Project", [SIZE]: null },
+  { [NAME]: "Tests", [PARENT]: "Project", [SIZE]: null },
+  { [NAME]: "Assets", [PARENT]: "Project", [SIZE]: null },
+  { [NAME]: "Components", [PARENT]: "Src", [SIZE]: null },
+  { [NAME]: "Utils", [PARENT]: "Src", [SIZE]: null },
+  { [NAME]: "Api", [PARENT]: "Src", [SIZE]: null },
+  { [NAME]: "Styles", [PARENT]: "Src", [SIZE]: null },
+  { [NAME]: "Unit", [PARENT]: "Tests", [SIZE]: null },
+  { [NAME]: "Integration", [PARENT]: "Tests", [SIZE]: null },
+  { [NAME]: "Fonts", [PARENT]: "Assets", [SIZE]: null },
+  { [NAME]: "Header.js", [PARENT]: "Components", [SIZE]: 4.2 },
+  { [NAME]: "Footer.js", [PARENT]: "Components", [SIZE]: 3.1 },
+  { [NAME]: "Sidebar.js", [PARENT]: "Components", [SIZE]: 5.6 },
+  { [NAME]: "Modal.js", [PARENT]: "Components", [SIZE]: 2.8 },
+  { [NAME]: "format.js", [PARENT]: "Utils", [SIZE]: 1.9 },
+  { [NAME]: "validate.js", [PARENT]: "Utils", [SIZE]: 2.4 },
+  { [NAME]: "client.js", [PARENT]: "Api", [SIZE]: 6.7 },
+  { [NAME]: "endpoints.js", [PARENT]: "Api", [SIZE]: 3.3 },
+  { [NAME]: "theme.css", [PARENT]: "Styles", [SIZE]: 2.1 },
+  { [NAME]: "layout.css", [PARENT]: "Styles", [SIZE]: 1.6 },
+  { [NAME]: "guide.md", [PARENT]: "Docs", [SIZE]: 8.4 },
+  { [NAME]: "api.md", [PARENT]: "Docs", [SIZE]: 5.9 },
+  { [NAME]: "changelog.md", [PARENT]: "Docs", [SIZE]: 3.2 },
+  { [NAME]: "format.test.js", [PARENT]: "Unit", [SIZE]: 2.0 },
+  { [NAME]: "validate.test.js", [PARENT]: "Unit", [SIZE]: 2.2 },
+  { [NAME]: "api.test.js", [PARENT]: "Integration", [SIZE]: 4.5 },
+  { [NAME]: "logo.svg", [PARENT]: "Assets", [SIZE]: 1.2 },
+  { [NAME]: "icons.svg", [PARENT]: "Assets", [SIZE]: 3.8 },
+  { [NAME]: "Inter.woff2", [PARENT]: "Fonts", [SIZE]: 45.0 },
+  { [NAME]: "Mono.woff2", [PARENT]: "Fonts", [SIZE]: 38.0 },
 ];
 
-// --- Build tree + aggregate values bottom-up -------------------------------
+// Plot: build the tree from the records and sum values bottom-up
 const nodeMap = new Map();
-rawNodes.forEach((n) => nodeMap.set(n.name, { ...n, children: [] }));
+data.forEach((d) => nodeMap.set(d[NAME], { name: d[NAME], parent: d[PARENT], value: d[SIZE], children: [] }));
 nodeMap.forEach((n) => {
-  if (n.parent) nodeMap.get(n.parent).children.push(n);
+  if (n.parent != null && nodeMap.has(n.parent)) nodeMap.get(n.parent).children.push(n);
 });
-const root = nodeMap.get("Project");
+const root = [...nodeMap.values()].find((n) => n.parent == null || !nodeMap.has(n.parent));
 
 const aggregate = (node) => {
-  if (node.children.length === 0) return node.value;
+  if (node.children.length === 0) return node.value ?? 0;
   node.value = node.children.reduce((sum, child) => sum + aggregate(child), 0);
   return node.value;
 };
 aggregate(root);
 
-// --- Focal point: the single largest leaf and its ancestor chain ----------
-// (Inter.woff2 -> Fonts -> Assets -> Project) get a thin outline so the
-// dominant contributor to the hierarchy is visually called out.
-let largestLeaf = null;
-nodeMap.forEach((n) => {
-  if (n.children.length === 0 && (!largestLeaf || n.value > largestLeaf.value)) {
-    largestLeaf = n;
-  }
-});
-const highlightNames = new Set();
-for (let n = largestLeaf; n; n = n.parent ? nodeMap.get(n.parent) : null) {
-  highlightNames.add(n.name);
-}
-
-// --- Partition layout: x = cumulative value, y = depth (rows) -------------
+// Partition layout: x = cumulative value, y = depth (rows)
 const rows = [];
 let maxDepth = 0;
 const layout = (node, depth, x0, x1) => {
   maxDepth = Math.max(maxDepth, depth);
-  rows.push([x0, x1, depth, node.value, node.name, highlightNames.has(node.name) ? 1 : 0]);
+  rows.push([x0, x1, depth, node.value, node.name]);
   let x = x0;
   node.children.forEach((child) => {
     const width = (child.value / node.value) * (x1 - x0);
@@ -86,14 +76,12 @@ const layout = (node, depth, x0, x1) => {
 };
 layout(root, 0, 0, root.value);
 
-// --- Color by hierarchy level (Imprint palette) ----------------------------
-const LEVEL_COLORS = [t.palette[0], t.palette[1], t.palette[2], t.palette[3]];
+// Color by hierarchy level (Imprint palette order)
 const textColorFor = (hex) => {
   const r = parseInt(hex.slice(1, 3), 16);
   const g = parseInt(hex.slice(3, 5), 16);
   const b = parseInt(hex.slice(5, 7), 16);
-  const brightness = (r * 299 + g * 587 + b * 114) / 1000;
-  return brightness > 140 ? "#1A1A17" : "#FFFDF6";
+  return (r * 299 + g * 587 + b * 114) / 1000 > 140 ? "#1A1A17" : "#FFFDF6";
 };
 
 const GAP = 4;
@@ -102,29 +90,26 @@ const renderItem = (params, api) => {
   const x0 = api.value(0);
   const x1 = api.value(1);
   const depth = api.value(2);
-  const name = api.value(4);
-  const highlight = api.value(5) === 1;
+  const name = String(api.value(4) ?? "");
 
   const corner = api.coord([x0, depth]);
   const size = api.size([x1 - x0, 1]);
   const width = Math.max(Math.abs(size[0]) - GAP, 0);
   const height = Math.max(Math.abs(size[1]) - GAP, 0);
-  const fill = LEVEL_COLORS[depth % LEVEL_COLORS.length];
-  const showLabel = width > 48 && height > 18;
+  const fill = t.palette[depth % t.palette.length];
+  const showLabel = width > name.length * 9 + 24 && height > 18;
 
   return {
     type: "rect",
     shape: { x: corner[0] + GAP / 2, y: corner[1] + GAP / 2, width, height },
     style: {
       fill,
-      stroke: highlight ? t.ink : undefined,
-      lineWidth: highlight ? 2 : 0,
       text: showLabel ? name : undefined,
       textFill: textColorFor(fill),
       textPosition: "insideLeft",
       textDistance: 8,
       textVerticalAlign: "middle",
-      fontSize: 13,
+      fontSize: 15,
       fontWeight: 500,
       width: Math.max(width - 14, 0),
       height,
@@ -134,25 +119,22 @@ const renderItem = (params, api) => {
   };
 };
 
-// --- Init --------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option --------------------------------------------------------------
 chart.setOption({
   animation: false,
   backgroundColor: "transparent",
   title: {
     text: "icicle-basic · javascript · echarts · anyplot.ai",
-    subtext: "Rectangle width = file size in KB · color = hierarchy depth · outline = largest contributor",
+    subtext: "Rectangle width = file size (KB) · row and color = hierarchy depth",
     left: "center",
     textStyle: { color: t.ink, fontSize: 22 },
-    subtextStyle: { color: t.inkSoft, fontSize: 14 },
+    subtextStyle: { color: t.inkSoft, fontSize: 15 },
   },
   tooltip: {
-    formatter: (params) =>
-      `<strong>${params.value[4]}</strong><br/>${params.value[3].toFixed(1)} KB`,
+    formatter: (params) => `<strong>${params.value[4]}</strong><br/>${params.value[3].toFixed(1)} KB`,
   },
-  grid: { left: 30, right: 30, top: 130, bottom: 30 },
+  grid: { left: 60, right: 60, top: 130, bottom: 60 },
   xAxis: { type: "value", min: 0, max: root.value, show: false },
   yAxis: { type: "value", min: 0, max: maxDepth + 1, inverse: true, show: false },
   series: [
