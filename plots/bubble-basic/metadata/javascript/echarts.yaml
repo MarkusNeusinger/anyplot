@@ -12,57 +12,45 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bubble-ba
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bubble-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bubble-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bubble-basic/javascript/echarts/plot-dark.html
-quality_score: 86
+quality_score: 85
 review:
   strengths:
-  - Bubble diameter is scaled as sqrt(market index), so on-screen AREA rather than
-    radius tracks the size column exactly as the spec requires — the smallest bubbles
-    still read at about 29 CSS px and the largest at 92 CSS px does not swallow the
-    plot
-  - The graphic-based size legend draws its three reference circles with the identical
-    fill (t.palette[0]), 0.68 opacity and 1.5 px page-coloured outline as the data
-    marks, so the glyphs read as the same objects in both themes
-  - Painter's-order sort (largest market index drawn first) keeps small bubbles in
-    the dense low-spend cluster on top of large ones instead of vanishing beneath
-    them, without moving any mark off its (x, y) values
-  - Every chrome colour is threaded from window.ANYPLOT_TOKENS (ink, inkSoft, grid,
-    pageBg), so both renders are theme-correct and the data colour is identical between
-    light and dark
-  - 'Idiomatic ECharts: one echarts.init on #container with no explicit size, a single
-    setOption, symbolSize as a callback over the data row, graphic circle/text elements
-    for the custom legend, and animation: false for the harness'
-  - Deterministic fixed-seed LCG plus three deliberate outliers (heavy-spend incumbent,
-    agile startup, stagnant leader) that break the R&D/growth trend, giving the size
-    encoding something to reveal
+  - Bubble diameter is scaled as sqrt(market index), so on-screen area tracks the
+    size column; the smallest bubbles stay visible and the largest do not swallow
+    the plot
+  - The size legend's three reference circles reuse the data marks' fill, 0.68 opacity
+    and page-coloured outline in both themes
+  - Painter's-order sort keeps small bubbles on top in dense clusters without moving
+    any mark off its (x, y) values
+  - Every chrome colour comes from window.ANYPLOT_TOKENS, so both renders are theme-correct
+    with identical data colour
+  - 'Idiomatic ECharts: one echarts.init on #container, one declarative setOption,
+    a symbolSize callback, graphic circle/text elements for the size legend, animation:
+    false'
+  - Deterministic fixed-seed LCG with three deliberate trend-breaking outliers
   weaknesses:
-  - 'VQ-05 (both): bubbles whose growth value sits near 0 spill below the x-axis line
-    into the tick-label band — the one at x≈48 is bisected by the axis line and the
-    one at x≈84 stops about 15 px above the "80" tick label → keep the marks inside
-    the plot frame by starting the value axis a few points below 0 (about −4). Likely
-    cause: yAxis has no min, so the axis floor sits exactly at growth = 0.'
-  - 'DQ-01 (both): the growth values crowd into 0–30 % with a single point above 32
-    %, so the top third of the plot area carries no data → widen the generated growth
-    spread so the upper band is populated. Likely cause: rawGrowth = 3 + rdSpend *
-    0.18 + noise tops out near 21 % before noise.'
-  - 'Suggestion: an ECharts tooltip would let the HTML detail view report each company''s
-    R&D spend, growth rate and market index on hover — pure interactivity, invisible
-    in the PNG.'
-  - 'Suggestion: the mandated title fills only about 30 % of the plot width; a slightly
-    larger title would balance the 16 px axis titles.'
-  - 'Suggestion: tightening the vertical gaps between the three size-legend reference
-    bubbles would make them read as one group rather than three scattered circles.'
+  - 'VQ-05 (both): bubbles whose growth sits near 0 extend below the x-axis line into
+    the tick-label band (around x 45-55 the lowest bubbles reach about 20 px below
+    the axis) → keep every mark inside the plot frame by starting the value axis a
+    round step below 0. Likely cause: yAxis has no min, so ECharts puts the floor
+    exactly at growth = 0.'
+  - 'Suggestion: the growth values crowd into 0-30 % with one point above 32 %, leaving
+    the upper part of the plot nearly empty; a wider generated growth spread would
+    use the plot area more evenly.'
+  - 'Suggestion: an ECharts tooltip would let the HTML view report each company''s
+    values on hover.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white matching #FAF8F1 — not pure white. Plot area spans roughly x 120-1740 / y 130-1000 of the 2000-px preview, so the chart fills most of the canvas with balanced margins.
-      Chrome: Title "bubble-basic · javascript · echarts · anyplot.ai" centred at the top in bold dark ink (22 CSS px). X-axis title "R&D Investment ($M)" below the axis and rotated Y-axis title "Revenue Growth Rate (%)" on the left, both 16 CSS px dark ink. Tick labels 0/20/40/60/80/100 and 0/10/20/30/40/50 in soft ink at 14 CSS px. Grid lines are pale warm grey — subtle but clearly visible. No axis ticks drawn. A size legend sits in the right margin: bold "Relative Market Index" heading with three reference circles labelled 10, 55 and 99. All text is dark-on-light and fully readable; no light-on-light anywhere.
-      Data: 65 translucent bubbles, every one in brand green #009E73 at opacity 0.68 with a 1.5 px page-coloured outline, positioned by R&D spend (x) and growth rate (y) and sized by market index. Diameters run about 29 px (index 10) to 92 px (index 99) in CSS units, i.e. sqrt-scaled so area tracks the value. First (and only) series is #009E73 as required. The legend circles use the identical fill, opacity and outline.
-      Legibility verdict: PASS — every chrome element is clearly readable against the off-white surface.
+      Background: Warm off-white matching #FAF8F1, not pure white. The plot area spans roughly x 125-1740 / y 137-1000 of the 2000-px preview, with the size legend in the right margin.
+      Chrome: Centred bold title "bubble-basic · javascript · echarts · anyplot.ai" in dark ink (22 CSS px). Axis titles "R&D Investment ($M)" and rotated "Revenue Growth Rate (%)" in dark ink (16 CSS px); tick labels in soft ink (14 CSS px): x 0-100 and y 0-50, both by 10/20 at round values. Subtle warm-grey grid, no axis ticks. Size legend: bold "Relative Market Index" heading with three reference circles labelled 10, 55, 99. All text dark on light and readable.
+      Data: 65 translucent bubbles in #009E73 at 0.68 opacity with a 1.5 px page-coloured outline, x = R&D spend, y = growth rate, area ∝ market index. Most growth values sit between 0 and 30 %, with one outlier at 46 %. Several bubbles with growth near 0 extend below the x-axis line toward the tick-label row (around x 45-55). Legend circles match the marks exactly.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black matching #1A1A17 — not pure black.
-      Chrome: Identical layout. Title, both axis titles, all tick labels and both legend texts flip to light ink (near-white title, soft light grey ticks and legend labels) and are clearly readable against the dark surface. Grid lines flip to faint light grey — still visible, still subtle. No dark-on-dark failure anywhere: no element kept a near-black colour.
-      Data: Bubble positions, diameters and colour are visually identical to the light render — the same brand green #009E73 at the same 0.68 opacity, still vivid against the near-black page. Only the bubble outline flips with the page colour (dark instead of cream), which is exactly the permitted page-coloured outline. The three legend circles remain green and match the marks.
-      Legibility verdict: PASS — all text is light-on-dark and clearly readable; brand green stays legible on the dark surface.
+      Background: Warm near-black matching #1A1A17, not pure black.
+      Chrome: Same layout; title, axis titles, tick labels and legend text in light ink, clearly readable; faint light-grey grid. No dark-on-dark text.
+      Data: Bubble positions, sizes and #009E73 fill at 0.68 opacity identical to the light render; only the outline flips with the page colour. The near-zero bubbles spill below the x-axis line here too.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 29
@@ -73,82 +61,78 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Every font size explicitly set (title 22, axis titles 16, ticks 14,
-          legend 16 CSS px) and matching the JS-family guidance; all text readable
-          in both themes, no overflow, X and Y axis titles and ticks balanced
+        comment: All font sizes set (title 22, axis titles 16, ticks 14, legend 16
+          CSS px), matching the library prompt; all text readable in both themes,
+          X/Y titles and ticks balanced
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with other text or with data marks; bubble-on-bubble
-          overlap in dense regions is permitted by the spec and handled with 0.68
-          opacity plus a page-coloured outline, so every bubble stays distinguishable
+        comment: No text collides with text or data; bubble overlap in dense regions
+          is permitted (C2) and handled with 0.68 opacity plus a page-coloured outline
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 29-92 CSS px diameters well matched to 65 points; painter's-order
-          sort keeps small bubbles on top; the three size-legend circles carry the
-          marks' exact fill, opacity and outline and are visible in both themes
+        comment: 14-92 CSS px diameters suit 65 points; painter's order keeps small
+          bubbles on top; legend circles carry the marks' fill, opacity and outline
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single hue with 0.68 alpha and an outline — no reliance on hue to
-          separate marks, no red-green signal, strong contrast on both surfaces
+        comment: Single hue, no colour-only signal, strong contrast on both surfaces
       - id: VQ-05
         name: Layout & Canvas
         score: 3
         max: 4
         passed: true
-        comment: Plot fills roughly 80% of the canvas with balanced margins and the
-          legend sits next to it, but near-zero-growth bubbles spill below the x-axis
-          line into the tick-label band
+        comment: Plot fills the canvas with balanced margins, but bubbles with growth
+          near 0 spill below the x-axis line into the tick-label band (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '"R&D Investment ($M)" and "Revenue Growth Rate (%)" — both descriptive
+        comment: '''R&D Investment ($M)'' and ''Revenue Growth Rate (%)'': descriptive
           with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Single series in t.palette[0] #009E73, identical across themes;
-          backgrounds are #FAF8F1 / #1A1A17 via the transparent container; text, grid
-          and legend colours all theme-correct'
+        comment: 'Single series in #009E73, identical across themes; backgrounds #FAF8F1
+          / #1A1A17; chrome from theme tokens'
     design_excellence:
-      score: 12
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: false
-        comment: Above a well-configured default thanks to the hand-built size legend,
-          tuned alpha/outline pairing and deliberate sizing range, but not publication-perfect
+        passed: true
+        comment: 'The complete style-guide baseline: Imprint palette, theme tokens,
+          explicit font sizes; nothing decided beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: false
-        comment: Subtle token-driven grid, axis ticks suppressed, generous whitespace,
-          page-coloured bubble outlines; marks crossing the axis frame at the bottom
-          is the remaining rough edge
+        passed: true
+        comment: 'Beyond the baseline: axis ticks suppressed and a painter''s-order
+          draw so small bubbles stay on top; grid density and whitespace otherwise
+          default'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: false
-        comment: Size variation plus three deliberate trend-breaking outliers give
-          the chart a point beyond a flat cloud, but there is no focal hierarchy (correctly
-          so — the basic variant excludes highlights and callouts)
+        passed: true
+        comment: Three deliberate trend-breaking outliers (heavy-spend incumbent,
+          agile startup, stagnant leader) give the size encoding a point beyond a
+          flat cloud; no other hierarchy, correctly for the basic variant
     spec_compliance:
       score: 15
       max: 15
@@ -158,60 +142,56 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct bubble chart in the basic variant: x, y and size only, one
-          colour for all bubbles, no colour scale or colour bar, no trend or reference
-          lines, no highlights, callouts or annotation layers'
+        comment: 'Basic bubble chart: x, y and size only, one colour, no colour bar,
+          reference lines, highlights or annotations'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Area-based (sqrt) scaling, alpha 0.68 for overlap, a size legend
-          explaining the scaling, minimum bubble clearly visible and maximum not overwhelming
-          — every Notes bullet met
+        comment: 'Area scaling (C1), alpha 0.68 + outline (C3), a size legend drawn
+          like the marks (C4), visible minimum and non-overwhelming maximum: all Notes
+          and good-version bullets met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = R&D investment, y = growth rate, size = market index; axes cover
-          the full data range and every bubble sits at its own (x, y) — only draw
-          order is changed, no displacement
+        comment: x/y/size mapped correctly, every bubble at its own values; round
+          ticks 0-50 and 0-100 through the full data range
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title is exactly "bubble-basic · javascript · echarts · anyplot.ai";
-          the size legend is titled with the size variable and labelled 10 / 55 /
-          99 in its own units
+        comment: Title exactly 'bubble-basic · javascript · echarts · anyplot.ai';
+          size legend titled with the size variable and labelled in its units
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Full sweep of the size range (10-99) and of x (5-100) with three
-          explicit trend-breaking outliers; the growth axis is bottom-loaded, leaving
-          the top third of the plot empty
+        comment: Full sweep of the size range (10-99), x 5-100 and growth 0.3-46 %,
+          plus overlapping clusters and isolated outliers
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible business scenario (R&D spend vs. revenue growth
-          vs. relative market index); the index is a documented composite rather than
-          a metric a reader already knows
+        comment: 'Neutral, plausible business scenario: R&D spend vs. revenue growth
+          with a market-strength index as bubble size'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: $5-100M R&D, 0.3-46 % growth and a 10-99 index are all business-plausible
-          and the index range matches the spec's recommended 10-100
+        comment: $5-100M R&D, about 0-47 % growth and a 10-99 index are business-plausible;
+          the index matches the spec's recommended 10-100 size range. No Check values
+          in the spec
     code_quality:
       score: 10
       max: 10
@@ -221,39 +201,36 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat data → legend → setOption script; the only two functions are
-          the LCG (the browser has no seeded RNG) and a one-line diameter helper shared
-          by the series and the legend
+        comment: Flat top-to-bottom script; the only functions are the seeded LCG
+          and a one-line diameter helper above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG (seed 42), fully deterministic, no network access
+        comment: Fixed-seed LCG (seed 42), fully deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports or script tags; uses the provided echarts, ANYPLOT_TOKENS
-          and ANYPLOT_SIZE globals only
+        comment: No imports; uses the provided echarts, ANYPLOT_TOKENS and ANYPLOT_SIZE
+          globals only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: 150 lines, no dead code, comments explain the modelling and sizing
-          choices; complexity matches the visualization
+        comment: Appropriate complexity, no dead code, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Correct mount-node contract — echarts.init(#container) with no explicit
-          size and no devicePixelRatio, animation: false, current setOption API, no
-          filesystem writes'
+        comment: 'Mount-node contract kept: echarts.init(#container) without size
+          or devicePixelRatio, animation: false, current setOption API'
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -261,21 +238,29 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: High-level declarative setOption, top-level color array from the
-          Imprint tokens, symbolSize callback, axis nameLocation/nameGap for the axis
-          titles
+        comment: Declarative setOption with the top-level color array, a symbolSize
+          callback over the data row and axis nameLocation/nameGap — idiomatic ECharts
+          beyond the mandated skeleton
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: false
-        comment: ECharts-specific graphic circle/text elements build the size legend
-          and symbolSize takes the data row; no tooltip, dataZoom or other interactive
-          feature is configured for the HTML output
-  verdict: REJECTED
-  model: claude-opus-5
-  criteria_version: qc-0af6a3cb51.aqr-5ae4f38ad1.sg-7006008fc6.lib-ae05a693dc
+        comment: ECharts graphic circle/text elements build the size legend sharing
+          the series' scale function; no tooltip or other ECharts-specific feature
+          beyond that
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
   rendered_at: '2026-09-30T12:23:15Z'
+  last_kept:
+    pr: 20831
+    code: regression
+    note: '#20831 was kept because the review found it worse than the live version
+      here: The y-axis now ends at the non-round values -4 and 49 instead of 0 and
+      50, and the x-axis line floats at growth 0 inside the plot, detached from the
+      x tick labels below the -4 edge (y-axis end ticks a. Keep these as the live
+      version has them.'
 impl_tags:
   dependencies: []
   techniques:
