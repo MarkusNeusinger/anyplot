@@ -49,20 +49,21 @@ const closes = data.filter((d) => d[CLOSE] != null).map((d) => d[CLOSE]);
 const [closeMin, closeMax] = d3.extent(closes);
 const brickSize = Math.max(0.5, Math.round(((closeMax - closeMin) / 14) * 2) / 2);
 const bricks = [];
-let base = Math.round(closes[0] / brickSize) * brickSize;
+// top/bottom are the edges of the last brick: a brick continues the run when the
+// close clears the far edge by one brick size, and a reversal needs the close to
+// pass the near edge by one brick size, so it stands one brick below (or above) it.
+let top = Math.round(closes[0] / brickSize) * brickSize;
+let bottom = top;
 for (let i = 1; i < closes.length; i++) {
-  let diff = closes[i] - base;
-  while (diff >= brickSize) {
-    const open = base;
-    base += brickSize;
-    diff -= brickSize;
-    bricks.push({ open, close: base, up: true });
+  while (closes[i] >= top + brickSize) {
+    bricks.push({ open: top, close: top + brickSize, up: true });
+    bottom = top;
+    top += brickSize;
   }
-  while (diff <= -brickSize) {
-    const open = base;
-    base -= brickSize;
-    diff += brickSize;
-    bricks.push({ open, close: base, up: false });
+  while (closes[i] <= bottom - brickSize) {
+    bricks.push({ open: bottom, close: bottom - brickSize, up: false });
+    top = bottom;
+    bottom -= brickSize;
   }
 }
 
@@ -176,11 +177,12 @@ g.append("text")
 const legend = svg.append("g").attr("transform", `translate(${margin.left},${margin.top - 56})`);
 const legendItems = [
   { label: "Bullish (Up)", color: t.palette[0] },
-  { label: "Bearish (Down)", color: t.palette[4] },
+  { label: "Bearish (Down)", color: t.palette[4], hatched: true },
 ];
 legendItems.forEach((item, i) => {
   const item_g = legend.append("g").attr("transform", `translate(${i * 190},0)`);
   item_g.append("rect").attr("width", 22).attr("height", 22).attr("fill", item.color);
+  if (item.hatched) item_g.append("rect").attr("width", 22).attr("height", 22).attr("fill", "url(#bearish-hatch)");
   item_g
     .append("text")
     .attr("x", 32)
