@@ -2,150 +2,140 @@ library: echarts
 language: javascript
 specification_id: maze-printable
 created: '2026-09-05T09:23:18Z'
-updated: '2026-09-05T09:36:52Z'
+updated: '2026-12-13T20:39:26Z'
 generated_by: claude-sonnet
-workflow_run: 33957547879
+workflow_run: 49160356066
 issue: 3232
-language_version: 22.23.2
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/maze-printable/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/maze-printable/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/maze-printable/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/maze-printable/javascript/echarts/plot-dark.html
-quality_score: 91
+quality_score: 79
 review:
   strengths:
-  - Recursive-backtracker maze generation guarantees exactly one solution path, matching
-    the spec's core requirement precisely
-  - Deterministic LCG-based RNG (fixed seed 20260905) makes the maze fully reproducible
-    across renders
-  - Wall thickness bumped to ~12% of cell size (from ~9%) plus a doubled-width outer
-    border frame — reads as a genuinely print-ready puzzle now, with strong contrast
-    at both full size and 400px
-  - Soft radial halos (echarts.graphic.RadialGradient) behind the S/G markers add
-    a distinctive, ECharts-specific visual touch that draws the eye from start to
-    goal without cluttering the print output
-  - 'Start/goal markers use color-coded circles with letter labels (S in brand green
-    #009E73, G in matte red #AE3030) — clear, print-legible wayfinding that follows
-    the Imprint palette and its semantic-exception convention, with redundant text
-    so red/green is never the sole signal'
-  - 'Correct mount-node contract usage: echarts.init with no explicit size/dpr, animation:
-    false, theme tokens threaded through title/caption/walls/border/halos'
-  - Both light and dark renders are theme-correct — background, text, and wall colors
-    flip appropriately while the S/G data colors and halo colors stay identical
-  - Caption fontsize raised to 18px, now comfortably legible even at mobile-scaled
-    (~400px) widths
-  - Title format and canvas size (square, 2400x2400 via anyplot-orientation directive)
-    match spec/style-guide requirements exactly
-  - No clipping at the canvas edge — S/G markers and halos sit fully inside the outer
-    border with margin to spare
+  - Recursive-backtracker generation in a seeded LCG guarantees a perfect maze with
+    exactly one route from S to G, reproducible across renders
+  - 'Print-ready wall hierarchy: interior walls at about 12 % of the cell and a double-width
+    outer frame, in t.ink, black on off-white in light and light on near-black in
+    dark'
+  - 'Start and goal are told apart at a glance: brand-green S and matte-red G circles
+    with letters, so color is never the only signal'
+  - 'The adaptable data contract is clean: role constants, one Data block that returns
+    one record per cell with its four walls, and plot code that reads only data and
+    the constants'
+  - 'Mount-node contract followed: echarts.init without size or devicePixelRatio,
+    animation disabled, and theme tokens threaded through title, caption and walls'
   weaknesses:
-  - Library Mastery is still capped by relying entirely on ECharts' low-level graphic
-    custom-shape API (line/circle/rect/text) rather than any higher-level declarative
-    series construct — a reasonable choice given no native maze chart type exists,
-    and the new RadialGradient halo is a nice distinctive touch, but it doesn't showcase
-    much beyond basic primitives + one gradient
-  - Design Excellence is solid but still short of exceptional — the heavier border
-    and halos help, but the maze interior remains visually plain (uniform black lines)
-    beyond the S/G accents; a subtle secondary accent (e.g. a faint solved-path hint,
-    corner tick marks, or graduated wall shading) could push the storytelling further
-  - Feature coverage shows only a single perfect maze; no demonstration of algorithmic
-    variety (e.g. a braided/looped section or difficulty callout) that the spec's
-    'algorithmic thinking' framing could support
+  - 'VQ-01 (dark): the ''G'' on the goal marker is drawn in the page color #1A1A17
+    on the #AE3030 fill, about 2.8:1, and reads dim → light ink (t.ink on dark, about
+    5:1) so the letter follows its fill. Likely cause: textFill: t.pageBg on both
+    markers.'
+  - 'CQ-04 (code): lines 131–137 write out a hex-to-rgba converter (7 lines) → `echarts.color.modifyAlpha(color,
+    alpha)` (echarts). Likely cause: a hand-written hexToRgba helper.'
+  - 'LM-01 (code): the file draws the data: the maze walls (lines 89–112), the frame
+    and the S/G markers (lines 116–180) are hand-built echarts graphic elements in
+    option.graphic (line 206), and no series holds the cells → feed the cell records
+    to a `custom` series whose `renderItem` returns each cell''s wall lines (or a
+    `lines` series of wall segments), so ECharts draws the data. Likely cause: the
+    walls are pushed into graphic.elements instead of a series.'
+  - 'Suggestion: a small entrance and exit opening in the outer frame beside S and
+    G would read as a classic printed maze.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Title "maze-printable · javascript · echarts · anyplot.ai" centered at top in dark ink, clearly readable. Caption "26 × 26 cells · one guaranteed solution path" in soft gray beneath it, now at 18px and comfortably legible. A 26x26 grid maze fills a large centered square area with balanced margins, framed by a heavier double-width outer border that visually separates the puzzle from the page.
-      Data: Start cell (top-left) marked with a green (#009E73, brand green / Imprint position 1) filled circle containing a white "S", sitting on a soft green radial halo. Goal cell (bottom-right) marked with a matte-red (#AE3030) filled circle containing a white "G", sitting on a soft red radial halo. Both markers and halos are fully inside the outer border with no clipping. Interior walls render as solid black line segments, uniform and visibly thicker than the prior attempt, on the off-white background.
-      Legibility verdict: PASS — all text (title, caption, S/G markers) is clearly readable against the light background; no light-on-light issues.
+      Background: warm off-white, matching #FAF8F1; not pure white.
+      Chrome: centered title "maze-printable · javascript · echarts · anyplot.ai" in dark ink at 22 px, with a soft-grey caption "26 × 26 cells · one guaranteed solution path" below it at 18 px. Both are fully readable. There are no axes, grid or legend, which the spec expects.
+      Data: a 26 × 26 square maze of black line walls of one consistent thickness, inside a heavier closed outer frame with even margins on all sides. The start is a #009E73 brand-green circle with a light "S" in the top-left cell, and the goal is a matte-red #AE3030 circle with a light "G" in the bottom-right cell. Each has a soft radial halo. Nothing touches the image edge.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Title and caption render in light ink (near-white / soft gray), fully readable against the dark background. Maze wall segments and the heavier outer border render in a light/off-white stroke, clearly visible against the dark surface.
-      Data: Start marker remains the same green (#009E73) filled circle with white "S" and matching halo; goal marker remains the same matte-red (#AE3030) filled circle with white "G" and matching halo — confirmed identical in color to the light render, only the chrome (background, walls, border, text) flipped polarity.
-      Legibility verdict: PASS — no dark-on-dark failures observed; all title/caption/marker text is clearly visible against the near-black background.
+      Background: warm near-black, matching #1A1A17; not pure black.
+      Chrome: the title is in light ink and the caption in light soft grey. Both are clearly readable, with no dark-on-dark text.
+      Data: the walls and outer frame flip to light ink on the dark page with strong contrast, and the layout is identical to the light render. The S and G marker fills are the same #009E73 and #AE3030 as in the light render. Their letters switch to the dark page color: the "S" reads well on green, but the dark "G" on matte red has low contrast (about 2.8:1) and reads dim.
+      Legibility verdict: PASS (weak "G" letter on the red goal marker noted)
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 8
+        score: 7
         max: 8
-        passed: true
-        comment: Title (22px) and caption (raised to 18px) explicitly set; readable
-          in both themes, no clipping, and now comfortably legible at mobile-scaled
-          (~400px) widths
+        passed: false
+        comment: 'Title 22 px and caption 18 px are set explicitly and readable in
+          both themes. The dark-render ''G'' letter is page-dark on the #AE3030 fill
+          (about 2.8:1) and reads dim (defect line).'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlap between title, caption, walls, border, halos, or markers
+        comment: No text collides with walls or markers. The markers sit inside their
+          cells.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Wall thickness bumped to ~12% of cell size plus a doubled-width outer
-          border — strong contrast at full size and at mobile scale, print-friendly
-          now
+        comment: The walls are well above hairline (about 12 % of the cell), the outer
+          frame is heavier, and the markers are clearly visible in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: S/G circles carry redundant letter labels, so red/green is never
-          the sole distinguishing signal
+        comment: Start and goal carry letters, so red against green is never the only
+          signal. Walls have high contrast in both themes.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Maze fills most of the square canvas with balanced margins; heavier
-          border reinforces the frame without overflowing
+        comment: The square maze fills the 2400×2400 canvas with balanced margins.
+          Nothing overflows or is clipped.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes needed for a maze; title and caption are fully descriptive
+        comment: 'N/A: no axes. The mandated title and an informative caption are
+          present.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Start marker uses Imprint brand green (#009E73, palette[0]); goal
-          uses matte red (#AE3030) as the semantic bad/stop anchor; backgrounds and
-          chrome are theme-correct in both renders
+        comment: 'Start uses #009E73. Goal uses matte red #AE3030 as the semantic
+          stop/end anchor. Walls and chrome use theme tokens, and the backgrounds
+          are correct in both themes.'
     design_excellence:
-      score: 15
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: The new heavier outer border and soft radial halos behind the markers
-          meaningfully elevate the polish over the prior attempt, though the maze
-          interior itself remains visually plain uniform black lines
+        comment: 'Beyond the baseline: a two-tier wall-weight hierarchy (outer frame
+          at double width) and a quiet caption tier under the title give the sheet
+          a finished, print-like typography.'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: No grid/spines needed, generous whitespace, subtle caption typography,
-          deliberate border weight hierarchy (interior walls thinner than outer frame)
+        comment: 'Beyond the baseline: the maze is centered in a computed usable area
+          with even print margins, and the frame is drawn once so corners stay crisp.'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: The radial halos add a soft glow that visually anchors start and
-          goal more strongly than plain circles, guiding the eye across the puzzle,
-          though hierarchy beyond that remains limited
+        comment: 'Beyond the Notes: the green and red radial halos make start and
+          goal the two focal points and set up the start-to-goal reading direction.'
     spec_compliance:
       score: 15
       max: 15
@@ -155,53 +145,54 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct: rectangular maze puzzle with clearly marked start/goal'
+        comment: A correct rectangular maze puzzle.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Single-solution-path algorithm, S/G markers, consistent (now thicker)
-          wall thickness, print margins, high-contrast walls — all present
+        comment: Recursive backtracker (single solution), S/G marks, consistent wall
+          thickness, print margins, high-contrast walls (black on off-white in light),
+          and pen-width passages. C1–C5 are all met.
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Grid cells correctly map to wall segments; full 26x26 grid rendered
+        comment: Each wall segment maps to its cell edge. The full 26×26 grid is drawn
+          and no marks are displaced.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly matches 'maze-printable · javascript · echarts · anyplot.ai';
-          no legend needed since markers are self-labeled
+        comment: 'The title matches the required format exactly. N/A for legend: the
+          markers are self-labelled.'
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Demonstrates the single-solution-path guarantee and full grid complexity;
-          no additional maze variants (e.g. loops/braided sections) shown
+        comment: Shows a full perfect maze with start, goal, dead ends and long corridors.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, real-world puzzle scenario with no sensitive content
+        comment: A neutral printable-puzzle context.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 26x26 cells sits comfortably within the spec's recommended 15-40
-          range
+        comment: 26×26 is within the recommended 15–40 range. The spec has no 'Check
+          values:' entries.
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -209,62 +200,64 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-to-bottom script; small helper functions (LCG RNG, coordinate
-          lookups, hex-to-rgba, halo builder) are the minimum necessary, not over-structured
+        comment: 'Reads top to bottom: constants, Data block, Plot, option. The LCG
+          and the IIFE in the Data block are allowed, and the small helpers are short.'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed seed 20260905 via deterministic LCG
+        comment: Deterministic LCG with seed 20260905.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the provided echarts/DOM globals
+        comment: No imports. Only the harness globals are used.
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Appropriate complexity for maze generation + custom rendering; no
-          fake UI or interactivity
+        passed: false
+        comment: The hand-written hexToRgba (lines 131–137) duplicates echarts.color.modifyAlpha
+          (defect line).
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Follows the mount-node contract correctly: echarts.init(#container)
-          with no explicit size/dpr, animation: false'
+        comment: 'Follows the mount-node contract: echarts.init(#container) without
+          size or devicePixelRatio, and animation: false.'
     library_mastery:
-      score: 7
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 0
         max: 5
-        passed: true
-        comment: Correct use of ECharts' graphic custom-shape API (the right tool
-          since no native maze chart type exists), but still doesn't leverage ECharts'
-          higher-level declarative series patterns
+        passed: false
+        comment: 'The file draws the data: every wall and marker is a graphic element
+          (lines 107–180, 206–208), and there is no series (defect line).'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 0
         max: 5
-        passed: true
-        comment: Adds echarts.graphic.RadialGradient for the marker halos on top of
-          the line/circle/rect/text primitives — a genuinely ECharts-specific touch
-          beyond basic shapes
+        passed: false
+        comment: The file draws the data itself, so there is no LM credit. The RadialGradient
+          sits on file-drawn graphic elements.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-13T20:35:59Z'
+  drawn_by_file: no_data
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
+  - patches
   patterns:
   - data-generation
-  - matrix-construction
+  - iteration-over-groups
   dataprep: []
   styling:
   - minimal-chrome
