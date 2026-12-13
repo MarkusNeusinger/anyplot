@@ -2,9 +2,9 @@ library: d3
 language: javascript
 specification_id: mosaic-categorical
 created: '2026-09-02T03:14:20Z'
-updated: '2026-12-13T11:59:22Z'
+updated: '2026-12-13T12:05:50Z'
 generated_by: claude-sonnet
-workflow_run: 49106237961
+workflow_run: 49106874885
 issue: 3650
 language_version: 22.23.5
 library_version: 7.9.2
@@ -12,117 +12,114 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/mosaic-ca
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/mosaic-categorical/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/mosaic-categorical/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/mosaic-categorical/javascript/d3/plot-dark.html
-quality_score: 83
+quality_score: 87
 review:
   strengths:
-  - 'Mosaic math is exact: column widths follow the marginal visit share, tile heights
-    the conditional outcome share, so tile area equals cell frequency'
+  - 'Mosaic math is exact: column widths follow the marginal visit share and tile
+    heights the conditional outcome share, so tile area equals cell frequency'
   - d3.rollup and d3.sum build the contingency table from records, and one loop stacks
     any number of outcome levels
-  - Column headers with n= sample sizes replace an x tick axis and identify the first
-    variable's levels directly
-  - Value labels gated by tile height avoid text squeezed into sliver tiles
+  - Column headers with n= sample sizes identify the first variable's levels directly
+    above the columns
+  - Percentage labels gated by tile height avoid text squeezed into sliver tiles
   - Theme tokens drive all chrome; both renders fully readable, categorical fills
     identical across themes
   weaknesses:
-  - 'VQ-01 (both): axis titles at 14px and the legend title ''Outcome'' at 12px read
-    small beside 16px column headers and the d3 prompt''s 16px axis-title reference
-    → axis titles 16px (+2 px), legend title 14px (+2 px). Likely cause: .style("font-size",
-    "14px") on both axis titles and "12px" on the legend title.'
   - 'Suggestion: color tiles by Pearson residuals from independence (the Notes allow
     it) to make the association explicit.'
+  - 'Suggestion: build the tiles with a data join (g.selectAll(''rect'').data(cells).join(''rect''))
+    instead of nested append loops, the D3-idiomatic form.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title 'mosaic-categorical · javascript · d3 · anyplot.ai' dark and bold, grey subtitle explaining the encoding, bold column headers (Organic Search, Paid Ads, Social Media, Referral) with n= lines, y ticks 0-100%, y title 'Share of traffic source visits', x title 'Traffic Source', 'Outcome' legend top right. All readable.
-      Data: four columns of widths 800/500/500/200, green #009E73 Converted at the bottom (23/30/8/45%) and red Bounced above (78/70/92/55%), white percentage labels, light gaps between tiles.
+      Chrome: title 'mosaic-categorical · javascript · d3 · anyplot.ai' dark bold, grey subtitle explaining the encoding, bold column headers (Organic Search, Paid Ads, Social Media, Referral) with muted n= lines, y ticks 0-100%, y title 'Share of traffic source visits' and x title 'Traffic Source' at 16px, 'Outcome' legend top right. All readable.
+      Data: four columns of widths 800/500/500/200, green #009E73 Converted at the bottom (23/30/8/45%) and red #AE3030 Bounced above (78/70/92/55%), light percentage labels, page-colored gaps between tiles.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, subtitle, headers, ticks, axis titles and legend in light ink; no dark-on-dark text.
-      Data: identical green and red fills and layout to the light render; gaps now show the dark page.
+      Data: identical green and red fills and layout to the light render; gaps show the dark page.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: Title 22px, column headers 16px, tick and value labels 14-15px read
-          well in both themes; axis titles at 14px and the legend title at 12px sit
-          below the 16px axis-title reference (defect line)
+        passed: true
+        comment: Title 22px, column headers and axis titles 16px, ticks, legend and
+          value labels 14-15px; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; value labels only in segments taller than 32px
+        comment: No text collisions; percentage labels only in segments taller than
+          32px
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Tiles large and clearly visible; legend swatches match the fills
-          in both themes
+        comment: Tiles large and clear; legend swatches match the fills in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
         comment: Green/red pair backed by fixed position (Converted always at the
-          bottom), value labels and a legend
+          bottom), percentage labels and a legend
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Mosaic fills the canvas; nothing cut off; title, subtitle, headers
-          and legend fit cleanly
+        comment: Mosaic fills the canvas; title, subtitle, headers and legend fit;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Y title 'Share of traffic source visits' correctly describes the
-          conditional-share axis; x title names the column variable
+        comment: Y title 'Share of traffic source visits' and x title 'Traffic Source'
+          describe the encodings
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First level #009E73, Bounced on the Imprint red (palette[4]) as
-          a semantic exception; #FAF8F1 / #1A1A17 backgrounds; colors identical across
-          themes'
+        comment: 'Converted #009E73 first; Bounced on Imprint red #AE3030 as a semantic
+          exception for a lost visit; #FAF8F1 / #1A1A17 backgrounds; fills identical
+          across themes'
     design_excellence:
-      score: 10
+      score: 13
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: Clean typographic hierarchy (bold column headers over muted n= lines,
-          explanatory subtitle), within the Imprint palette but a conventional construction
+        comment: 'Raised: bold column headers over muted n= lines and an explanatory
+          subtitle form a deliberate typographic hierarchy'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: false
-        comment: 'Raised: column headers with sample size replace an x tick axis,
-          white gaps separate tiles, value labels gated by tile height'
+        comment: 'Raised: column headers with sample sizes replace an x tick axis,
+          page-colored gaps set tiles apart, labels gated by tile height'
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
         passed: false
-        comment: 'Raised: red-for-lost/green-for-converted semantics plus n= headers
-          make the Social Media drop-off and Referral strength the immediate read'
+        comment: 'Raised: red-for-lost semantics plus n= headers make the Social Media
+          drop-off and Referral strength the immediate read'
     spec_compliance:
       score: 15
       max: 15
@@ -139,7 +136,7 @@ review:
         max: 4
         passed: true
         comment: Widths = marginal shares, heights = conditional shares, gaps between
-          tiles, both variables labelled (C1-C4 met)
+          tiles, both variables labelled, color by outcome with legend (C1-C4 met)
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -162,20 +159,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows marginal and conditional structure with clear association;
-          residual coloring is optional in the Notes
+        comment: Marginal and conditional structure with a clear association; residual
+          coloring is optional
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible web-analytics traffic-source vs conversion scenario
+        comment: Neutral, plausible web-analytics traffic source vs. outcome scenario
+          with real channel names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Visit counts and conversion rates (8-45%) sensible for the domain
+        comment: Visit counts and conversion rates 8-45% sensible; no Check values
+          in the Notes
     code_quality:
       score: 10
       max: 10
@@ -185,7 +184,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-to-bottom script with role constants, Data block, Plot section
+        comment: 'Flat top-to-bottom script: role constants, Data block, Plot section'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -203,14 +202,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: d3.rollup / d3.sum compute the contingency table; one loop handles
-          any number of outcome levels
+        comment: d3.rollup / d3.sum build the contingency table; the running offset
+          per column is two lines, d3.stack would not be leaner with the gaps
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Mounts to #container sized from ANYPLOT_SIZE; no animation'
+        comment: 'Mounts one svg to #container sized from ANYPLOT_SIZE; no animation'
     library_mastery:
       score: 4
       max: 10
@@ -228,12 +227,12 @@ review:
         score: 1
         max: 5
         passed: false
-        comment: 'Default: tspan two-line headers are standard SVG, nothing distinctive
+        comment: 'Default: tspan two-line headers are standard SVG; nothing distinctive
           beyond the baseline'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  rendered_at: '2026-12-13T11:56:30Z'
+  rendered_at: '2026-12-13T12:03:08Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -242,9 +241,11 @@ impl_tags:
   - manual-ticks
   - html-export
   patterns:
+  - data-generation
   - groupby-aggregation
   - iteration-over-groups
   dataprep:
   - normalization
   styling:
+  - publication-ready
   - grid-styling
