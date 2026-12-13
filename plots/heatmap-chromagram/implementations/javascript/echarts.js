@@ -87,6 +87,14 @@ const boundaryGraphics = sections.slice(1).map((s) => ({
   style: { stroke: t.inkSoft, lineWidth: 1, lineDash: [4, 3], opacity: 0.55 },
 }));
 
+// Color bar title naming the energy scale, centered above the bar
+const scaleTitle = {
+  type: "text",
+  style: { text: ENERGY.replace(" ", "\n"), fill: t.inkSoft, fontSize: 15, fontWeight: "bold", textAlign: "center", textVerticalAlign: "bottom" },
+  x: W - 47,
+  y: H / 2 - 145,
+};
+
 const chart = echarts.init(document.getElementById("container"));
 
 chart.setOption({
@@ -140,12 +148,12 @@ chart.setOption({
     itemWidth: 22,
     itemHeight: 220,
     inRange: { color: ramp },
-    text: ["High", "Low"],
+    text: [maxEnergy.toFixed(2), "0.00"],
     textGap: 8,
     textStyle: { color: t.inkSoft, fontSize: 14 },
   },
 
-  graphic: [...labelGraphics, ...boundaryGraphics],
+  graphic: [...labelGraphics, ...boundaryGraphics, scaleTitle],
 
   series: [
     {
