@@ -1,36 +1,44 @@
 // anyplot.ai
 // chessboard-basic: Chess Board Grid Visualization
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 91/100 | Created: 2026-09-01
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-13
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Standard algebraic notation: files a-h (columns), ranks 1-8 (rows).
-// A square is light when (file index + rank index) is odd — h1 light, a1 dark.
-const files = ["a", "b", "c", "d", "e", "f", "g", "h"];
-const ranks = ["1", "2", "3", "4", "5", "6", "7", "8"];
+// Columns: set these to your data's column names
+const FILE = "File";  // role: columns
+const RANK = "Rank";  // role: rows
+const SHADE = "Shade";  // role: extra
 
-const squares = [];
-for (let file = 0; file < files.length; file++) {
-  for (let rank = 0; rank < ranks.length; rank++) {
-    const isLight = (file + rank) % 2 === 1;
-    squares.push([file, rank, isLight ? 1 : 0]);
+// Data: replace this block with your own squares, one object per square
+// Standard algebraic notation: files a-h (columns), ranks 1-8 (rows).
+// A square is light when (file index + rank index) is odd: h1 light, a1 dark.
+const data = [];
+for (let file = 0; file < 8; file++) {
+  for (let rank = 0; rank < 8; rank++) {
+    data.push({
+      [FILE]: "abcdefgh"[file],
+      [RANK]: String(rank + 1),
+      [SHADE]: (file + rank) % 2,  // 1 = light square, 0 = dark square
+    });
   }
 }
 
+// Plot: reads only data and the constants above
+const files = [...new Set(data.map((d) => d[FILE]))];
+const ranks = [...new Set(data.map((d) => d[RANK]))];
+const squares = data.map((d) => [files.indexOf(d[FILE]), ranks.indexOf(d[RANK]), d[SHADE]]);
+
 // Wood-toned board: dark squares use the Imprint ochre hue (semantic
-// exception — wood → ochre); light squares use the amber semantic anchor, a
+// exception, wood -> ochre); light squares use the amber semantic anchor, a
 // fixed non-theme-adaptive gold tone, so the light/dark square pair keeps the
 // same identity in both themes (data colors must not flip with the theme).
 const DARK_SQUARE = t.palette[3];
 const LIGHT_SQUARE = t.amber;
 
-// --- Init --------------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option --------------------------------------------------------------------
 chart.setOption({
   animation: false,
   backgroundColor: "transparent",
