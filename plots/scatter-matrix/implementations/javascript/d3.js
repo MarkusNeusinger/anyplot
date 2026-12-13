@@ -1,7 +1,7 @@
 // anyplot.ai
 // scatter-matrix: Scatter Plot Matrix
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 87/100 | Updated: 2026-12-13
+// Quality: 88/100 | Updated: 2026-12-13
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -147,7 +147,9 @@ for (let r = 0; r < n; r++) {
       axis.selectAll("line").attr("stroke", t.grid);
       axis.select(".domain").attr("stroke", t.grid);
     }
-    if (c === 0 && r !== 0) {
+    // Left axis on the outer column; row 0 starts with a histogram (counts), so its
+    // value axis sits on the first scatter cell instead.
+    if (c === (r === 0 ? 1 : 0)) {
       const axis = g
         .append("g")
         .attr("transform", `translate(${inset},0)`)
