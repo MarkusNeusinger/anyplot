@@ -1,7 +1,7 @@
 // anyplot.ai
 // biplot-pca: PCA Biplot with Scores and Loading Vectors
-// Library: d3 7.9.0 | JavaScript 22.23.2
-// Quality: pending | Created: 2026-09-01
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 88/100 | Updated: 2026-12-13
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
