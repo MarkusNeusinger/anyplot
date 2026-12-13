@@ -2,9 +2,9 @@ library: d3
 language: javascript
 specification_id: line-annotated-events
 created: '2026-09-05T06:32:34Z'
-updated: '2026-12-13T10:59:30Z'
+updated: '2026-12-13T11:06:51Z'
 generated_by: claude-sonnet
-workflow_run: 49100674733
+workflow_run: 49101324255
 issue: 2997
 language_version: 22.23.5
 library_version: 7.9.2
@@ -12,49 +12,35 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-anno
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-annotated-events/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-annotated-events/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-annotated-events/javascript/d3/plot-dark.html
-quality_score: 85
+quality_score: 88
 review:
   strengths:
   - Event lines, dots and labels built with D3's selection.data(...).join(...) pattern
   - Two alternating label rows in a dedicated band above the plot keep all six event
     labels apart and unambiguous
-  - 'Correct Imprint usage: #009E73 line and #C475FD dashed event markers, identical
+  - 'Correct Imprint usage: #009E73 line and lavender dashed event markers identical
     across themes, theme-correct chrome'
-  - curveMonotoneX line without overshoot and an interval-driven multi-scale month/year
-    tick format
+  - curveMonotoneX line without overshoot on a UTC time axis with an interval-driven
+    multi-scale month/year tick format
+  - Y domain fitted to the data so weekly swings and event step-ups use the full plot
+    height
   - Data designed so each event visibly lines up with a step-up in the growth trend
-  - Data block is a columns-plus-records block read through constants, so the plot
-    adapts to other data
   weaknesses:
-  - 'SC-03 (both): y domain starts at 0 while the line spans about 23k–50k, so the
-    lower ~40 % of the plot holds only the area wash and the weekly swings and event
-    step-ups are squeezed into the upper half → fit the domain to the data with a
-    little padding (about 20k–52k), dropping the zero-based area wash with it. Likely
-    cause: y domain [0, max*1.08] plus d3.area().y0(ih).'
-  - 'DQ-03 (both): tick labels read ''50k'' while the axis title says ''Daily Active
-    Users (thousands)'', so the axis reads as 50k thousand = 50 million users; the
-    data is ~50 thousand → plain tick numbers under the ''(thousands)'' title, or
-    ''k'' suffix with a title without the unit. Likely cause: tickFormat((d) => `${d}k`)
-    combined with the USERS title.'
-  - 'LM-01 (code): line 65 uses d3.scaleTime(), which follows the browser time zone,
-    while ticks and formats are UTC (utcMonth/utcFormat) — the d3 prompt requires
-    a UTC time axis → d3.scaleUtc(). Likely cause: scaleTime carried over from the
-    earlier version.'
-  - 'Suggestion: an x-axis title from the DAY constant would match the d3 prompt''s
-    axis pattern.'
+  - 'Suggestion: an x-axis title from the DAY constant, or a year on the first tick,
+    would tell the reader the series is 2024.'
   - 'Suggestion: the legend entry ''Product launch events'' also names pricing and
     partnership events; ''Product events'' would match them all.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title 'line-annotated-events · javascript · d3 · anyplot.ai' centered at top; two rows of bold dark event labels (v3.2 launch, Mobile app release, Referral program, Pricing change, API partnership, Enterprise tier) alternating heights above the plot; rotated y title 'Daily Active Users (thousands)'; y ticks 0k–50k, x ticks Feb–Aug; subtle horizontal grid; bottom-left legend 'Daily active users' / 'Product launch events'. All readable.
-      Data: #009E73 line with a pale green wash to the zero baseline, rising ~24k to ~49k with weekly wiggles; six lavender #C475FD dashed vertical lines with lavender dots on the line at each event, each event at a visible step-up.
+      Chrome: bold dark title 'line-annotated-events · javascript · d3 · anyplot.ai' centered at top; two alternating rows of bold dark event labels (v3.2 launch, Mobile app release, Referral program, Pricing change, API partnership, Enterprise tier) above the plot; rotated y title 'Daily Active Users (thousands)'; y ticks 20-55, x ticks Feb-Aug; subtle horizontal grid; bottom-left legend 'Daily active users' / 'Product launch events'. All readable.
+      Data: #009E73 line rising from ~24 to ~49 thousand with weekly wiggles, filling the plot height; six lavender (Imprint position 2) dashed vertical lines with lavender dots on the line at each event, each at a visible step-up.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: same layout; title, event labels, axis title and ticks in light ink, all legible; grid faint but visible; no dark-on-dark text.
-      Data: identical #009E73 line and #C475FD event markers as the light render; the wash is a darker green tint; only chrome flipped.
+      Chrome: same layout; title, event labels, axis title, ticks and legend in light ink, all legible; grid faint but visible; no dark-on-dark text.
+      Data: identical #009E73 line and lavender event markers as the light render; only chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -66,36 +52,37 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set in px (22px title, 16px axis title, 14px ticks/legend/event
-          labels); every text readable in both themes
+        comment: All sizes set in px (22px title, 16px axis title, 14px ticks, legend
+          and event labels); every text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Event labels sit in two alternating rows above the plot area; no
-          text collides with text, line or markers
+        comment: Event labels in two alternating rows above the plot; no text collides
+          with text, the line or the markers
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 3px line for 220 daily points; r=7 event dots with page-colored outline;
-          2px dashed event lines visible without overpowering the series
+        comment: 3px line for 220 daily points; r=7 event dots with a page-colored
+          outline; 2px dashed event lines visible without overpowering the series;
+          legend samples match
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs lavender with a redundant dashed style for events; good
-          contrast in both themes
+        comment: 'Green line vs lavender dashed events: hue plus dash style, good
+          contrast in both themes'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the canvas; title, label band and legend are compact,
-          nothing cut off
+        comment: Plot fills the canvas; title, label band and legend compact; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -108,8 +95,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Line #009E73, events Imprint position 2 #C475FD, identical across
-          themes; backgrounds #FAF8F1 / #1A1A17, chrome theme-correct'
+        comment: 'Line #009E73, events Imprint position 2, identical across themes;
+          backgrounds #FAF8F1 / #1A1A17, chrome theme-correct'
     design_excellence:
       score: 12
       max: 20
@@ -119,25 +106,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond baseline: bold event labels set as a separate typographic
-          tier above the plot, soft 12% green wash under the line, multi-scale month/year
-          tick format'
+        comment: 'Beyond baseline: bold event labels as a separate typographic tier
+          above the plot, multi-scale month/year tick format'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
         comment: 'Beyond baseline: a dedicated label band above the plot with the
-          event lines running up into it, legend aligned to the plot''s left edge'
+          event lines running up into it; legend aligned to the plot''s left edge'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
         comment: Data designed so every event coincides with a visible step-up in
           the trend, making the event-to-growth story immediate
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -151,15 +137,15 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Vertical dashed event lines, distinct color, labels beside each marker
-          in alternating heights, legend/key — all Notes and C1–C5 bullets met
+        comment: Dashed vertical event lines in a distinct color, labels beside each
+          marker at alternating heights, legend key; C1-C5 met
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Date on x, value on y; but the y domain starts at 0 while the series
-          spans ~23k–50k (defect line)
+        passed: true
+        comment: Date on a UTC x axis, value on y; y domain fitted to the data (20-55)
+          with a little room; monotone curve without overshoot
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -168,7 +154,7 @@ review:
         comment: Title in the mandated format; legend keys the line and the event
           markers
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -185,12 +171,11 @@ review:
         comment: Neutral SaaS product-growth scenario with plausible named events
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Checked: values ~23–50 (thousands) plausible; but tick labels ''50k''
-          under an axis title ''(thousands)'' misstate the value as 50k thousand (defect
-          line)'
+        passed: true
+        comment: 'Checked: values ~23-49 thousand DAU, plain tick numbers under the
+          ''(thousands)'' title read correctly; no Check values in the Notes'
     code_quality:
       score: 10
       max: 10
@@ -200,8 +185,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; Data block is an IIFE holding the seeded LCG, which
-          CQ-01 exempts
+        comment: Top to bottom; the Data block IIFE holds the seeded LCG, which CQ-01
+          exempts
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -219,45 +204,46 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI
+        comment: Appropriate complexity, no fake UI, no hand-rolled computation
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Renders into #container per the harness contract, static draw'
+        comment: 'Renders into #container per the harness contract; static draw; d3.scaleUtc
+          per the d3 prompt'
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: true
-        comment: Data joins for event lines/dots/labels, axis generators, d3.line/d3.area;
-          held at default by the local-time d3.scaleTime the d3 prompt rules out (defect
-          line)
+        comment: 'Beyond default: data joins (selection.data().join()) for event lines,
+          dots and labels, axis generators with utcMonth intervals, d3.scaleUtc'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: true
-        comment: curveMonotoneX line + area generators and an interval-driven multi-scale
-          tick format
+        comment: 'Beyond default: d3.curveMonotoneX line and an interval-driven multi-scale
+          tick format via d3.utcYear'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  rendered_at: '2026-12-13T10:56:08Z'
+  rendered_at: '2026-12-13T11:03:28Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - custom-legend
+  - layer-composition
+  - html-export
   patterns:
   - data-generation
   dataprep:
   - time-series
   styling:
-  - alpha-blending
   - grid-styling

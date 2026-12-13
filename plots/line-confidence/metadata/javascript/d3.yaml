@@ -2,52 +2,46 @@ library: d3
 language: javascript
 specification_id: line-confidence
 created: '2026-09-05T06:57:22Z'
-updated: '2026-09-05T07:11:09Z'
+updated: '2026-12-13T11:04:29Z'
 generated_by: claude-sonnet
-workflow_run: 33950964733
+workflow_run: 49101111549
 issue: 2007
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-confidence/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-confidence/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-confidence/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-confidence/javascript/d3/plot-dark.html
-quality_score: 94
+quality_score: 87
 review:
   strengths:
-  - Custom gradient-fill confidence band that visually reinforces growing forecast
-    uncertainty over time — a distinctive D3 technique using a linearGradient tied
-    to the x-axis
-  - Clear annotation explicitly calling out the widening-interval insight, directly
-    guiding the reader to the storytelling point
-  - 'Clean minimal chrome: y-axis-only gridlines, no unnecessary spines/box, generous
-    whitespace, explicit font sizing throughout'
-  - Correct Imprint palette usage identical across themes; both light and dark renders
-    are fully readable with proper theme-adaptive chrome
-  - Legend cleanly identifies both the central line and the confidence band with custom-built
-    swatches placed near the plot
+  - 'Central #009E73 line at 4px drawn over the band is clearly the strongest mark
+    in both themes'
+  - Position-tied SVG linearGradient (userSpaceOnUse, alpha 0.2 to 0.4) lets the band
+    strengthen toward the forecast horizon while gridlines stay visible through it
+  - 'Idiomatic D3 time handling: scaleUtc with utcMonth.every(3) ticks and utcFormat("%b
+    ''%y")'
+  - Legend names both the forecast line and the '90% Prediction Interval' with swatches
+    matching the marks
+  - Theme-correct chrome from ANYPLOT_TOKENS; every text element readable on both
+    surfaces
   weaknesses:
-  - Confidence-band gradient opacity dips to 0.12 at the start of the series, below
-    the spec's suggested 0.2-0.4 alpha range — clamp the low end to >=0.2 so the band
-    stays clearly visible near the origin
-  - Margins are asymmetric (left 110 vs right 60, top 110 vs bottom 90); while partly
-    justified by the rotated y-axis label, tightening the imbalance would improve
-    visual balance
-  - The dashed annotation connector line is very short and subtle — a slightly longer
-    or bolder connector would draw the eye more effectively to the exact widening
-    region
+  - 'Suggestion: the band''s opacity gradient follows x position, not the interval
+    width; tying the stops to the width would make the cue read the data directly'
+  - 'Suggestion: the annotation''s dashed connector is short; ending it closer to
+    the band edge would point more precisely'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Bold dark title "line-confidence · javascript · d3 · anyplot.ai" centered at top, clearly readable. X-axis labeled "Month" with quarterly tick labels (Jan '25, Apr '25, ... Oct '26); Y-axis labeled "Units Sold (forecast)" with numeric ticks 400-800. Subtle horizontal gridlines only. Legend top-left shows a green line swatch labeled "Forecast" and a translucent green box swatch labeled "90% Prediction Interval". An italic annotation "Interval widens as the forecast horizon grows" with a short dashed connector sits above the band on the right side.
-      Data: Central forecast line in solid #009E73 (Imprint green), rising from ~480 to ~750 over 24 months with a seasonal wave. Confidence band in the same green hue with opacity that increases left-to-right (gradient fill), visually showing the growing uncertainty.
-      Legibility verdict: PASS — all text (title, axis labels, ticks, legend, annotation) is clearly readable against the light background; no light-on-light issues.
+      Background: Warm off-white #FAF8F1, not pure white.
+      Chrome: Bold dark title 'line-confidence · javascript · d3 · anyplot.ai' centered top; legend top-left (green line 'Forecast', translucent green box '90% Prediction Interval'); y-axis 'Units Sold (forecast)' 400-800, x-axis 'Month' with Jan '25 ... Oct '26 quarterly ticks; subtle horizontal gridlines only; italic annotation 'Interval widens as the forecast horizon grows' with a short dashed connector above the band near Aug '26. All text readable.
+      Data: Solid #009E73 forecast line rising from ~480 to ~679 with a seasonal wave, over a same-hue band whose opacity rises from 0.2 (left) to 0.4 (right); gridlines visible through the band.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Same layout as light render, but title, axis labels, tick labels, legend text and annotation are all rendered in light/white tones, clearly legible against the dark background. Gridlines remain subtle.
-      Data: Central line and band use the identical #009E73 green data color as the light render (only chrome — background, text, grid — flips); the band appears as a darker, muted green fill because the same opacity values sit over a near-black backdrop, which is expected alpha-blending behavior, not a data color change.
-      Legibility verdict: PASS — no dark-on-dark failures observed; all text is clearly legible, and the brand green line/band remain visible and consistent with the light render.
+      Background: Warm near-black #1A1A17, not pure black.
+      Chrome: Same layout; title, axis titles, ticks, legend and annotation in light ink, all clearly readable; no dark-on-dark text; gridlines subtle but visible.
+      Data: Identical #009E73 line and band color as the light render; the band reads as a deep green over the dark page and stays distinct from it, including at the left end.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -58,75 +52,73 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (16-40px); readable in both themes;
-          title fits comfortably without overflow
+        comment: All sizes set explicitly (40px title, 18px axis titles, 16px ticks/legend,
+          15px annotation at or near the tick reference); readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between title, legend, axes, annotation, or data
+        comment: No collisions between title, legend, annotation, axes or data
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 4px line and gradient band are well-adapted to the smooth 24-point
-          time series
+        comment: 4px central line dominates; band clearly visible in both themes;
+          legend swatches match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single-hue line/band with strong contrast against both backgrounds,
-          no red-green reliance
+        comment: Single hue, strong contrast on both surfaces, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot area covers ~70% of canvas; margins mostly balanced (minor left/right
-          asymmetry for rotated y-label)
+        comment: Plot area fills the canvas with balanced margins; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '"Units Sold (forecast)" and "Month" are descriptive'
+        comment: '''Month'' and ''Units Sold (forecast)'' are descriptive'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73, identical across themes; backgrounds are
-          theme-correct #FAF8F1 / #1A1A17'
+        comment: 'Line and band are #009E73 in both renders; backgrounds #FAF8F1 /
+          #1A1A17'
     design_excellence:
-      score: 16
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Gradient-fill band, refined typography, and custom legend clearly
-          exceed library defaults
+        comment: 'Above baseline: position-tied linearGradient on the band, clear
+          40/18/16/15px hierarchy with an italic annotation register'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Subtle y-axis-only grid, no box/spines, generous whitespace; minor
-          margin asymmetry keeps it just short of perfect
+        comment: Legend aligned to the plot's left edge above the frame, y-only grid
+          chosen for a time series, generous whitespace
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Explicit annotation plus the widening gradient communicate the core
-          insight, though the connector is subtle
+        comment: Band opacity strengthens toward the forecast horizon, making the
+          growing uncertainty the focal point
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -134,27 +126,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct line-with-confidence-band chart
+        comment: Line with shaded confidence band
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Band opacity gradient dips to 0.12, below the spec's 0.2-0.4 suggested
-          range at the low end
+        comment: Solid prominent line on top of the band (C1), band lower-to-upper
+          (C2), alpha 0.2-0.4 with gridlines visible through (C3), legend naming both
+          and '90% Prediction Interval' (C4), band in a lighter tone of the line (C5),
+          gridlines present
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=month, Y=forecast with lower/upper bounds correctly mapped
+        comment: UTC time x-scale, y fitted to 400-800 around the bounds; curveMonotoneX
+          does not overshoot
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format exactly; legend labels are clear and
-          accurate
+        comment: Title matches the required format; legend labels are reader text
     data_quality:
       score: 15
       max: 15
@@ -164,21 +158,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows trend, seasonality, and a widening interval over the forecast
-          horizon
+        comment: Trend, seasonality and an interval that widens along the horizon
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible demand-forecasting business scenario
+        comment: Neutral monthly unit-demand forecast
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values and growth trajectory are sensible for a monthly unit-sales
-          forecast
+        comment: No check values in the spec; checked forecast 480 at Jan '25 rising
+          to ~679 at Dec '26 against the code (480+9.5i+40 sin) and the axis
     code_quality:
       score: 10
       max: 10
@@ -188,58 +181,64 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear top-to-bottom script, no functions/classes
+        comment: Top-to-bottom zones; only a one-line widthOf helper
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG makes the noise deterministic
+        comment: Fixed-seed LCG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only the d3 global is used, no unused imports
+        comment: Only the d3 global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriately scoped, no fake UI or over-engineering
+        comment: No hand-rolled computation a d3 call replaces
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, current D3 v7 API, no animation
+        comment: Mount-node contract, D3 7 API, no animation
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Idiomatic use of scales, axes, area/line generators, curveMonotoneX
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: Custom SVG linearGradient tied to data position is a distinctly low-level
-          D3 technique
+        comment: d3.scaleUtc with d3.utcMonth.every(3) ticks and d3.utcFormat, d3.area
+          y0/y1 and d3.line generators with curveMonotoneX
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: SVG linearGradient in userSpaceOnUse spanning the plot, a low-level
+          SVG/D3 technique
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T11:01:11Z'
 impl_tags:
   dependencies: []
   techniques:
+  - layer-composition
   - annotations
   - custom-legend
+  - html-export
   patterns:
   - data-generation
-  dataprep: []
+  dataprep:
+  - time-series
   styling:
-  - gradient-fill
   - alpha-blending
-  - minimal-chrome
+  - gradient-fill
