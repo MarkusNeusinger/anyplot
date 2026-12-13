@@ -5,7 +5,10 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic LCG) ------------------------------------
+// Columns: set these to your data's column names
+const DEVICE = "Device (mmHg)"; // role: method1
+const REFERENCE = "Reference (mmHg)"; // role: method2
+
 // mulberry32 PRNG — the browser has no seeded Math.random()
 function mulberry32(seed) {
   return function () {
@@ -16,55 +19,62 @@ function mulberry32(seed) {
     return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
   };
 }
+
+// Data: replace this block with your own records, one object per row.
+// Systolic blood pressure: reference mercury sphygmomanometer vs a new
+// automated device, paired readings from the same subjects.
 const rand = mulberry32(42);
-function gaussian() {
+const gaussian = () => {
   const u1 = rand() || 1e-9;
   const u2 = rand();
   return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-}
-
-// Systolic blood pressure (mmHg): reference mercury sphygmomanometer vs a new
-// automated device, paired readings from the same subjects.
-const n = 100;
-const referenceBp = [];
-const deviceBp = [];
-for (let i = 0; i < n; i++) {
+};
+const data = Array.from({ length: 100 }, () => {
   const reference = 90 + rand() * 90;
   const device = reference - 2.5 + gaussian() * 3.5;
-  referenceBp.push(reference);
-  deviceBp.push(device);
-}
-
-const points = referenceBp.map((reference, i) => {
-  const device = deviceBp[i];
-  const mean = (device + reference) / 2;
-  const diff = device - reference;
-  return [mean, diff];
+  return { [DEVICE]: device, [REFERENCE]: reference };
 });
 
+// Plot: reads only data and the constants above
+const points = data.map((d) => [
+  (d[DEVICE] + d[REFERENCE]) / 2,
+  d[DEVICE] - d[REFERENCE],
+]);
+const means = points.map((p) => p[0]);
 const diffs = points.map((p) => p[1]);
 const bias = diffs.reduce((a, b) => a + b, 0) / diffs.length;
-const variance =
-  diffs.reduce((a, b) => a + (b - bias) ** 2, 0) / (diffs.length - 1);
-const sd = Math.sqrt(variance);
+const sd = Math.sqrt(
+  diffs.reduce((a, b) => a + (b - bias) ** 2, 0) / (diffs.length - 1),
+);
 const upperLoA = bias + 1.96 * sd;
 const lowerLoA = bias - 1.96 * sd;
 
-// Irregular (non-round-number) axis padding so the auto-computed tick grid
-// never lands exactly on the plot boundary — a round min/max there produces
-// a splitLine coincident with the edge, which reads as a false box border.
-const means = points.map((p) => p[0]);
+// Axis limits from the data, padded so points never touch the frame.
 const xPad = (Math.max(...means) - Math.min(...means)) * 0.065;
-const xMin = Math.min(...means) - xPad;
-const xMax = Math.max(...means) + xPad;
 const yPad = (Math.max(...diffs) - Math.min(...diffs)) * 0.08;
-const yMin = Math.min(...diffs) - yPad;
-const yMax = Math.max(...diffs) + yPad;
 
-// --- Init ---------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option ---------------------------------------------------------------
+const axisBase = {
+  type: "value",
+  nameLocation: "middle",
+  nameTextStyle: { color: t.ink, fontSize: 16 },
+  axisLabel: {
+    color: t.inkSoft,
+    fontSize: 14,
+    showMinLabel: false,
+    showMaxLabel: false,
+  },
+  axisLine: { onZero: false, lineStyle: { color: t.inkSoft } },
+  axisTick: { show: false },
+  // Keep the grid at interior ticks only, so the frame stays an L-shape.
+  splitLine: {
+    showMinLine: false,
+    showMaxLine: false,
+    lineStyle: { color: t.grid },
+  },
+};
+
 chart.setOption({
   animation: false,
   color: t.palette,
@@ -81,45 +91,21 @@ chart.setOption({
     borderColor: t.grid,
     textStyle: { color: t.ink },
     formatter: (params) =>
-      Array.isArray(params.value)
-        ? `Mean: ${params.value[0].toFixed(1)} mmHg<br/>Difference: ${params.value[1].toFixed(1)} mmHg`
-        : params.name,
+      `Mean: ${params.value[0].toFixed(1)} mmHg<br/>Difference: ${params.value[1].toFixed(1)} mmHg`,
   },
   xAxis: {
-    type: "value",
-    min: xMin,
-    max: xMax,
+    ...axisBase,
+    min: Math.min(...means) - xPad,
+    max: Math.max(...means) + xPad,
     name: "Mean of Two Methods (mmHg)",
-    nameLocation: "middle",
     nameGap: 45,
-    nameTextStyle: { color: t.ink, fontSize: 16 },
-    axisLabel: {
-      color: t.inkSoft,
-      fontSize: 14,
-      showMinLabel: false,
-      showMaxLabel: false,
-    },
-    axisLine: { onZero: false, lineStyle: { color: t.inkSoft } },
-    axisTick: { show: false },
-    splitLine: { lineStyle: { color: t.grid } },
   },
   yAxis: {
-    type: "value",
-    min: yMin,
-    max: yMax,
+    ...axisBase,
+    min: Math.min(...diffs) - yPad,
+    max: Math.max(...diffs) + yPad,
     name: "Difference: Device − Reference (mmHg)",
-    nameLocation: "middle",
     nameGap: 70,
-    nameTextStyle: { color: t.ink, fontSize: 16 },
-    axisLabel: {
-      color: t.inkSoft,
-      fontSize: 14,
-      showMinLabel: false,
-      showMaxLabel: false,
-    },
-    axisLine: { onZero: false, lineStyle: { color: t.inkSoft } },
-    axisTick: { show: false },
-    splitLine: { lineStyle: { color: t.grid } },
   },
   series: [
     {
@@ -127,11 +113,6 @@ chart.setOption({
       data: points,
       symbolSize: 14,
       itemStyle: { color: t.palette[0], opacity: 0.6 },
-      markArea: {
-        silent: true,
-        itemStyle: { color: t.palette[0], opacity: 0.08 },
-        data: [[{ yAxis: lowerLoA }, { yAxis: upperLoA }]],
-      },
       markLine: {
         symbol: "none",
         silent: true,
