@@ -1,7 +1,7 @@
 // anyplot.ai
 // kagi-basic: Basic Kagi Chart
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 81/100 | Updated: 2026-12-13
+// Quality: 86/100 | Updated: 2026-12-13
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
@@ -80,16 +80,27 @@ for (let i = 1; i < closes.length; i++) {
 }
 kagiColumns.push({ dir: direction || "up", from: columnBase, to: extreme });
 
-// Flatten columns into drawable segments: one vertical bar per column (yang
-// thick/green on up-swings, yin thin/red on down-swings) plus the horizontal
-// shoulder/waist connecting each column to the next at the reversal price.
+// Flatten columns into drawable segments. A Kagi line turns thick (yang) where
+// it rises above the previous shoulder and thin (yin) where it falls below the
+// previous waist, so a column that breaks that level is split there. The
+// horizontal shoulder/waist keeps the state the line had when it reached it.
 const segments = [];
+let yang = kagiColumns[0].dir === "up";
 for (let i = 0; i < kagiColumns.length; i++) {
   const y0 = i === 0 ? kagiColumns[0].from : kagiColumns[i - 1].to;
   const y1 = kagiColumns[i].to;
-  segments.push({ kind: "v", x: i, y0, y1, dir: kagiColumns[i].dir });
+  const up = kagiColumns[i].dir === "up";
+  const level = i === 0 ? null : i === 1 ? kagiColumns[0].from : kagiColumns[i - 2].to;
+  const breaks = level !== null && (up ? !yang && y1 > level : yang && y1 < level);
+  if (breaks) {
+    segments.push({ kind: "v", x: i, y0, y1: level, yang });
+    yang = up;
+    segments.push({ kind: "v", x: i, y0: level, y1, yang });
+  } else {
+    segments.push({ kind: "v", x: i, y0, y1, yang });
+  }
   if (i < kagiColumns.length - 1) {
-    segments.push({ kind: "h", x0: i, x1: i + 1, y: y1, dir: kagiColumns[i].dir });
+    segments.push({ kind: "h", x0: i, x1: i + 1, y: y1, yang });
   }
 }
 
@@ -112,7 +123,10 @@ chart.setOption({
     textStyle: { color: t.ink, fontSize: 22, fontWeight: 500 },
   },
   legend: {
-    data: ["Yang (Uptrend)", "Yin (Downtrend)"],
+    data: [
+      { name: "Yang (Uptrend)", icon: "path://M0,0H26V7H0Z" },
+      { name: "Yin (Downtrend)", icon: "path://M0,0H26V2.5H0Z" },
+    ],
     top: 95,
     left: "center",
     itemGap: 48,
@@ -151,6 +165,7 @@ chart.setOption({
       type: "line",
       data: [],
       showSymbol: false,
+      symbol: "none",
       lineStyle: { color: t.palette[0], width: 7, cap: "round" },
       itemStyle: { color: t.palette[0] },
     },
@@ -159,6 +174,7 @@ chart.setOption({
       type: "line",
       data: [],
       showSymbol: false,
+      symbol: "none",
       lineStyle: { color: t.palette[4], width: 2.5, cap: "round" },
       itemStyle: { color: t.palette[4] },
     },
@@ -171,8 +187,8 @@ chart.setOption({
       ),
       renderItem: (params, api) => {
         const seg = segments[params.dataIndex];
-        const color = seg.dir === "up" ? t.palette[0] : t.palette[4];
-        const lineWidth = seg.dir === "up" ? 7 : 2.5;
+        const color = seg.yang ? t.palette[0] : t.palette[4];
+        const lineWidth = seg.yang ? 7 : 2.5;
         const p0 = seg.kind === "v" ? api.coord([seg.x, seg.y0]) : api.coord([seg.x0, seg.y]);
         const p1 = seg.kind === "v" ? api.coord([seg.x, seg.y1]) : api.coord([seg.x1, seg.y]);
         return {
