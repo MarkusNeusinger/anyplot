@@ -59,14 +59,14 @@ const piLower = xFit.map((x, i) => [x, slope * x + intercept - piHalf[i]]);
 const unknownAbs = 0.65834 * yMax;
 const unknownConc = (unknownAbs - intercept) / slope;
 
+const bandColor = 'rgba(0,158,115,0.18)';
+
 // Equation annotation strings
 const signStr = intercept >= 0 ? `+ ${intercept.toFixed(4)}` : `− ${Math.abs(intercept).toFixed(4)}`;
 const eqText  = `A = ${slope.toFixed(4)} · c  ${signStr}`;
 const r2Text  = `R² = ${r2.toFixed(4)}`;
 
 const chart = echarts.init(document.getElementById("container"));
-
-const bandColor = 'rgba(0,158,115,0.18)';
 
 // Base option (PI dashed boundary lines + data series)
 chart.setOption({
@@ -80,10 +80,16 @@ chart.setOption({
     textStyle: { color: t.ink, fontSize: 22, fontWeight: 'bold' }
   },
   legend: {
-    data: ['Calibration Standards', 'Linear Fit', '95% Prediction Interval', 'Unknown Sample'],
+    data: [
+      'Calibration Standards',
+      { name: 'Linear Fit', icon: 'path://M0,0 L40,0 L40,3 L0,3 Z', itemStyle: { color: t.palette[0], borderWidth: 0 } },
+      { name: '95% Prediction Interval', icon: 'rect', itemStyle: { color: bandColor, borderColor: t.palette[0], borderWidth: 1.5, borderType: 'dashed' } },
+      'Unknown Sample'
+    ],
     bottom: 22,
     itemGap: 32,
-    textStyle: { color: t.inkSoft, fontSize: 14 }
+    itemWidth: 30,
+    textStyle: { color: t.inkSoft, fontSize: 16 }
   },
   grid: { left: 110, right: 70, top: 90, bottom: 140 },
   xAxis: {
@@ -94,8 +100,8 @@ chart.setOption({
     nameTextStyle: { color: t.ink, fontSize: 16 },
     min: Math.round(-0.02857 * xMax * 1e3) / 1e3,
     max: Math.round(1.05714 * xMax * 1e3) / 1e3,
-    axisLabel: { color: t.inkSoft, fontSize: 14 },
-    axisLine:  { show: true, lineStyle: { color: t.inkSoft } },
+    axisLabel: { color: t.inkSoft, fontSize: 14, showMinLabel: false, showMaxLabel: false },
+    axisLine:  { show: true, onZero: false, lineStyle: { color: t.inkSoft } },
     axisTick:  { lineStyle: { color: t.inkSoft } },
     splitLine: { lineStyle: { color: t.grid } }
   },
@@ -107,8 +113,8 @@ chart.setOption({
     nameTextStyle: { color: t.ink, fontSize: 16 },
     min: -0.0227 * yMax,
     max: 1.1578 * yMax,
-    axisLabel: { color: t.inkSoft, fontSize: 14 },
-    axisLine:  { show: true, lineStyle: { color: t.inkSoft } },
+    axisLabel: { color: t.inkSoft, fontSize: 14, showMinLabel: false, showMaxLabel: false },
+    axisLine:  { show: true, onZero: false, lineStyle: { color: t.inkSoft } },
     axisTick:  { lineStyle: { color: t.inkSoft } },
     splitLine: { lineStyle: { color: t.grid } }
   },
