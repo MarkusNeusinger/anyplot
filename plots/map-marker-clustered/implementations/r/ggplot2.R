@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' map-marker-clustered: Clustered Marker Map
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 83/100 | Updated: 2026-12-13
+#' Quality: 85/100 | Updated: 2026-12-13
 
 library(ggplot2)
 library(dplyr)
@@ -61,17 +61,15 @@ df <- tibble::tibble(
 )
 
 # Plot: reads only df and the constants above
-# Grid-based pre-clustering simulates one fixed zoom-level snapshot; each
+# Distance-based pre-clustering simulates one fixed zoom-level snapshot; each
 # cluster sits at the mean position of its members, a lone venue at its own.
 levels_cat <- if (is.factor(df[[CATEGORY]])) levels(df[[CATEGORY]]) else unique(df[[CATEGORY]])
 df[[CATEGORY]] <- factor(df[[CATEGORY]], levels = levels_cat)
-grid_res <- 4.5
+merge_dist <- 2  # degrees: clusters whose average member distance is below this merge
+hc <- hclust(dist(df[, c(LON, LAT)]), method = "average")
 clusters <- df %>%
-    mutate(
-        cell_lat = round(.data[[LAT]] / grid_res),
-        cell_lon = round(.data[[LON]] / grid_res)
-    ) %>%
-    group_by(cell_lat, cell_lon) %>%
+    mutate(group = cutree(hc, h = merge_dist)) %>%
+    group_by(group) %>%
     summarize(
         clat     = mean(.data[[LAT]]),
         clon     = mean(.data[[LON]]),
