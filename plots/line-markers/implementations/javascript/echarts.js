@@ -5,33 +5,31 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Michaelis-Menten enzyme kinetics: v = Vmax * [S] / (Km + [S]), plus a small
-// deterministic measurement jitter (fixed-seed LCG — no Math.random in browser).
-let seed = 42;
-function lcgNoise(scale) {
-  seed = (seed * 1103515245 + 12345) & 0x7fffffff;
-  return (seed / 0x7fffffff - 0.5) * 2 * scale;
-}
+// Columns: set these to your data's column names
+const CONC = "Substrate Concentration (mM)"; // role: x
+const RATES = ["Wild-type", "Mutant"]; // role: y
 
-const substrate = [0.5, 1, 2, 3, 5, 8, 12, 18, 25, 35, 45];
+// Data: Michaelis-Menten enzyme kinetics (wild-type vs mutant), one row per measurement
+const data = [
+  { [CONC]: 0.5, "Wild-type": 10.2, Mutant: 4.4 },
+  { [CONC]: 1, "Wild-type": 17.9, Mutant: 5.3 },
+  { [CONC]: 2, "Wild-type": 32, Mutant: 8.9 },
+  { [CONC]: 3, "Wild-type": 40.1, Mutant: 10.9 },
+  { [CONC]: 5, "Wild-type": 52.7, Mutant: 16 },
+  { [CONC]: 8, "Wild-type": 63.6, Mutant: 21.9 },
+  { [CONC]: 12, "Wild-type": 71.4, Mutant: 31.8 },
+  { [CONC]: 18, "Wild-type": 76.9, Mutant: 38.1 },
+  { [CONC]: 25, "Wild-type": 81.1, Mutant: 43.2 },
+  { [CONC]: 35, "Wild-type": 85.6, Mutant: 46.2 },
+  { [CONC]: 45, "Wild-type": 88.2, Mutant: 48.6 },
+];
 
-function michaelisMenten(vmax, km) {
-  return substrate.map((s) => {
-    const rate = (vmax * s) / (km + s);
-    return Math.round((rate + lcgNoise(2.2)) * 10) / 10;
-  });
-}
-
-const wildTypeVmax = 98;
-const mutantVmax = 65;
-const wildType = michaelisMenten(wildTypeVmax, 4.5);
-const mutant = michaelisMenten(mutantVmax, 14);
-
-// --- Init --------------------------------------------------------------------
+// Plot: reads only data and the constants above
+const groups = RATES;
+const Y_TITLE = "Reaction Rate (µM/min)";
+const symbols = ["circle", "diamond", "rect", "triangle", "pin", "arrow", "roundRect", "emptyCircle"];
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option --------------------------------------------------------------------
 chart.setOption({
   animation: false,
   color: t.palette,
@@ -43,7 +41,7 @@ chart.setOption({
     textStyle: { color: t.ink, fontSize: 22, fontWeight: 500 },
   },
   legend: {
-    data: ["Wild-type", "Mutant"],
+    data: groups,
     top: 76,
     textStyle: { color: t.inkSoft, fontSize: 16 },
     itemWidth: 24,
@@ -52,12 +50,11 @@ chart.setOption({
   grid: { left: 100, right: 70, top: 150, bottom: 100 },
   xAxis: {
     type: "value",
-    name: "Substrate Concentration (mM)",
+    name: CONC,
     nameLocation: "middle",
     nameGap: 46,
     nameTextStyle: { color: t.ink, fontSize: 18 },
     min: 0,
-    max: 46,
     axisLabel: { color: t.inkSoft, fontSize: 14 },
     axisLine: { lineStyle: { color: t.inkSoft } },
     axisTick: { show: false },
@@ -65,7 +62,7 @@ chart.setOption({
   },
   yAxis: {
     type: "value",
-    name: "Reaction Rate (µM/min)",
+    name: Y_TITLE,
     nameLocation: "middle",
     nameGap: 64,
     nameTextStyle: { color: t.ink, fontSize: 18 },
@@ -75,38 +72,26 @@ chart.setOption({
     axisTick: { show: false },
     splitLine: { lineStyle: { color: t.grid } },
   },
-  series: [
-    {
-      name: "Wild-type",
-      type: "line",
-      data: substrate.map((s, i) => [s, wildType[i]]),
-      symbol: "circle",
-      symbolSize: 16,
-      lineStyle: { width: 3.5, color: t.palette[0] },
-      itemStyle: { color: t.palette[0], borderColor: t.pageBg, borderWidth: 2 },
-      markLine: {
-        symbol: "none",
-        silent: true,
-        label: { formatter: "Wild-type Vmax", color: t.palette[0], fontSize: 13, position: "insideEndTop" },
-        lineStyle: { type: "dashed", color: t.palette[0], opacity: 0.5, width: 1.5 },
-        data: [{ yAxis: wildTypeVmax }],
+  series: groups.map((g, i) => ({
+    name: g,
+    type: "line",
+    data: data.map((d) => [d[CONC], d[g]]),
+    symbol: symbols[i % symbols.length],
+    symbolSize: 16 + 2 * (i % 2),
+    lineStyle: { width: 3.5, color: t.palette[i % t.palette.length] },
+    itemStyle: { color: t.palette[i % t.palette.length], borderColor: t.pageBg, borderWidth: 2 },
+    markLine: {
+      symbol: "none",
+      silent: true,
+      label: {
+        formatter: `${g} plateau`,
+        color: t.palette[i % t.palette.length],
+        opacity: 1,
+        fontSize: 13,
+        position: "insideEndTop",
       },
+      lineStyle: { type: "dashed", color: t.palette[i % t.palette.length], opacity: 0.5, width: 1.5 },
+      data: [{ type: "max" }],
     },
-    {
-      name: "Mutant",
-      type: "line",
-      data: substrate.map((s, i) => [s, mutant[i]]),
-      symbol: "diamond",
-      symbolSize: 18,
-      lineStyle: { width: 3.5, color: t.palette[1] },
-      itemStyle: { color: t.palette[1], borderColor: t.pageBg, borderWidth: 2 },
-      markLine: {
-        symbol: "none",
-        silent: true,
-        label: { formatter: "Mutant Vmax", color: t.palette[1], fontSize: 13, position: "insideEndTop" },
-        lineStyle: { type: "dashed", color: t.palette[1], opacity: 0.5, width: 1.5 },
-        data: [{ yAxis: mutantVmax }],
-      },
-    },
-  ],
+  })),
 });
