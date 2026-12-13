@@ -9,48 +9,40 @@ const margin = { top: 100, right: 70, bottom: 80, left: 90 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data -------------------------------------------------------------------
-// Deterministic alpine trail elevation profile (120 km transect, 481 sample points)
+// Short helper: the terrain's elevation (m) at a distance (km) along the transect
 function elevAt(dist) {
-  const base = 820;
-  const p1 = 1180 * Math.exp(-Math.pow((dist - 24) / 11, 2));
-  const v1 = -320  * Math.exp(-Math.pow((dist - 40) /  7, 2));
-  const p2 = 1480 * Math.exp(-Math.pow((dist - 62) / 13, 2));
-  const v2 = -380  * Math.exp(-Math.pow((dist - 80) /  6, 2));
-  const p3 = 1060 * Math.exp(-Math.pow((dist - 98) /  9, 2));
+  const peak = (h, c, w) => h * Math.exp(-Math.pow((dist - c) / w, 2));
   const ripple = 40 * Math.sin(dist * 1.9) + 25 * Math.sin(dist * 4.7) + 12 * Math.sin(dist * 9.3);
-  return Math.max(640, base + p1 + v1 + p2 + v2 + p3 + ripple);
+  return Math.max(640, 820 + peak(1180, 24, 11) + peak(-320, 40, 7) + peak(1480, 62, 13) + peak(-380, 80, 6) + peak(1060, 98, 9) + ripple);
 }
 
-const TOTAL_KM = 120;
-const N_PTS    = 480;
-const profile  = Array.from({ length: N_PTS + 1 }, (_, i) => {
-  const dist = (i / N_PTS) * TOTAL_KM;
-  return { dist, elev: elevAt(dist) };
+// Columns: set these to your data's column names
+const DISTANCE = "Distance (km)";  // role: distance
+const ELEVATION = "Elevation (m)";  // role: elevation
+const LANDMARK = "Landmark";  // role: landmark_name
+const START_NAME = "Start";  // role: start_name
+const END_NAME = "End";  // role: end_name
+
+// Data: replace this block with your own records, one object per row
+// A 120 km alpine trail sampled every 250 m, with seven named landmarks
+const landmarkAt = { 24: "Pine Ridge Pass", 40: "Deer Meadow", 62: "Eagle Summit", 80: "Stone Hut", 98: "North Peak" };
+const data = Array.from({ length: 481 }, (_, i) => {
+  const dist = i * 0.25;
+  return { [DISTANCE]: dist, [ELEVATION]: elevAt(dist), [LANDMARK]: landmarkAt[dist] ?? null, [START_NAME]: i === 0 ? "Trailhead" : null, [END_NAME]: i === 480 ? "Valley End" : null };
 });
 
-// Landmarks — elevation resolved from profile array
-const LANDMARKS = [
-  { name: "Trailhead",       dist: 0   },
-  { name: "Pine Ridge Pass", dist: 24  },
-  { name: "Deer Meadow",     dist: 40  },
-  { name: "Eagle Summit",    dist: 62  },
-  { name: "Stone Hut",       dist: 80  },
-  { name: "North Peak",      dist: 98  },
-  { name: "Valley End",      dist: 120 },
-];
-LANDMARKS.forEach(lm => {
-  const idx = Math.min(Math.round((lm.dist / TOTAL_KM) * N_PTS), profile.length - 1);
-  lm.elev = profile[idx].elev;
-});
+// Plot: reads only data and the constants above
+const labelOf = (d) => d[START_NAME] ?? d[END_NAME] ?? d[LANDMARK];
+const landmarks = data.filter((d) => labelOf(d) != null && Number.isFinite(d[ELEVATION]));
+const [xMin, xMax] = d3.extent(data, (d) => d[DISTANCE]);
 
 // --- SVG mount --------------------------------------------------------------
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
 const g   = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
 
 // --- Scales -----------------------------------------------------------------
-const xScale = d3.scaleLinear().domain([0, TOTAL_KM]).range([0, iw]);
-const [eMin, eMax] = d3.extent(profile, d => d.elev);
+const xScale = d3.scaleLinear().domain([xMin, xMax]).range([0, iw]);
+const [eMin, eMax] = d3.extent(data, (d) => d[ELEVATION]);
 const yScale = d3.scaleLinear()
   .domain([Math.max(0, eMin - 120), eMax + 280])
   .nice()
@@ -58,7 +50,7 @@ const yScale = d3.scaleLinear()
 
 // Compute actual vertical exaggeration from final scale domains
 const [yDomMin, yDomMax] = yScale.domain();
-const veActual = Math.round((ih * TOTAL_KM * 1000) / ((yDomMax - yDomMin) * iw));
+const veActual = Math.round((ih * (xMax - xMin) * 1000) / ((yDomMax - yDomMin) * iw));
 
 // --- Gradient fill definition -----------------------------------------------
 const defs = svg.append("defs");
@@ -82,31 +74,31 @@ g.append("g")
 
 // --- Area fill --------------------------------------------------------------
 g.append("path")
-  .datum(profile)
+  .datum(data)
   .attr("fill", "url(#elevFill)")
   .attr("d", d3.area()
-    .x(d => xScale(d.dist))
+    .x(d => xScale(d[DISTANCE]))
     .y0(ih)
-    .y1(d => yScale(d.elev))
-    .curve(d3.curveCatmullRom.alpha(0.5)));
+    .y1(d => yScale(d[ELEVATION]))
+    .defined((d) => Number.isFinite(d[ELEVATION])).curve(d3.curveCatmullRom.alpha(0.5)));
 
 // --- Elevation profile line -------------------------------------------------
 g.append("path")
-  .datum(profile)
+  .datum(data)
   .attr("fill", "none")
   .attr("stroke", t.palette[0])
   .attr("stroke-width", 2.5)
   .attr("d", d3.line()
-    .x(d => xScale(d.dist))
-    .y(d => yScale(d.elev))
-    .curve(d3.curveCatmullRom.alpha(0.5)));
+    .x(d => xScale(d[DISTANCE]))
+    .y(d => yScale(d[ELEVATION]))
+    .defined((d) => Number.isFinite(d[ELEVATION])).curve(d3.curveCatmullRom.alpha(0.5)));
 
 // --- Landmark annotations ---------------------------------------------------
-LANDMARKS.forEach(lm => {
-  const xPos   = xScale(lm.dist);
-  const yTerr  = yScale(lm.elev);
-  const labelY = Math.max(14, yTerr - 60);
-  const anchor = lm.dist < 8 ? "start" : lm.dist > 112 ? "end" : "middle";
+landmarks.forEach((lm) => {
+  const xPos   = xScale(lm[DISTANCE]);
+  const yTerr  = yScale(lm[ELEVATION]);
+  const labelY = Math.max(16, yTerr - 64);
+  const anchor = lm[DISTANCE] < xMin + 0.07 * (xMax - xMin) ? "start" : lm[DISTANCE] > xMax - 0.07 * (xMax - xMin) ? "end" : "middle";
 
   // Dashed vertical line from terrain down to x-axis baseline
   g.append("line")
@@ -124,22 +116,22 @@ LANDMARKS.forEach(lm => {
   // Thin connector from dot up to label
   g.append("line")
     .attr("x1", xPos).attr("y1", yTerr - 7)
-    .attr("x2", xPos).attr("y2", labelY + 18)
+    .attr("x2", xPos).attr("y2", labelY + 22)
     .attr("stroke", t.inkSoft).attr("stroke-width", 0.8).attr("stroke-opacity", 0.4);
 
   // Landmark name
   g.append("text")
     .attr("x", xPos).attr("y", labelY)
     .attr("text-anchor", anchor).attr("fill", t.ink)
-    .style("font-size", "12px").style("font-weight", "600")
-    .text(lm.name);
+    .style("font-size", "15px").style("font-weight", "600")
+    .text(labelOf(lm));
 
   // Elevation value
   g.append("text")
-    .attr("x", xPos).attr("y", labelY + 15)
+    .attr("x", xPos).attr("y", labelY + 22)
     .attr("text-anchor", anchor).attr("fill", t.inkSoft)
-    .style("font-size", "11px")
-    .text(`${Math.round(lm.elev)} m`);
+    .style("font-size", "14px")
+    .text(`${Math.round(lm[ELEVATION])} m`);
 });
 
 // --- Axes -------------------------------------------------------------------
@@ -162,19 +154,19 @@ for (const ax of [xAxisG, yAxisG]) {
 svg.append("text")
   .attr("x", margin.left + iw / 2).attr("y", height - 20)
   .attr("text-anchor", "middle").attr("fill", t.inkSoft).style("font-size", "15px")
-  .text("Distance (km)");
+  .text(DISTANCE);
 
 svg.append("text")
   .attr("transform", "rotate(-90)")
   .attr("x", -(margin.top + ih / 2)).attr("y", 26)
   .attr("text-anchor", "middle").attr("fill", t.inkSoft).style("font-size", "15px")
-  .text("Elevation (m)");
+  .text(ELEVATION);
 
 // --- Vertical exaggeration note ---------------------------------------------
 svg.append("text")
   .attr("x", margin.left + iw - 8).attr("y", margin.top - 16)
   .attr("text-anchor", "end").attr("fill", t.inkSoft)
-  .style("font-size", "12px").style("font-style", "italic")
+  .style("font-size", "14px").style("font-style", "italic")
   .text(`Vertical exaggeration: ${veActual}×`);
 
 // --- Title ------------------------------------------------------------------
