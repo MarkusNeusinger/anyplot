@@ -2,149 +2,128 @@ library: d3
 language: javascript
 specification_id: timeseries-forecast-uncertainty
 created: '2026-09-02T07:42:32Z'
-updated: '2026-09-02T07:54:58Z'
+updated: '2026-12-13T14:58:37Z'
 generated_by: claude-sonnet
-workflow_run: 33604445349
+workflow_run: 49124096919
 issue: 3188
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/timeseries-forecast-uncertainty/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/timeseries-forecast-uncertainty/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/timeseries-forecast-uncertainty/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/timeseries-forecast-uncertainty/javascript/d3/plot-dark.html
-quality_score: 89
+quality_score: 86
 review:
   strengths:
-  - 'Palette fix confirmed: forecast line and confidence bands now use canonical position
-    2 (t.palette[1], #C475FD lavender) instead of skipping to position 3 — resolves
-    the sole VQ-07 deduction from attempt 1 with no other regressions'
-  - 'All required spec features present: solid historical line, dashed forecast line,
-    dashed vertical ''Forecast start'' marker, and nested 80%/95% confidence bands
-    with darker-on-top/lighter-underneath layering exactly as the spec''s Notes section
-    requests'
-  - Confidence-band uncertainty grows visibly with forecast horizon (sqrt(h) scaling),
-    giving the chart genuine data-storytelling value — the widening cone is immediately
-    legible
-  - 'Clean theme-adaptive chrome throughout: axis text, tick lines, domain lines,
-    grid, legend text and legend card all correctly pull from window.ANYPLOT_TOKENS,
-    and both light/dark renders pass the readability checklist with no dark-on-dark
-    or light-on-light failures'
-  - 'Historical series correctly uses the brand green #009E73 as the first series,
-    per the Imprint palette hard rule'
-  - Deterministic, seeded data generation (fixed-seed LCG + Box-Muller) with a realistic
-    monthly cloud-hosting-spend scenario showing trend, seasonality, and a plausible
-    12-month forecast horizon
-  - 'Idiomatic, high-level D3 usage: d3.scaleTime/scaleLinear, d3.area()/d3.line()
-    with curveMonotoneX, d3.axisBottom/axisLeft, d3.timeFormat/d3.format, and a hand-built
-    data-joined legend'
+  - 'All spec features present: solid green history, dashed lavender forecast starting
+    at the last observation, dashed forecast-start rule, nested darker 80% / lighter
+    95% semi-transparent bands, and a four-entry legend'
+  - Theme-adaptive chrome throughout from window.ANYPLOT_TOKENS; both renders pass
+    readability with no dark-on-dark text
+  - One hue family for the forecast line and both bands, against brand-green history,
+    makes the observed/predicted split read instantly
+  - 'Idiomatic d3: one dataset split into history and forecast with .defined() accessors,
+    d3.area y0/y1 bands and curveMonotoneX without overshoot'
+  - Correct interval math (z = 1.2816 and 1.96 on a sqrt-horizon sigma) on a realistic
+    monthly cloud-spend scenario
   weaknesses:
-  - 'CQ-01: three small helper functions (lcg, gaussian, centralValue) still push
-    the script slightly away from a flat Imports→Data→Plot→Save structure; carried
-    over from attempt 1 and still minor.'
-  - 'DE-01/DE-02: solid and clean, but not yet at publication-tier polish — the floating
-    legend card and gridlines are good but generic; a stronger focal treatment (e.g.
-    a subtle callout on the confidence cone''s peak, or tightening grid opacity toward
-    the 10% floor) would lift both categories.'
-  - 'DQ-01: only a single forecast trajectory/scenario is shown; consider whether
-    a secondary illustrative feature (e.g., a visibly wider band during a higher-volatility
-    historical stretch) would better demonstrate the full range of what uncertainty
-    bands can convey.'
-  - 'LM-02: the manual legend and layered area/line composition are D3-idiomatic but
-    not a uniquely D3-only technique (e.g. no brushing, voronoi hit-testing, or custom
-    interpolator).'
+  - 'Suggestion: a light direct label at the right end of the forecast (e.g. the Dec
+    2027 central value) would anchor the cone''s endpoint for the reader.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Title "Cloud Hosting Costs · timeseries-forecast-uncertainty · javascript · d3 · anyplot.ai" in bold dark ink, centered at top, fully visible with no clipping. Y-axis label "Monthly Hosting Cost (USD)" rotated on the left, X-axis label "Month" centered below. Currency-formatted Y ticks ($40,000-style) and "Jan 2023"..."Jul 2027" date ticks in soft dark gray, all legible. Horizontal gridlines subtle and unobtrusive. A dashed vertical "Forecast start" marker with adjacent label sits near the historical/forecast boundary, fully within canvas bounds. A floating legend card (light cream fill, rounded corners) in the top-left lists Historical (solid green line), Forecast (dashed lavender line), 80% confidence (darker lavender/purple swatch), 95% confidence (lighter lavender swatch).
-      Data: Green (#009E73) solid line for ~4 years of historical monthly cost data showing growth + seasonality; a dashed lavender/purple line (#C475FD, canonical palette position 2) continues as the forecast, flanked by two nested purple confidence bands (darker 80%, lighter 95%) that visibly widen with forecast horizon.
-      Legibility verdict: PASS — all text is clearly readable against the light background; no light-on-light issues.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'Cloud Hosting Costs · timeseries-forecast-uncertainty · javascript · d3 · anyplot.ai' in bold dark ink centered at top; y-axis title 'Monthly Hosting Cost (USD)' and x-axis title 'Month' in soft dark gray; $40,000-$60,000 y ticks and Jan 2023-Jul 2027 x ticks every 6 months, all readable; subtle horizontal gridlines; dashed vertical 'Forecast start' rule at Dec 2026 with its label at the top; rounded cream legend card upper-left.
+      Data: solid #009E73 green history line (48 months, trend + seasonality, $38k-$53k), dashed lavender #C475FD forecast line continuing from the last observation, darker lavender 80% band nested inside a lighter 95% band, both widening to about $45k-$59k by Dec 2027.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Same title, axis labels, and tick labels now rendered in light ink/off-white, fully legible against the dark background. Gridlines remain subtle. The legend card switches to a dark elevated-background fill with light text, and the "Forecast start" marker/label are equally legible. No dark-on-dark failures observed anywhere (title, axis labels, ticks, legend text, and annotation text are all clearly visible).
-      Data: Historical line remains the identical brand green (#009E73), and the forecast line/confidence bands remain the identical lavender/purple (#C475FD family) as the light render — only chrome (background, text, grid, legend fill) flipped, confirming theme-adaptive tokens were threaded correctly and the palette fix is consistent across themes.
-      Legibility verdict: PASS — no dark-on-dark or unreadable elements; brand green and forecast lavender both read clearly on the dark surface.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: same title, axis titles, ticks, marker label and legend text in light ink, all clearly readable; gridlines subtle; legend card on the dark elevated background. No dark-on-dark text.
+      Data: identical green history and lavender forecast/band colors as the light render; only chrome flipped.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (14px axis text, 16px axis labels,
-          13px annotation, dynamically-scaled title); readable in both themes with
-          no overflow or clipping.
+        comment: Font sizes set explicitly (14px ticks, 16px axis titles, 13px marker
+          label, 14px legend, length-scaled 600-weight title); all text readable in
+          both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Legend card, forecast-start annotation, and axis text all sit in
-          clear space with no collisions.
+        comment: Legend card, 'Forecast start' label, axis text and lines all sit
+          in clear space; no collisions.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 3px line widths and 0.16/0.32 band opacities are well matched to
-          a ~60-point monthly series.
+        comment: 3px lines suit a 60-point monthly series; both band opacities (0.32/0.16)
+          and their legend swatches are visible in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/lavender pairing is high-contrast and CVD-safe; no red-green
-          reliance.
+        comment: Green history vs lavender forecast is CVD-safe and also separated
+          by solid vs dashed style; no red-green signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the canvas well with balanced margins; legend sits near
-          the plot, not isolated.
+        comment: Plot area fills the landscape canvas with balanced margins; nothing
+          cut off or overflowing.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '"Monthly Hosting Cost (USD)" and "Month" are descriptive with units
-          where applicable.'
+        comment: '''Monthly Hosting Cost (USD)'' with unit and ''Month'' are descriptive
+          reader text.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Fixed since attempt 1: forecast/band color now correctly uses canonical
-          palette position 2 (t.palette[1], #C475FD lavender) instead of skipping
-          to position 3.'
+        comment: 'History #009E73 (Imprint 1), forecast and bands Imprint position
+          2 (#C475FD) in both themes; backgrounds #FAF8F1 / #1A1A17; chrome flips
+          correctly.'
     design_excellence:
-      score: 14
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Thoughtful color pairing and a well-designed floating legend card,
-          clearly above library defaults.
+        comment: 'Beyond the baseline: one hue family carries the whole forecast (line
+          + both bands), a rounded elevated-background legend card, and a weight hierarchy
+          of ink title over inkSoft axis text.'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Top/right spines removed, subtle single-axis grid, generous whitespace
-          — good but not maximally polished.
+        comment: 'Beyond the baseline: the forecast-start rule is dashed inkSoft at
+          0.6 opacity so it recedes behind the data, and the legend card sits in the
+          empty upper-left of the history region.'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: The widening confidence cone plus the forecast-start marker create
-          clear visual hierarchy guiding the reader to the key insight.
+        passed: false
+        comment: Data displayed clearly; the widening cone and forecast marker are
+          what the Notes prescribe, no further hierarchy chosen.
     spec_compliance:
       score: 15
       max: 15
@@ -154,113 +133,128 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct time-series-forecast-with-uncertainty-band chart type.
+        comment: 'Correct type: time series with forecast and nested uncertainty bands;
+          no unasked encodings.'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Solid/dashed line distinction, forecast-start marker, and nested
-          80%/95% bands all present.
+        comment: 'All Notes and C1-C5 met: solid history, dashed forecast picking
+          up at the last observation, vertical forecast-start line, nested darker
+          80% inside lighter 95%, semi-transparent fills, legend for all four.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Date on X, cost on Y, full range visible on both axes.
+        comment: Date on x (full 60 months), cost on y fitted to the data with readable
+          $5,000 ticks; monotone curves do not overshoot.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format with descriptive prefix; legend
-          labels match the data series.
+        comment: Title 'Cloud Hosting Costs · timeseries-forecast-uncertainty · javascript
+          · d3 · anyplot.ai' matches the format; legend entries are reader text.
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Shows trend, seasonality, and a widening uncertainty cone; a single
-          forecast trajectory limits full feature demonstration.
+        comment: Shows history with trend + seasonality, a forecast continuing from
+          the last observation, and two nested bands widening with the horizon.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible cloud-hosting-cost business scenario.
+        comment: 'Real, neutral business scenario: monthly cloud-hosting spend in
+          USD.'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values, growth rate, and seasonal amplitude are realistic for monthly
-          cloud spend.
+        comment: 'Checked: 80% bounds use z=1.2816 and 95% use z=1.96 on the same
+          sigma (code), bands zero-width at the Dec 2026 start and widening with sqrt(h);
+          values $38k-$59k plausible for monthly cloud spend.'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Mostly linear Imports→Data→Plot flow, but three small helper functions
-          (lcg, gaussian, centralValue) are used for data generation.
+        comment: 'Top to bottom: column constants, one Data block ending in const
+          data, then plot cells; the only function is the seeded rand() generator
+          (exempt).'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG makes the data fully deterministic.
+        comment: Seeded LCG makes the data deterministic.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only the global d3 is used; no unused imports.
+        comment: Only the global d3 is used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for a forecast+band chart, no fake UI.
+        comment: Appropriate complexity; d3.area/d3.line do the shape work, no fake
+          UI.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, current D3 7.9 API, no animation.
+        comment: 'Renders into #container with the harness tokens/size; current d3
+          7.9 API (scaleUtc, utcFormat); no animation.'
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: High-level scale/axis/shape API used throughout, exactly as D3 recommends.
+        comment: 'Beyond the baseline: one dataset split into history and forecast
+          segments with line/area .defined() accessors, d3.area y0/y1 bands, axis
+          generators and a data-joined legend.'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Manual data-joined legend and layered area/line composition are D3-idiomatic,
-          but not a uniquely D3-only technique.
+        passed: false
+        comment: d3-shape's curveMonotoneX interpolator smooths lines and bands without
+          overshoot; the rest is generic SVG.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T14:55:08Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - custom-legend
+  - layer-composition
+  - html-export
   patterns:
   - data-generation
   dataprep:
   - time-series
   styling:
   - alpha-blending
-  - publication-ready
+  - grid-styling

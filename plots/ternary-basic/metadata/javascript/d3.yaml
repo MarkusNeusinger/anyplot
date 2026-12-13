@@ -2,9 +2,9 @@ library: d3
 language: javascript
 specification_id: ternary-basic
 created: '2026-08-04T15:21:12Z'
-updated: '2026-12-13T14:50:55Z'
+updated: '2026-12-13T14:57:33Z'
 generated_by: claude-sonnet
-workflow_run: 49123347246
+workflow_run: 49124061943
 issue: 1001
 language_version: 22.23.5
 library_version: 7.9.2
@@ -12,13 +12,13 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ternary-b
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ternary-basic/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/ternary-basic/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/ternary-basic/javascript/d3/plot-dark.html
-quality_score: 83
+quality_score: 84
 review:
   strengths:
   - Correct barycentric transform (toXY) puts every sample at its true clay/sand/silt
     position, with three grid families at 20% steps parallel to the opposite sides
     and edge ticks labeled in the same steps
-  - 'Single uniform #009E73 series with a page-colored outline — exactly the basic
+  - 'Single uniform #009E73 series with a page-colored outline - exactly the basic
     variant, and touching samples stay distinguishable'
   - Base vertex labels anchored start/end so they grow inward from their corners and
     stay inside the canvas; duplicate 0/100 tick labels deliberately skipped
@@ -29,21 +29,18 @@ review:
   - Idiomatic d3 data joins for grid lines, tick labels, vertex labels and points;
     deterministic LCG data
   weaknesses:
-  - 'CQ-04 (code): `const labelPos = outward(p, 34);` in the tick-mark loop is computed
-    and never used (the tick labels recompute their position below) → delete the line.
-    Likely cause: a leftover from merging the tick label drawing into a separate join.'
   - 'Suggestion: tick marks could point along their grid family''s direction instead
     of radially from the centroid, so each edge''s scale reads as belonging to one
     component at a glance.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 (sampled 250,248,241), not pure white.
-      Chrome: title 'ternary-basic · javascript · d3 · anyplot.ai' bold dark ink centered at top; vertex labels Clay (%) at the apex, Sand (%) bottom-left, Silt (%) bottom-right in bold dark ink; tick labels 20/40/60/80/100 along each edge in soft gray with short tick marks; dark-gray triangle frame, light gray 20% grid in three families. All readable.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'ternary-basic · javascript · d3 · anyplot.ai' bold dark ink centered at top; vertex labels Clay (%) at the apex, Sand (%) bottom-left, Silt (%) bottom-right in bold dark ink; tick labels 20/40/60/80/100 along each edge in soft gray with short radial tick marks; dark-gray triangle frame, light gray 20% grid in three families. All readable.
       Data: 28 uniform circles (r=10) in #009E73 with a page-colored outline, spread from sand- and silt-rich mixtures near the base to about 67% clay; a few pairs touch but stay distinguishable.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 (sampled 26,26,23), not pure black.
+      Background: warm near-black #1A1A17, not pure black.
       Chrome: title and vertex labels in light ink, tick labels in light soft gray, frame light gray, grid a subtle dark gray. No dark-on-dark text anywhere.
       Data: the same #009E73 circles at the same positions as the light render, outline now in the dark page color; only chrome flipped.
       Legibility verdict: PASS
@@ -64,16 +61,16 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the duplicate 0/100 vertex tick labels are skipped.
-          A few point pairs touch (near 40% clay) but stay distinguishable by their
-          page-colored outline, which the spec permits
+        comment: No text collisions; duplicate 0/100 vertex tick labels skipped. A
+          few point pairs touch (near 40% clay, near the base) but stay distinguishable
+          by their page-colored outline, which the spec permits (C6)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 28 sparse points drawn prominently with a page-colored 1.5px outline;
-          grid lighter than the points in both themes
+        comment: 28 sparse points drawn prominently (r=10) with a 1.5px page-colored
+          outline; grid lighter than the points in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -86,8 +83,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Square canvas; triangle spans most of the width with title, vertex
-          labels and ticks all inside the frame
+        comment: Square 2400x2400 canvas; triangle spans most of the width with title,
+          vertex labels and ticks all inside the frame
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -111,24 +108,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Clear typographic hierarchy decided beyond the baseline: bold ink
-          vertex labels, softer smaller tick labels, start/end anchoring of the base
-          vertex labels so they grow inward from their corner'
+        comment: 'Typographic hierarchy decided beyond the baseline: bold ink vertex
+          labels over smaller soft tick labels, base vertex labels anchored start/end
+          so they grow inward from their corners'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
         comment: 'Beyond the baseline: page-colored marker outline separates touching
-          points, frame drawn heavier than the grid so the triangle reads first, tick
-          labels placed radially outward clear of the frame'
+          points, frame drawn heavier (2.5px) than the 1.5px grid so the triangle
+          reads first, tick labels placed outward clear of the frame'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed in one uniform series as the basic variant asks; no
-          hierarchy chosen beyond the Notes. Default
+        comment: One uniform series as the basic variant asks; no hierarchy chosen
+          beyond the Notes. Default
     spec_compliance:
       score: 15
       max: 15
@@ -170,7 +167,7 @@ review:
         max: 6
         passed: true
         comment: Points span sand-, silt- and clay-rich mixtures and the balanced
-          centre; the cloud leaving the clay apex empty is permitted (C6)
+          centre; the empty clay apex is permitted (C6)
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -186,7 +183,7 @@ review:
         comment: 'Checked in code: each triplet is normalized so it sums to 100 (computed,
           not placed); renders read 0-100 on each edge'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -210,11 +207,10 @@ review:
         comment: Only the d3 global and harness tokens
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'One dead variable: labelPos is computed in the tick-mark loop and
-          never used (defect line)'
+        passed: true
+        comment: No dead code; geometry is direct
       - id: CQ-05
         name: Output & API
         score: 1
@@ -244,12 +240,11 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  rendered_at: '2026-12-13T14:47:41Z'
+  rendered_at: '2026-12-13T14:54:39Z'
 impl_tags:
   dependencies: []
   techniques:
   - manual-ticks
-  - layer-composition
   - html-export
   patterns:
   - data-generation
@@ -259,4 +254,3 @@ impl_tags:
   - minimal-chrome
   - alpha-blending
   - edge-highlighting
-  - grid-styling

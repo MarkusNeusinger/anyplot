@@ -1,7 +1,7 @@
 // anyplot.ai
 // ternary-density: Ternary Density Plot
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-13
+// Quality: 87/100 | Updated: 2026-12-13
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
@@ -175,14 +175,14 @@ const legendScale = d3.scaleLinear().domain([0, maxDensity]).range([legendHeight
 const legendAxisG = legendG.append("g")
   .attr("transform", `translate(${legendWidth},0)`)
   .call(d3.axisRight(legendScale).ticks(5).tickSize(6));
-legendAxisG.selectAll("text").attr("fill", t.inkSoft).style("font-size", "13px");
+legendAxisG.selectAll("text").attr("fill", t.inkSoft).style("font-size", "15px");
 legendAxisG.selectAll("line").attr("stroke", t.grid);
 legendAxisG.select(".domain").attr("stroke", t.inkSoft);
 
 legendG.append("text")
   .attr("x", legendWidth / 2).attr("y", -18)
   .attr("text-anchor", "middle")
-  .style("font-size", "14px").attr("fill", t.inkSoft)
+  .style("font-size", "16px").attr("fill", t.inkSoft)
   .text("Density");
 
 // --- Title --------------------------------------------------------------
