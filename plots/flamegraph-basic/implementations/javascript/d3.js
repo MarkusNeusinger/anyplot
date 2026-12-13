@@ -12,79 +12,92 @@ const margin = { top: 110, right: 50, bottom: 78, left: 50 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data: synthetic CPU profile (semicolon stacks, sample counts) ---------
-// Models a typical web-service profile: HTTP request handler, background job
-// worker, and the runtime garbage collector. `stack` is the call path from
-// `main` to the leaf frame; `value` is how many CPU samples were observed in
-// that exact stack frame (i.e. self-time of the leaf).
-const samples = [
-  { stack: "main;http_handler;parse_request;tokenize_headers", value: 38 },
-  { stack: "main;http_handler;parse_request;decode_body;json_parse", value: 64 },
-  { stack: "main;http_handler;parse_request;decode_body", value: 12 },
-  { stack: "main;http_handler;route_match;regex_compile", value: 22 },
-  { stack: "main;http_handler;route_match;regex_exec", value: 31 },
-  { stack: "main;http_handler;auth_middleware;verify_jwt;hmac_sha256", value: 54 },
-  { stack: "main;http_handler;auth_middleware;verify_jwt", value: 9 },
-  { stack: "main;http_handler;auth_middleware;load_session;redis_get", value: 41 },
-  { stack: "main;http_handler;dispatch;get_user;db_query;pool_checkout", value: 18 },
-  { stack: "main;http_handler;dispatch;get_user;db_query;execute;deserialize_rows", value: 112 },
-  { stack: "main;http_handler;dispatch;get_user;db_query;execute", value: 47 },
-  { stack: "main;http_handler;dispatch;get_user;render_template;escape_html", value: 28 },
-  { stack: "main;http_handler;dispatch;get_user;render_template", value: 11 },
-  { stack: "main;http_handler;dispatch;post_order;validate;schema_check", value: 24 },
-  { stack: "main;http_handler;dispatch;post_order;db_transaction;pool_checkout", value: 16 },
-  { stack: "main;http_handler;dispatch;post_order;db_transaction;execute;deserialize_rows", value: 76 },
-  { stack: "main;http_handler;dispatch;post_order;db_transaction;execute", value: 35 },
-  { stack: "main;http_handler;dispatch;post_order;publish_event;kafka_send", value: 22 },
-  { stack: "main;http_handler;serialize_response;json_encode", value: 44 },
-  { stack: "main;http_handler;serialize_response", value: 8 },
-  { stack: "main;worker;poll_queue;sqs_receive", value: 36 },
-  { stack: "main;worker;process_job;load_payload;decompress;zstd_decode", value: 29 },
-  { stack: "main;worker;process_job;load_payload", value: 8 },
-  { stack: "main;worker;process_job;aggregate_metrics;groupby;hash_combine", value: 41 },
-  { stack: "main;worker;process_job;aggregate_metrics;groupby", value: 9 },
-  { stack: "main;worker;process_job;aggregate_metrics;compute_stats", value: 38 },
-  { stack: "main;worker;process_job;persist_result;db_query;execute", value: 27 },
-  { stack: "main;worker;process_job;persist_result;s3_put", value: 19 },
-  { stack: "main;runtime_gc;mark_phase;trace_objects", value: 48 },
-  { stack: "main;runtime_gc;mark_phase;rescan_remembered_set", value: 14 },
-  { stack: "main;runtime_gc;sweep_phase;free_unreachable", value: 23 },
-  { stack: "main;runtime_gc;sweep_phase;compact_arena", value: 11 },
-];
+// Columns: set these to your data's column names
+const FUNCTION = "function"; // role: function
+const STACK = "stack"; // role: stack
+const VALUE = "value"; // role: value
 
-// --- Build nested tree from semicolon-delimited stack paths ----------------
-function buildTree(rows) {
-  const root = { name: "main", children: [], _idx: {}, value: 0 };
-  for (const { stack, value } of rows) {
-    const parts = stack.split(";");
-    let node = root;
-    for (let i = 1; i < parts.length; i++) {
-      const part = parts[i];
-      if (!node._idx[part]) {
-        const child = { name: part, children: [], _idx: {}, value: 0 };
-        node._idx[part] = child;
-        node.children.push(child);
-      }
-      node = node._idx[part];
+// Data: synthetic CPU profile of a web service (HTTP handler, background job
+// worker, runtime GC). Each row is one observed call path from `main` to a leaf
+// frame, with the CPU samples spent in exactly that stack.
+const data = [
+  ["main;http_handler;parse_request;tokenize_headers", 38],
+  ["main;http_handler;parse_request;decode_body;json_parse", 64],
+  ["main;http_handler;parse_request;decode_body", 12],
+  ["main;http_handler;route_match;regex_compile", 22],
+  ["main;http_handler;route_match;regex_exec", 31],
+  ["main;http_handler;auth_middleware;verify_jwt;hmac_sha256", 54],
+  ["main;http_handler;auth_middleware;verify_jwt", 9],
+  ["main;http_handler;auth_middleware;load_session;redis_get", 41],
+  ["main;http_handler;dispatch;get_user;db_query;pool_checkout", 18],
+  ["main;http_handler;dispatch;get_user;db_query;execute;deserialize_rows", 112],
+  ["main;http_handler;dispatch;get_user;db_query;execute", 47],
+  ["main;http_handler;dispatch;get_user;render_template;escape_html", 28],
+  ["main;http_handler;dispatch;get_user;render_template", 11],
+  ["main;http_handler;dispatch;post_order;validate;schema_check", 24],
+  ["main;http_handler;dispatch;post_order;db_transaction;pool_checkout", 16],
+  ["main;http_handler;dispatch;post_order;db_transaction;execute;deserialize_rows", 76],
+  ["main;http_handler;dispatch;post_order;db_transaction;execute", 35],
+  ["main;http_handler;dispatch;post_order;publish_event;kafka_send", 22],
+  ["main;http_handler;serialize_response;json_encode", 44],
+  ["main;http_handler;serialize_response", 8],
+  ["main;worker;poll_queue;sqs_receive", 36],
+  ["main;worker;process_job;load_payload;decompress;zstd_decode", 29],
+  ["main;worker;process_job;load_payload", 8],
+  ["main;worker;process_job;aggregate_metrics;groupby;hash_combine", 41],
+  ["main;worker;process_job;aggregate_metrics;groupby", 9],
+  ["main;worker;process_job;aggregate_metrics;compute_stats", 38],
+  ["main;worker;process_job;persist_result;db_query;execute", 27],
+  ["main;worker;process_job;persist_result;s3_put", 19],
+  ["main;runtime_gc;mark_phase;trace_objects", 48],
+  ["main;runtime_gc;mark_phase;rescan_remembered_set", 14],
+  ["main;runtime_gc;sweep_phase;free_unreachable", 23],
+  ["main;runtime_gc;sweep_phase;compact_arena", 11],
+  ["main;http_handler;parse_request;validate_content_type", 14],
+  ["main;http_handler;route_match;trie_lookup", 19],
+  ["main;http_handler;auth_middleware;rate_limit;redis_incr", 26],
+  ["main;http_handler;auth_middleware;rate_limit", 6],
+  ["main;http_handler;dispatch;get_user;cache_lookup;redis_get", 21],
+  ["main;http_handler;dispatch;get_user;cache_lookup", 5],
+  ["main;http_handler;dispatch;list_items;db_query;execute", 33],
+  ["main;http_handler;dispatch;list_items;paginate", 13],
+  ["main;http_handler;dispatch;list_items;render_template;escape_html", 17],
+  ["main;http_handler;serialize_response;gzip_compress", 29],
+  ["main;http_handler;access_log;format_line", 12],
+  ["main;http_handler;access_log;write_buffer", 9],
+  ["main;worker;poll_queue;ack_message", 10],
+  ["main;worker;process_job;load_payload;decompress", 7],
+  ["main;worker;process_job;aggregate_metrics;compute_stats;percentile", 18],
+  ["main;worker;process_job;persist_result;db_query;pool_checkout", 8],
+  ["main;worker;process_job;retry_backoff;sleep_wait", 15],
+  ["main;worker;heartbeat;http_post", 12],
+  ["main;runtime_gc;mark_phase;scan_roots", 20],
+  ["main;runtime_gc;sweep_phase;release_pages", 9],
+  ["main;runtime_gc;stw_pause", 13],
+].map(([stack, value]) => ({ [FUNCTION]: stack.split(";").at(-1), [STACK]: stack, [VALUE]: value }));
+
+// Plot: reads only data and the constants above
+// Nested tree from the semicolon-delimited stacks (the root is the first frame).
+const stacks = data.filter((d) => d[STACK] != null && d[VALUE] != null);
+const treeRoot = { name: String(stacks[0][STACK]).split(";")[0], children: [], value: 0 };
+for (const d of stacks) {
+  let node = treeRoot;
+  for (const part of d[STACK].split(";").slice(1)) {
+    let child = node.children.find((c) => c.name === part);
+    if (!child) {
+      child = { name: part, children: [], value: 0 };
+      node.children.push(child);
     }
-    node.value += value;
+    node = child;
   }
-  (function strip(n) {
-    delete n._idx;
-    if (!n.children.length) delete n.children;
-    else n.children.forEach(strip);
-  })(root);
-  return root;
+  node.value += d[VALUE];
 }
 
-const treeRoot = buildTree(samples);
-
-// d3.hierarchy + .sum: each node's value = self_value + Σ children.value.
-// d3.partition then lays children horizontally inside the parent's range. When
-// children's sum < parent.value (parent has self-time), the parent's bar on
-// the row above shows a "gap" — that gap is the parent's self-time.
+// d3.hierarchy + .sum: each node's value = self samples + sum of children.
+// d3.partition then lays children horizontally inside the parent's range; a
+// parent wider than its children leaves a gap that is its own self time.
 const rootH = d3.hierarchy(treeRoot)
-  .sum((d) => d.value || 0)
+  .sum((d) => d.value)
   .sort((a, b) => b.value - a.value);
 
 d3.partition().size([iw, 1])(rootH);
@@ -94,14 +107,9 @@ const maxDepth = d3.max(nodes, (d) => d.depth);
 const rowGap = 3;
 const rowH = Math.floor(ih / (maxDepth + 1));
 
-// --- Color by top-level module (depth-1 ancestor) --------------------------
-function topModule(node) {
-  let n = node;
-  while (n.depth > 1) n = n.parent;
-  return n.data.name;
-}
-
-// Modules sorted by total samples (desc) so the biggest gets palette[0].
+// Color by top-level module (the depth-1 ancestor). Modules sorted by total
+// samples (desc) so the biggest gets palette[0].
+const topModule = (node) => node.ancestors().at(-2).data.name;
 const modules = (rootH.children || [])
   .slice()
   .sort((a, b) => b.value - a.value)
