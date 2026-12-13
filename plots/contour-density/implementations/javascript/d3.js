@@ -6,11 +6,13 @@
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 
-// --- Data ---------------------------------------------------------------
-// Geyser eruption duration vs. waiting time to the next eruption — a classic
-// bimodal bivariate pattern (short/quick eruptions vs. long/slow ones) that
-// makes multi-level density contours meaningful. Deterministic LCG + Box-Muller
-// stand in for a seeded RNG (the browser has none).
+// Columns: set these to your data's column names
+const DURATION = "Eruption Duration (minutes)"; // role: x
+const WAIT = "Waiting Time to Next Eruption (minutes)"; // role: y
+
+// Data: replace this block with your own records, one object per row.
+// Geyser eruption duration vs. waiting time to the next eruption, a classic
+// bimodal bivariate pattern. A fixed-seed LCG + Box-Muller stand in for a seeded RNG.
 let seed = 42;
 function lcg() {
   seed = (seed * 1664525 + 1013904223) % 4294967296;
@@ -21,20 +23,18 @@ function gaussian() {
   const u2 = lcg();
   return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
 }
-
-const points = [];
-const n = 320;
-for (let i = 0; i < n; i++) {
+const data = Array.from({ length: 320 }, () => {
   const isShortBurst = lcg() < 0.62;
   const duration = isShortBurst ? 1.9 + gaussian() * 0.28 : 4.35 + gaussian() * 0.38;
   const wait = isShortBurst
     ? 54 + duration * 3.2 + gaussian() * 4.5
     : 76 + duration * 2.4 + gaussian() * 5;
-  points.push({ duration, wait });
-}
+  return { [DURATION]: duration, [WAIT]: wait };
+});
 
+// Plot: reads only data and the constants above
 // --- SVG mount ------------------------------------------------------------
-const margin = { top: 100, right: 220, bottom: 90, left: 100 };
+const margin = { top: 100, right: 240, bottom: 90, left: 100 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
@@ -42,8 +42,8 @@ const svg = d3.select("#container").append("svg").attr("width", width).attr("hei
 const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
 
 // --- Scales -----------------------------------------------------------------
-const durationExtent = d3.extent(points, (d) => d.duration);
-const waitExtent = d3.extent(points, (d) => d.wait);
+const durationExtent = d3.extent(data, (d) => d[DURATION]);
+const waitExtent = d3.extent(data, (d) => d[WAIT]);
 const durationPad = (durationExtent[1] - durationExtent[0]) * 0.12;
 const waitPad = (waitExtent[1] - waitExtent[0]) * 0.12;
 
@@ -86,14 +86,19 @@ g.append("g")
 // --- Density contours ---------------------------------------------------
 const densityData = d3
   .contourDensity()
-  .x((d) => x(d.duration))
-  .y((d) => y(d.wait))
+  .x((d) => x(d[DURATION]))
+  .y((d) => y(d[WAIT]))
   .size([iw, ih])
   .bandwidth(32)
-  .thresholds(16)(points);
+  .thresholds(16)(data);
 
 const densityExtent = d3.extent(densityData, (d) => d.value);
-const color = d3.scaleSequential(d3.interpolateRgbBasis(t.seq)).domain(densityExtent);
+const [dMin, dMax] = densityExtent;
+const color = d3
+  .scaleLinear()
+  .domain(t.seqFields.map(([p]) => dMin + p * (dMax - dMin)))
+  .range(t.seqFields.map(([, c]) => c))
+  .clamp(true);
 
 g.append("g")
   .selectAll("path")
@@ -108,10 +113,10 @@ g.append("g")
 // --- Scatter overlay (context for the underlying point cloud) --------------
 g.append("g")
   .selectAll("circle")
-  .data(points)
+  .data(data)
   .join("circle")
-  .attr("cx", (d) => x(d.duration))
-  .attr("cy", (d) => y(d.wait))
+  .attr("cx", (d) => x(d[DURATION]))
+  .attr("cy", (d) => y(d[WAIT]))
   .attr("r", 2.75)
   .attr("fill", t.ink)
   .attr("fill-opacity", 0.35)
@@ -123,27 +128,27 @@ g.append("g")
 const xAxis = g.append("g").attr("transform", `translate(0,${ih})`).call(d3.axisBottom(x).ticks(7));
 const yAxis = g.append("g").call(d3.axisLeft(y).ticks(7));
 for (const ax of [xAxis, yAxis]) {
-  ax.selectAll("text").attr("fill", t.inkSoft).style("font-size", "16px");
+  ax.selectAll("text").attr("fill", t.inkSoft).style("font-size", "18px");
   ax.selectAll("line").attr("stroke", t.inkSoft);
   ax.select(".domain").attr("stroke", t.inkSoft);
 }
 
 g.append("text")
   .attr("x", iw / 2)
-  .attr("y", ih + 60)
+  .attr("y", ih + 64)
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
-  .style("font-size", "18px")
-  .text("Eruption Duration (minutes)");
+  .style("font-size", "20px")
+  .text(DURATION);
 
 g.append("text")
   .attr("transform", "rotate(-90)")
   .attr("x", -ih / 2)
-  .attr("y", -72)
+  .attr("y", -74)
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
-  .style("font-size", "18px")
-  .text("Waiting Time to Next Eruption (minutes)");
+  .style("font-size", "20px")
+  .text(WAIT);
 
 // --- Title ----------------------------------------------------------------
 svg
@@ -196,7 +201,7 @@ svg
   .attr("y", legendY - 16)
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
-  .style("font-size", "16px")
+  .style("font-size", "18px")
   .text("High");
 
 svg
@@ -205,16 +210,16 @@ svg
   .attr("y", legendY + legendHeight + 26)
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
-  .style("font-size", "16px")
+  .style("font-size", "18px")
   .text("Low");
 
 svg
   .append("text")
   .attr(
     "transform",
-    `translate(${legendX + legendWidth + 26}, ${legendY + legendHeight / 2}) rotate(90)`
+    `translate(${legendX + legendWidth + 30}, ${legendY + legendHeight / 2}) rotate(90)`
   )
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
-  .style("font-size", "15px")
+  .style("font-size", "18px")
   .text("Point density");
