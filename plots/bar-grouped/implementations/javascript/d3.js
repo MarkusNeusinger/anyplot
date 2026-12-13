@@ -1,66 +1,61 @@
 // anyplot.ai
 // bar-grouped: Grouped Bar Chart
-// Library: d3 7.9.0 | JavaScript 22.23.1
-// Quality: 91/100 | Created: 2026-08-05
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 87/100 | Updated: 2026-12-13
 
-const t = window.ANYPLOT_TOKENS;
+const t = window.ANYPLOT_TOKENS; // Imprint palette + theme chrome tokens
 const { width, height } = window.ANYPLOT_SIZE;
 const margin = { top: 130, right: 260, bottom: 100, left: 130 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Quarterly revenue (in $M) for three product lines across four fiscal quarters.
-const categories = ["Q1", "Q2", "Q3", "Q4"];
-const groups = ["Hardware", "Software", "Services"];
+// Rounded-top bar outline: D3 has no rounded-rect path primitive
+function topRoundedRectPath(x, y, w, h, radius) {
+  const r = Math.min(radius, w / 2, h);
+  return `M${x},${y + r} A${r},${r} 0 0 1 ${x + r},${y} H${x + w - r} A${r},${r} 0 0 1 ${x + w},${y + r} V${y + h} H${x} Z`;
+}
+
+// Columns: set these to your data's column names
+const QUARTER = "Fiscal Quarter (2025)"; // role: category
+const PRODUCT_LINE = "Product line"; // role: group
+const REVENUE = "Revenue ($M)"; // role: value
+
+// Data: replace this block with your own records, one object per row
 const data = [
-  { category: "Q1", group: "Hardware", value: 4.2 },
-  { category: "Q1", group: "Software", value: 6.1 },
-  { category: "Q1", group: "Services", value: 3.0 },
-  { category: "Q2", group: "Hardware", value: 4.6 },
-  { category: "Q2", group: "Software", value: 6.8 },
-  { category: "Q2", group: "Services", value: 3.4 },
-  { category: "Q3", group: "Hardware", value: 4.1 },
-  { category: "Q3", group: "Software", value: 7.9 },
-  { category: "Q3", group: "Services", value: 3.9 },
-  { category: "Q4", group: "Hardware", value: 5.3 },
-  { category: "Q4", group: "Software", value: 9.2 },
-  { category: "Q4", group: "Services", value: 4.5 },
+  { [QUARTER]: "Q1", [PRODUCT_LINE]: "Hardware", [REVENUE]: 4.2 },
+  { [QUARTER]: "Q1", [PRODUCT_LINE]: "Software", [REVENUE]: 6.1 },
+  { [QUARTER]: "Q1", [PRODUCT_LINE]: "Services", [REVENUE]: 3.0 },
+  { [QUARTER]: "Q2", [PRODUCT_LINE]: "Hardware", [REVENUE]: 4.6 },
+  { [QUARTER]: "Q2", [PRODUCT_LINE]: "Software", [REVENUE]: 6.8 },
+  { [QUARTER]: "Q2", [PRODUCT_LINE]: "Services", [REVENUE]: 3.4 },
+  { [QUARTER]: "Q3", [PRODUCT_LINE]: "Hardware", [REVENUE]: 4.1 },
+  { [QUARTER]: "Q3", [PRODUCT_LINE]: "Software", [REVENUE]: 7.9 },
+  { [QUARTER]: "Q3", [PRODUCT_LINE]: "Services", [REVENUE]: 3.9 },
+  { [QUARTER]: "Q4", [PRODUCT_LINE]: "Hardware", [REVENUE]: 5.3 },
+  { [QUARTER]: "Q4", [PRODUCT_LINE]: "Software", [REVENUE]: 9.2 },
+  { [QUARTER]: "Q4", [PRODUCT_LINE]: "Services", [REVENUE]: 4.5 },
 ];
 
-// --- SVG mount ----------------------------------------------------------------
+// Plot: reads only data and the constants above
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
 const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
 
-// --- Scales ---------------------------------------------------------------
+// Scales
+const categories = Array.from(new Set(data.map((d) => d[QUARTER])));
+const groups = Array.from(new Set(data.map((d) => d[PRODUCT_LINE])));
+const present = data.filter((d) => d[REVENUE] != null);
 const x0 = d3.scaleBand().domain(categories).range([0, iw]).paddingInner(0.3);
 const x1 = d3.scaleBand().domain(groups).range([0, x0.bandwidth()]).padding(0.12);
 const y = d3
   .scaleLinear()
-  .domain([0, d3.max(data, (d) => d.value)])
+  .domain([0, d3.max(present, (d) => d[REVENUE])])
   .nice()
   .range([ih, 0]);
 const color = d3.scaleOrdinal().domain(groups).range(t.palette);
 
-// --- Defs: per-series sheen gradients + growth-arrow marker ------------------
-// A hand-built path generator + gradient/marker defs is a low-level SVG
-// capability that a high-level charting library would not expose directly.
-const defs = svg.append("defs");
-groups.forEach((group, i) => {
-  const base = d3.color(color(group));
-  const grad = defs
-    .append("linearGradient")
-    .attr("id", `bar-sheen-${i}`)
-    .attr("x1", "0%")
-    .attr("y1", "0%")
-    .attr("x2", "0%")
-    .attr("y2", "100%");
-  grad.append("stop").attr("offset", "0%").attr("stop-color", base.brighter(0.7));
-  grad.append("stop").attr("offset", "35%").attr("stop-color", base);
-  grad.append("stop").attr("offset", "100%").attr("stop-color", base.darker(0.15));
-});
-
-defs
+// Growth-arrow marker
+svg
+  .append("defs")
   .append("marker")
   .attr("id", "growth-arrow")
   .attr("viewBox", "0 0 10 10")
@@ -73,19 +68,7 @@ defs
   .attr("d", "M0,0 L10,5 L0,10 Z")
   .attr("fill", t.ink);
 
-// --- Rounded-top bar path generator ------------------------------------------
-function topRoundedRectPath(x, y, w, h, radius) {
-  const r = Math.min(radius, w / 2, h);
-  return `M${x},${y + r}
-    A${r},${r} 0 0 1 ${x + r},${y}
-    H${x + w - r}
-    A${r},${r} 0 0 1 ${x + w},${y + r}
-    V${y + h}
-    H${x}
-    Z`;
-}
-
-// --- Gridlines (y-axis only) ------------------------------------------------
+// Gridlines (y-axis only)
 g.append("g")
   .attr("class", "grid")
   .call(d3.axisLeft(y).tickSize(-iw).tickFormat(""))
@@ -93,7 +76,7 @@ g.append("g")
   .attr("stroke", t.grid);
 g.select(".grid .domain").remove();
 
-// --- Bars -------------------------------------------------------------------
+// Bars
 const categoryGroups = g
   .selectAll(".category-group")
   .data(categories)
@@ -103,32 +86,30 @@ const categoryGroups = g
 
 categoryGroups
   .selectAll("path")
-  .data((cat) => data.filter((d) => d.category === cat))
+  .data((cat) => present.filter((d) => d[QUARTER] === cat))
   .join("path")
   .attr("d", (d) =>
-    topRoundedRectPath(x1(d.group), y(d.value), x1.bandwidth(), ih - y(d.value), 5)
+    topRoundedRectPath(x1(d[PRODUCT_LINE]), y(d[REVENUE]), x1.bandwidth(), ih - y(d[REVENUE]), 5)
   )
-  .attr("fill", (d) => `url(#bar-sheen-${groups.indexOf(d.group)})`)
+  .attr("fill", (d) => color(d[PRODUCT_LINE]))
   .attr("stroke", t.pageBg)
   .attr("stroke-width", 1.5);
 
-// --- Value labels -------------------------------------------------------------
+// Value labels
 categoryGroups
   .selectAll("text")
-  .data((cat) => data.filter((d) => d.category === cat))
+  .data((cat) => present.filter((d) => d[QUARTER] === cat))
   .join("text")
-  .attr("x", (d) => x1(d.group) + x1.bandwidth() / 2)
-  .attr("y", (d) => y(d.value) - 12)
+  .attr("x", (d) => x1(d[PRODUCT_LINE]) + x1.bandwidth() / 2)
+  .attr("y", (d) => y(d[REVENUE]) - 12)
   .attr("text-anchor", "middle")
   .style("font-size", "13px")
   .attr("fill", t.inkSoft)
-  .text((d) => d.value.toFixed(1));
+  .text((d) => d[REVENUE].toFixed(1));
 
-// --- Axes -----------------------------------------------------------------
+// Axes
 const xAxis = g.append("g").attr("transform", `translate(0,${ih})`).call(d3.axisBottom(x0));
-const yAxis = g
-  .append("g")
-  .call(d3.axisLeft(y).tickFormat((d) => `$${d}M`));
+const yAxis = g.append("g").call(d3.axisLeft(y).tickFormat((d) => `$${d}M`));
 
 for (const ax of [xAxis, yAxis]) {
   ax.selectAll("text").attr("fill", t.inkSoft).style("font-size", "16px");
@@ -137,14 +118,14 @@ for (const ax of [xAxis, yAxis]) {
 }
 xAxis.selectAll("line").remove();
 
-// --- Axis labels ------------------------------------------------------------
+// Axis labels
 g.append("text")
   .attr("x", iw / 2)
   .attr("y", ih + 66)
   .attr("text-anchor", "middle")
   .style("font-size", "18px")
   .attr("fill", t.ink)
-  .text("Fiscal Quarter (2025)");
+  .text(QUARTER);
 
 g.append("text")
   .attr("transform", "rotate(-90)")
@@ -153,45 +134,47 @@ g.append("text")
   .attr("text-anchor", "middle")
   .style("font-size", "18px")
   .attr("fill", t.ink)
-  .text("Revenue ($M)");
+  .text(REVENUE);
 
-// --- Growth annotation (Software Q1 -> Q4) ------------------------------------
-// Data storytelling: Software is the standout trend (6.1 -> 9.2). A bracket
-// spanning the empty headroom above the tallest bars calls it out without
-// touching any bar, value label, or gridline.
-const softwareQ1 = data.find((d) => d.category === "Q1" && d.group === "Software");
-const softwareQ4 = data.find((d) => d.category === "Q4" && d.group === "Software");
-const growthPct = Math.round(((softwareQ4.value - softwareQ1.value) / softwareQ1.value) * 100);
-const bracketY = 22;
-const qx1 = x0("Q1") + x1("Software") + x1.bandwidth() / 2;
-const qx4 = x0("Q4") + x1("Software") + x1.bandwidth() / 2;
+// Growth annotation: the group with the largest relative growth, first to last category.
+// A bracket in the headroom above the tallest bars calls it out without touching any bar.
+const firstCat = categories[0];
+const lastCat = categories[categories.length - 1];
+const valueOf = (cat, group) =>
+  present.find((d) => d[QUARTER] === cat && d[PRODUCT_LINE] === group)?.[REVENUE];
+const growth = (group) => valueOf(lastCat, group) / valueOf(firstCat, group) - 1;
+const growers = groups.filter((grp) => Number.isFinite(growth(grp)));
+if (growers.length > 0) {
+  const star = d3.greatest(growers, growth);
+  const growthPct = Math.round(growth(star) * 100);
+  const bracketY = 22;
+  const qx1 = x0(firstCat) + x1(star) + x1.bandwidth() / 2;
+  const qx4 = x0(lastCat) + x1(star) + x1.bandwidth() / 2;
 
-const annotation = g.append("g").attr("class", "growth-annotation");
+  const annotation = g.append("g").attr("class", "growth-annotation");
 
-annotation
-  .append("path")
-  .attr(
-    "d",
-    `M${qx1},${bracketY + 8} V${bracketY} H${qx4}`
-  )
-  .attr("fill", "none")
-  .attr("stroke", t.ink)
-  .attr("stroke-width", 2)
-  .attr("stroke-dasharray", "5,4")
-  .attr("opacity", 0.75)
-  .attr("marker-end", "url(#growth-arrow)");
+  annotation
+    .append("path")
+    .attr("d", `M${qx1},${bracketY + 8} V${bracketY} H${qx4}`)
+    .attr("fill", "none")
+    .attr("stroke", t.ink)
+    .attr("stroke-width", 2)
+    .attr("stroke-dasharray", "5,4")
+    .attr("opacity", 0.75)
+    .attr("marker-end", "url(#growth-arrow)");
 
-annotation
-  .append("text")
-  .attr("x", (qx1 + qx4) / 2)
-  .attr("y", bracketY - 10)
-  .attr("text-anchor", "middle")
-  .style("font-size", "15px")
-  .style("font-weight", "700")
-  .attr("fill", t.ink)
-  .text(`Software +${growthPct}% (Q1→Q4)`);
+  annotation
+    .append("text")
+    .attr("x", (qx1 + qx4) / 2)
+    .attr("y", bracketY - 10)
+    .attr("text-anchor", "middle")
+    .style("font-size", "15px")
+    .style("font-weight", "700")
+    .attr("fill", t.ink)
+    .text(`${star} ${growthPct >= 0 ? "+" : ""}${growthPct}% (${firstCat}→${lastCat})`);
+}
 
-// --- Legend -------------------------------------------------------------------
+// Legend
 const legend = svg
   .append("g")
   .attr("transform", `translate(${width - margin.right + 60},${margin.top + 20})`);
@@ -204,9 +187,9 @@ groups.forEach((group, i) => {
     .attr("height", 24)
     .attr("rx", 5)
     .attr("ry", 5)
-    .attr("fill", `url(#bar-sheen-${i})`)
-    .attr("stroke", t.grid)
-    .attr("stroke-width", 1);
+    .attr("fill", color(group))
+    .attr("stroke", t.pageBg)
+    .attr("stroke-width", 1.5);
   row
     .append("text")
     .attr("x", 36)
@@ -216,7 +199,7 @@ groups.forEach((group, i) => {
     .text(group);
 });
 
-// --- Title --------------------------------------------------------------------
+// Title
 svg
   .append("text")
   .attr("x", width / 2)
