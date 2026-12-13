@@ -1,77 +1,75 @@
 // anyplot.ai
 // line-cycle-seasonal: Cycle Plot (Seasonal Subseries)
-// Library: echarts 5.5.1 | JavaScript 22.22.3
-// Quality: 89/100 | Created: 2026-06-15
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 
-// Simple deterministic LCG for synthetic data (no seeded RNG in browser)
-let seed = 42;
-function lcg() {
+// Columns: set these to your data's column names
+const MONTH = "Month"; // role: season
+const YEAR = "Year"; // role: cycle
+const DEMAND = "Electricity Demand (TWh)"; // role: value
+
+// Fixed-seed generator: the browser has no seeded Math.random()
+const makeLcg = (seed) => () => {
   seed = (seed * 1664525 + 1013904223) & 0xffffffff;
   return (seed >>> 0) / 0xffffffff;
-}
+};
 
-// Data: Monthly electricity demand (TWh) for a regional grid, 2018–2023
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const YEARS = [2018, 2019, 2020, 2021, 2022, 2023];
-const NY = YEARS.length; // 6
-const SPACING = 10; // x-units per month group (6 data points + 4 unit gap)
+// Data: monthly electricity demand (TWh) of a regional grid, 2018–2023
+const lcg = makeLcg(42);
+const data = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"].flatMap((month, m) =>
+  [2018, 2019, 2020, 2021, 2022, 2023].map((year, y) => ({
+    [MONTH]: month,
+    [YEAR]: year,
+    [DEMAND]: +(38 + 9 * Math.cos((2 * Math.PI * m) / 12) + 0.8 * y + (lcg() - 0.5) * 2.5).toFixed(1),
+  }))
+);
 
-// Seasonal model: amplitude 9 TWh, peak in Jan (m=0), upward trend 0.8 TWh/yr
-const monthlyData = MONTHS.map(function(_, m) {
-  var base = 38 + 9 * Math.cos(2 * Math.PI * m / 12);
-  return YEARS.map(function(_, y) {
-    return +((base + 0.8 * y + (lcg() - 0.5) * 2.5)).toFixed(1);
-  });
-});
+// Plot: reads only data and the constants above
+const months = [...new Set(data.map((d) => d[MONTH]))];
+const groups = months.map((month) =>
+  data.filter((d) => d[MONTH] === month && d[DEMAND] != null).sort((a, b) => a[YEAR] - b[YEAR])
+);
+const SPACING = Math.max(...groups.map((g) => g.length)) + 4; // x-units per group: its points plus a gap
 
-// Seasonal means (one per month, averaged over all years)
-const means = monthlyData.map(function(data) {
-  return +(data.reduce(function(sum, v) { return sum + v; }, 0) / NY).toFixed(2);
-});
-
-// Build series data with null separators between month groups
 const trendData = [];
 const meanData = [];
-
-MONTHS.forEach(function(_, m) {
-  var xStart = m * SPACING;
-  var xEnd = m * SPACING + NY - 1;
-  // Trend line: 6 chronological data points per month
-  monthlyData[m].forEach(function(v, y) { trendData.push([xStart + y, v]); });
-  trendData.push(null); // break line between groups
-  // Mean line: horizontal segment spanning the group width
-  meanData.push([xStart, means[m]], [xEnd, means[m]], null);
+const centers = {};
+groups.forEach((g, m) => {
+  const xStart = m * SPACING;
+  const xEnd = xStart + g.length - 1;
+  const mean = g.reduce((sum, d) => sum + d[DEMAND], 0) / g.length;
+  g.forEach((d, i) => trendData.push([xStart + i, d[DEMAND]]));
+  trendData.push(null); // break the line between groups
+  meanData.push([xStart, mean], [xEnd, mean], null);
+  centers[(xStart + xEnd) / 2] = months[m];
 });
 
-// Month label positions (center of each group)
-const monthCenters = MONTHS.map(function(_, m) { return m * SPACING + (NY - 1) / 2; });
+const titleText = "Monthly Electricity Demand · line-cycle-seasonal · javascript · echarts · anyplot.ai";
+const titleFontSize = Math.max(14, Math.round((22 * 67) / titleText.length));
 
-// Title with scaled font size (67-char baseline → scale down for longer titles)
-const titleText = 'Monthly Electricity Demand · line-cycle-seasonal · javascript · echarts · anyplot.ai';
-const titleFontSize = Math.max(14, Math.round(22 * 67 / titleText.length));
-
-const chart = echarts.init(document.getElementById('container'));
+const chart = echarts.init(document.getElementById("container"));
 
 chart.setOption({
   animation: false,
-  backgroundColor: 'transparent',
+  color: t.palette,
+  backgroundColor: "transparent",
 
   title: {
     text: titleText,
-    subtext: '2018–2023  ·  slope of each group reveals within-month trend  ·  bar marks seasonal mean',
-    left: 'center',
+    subtext: "Each group runs oldest to newest year · slope shows the trend within that month · bar marks its mean",
+    left: "center",
     top: 16,
-    textStyle: { color: t.ink, fontSize: titleFontSize, fontWeight: 'bold' },
-    subtextStyle: { color: t.inkSoft, fontSize: 13 },
+    textStyle: { color: t.ink, fontSize: titleFontSize, fontWeight: "bold" },
+    subtextStyle: { color: t.inkSoft, fontSize: 14 },
     itemGap: 8,
   },
 
   legend: {
-    data: ['Monthly demand', 'Seasonal mean'],
+    data: ["Monthly demand", { name: "Seasonal mean", icon: "path://M0,0 L100,0 L100,30 L0,30 Z" }],
     bottom: 18,
-    textStyle: { color: t.inkSoft, fontSize: 13 },
+    textStyle: { color: t.inkSoft, fontSize: 14 },
     itemGap: 30,
     selectedMode: false,
   },
@@ -79,16 +77,12 @@ chart.setOption({
   grid: { left: 90, right: 45, top: 120, bottom: 68 },
 
   xAxis: {
-    type: 'value',
+    type: "value",
     min: -1.5,
-    max: 11 * SPACING + NY + 0.5, // 116.5 — clear of last data point (x=115)
+    max: (groups.length - 1) * SPACING + Math.max(...groups.map((g) => g.length)) + 0.5,
     axisLabel: {
-      customValues: monthCenters,
-      formatter: function(v) {
-        // customValues ensures v is always a month center; derive index for safety
-        var m = Math.round((v - (NY - 1) / 2) / SPACING);
-        return (m >= 0 && m < 12) ? MONTHS[m] : '';
-      },
+      customValues: Object.keys(centers).map(Number),
+      formatter: (v) => centers[v] ?? "",
       color: t.inkSoft,
       fontSize: 14,
     },
@@ -98,12 +92,12 @@ chart.setOption({
   },
 
   yAxis: {
-    type: 'value',
-    name: 'Electricity Demand (TWh)',
-    nameLocation: 'middle',
+    type: "value",
+    name: DEMAND,
+    nameLocation: "middle",
     nameGap: 58,
-    nameTextStyle: { color: t.inkSoft, fontSize: 13 },
-    axisLabel: { color: t.inkSoft, fontSize: 13 },
+    nameTextStyle: { color: t.inkSoft, fontSize: 14 },
+    axisLabel: { color: t.inkSoft, fontSize: 14 },
     axisLine: { show: false },
     axisTick: { show: false },
     splitLine: { lineStyle: { color: t.grid } },
@@ -112,20 +106,20 @@ chart.setOption({
 
   series: [
     {
-      name: 'Monthly demand',
-      type: 'line',
+      name: "Monthly demand",
+      type: "line",
       data: trendData,
       connectNulls: false,
       lineStyle: { color: t.palette[0], width: 2.5 },
       itemStyle: { color: t.palette[0] },
       showSymbol: true,
       symbolSize: 7,
-      symbol: 'circle',
+      symbol: "circle",
       emphasis: { disabled: true },
     },
     {
-      name: 'Seasonal mean',
-      type: 'line',
+      name: "Seasonal mean",
+      type: "line",
       data: meanData,
       connectNulls: false,
       lineStyle: { color: t.palette[1], width: 4 },
