@@ -5,9 +5,19 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: simulated daily closes for a mid-cap tech stock -----------------
-// Deterministic LCG (no network, no Math.random) driving a regime-switching
-// random walk so the price alternates between multi-week up/down swings.
+// Constants
+const BOX_SIZE = 2; // price units per box
+const REVERSAL = 3; // boxes needed to start a column in the opposite direction
+
+// Columns: set these to your data's column names
+const DATE = "Date"; // role: date
+const HIGH = "High ($)"; // role: high
+const LOW = "Low ($)"; // role: low
+const CLOSE = "Price ($)"; // role: close
+
+// Data: replace this block with your own records, one object per trading day
+// Simulated daily closes of a mid-cap tech stock: a deterministic LCG drives a
+// regime-switching random walk, so the price alternates between multi-week swings.
 function makeLcg(seed) {
   let state = seed >>> 0;
   return () => {
@@ -16,13 +26,11 @@ function makeLcg(seed) {
   };
 }
 const rnd = makeLcg(391);
-
-const CLOSE_COUNT = 280;
-const closes = [];
+const simulated = [];
 let price = 100;
 let regime = 1;
 let regimeDaysLeft = 0;
-for (let i = 0; i < CLOSE_COUNT; i++) {
+for (let i = 0; i < 280; i++) {
   regimeDaysLeft -= 1;
   if (regimeDaysLeft <= 0) {
     regime = (rnd() - 0.5) * 2;
@@ -30,13 +38,27 @@ for (let i = 0; i < CLOSE_COUNT; i++) {
   }
   price += regime * 0.35 + (rnd() - 0.5) * 3.2;
   price = Math.max(20, price);
-  closes.push(Math.round(price * 100) / 100);
+  simulated.push(Math.round(price * 100) / 100);
 }
+const day = new Date(Date.UTC(2024, 0, 2));
+const data = simulated.map((close, i) => {
+  while (day.getUTCDay() === 0 || day.getUTCDay() === 6) day.setUTCDate(day.getUTCDate() + 1);
+  const prev = i > 0 ? simulated[i - 1] : close;
+  const row = {
+    [DATE]: day.toISOString().slice(0, 10),
+    [HIGH]: Math.max(close, prev),
+    [LOW]: Math.min(close, prev),
+    [CLOSE]: close,
+  };
+  day.setUTCDate(day.getUTCDate() + 1);
+  return row;
+});
 
+// Plot: reads only data and the constants above
 // --- Point-and-figure column construction -----------------------------------
-// Box size: $2 per box. Reversal: 3 boxes required to start a new column.
-const BOX_SIZE = 2;
-const REVERSAL = 3;
+// State machine per close: no direction yet -> start a column; same direction ->
+// extend it; opposite move of REVERSAL boxes or more -> close it and start the next.
+const closes = data.map((d) => d[CLOSE]);
 const priceToBox = (p) => Math.round(p / BOX_SIZE);
 
 const columns = [];
@@ -156,7 +178,7 @@ chart.setOption({
   },
   yAxis: {
     type: "value",
-    name: "Price ($)",
+    name: CLOSE,
     nameTextStyle: { color: t.inkSoft, fontSize: 15 },
     min: (globalMinBox - 2) * BOX_SIZE,
     max: (globalMaxBox + 1) * BOX_SIZE,
