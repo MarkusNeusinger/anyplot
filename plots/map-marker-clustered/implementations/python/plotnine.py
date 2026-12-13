@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 map-marker-clustered: Clustered Marker Map
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 80/100 | Updated: 2026-12-13
@@ -122,9 +122,24 @@ groups = df[CATEGORY].value_counts().index.tolist()
 category_colors = dict(zip(groups, IMPRINT_PALETTE, strict=False))
 shown_groups = [g for g in groups if g in set(cluster_markers["category"])]
 
-# City names sit left of the cluster markers, over the open ocean
+# City names sit where no basemap line passes: over the ocean, or on open land
+label_offsets = {  # city: (dlat, dlon, horizontal alignment)
+    "Seattle": (0.0, 0.8, "left"),
+    "Portland": (-0.9, 0.0, "center"),
+    "San Francisco": (0.0, -0.8, "right"),
+    "Los Angeles": (0.9, 0.0, "center"),
+    "San Diego": (0.0, -0.8, "right"),
+}
 city_label_df = pd.DataFrame(
-    [{"lat": lat, "lon": lon - 0.8, "name": city} for city, (lat, lon) in city_centers.items()]
+    [
+        {
+            "lat": lat + label_offsets[city][0],
+            "lon": lon + label_offsets[city][1],
+            "name": city,
+            "ha": label_offsets[city][2],
+        }
+        for city, (lat, lon) in city_centers.items()
+    ]
 )
 
 plot = (
@@ -132,9 +147,17 @@ plot = (
     + geom_path(
         data=state_boundaries, mapping=aes(x="lon", y="lat", group="state"), color=INK_SOFT, size=0.4, alpha=0.5
     )
-    + geom_text(
-        data=city_label_df, mapping=aes(x="lon", y="lat", label="name"), color=INK_SOFT, size=9, ha="right", va="center"
-    )
+    + [
+        geom_text(
+            data=city_label_df[city_label_df["ha"] == ha],
+            mapping=aes(x="lon", y="lat", label="name"),
+            color=INK_SOFT,
+            size=9,
+            ha=ha,
+            va="center",
+        )
+        for ha in ["left", "center", "right"]
+    ]
     + geom_point(aes(size="count", color="category"), alpha=0.9, stroke=1.2)
     + geom_text(aes(label="label"), size=8, color="white", fontweight="bold")
     + scale_color_manual(values=category_colors, limits=shown_groups, name=CATEGORY)
@@ -154,8 +177,11 @@ plot = (
         axis_text=element_text(color=INK_SOFT, size=9),
         axis_line=element_blank(),
         axis_ticks=element_blank(),
-        plot_title=element_text(color=INK, size=12),
+        plot_title=element_text(color=INK, size=12, margin={"b": 8}),
+        plot_title_position="plot",
         legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
+        legend_box_margin=8,
+        legend_margin=8,
         legend_key=element_rect(fill=ELEVATED_BG, color="none"),
         legend_text=element_text(color=INK_SOFT, size=9),
         legend_title=element_text(color=INK, size=10),
