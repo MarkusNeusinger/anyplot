@@ -6,7 +6,14 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
+// Columns: set these to your data's column names
+const DATE = "Date"; // role: date
+const CLOSE = "Price ($)"; // role: close
+
+// Constants
+const REVERSAL_PCT = 0.04; // reversal amount that turns a Kagi line
+
+// Data
 // Daily closing prices via a fixed-seed LCG random walk with mild upward drift.
 const makeRng = (seed) => {
   let state = seed >>> 0;
@@ -16,35 +23,36 @@ const makeRng = (seed) => {
   };
 };
 const rand = makeRng(42);
-
-const numObservations = 260;
-const closePrices = [128.5];
-for (let i = 1; i < numObservations; i++) {
+const startDay = Date.UTC(2024, 0, 1);
+const walk = [128.5];
+for (let i = 1; i < 260; i++) {
   const u1 = Math.max(rand(), 1e-9);
   const u2 = rand();
   const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-  const drift = 0.0005;
-  const volatility = 0.017;
-  closePrices.push(closePrices[i - 1] * (1 + drift + volatility * z));
+  walk.push(walk[i - 1] * (1 + 0.0005 + 0.017 * z));
 }
+const data = walk.map((close, i) => ({
+  [DATE]: new Date(startDay + i * 86400000).toISOString().slice(0, 10),
+  [CLOSE]: close,
+}));
 
-// --- Kagi construction: reversal-threshold swing filter ---------------------
-// A new Kagi column only forms once price moves `reversalPct` against the
+// Plot
+// Kagi construction: reversal-threshold swing filter
+// A new Kagi column only forms once price moves `REVERSAL_PCT` against the
 // current trend; small moves within the threshold are absorbed into the
 // running high/low, filtering out time-based noise.
-const reversalPct = 0.04;
-
 const kagiColumns = [];
-let columnBase = closePrices[0];
+const closes = data.map((d) => d[CLOSE]);
+let columnBase = closes[0];
 let direction = null;
-let extreme = closePrices[0];
-for (let i = 1; i < closePrices.length; i++) {
-  const price = closePrices[i];
+let extreme = closes[0];
+for (let i = 1; i < closes.length; i++) {
+  const price = closes[i];
   if (direction === null) {
-    if (price >= columnBase * (1 + reversalPct)) {
+    if (price >= columnBase * (1 + REVERSAL_PCT)) {
       direction = "up";
       extreme = price;
-    } else if (price <= columnBase * (1 - reversalPct)) {
+    } else if (price <= columnBase * (1 - REVERSAL_PCT)) {
       direction = "down";
       extreme = price;
     }
@@ -53,7 +61,7 @@ for (let i = 1; i < closePrices.length; i++) {
   if (direction === "up") {
     if (price > extreme) {
       extreme = price;
-    } else if (price <= extreme * (1 - reversalPct)) {
+    } else if (price <= extreme * (1 - REVERSAL_PCT)) {
       kagiColumns.push({ dir: "up", from: columnBase, to: extreme });
       columnBase = extreme;
       direction = "down";
@@ -62,7 +70,7 @@ for (let i = 1; i < closePrices.length; i++) {
   } else {
     if (price < extreme) {
       extreme = price;
-    } else if (price >= extreme * (1 + reversalPct)) {
+    } else if (price >= extreme * (1 + REVERSAL_PCT)) {
       kagiColumns.push({ dir: "down", from: columnBase, to: extreme });
       columnBase = extreme;
       direction = "up";
@@ -127,7 +135,7 @@ chart.setOption({
   },
   yAxis: {
     type: "value",
-    name: "Price ($)",
+    name: CLOSE,
     nameLocation: "middle",
     nameGap: 70,
     nameTextStyle: { color: t.inkSoft, fontSize: 16 },
@@ -173,55 +181,6 @@ chart.setOption({
           style: { stroke: color, lineWidth, lineCap: "round" },
         };
       },
-    },
-  ],
-});
-
-// --- Deliberate flourish: callout on the largest single-column reversal -----
-// Marks the column with the biggest shoulder/waist swing so the chart tells a
-// story at a glance instead of leaving every column visually equal-weight.
-let calloutIdx = 0;
-let calloutSwing = 0;
-kagiColumns.forEach((c, i) => {
-  const swing = Math.abs(c.to - c.from);
-  if (swing > calloutSwing) {
-    calloutSwing = swing;
-    calloutIdx = i;
-  }
-});
-const calloutCol = kagiColumns[calloutIdx];
-const calloutPct = Math.round(Math.abs(calloutCol.to / calloutCol.from - 1) * 100);
-const calloutY = Math.max(calloutCol.from, calloutCol.to);
-const [calloutPx, calloutPy] = chart.convertToPixel({ xAxisIndex: 0, yAxisIndex: 0 }, [
-  calloutIdx,
-  calloutY,
-]);
-const calloutColor = calloutCol.dir === "up" ? t.palette[0] : t.palette[4];
-const size = window.ANYPLOT_SIZE;
-const calloutLeft = Math.min(Math.max(calloutPx - 70, 130), size.width - 230);
-const calloutTop = Math.max(calloutPy - 34, 172);
-chart.setOption({
-  animation: false,
-  graphic: [
-    {
-      type: "circle",
-      left: calloutPx - 6,
-      top: calloutPy - 6,
-      shape: { cx: 6, cy: 6, r: 6 },
-      style: { fill: "transparent", stroke: calloutColor, lineWidth: 1.5 },
-      z: 10,
-    },
-    {
-      type: "text",
-      left: calloutLeft,
-      top: calloutTop,
-      style: {
-        text: `Largest swing: ${calloutPct}%`,
-        fill: t.ink,
-        fontSize: 13,
-        fontWeight: 600,
-      },
-      z: 10,
     },
   ],
 });
