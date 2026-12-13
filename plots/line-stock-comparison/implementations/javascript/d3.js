@@ -9,7 +9,12 @@ const margin = { top: 120, right: 260, bottom: 90, left: 100 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data (in-memory, deterministic random walk, rebased to 100) -----------
+// Columns: set these to your data's column names
+const DATE = "Trading Date"; // role: date
+const SYMBOL = "Symbol"; // role: symbol
+const PRICE = "Price"; // role: price
+
+// Data: replace this block with your own records, one object per row
 function lcg(seed) {
   let s = seed;
   return () => {
@@ -20,38 +25,48 @@ function lcg(seed) {
 const rand = lcg(20260826);
 
 const numDays = 252; // one trading year (weekdays only)
-const startDate = new Date(2025, 0, 2);
-const dates = [];
-for (let d = new Date(startDate); dates.length < numDays; d.setDate(d.getDate() + 1)) {
-  const weekday = d.getDay();
-  if (weekday !== 0 && weekday !== 6) dates.push(new Date(d));
+const isoDates = [];
+for (let d = new Date(Date.UTC(2025, 0, 2)); isoDates.length < numDays; d.setUTCDate(d.getUTCDate() + 1)) {
+  const weekday = d.getUTCDay();
+  if (weekday !== 0 && weekday !== 6) isoDates.push(d.toISOString().slice(0, 10));
 }
 
 // Clean-energy sector comparison: three constituents vs. a sector ETF benchmark
 const stocks = [
-  { symbol: "FSLR", name: "First Solar", startPrice: 210, drift: 0.0011, vol: 0.023 },
-  { symbol: "ENPH", name: "Enphase Energy", startPrice: 95, drift: -0.0009, vol: 0.03 },
-  { symbol: "NEE", name: "NextEra Energy", startPrice: 72, drift: 0.0003, vol: 0.011 },
-  { symbol: "ICLN", name: "Clean Energy ETF", startPrice: 14, drift: 0.0001, vol: 0.009 },
+  { symbol: "FSLR", startPrice: 210, drift: 0.0011, vol: 0.023 },
+  { symbol: "ENPH", startPrice: 95, drift: -0.0009, vol: 0.03 },
+  { symbol: "NEE", startPrice: 72, drift: 0.0003, vol: 0.011 },
+  { symbol: "ICLN", startPrice: 14, drift: 0.0001, vol: 0.009 },
 ];
 
-const series = stocks.map((stock) => {
+const data = stocks.flatMap((stock) => {
   const prices = [stock.startPrice];
   for (let i = 1; i < numDays; i++) {
     const shock = (rand() - 0.5) * stock.vol * 2;
     const next = prices[i - 1] * (1 + stock.drift + shock);
     prices.push(Math.max(next, stock.startPrice * 0.15));
   }
-  const first = prices[0];
-  return {
-    symbol: stock.symbol,
-    name: stock.name,
-    values: prices.map((price, i) => ({ date: dates[i], rebased: (price / first) * 100 })),
-  };
+  return prices.map((price, i) => ({
+    [DATE]: isoDates[i],
+    [SYMBOL]: stock.symbol,
+    [PRICE]: price,
+  }));
 });
 
+// Plot: reads only data and the constants above
+const rows = data.filter((d) => d[DATE] != null && d[PRICE] != null);
+const series = Array.from(d3.group(rows, (d) => d[SYMBOL]), ([symbol, recs]) => {
+  const sorted = recs.slice().sort((a, b) => d3.ascending(new Date(a[DATE]), new Date(b[DATE])));
+  const first = sorted[0][PRICE];
+  return {
+    symbol,
+    values: sorted.map((d) => ({ date: new Date(d[DATE]), rebased: (d[PRICE] / first) * 100 })),
+  };
+});
+const dates = series.flatMap((s) => s.values.map((d) => d.date));
+
 // --- Scales -------------------------------------------------------------
-const x = d3.scaleTime().domain(d3.extent(dates)).range([0, iw]);
+const x = d3.scaleUtc().domain(d3.extent(dates)).range([0, iw]);
 
 const allRebased = series.flatMap((s) => s.values.map((d) => d.rebased));
 const yExtent = d3.extent(allRebased);
@@ -103,7 +118,7 @@ g.append("text")
 const xAxis = g
   .append("g")
   .attr("transform", `translate(0,${ih})`)
-  .call(d3.axisBottom(x).ticks(d3.timeMonth.every(1)).tickFormat(d3.timeFormat("%b")));
+  .call(d3.axisBottom(x).ticks(d3.utcMonth.every(1)).tickFormat(d3.utcFormat("%b")));
 const yAxis = g.append("g").call(d3.axisLeft(y).ticks(6));
 for (const axis of [xAxis, yAxis]) {
   axis.selectAll("text").attr("fill", t.inkSoft).style("font-size", "16px");
@@ -187,7 +202,7 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "18px")
-  .text("Trading Date (2025)");
+  .text(DATE);
 
 g.append("text")
   .attr("transform", "rotate(-90)")
@@ -196,7 +211,7 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "18px")
-  .text("Rebased Price (Start = 100)");
+  .text(`Rebased ${PRICE} (Start = 100)`);
 
 // --- Legend -------------------------------------------------------------------
 const legend = svg
@@ -224,7 +239,7 @@ legendRows
   .attr("dy", "0.35em")
   .attr("fill", t.ink)
   .style("font-size", "15px")
-  .text((d) => d.name);
+  .text((d) => d.symbol);
 
 // --- Title ------------------------------------------------------------------
 svg
