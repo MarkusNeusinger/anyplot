@@ -10,7 +10,7 @@ const margin = { top: 150, right: 170, bottom: 90, left: 110 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Deterministic PRNG (fixed-seed LCG + Box-Muller) -----------------------
+// Deterministic PRNG (fixed-seed LCG + Box-Muller)
 let seed = 42;
 const rand = () => {
   seed = (seed * 1664525 + 1013904223) % 4294967296;
@@ -20,93 +20,90 @@ const gauss = () => Math.sqrt(-2 * Math.log(rand())) * Math.cos(2 * Math.PI * ra
 const uniform = (lo, hi) => lo + rand() * (hi - lo);
 const logUniform = (lo, hi) => Math.exp(uniform(Math.log(lo), Math.log(hi)));
 
-// --- Data: synthetic stellar population, one PRNG draw per star ------------
-// Main sequence: logL scales with logT around the Sun (T=5772K, L=1 Lsun).
+// Harvard spectral classes: lower temperature bound (K) per class, hot to cool.
+const SPECTRAL_CLASSES = ["O", "B", "A", "F", "G", "K", "M"];
+const SPECTRAL_MIN_K = [30000, 10000, 7500, 6000, 5200, 3700, 0];
+const spectralTypeFromTemp = (temp) => SPECTRAL_CLASSES[SPECTRAL_MIN_K.findIndex((m) => temp >= m)];
+
+// Columns: set these to your data's column names
+const TEMPERATURE = "Surface Temperature (K)"; // role: temperature
+const LUMINOSITY = "Luminosity (L / L_sun)"; // role: luminosity
+const SPECTRAL = "Spectral type"; // role: spectral_type
+const REGION = "Region"; // role: region
+const NAME = "Star"; // role: star_name
+
+// Data: synthetic stellar population, one PRNG draw per star
 const logTSun = Math.log10(5772);
-const spectralRanges = [
-  { type: "O", lo: 30000, hi: 40000, count: 10 },
-  { type: "B", lo: 10000, hi: 30000, count: 26 },
-  { type: "A", lo: 7500, hi: 10000, count: 30 },
-  { type: "F", lo: 6000, hi: 7500, count: 36 },
-  { type: "G", lo: 5200, hi: 6000, count: 40 },
-  { type: "K", lo: 3700, hi: 5200, count: 46 },
-  { type: "M", lo: 2400, hi: 3700, count: 52 },
+const mainSequenceCounts = [
+  { lo: 30000, hi: 40000, count: 10 },
+  { lo: 10000, hi: 30000, count: 26 },
+  { lo: 7500, hi: 10000, count: 30 },
+  { lo: 6000, hi: 7500, count: 36 },
+  { lo: 5200, hi: 6000, count: 40 },
+  { lo: 3700, hi: 5200, count: 46 },
+  { lo: 2400, hi: 3700, count: 52 },
 ];
-
-// Spectral type is always derived from actual temperature (never hardcoded per
-// region) so the conventional per-type color always matches the star's real temperature.
-function spectralTypeFromTemp(temp) {
-  if (temp >= 30000) return "O";
-  if (temp >= 10000) return "B";
-  if (temp >= 7500) return "A";
-  if (temp >= 6000) return "F";
-  if (temp >= 5200) return "G";
-  if (temp >= 3700) return "K";
-  return "M";
-}
-
-const stars = [];
-for (const range of spectralRanges) {
+const data = [];
+const addStar = (temperature, luminosity, region) =>
+  data.push({
+    [TEMPERATURE]: temperature,
+    [LUMINOSITY]: luminosity,
+    [SPECTRAL]: spectralTypeFromTemp(temperature),
+    [REGION]: region,
+    [NAME]: null,
+  });
+for (const range of mainSequenceCounts) {
   for (let i = 0; i < range.count; i++) {
     const temperature = uniform(range.lo, range.hi);
-    const logL = 7 * (Math.log10(temperature) - logTSun) + gauss() * 0.35;
-    stars.push({
-      temperature,
-      luminosity: 10 ** logL,
-      spectralType: range.type,
-      region: "main sequence",
-    });
+    addStar(temperature, 10 ** (7 * (Math.log10(temperature) - logTSun) + gauss() * 0.35), "main sequence");
   }
 }
 for (let i = 0; i < 40; i++) {
   const temperature = uniform(3400, 5000);
-  stars.push({
-    temperature,
-    luminosity: 10 ** uniform(1, 3.3),
-    spectralType: spectralTypeFromTemp(temperature),
-    region: "red giants",
-  });
+  addStar(temperature, 10 ** uniform(1, 3.3), "red giants");
 }
 for (let i = 0; i < 25; i++) {
   const temperature = logUniform(3000, 25000);
-  stars.push({
-    temperature,
-    luminosity: 10 ** uniform(4.3, 6),
-    spectralType: spectralTypeFromTemp(temperature),
-    region: "supergiants",
-  });
+  addStar(temperature, 10 ** uniform(4.3, 6), "supergiants");
 }
 for (let i = 0; i < 35; i++) {
   const temperature = uniform(8000, 40000);
-  stars.push({
-    temperature,
-    luminosity: 10 ** uniform(-4, -1.5),
-    spectralType: spectralTypeFromTemp(temperature),
-    region: "white dwarfs",
-  });
+  addStar(temperature, 10 ** uniform(-4, -1.5), "white dwarfs");
 }
-const sun = { temperature: 5772, luminosity: 1, spectralType: "G", region: "main sequence", name: "Sun" };
+data.push({
+  [TEMPERATURE]: 5772,
+  [LUMINOSITY]: 1,
+  [SPECTRAL]: "G",
+  [REGION]: "main sequence",
+  [NAME]: "Sun",
+});
 
-// --- Scales -------------------------------------------------------------
+// Plot: reads only data and the constants above
+const stars = data.filter((d) => d[NAME] == null && d[TEMPERATURE] != null && d[LUMINOSITY] != null);
+const sun = data.find((d) => d[NAME] != null);
+
+// Imprint palette: O/B blue (position 3), A cyan (position 6), F/G amber anchor,
+// K ochre (position 4), M red (position 5) - the closest members to the
+// conventional star colors; colors are identical in both themes.
+const classColors = { O: t.palette[2], B: t.palette[2], A: t.palette[5], F: t.amber, G: t.amber, K: t.palette[3], M: t.palette[4] };
+const classLegend = { O: "O / B", A: "A", F: "F / G", K: "K", M: "M" };
+const types = [...new Set(data.map((d) => d[SPECTRAL]))];
+const colorOf = (type) => classColors[type] ?? t.palette[types.indexOf(type) % t.palette.length];
+
 // X reversed: hot/blue stars on the left, following astrophysical convention.
-const x = d3.scaleLog().domain([40000, 2000]).range([0, iw]).clamp(true);
-const y = d3.scaleLog().domain([0.00005, 1500000]).range([ih, 0]).clamp(true);
-// Semantic exception (per style guide "domain conventions"): spectral type has a
-// widely-recognized discrete color convention, so this uses an ordinal scale with
-// those conventional hues rather than a continuous Imprint colormap.
-const spectralColor = d3
-  .scaleOrdinal()
-  .domain(["O", "B", "A", "F", "G", "K", "M"])
-  .range(["#4467A3", "#4467A3", "#EDE8DC", "#F2C744", "#F2C744", "#E07B39", "#AE3030"]);
+const [tMin, tMax] = d3.extent(stars, (d) => d[TEMPERATURE]);
+const [lMin, lMax] = d3.extent(stars, (d) => d[LUMINOSITY]);
+const x = d3.scaleLog().domain([tMax * 1.05, tMin * 0.8]).range([0, iw]).clamp(true);
+const y = d3.scaleLog().domain([lMin / 2, lMax * 1.5]).range([ih, 0]).clamp(true);
+const xTicks = [3000, 5000, 10000, 20000, 40000].filter((v) => v >= tMin * 0.8 && v <= tMax * 1.05);
 
-// --- SVG mount ------------------------------------------------------------
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
 const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
 
-// --- Gridlines (both axes, per scatter convention) -------------------------
+// Gridlines (both axes)
 g.append("g")
   .attr("transform", `translate(0,${ih})`)
-  .call(d3.axisBottom(x).tickValues([3000, 5000, 10000, 20000, 40000]).tickSize(-ih).tickFormat(""))
+  .call(d3.axisBottom(x).tickValues(xTicks).tickSize(-ih).tickFormat(""))
   .selectAll("line")
   .attr("stroke", t.grid);
 g.append("g")
@@ -115,11 +112,11 @@ g.append("g")
   .attr("stroke", t.grid);
 g.selectAll(".domain").remove();
 
-// --- Axes -------------------------------------------------------------------
+// Axes
 const xAxis = g
   .append("g")
   .attr("transform", `translate(0,${ih})`)
-  .call(d3.axisBottom(x).tickValues([3000, 5000, 10000, 20000, 40000]).tickFormat(d3.format(",")));
+  .call(d3.axisBottom(x).tickValues(xTicks).tickFormat(d3.format(",")));
 xAxis.selectAll("text").attr("fill", t.inkSoft).style("font-size", "14px");
 xAxis.selectAll("line").remove();
 xAxis.select(".domain").attr("stroke", t.inkSoft);
@@ -129,16 +126,12 @@ yAxis.selectAll("text").attr("fill", t.inkSoft).style("font-size", "14px");
 yAxis.selectAll("line").remove();
 yAxis.select(".domain").attr("stroke", t.inkSoft);
 
-// Secondary top axis: representative spectral class per temperature band.
-const spectralTicks = [
-  { type: "O", temp: 35000 },
-  { type: "B", temp: 17000 },
-  { type: "A", temp: 8500 },
-  { type: "F", temp: 6750 },
-  { type: "G", temp: 5600 },
-  { type: "K", temp: 4450 },
-  { type: "M", temp: 3000 },
-];
+// Secondary top axis: each class at the middle of its temperature band (log scale).
+const spectralTicks = SPECTRAL_CLASSES.map((type, i) => {
+  const hi = i === 0 ? tMax : SPECTRAL_MIN_K[i - 1];
+  const lo = SPECTRAL_MIN_K[i] === 0 ? tMin : SPECTRAL_MIN_K[i];
+  return { type, temp: Math.sqrt(hi * lo) };
+});
 const topAxis = g
   .append("g")
   .call(
@@ -152,14 +145,14 @@ topAxis.selectAll("text").attr("fill", t.inkSoft).style("font-size", "15px").sty
 topAxis.selectAll("line").attr("stroke", t.inkSoft);
 topAxis.select(".domain").attr("stroke", t.inkSoft);
 
-// --- Axis labels --------------------------------------------------------
+// Axis labels
 g.append("text")
   .attr("x", iw / 2)
   .attr("y", ih + 56)
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "18px")
-  .text("Surface Temperature (K)");
+  .text(TEMPERATURE);
 g.append("text")
   .attr("transform", "rotate(-90)")
   .attr("x", -ih / 2)
@@ -167,15 +160,29 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "18px")
-  .text("Luminosity (L / L_sun)");
+  .text(LUMINOSITY);
 
-// --- Region labels (spec explicitly requires labeling the four regions) ----
-const regionLabels = [
-  { label: "Main sequence", temp: 9200, lum: 4500 },
-  { label: "Red giants", temp: 4300, lum: 2600 },
-  { label: "Supergiants", temp: 3300, lum: 300000 },
-  { label: "White dwarfs", temp: 20000, lum: 0.00025 },
-];
+// Region labels: each sits at its population's median temperature, just outside the cloud.
+const regionOf = (name) => stars.filter((d) => d[REGION] === name);
+const regionLabel = (name, label, side, lumFactor, hotShare) => {
+  let rows = regionOf(name).sort((a, b) => b[TEMPERATURE] - a[TEMPERATURE]);
+  if (hotShare) rows = rows.slice(0, Math.ceil(rows.length * hotShare));
+  const lums = rows.map((d) => d[LUMINOSITY]);
+  return {
+    label,
+    temp: d3.median(rows, (d) => d[TEMPERATURE]),
+    lum: side === "above" ? d3.max(lums) * lumFactor : side === "below" ? d3.min(lums) / lumFactor : d3.median(lums) * lumFactor,
+  };
+};
+const regionLayout = {
+  "main sequence": ["Main sequence", "mid", 0.02, 0.25],
+  "red giants": ["Red giants", "above", 1.6],
+  supergiants: ["Supergiants", "below", 2.5],
+  "white dwarfs": ["White dwarfs", "above", 4],
+};
+const regionLabels = Object.keys(regionLayout)
+  .filter((name) => regionOf(name).length > 0)
+  .map((name) => regionLabel(name, ...regionLayout[name]));
 g.selectAll(".region-label")
   .data(regionLabels)
   .join("text")
@@ -188,43 +195,39 @@ g.selectAll(".region-label")
   .style("font-style", "italic")
   .text((d) => d.label);
 
-// --- Stars ------------------------------------------------------------------
+// Stars
 g.selectAll(".star")
   .data(stars)
   .join("circle")
   .attr("class", "star")
-  .attr("cx", (d) => x(d.temperature))
-  .attr("cy", (d) => y(d.luminosity))
-  .attr("r", 5)
-  .attr("fill", (d) => spectralColor(d.spectralType))
+  .attr("cx", (d) => x(d[TEMPERATURE]))
+  .attr("cy", (d) => y(d[LUMINOSITY]))
+  .attr("r", 4.5)
+  .attr("fill", (d) => colorOf(d[SPECTRAL]))
   .attr("fill-opacity", 0.72)
-  .attr("stroke", (d) => (d.spectralType === "A" ? t.ink : t.pageBg))
-  .attr("stroke-width", (d) => (d.spectralType === "A" ? 1.1 : 0.6));
+  .attr("stroke", t.pageBg)
+  .attr("stroke-width", 0.6);
 
-// --- Sun marker (distinct reference point) ----------------------------------
-g.append("circle")
-  .attr("cx", x(sun.temperature))
-  .attr("cy", y(sun.luminosity))
-  .attr("r", 11)
-  .attr("fill", spectralColor(sun.spectralType))
-  .attr("stroke", t.ink)
-  .attr("stroke-width", 2.5);
-g.append("text")
-  .attr("x", x(sun.temperature) + 18)
-  .attr("y", y(sun.luminosity) + 5)
-  .attr("fill", t.ink)
-  .style("font-size", "15px")
-  .style("font-weight", "600")
-  .text("Sun");
+// Sun marker (distinct reference point), drawn when the data names a star
+if (sun) {
+  g.append("circle")
+    .attr("cx", x(sun[TEMPERATURE]))
+    .attr("cy", y(sun[LUMINOSITY]))
+    .attr("r", 11)
+    .attr("fill", colorOf(sun[SPECTRAL]))
+    .attr("stroke", t.ink)
+    .attr("stroke-width", 2.5);
+  g.append("text")
+    .attr("x", x(sun[TEMPERATURE]) + 18)
+    .attr("y", y(sun[LUMINOSITY]) + 5)
+    .attr("fill", t.ink)
+    .style("font-size", "15px")
+    .style("font-weight", "600")
+    .text(sun[NAME]);
+}
 
-// --- Spectral-type color legend (explains the conventional hue mapping) -----
-const legendItems = [
-  { type: "O", label: "O / B — blue" },
-  { type: "A", label: "A — white" },
-  { type: "F", label: "F / G — yellow" },
-  { type: "K", label: "K — orange" },
-  { type: "M", label: "M — red" },
-];
+// Spectral-type legend
+const legendItems = types.filter((type) => classLegend[type] || !(type in classColors));
 const legendX = iw - 175;
 const legendY = -118;
 g.append("text")
@@ -233,7 +236,7 @@ g.append("text")
   .attr("fill", t.inkSoft)
   .style("font-size", "13px")
   .style("font-weight", "600")
-  .text("Spectral type");
+  .text(SPECTRAL);
 const legendRows = g
   .selectAll(".legend-item")
   .data(legendItems)
@@ -245,18 +248,17 @@ legendRows
   .attr("r", 6)
   .attr("cx", 6)
   .attr("cy", -4)
-  .attr("fill", (d) => spectralColor(d.type))
-  .attr("stroke", (d) => (d.type === "A" ? t.ink : "none"))
-  .attr("stroke-width", 1);
+  .attr("fill", (d) => colorOf(d))
+  .attr("fill-opacity", 0.72);
 legendRows
   .append("text")
   .attr("x", 18)
   .attr("y", 0)
   .attr("fill", t.inkSoft)
   .style("font-size", "13px")
-  .text((d) => d.label);
+  .text((d) => classLegend[d] ?? d);
 
-// --- Title ------------------------------------------------------------------
+// Title
 svg
   .append("text")
   .attr("x", width / 2)
