@@ -2,105 +2,99 @@ library: echarts
 language: javascript
 specification_id: coefficient-confidence
 created: '2026-09-01T23:19:48Z'
-updated: '2026-09-01T23:36:59Z'
+updated: '2026-12-13T17:14:14Z'
 generated_by: claude-sonnet
-workflow_run: 33570125664
+workflow_run: 49138500346
 issue: 3576
-language_version: 22.23.2
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/coefficient-confidence/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/coefficient-confidence/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/coefficient-confidence/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/coefficient-confidence/javascript/echarts/plot-dark.html
-quality_score: 89
+quality_score: 88
 review:
   strengths:
-  - 'Statistically sound data: the significant/not-significant flag matches whether
-    each confidence interval crosses zero for all 10 rows, and coefficients are ordered
-    by absolute magnitude descending as the spec requests.'
-  - Idiomatic ECharts custom-series renderItem builds the horizontal whisker (cap-line-cap)
-    primitives from api.coord, a genuinely distinctive technique beyond basic scatter/bar
-    usage.
-  - Significance is encoded through two independent channels (color AND whisker line
-    width), not color alone, which helps color-vision-deficient readers.
-  - Dashed zero-reference line via markLine communicates the null-hypothesis threshold
-    clearly, reinforcing the plot's storytelling purpose.
-  - 'Theme-adaptive chrome is correct in both renders: warm off-white / near-black
-    backgrounds, all text legible, brand green #009E73 identical between light and
-    dark.'
-  - Title format and legend labels match spec conventions exactly; axis label states
-    the effect measure with units ("Coefficient Estimate (percentage points)").
+  - Custom-series renderItem draws capped CI whiskers from api.coord, with encode
+    on lower and upper bounds so the value axis fits every interval
+  - 'Significance encoded twice (Imprint green #009E73 with 2.5 px whiskers vs muted
+    ink-soft gray with 1.5 px), agreeing with the zero-crossing of every interval'
+  - Dashed zero reference via markLine runs the full row height and is distinct from
+    the solid gridlines in both themes
+  - Rows ordered by absolute coefficient magnitude with full variable names; axis
+    label names the effect measure and unit
+  - Theme tokens threaded through all chrome; both renders fully legible
   weaknesses:
-  - Legend swatches only show dots, not the whisker line-width distinction used in
-    the plot body, so the color/weight double-encoding isn't previewed in the legend
-    itself — minor, doesn't affect the plot area.
-  - Design excellence is solid but fairly conventional for a forest/coefficient plot
-    (no extra polish like alternating row bands or effect-size annotations) — room
-    to push aesthetic sophistication further.
+  - 'Suggestion: show the whisker weight difference in the legend glyphs (for example
+    a line-with-dot legend icon) so the double encoding is previewed there.'
+  - 'Suggestion: a slightly heavier zero reference line would separate it further
+    from the gridlines at the same x-spacing.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Title "Website Conversion Drivers · coefficient-confidence · javascript · echarts · anyplot.ai" centered at top in dark ink, fully legible. Legend below title with two swatches ("Significant" green, "Not significant" gray). Y-axis lists 10 variable names in dark-gray text, x-axis "Coefficient Estimate (percentage points)" label below tick row. Subtle vertical gridlines at -9/-6/-3/0/3/6/9. Dashed vertical reference line at x=0.
-      Data: 10 rows, each a filled circle (18px) with a horizontal whisker (cap-line-cap) showing the confidence interval. First categorical series (significant) is the brand green #009E73 with a thicker whisker; non-significant rows are dark gray with a thinner whisker. Rows ordered by |coefficient| descending, matching the spec.
-      Legibility verdict: PASS — all title/legend/axis/tick text is clearly readable against the light background, no light-on-light issues.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: centered title "Website Conversion Drivers · coefficient-confidence · javascript · echarts · anyplot.ai" in dark ink; legend below it (green dot "Significant", gray dot "Not significant"); 10 variable names down the left; x ticks -9..9 in steps of 3; x-axis title "Coefficient Estimate (percentage points)". Light gray vertical gridlines, a dashed dark vertical line at 0 over the full row height.
+      Data: 10 rows ordered by |coefficient|; four significant rows in #009E73 with 2.5 px capped whiskers, six non-significant rows in dark gray with thinner whiskers that all cross zero.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Same title and legend, now rendered in white/light-gray text, fully legible. Gridlines and dashed zero-reference line switch to light tones appropriate for the dark surface. Axis labels and tick labels are light gray, clearly visible.
-      Data: Significant-row color is identical #009E73 green to the light render (confirmed). Non-significant rows switch from dark gray to a light gray tone (ink-soft chrome token, not a palette color) so they remain visible against the dark background — this is expected theme-adaptive chrome, not a data-color violation, since the only data-palette color in use is palette[0] (green).
-      Legibility verdict: PASS — no dark-on-dark failures; all text and markers are clearly distinguishable from the near-black background.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, legend, variable names, ticks and axis title in light ink, all readable; gridlines dim gray; zero line dashed light. No dark-on-dark text.
+      Data: significant rows identical #009E73 as in light; non-significant rows switch to light gray (ink-soft chrome token) and stay clearly visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All titles/labels/ticks readable in both themes, explicit font sizes
-          throughout
+        comment: Explicit sizes (title 17, axis title 16, ticks 14-15, legend 15);
+          all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between text, markers, or legend
+        comment: No text collisions; legend, labels and marks clear
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Sparse 10-point data with 18px markers and clearly visible whiskers/caps
+        comment: 10 sparse rows with 18 px markers, capped whiskers clearly visible;
+          legend glyphs match marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Significance encoded via color AND line width, not color alone; no
-          red-green pairing
+        comment: Green vs neutral gray plus thicker whisker for significant rows;
+          no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: No clipping, no overflow, balanced margins, canvas gate passed
+        comment: 3200x1800 canvas well used, nothing clipped, balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axis states the effect measure with units
+        comment: Value axis 'Coefficient Estimate (percentage points)' names measure
+          and unit
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73, identical across themes; backgrounds correct
-          in both renders'
+        comment: 'Significant = #009E73 in both themes; not-significant muted with
+          the ink-soft token; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 12
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -108,21 +102,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Custom whisker rendering and deliberate color/weight hierarchy, but
-          fairly conventional forest-plot presentation overall
+        comment: 'Beyond baseline: a deliberate weight hierarchy (2.5 px green whiskers
+          vs 1.5 px muted gray) that recedes non-significant rows'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Subtle single-axis gridlines, hidden ticks, generous whitespace
+        comment: 'Beyond baseline: axis ticks removed, horizontal gridlines off so
+          only value gridlines guide, capped whiskers sized to row spacing'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Dashed zero-reference line and color/weight-coded significance guide
-          the reader to the key takeaway
+        comment: 'Chosen focal point: non-significant rows pushed back to ink-soft
+          gray so the four significant drivers lead'
     spec_compliance:
       score: 15
       max: 15
@@ -132,26 +127,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct coefficient/forest plot with horizontal CI whiskers
+        comment: Horizontal coefficient plot with CI whiskers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Zero reference line, magnitude ordering, significance distinction,
-          horizontal layout all present
+        comment: 'C1-C5 all met: zero reference line (dashed, full height, distinct
+          from grid), magnitude ordering, significance by color in legend, horizontal
+          layout, effect-measure axis label'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=coefficient value, Y=variable name, correctly mapped
+        comment: Points at their estimates, whiskers span ci_lower..ci_upper; axis
+          -9..9 covers all intervals with readable ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format; legend labels match data semantics
+        comment: Descriptive prefix + mandated title format; legend 'Significant'
+          / 'Not significant'
     data_quality:
       score: 15
       max: 15
@@ -161,21 +159,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: variable, coefficient, ci_lower, ci_upper, significant all present
-          and internally consistent
+        comment: Both signs, significant and non-significant, intervals crossing and
+          clearing zero
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral e-commerce conversion-rate scenario
+        comment: Neutral, plausible e-commerce conversion drivers with real-sounding
+          predictor names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Percentage-point effect sizes and CI widths are sensible for the
-          domain
+        comment: Percentage-point effects of 0.3-4.8 with CI widths ~4.6-5.4; significance
+          flag agrees with zero-crossing for all 10 rows (checked); no Check values
+          in spec
     code_quality:
       score: 10
       max: 10
@@ -185,34 +185,35 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Minimal structure; renderItem callback is required by the ECharts
-          custom-series API, not superfluous abstraction
+        comment: Top-to-bottom; renderItem factory is what the ECharts custom series
+          asks for
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hardcoded deterministic data array
+        comment: Hardcoded deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No extraneous imports, uses global echarts only
+        comment: Uses global echarts and tokens only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI
+        comment: ECharts has no error-bar series; custom renderItem is the documented
+          way; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation:false
+        comment: Mount-node contract, animation:false, current API
     library_mastery:
-      score: 8
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -220,22 +221,31 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Correct use of custom series encode/coord, scatter, markLine
+        comment: 'Beyond defaults: custom series with encode on [lower, upper] so
+          the axis extent includes intervals, api.coord mapping, markLine for the
+          zero reference'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: Custom renderItem whisker construction is a genuinely distinctive
-          ECharts technique
+        comment: ECharts custom-series renderItem returning a group of line primitives
+          for capped whiskers
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-13T17:11:23Z'
 impl_tags:
   dependencies: []
   techniques:
+  - custom-renderer
   - error-bars
-  - annotations
+  - reference-line
+  - html-export
   patterns:
   - data-generation
+  - iteration-over-groups
   dataprep: []
   styling:
+  - publication-ready
   - minimal-chrome
