@@ -2,108 +2,107 @@ library: ggplot2
 language: r
 specification_id: map-marker-clustered
 created: '2026-05-23T11:59:57Z'
-updated: '2026-05-23T12:18:14Z'
+updated: '2026-12-13T02:42:38Z'
 generated_by: claude-sonnet
-workflow_run: 26331946288
+workflow_run: 49057116220
 issue: 3766
-language_version: 4.4.1
-library_version: 3.5.1
+language_version: 4.6.1
+library_version: 4.0.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/map-marker-clustered/r/ggplot2/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/map-marker-clustered/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 75
+quality_score: 83
 review:
   strengths:
-  - map_data('state') basemap with themed land/water fills and hairline state boundaries
-    stays quieter than the markers in both renders
-  - Cluster area proportional to count via scale_size_area makes NYC, Chicago, LA
-    and Texas stand out
-  - Each cluster takes its dominant category color, as the Notes ask
+  - Each cluster sits at the mean latitude/longitude of its members and single venues
+    at their own coordinates, so the markers read as true group centers (C2)
+  - scale_size(range = c(4, 11)) keeps even count-1 markers filled and large enough
+    to carry their count, while the 56/58 New York and 43 Texas clusters still dominate
+  - Count text switches per fill (dark ink on the light lavender Sports fill, white
+    on green and blue), so every count reads on its own marker in both themes
+  - map_data('state') basemap with theme-token land and water fills and hairline state
+    borders stays quieter than the markers in both renders
+  - guide_legend(override.aes) gives the Venue type keys marker-scale swatches and
+    the Venues size key a visible INK_SOFT fill in both themes
   weaknesses:
-  - 'VQ-01, SC-02 (light): the white ''1'' and ''2'' counts of the smallest clusters
-    overflow their near-invisible markers onto the pale land and water and barely
-    read → every count on its own filled marker. Likely cause: scale_size_area(max_size
-    = 18) with no minimum size.'
-  - 'VQ-03 (both): count-1/2 clusters shrink to near-zero-area dots, and the Venue
-    Type legend keys are tiny dots → a minimum marker size (scale_size(range = c(4,
-    18))) and legend keys at marker scale (guide_legend(override.aes = list(size =
-    5))). Likely cause: scale_size_area and the default fill-guide key size.'
-  - 'VQ-02 (both): the largest circles overlap their grid neighbours (64 over 15 and
-    19, 39 over 16) → keep adjacent clusters clear with a smaller max size or a coarser
-    grid. Likely cause: max_size = 18 against 3.5 deg grid spacing.'
-  - 'SC-02, SC-03 (both): clusters are drawn at fixed 3.5 deg grid nodes, not at the
-    center of their points, and single venues sit off their own coordinates, some
-    in the ocean → mean lat/lon of each cluster''s members and own positions for singletons.
-    Likely cause: aes(x = clon, y = clat).'
-  - 'VQ-07 (both): the neutral third category Arts uses matte red #AE3030 → Imprint
-    position 3 #4467A3. Likely cause: the IMPRINT vector.'
-  - 'VQ-06 (both): ''Longitude''/''Latitude'' without a unit → add (°). Likely cause:
-    labs().'
-  - 'Suggestion: a size-legend break near the largest cluster (64) would make the
+  - 'VQ-02 (both): neighbouring cluster markers overlap — the Colorado ''4'' Music
+    marker sits half under the ''11'' Sports marker, Chicago ''15'' under ''29'',
+    New York ''56'' under ''58'' → each marker clear of its neighbours, by merging
+    those adjacent cells into one cluster rather than moving any marker. Likely cause:
+    round(lat / grid_res) with grid_res = 4.5 cuts a metro''s venues across a cell
+    boundary, so two cell means land less than one marker diameter apart.'
+  - 'SC-02 (both): C1/C2 — nearby points of one metro are not merged into one cluster:
+    Los Angeles splits into 40 and 35, Denver into 4 and 11, Chicago into 15 and 29,
+    New York into 56 and 58 → one cluster per group of nearby points. Likely cause:
+    fixed grid cells instead of distance-based grouping (e.g. hclust() on the coordinates
+    with cutree(h = …)).'
+  - 'Suggestion: a size-legend break near the largest cluster (58) would make the
     top of the scale easier to read.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page; map panel in pale blue water with pale green US states and thin grey state boundaries (map_data('state')).
-      Chrome: bold dark title 'Venue Clusters · map-marker-clustered · r · ggplot2 · anyplot.ai', axis titles Longitude/Latitude, grey ticks, subtle grid; legend cards Venue Type (tiny dots) and Venues (5/20/50 grey circles). Readable.
-      Data: cluster markers on a regular 3.5 deg grid sized by area (scale_size_area), Music #009E73, Sports #C475FD, Arts #AE3030, white bold counts; count-1/2 clusters shrink to near-invisible dots so their white '1'/'2' labels sit on the pale map and barely read.
-      Legibility verdict: PASS (chrome); small-cluster counts weak
+      Background: warm off-white #FAF8F1 page; map panel in pale blue water with pale green contiguous-US states and thin grey state borders.
+      Chrome: bold dark title 'Venue Clusters · map-marker-clustered · r · ggplot2 · anyplot.ai', axis titles 'Longitude (°)' / 'Latitude (°)', grey ticks, subtle grid over the water; two legend cards on an elevated background: 'Venue type' (Music, Sports, Arts swatches at marker scale) and 'Venues' (5/20/50 grey circles). All readable.
+      Data: 33 cluster markers at member means, sized 4-11 by count; Music #009E73 (first series), Sports #C475FD with dark counts, Arts #4467A3 with white counts. Counts 1-58 in bold. Adjacent clusters overlap in Denver (4/11), Chicago (15/29) and New York (56/58).
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 page, dark navy water, dark olive states with light boundaries.
-      Chrome: light title, axis titles, ticks, legend text; no dark-on-dark text.
-      Data: categorical colors identical to the light render; small-cluster white counts read better on the dark map but their markers are still near-invisible.
+      Background: warm near-black #1A1A17 page, dark navy water, dark olive states with light borders.
+      Chrome: light title, axis titles, ticks and legend text; no dark-on-dark text; legend cards on #242420 with light frames; size key circles light grey and visible.
+      Data: categorical colors identical to the light render; marker outlines now page-dark; counts readable on every marker; the same overlaps as in light.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 23
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
         passed: true
-        comment: Chrome readable in both themes; white counts of count-1/2 clusters
-          overflow their tiny markers onto the pale map, and white on lavender has
-          low contrast
+        comment: Explicit sizes; title, ticks, legend and all counts readable in both
+          themes; count text contrast chosen per fill
       - id: VQ-02
         name: No Overlap
         score: 5
         max: 6
-        passed: true
-        comment: Large circles overlap grid neighbours (64 over 15 and 19, 39 over
-          16)
+        passed: false
+        comment: Adjacent clusters overlap in Denver (4/11), Chicago (15/29) and New
+          York (56/58) (defect line); all count text stays readable
       - id: VQ-03
         name: Element Visibility
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: Count-1/2 markers near zero area; Venue Type legend keys tiny
+        passed: true
+        comment: Minimum marker size 4 keeps count-1 clusters visible; legend swatches
+          at marker scale, size key filled INK_SOFT in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint hues, counts carried by text and size
+        comment: Imprint hues, count carried by text and size; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Map fills the canvas, nothing cut off
+        comment: Map fills the panel, legends balanced at the right, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Longitude/Latitude without degree unit
+        passed: true
+        comment: '''Longitude (°)'' / ''Latitude (°)'' with units, legend titles in
+          reader text'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Neutral third category Arts in matte red #AE3030 instead of #4467A3'
+        passed: true
+        comment: 'Music #009E73, Sports #C475FD, Arts #4467A3 in canonical Imprint
+          order; #FAF8F1 / #1A1A17 backgrounds; both renders theme-correct'
     design_excellence:
       score: 10
       max: 20
@@ -112,24 +111,24 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Themed land/water basemap with fine state boundaries, quiet behind
-          the markers
+        passed: false
+        comment: Theme-token land/water basemap and elevated legend cards, a coherent
+          cartographic look beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Page-colored marker outlines, hairline boundaries, legend cards on
-          elevated background
+        passed: false
+        comment: Page-colored marker outlines, count text color switched per fill
+          for contrast, hairline state borders
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
-        comment: Size hierarchy as the spec asks; no focal point beyond it
+        passed: false
+        comment: Size hierarchy as the spec asks; no focal point chosen beyond it
     spec_compliance:
-      score: 12
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -137,26 +136,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Clustered marker map, static snapshot
+        comment: Clustered marker map, one static zoom level
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 3
         max: 4
         passed: false
-        comment: C3, C4, C5 met; C1 missed for small clusters (count not legible on
-          its marker); C2 missed (grid-node placement)
+        comment: 'C3, C4, C5 met; C1/C2 partly missed: one metro''s nearby points
+          split into two overlapping clusters (defect line)'
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Single venues drawn at grid nodes, some in the ocean
+        comment: Clusters at member means, singletons at own coordinates, axes fitted
+          to the contiguous US
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct, both legends named
+        comment: Title format correct with descriptive prefix; both legends named
+          and matching
     data_quality:
       score: 15
       max: 15
@@ -166,13 +167,14 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Clusters 1-64, singletons, three categories
+        comment: Clusters 1-58, singletons, three categories, dominant category per
+          cluster
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Venues around real US metros, neutral
+        comment: Music/sports/arts venues around real US metros, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
@@ -188,7 +190,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script
+        comment: 'Linear script: tokens, data, clustering, plot, save'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -200,19 +202,19 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: ggplot2, dplyr, ragg all used; maps loaded via map_data
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Concise; basemap from map_data
+        comment: Concise dplyr clustering, no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png via ragg
+        comment: plot-{THEME}.png via ragg::agg_png
     library_mastery:
       score: 5
       max: 10
@@ -221,23 +223,26 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: map_data('state') with geom_polygon, scale_size_area, coord_fixed
+        passed: false
+        comment: map_data + geom_polygon basemap, coord_fixed, scale_size range, guide_legend(override.aes),
+          dplyr summarize
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
-        passed: true
+        passed: false
         comment: Nothing beyond the library prompt's mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-05363de124.aqr-9b09b6afa2.sg-52df7d232a.lib-9715f26d62
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  rendered_at: '2026-12-13T02:39:17Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - dplyr
+  - maps
   techniques:
-  - annotations
-  - layer-composition
   - custom-legend
+  - annotations
   patterns:
   - data-generation
   - groupby-aggregation
@@ -245,4 +250,4 @@ impl_tags:
   - binning
   styling:
   - alpha-blending
-  - edge-highlighting
+  - minimal-chrome
