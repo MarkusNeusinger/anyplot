@@ -51,16 +51,24 @@ const segments = d3
 // --- Scales --------------------------------------------------------------
 const cx = width / 2;
 const cy = height / 2 + 20;
-const outerR = 380;
-const innerR = 40;
+const outerR = 440;
 const maxTotal = d3.max(stackRows, (row) => d3.sum(speedBins, (_, b) => row[b]));
 const gridMax = Math.ceil(maxTotal / 10) * 10;
 const gridTicks = d3.range(10, gridMax + 1, 10);
 
-const radius = d3.scaleLinear().domain([0, gridMax]).range([innerR, outerR]);
+const radius = d3.scaleLinear().domain([0, gridMax]).range([0, outerR]);
 const angleStep = (2 * Math.PI) / directions.length;
 const padAngle = 0.05;
-const color = d3.scaleOrdinal().domain(speedBins).range(t.palette);
+// Ordered speed bins: evenly spaced steps along the Imprint marks ramp, calm to strong
+const ramp = d3
+  .scaleLinear()
+  .domain(t.seqMarks.map(([p]) => p))
+  .range(t.seqMarks.map(([, c]) => c))
+  .clamp(true);
+const color = d3
+  .scaleOrdinal()
+  .domain(speedBins)
+  .range(speedBins.map((_, b) => ramp(b / Math.max(1, speedBins.length - 1))));
 
 // --- SVG mount -------------------------------------------------------------
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
@@ -118,7 +126,7 @@ g.append("g")
   .attr("stroke-width", 1.5);
 
 // --- Compass direction labels --------------------------------------------------
-const labelR = outerR + 42;
+const labelR = outerR + 38;
 g.append("g")
   .selectAll("text")
   .data(directions)
