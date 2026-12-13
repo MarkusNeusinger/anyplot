@@ -7,7 +7,7 @@
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
-const margin = { top: 170, right: 210, bottom: 90, left: 95 };
+const margin = { top: 120, right: 210, bottom: 90, left: 95 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
