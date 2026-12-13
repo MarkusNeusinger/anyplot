@@ -9,31 +9,35 @@ const margin = { top: 140, right: 60, bottom: 160, left: 110 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data (in-memory, deterministic): quarterly revenue bridge, $K --------
-const changes = [
-  { label: "Starting Revenue", value: 850, type: "total" },
-  { label: "Cost of Goods Sold", value: -320, type: "change" },
-  { label: "Operating Expenses", value: -180, type: "change" },
-  { label: "R&D Investment", value: -95, type: "change" },
-  { label: "Marketing Spend", value: -60, type: "change" },
-  { label: "Tax Adjustment", value: -45, type: "change" },
-  { label: "Other Income", value: 25, type: "change" },
-  { label: "Net Profit", value: null, type: "total" },
+// Columns: set these to your data's column names
+const STEP = "Step"; // role: category
+const AMOUNT = "Amount ($K)"; // role: value
+
+// Data: replace this block with your own records, one object per row. The first row is
+// the start total, the last row (null amount) is the end total derived from the changes.
+const data = [
+  { [STEP]: "Starting Revenue", [AMOUNT]: 850 },
+  { [STEP]: "Cost of Goods Sold", [AMOUNT]: -320 },
+  { [STEP]: "Operating Expenses", [AMOUNT]: -180 },
+  { [STEP]: "R&D Investment", [AMOUNT]: -95 },
+  { [STEP]: "Marketing Spend", [AMOUNT]: -60 },
+  { [STEP]: "Tax Adjustment", [AMOUNT]: -45 },
+  { [STEP]: "Other Income", [AMOUNT]: 25 },
+  { [STEP]: "Net Profit", [AMOUNT]: null },
 ];
 
+// Plot: reads only data and the constants above
 let cumulative = 0;
-const steps = changes.map((d) => {
-  if (d.type === "total" && d.value !== null) {
-    cumulative = d.value;
-    return { ...d, start: 0, end: d.value };
+const steps = data.map((d, i) => {
+  const isTotal = i === 0 || i === data.length - 1;
+  if (i === 0) {
+    cumulative = d[AMOUNT];
+    return { label: d[STEP], total: true, value: cumulative, start: 0, end: cumulative };
   }
-  if (d.type === "change") {
-    const start = cumulative;
-    cumulative += d.value;
-    return { ...d, start, end: cumulative };
-  }
-  // final total: value derived from the running cumulative
-  return { ...d, value: cumulative, start: 0, end: cumulative };
+  if (isTotal) return { label: d[STEP], total: true, value: cumulative, start: 0, end: cumulative };
+  const start = cumulative;
+  cumulative += d[AMOUNT] ?? 0;
+  return { label: d[STEP], total: false, value: d[AMOUNT] ?? 0, start, end: cumulative };
 });
 
 const fmtTotal = (v) => `$${d3.format(",")(Math.round(v))}K`;
@@ -80,7 +84,7 @@ for (let i = 0; i < steps.length - 1; i++) {
 
 // --- Bars -----------------------------------------------------------------------
 const barColor = (d) => {
-  if (d.type === "total") return t.ink;
+  if (d.total) return t.ink;
   return d.value >= 0 ? t.palette[0] : t.palette[4];
 };
 
@@ -95,18 +99,32 @@ g.selectAll("rect.bar")
   .attr("fill", barColor)
   .attr("rx", 3);
 
-// --- Value labels -----------------------------------------------------------------
+// --- Value labels: change on top, running total beside the bar ---------------------
+const labelX = (d) => x(d.label) + x.bandwidth() / 2;
+const labelFill = () => t.ink;
 g.selectAll("text.value")
   .data(steps)
   .join("text")
   .attr("class", "value")
-  .attr("x", (d) => x(d.label) + x.bandwidth() / 2)
+  .attr("x", labelX)
   .attr("y", (d) => y(Math.max(d.start, d.end)) - 14)
   .attr("text-anchor", "middle")
-  .attr("fill", (d) => (d.type === "total" ? t.ink : barColor(d)))
+  .attr("fill", labelFill)
   .style("font-size", "16px")
   .style("font-weight", "600")
-  .text((d) => (d.type === "total" ? fmtTotal(d.value) : fmtChange(d.value)));
+  .text((d) => (d.total ? fmtTotal(d.value) : fmtTotal(d.end)));
+
+g.selectAll("text.delta")
+  .data(steps.filter((d) => !d.total))
+  .join("text")
+  .attr("class", "delta")
+  .attr("x", labelX)
+  .attr("y", (d) => y(Math.max(d.start, d.end)) - 38)
+  .attr("text-anchor", "middle")
+  .attr("fill", labelFill)
+  .style("font-size", "16px")
+  .style("font-weight", "600")
+  .text((d) => fmtChange(d.value));
 
 // --- X axis -----------------------------------------------------------------------
 const xAxis = g.append("g").attr("transform", `translate(0,${ih})`).call(d3.axisBottom(x));
@@ -134,7 +152,7 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "16px")
-  .text("Amount ($K)");
+  .text(AMOUNT);
 
 // --- Legend ------------------------------------------------------------------------
 const legendItems = [
