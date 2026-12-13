@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-3d-trajectory: 3D Line Plot for Trajectory Visualization
-// Library: d3 7.9.0 | JavaScript 22.23.2
-// Quality: 86/100 | Created: 2026-09-10
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 79/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -11,40 +11,39 @@ const ih = height - margin.top - margin.bottom;
 const cx0 = margin.left + iw / 2;
 const cy0 = margin.top + ih / 2;
 
-// --- Data: Lorenz attractor, integrated with RK4 (in-memory, deterministic) -
-const SIGMA = 10;
-const RHO = 28;
-const BETA = 8 / 3;
-const SIM_DT = 0.005;
-const SIM_STEPS = 8000; // t = 0..40 — long enough to switch between both wings
-const DOWNSAMPLE = 5; // 1601 plotted points — within the spec's 100-2000 range
+// Columns: set these to your data's column names
+const X = "X (state)"; // role: x
+const Y = "Y (state)"; // role: y
+const Z = "Z (state)"; // role: z
+const TIME = "Time (t)"; // role: color
 
-function lorenzDeriv(p) {
-  return {
-    dx: SIGMA * (p.y - p.x),
-    dy: p.x * (RHO - p.z) - p.y,
-    dz: p.x * p.y - BETA * p.z,
-  };
-}
+// Data: Lorenz attractor integrated with RK4 (in-memory, deterministic); replace
+// this block with your own records, one object per trajectory point in path order
+const data = (() => {
+  const SIGMA = 10;
+  const RHO = 28;
+  const BETA = 8 / 3;
+  const SIM_DT = 0.005;
+  const SIM_STEPS = 8000; // t = 0..40 — long enough to switch between both wings
+  const DOWNSAMPLE = 5; // 1601 plotted points — within the spec's 100-2000 range
+  const deriv = (p) => [SIGMA * (p[1] - p[0]), p[0] * (RHO - p[2]) - p[1], p[0] * p[1] - BETA * p[2]];
+  const shift = (p, k, h) => p.map((v, j) => v + k[j] * h);
+  const rows = [];
+  let p = [1, 1, 1];
+  for (let i = 0; i <= SIM_STEPS; i++) {
+    if (i % DOWNSAMPLE === 0) rows.push({ [X]: p[0], [Y]: p[1], [Z]: p[2], [TIME]: i * SIM_DT });
+    const k1 = deriv(p);
+    const k2 = deriv(shift(p, k1, SIM_DT / 2));
+    const k3 = deriv(shift(p, k2, SIM_DT / 2));
+    const k4 = deriv(shift(p, k3, SIM_DT));
+    p = p.map((v, j) => v + (SIM_DT / 6) * (k1[j] + 2 * k2[j] + 2 * k3[j] + k4[j]));
+  }
+  return rows;
+})();
 
-function rk4Step(p, dt) {
-  const k1 = lorenzDeriv(p);
-  const p2 = { x: p.x + (k1.dx * dt) / 2, y: p.y + (k1.dy * dt) / 2, z: p.z + (k1.dz * dt) / 2 };
-  const k2 = lorenzDeriv(p2);
-  const p3 = { x: p.x + (k2.dx * dt) / 2, y: p.y + (k2.dy * dt) / 2, z: p.z + (k2.dz * dt) / 2 };
-  const k3 = lorenzDeriv(p3);
-  const p4 = { x: p.x + k3.dx * dt, y: p.y + k3.dy * dt, z: p.z + k3.dz * dt };
-  const k4 = lorenzDeriv(p4);
-  return {
-    x: p.x + (dt / 6) * (k1.dx + 2 * k2.dx + 2 * k3.dx + k4.dx),
-    y: p.y + (dt / 6) * (k1.dy + 2 * k2.dy + 2 * k3.dy + k4.dy),
-    z: p.z + (dt / 6) * (k1.dz + 2 * k2.dz + 2 * k3.dz + k4.dz),
-  };
-}
-
-const simulated = [{ x: 1, y: 1, z: 1 }];
-for (let i = 1; i <= SIM_STEPS; i++) simulated.push(rk4Step(simulated[i - 1], SIM_DT));
-const points = simulated.filter((_, i) => i % DOWNSAMPLE === 0);
+// Plot: reads only data and the constants above
+const points = data.map((d) => ({ x: d[X], y: d[Y], z: d[Z] }));
+const timeExtent = d3.extent(data, (d) => d[TIME]);
 
 // --- 3D -> 2D projection: normalize, rotate (interactively, via drag), then
 // perspective-divide. "up" on screen is data z (classic Lorenz convention),
@@ -56,7 +55,7 @@ const xMid = (xExtent[0] + xExtent[1]) / 2;
 const yMid = (yExtent[0] + yExtent[1]) / 2;
 const zMid = (zExtent[0] + zExtent[1]) / 2;
 const maxRange =
-  Math.max(xExtent[1] - xExtent[0], yExtent[1] - yExtent[0], zExtent[1] - zExtent[0]) / 2;
+  (Math.max(xExtent[1] - xExtent[0], yExtent[1] - yExtent[0], zExtent[1] - zExtent[0]) / 2) || 1;
 
 const toUVW = (p) => ({
   u: (p.x - xMid) / maxRange,
@@ -64,8 +63,8 @@ const toUVW = (p) => ({
   w: (p.y - yMid) / maxRange,
 });
 
-let YAW = -0.95; // rotation around the vertical (v) axis — mutable, drag-controlled
-let PITCH = 0.42; // rotation around the horizontal (u) axis — mutable, drag-controlled
+let YAW = -0.42; // rotation around the vertical (v) axis — mutable, drag-controlled
+let PITCH = 0.45; // rotation around the horizontal (u) axis — mutable, drag-controlled
 const CAM_DIST = 3.4; // perspective camera distance, in normalized units
 
 function toCamera(p, yaw, pitch) {
@@ -101,9 +100,9 @@ const FRAME_CORNERS = [
   { u: uLo, v: vLo, w: wHi },
 ];
 const axisSpecs = [
-  { end: { u: uHi, v: vLo, w: wLo }, extent: xExtent, mid: xMid, axis: "u", label: "X (state)" },
-  { end: { u: uLo, v: vLo, w: wHi }, extent: yExtent, mid: yMid, axis: "w", label: "Y (state)" },
-  { end: { u: uLo, v: vHi, w: wLo }, extent: zExtent, mid: zMid, axis: "v", label: "Z (state)" },
+  { end: { u: uHi, v: vLo, w: wLo }, extent: xExtent, mid: xMid, axis: "u", label: X },
+  { end: { u: uLo, v: vLo, w: wHi }, extent: yExtent, mid: yMid, axis: "w", label: Y },
+  { end: { u: uLo, v: vHi, w: wLo }, extent: zExtent, mid: zMid, axis: "v", label: Z },
 ];
 
 // Fit the scale to the trajectory + the axis-frame endpoints together (for the
@@ -117,7 +116,7 @@ function computeFit(yaw, pitch) {
   const allRaw = trajectoryRaw.concat(frameRaw);
   const sxExtent = d3.extent(allRaw, (p) => p.sx);
   const syExtent = d3.extent(allRaw, (p) => p.sy);
-  const scale = 0.9 * Math.min(iw / (sxExtent[1] - sxExtent[0]), ih / (syExtent[1] - syExtent[0]));
+  const scale = 0.9 * Math.min(iw / (sxExtent[1] - sxExtent[0] || 1), ih / (syExtent[1] - syExtent[0] || 1));
   const sxMid = (sxExtent[0] + sxExtent[1]) / 2;
   const syMid = (syExtent[0] + syExtent[1]) / 2;
   const toPixel = (s) => ({ x: cx0 + (s.sx - sxMid) * scale, y: cy0 + (s.sy - syMid) * scale, depth: s.depth });
@@ -133,7 +132,8 @@ const floor = svg.append("g");
 const axes = svg.append("g");
 const trajectory = svg.append("g").attr("fill", "none");
 
-const seqColor = d3.scaleSequential(d3.interpolateRgbBasis(t.seq)).domain([0, points.length - 1]);
+const seqRamp = d3.scaleLinear().domain(t.seqMarks.map(([p]) => p)).range(t.seqMarks.map(([, c]) => c)).clamp(true);
+const seqColor = (i) => seqRamp(i / (points.length - 1));
 const line = d3
   .line()
   .x((p) => p.x)
@@ -192,17 +192,17 @@ function redraw() {
         .attr("y", tp.y + 16)
         .attr("text-anchor", "middle")
         .attr("fill", t.inkSoft)
-        .style("font-size", "12px")
+        .style("font-size", "15px")
         .text(d3.format(".0f")(tickVal));
     }
 
     axes
       .append("text")
-      .attr("x", p1.x)
-      .attr("y", p1.y - 12)
+      .attr("x", p1.x + ((p1.x - p0.x) / (Math.hypot(p1.x - p0.x, p1.y - p0.y) || 1)) * 45)
+      .attr("y", p1.y + ((p1.y - p0.y) / (Math.hypot(p1.x - p0.x, p1.y - p0.y) || 1)) * 45 - 8)
       .attr("text-anchor", "middle")
       .attr("fill", t.ink)
-      .style("font-size", "17px")
+      .style("font-size", "20px")
       .style("font-weight", "600")
       .text(spec.label);
   }
@@ -277,7 +277,7 @@ defs
   .data(stops)
   .join("stop")
   .attr("offset", (d) => `${d * 100}%`)
-  .attr("stop-color", (d) => d3.interpolateRgbBasis(t.seq)(d));
+  .attr("stop-color", (d) => seqRamp(d));
 
 legend
   .append("rect")
@@ -292,25 +292,25 @@ legend
   .attr("x", barWidth + 12)
   .attr("y", 4)
   .attr("fill", t.inkSoft)
-  .style("font-size", "13px")
-  .text("t = end");
+  .style("font-size", "15px")
+  .text(`t = ${timeExtent[1]}`);
 
 legend
   .append("text")
   .attr("x", barWidth + 12)
   .attr("y", barHeight)
   .attr("fill", t.inkSoft)
-  .style("font-size", "13px")
-  .text("t = 0");
+  .style("font-size", "15px")
+  .text(`t = ${timeExtent[0]}`);
 
 legend
   .append("text")
   .attr("x", 0)
   .attr("y", -20)
   .attr("fill", t.ink)
-  .style("font-size", "14px")
+  .style("font-size", "17px")
   .style("font-weight", "600")
-  .text("Time");
+  .text(TIME);
 
 // --- Title ----------------------------------------------------------------
 svg
@@ -319,7 +319,7 @@ svg
   .attr("y", 50)
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
-  .style("font-size", "21px")
+  .style("font-size", "22px")
   .style("font-weight", "600")
   .text("Lorenz Attractor · line-3d-trajectory · javascript · d3 · anyplot.ai");
 
@@ -329,5 +329,5 @@ svg
   .attr("y", 78)
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
-  .style("font-size", "13px")
+  .style("font-size", "15px")
   .text("Drag to rotate");

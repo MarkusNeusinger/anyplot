@@ -2,125 +2,113 @@ library: d3
 language: javascript
 specification_id: lightcurve-transit
 created: '2026-06-20T07:56:54Z'
-updated: '2026-06-20T08:21:53Z'
+updated: '2026-12-13T10:56:10Z'
 generated_by: claude-sonnet
-workflow_run: 27864714422
+workflow_run: 49100353818
 issue: 4559
-language_version: 22.22.3
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/lightcurve-transit/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/lightcurve-transit/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/lightcurve-transit/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/lightcurve-transit/javascript/d3/plot-dark.html
-quality_score: 89
+quality_score: 86
 review:
   strengths:
-  - 'Full spec compliance: phase-folded light curve with error bars, ±1σ confidence
-    band, smooth transit model overlay, and ~1% transit depth all correctly implemented'
-  - 'Expert D3 idiomatic usage: d3.area() for confidence band, d3.line() for model
-    curve, clipPath in <defs>, modern .data().join() binding, .datum() for continuous
-    paths — all hallmarks of expert D3 code'
-  - Deterministic data generation via LCG (seed=42) satisfies the browser-reproducibility
-    requirement with a proper Box-Muller Gaussian for photometric noise
-  - 'Strong data storytelling: transit window background highlight, dashed midpoint
-    vertical, and tight Y-domain all focus the viewer''s attention on the transit
-    event'
-  - 'Correct Imprint palette usage — first series (observations) = #009E73, second
-    series (model) = #C475FD — with all chrome tokens (t.ink, t.inkSoft, t.grid) properly
-    adapted per theme'
-  - 'Realistic astronomical data: 450-point phase-folded light curve with limb-darkened
-    transit model, per-point observational errors (0.0025–0.0035), and ~1.1% transit
-    depth matching Kepler/TESS survey parameters'
+  - 'All four characteristic properties met: relative flux with downward dip, phase-folded
+    0–1 axis, an error bar on every point, smooth model following ingress, curved
+    bottom and egress'
+  - 'Idiomatic D3: selection.join() for points and error bars, .datum() with d3.line/d3.area
+    generators, d3.axis with d3.format ticks, clipPath in defs'
+  - 'Clear layering in both themes: error bars at 0.45 alpha under 0.8-alpha points,
+    solid lavender model on top, Imprint colors identical across themes'
+  - Faint shaded transit window and dashed mid-transit line make the dip the focal
+    point without competing with the data
   weaknesses:
-  - ±1σ confidence band uses constant σ=0.003 across all phases (including the flat
-    out-of-transit region), creating a wide lavender band spanning ~23% of the total
-    Y-axis height. This makes the band visually dominant in the flat region and somewhat
-    misleading — the transit model has no actual uncertainty in the flat region, only
-    the measurements do. Consider deriving the shaded region from per-point fluxErr
-    values or narrowing it to better reflect photometric precision.
-  - Legend has no background box, so out-of-transit data points appear behind the
-    legend symbols and text in the upper-right corner. This doesn't fully obstruct
-    the legend text, but creates a slightly cluttered appearance. A subtle elevated-background
-    rect (t.elevatedBg) behind the legend would improve readability.
-  - 'Markers are slightly small (r=2.5 CSS px) for 450 data points: in the flat region,
-    individual measurements merge into a smear rather than distinct circles. Increasing
-    to r=3.0 with opacity=0.70 would maintain the density while making individual
-    points clearer in the transit ingress/egress shoulders.'
+  - 'VQ-02 (both): the legend sits over the upper-right data without a backing, and
+    error bars around phase 0.85–0.86 run through the ''Transit Model (±1σ)'' and
+    ''Observations'' entries → keep legend text clear of data (a t.pageBg/elevatedBg
+    backing rect, or a legend spot where no marks fall). Likely cause: legend placed
+    at lx = iw − 220, ly = 20 inside the data area with no background.'
+  - 'SC-03 (both): the y domain is hand-tuned from the transit depth, not from the
+    data, so it clips data: the lower error bars of the deepest in-transit points
+    (phase ≈0.48–0.50, flux ≈0.984–0.985) are cut at the axis floor (~0.982, an unlabeled
+    bound below the last tick 0.985), and upper error bars near phase 0.57 and 0.83
+    are cut at 1.010 → derive the domain from d3.extent of flux ± flux_err, then .nice().
+    Likely cause: yScale domain [transitBase − 0.5·depth, baseline + 0.82·depth] plus
+    the clipPath on the data group.'
+  - 'Suggestion: the ±1σ band is the mean photometric error drawn around the model;
+    labelling it as the expected scatter of the observations would describe it more
+    exactly than ''Transit Model (±1σ)''.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct surface color, clearly not pure white.
-      Chrome: Title "lightcurve-transit · javascript · d3 · anyplot.ai" in dark ink (#1A1A17), readable at 22px. Y-axis label "Relative Flux" and X-axis label "Orbital Phase" in dark ink at 16px, clearly legible. Tick labels in inkSoft at 14px — readable at full resolution; borderline at mobile widths but within D3 guidelines. Axis domain lines in inkSoft; subtle Y-axis grid lines in grid token (rgba 15% opacity). Legend text for "Transit Model (±1σ)" and "Observations" in inkSoft at 14px — readable but positioned without a background box, so scattered data points appear behind it in the upper-right area.
-      Data: First series (observations) = #009E73 green circles (r=2.5, opacity=0.80) with green error bars (opacity=0.45, stroke-width=1.3). Second series (transit model line) = #C475FD lavender (stroke-width=2.5) with a ±1σ confidence band in the same lavender (opacity=0.18). Transit window highlighted with a very subtle lavender fill (palette[1], opacity=0.07); dashed lavender vertical at phase=0.5 marks the transit midpoint. The transit dip at phase≈0.5 is clearly visible (flux drops ~1.1% to ~0.989). Tight Y-domain (0.9835–1.009) ensures the transit depth fills the canvas rather than sitting in a narrow bottom strip.
-      Legibility verdict: PASS — all text readable against the light background; no light-on-light failures observed.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold title 'lightcurve-transit · javascript · d3 · anyplot.ai' in dark ink centered at top; y title 'Relative flux', x title 'Orbital Phase'; ticks 0.985–1.010 and 0.0–1.0 in inkSoft; subtle y-only grid; all readable.
+      Data: ~450 #009E73 points with pale green error bars; flat baseline at 1.000 with a lavender (#C475FD) model line and a pale lavender ±1σ band; ~1.1% dip at phase 0.5 inside a faint lavender transit-window band with a dashed midpoint line. Legend top right overlaps some error bars. Lowest error bars cut at the axis floor (~0.982).
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct surface color, clearly not pure black.
-      Chrome: Title uses t.ink (#F0EFE8 in dark mode) — light cream text on dark background, readable. Axis labels and tick labels use t.ink / t.inkSoft (#B8B7B0 in dark mode) — both visible and contrasting well against the dark surface (estimated contrast ratio ~8.8:1 for inkSoft on dark bg). Grid lines use dark-mode grid token (rgba(240,239,232,0.15)) — subtle and appropriate.
-      Data: Observations remain #009E73 (identical to light render — data colors do not flip). Transit model line and confidence band remain #C475FD. The lavender confidence band is visually MORE prominent in the dark render (same opacity=0.18, but higher perceptual contrast on dark background), creating a more visually dominant horizontal band in the flat region than in the light render. Transit dip is clearly visible at the same depth. No dark-on-dark failures observed.
-      Legibility verdict: PASS — all text readable against the dark background; no dark-on-dark failures. Data colors are identical to light render (only chrome flips as required).
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title and axis titles in light ink, ticks in light inkSoft, grid subtle; no dark-on-dark text.
+      Data: same #009E73 points and #C475FD model/band as light (categorical colors identical); band and transit window read as a muted purple wash; error bars darker but visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set (title 22px, axis labels 16px, tick
-          labels 14px, legend 14px). Both renders fully legible at desktop. Minor
-          deduction: 14px tick labels borderline at mobile width (~400px display),
-          though within D3 style-guide range.'
+        comment: Title 22px, axis titles 16px, ticks and legend 14px (library-guide
+          sizes); all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 5
         max: 6
         passed: true
-        comment: No text-on-text overlap. Legend lacks a background box, so data points
-          appear behind legend symbols/text in the upper-right, creating a slightly
-          cluttered appearance. Legend text still readable.
+        comment: No text-on-text collision; error bars run through the legend entries
+          in the upper right (defect line)
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: All visualization layers visible. Markers (r=2.5, opacity=0.80) slightly
-          small for 450 points — merge into a band in flat region. Error bars (opacity=0.45)
-          clearly visible. Model line and confidence band clearly distinct.
+        comment: 450 points at r=2.5/0.8 alpha with 0.45-alpha error bars beneath;
+          dense baseline band is permitted by the spec; legend glyphs visible in both
+          themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Two-color scheme (#009E73 green + #C475FD lavender) is CVD-safe.
-          Good luminance separation. No red-green sole-signal issue.'
+        comment: Green observations vs lavender model differ in hue and lightness;
+          CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (no /tmp/anyplot-canvas-gate.txt). Landscape orientation,
-          sized from window.ANYPLOT_SIZE. Generous margins (top=80, right=80, bottom=100,
-          left=120). No overflow or clipping. Good canvas utilization.
+        comment: Canvas gate passed; plot fills the landscape canvas with balanced
+          margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Relative Flux'' and ''Orbital Phase'' are domain-appropriate,
-          descriptive labels for astronomical light curves. Units implicit in context
-          (normalized flux, phase 0-1).'
+        comment: '''Relative flux'' and ''Orbital Phase'' are descriptive; both quantities
+          are dimensionless'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series = #009E73 (brand green). Second = #C475FD (Imprint
-          palette[1] lavender). Data colors identical across themes. Backgrounds #FAF8F1
-          / #1A1A17. All chrome via t.ink / t.inkSoft / t.grid tokens.'
+        comment: 'Observations #009E73, model #C475FD (Imprint 1–2) identical in both
+          themes; #FAF8F1/#1A1A17 backgrounds, chrome from tokens'
     design_excellence:
-      score: 13
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -128,32 +116,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above defaults: transit window background highlight (palette[1]
-          at 0.07 opacity), dashed midpoint vertical, ±1σ confidence band, tight Y-domain
-          for transit focus, careful opacity layering. Clearly above a ''well-configured
-          default'' but not yet at FiveThirtyEight publication level. Constant-width
-          band is a simplification a professional would notice.'
+        comment: Deliberate opacity layering (band 0.18, error bars 0.45, points 0.8,
+          solid model line) and a combined band+line legend glyph
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Y-axis grid only (subtle, grid token). Tick marks inherit grid color
-          (nearly invisible). Error bars at 0.45 opacity below data points at 0.80.
-          L-shaped axes. Generous margins. The constant ±1σ band being visually wider/more
-          dominant in the dark render is a mild refinement gap.
+        comment: Y-only grid at the 0.005 ticks, error bars layered beneath points,
+          data clipped to the axes frame; legend placement over data is not refined
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: 'Transit is clearly the focal point: transit window highlight draws
-          the eye, dashed midpoint marks the deepest flux, tight Y-domain makes the
-          1.1% dip visually substantial, model overlay shows the expected signal.
-          Visual hierarchy guides viewer from flat photometry → ingress → transit
-          minimum → egress.'
+        comment: 'Self-chosen focal point: faint shaded transit window and dashed
+          mid-transit line draw the eye to the dip'
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -161,31 +141,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Phase-folded astronomical light curve with time-series scatter +
-          error bars + model overlay. Correct chart type for transit detection.
+        comment: 'Phase-folded light curve: scatter with error bars and model overlay'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Error bars on each data point, smooth transit model curve, phase-folded
-          0-1, flux dip going downward, ~1% depth, limb-darkened model shape. All
-          spec requirements met.
+        comment: C1 relative flux with downward dip, C2 phase folded 0–1, C3 error
+          bar on every point, C4 smooth model over scatter, flat outside transit;
+          all present
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
         passed: true
-        comment: X=Orbital Phase (0-1), Y=Relative Flux (normalized, transit dip downward).
-          Correct assignment.
+        comment: x=phase, y=relative flux correct, but the hand-tuned y domain clips
+          error bars at both ends (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''lightcurve-transit · javascript · d3 · anyplot.ai'' — correct
-          format. Legend: ''Transit Model (±1σ)'' and ''Observations'' — clear and
-          accurate.'
+        comment: Title in the mandated format; legend names model and observations
     data_quality:
       score: 15
       max: 15
@@ -195,25 +172,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows complete light curve cycle: out-of-transit baseline, ingress
-          shoulder, transit minimum, egress shoulder, return to baseline. Both scatter
-          variability and systematic transit shape visible.'
+        comment: Baseline, ingress, curved limb-darkened bottom, egress, scatter vs.
+          error bars all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Realistic Kepler/TESS-style photometry: 450 phase-folded observations,
-          ~1.1% transit depth (Jupiter-sized exoplanet), photometric noise 0.0025-0.0035
-          (consistent with space-based survey precision). Neutral scientific scenario.'
+        comment: 'Simulated hot-Jupiter transit, ~1.1% depth, 2.5–3.5 ppt errors,
+          3.5 d period: plausible TESS-like photometry, neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Transit depth 0.011 (1.1%), photometric scatter 0.003, phase range
-          0-1, N=450 within spec range 200-1000. All values physically plausible for
-          exoplanet transit photometry.
+        comment: No Check values in the spec; depth ~1.1% read off the axis (minimum
+          ≈0.989), 450 points within 200–1000
     code_quality:
       score: 10
       max: 10
@@ -223,70 +197,62 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Three minimal helper functions (lcg, randn, transitFlux) are all
-          required by the problem: browser has no seeded RNG (mandated by D3 guide),
-          and a transit model function is necessary for generating both data and model
-          curve. Remaining code is flat and sequential.'
+        comment: Flat top-to-bottom; lcg/randn seeded generator and a short transitFlux
+          helper above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: LCG with fixed seed=42 provides full determinism in browser environment
-          where Math.random() is not seedable.
+        comment: Fixed-seed LCG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No import statements (d3 is a global). Only window.ANYPLOT_TOKENS,
-          window.ANYPLOT_SIZE, and d3 are used.
+        comment: d3 global only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, well-structured code with comments explaining WHY (not WHAT).
-          No fake UI elements. No over-engineering. Logical section ordering.
+        comment: Appropriate complexity; d3.area/d3.line generators, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'D3 library output handled by harness. Implementation correctly uses
-          window.ANYPLOT_SIZE, window.ANYPLOT_TOKENS, and appends one SVG to #container.'
+        comment: 'Mounts one svg in #container sized from ANYPLOT_SIZE; harness saves
+          PNG+HTML; D3 7 API'
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: 'Expert D3 usage: d3.select/append/attr chain, .call(d3.axisBottom/Left),
-          modern .data().join() binding, .datum() for continuous data paths, d3.line/area
-          generators, clipPath in <defs>, d3.format for tick labels, d3.scaleLinear
-          with .nice().'
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: 'd3.area() for confidence band (SVG area path generator), clipPath/defs
-          pattern (SVG-native approach unique to D3), .datum() vs .data() distinction
-          for continuous paths, d3.format() number formatting. These features are
-          meaningfully D3-specific. Deduction: for a 2D line/scatter chart, could
-          push further into unique D3 capabilities.'
+        comment: selection.join data binding, .datum() for paths, d3.axis generators
+          with d3.format, scaleLinear().nice()
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: d3.area band generator with d3.curveMonotoneX, SVG clipPath in defs
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T10:52:59Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
+  - layer-composition
   - custom-legend
+  - html-export
   patterns:
   - data-generation
-  - iteration-over-groups
   dataprep: []
   styling:
   - alpha-blending
