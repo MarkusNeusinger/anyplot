@@ -1,7 +1,7 @@
 // anyplot.ai
 // sequence-logo-basic: Sequence Logo for Motif Visualization
-// Library: d3 7.9.0 | JavaScript 22.23.2
-// Quality: pending | Created: 2026-08-26
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 81/100 | Updated: 2026-12-13
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
