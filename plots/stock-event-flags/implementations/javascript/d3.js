@@ -1,7 +1,7 @@
 // anyplot.ai
 // stock-event-flags: Stock Chart with Event Flags
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 82/100 | Updated: 2026-12-13
+// Quality: 86/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const inkMuted = t.theme === "light" ? "#6B6A63" : "#A8A79F";
@@ -70,7 +70,7 @@ const types = [...new Set(data.filter((e) => e[EVENT_TYPE] != null).map((e) => e
   const ib = TYPE_ORDER.indexOf(b);
   return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
 });
-const eventColor = d3.scaleOrdinal().domain(types).range(t.palette);
+const eventColor = d3.scaleOrdinal().domain(types).range(t.palette.slice(1)); // position 1 is the price line's color
 const flags = data
   .filter((e) => e[EVENT_DATE] != null && e[EVENT_TYPE] != null)
   .map((e, i) => {
@@ -152,7 +152,7 @@ g.append("path")
 // Flags sit in two fixed lanes at the top/bottom of the plot area (alternating
 // by event index) so they never obscure the price line; a dashed connector
 // ties each flag to its exact date/price on the line.
-const FLAG_W = 140;
+const FLAG_W = 172;
 const FLAG_H = 46;
 const LANE_UP_TOP = 6;
 const LANE_DOWN_TOP = ih - FLAG_H - 6;
@@ -166,6 +166,9 @@ const flagGroups = g
   .join("g")
   .attr("class", "flag")
   .attr("transform", (d) => `translate(${x(d.date)},0)`);
+
+// Native tooltip with the full event details
+flagGroups.append("title").text((d) => `${d.label} (${d.type}) · ${d3.utcFormat("%Y-%m-%d")(d.date)}`);
 
 // Vertical dashed connector from flag to price point
 flagGroups

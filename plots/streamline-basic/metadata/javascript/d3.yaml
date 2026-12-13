@@ -2,56 +2,54 @@ library: d3
 language: javascript
 specification_id: streamline-basic
 created: '2026-09-09T19:02:14Z'
-updated: '2026-09-09T19:18:50Z'
+updated: '2026-12-13T14:34:53Z'
 generated_by: claude-sonnet
-workflow_run: 34391816023
+workflow_run: 49121502362
 issue: 2861
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/streamline-basic/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/streamline-basic/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/streamline-basic/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/streamline-basic/javascript/d3/plot-dark.html
-quality_score: 93
+quality_score: 81
 review:
   strengths:
-  - 'Both attempt-1 weaknesses are resolved: axis labels now carry explicit units
-    ("X/Y Position (R)"), and a new peak-speed annotation with leader line and marker
-    gives the plot a clear storytelling focal point.'
-  - Colorbar refined with rounded corners and a matching stroke, replacing the previously
-    plain bare rectangle.
-  - Cylinder fill opacity raised to 0.4 in the dark render, making the obstacle read
-    more solidly as a filled shape rather than depending entirely on its stroke outline.
-  - Physically accurate potential flow (uniform stream + doublet) with correct textbook
-    radius relationship R = sqrt(kappa/U), equal pixel-per-unit aspect ratio, RK4-integrated
-    streamlines, and dual encoding of velocity magnitude via both stroke color (imprint_seq)
-    and stroke width.
-  - All text explicitly sized and fully readable in both themes with no dark-on-dark/light-on-light
-    failures and no edge clipping.
+  - Streamlines RK4-integrated through a bilinearly interpolated u/v grid, smooth
+    and non-crossing, seeded evenly along the whole inflow edge
+  - Speed double-encoded by imprint_seq marks stops (t.seqMarks) and stroke width,
+    with a color bar titled 'Speed |v|' in both themes
+  - Equal pixel-per-unit scales keep the flow geometry undistorted
+  - 'Physically correct potential flow past a cylinder: peak speed 1.89 next to the
+    surface matches 1 + 1/r^2'
+  - All text explicitly sized and readable on both backgrounds, no clipping
   weaknesses:
-  - Design excellence, while improved, is still a step below exceptional -- most of
-    the visual interest comes from the physics itself rather than additional deliberate
-    composition choices; a subtle secondary touch (e.g. a faint stagnation-streamline
-    highlight, or varying stroke opacity by density) could push DE-01 further in a
-    future iteration.
-  - 'LM-02 remains the weakest category: the D3-specific mechanics used (clipPath,
-    gradient defs, scaleSequential) are correct but not particularly distinctive versus
-    what the same visual would require in another SVG-capable library.'
+  - 'VQ-05 (both): the rotated ''Y Position (R)'' title sits about 100 CSS px left
+    of the y tick labels, detached from its axis, because the equal-aspect plot is
+    centered inside a wider inner area while the title stays at margin.left - 48 →
+    place it about 50 px left of the axis line. Likely cause: the y-title transform
+    uses margin.left instead of offsetX.'
+  - 'SC-03 (both): the color bar carries only two ticks, at the non-round extremes
+    0.53 and 1.89, so a speed cannot be read off an intermediate color → round ticks
+    across the range (0.6, 0.8 … 1.8). Likely cause: the hand-built legendTicks array
+    instead of d3.axisRight on a linear scale over speedExtent.'
+  - 'Suggestion: sparse direction arrows along a few streamlines, as the spec allows,
+    would show the flow direction without a reader inferring it from the inflow edge.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 -- not pure white, not dark.
-      Chrome: Dark, bold title "streamline-basic · javascript · d3 · anyplot.ai" centered at top. Axis labels "X Position (R)" and "Y Position (R)" (units fixed from attempt 1). Dark-gray tick labels along a clean L-shaped bottom+left axis frame, no gridlines. Colorbar labeled "|v|" with min/max tick labels on the right. Peak-speed annotation label "Peak speed |v| ≈ 1.89" with leader line and marker dot. All chrome text is clearly readable.
-      Data: ~19 streamlines flow left-to-right around a filled gray circular cylinder, colored teal-green (low speed, |v| ≈ 0.53, matching first Imprint stop #009E73) to blue (high speed, |v| ≈ 1.89) via the imprint_seq sequential scale -- classic potential-flow-past-a-cylinder topology. Line width also increases with local speed.
+      Background: warm off-white, consistent with #FAF8F1.
+      Chrome: bold dark title 'streamline-basic · javascript · d3 · anyplot.ai' centered at top; axis titles 'X Position (R)' and 'Y Position (R)' in dark ink; dark-gray ticks -4..4 and -2..2 on a left+bottom frame, no grid; color bar on the right titled 'Speed |v|' with ticks 0.53 and 1.89 only. The y-axis title sits far left of its tick labels. All text readable.
+      Data: 20 streamlines enter from the left edge and part around an undrawn circular region of radius 1 at the origin, reconverging to the right; colors run from green (#009E73 end, slow lines near the stagnation regions) through teal/blue to dark indigo on the innermost, widest arcs over the cylinder shoulders; widths grow with speed. The outermost pair leave through the top and bottom edges near x = -2.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 -- not pure black, not light.
-      Chrome: Title, axis labels, tick labels, legend text, and annotation label all flipped to light/off-white and remain fully readable. No dark-on-dark failures anywhere.
-      Data: Streamline geometry and the teal-green-to-blue speed color mapping are pixel-identical to the light render -- only chrome (background, text, cylinder fill/stroke, annotation marker stroke) adapted to theme. Cylinder fill opacity (0.4) plus light stroke ring makes the obstacle read clearly as a solid shape.
+      Background: warm near-black, consistent with #1A1A17.
+      Chrome: title, axis titles and color-bar title in light ink, ticks in light gray; no dark-on-dark text anywhere.
+      Data: same geometry; the continuous ramp takes the dark marks stops (olive at the slow end, green/teal through to pale blue at the fast end), as a continuous ramp should flip; color bar matches the lines.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -59,71 +57,73 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text explicitly sized, readable in both themes
+        comment: All text sizes set explicitly (title 22px, axis titles 16px, ticks
+          14px, color bar 14-16px); readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between text, streamlines, or legend
+        comment: No text collides with text or streamlines
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Stroke width scales with speed, density well balanced (~19 lines)
+        comment: 20 streamlines at 1.4-3.6px, density balanced, neighbors stay separate
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Sequential green-to-blue scale is CVD-safe
+        comment: Sequential ramp varies in lightness, CVD-safe; lines contrast with
+          both backgrounds
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Canvas gate passed, correct landscape proportions, nothing clipped
+        passed: false
+        comment: Y-axis title detached about 100 px from its tick labels (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Units added: X/Y Position (R) -- fixes attempt 1 weakness'
+        comment: 'X/Y Position (R): descriptive with the unit (cylinder radii)'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq correctly used for single-polarity speed data; correct
-          theme backgrounds
+        comment: imprint_seq with the theme's marks stops (t.seqMarks) for lines on
+          the page; backgrounds and chrome theme-correct
     design_excellence:
-      score: 16
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
-        passed: true
-        comment: Physically-motivated field plus new peak-speed annotation lift it
-          above a plain default
+        passed: false
+        comment: Style-guide baseline; the equal-aspect frame is geometry, not typography
+          or hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Colorbar refined with rounded, stroked treatment; minimal spines,
-          generous whitespace
+        passed: false
+        comment: 'No grid, two spines: the baseline, nothing beyond it'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Annotated peak-speed point gives a clear focal point on top of color/width
-          encoding
+        passed: false
+        comment: The chosen field puts the darkest, widest lines on the accelerated
+          flow over the cylinder shoulders, a focal point that comes from the data
+          choice
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -131,26 +131,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct streamline plot
+        comment: Correct streamline plot, single field, no excluded layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Color and width both encode velocity magnitude, balanced density,
-          distributed seeds
+        comment: Color and width encode speed with a named color bar; seeds spread
+          across the whole inflow edge; balanced density
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: X/Y correctly mapped, full domain shown
+        passed: false
+        comment: Equal-aspect axes fitted to the domain; the color bar has only two
+          non-round ticks (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; colorbar legend labeled and ticked
+        comment: Title format correct; color bar titled 'Speed |v|'
     data_quality:
       score: 15
       max: 15
@@ -160,80 +161,91 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full field topology, obstacle, color+width encoding, annotation
+        comment: Shows splitting, acceleration and reconvergence around the obstacle
+          and the stagnation regions
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Physically accurate potential flow past a cylinder, neutral topic
+        comment: Potential flow past a circular cylinder, a textbook fluid-dynamics
+          case
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Sensible domain and speed range for the classic textbook case
+        comment: 'Checked: free-stream speed about 1 far from the cylinder; peak 1.89
+          at the innermost line (r about 1.05, analytical 1 + 1/r^2 = 1.91); streamlines
+          symmetric fore and aft as potential flow requires'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Helper functions (fieldAt, rk4Step) are mathematically necessary
-          for streamline integration, not incidental abstraction
+        comment: Top to bottom; fieldAt/rk4Step are math helpers above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic, no RNG
+        comment: Deterministic, no randomness
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only d3 global used
+        comment: Only the d3 global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for RK4 streamline tracing, no fake functionality
+        comment: RK4 tracing has no d3 equivalent; nothing written out that d3 computes
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, current D3 v7 API
+        comment: Mount-node contract, current d3 7 API
     library_mastery:
-      score: 8
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: scaleLinear, scaleSequential, axisBottom/Left, clipPath, data joins
-          all idiomatic
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: false
-        comment: Correct but not particularly distinctive D3-specific mechanics
+        comment: 'scaleLinear, axisBottom/axisLeft, data join of segments, d3.bisectRight/extent/range:
+          correct usage, default level'
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: SVG gradient and clipPath used as any d3 file would; nothing distinctive
+          beyond the mandated patterns
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T14:30:57Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
-  - annotations
+  - custom-legend
+  - clip-path
+  - gradient-fill
   patterns:
   - data-generation
-  dataprep: []
+  - iteration-over-groups
+  dataprep:
+  - interpolation
+  - numerical-integration
   styling:
-  - alpha-blending
-  - custom-colormap
+  - publication-ready
