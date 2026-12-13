@@ -7,15 +7,21 @@
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 
-// --- Data — Streaming subscriber share (illustrative, 2024) ------------------
+// Columns: set these to your data's column names
+const SERVICE = "Service"; // role: category
+const SHARE = "Share (%)"; // role: value
+
+// Data — Streaming subscriber share (illustrative, 2024)
 const data = [
-  { category: "Netflix", value: 30 },
-  { category: "Disney+", value: 22 },
-  { category: "Amazon Prime", value: 18 },
-  { category: "HBO Max", value: 16 },
-  { category: "Hulu", value: 14 },
+  { [SERVICE]: "Netflix", [SHARE]: 30 },
+  { [SERVICE]: "Disney+", [SHARE]: 22 },
+  { [SERVICE]: "Amazon Prime", [SHARE]: 18 },
+  { [SERVICE]: "HBO Max", [SHARE]: 16 },
+  { [SERVICE]: "Hulu", [SHARE]: 14 },
 ];
-const total = d3.sum(data, (d) => d.value);
+
+// Plot
+const total = d3.sum(data, (d) => d[SHARE]);
 
 // --- SVG mount ---------------------------------------------------------------
 const svg = d3
@@ -39,13 +45,13 @@ const cy = (pieAreaY0 + pieAreaY1) / 2;
 // --- Colors — Imprint palette positions 1..N in canonical order --------------
 const color = d3
   .scaleOrdinal()
-  .domain(data.map((d) => d.category))
+  .domain(data.map((d) => d[SERVICE]))
   .range(t.palette);
 
 // --- Pie + arc generators ----------------------------------------------------
 const pieGen = d3
   .pie()
-  .value((d) => d.value)
+  .value((d) => d[SHARE])
   .sort(null);
 const arcs = pieGen(data);
 const arc = d3.arc().innerRadius(0).outerRadius(radius);
@@ -55,7 +61,7 @@ const labelArc = d3
   .outerRadius(radius * 0.62);
 
 // Slightly explode the largest slice for emphasis (per spec)
-const maxIdx = d3.maxIndex(data, (d) => d.value);
+const maxIdx = d3.maxIndex(data, (d) => d[SHARE]);
 const explodeR = 36;
 
 const g = svg.append("g").attr("transform", `translate(${cx},${cy})`);
@@ -71,7 +77,7 @@ g.selectAll("path.slice")
     return `translate(${Math.cos(mid) * explodeR},${Math.sin(mid) * explodeR})`;
   })
   .attr("d", arc)
-  .attr("fill", (a) => color(a.data.category))
+  .attr("fill", (a) => color(a.data[SERVICE]))
   .attr("stroke", t.pageBg)
   .attr("stroke-width", 3);
 
@@ -96,7 +102,7 @@ g.selectAll("text.pct")
   .attr("fill", "#FAF8F1")
   .style("font-size", (a) => (a.index === maxIdx ? "44px" : "30px"))
   .style("font-weight", (a) => (a.index === maxIdx ? "700" : "600"))
-  .text((a) => `${Math.round((a.data.value / total) * 100)}%`);
+  .text((a) => `${Math.round((a.data[SHARE] / total) * 100)}%`);
 
 // --- Title -------------------------------------------------------------------
 svg
@@ -128,7 +134,7 @@ item
   .attr("width", 28)
   .attr("height", 28)
   .attr("rx", 6)
-  .attr("fill", (d) => color(d.category));
+  .attr("fill", (d) => color(d[SERVICE]));
 item
   .append("text")
   .attr("x", 46)
@@ -136,4 +142,4 @@ item
   .attr("dominant-baseline", "central")
   .attr("fill", t.ink)
   .style("font-size", "24px")
-  .text((d) => d.category);
+  .text((d) => d[SERVICE]);
