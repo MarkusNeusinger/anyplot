@@ -7,16 +7,16 @@
 const t = window.ANYPLOT_TOKENS;
 
 // Columns: set these to your data's column names
-const X = "X coordinate"; // role: x
-const Y = "Y coordinate"; // role: y
-const Z = "Density"; // role: z
+const X = "Easting (km)"; // role: x
+const Y = "Northing (km)"; // role: y
+const Z = "Elevation (m)"; // role: z
 
-// Data: a bivariate surface with two Gaussian peaks on a 91 x 91 grid (-3 to 3)
+// Data: terrain with two hills (heights in metres) on a 91 x 91 grid, -3 to 3 km
 const data = Array.from({ length: 91 * 91 }, (_, k) => {
   const x = Number((-3 + (k % 91) * (6 / 90)).toFixed(4));
   const y = Number((-3 + Math.floor(k / 91) * (6 / 90)).toFixed(4));
-  const g1 = Math.exp(-((x - 1.3) ** 2 + (y - 1.0) ** 2) / (2 * 0.36));
-  const g2 = 0.85 * Math.exp(-((x + 1.0) ** 2 + (y + 1.0) ** 2) / (2 * 0.64));
+  const g1 = 120 * Math.exp(-((x - 1.3) ** 2 + (y - 1.0) ** 2) / (2 * 0.36));
+  const g2 = 102 * Math.exp(-((x + 1.0) ** 2 + (y + 1.0) ** 2) / (2 * 0.64));
   return { [X]: x, [Y]: y, [Z]: g1 + g2 };
 });
 
@@ -90,7 +90,7 @@ levels.forEach((level, li) => {
     const score = (mx - xs.length / 2) * Math.cos(angle) + (my - ys.length / 2) * Math.sin(angle);
     if (score > bestScore) { bestScore = score; best = si; }
   });
-  segs.forEach((s, si) => segData.push([s[0][0], s[0][1], s[1][0], s[1][1], si === best ? level.toFixed(2) : ""]));
+  segs.forEach((s, si) => segData.push([s[0][0], s[0][1], s[1][0], s[1][1], si === best ? level.toFixed(0) : ""]));
 });
 
 const chart = echarts.init(document.getElementById("container"));
@@ -142,10 +142,11 @@ chart.setOption({
     itemHeight: 420,
     inRange: { color: ramp },
     textStyle: { color: t.inkSoft, fontSize: 15 },
-    text: [`${Z}: high`, `${Z}: low`],
+    // Numeric ends of the bar, with the quantity's name above it
+    text: [`${Z}\n${maxVal.toFixed(0)}`, minVal.toFixed(0)],
   },
   series: [
-    { type: "heatmap", data: heat, emphasis: { disabled: true } },
+    { type: "heatmap", data: heat, progressive: 0, emphasis: { disabled: true } },
     // Isolines from marching squares. A category axis snaps fractional indices to its
     // bands, so grid indices are mapped linearly between the first and last cell centers.
     ...[
