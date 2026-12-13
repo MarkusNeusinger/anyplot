@@ -6,28 +6,33 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// Data — FY25 operating budget allocation by department, % of total.
-const allocation = [
-  { name: "Engineering",       value: 42 },
-  { name: "Sales & Marketing", value: 23 },
-  { name: "Operations",        value: 14 },
-  { name: "Customer Success",  value: 11 },
-  { name: "R&D",               value: 7  },
-  { name: "General & Admin",   value: 3  },
+// Columns: set these to your data's column names
+const DEPARTMENT = "Department";  // role: category
+const SHARE = "Share of budget (%)";  // role: value
+
+// Data: replace this block with your own records, one object per row
+// (FY25 operating budget allocation by department, % of total)
+const data = [
+  { [DEPARTMENT]: "Engineering", [SHARE]: 42 },
+  { [DEPARTMENT]: "Sales & Marketing", [SHARE]: 23 },
+  { [DEPARTMENT]: "Operations", [SHARE]: 14 },
+  { [DEPARTMENT]: "Customer Success", [SHARE]: 11 },
+  { [DEPARTMENT]: "R&D", [SHARE]: 7 },
+  { [DEPARTMENT]: "General & Admin", [SHARE]: 3 },
 ];
 
+// Plot: reads only data and the constants above
 // Pull out the largest slice for emphasis (per the spec).
-let largestIndex = 0;
-for (let i = 1; i < allocation.length; i++) {
-  if (allocation[i].value > allocation[largestIndex].value) largestIndex = i;
-}
+const values = data.map((d) => d[SHARE]);
+const largestIndex = values.indexOf(Math.max(...values));
 
-// Per-slice overrides: tiny wedges (<5%) get outside labels with a leader line
-// so the percentage doesn't get squeezed against the slice border.
-const SMALL_SLICE_THRESHOLD = 5;
-const data = allocation.map((d, i) => {
-  const item = { ...d, selected: i === largestIndex };
-  if (d.value < SMALL_SLICE_THRESHOLD) {
+// Per-slice overrides: tiny wedges (under 5% of the total) get outside labels
+// with a leader line so the percentage doesn't get squeezed against the border.
+const total = values.reduce((a, b) => a + b, 0);
+const SMALL_SLICE_SHARE = 0.05;
+const slices = data.map((d, i) => {
+  const item = { name: d[DEPARTMENT], value: d[SHARE], selected: i === largestIndex };
+  if (d[SHARE] / total < SMALL_SLICE_SHARE) {
     item.label = {
       position: "outside",
       color: t.inkSoft,
@@ -77,7 +82,7 @@ chart.setOption({
   },
   series: [
     {
-      name: "Budget allocation",
+      name: SHARE,
       type: "pie",
       radius: ["0%", "60%"],
       center: ["50%", "52%"],
@@ -85,7 +90,7 @@ chart.setOption({
       selectedMode: "single",
       selectedOffset: 40,
       avoidLabelOverlap: true,
-      data,
+      data: slices,
       label: {
         position: "inside",
         color: "#FFFDF6",
