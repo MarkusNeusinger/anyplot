@@ -17,22 +17,21 @@ const lcg = (seed) => {
 
 // Columns: set these to your data's column names
 const STOCK = "Company";
-const TICKER = "Ticker";
 const DAY = "Trading day";
 const PRICE = "Closing price (USD)"; // role: values
 
 // Data: replace this block with your own records, one row per stock and day
 const data = [
-  { name: "Nova Robotics", ticker: "NVRO", start: 82, drift: 0.55, vol: 2.4, seed: 11 },
-  { name: "Bluewave Foods", ticker: "BLUW", start: 54, drift: -0.35, vol: 1.6, seed: 23 },
-  { name: "Crestline Energy", ticker: "CRST", start: 130, drift: 0.9, vol: 3.1, seed: 37 },
-  { name: "Halcyon Health", ticker: "HLCN", start: 38, drift: -0.5, vol: 1.1, seed: 53 },
+  { name: "Nova Robotics", start: 82, drift: 0.55, vol: 2.4, seed: 11 },
+  { name: "Bluewave Foods", start: 54, drift: -0.35, vol: 1.6, seed: 23 },
+  { name: "Crestline Energy", start: 130, drift: 0.9, vol: 3.1, seed: 37 },
+  { name: "Halcyon Health", start: 38, drift: -0.5, vol: 1.1, seed: 53 },
 ].flatMap((sp) => {
   const rng = lcg(sp.seed);
   let price = sp.start;
   return Array.from({ length: 40 }, (_, day) => {
     if (day > 0) price = Math.max(1, price + sp.drift + (rng() - 0.5) * sp.vol * 2);
-    return { [STOCK]: sp.name, [TICKER]: sp.ticker, [DAY]: day, [PRICE]: price };
+    return { [STOCK]: sp.name, [DAY]: day, [PRICE]: price };
   });
 });
 
@@ -67,20 +66,8 @@ const stocks = d3
   .groups(data.filter((d) => d[PRICE] != null), (d) => d[STOCK])
   .map(([name, rowsOf]) => {
     const sorted = rowsOf.slice().sort((p, q) => p[DAY] - q[DAY]);
-    return { name, ticker: sorted[0][TICKER], values: sorted.map((d) => d[PRICE]) };
+    return { name, values: sorted.map((d) => d[PRICE]) };
   });
-
-// Pre-compute per-stock change so the standout mover can be highlighted.
-const changes = stocks.map((stock) => {
-  const values = stock.values;
-  const first = values[0];
-  const last = values[values.length - 1];
-  return ((last - first) / first) * 100;
-});
-const standoutIndex = changes.reduce(
-  (best, c, i) => (Math.abs(c) > Math.abs(changes[best]) ? i : best),
-  0,
-);
 
 // Idiomatic D3 data-join: one <g class="row"> per stock, data-bound.
 const rows = svg.selectAll("g.row").data(stocks).join("g").attr("class", "row");
@@ -92,23 +79,8 @@ rows.each(function (stock, i) {
   const n = values.length;
   const first = values[0];
   const last = values[n - 1];
-  const change = changes[i];
-  const up = change >= 0;
-  const color = up ? t.palette[0] : t.palette[4];
-  const arrow = up ? "▲" : "▼";
-  const isStandout = i === standoutIndex;
-
-  // Subtle full-row tint calling out the largest absolute mover.
-  if (isStandout) {
-    row
-      .append("rect")
-      .attr("x", 0)
-      .attr("y", y0)
-      .attr("width", sparkX1)
-      .attr("height", rowHeight)
-      .attr("fill", color)
-      .attr("opacity", 0.05);
-  }
+  const color = t.palette[0];
+  const markColor = t.palette[1];
 
   // Divider between rows (table feel — not an axis of the sparkline itself)
   if (i > 0) {
@@ -122,40 +94,24 @@ rows.each(function (stock, i) {
       .attr("stroke-width", 1);
   }
 
-  // Label block — the standout mover gets a bolder company name.
+  // Label block: series name and its last value
   row
     .append("text")
     .attr("x", labelX)
-    .attr("y", y0 + 58)
+    .attr("y", y0 + 82)
     .attr("fill", t.ink)
     .style("font-size", "20px")
-    .style("font-weight", isStandout ? "700" : "600")
+    .style("font-weight", "600")
     .text(stock.name);
 
   row
     .append("text")
     .attr("x", labelX)
-    .attr("y", y0 + 82)
-    .attr("fill", t.inkSoft)
-    .style("font-size", "14px")
-    .style("letter-spacing", "0.05em")
-    .text(stock.ticker);
-
-  const priceLabel = row
-    .append("text")
-    .attr("x", labelX)
-    .attr("y", y0 + 120)
+    .attr("y", y0 + 118)
     .attr("fill", t.ink)
     .style("font-size", "22px")
-    .style("font-weight", "700");
-  priceLabel.append("tspan").text(`$${last.toFixed(2)}`);
-  priceLabel
-    .append("tspan")
-    .attr("dx", "12")
-    .attr("fill", color)
-    .style("font-size", "16px")
-    .style("font-weight", "600")
-    .text(`${arrow} ${Math.abs(change).toFixed(1)}%`);
+    .style("font-weight", "700")
+    .text(`$${last.toFixed(2)}`);
 
   // Sparkline — pure line, no axes/ticks/gridlines
   const sparkY0 = y0 + (rowHeight - sparkHeight) / 2;
@@ -206,7 +162,7 @@ rows.each(function (stock, i) {
     .attr("cy", y(first))
     .attr("r", 3.5)
     .attr("fill", t.pageBg)
-    .attr("stroke", color)
+    .attr("stroke", markColor)
     .attr("stroke-width", 1.5);
 
   // Last point — filled marker, the current value
@@ -215,7 +171,7 @@ rows.each(function (stock, i) {
     .attr("cx", x(n - 1))
     .attr("cy", y(last))
     .attr("r", 5)
-    .attr("fill", color)
+    .attr("fill", markColor)
     .attr("stroke", t.pageBg)
     .attr("stroke-width", 1.5);
 
@@ -230,7 +186,7 @@ rows.each(function (stock, i) {
       .attr("cx", x(idx))
       .attr("cy", y(values[idx]))
       .attr("r", 4)
-      .attr("fill", color)
+      .attr("fill", markColor)
       .attr("stroke", t.pageBg)
       .attr("stroke-width", 1.5);
   }
