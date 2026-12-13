@@ -68,7 +68,7 @@ chart.setOption({
   },
   legend: {
     data: [
-      { name: PREDICTED, icon: "roundRect" },
+      { name: PREDICTED, icon: "path://M0,4 L40,4 L40,8 L0,8 Z" },
       { name: BAND, icon: "roundRect" },
     ],
     top: 56,
