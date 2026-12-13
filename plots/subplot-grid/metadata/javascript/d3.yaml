@@ -2,12 +2,12 @@ library: d3
 language: javascript
 specification_id: subplot-grid
 created: '2026-09-09T19:04:29Z'
-updated: '2026-09-09T19:17:17Z'
+updated: '2026-12-13T14:38:11Z'
 generated_by: claude-sonnet
-workflow_run: 34391991282
+workflow_run: 49121880013
 issue: 2782
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/subplot-grid/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/subplot-grid/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/subplot-grid/javascript/d3/plot-light.html
@@ -15,126 +15,118 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/subplot-g
 quality_score: 87
 review:
   strengths:
-  - 'Fully addresses the prior review''s VQ-04 flag: down days now carry a diagonal
-    hatch texture in the histogram and a triangle marker shape in the scatter, layered
-    on top of the red/green color coding, so the up/down encoding survives red-green
-    color-vision deficiency.'
-  - Cohesive financial-dashboard narrative — one stock's price line, volume bars,
-    returns histogram, and volume-vs-return scatter form a connected story rather
-    than four unrelated demo charts, with the price line correctly anchored to brand
-    green as the headline series.
-  - Genuinely different plot type per cell (line, bar, histogram, scatter) with independently
-    scaled axes sized to each metric — squarely satisfies the spec's core "different
-    plot types in each cell" requirement.
-  - Deterministic in-browser data generation via a fixed-seed LCG, with theme-adaptive
-    chrome (ink/inkSoft/grid/pageBg) threaded consistently through all four panels
-    and identical data colors across light/dark renders.
-  - Idiomatic, non-repetitive d3 usage across the grid — scaleBand, scaleLinear, d3.bin(),
-    d3.symbol(), d3.format — instead of copy-pasting one chart four times.
+  - 'Cohesive financial dashboard: price line, volume bars, returns histogram and
+    volume-vs-return scatter are four different plot types reading as related views
+    of one stock, in a regular 2x2 grid with aligned plot areas and even gutters'
+  - Every independent axis carries its own tick labels and an axis title (Trading
+    day, Close price (USD), Volume (shares), Daily return (%), Number of days), so
+    each subplot can be read alone
+  - 'Up/down days carry a redundant non-color cue: an SVG <pattern> hatch on down-day
+    histogram bins and triangle vs. circle symbols in the scatter, with each legend
+    placed inside its own subplot in an empty corner'
+  - 'Idiomatic d3: data joins with selectAll().data().join(), scaleBand/scaleLinear
+    with nice(), d3.bin() for the histogram, d3.symbol() shapes, d3.line().defined(),
+    d3.format SI and currency tick formats'
+  - Theme tokens (ink, inkSoft, grid, pageBg) threaded through all four panels; categorical
+    colors identical in both renders, deterministic fixed-seed LCG data
   weaknesses:
-  - The spec asks for "configurable" grid dimensions and support for both shared AND
-    independent axes; only a fixed 2x2 layout with fully independent axes is demonstrated
-    — no shared/linked scale is shown (e.g. a common day-index x-domain rendered consistently
-    across cells would illustrate the shared-axis capability the spec calls out).
-    Minor, does not block approval.
-  - 'CQ-01: the panel, styleAxis, legend, and makeLcg helper functions add structure
-    beyond a fully flat "no functions" script — justified by the 4x repetition across
-    cells, but still a small deduction versus the KISS ideal.'
-  - Tick label font-size (13px CSS) sits at the low end of the 14-22px range the d3
-    library prompt recommends for readability at full 3200px width; bumping to 14px
-    would give a bit more headroom without changing the layout.
+  - 'Suggestion: the four hand-written gridline blocks could come from the axes themselves
+    with d3.axisLeft(y).tickSizeInner(-pw), keeping grid and ticks in one call.'
+  - 'Suggestion: the spec allows shared axes; the price line and volume bars could
+    share one day axis across the top row to show the linked-scale variant.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 -- not pure white, not dark.
-      Chrome: Centered bold title "subplot-grid . javascript . d3 . anyplot.ai" in dark ink; each of the four cells has a bold dark subtitle ("Stock Price ($)", "Trading Volume", "Daily Returns Distribution", "Volume vs. Daily Return"); axis tick labels are dark gray and clearly legible; gridlines are subtle light-gray horizontal lines (and vertical too in the scatter cell) that don't compete with the data.
-      Data: Top-left is a green (#009E73) price line over 60 trading days with $-formatted y-axis ticks. Top-right is a lavender/purple bar chart of trading volume with SI-formatted y-axis (500k, 1.0M, 1.5M, 2.0M, 2.5M). Bottom-left is a green/red histogram of daily returns -- up-day bars solid green, down-day bars now rendered with a diagonal red hatch pattern (not flat red) -- with a small two-row legend in the top-right of the panel that doesn't collide with the tallest bars. Bottom-right is a green-circle/red-triangle scatter of volume vs. daily return with a matching legend in the top-left corner, clear of the data cloud. First categorical series (price line) is confirmed #009E73.
-      Legibility verdict: PASS -- all titles, subtitles, axis labels, tick labels, and legend text are clearly readable against the light background; no overlap or clipping observed.
+      Background: warm off-white, consistent with #FAF8F1 — not pure white.
+      Chrome: centered bold title "subplot-grid · javascript · d3 · anyplot.ai" in dark ink; bold subplot titles "Stock Price ($)", "Trading Volume", "Daily Returns Distribution", "Volume vs. Daily Return"; every panel has x and y axis titles (Trading day / Close price (USD); Trading day / Volume (shares); Daily return (%) / Number of days; Volume (shares) / Daily return (%)) in dark ink and soft-gray tick labels ($150–$160, 0.0–2.5M, -2.0%–2.0%, 1.0M–2.5M, Day 1/16/31/46). Subtle horizontal gridlines, vertical too in the scatter.
+      Data: 2x2 grid. Top-left: brand green #009E73 price line over 60 days. Top-right: lavender volume bars from zero. Bottom-left: 10-bin returns histogram, down bins red with white diagonal hatch, up bins solid green, legend top-right inside the panel. Bottom-right: green circles (up) and red triangles (down) for volume vs. return, legend top-left inside the panel, clear of the points.
+      Legibility verdict: PASS — all text readable, no overlap or clipping.
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 -- not pure black, not light.
-      Chrome: Same title and subtitle structure, now rendered in light ink/off-white; tick labels are light gray and clearly legible; gridlines are subtle and visible without dominating.
-      Data: All four panels use identical data colors to the light render -- green price line, lavender/purple volume bars, green/hatched-red histogram bars, green-circle/red-triangle scatter markers. Only the chrome (background, text, grid) flipped; no data hue drifted between themes.
-      Legibility verdict: PASS -- no dark-on-dark failures observed; every title, axis label, tick label, and legend entry is clearly visible against the near-black surface.
+      Background: warm near-black, consistent with #1A1A17 — not pure black.
+      Chrome: same titles, subplot titles and axis titles in light ink; tick labels light gray and readable; gridlines subtle but visible. No dark-on-dark text anywhere.
+      Data: identical categorical colors to the light render — green line, lavender bars, green/red-hatched histogram (hatch gaps now page-dark), green circles and red triangles. Only chrome flipped.
+      Legibility verdict: PASS — every title, axis title, tick label and legend entry readable on the dark surface.
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Readable in both themes; tick label size (13px CSS) is at the low
-          end of the recommended 14-22px range
+        comment: 'Explicit px sizes: 26 px title, 20 px subplot titles, 16 px axis
+          titles, 14 px ticks and legend text — at the d3 prompt''s reference; readable
+          in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text/data collisions in either render, including the histogram
-          and scatter legends
+        comment: No text collisions; both legends sit in empty corners of their panels
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Line, bars, hatch pattern, and scatter markers all sized appropriately
-          for a 60-point series
+        comment: 3 px line, 60 bars, hatched bins and 140-area symbols all well visible
+          for the data density; legend glyphs match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Prior VQ-04 finding fixed: hatch texture + triangle/circle shapes
-          give a redundant non-color cue for up/down'
+        comment: Up/down coded redundantly by hatch texture and symbol shape, not
+          by red-green alone
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Clean 2x2 grid, generous gutters, no overflow or clipping; canvas
-          gate passed
+        comment: 2x2 grid fills the 3200x1800 canvas with even gutters; nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive titles with units ($, %, M) on every panel
+        comment: 'Every axis titled with units: Close price (USD), Volume (shares),
+          Daily return (%), Number of days, Trading day'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: First series brand green, finance semantic exception (green=up, matte
-          red=down) correctly applied, theme backgrounds correct
+        comment: 'First series #009E73; finance semantic exception (green up, matte
+          red down) applied; correct theme backgrounds'
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Hatch texture, shape redundancy, and a cohesive single-stock dashboard
-          concept show real design thought
+        passed: false
+        comment: 'Beyond baseline: a three-level type hierarchy (figure title, bold
+          subplot titles, axis titles) and a hatch texture designed into the palette'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: L-shaped axes (no top/right spine), subtle gridlines, generous whitespace
-          between cells
+        passed: false
+        comment: Grid density chosen per chart (horizontal only for line/bar/histogram,
+          both directions for the scatter); legends placed in each panel's empty corner
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Price line as green focal series ties the four panels into one narrative
-          about a single stock
+        passed: false
+        comment: Green price line as the headline; the up/down encoding links the
+          histogram and the scatter, so the panels read as one stock's story
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -142,62 +134,65 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct multi-panel subplot grid
+        comment: Subplot grid with a different plot type per cell
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Distinct plot type per cell with independent axes; shared-axis capability
-          and configurable grid dims not separately demonstrated
+        comment: Regular grid (C1), aligned plot areas and even gaps (C2), subplot
+          titles (C3), independent axes each with ticks and axis title (C4), per-subplot
+          legends inside their cells (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X/Y correct on all four panels; axes cover full data range
+        comment: Marks at their data values; bars and histogram from zero; axes cover
+          the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format; legend labels match Up day/Down day
-          categories
+        comment: Mandated title format; legend entries Up day / Down day match the
+          marks
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Line, bar, histogram, and scatter each showcase a distinct facet
-          of the same dataset
+        comment: Line, bar, histogram and scatter cells with independent scales show
+          what a subplot grid is
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral financial-dashboard scenario
+        comment: Neutral, plausible single-stock dashboard — the spec's own example
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Price, volume, and return ranges are all realistic for a mid-cap
-          stock
+        comment: Price ~$150–160, volume 0.9–2.4M shares, daily returns within ±2%
+          — realistic for a large-cap stock; no Check values in the Notes
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Small helper functions (panel, styleAxis, legend, makeLcg) justified
-          by 4x repetition but still a deduction vs. fully flat script
+        comment: Top to bottom; short helpers panel(), styleAxis(), legend() for steps
+          repeated per cell, each above first use; marks drawn at top level; makeLcg
+          is the allowed seeded generator
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -209,48 +204,55 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Only the d3 global is used, no stray imports
+        comment: Only the d3 global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake interactivity, appropriate complexity
+        comment: Appropriate complexity; d3.bin computes the histogram; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, no animation left running
+        comment: 'Renders into #container at ANYPLOT_SIZE; harness saves PNG+HTML;
+          current d3 v7 API'
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: 'Recommended d3 patterns throughout: scaleBand/scaleLinear, axisBottom/axisLeft,
-          d3.format'
+        passed: false
+        comment: Data joins with join(), band/linear scales with nice(), axis generators,
+          d3.line().defined()
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: d3.bin() histogram construction, d3.symbol() shape marks, and a custom
-          SVG hatch pattern
+        passed: false
+        comment: d3.bin(), d3.symbol() shape marks and an SVG <defs> pattern fill
+          — SVG-native features of d3
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T14:34:41Z'
 impl_tags:
   dependencies: []
   techniques:
   - subplots
   - custom-legend
   - manual-ticks
+  - patches
   patterns:
   - data-generation
   dataprep:
   - binning
+  - time-series
   styling:
+  - publication-ready
   - alpha-blending
-  - edge-highlighting
+  - grid-styling
