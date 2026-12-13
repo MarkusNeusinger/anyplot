@@ -1,7 +1,7 @@
 // anyplot.ai
 // gain-curve: Cumulative Gains Chart
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 88/100 | Updated: 2026-12-13
+// Quality: 89/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -64,7 +64,11 @@ chart.setOption({
     textStyle: { color: t.ink, fontSize: 22 },
   },
   legend: {
-    data: ["Model", "Random selection"],
+    data: [
+      "Model",
+      // Three dashes, so the glyph matches the dashed baseline it explains.
+      { name: "Random selection", icon: "path://M0,0H8V4H0ZM12,0H20V4H12ZM24,0H32V4H24Z" },
+    ],
     top: 70,
     itemGap: 24,
     icon: "rect",
