@@ -1,106 +1,93 @@
 // anyplot.ai
 // indicator-ichimoku: Ichimoku Cloud Technical Indicator Chart
-// Library: echarts 5.5.1 | JavaScript 22.22.3
-// Quality: 87/100 | Created: 2026-06-08
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 84/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Tiny LCG for reproducible pseudo-random price generation (no seeded RNG in browser)
+// Tiny LCG for reproducible pseudo-random prices (no seeded RNG in the browser)
 function lcg(seed) {
   let s = seed >>> 0;
   return () => { s = (Math.imul(1664525, s) + 1013904223) >>> 0; return s / 0xffffffff; };
 }
-const rng = lcg(42);
 
-// Generate ~200 trading days of OHLC data
-const N = 200;
-const dates = [];
-const opens = [], highs = [], lows = [], closes = [];
+// Columns: set these to your data's column names
+const DATE = "Trading date";  // role: date
+const OPEN = "Open (USD)";  // role: open
+const HIGH = "High (USD)";  // role: high
+const LOW = "Low (USD)";  // role: low
+const CLOSE = "Close (USD)";  // role: close
+const TENKAN = "Tenkan-sen";  // role: tenkan_sen
+const KIJUN = "Kijun-sen";  // role: kijun_sen
+const SPAN_A = "Senkou Span A";  // role: senkou_span_a
+const SPAN_B = "Senkou Span B";  // role: senkou_span_b
+const SHIFT = 26; // Ichimoku displacement in periods
 
-let price = 148.0;
-const startDate = new Date(2023, 0, 2);
-let dayIdx = 0;
-
-while (dates.length < N) {
-  const d = new Date(startDate);
-  d.setDate(startDate.getDate() + dayIdx);
-  dayIdx++;
-  if (d.getDay() === 0 || d.getDay() === 6) continue;
-  const dateStr = d.toISOString().slice(0, 10);
-  const change = (rng() - 0.48) * 3.8;
-  const open  = price;
-  const close = Math.max(80, Math.min(300, open + change));
-  const wick  = rng() * 2.8 + 0.4;
-  const high  = Math.max(open, close) + wick;
-  const low   = Math.min(open, close) - wick;
-  dates.push(dateStr);
-  opens.push(open);
-  highs.push(high);
-  lows.push(low);
-  closes.push(close);
-  price = close;
-}
-
-// Compute Ichimoku components (standard 9/26/52 parameters)
-function periodHL(hiArr, loArr, i, period) {
-  const start = Math.max(0, i - period + 1);
-  let hi = -Infinity, lo = Infinity;
-  for (let j = start; j <= i; j++) { hi = Math.max(hi, hiArr[j]); lo = Math.min(lo, loArr[j]); }
-  return { hi, lo };
-}
-
-const tenkan = [], kijun = [], spanA = [], spanB = [];
-for (let i = 0; i < N; i++) {
-  const r9  = periodHL(highs, lows, i, 9);
-  const r26 = periodHL(highs, lows, i, 26);
-  const r52 = periodHL(highs, lows, i, 52);
-  tenkan.push((r9.hi + r9.lo) / 2);
-  kijun.push((r26.hi + r26.lo) / 2);
-  spanA.push((tenkan[i] + kijun[i]) / 2);
-  spanB.push((r52.hi + r52.lo) / 2);
-}
-
-// Build date axis: N history days + 26 projected days for cloud displacement
-const futureDates = [];
-let lastDay = new Date(dates[N - 1]);
-let added = 0;
-while (added < 26) {
-  lastDay.setDate(lastDay.getDate() + 1);
-  if (lastDay.getDay() !== 0 && lastDay.getDay() !== 6) {
-    futureDates.push(lastDay.toISOString().slice(0, 10));
-    added++;
+// Data: ~200 trading days of OHLC plus the Ichimoku components (9/26/52), one row per day
+const data = (() => {
+  const rng = lcg(42);
+  const rows = [];
+  let price = 148.0;
+  for (let k = 0; rows.length < 200; k++) {
+    const d = new Date(Date.UTC(2023, 0, 2 + k));
+    if (d.getUTCDay() % 6 === 0) continue; // skip Sunday (0) and Saturday (6)
+    const open = price;
+    const close = Math.max(80, Math.min(300, open + (rng() - 0.48) * 3.8));
+    const wick = rng() * 2.8 + 0.4;
+    rows.push({
+      [DATE]: d.toISOString().slice(0, 10),
+      [OPEN]: open,
+      [HIGH]: Math.max(open, close) + wick,
+      [LOW]: Math.min(open, close) - wick,
+      [CLOSE]: close,
+    });
+    price = close;
   }
-}
-const allDates = [...dates, ...futureDates]; // length = N + 26
+  const mid = (i, period) => {
+    const win = rows.slice(Math.max(0, i - period + 1), i + 1);
+    return (Math.max(...win.map((r) => r[HIGH])) + Math.min(...win.map((r) => r[LOW]))) / 2;
+  };
+  rows.forEach((r, i) => {
+    r[TENKAN] = mid(i, 9);
+    r[KIJUN] = mid(i, 26);
+    r[SPAN_A] = (r[TENKAN] + r[KIJUN]) / 2;
+    r[SPAN_B] = mid(i, 52);
+  });
+  return rows;
+})();
 
-// Cloud fill: differential stacking so fill is ONLY between SpanA and SpanB
-// -- Bullish band (SpanA >= SpanB): base = SpanB, fill = SpanA - SpanB (green)
-// -- Bearish band (SpanB >  SpanA): base = SpanA, fill = SpanB - SpanA (red)
+// Plot
+const N = data.length;
+const dates = data.map((d) => d[DATE]);
+
+// Time axis: N history days plus SHIFT projected trading days for the displaced cloud
+const futureDates = [];
+const lastDay = new Date(dates[N - 1] + "T00:00:00Z");
+while (futureDates.length < SHIFT) {
+  lastDay.setUTCDate(lastDay.getUTCDate() + 1);
+  if (lastDay.getUTCDay() % 6 !== 0) futureDates.push(lastDay.toISOString().slice(0, 10));
+}
+const allDates = [...dates, ...futureDates];
+
+// Cloud fill: differential stacking so the fill sits only between Span A and Span B.
+// Bullish band (A >= B): base = B, fill = A - B. Bearish band: base = A, fill = B - A.
 // Each series carries null for the other state so the fill breaks at transitions.
 const cloudBaseBull = [], cloudFillBull = [];
 const cloudBaseBear = [], cloudFillBear = [];
-for (let i = 0; i < N; i++) {
-  const xi = i + 26; // displaced 26 periods forward
-  const vA = spanA[i], vB = spanB[i];
-  if (vA >= vB) {
-    cloudBaseBull.push([xi, vB]);
-    cloudFillBull.push([xi, vA - vB]);
-    cloudBaseBear.push([xi, null]);
-    cloudFillBear.push([xi, null]);
-  } else {
-    cloudBaseBull.push([xi, null]);
-    cloudFillBull.push([xi, null]);
-    cloudBaseBear.push([xi, vA]);
-    cloudFillBear.push([xi, vB - vA]);
-  }
-}
+data.forEach((d, i) => {
+  const xi = i + SHIFT; // displaced forward
+  const vA = d[SPAN_A], vB = d[SPAN_B];
+  const bull = vA >= vB;
+  cloudBaseBull.push([xi, bull ? vB : null]);
+  cloudFillBull.push([xi, bull ? vA - vB : null]);
+  cloudBaseBear.push([xi, bull ? null : vA]);
+  cloudFillBear.push([xi, bull ? null : vB - vA]);
+});
 
-// Lines shifted to their correct positions
-const tenkanData = tenkan.map((v, i) => [i, v]);
-const kijunData  = kijun.map((v, i) => [i, v]);
-// Chikou span: close plotted 26 periods in the past (index i - 26, skip first 26)
-const chikouData = closes.map((v, i) => [i - 26, v]).filter(d => d[0] >= 0);
+const tenkanData = data.map((d, i) => [i, d[TENKAN]]);
+const kijunData = data.map((d, i) => [i, d[KIJUN]]);
+// Chikou span: close plotted SHIFT periods in the past (skip positions before the axis start)
+const chikouData = data.map((d, i) => [i - SHIFT, d[CLOSE]]).filter((p) => p[0] >= 0);
 
 // --- Colors -----------------------------------------------------------------
 const BULL_GREEN   = t.palette[0]; // #009E73 — up candles, bullish cloud
@@ -133,29 +120,32 @@ chart.setOption({
   },
 
   legend: {
-    top: 50,
+    top: 52,
     left: "center",
     itemGap: 18,
-    textStyle: { color: t.inkSoft, fontSize: 13 },
+    textStyle: { color: t.inkSoft, fontSize: 16 },
     data: [
       { name: "OHLC", icon: "rect" },
-      { name: "Tenkan-sen" },
-      { name: "Kijun-sen" },
+      { name: TENKAN },
+      { name: KIJUN },
       { name: "Chikou Span" },
       { name: "Kumo (Bull)", icon: "rect", itemStyle: { color: CLOUD_BULL_FILL, borderColor: BULL_GREEN, borderWidth: 1 } },
       { name: "Kumo (Bear)", icon: "rect", itemStyle: { color: CLOUD_BEAR_FILL, borderColor: BEAR_RED, borderWidth: 1 } }
     ]
   },
 
-  grid: { left: 72, right: 40, top: 106, bottom: 72 },
+  grid: { left: 96, right: 40, top: 112, bottom: 110 },
 
   xAxis: {
     type: "category",
     data: allDates,
-    boundaryGap: true,
+    name: DATE,
+    nameLocation: "middle",
+    nameGap: 62,
+    nameTextStyle: { color: t.ink, fontSize: 16 },
     axisLabel: {
       color: t.inkSoft,
-      fontSize: 12,
+      fontSize: 14,
       rotate: 30,
       interval: Math.floor(allDates.length / 8)
     },
@@ -165,7 +155,11 @@ chart.setOption({
 
   yAxis: {
     scale: true,
-    axisLabel: { color: t.inkSoft, fontSize: 13 },
+    name: "Price (USD)",
+    nameLocation: "middle",
+    nameGap: 58,
+    nameTextStyle: { color: t.ink, fontSize: 16 },
+    axisLabel: { color: t.inkSoft, fontSize: 14 },
     axisLine: { lineStyle: { color: t.inkSoft } },
     splitLine: { lineStyle: { color: t.grid } }
   },
@@ -217,7 +211,7 @@ chart.setOption({
       name: "OHLC",
       type: "candlestick",
       z: 3,
-      data: dates.map((_, i) => [opens[i], closes[i], lows[i], highs[i]]),
+      data: data.map((d) => [d[OPEN], d[CLOSE], d[LOW], d[HIGH]]),
       itemStyle: {
         color: BULL_GREEN,
         color0: BEAR_RED,
@@ -228,19 +222,22 @@ chart.setOption({
     },
     // ── Ichimoku lines ─────────────────────────────────────────────────────
     {
-      name: "Tenkan-sen",
+      name: TENKAN,
+      itemStyle: { color: TENKAN_COLOR },
       type: "line", symbol: "none", z: 4,
       data: tenkanData,
       lineStyle: { color: TENKAN_COLOR, width: 1.5 }
     },
     {
-      name: "Kijun-sen",
+      name: KIJUN,
+      itemStyle: { color: KIJUN_COLOR },
       type: "line", symbol: "none", z: 4,
       data: kijunData,
       lineStyle: { color: KIJUN_COLOR, width: 2, type: "dashed" }
     },
     {
       name: "Chikou Span",
+      itemStyle: { color: CHIKOU_COLOR },
       type: "line", symbol: "none", z: 4,
       data: chikouData,
       lineStyle: { color: CHIKOU_COLOR, width: 1.5, type: "dotted" }
