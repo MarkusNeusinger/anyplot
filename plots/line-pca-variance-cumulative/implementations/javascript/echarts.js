@@ -1,24 +1,32 @@
 // anyplot.ai
 // line-pca-variance-cumulative: Cumulative Explained Variance for PCA Component Selection
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 91/100 | Created: 2026-08-26
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Synthetic PCA spectrum for a 15-sensor industrial monitoring array: a
-// geometrically decaying eigenvalue sequence, normalized so the individual
-// ratios sum to 1 (mirrors sklearn's PCA.explained_variance_ratio_).
-const N_COMPONENTS = 15;
-const DECAY = 0.78;
-const rawEigenvalues = Array.from({ length: N_COMPONENTS }, (_, i) => 45 * Math.pow(DECAY, i));
-const eigenSum = rawEigenvalues.reduce((a, b) => a + b, 0);
-const individualPct = rawEigenvalues.map((v) => (v / eigenSum) * 100);
+// Constants
+const THRESHOLDS = [90, 95]; // common retention targets, in percent
+
+// Columns: set these to your data's column names
+const COMPONENT = "Number of Components"; // role: n_components
+const RATIO = "Explained variance ratio"; // role: explained_variance_ratio
+
+// Data: replace this block with your own records, one object per component
+// (mirrors sklearn's PCA.explained_variance_ratio_, which sums to 1).
+// Synthetic spectrum for a 15-sensor industrial monitoring array: a
+// geometrically decaying eigenvalue sequence, normalized to sum to 1.
+const eigenvalues = Array.from({ length: 15 }, (_, i) => 45 * Math.pow(0.78, i));
+const eigenSum = eigenvalues.reduce((a, b) => a + b, 0);
+const data = eigenvalues.map((v, i) => ({ [COMPONENT]: i + 1, [RATIO]: v / eigenSum }));
+
+// Plot: reads only data and the constants above
+const components = data.map((d) => String(d[COMPONENT]));
+const individualPct = data.map((d) => d[RATIO] * 100);
 const cumulativePct = individualPct.reduce((acc, v, i) => {
   acc.push((i === 0 ? 0 : acc[i - 1]) + v);
   return acc;
 }, []);
-const components = Array.from({ length: N_COMPONENTS }, (_, i) => String(i + 1));
 
 // Elbow point: index of maximum perpendicular distance from the chord joining
 // the first and last cumulative points (kneedle heuristic for a concave curve).
@@ -37,10 +45,8 @@ function findElbowIndex(values) {
 }
 const elbowIdx = findElbowIndex(cumulativePct);
 
-// --- Init --------------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option -------------------------------------------------------------------
 chart.setOption({
   animation: false,
   color: [t.palette[0]],
@@ -63,7 +69,7 @@ chart.setOption({
   xAxis: {
     type: "category",
     data: components,
-    name: "Number of Components",
+    name: COMPONENT,
     nameLocation: "middle",
     nameGap: 42,
     nameTextStyle: { color: t.ink, fontSize: 16 },
@@ -74,7 +80,7 @@ chart.setOption({
   },
   yAxis: {
     type: "value",
-    name: "Explained Variance",
+    name: "Explained Variance (%)",
     nameLocation: "middle",
     nameGap: 64,
     nameTextStyle: { color: t.ink, fontSize: 16 },
@@ -100,10 +106,7 @@ chart.setOption({
         silent: true,
         lineStyle: { type: "dashed", color: t.inkSoft, width: 1.5 },
         label: { color: t.inkSoft, fontSize: 15, position: "insideEndTop", formatter: "{b}" },
-        data: [
-          { yAxis: 90, name: "90% threshold" },
-          { yAxis: 95, name: "95% threshold" },
-        ],
+        data: THRESHOLDS.map((p) => ({ yAxis: p, name: `${p}% threshold` })),
       },
       markPoint: {
         symbol: "circle",
