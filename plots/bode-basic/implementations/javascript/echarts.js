@@ -16,15 +16,15 @@ const MAG = "Magnitude (dB)";  // role: magnitude_db
 const PHASE = "Phase (°)";  // role: phase_deg
 
 // Data: replace this block with your own records, one object per frequency
-// Open-loop transfer function G(f) = K / ((1 + jf/f1)(1 + jf/f2)(1 + jf/f3)):
-// three poles at 10, 100 and 1000 Hz, DC gain K = 30 (about 29.5 dB)
-const K_tf = 30, pole1 = 10, pole2 = 100, pole3 = 1000;
+// Open-loop transfer function G(f) = K / ((1 + jf/fp)(1 - (f/fn)^2 + j2ζf/fn)):
+// one real pole at 20 Hz plus an underdamped pair (fn = 300 Hz, ζ = 0.15), DC gain K = 2 (about 6 dB)
+const K_tf = 2, pole = 20, fnat = 300, zeta = 0.15;
 const N = 600;
 const data = Array.from({ length: N }, (_, i) => {
     const f = Math.pow(10, -1 + 5 * i / (N - 1));
-    const r1 = f / pole1, r2 = f / pole2, r3 = f / pole3;
-    const magLin = K_tf / (Math.sqrt(1 + r1 * r1) * Math.sqrt(1 + r2 * r2) * Math.sqrt(1 + r3 * r3));
-    const phase = -(Math.atan(r1) + Math.atan(r2) + Math.atan(r3)) * 180 / Math.PI;
+    const r = f / pole, q = f / fnat;
+    const magLin = K_tf / (Math.hypot(1, r) * Math.hypot(1 - q * q, 2 * zeta * q));
+    const phase = -(Math.atan(r) + Math.atan2(2 * zeta * q, 1 - q * q)) * 180 / Math.PI;
     return { [FREQ]: f, [MAG]: +(20 * Math.log10(magLin)).toFixed(3), [PHASE]: +phase.toFixed(3) };
 });
 
@@ -75,10 +75,13 @@ const refLine = (value, text) => ({
     lineStyle: { color: t.inkSoft, type: "dashed", width: 1.5, opacity: 0.6 },
     label: { show: true, position: "insideEndTop", formatter: text, color: t.inkSoft, fontSize: 12 }
 });
-const crossLines = [
-    ...(gcFreq !== null ? [{ xAxis: gcFreq, lineStyle: { color: PM_COLOR, type: "dashed", width: 1.5, opacity: 0.8 }, label: { show: false } }] : []),
-    ...(pcFreq !== null ? [{ xAxis: pcFreq, lineStyle: { color: GM_COLOR, type: "dashed", width: 1.5, opacity: 0.8 }, label: { show: false } }] : [])
+// A margin is a segment from the curve to its reference line at the crossover frequency
+const marginSegment = (freq, from, to, color) => [
+    { coord: [freq, from], lineStyle: { color, type: "solid", width: 4 }, label: { show: false } },
+    { coord: [freq, to] }
 ];
+const gainSegments = pcFreq !== null ? [marginSegment(pcFreq, pcMagDb, GAIN_REF_DB, GM_COLOR)] : [];
+const phaseSegments = gcFreq !== null ? [marginSegment(gcFreq, gcPhase, PHASE_REF_DEG, PM_COLOR)] : [];
 const marginPoint = (coord, text, color) => ({
     coord,
     itemStyle: { color, borderColor: t.pageBg, borderWidth: 2 },
@@ -121,7 +124,7 @@ chart.setOption({
         {
             gridIndex: 1, ...logAxis,
             name: FREQ, nameLocation: "center", nameGap: 44,
-            nameTextStyle: { color: t.inkSoft, fontSize: 14 },
+            nameTextStyle: { color: t.inkSoft, fontSize: 16 },
             axisLabel: { color: t.inkSoft, fontSize: 13, formatter: logLabel }
         }
     ],
@@ -130,13 +133,13 @@ chart.setOption({
         {
             gridIndex: 0, type: "value", min: magMin, max: magMax, interval: 20, ...axisStyle,
             name: MAG, nameLocation: "center", nameGap: 60,
-            nameTextStyle: { color: t.inkSoft, fontSize: 14 },
+            nameTextStyle: { color: t.inkSoft, fontSize: 16 },
             axisLabel: { color: t.inkSoft, fontSize: 13 }
         },
         {
             gridIndex: 1, type: "value", min: phMin, max: phMax, interval: 90, ...axisStyle,
             name: PHASE, nameLocation: "center", nameGap: 60,
-            nameTextStyle: { color: t.inkSoft, fontSize: 14 },
+            nameTextStyle: { color: t.inkSoft, fontSize: 16 },
             axisLabel: { color: t.inkSoft, fontSize: 13, formatter: (v) => v + "°" }
         }
     ],
@@ -152,7 +155,7 @@ chart.setOption({
             markLine: {
                 silent: true,
                 symbol: ["none", "none"],
-                data: [refLine(GAIN_REF_DB, `${GAIN_REF_DB} dB`), ...crossLines]
+                data: [refLine(GAIN_REF_DB, `${GAIN_REF_DB} dB`), ...gainSegments]
             },
             markPoint: {
                 symbol: "circle",
@@ -170,7 +173,7 @@ chart.setOption({
             markLine: {
                 silent: true,
                 symbol: ["none", "none"],
-                data: [refLine(PHASE_REF_DEG, `${String(PHASE_REF_DEG).replace("-", "−")}°`), ...crossLines]
+                data: [refLine(PHASE_REF_DEG, `${String(PHASE_REF_DEG).replace("-", "−")}°`), ...phaseSegments]
             },
             markPoint: {
                 symbol: "circle",

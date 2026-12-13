@@ -1,13 +1,15 @@
 // anyplot.ai
 // box-notched: Notched Box Plot
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 92/100 | Created: 2026-08-18
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Tiny LCG so the browser (no seeded Math.random) still reproduces the same
-// salary samples on every render.
+// Columns: set these to your data's column names
+const DEPARTMENT = "Department";  // role: category
+const SALARY = "Annual Salary (USD)";  // role: value
+
+// Data: replace this block with your own records, one object per row
 function makeLcg(seed) {
   let state = seed >>> 0;
   return function lcg() {
@@ -19,10 +21,24 @@ function makeLcg(seed) {
 function randomNormal(rng, mean, std) {
   const u1 = Math.max(rng(), 1e-9);
   const u2 = rng();
-  const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-  return mean + z * std;
+  return mean + Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2) * std;
 }
 
+const rng = makeLcg(42);
+const data = [
+  { name: "Engineering", n: 60, mean: 95000, std: 12000 },
+  { name: "Product", n: 55, mean: 88000, std: 11000 },
+  { name: "Sales", n: 70, mean: 82000, std: 15000 },
+  { name: "Support", n: 50, mean: 65000, std: 9000 },
+  { name: "Finance", n: 45, mean: 91000, std: 10000 },
+].flatMap((dept) =>
+  Array.from({ length: dept.n }, () => ({
+    [DEPARTMENT]: dept.name,
+    [SALARY]: randomNormal(rng, dept.mean, dept.std),
+  })),
+);
+
+// Plot: reads only data and the constants above
 function quantile(sortedValues, p) {
   const pos = (sortedValues.length - 1) * p;
   const base = Math.floor(pos);
@@ -57,19 +73,12 @@ function computeBoxStats(values) {
   };
 }
 
-const departments = [
-  { name: "Engineering", n: 60, mean: 95000, std: 12000 },
-  { name: "Product", n: 55, mean: 88000, std: 11000 },
-  { name: "Sales", n: 70, mean: 82000, std: 15000 },
-  { name: "Support", n: 50, mean: 65000, std: 9000 },
-  { name: "Finance", n: 45, mean: 91000, std: 10000 },
-];
-
-const rng = makeLcg(42);
-const boxStats = departments.map((dept, idx) => {
-  const salaries = Array.from({ length: dept.n }, () => randomNormal(rng, dept.mean, dept.std));
-  return { idx, name: dept.name, ...computeBoxStats(salaries) };
-});
+const departments = [...new Set(data.map((d) => d[DEPARTMENT]))];
+const boxStats = departments.map((name, idx) => ({
+  idx,
+  name,
+  ...computeBoxStats(data.filter((d) => d[DEPARTMENT] === name).map((d) => d[SALARY])),
+}));
 
 const boxSeriesData = boxStats.map((s) => [
   s.idx,
@@ -187,13 +196,13 @@ chart.setOption({
     trigger: "item",
     formatter: (p) =>
       Array.isArray(p.value) && p.value.length === 8
-        ? `${departments[p.value[0]].name}<br/>Q3: $${Math.round(p.value[6]).toLocaleString()}<br/>Median: $${Math.round(p.value[4]).toLocaleString()}<br/>Q1: $${Math.round(p.value[2]).toLocaleString()}`
+        ? `${departments[p.value[0]]}<br/>Q3: $${Math.round(p.value[6]).toLocaleString()}<br/>Median: $${Math.round(p.value[4]).toLocaleString()}<br/>Q1: $${Math.round(p.value[2]).toLocaleString()}`
         : `Salary: $${Math.round(p.value[1]).toLocaleString()}`,
   },
   xAxis: {
     type: "category",
-    data: departments.map((d) => d.name),
-    name: "Department",
+    data: departments,
+    name: DEPARTMENT,
     nameLocation: "middle",
     nameGap: 50,
     nameTextStyle: { color: t.ink, fontSize: 16 },
@@ -205,7 +214,7 @@ chart.setOption({
   yAxis: {
     type: "value",
     scale: true,
-    name: "Annual Salary (USD)",
+    name: SALARY,
     nameLocation: "middle",
     nameGap: 90,
     nameTextStyle: { color: t.ink, fontSize: 16 },
