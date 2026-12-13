@@ -1,7 +1,7 @@
 // anyplot.ai
 // curve-power-duration: Mean-Maximal Power Duration Curve
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-13
+// Quality: 85/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -41,7 +41,7 @@ const data = (() => {
   // Neuromuscular ceiling (~1100 W at 1 s) fading into the CP model at long efforts
   const empiricalBase = (dur) => {
     const neuro = 1100 * Math.pow(dur, -0.08);
-    const blend = 1 / (1 + Math.exp((dur - 60) / 15));
+    const blend = 1 / (1 + Math.exp((dur - 45) / 7));
     return neuro * blend + (CP + Wp / dur) * (1 - blend);
   };
   let best = Infinity;
@@ -89,7 +89,7 @@ REFERENCES.forEach((ref) => {
   const rx = xScale(ref.dur);
   g.append("line")
     .attr("x1", rx).attr("x2", rx)
-    .attr("y1", 0).attr("y2", ih)
+    .attr("y1", ref.line2 ? 44 : 28).attr("y2", ih)
     .attr("stroke", t.inkSoft)
     .attr("stroke-width", 1)
     .attr("stroke-dasharray", "4,4")
