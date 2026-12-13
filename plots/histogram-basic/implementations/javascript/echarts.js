@@ -31,16 +31,26 @@ const data = Array.from({ length: 400 }, () => {
 
 // Plot: reads only data and the constants above
 const values = data.map((d) => d[DELIVERY]).filter((v) => v != null);
-const binCount = 22;
 const minValue = Math.min(...values);
 const maxValue = Math.max(...values);
-const binWidth = (maxValue - minValue) / binCount;
+// Round bin width (1, 2, 2.5, 5 or 10 times a power of ten) closest to 22 bins
+const rawStep = (maxValue - minValue) / 22;
+const magnitude = 10 ** Math.floor(Math.log10(rawStep));
+const binWidth = [1, 2, 2.5, 5, 10]
+  .map((m) => m * magnitude)
+  .reduce((best, s) => (Math.abs(s - rawStep) < Math.abs(best - rawStep) ? s : best));
+const firstEdge = Math.floor(minValue / binWidth) * binWidth;
+const binCount = Math.ceil((maxValue - firstEdge) / binWidth + 1e-9);
 const binCounts = new Array(binCount).fill(0);
 values.forEach((value) => {
-  const index = Math.min(Math.floor((value - minValue) / binWidth), binCount - 1);
+  const index = Math.min(Math.floor((value - firstEdge) / binWidth), binCount - 1);
   binCounts[index]++;
 });
-const binLabels = binCounts.map((_, i) => Math.round(minValue + i * binWidth));
+// Each bin spans [start, end) on a value axis, so ticks sit on bin boundaries
+const bins = binCounts.map((count, i) => [firstEdge + i * binWidth, firstEdge + (i + 1) * binWidth, count]);
+const tickStep = binWidth * 4;
+const axisMin = Math.floor(firstEdge / tickStep) * tickStep;
+const axisMax = Math.ceil((firstEdge + binCount * binWidth) / tickStep) * tickStep;
 
 const chart = echarts.init(document.getElementById("container"));
 
@@ -55,13 +65,15 @@ chart.setOption({
   },
   grid: { left: 100, right: 60, top: 100, bottom: 110 },
   xAxis: {
-    type: "category",
-    data: binLabels,
+    type: "value",
+    min: axisMin,
+    max: axisMax,
+    interval: tickStep,
     name: DELIVERY,
     nameLocation: "middle",
     nameGap: 45,
     nameTextStyle: { color: t.ink, fontSize: 16 },
-    axisLabel: { color: t.inkSoft, fontSize: 14, interval: "auto" },
+    axisLabel: { color: t.inkSoft, fontSize: 14 },
     axisLine: { lineStyle: { color: t.inkSoft } },
     axisTick: { show: false },
     splitLine: { show: false },
@@ -80,10 +92,19 @@ chart.setOption({
   },
   series: [
     {
-      type: "bar",
-      data: binCounts,
-      barCategoryGap: "0%",
-      itemStyle: { color: t.palette[0], borderColor: t.pageBg, borderWidth: 1 },
+      type: "custom",
+      name: "Frequency",
+      encode: { x: [0, 1], y: 2 },
+      data: bins,
+      renderItem: (params, api) => {
+        const topLeft = api.coord([api.value(0), api.value(2)]);
+        const bottomRight = api.coord([api.value(1), 0]);
+        return {
+          type: "rect",
+          shape: { x: topLeft[0], y: topLeft[1], width: bottomRight[0] - topLeft[0], height: bottomRight[1] - topLeft[1] },
+          style: { fill: t.palette[0], stroke: t.pageBg, lineWidth: 1 },
+        };
+      },
     },
   ],
 });
