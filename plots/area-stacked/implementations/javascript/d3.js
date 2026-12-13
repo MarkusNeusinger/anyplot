@@ -1,7 +1,7 @@
 // anyplot.ai
 // area-stacked: Stacked Area Chart
-// Library: d3 7.9.0 | JavaScript 22.23.2
-// Quality: 94/100 | Created: 2026-08-17
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 88/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -9,28 +9,32 @@ const margin = { top: 110, right: 280, bottom: 80, left: 110 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data: Germany energy consumption by sector, 2010-2024 (TWh) -----------
-// Ordered largest series first so it lands at the base of the stack.
-const sectors = [
-  { key: "industrial", label: "Industrial",
-    values: [420, 425, 430, 438, 445, 450, 455, 460, 468, 475, 480, 486, 492, 498, 505] },
-  { key: "transportation", label: "Transportation",
-    values: [310, 315, 322, 328, 335, 340, 346, 352, 358, 363, 368, 372, 376, 380, 384] },
-  { key: "commercial", label: "Commercial",
-    values: [210, 214, 219, 224, 229, 234, 239, 244, 249, 253, 257, 261, 265, 269, 273] },
-  { key: "residential", label: "Residential",
-    values: [180, 182, 185, 188, 191, 194, 197, 200, 203, 206, 209, 212, 215, 218, 221] },
-  { key: "agriculture", label: "Agriculture",
-    values: [60, 61, 62, 63, 64, 66, 67, 68, 70, 71, 73, 74, 76, 77, 79] },
+// Columns: set these to your data's column names
+const YEAR = "Year";  // role: x
+const SECTORS = ["Industrial", "Transportation", "Commercial", "Residential", "Agriculture"];  // role: y
+const SECTOR = "Sector";  // role: category
+const UNIT = "Energy Consumption (TWh)";  // role: extra
+
+// Data: Germany energy consumption by sector, 2010-2024 (TWh); replace with your own records, one object per row
+const sectorValues = [
+  [420, 425, 430, 438, 445, 450, 455, 460, 468, 475, 480, 486, 492, 498, 505],
+  [310, 315, 322, 328, 335, 340, 346, 352, 358, 363, 368, 372, 376, 380, 384],
+  [210, 214, 219, 224, 229, 234, 239, 244, 249, 253, 257, 261, 265, 269, 273],
+  [180, 182, 185, 188, 191, 194, 197, 200, 203, 206, 209, 212, 215, 218, 221],
+  [60, 61, 62, 63, 64, 66, 67, 68, 70, 71, 73, 74, 76, 77, 79],
 ];
-const years = d3.range(2010, 2025);
-const data = years.map((year, i) => {
-  const row = { year };
-  sectors.forEach((s) => (row[s.key] = s.values[i]));
-  return row;
-});
-const keys = sectors.map((s) => s.key);
-const series = d3.stack().keys(keys)(data);
+const data = sectorValues[0].map((_, i) => ({
+  [YEAR]: 2010 + i,
+  ...Object.fromEntries(SECTORS.map((name, j) => [name, sectorValues[j][i]])),
+}));
+
+// Plot: reads only data and the constants above
+const rows = data.filter((d) => d[YEAR] != null).sort((a, b) => a[YEAR] - b[YEAR]);
+const years = rows.map((d) => d[YEAR]);
+// Largest sector first, so it lands at the base of the stack
+const keys = [...SECTORS].sort((a, b) => d3.sum(rows, (d) => d[b]) - d3.sum(rows, (d) => d[a]));
+const table = rows.map((d) => ({ year: d[YEAR], ...Object.fromEntries(keys.map((k) => [k, d[k] ?? 0])) }));
+const series = d3.stack().keys(keys)(table);
 
 // --- Scales -------------------------------------------------------------
 const x = d3.scaleLinear().domain(d3.extent(years)).range([0, iw]);
@@ -70,7 +74,7 @@ g.selectAll("path.layer")
 // --- Direct end-of-series value labels (color-matched to each layer) --------
 // Distinctive-D3 touch: read each layer's final band height straight off the
 // stack datum instead of leaning on the legend alone for value lookup.
-const lastIdx = data.length - 1;
+const lastIdx = table.length - 1;
 g.selectAll("text.end-label")
   .data(series)
   .join("text")
@@ -105,7 +109,7 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "16px")
-  .text("Year");
+  .text(YEAR);
 
 g.append("text")
   .attr("transform", "rotate(-90)")
@@ -114,7 +118,7 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "16px")
-  .text("Energy Consumption (TWh)");
+  .text(UNIT);
 
 // --- Legend -------------------------------------------------------------
 const legend = svg
@@ -122,7 +126,7 @@ const legend = svg
   .attr("transform", `translate(${width - margin.right + 55},${margin.top + 10})`);
 const legendItem = legend
   .selectAll("g")
-  .data(sectors)
+  .data(keys)
   .join("g")
   .attr("transform", (d, i) => `translate(0,${i * 34})`);
 legendItem
@@ -130,14 +134,14 @@ legendItem
   .attr("width", 18)
   .attr("height", 18)
   .attr("rx", 3)
-  .attr("fill", (d) => color(d.key));
+  .attr("fill", (d) => color(d));
 legendItem
   .append("text")
   .attr("x", 26)
   .attr("y", 14)
   .attr("fill", t.inkSoft)
   .style("font-size", "14px")
-  .text((d) => d.label);
+  .text((d) => d);
 
 // --- Growth annotation (data storytelling callout) ---------------------
 // Reads the total straight off the topmost stack layer so it stays correct
@@ -148,10 +152,10 @@ const growthPct = Math.round(((totalEnd - totalStart) / totalStart) * 100);
 
 // Which sector drove the most absolute growth — a second layer of insight
 // beyond the aggregate total, read straight off each sector's own values.
-const topGrower = sectors.reduce((best, s) => {
-  const gain = s.values[s.values.length - 1] - s.values[0];
-  const pct = Math.round((gain / s.values[0]) * 100);
-  return gain > best.gain ? { label: s.label, gain, pct } : best;
+const topGrower = series.reduce((best, layer) => {
+  const first = layer[0][1] - layer[0][0];
+  const gain = layer[lastIdx][1] - layer[lastIdx][0] - first;
+  return gain > best.gain ? { label: layer.key, gain, pct: Math.round((gain / first) * 100) } : best;
 }, { label: "", gain: -Infinity, pct: 0 });
 
 const callout = g.append("g").attr("transform", "translate(8,8)");
