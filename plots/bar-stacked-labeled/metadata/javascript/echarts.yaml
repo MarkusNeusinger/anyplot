@@ -2,60 +2,56 @@ library: echarts
 language: javascript
 specification_id: bar-stacked-labeled
 created: '2026-08-26T19:07:25Z'
-updated: '2026-08-26T19:24:45Z'
+updated: '2026-12-13T16:22:29Z'
 generated_by: claude-sonnet
-workflow_run: 33003048308
+workflow_run: 49132963868
 issue: 3504
-language_version: 22.23.2
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-stacked-labeled/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-stacked-labeled/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-stacked-labeled/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-stacked-labeled/javascript/echarts/plot-dark.html
-quality_score: 92
+quality_score: 84
 review:
   strengths:
-  - Fixed the x/y axis tick label fontSize imbalance flagged in attempt 1 — both axes
-    now use fontSize 14
-  - Added a distinct highlighted total label on the most recent quarter (2024 Q2,
-    $545K), directly addressing the attempt-1 feedback to sharpen the data-storytelling
-    focal point
-  - Correct Imprint palette order (brand green, lavender, blue, ochre) with identical
-    data colors across light and dark renders
-  - Dynamic y-axis max headroom calculation (max(totals) * 1.15, rounded to 50) leaves
-    clean space for total labels above the tallest bar
-  - 'Idiomatic ECharts technique: an invisible zero-value ''Total'' series stacked
-    atop the real series hosts the bold total labels, explicitly excluded from legend.data
-    so no fake legend entry appears'
-  - Full theme-adaptive chrome via window.ANYPLOT_TOKENS, legible in both renders
-    with no overlap or clipping
-  - Deterministic, realistic cloud-spend dataset with totals that correctly sum their
-    displayed segments
+  - Total labels sit directly above every stack in one bold $XK format and equal the
+    computed sum of their segments, readable in both themes
+  - 'Idiomatic ECharts total-label pattern: a transparent zero-value series on the
+    same stack with label position ''top'', kept out of legend.data and silenced for
+    tooltips'
+  - Latest quarter's total set larger in the theme ink, a size-only focal point that
+    leaves the series colors to the series
+  - Imprint palette in canonical order with identical data colors in both renders;
+    all chrome threaded through ANYPLOT_TOKENS
+  - Data block in the adaptable records form (role constants, one record per row)
+    with categories and components derived via new Set
+  - Axis-trigger tooltip with shadow pointer and $K value formatter in the HTML output
   weaknesses:
-  - The highlighted last-quarter total label uses t.palette[0] (brand green) — the
-    same color as the 'Compute' series in the legend — which creates ambiguous color
-    semantics; a viewer could misread the green $545K label as tied to the Compute
-    segment rather than as a distinct 'latest quarter' emphasis. Use t.amber (or another
-    non-series accent token) for the highlight instead.
-  - Title still occupies only ~40% of the plot width in both renders, below the 50-70%
-    ideal band, even after shortening the descriptive prefix from 'Cloud Spend by
-    Service' to 'Cloud Spend' — the length-based shrink formula (22 * min(1, 67/title.length))
-    still triggers at 69 characters and only marginally raises the effective fontsize
+  - 'SC-03 (both): the value axis ends at 650 while its ticks step by 100, so the
+    top interval 600-650 is half a step and its 650 grid line crowds the 600 line
+    → end the axis on a multiple of the tick interval (700, or let ECharts pick it
+    with boundaryGap headroom). Likely cause: yAxisMax rounds to a multiple of 50
+    (Math.ceil(... / 50) * 50) while ECharts'' interval is 100.'
+  - 'Suggestion: an x-axis name from the QUARTER constant would make the category
+    axis self-describing when the labels are not quarter strings.'
+  - 'Suggestion: a slightly larger title would use more of the width; it spans about
+    40 % of the canvas.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1, not pure white.
-      Chrome: Title "Cloud Spend · bar-stacked-labeled · javascript · echarts · anyplot.ai" in dark ink, centered top. Legend below with 4 swatches (Compute/Storage/Networking/Database) in dark ink text. Y-axis title "Spend ($K)", axis tick labels in soft ink, all clearly legible.
-      Data: Six stacked bars (2023 Q1 through 2024 Q2), each built from 4 segments in canonical Imprint order: Compute (brand green #009E73), Storage (lavender), Networking (blue), Database (ochre). Bold black total labels ($380K...$508K) sit directly above each stack with clear headroom, except the final bar (2024 Q2, $545K) whose total label is rendered larger and in the same brand-green as the Compute segment to emphasize the latest quarter.
-      Legibility verdict: PASS (all text readable against the light background; no light-on-light issues)
+      Background: Warm off-white #FAF8F1, not pure white.
+      Chrome: Centered title 'Cloud Spend · bar-stacked-labeled · javascript · echarts · anyplot.ai' in dark ink; legend Compute/Storage/Networking/Database below it; y-axis title 'Spend ($K)', ticks 0-650 and quarter labels 2023 Q1-2024 Q2 in soft ink; subtle horizontal grid. All readable.
+      Data: Six stacks from zero, Compute #009E73 at the bottom, then lavender Storage, blue Networking, ochre Database in every bar. Bold dark totals $380K, $408K, $439K, $475K, $508K above the stacks, and a larger bold dark $545K over 2024 Q2. The y-axis tops at 650 with a half-step 600-650 interval.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17, not pure black.
-      Chrome: Same title, legend, and axis labels rendered in light ink / soft-light-gray tones, all fully legible against the dark surface.
-      Data: Identical data colors to the light render (same green/lavender/blue/ochre stacking) — only chrome flipped. Bold white total labels read clearly against the near-black surface; the final bar's highlighted total label remains the same brand-green as in the light render.
-      Legibility verdict: PASS (no dark-on-dark failures; all text and data elements clearly distinguishable from the background)
+      Background: Warm near-black #1A1A17, not pure black.
+      Chrome: Same title, legend, axis title and ticks in light ink / soft light gray; grid subtle. No dark-on-dark text.
+      Data: Segment colors identical to the light render; total labels in light ink, the $545K label larger. Brand green clearly visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -63,74 +59,77 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes; x/y tick label fontSize now balanced
-          at 14/14
+        comment: All font sizes explicit (title 22, legend 16, axis title 18, ticks
+          14, totals 19/24 bold); every text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between labels, legend, or data
+        comment: 'No collisions: total labels clear of the stacks, legend clear of
+          the title'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bar widths and total labels clearly visible against both backgrounds
+        comment: Six wide stacks at 56% bar width; every segment, including the thinnest
+          Networking band, is clearly visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Adequate contrast; no red-green as sole signal
+        comment: Green / lavender / blue / ochre are separated by lightness as well
+          as hue; no red-green pairing
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Title still occupies only ~40% of plot width, below the 50-70% ideal
-          band
+        comment: Plot area spans the canvas width; the margins hold the title, legend
+          and labels, and the headroom carries the total labels
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Y-axis labeled 'Spend ($K)' with units
+        comment: Y-axis 'Spend ($K)' with unit; the quarter labels explain the category
+          axis
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73, canonical Imprint order, correct theme
-          backgrounds'
+        comment: 'Imprint palette in canonical order starting with #009E73; backgrounds
+          #FAF8F1 / #1A1A17; chrome theme-correct in both renders'
     design_excellence:
-      score: 14
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: Dynamic headroom calc and invisible-series total-label technique
-          are polished, but the highlighted label reuses the Compute series color,
-          creating semantic ambiguity
+        comment: The complete style-guide baseline (Imprint, tokens, explicit sizes);
+          bold totals are what the Notes suggest; nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Spines removed, subtle y-only grid, generous whitespace, now-balanced
-          tick fonts
+        passed: false
+        comment: 'Baseline: no y-axis line, subtle y-only grid, x ticks off; nothing
+          beyond it'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: New highlighted latest-quarter total label creates a clear focal
-          point, directly addressing prior feedback
+        comment: 'Self-chosen focal point: the latest quarter''s total ($545K) is
+          set larger (24 vs 19 px), drawing the eye to the end of the growth run'
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -138,26 +137,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct stacked bar chart
+        comment: Stacked bar chart with total labels, the requested variant
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Total labels above stacks with consistent $XK formatting
+        comment: Totals directly above every stack (C2), headroom above the tallest
+          stack (C3), one $XK format (C4), consistent component colors and order with
+          a legend (C5)
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
         passed: true
-        comment: Categories on x-axis, stacked components sum correctly to totals
+        comment: Stacks from a zero baseline (C1) at their values, but the y-axis
+          ends at 650 with the 100-step ticks, leaving a half-step 600-650 interval
+          at the top (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches convention with descriptive prefix; legend labels match
-          series names
+        comment: Title 'Cloud Spend · bar-stacked-labeled · javascript · echarts ·
+          anyplot.ai'; legend names the four services; the helper Total series is
+          kept out of the legend
     data_quality:
       score: 15
       max: 15
@@ -167,19 +171,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows categories, stacked components, legend, and totals
+        comment: Six categories x four components, stacks of rising height and components
+          of differing size show every aspect of the plot type
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral cloud-spend-by-service dataset
+        comment: Concrete, neutral cloud-spend-by-service scenario with real service
+          categories
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Sensible $K values with realistic quarter-over-quarter growth
+        comment: 'Checked: each total equals its segment sum (180+90+45+65=380 ...
+          258+125+67+95=545), computed in code, not typed; values in $K plausible
+          for a mid-size cloud bill'
     code_quality:
       score: 10
       max: 10
@@ -189,56 +197,65 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, flat top-level script
+        comment: 'Top to bottom: columns, data records, plot; only the short valueOf
+          helper above its first use'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hard-coded data
+        comment: Hard-coded deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports; only the echarts global is used
+        comment: No imports; only the echarts global and the token object
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI
+        comment: Appropriate complexity; totals computed once and reused by the label
+          formatter
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: animation:false set; correct mount-node contract
+        comment: 'Mount-node contract kept: echarts.init on #container without size
+          or DPR, animation: false, ECharts 6 option API'
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Idiomatic ECharts stacked bar + tokens usage
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: Invisible helper-series total-label pattern with per-datapoint label
-          override is genuinely ECharts-specific
+        comment: Series stacked through the shared stack key, the top-label total
+          via a transparent stacked helper series with position 'top', per-datum label
+          override for the latest quarter
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Axis-trigger tooltip with shadow axisPointer and valueFormatter in
+          the HTML; the per-data-item label override is an ECharts option-model feature
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-13T16:19:05Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
-  dataprep:
-  - cumulative-sum
+  - iteration-over-groups
+  dataprep: []
   styling:
   - publication-ready

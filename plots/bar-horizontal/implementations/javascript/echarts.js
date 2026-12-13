@@ -1,7 +1,7 @@
 // anyplot.ai
 // bar-horizontal: Horizontal Bar Chart
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-13
+// Quality: 87/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -54,7 +54,7 @@ chart.setOption({
     name: SHARE,
     nameLocation: "middle",
     nameGap: 40,
-    nameTextStyle: { color: t.inkSoft, fontSize: 14 },
+    nameTextStyle: { color: t.inkSoft, fontSize: 16 },
     max: Math.ceil(topValue / 10) * 10 + 10,
     axisLabel: { color: t.inkSoft, fontSize: 14, formatter: "{value}%" },
     axisLine: { lineStyle: { color: t.inkSoft } },
@@ -88,7 +88,7 @@ chart.setOption({
         silent: true,
         symbol: "none",
         lineStyle: { color: t.inkSoft, type: "dashed", width: 1.5 },
-        label: { formatter: "Avg {c}%", color: t.inkSoft, fontSize: 12, position: "insideEndTop" },
+        label: { formatter: "Avg {c}%", color: t.inkSoft, fontSize: 14, position: "insideEndTop" },
         data: [{ type: "average", name: "Average" }],
       },
     },
