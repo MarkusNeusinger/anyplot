@@ -1,7 +1,7 @@
 // anyplot.ai
 // histogram-stacked: Stacked Histogram
-// Library: d3 7.9.0 | JavaScript 22.23.2
-// Quality: 92/100 | Created: 2026-09-05
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 87/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -9,9 +9,7 @@ const margin = { top: 100, right: 60, bottom: 90, left: 100 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Delivery time (days) for three shipping tiers, binned and stacked so the
-// total bar height shows combined order volume with a per-tier breakdown.
+// Seeded normal sampler (the browser has no seeded RNG)
 function makeNormalSampler(seed) {
   let state = seed >>> 0;
   const rng = () => {
@@ -28,25 +26,31 @@ function makeNormalSampler(seed) {
 }
 const randNormal = makeNormalSampler(20260905);
 
+// Columns: set these to your data's column names
+const DELIVERY = "Delivery Time (days)"; // role: values
+const TIER = "Shipping tier"; // role: group
+
+// Data: replace this block with your own records, one object per row
 const tiers = [
   { key: "Standard", n: 600, mean: 5.4, std: 1.6 },
   { key: "Express", n: 420, mean: 3.0, std: 1.0 },
-  { key: "Same-Day", n: 260, mean: 1.1, std: 0.4 },
+  { key: "Same-Day", n: 260, mean: 0.6, std: 0.2 },
 ];
-const groups = tiers.map((tier) => tier.key);
-const valuesByGroup = {};
-for (const tier of tiers) {
-  valuesByGroup[tier.key] = Array.from({ length: tier.n }, () =>
-    Math.max(0.1, tier.mean + tier.std * randNormal()),
-  );
-}
-const allValues = groups.flatMap((g) => valuesByGroup[g]);
-const maxValue = d3.max(allValues);
+const data = tiers.flatMap((tier) =>
+  Array.from({ length: tier.n }, () => ({
+    [DELIVERY]: Math.max(0.1, tier.mean + tier.std * randNormal()),
+    [TIER]: tier.key,
+  })),
+);
 
-// --- Binning (shared edges across groups via a fixed domain + threshold count)
-const bin = d3.bin().domain([0, maxValue]).thresholds(18);
+// Plot: reads only data and the constants above
+const groups = Array.from(new Set(data.map((d) => d[TIER])));
+const maxValue = d3.max(data, (d) => d[DELIVERY]);
+
+// Shared bin edges across groups via a fixed domain + threshold count
+const bin = d3.bin().value((d) => d[DELIVERY]).domain([0, maxValue]).thresholds(18);
 const binsByGroup = {};
-for (const g of groups) binsByGroup[g] = bin(valuesByGroup[g]);
+for (const g of groups) binsByGroup[g] = bin(data.filter((d) => d[TIER] === g));
 
 const binData = binsByGroup[groups[0]].map((b, i) => {
   const row = { x0: b.x0, x1: b.x1 };
@@ -56,11 +60,10 @@ const binData = binsByGroup[groups[0]].map((b, i) => {
 const series = d3.stack().keys(groups)(binData);
 const maxStack = d3.max(binData, (d) => groups.reduce((sum, g) => sum + d[g], 0));
 
-// Composition-shift insight: the bin where "Standard" first overtakes the
-// other tiers as the largest segment, i.e. where the stack flips from
-// same-day-dominated to standard-dominated.
+// Composition-shift insight: the bin where the first group overtakes the
+// others as the largest segment.
 const dominantByBin = binData.map((row) => groups.reduce((best, g) => (row[g] > row[best] ? g : best), groups[0]));
-const crossoverIdx = dominantByBin.findIndex((g, i) => g === "Standard" && dominantByBin[i - 1] !== "Standard");
+const crossoverIdx = dominantByBin.findIndex((g, i) => g === groups[0] && dominantByBin[i - 1] !== groups[0]);
 
 // --- Scales -------------------------------------------------------------------
 const x = d3.scaleLinear().domain([0, maxValue]).nice().range([0, iw]);
@@ -119,7 +122,7 @@ if (crossoverIdx !== -1) {
     .style("font-size", "14px")
     .style("font-weight", "600")
     .style("font-style", "italic")
-    .text(labelOnLeft ? "← Standard becomes dominant" : "Standard becomes dominant →");
+    .text(labelOnLeft ? `← ${groups[0]} becomes dominant` : `${groups[0]} becomes dominant →`);
 }
 
 // --- Axes ----------------------------------------------------------------
@@ -138,7 +141,7 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "16px")
-  .text("Delivery Time (days)");
+  .text(DELIVERY);
 
 g.append("text")
   .attr("transform", "rotate(-90)")
