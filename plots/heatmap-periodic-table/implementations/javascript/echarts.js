@@ -197,9 +197,6 @@ const smallFont = `${Math.floor(TS * 0.18)}px sans-serif`;
 const labelFont = `${Math.floor(TS * 0.2)}px sans-serif`;
 
 const graphic = [];
-graphic.push({ type: "rect", left: 0, top: 0, right: 0, bottom: 0, style: { fill: t.pageBg } });
-graphic.push({ type: "text", left: "center", top: 16,
-  style: { text: "heatmap-periodic-table · javascript · echarts · anyplot.ai", font: "bold 28px sans-serif", fill: t.ink, textAlign: "center", textBaseline: "top" } });
 
 // Period numbers and f-block row names on the left
 const rowLabels = [0, 1, 2, 3, 4, 5, 6].map((p) => ({ text: String(p + 1), row: p }))
@@ -220,20 +217,31 @@ for (const { c0, c1, label } of blocks) {
   graphic.push({ type: "text", style: { x: ox + (c0 + c1 + 1) * TS / 2, y: oy + 7.25 * TS, text: label, font: `${Math.floor(TS * 0.16)}px sans-serif`, fill: t.inkSoft, textAlign: "center", textBaseline: "middle" } });
 }
 
-// Element tiles
-for (const d of data) {
+// Element tiles: one custom series, one point per element [column, row, value, symbol, atomic number]
+const tiles = data.map((d) => {
   const { col, row } = place(d);
-  const { x, y, w, h, cx, cy } = tileBox(col, row);
-  const v = d[IONIZATION];
-  const fill = v == null ? GREY_TILE : rampAt((v - vMin) / (vMax - vMin));
-  const ink = textOn(fill);
-  graphic.push({ type: "rect", shape: { x, y, width: w, height: h }, style: { fill } });
-  graphic.push({ type: "text", style: { x: x + 3, y: y + 2, text: String(d[ATOMIC_NUMBER]), font: smallFont, fill: ink, textAlign: "left", textBaseline: "top" } });
-  graphic.push({ type: "text", style: { x: cx, y: cy, text: d[SYMBOL], font: symFont, fill: ink, textAlign: "center", textBaseline: "middle" } });
-  if (v != null) {
-    graphic.push({ type: "text", style: { x: cx, y: y + h - TS * 0.13, text: v.toFixed(0), font: smallFont, fill: ink, textAlign: "center", textBaseline: "middle" } });
-  }
-}
+  return [col, row, d[IONIZATION], d[SYMBOL], d[ATOMIC_NUMBER]];
+});
+const renderTile = (params, api) => {
+  const [px, py] = api.coord([api.value(0), api.value(1)]);
+  const v = api.value(2);
+  const hasValue = v != null && Number.isFinite(v);
+  // visualMap colors the tile; the ink is chosen from the same ramp position (api.visual returns rgb(), not hex)
+  const fill = hasValue ? api.visual("color") : GREY_TILE;
+  const ink = textOn(hasValue ? rampAt((v - vMin) / (vMax - vMin)) : GREY_TILE);
+  const x = px + GAP, y = py + GAP, w = TS - 2 * GAP, h = TS - 2 * GAP;
+  const label = (text, tx, ty, font, align, base) => ({
+    type: "text", silent: true, style: { x: tx, y: ty, text, font, fill: ink, textAlign: align, textBaseline: base } });
+  return {
+    type: "group",
+    children: [
+      { type: "rect", shape: { x, y, width: w, height: h }, style: { fill } },
+      label(String(api.value(4)), x + 3, y + 2, smallFont, "left", "top"),
+      label(api.value(3), px + TS / 2, py + TS / 2, symFont, "center", "middle"),
+      ...(hasValue ? [label(v.toFixed(0), px + TS / 2, y + h - TS * 0.13, smallFont, "center", "middle")] : []),
+    ],
+  };
+};
 
 // Dashed reference tiles at group 3 of periods 6 and 7 stand in for the detached rows
 const refs = [
@@ -254,9 +262,27 @@ const cbH = Math.round(TS * 0.3);
 graphic.push({ type: "text", style: { x: cbX + cbW / 2, y: oy + 0.2 * TS, text: IONIZATION, font: `bold ${Math.floor(TS * 0.22)}px sans-serif`, fill: t.ink, textAlign: "center", textBaseline: "middle" } });
 graphic.push({ type: "rect", shape: { x: cbX, y: cbY, width: cbW, height: cbH },
   style: { fill: new echarts.graphic.LinearGradient(0, 0, 1, 0, stops.map(([offset, color]) => ({ offset, color }))), stroke: t.inkSoft, lineWidth: 1 } });
-for (const f of [0, 0.25, 0.5, 0.75, 1]) {
-  graphic.push({ type: "text", style: { x: cbX + f * cbW, y: cbY + cbH + 6, text: (vMin + f * (vMax - vMin)).toFixed(0), font: labelFont, fill: t.inkSoft, textAlign: f === 0 ? "left" : f === 1 ? "right" : "center", textBaseline: "top" } });
+// Round ticks inside the range: a step of 1, 2 or 5 times a power of ten that gives about four intervals
+const rawStep = (vMax - vMin) / 4;
+const mag = Math.pow(10, Math.floor(Math.log10(rawStep)));
+const step = [1, 2, 5, 10].map((m) => m * mag).find((s) => s >= rawStep);
+for (let v = Math.ceil(vMin / step) * step; v <= vMax; v += step) {
+  const f = (v - vMin) / (vMax - vMin);
+  graphic.push({ type: "rect", shape: { x: cbX + f * cbW - 0.75, y: cbY + cbH, width: 1.5, height: 5 }, style: { fill: t.inkSoft } });
+  graphic.push({ type: "text", style: { x: cbX + f * cbW, y: cbY + cbH + 8, text: String(v), font: labelFont, fill: t.inkSoft, textAlign: "center", textBaseline: "top" } });
 }
 
+const even = Array.from({ length: 256 }, (_, k) => rampAt(k / 255));
 const chart = echarts.init(document.getElementById("container"));
-chart.setOption({ animation: false, backgroundColor: t.pageBg, graphic });
+chart.setOption({
+  animation: false,
+  backgroundColor: t.pageBg,
+  title: { text: "heatmap-periodic-table · javascript · echarts · anyplot.ai", left: "center", top: 14,
+           textStyle: { color: t.ink, fontSize: 28, fontWeight: "bold" } },
+  grid: { left: ox, top: oy, width: TS * N_GROUPS, height: TS * N_ROWS },
+  xAxis: { type: "value", min: 0, max: N_GROUPS, show: false },
+  yAxis: { type: "value", min: 0, max: N_ROWS, inverse: true, show: false },
+  visualMap: { show: false, type: "continuous", dimension: 2, min: vMin, max: vMax, inRange: { color: even } },
+  series: [{ type: "custom", name: IONIZATION, coordinateSystem: "cartesian2d", renderItem: renderTile, data: tiles, silent: true }],
+  graphic,
+});
