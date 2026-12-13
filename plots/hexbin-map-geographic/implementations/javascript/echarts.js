@@ -48,6 +48,14 @@ const data = (() => {
     const u1 = Math.max(rand(), 1e-9);
     return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * rand());
   };
+  const coastLon = (lat) => {
+    for (let k = 1; k < COASTLINE.length; k++) {
+      const [lon0, lat0] = COASTLINE[k - 1];
+      const [lon1, lat1] = COASTLINE[k];
+      if (lat <= lat0 && lat >= lat1) return lon0 + ((lon1 - lon0) * (lat0 - lat)) / (lat0 - lat1);
+    }
+    return -Infinity;
+  };
   const rows = [];
   for (let i = 0; i < 2600; i++) {
     const r = rand();
@@ -64,6 +72,7 @@ const data = (() => {
     const lat = h.lat + gaussian() * h.spread;
     const fare = 6 + Math.abs(gaussian()) * 9 + rand() * 6;
     if (lon < LON_MIN || lon > LON_MAX || lat < LAT_MIN || lat > LAT_MAX) continue;
+    if (lon < coastLon(lat)) continue; // pickups happen on land, east of the coastline
     rows.push({ [LON]: lon, [LAT]: lat, [FARE]: fare });
   }
   return rows;
@@ -216,8 +225,8 @@ chart.setOption({
     top: "middle",
     itemHeight: 320,
     itemWidth: 18,
-    text: ["More pickups", "Fewer pickups"],
-    textStyle: { color: t.inkSoft, fontSize: 14 },
+    text: [`${maxCount} pickups`, "0 pickups"],
+    textStyle: { color: t.inkSoft, fontSize: 16 },
     inRange: { color: even(t.seqFields) },
     calculable: false,
   },
@@ -228,8 +237,8 @@ chart.setOption({
     name: LON,
     nameLocation: "middle",
     nameGap: 40,
-    nameTextStyle: { color: t.inkSoft, fontSize: 14 },
-    axisLabel: { color: t.inkSoft, fontSize: 13, formatter: (v) => `${v.toFixed(2)}°` },
+    nameTextStyle: { color: t.inkSoft, fontSize: 16 },
+    axisLabel: { color: t.inkSoft, fontSize: 14, formatter: (v) => `${v.toFixed(2)}°` },
     axisLine: { lineStyle: { color: t.inkSoft } },
     splitLine: { show: false },
   },
@@ -240,8 +249,8 @@ chart.setOption({
     name: LAT,
     nameLocation: "middle",
     nameGap: 55,
-    nameTextStyle: { color: t.inkSoft, fontSize: 14 },
-    axisLabel: { color: t.inkSoft, fontSize: 13, formatter: (v) => `${v.toFixed(2)}°` },
+    nameTextStyle: { color: t.inkSoft, fontSize: 16 },
+    axisLabel: { color: t.inkSoft, fontSize: 14, formatter: (v) => `${v.toFixed(2)}°` },
     axisLine: { lineStyle: { color: t.inkSoft } },
     splitLine: { show: false },
   },
