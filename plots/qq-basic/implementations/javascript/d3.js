@@ -1,7 +1,7 @@
 // anyplot.ai
 // qq-basic: Basic Q-Q Plot
-// Library: d3 7.9.0 | JavaScript 22.23.1
-// Quality: 89/100 | Created: 2026-07-24
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 84/100 | Updated: 2026-12-13
 //# anyplot-orientation: square
 
 // --- Theme + mount ------------------------------------------------------
@@ -39,37 +39,32 @@ function probit(p) {
   return -(((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1);
 }
 
-// --- Data: reaction times (ms) from a cognitive-experiment trial --------
-// Right-skewed by construction (typical of RT data) so the sample visibly
-// bows away from the normal reference line in the upper tail, plus two
-// explicit slow-trial outliers.
+// Columns: set these to your data's column names
+const SAMPLE = "Reaction time (ms)"; // role: sample
+
+// Data: replace this block with your own records, one object per row
 const rng = mulberry32(20260724);
-const MU0 = 250;
-const SIGMA0 = 35;
-const SKEW = 20;
-const n0 = 158;
-const sample = [];
-for (let i = 0; i < n0; i += 2) {
+const raw = [];
+for (let i = 0; i < 79; i++) {
   const u1 = rng();
   const u2 = rng();
   const mag = Math.sqrt(-2 * Math.log(u1));
-  const z0 = mag * Math.cos(2 * Math.PI * u2);
-  const z1 = mag * Math.sin(2 * Math.PI * u2);
-  for (const z of [z0, z1]) {
-    const value = MU0 + SIGMA0 * z + SKEW * Math.max(z, 0) ** 2;
-    sample.push(value);
+  for (const z of [mag * Math.cos(2 * Math.PI * u2), mag * Math.sin(2 * Math.PI * u2)]) {
+    raw.push(250 + 35 * z + 20 * Math.max(z, 0) ** 2); // right-skewed reaction times
   }
 }
-sample.push(455, 480); // two slow-trial outliers
-sample.sort((a, b) => a - b);
+raw.push(455, 480); // two slow trials
+const data = raw.map((value) => ({ [SAMPLE]: value }));
 
+// Plot: reads only data and the constants above
+const sample = data.map((d) => d[SAMPLE]).filter((v) => v != null).sort(d3.ascending);
 const n = sample.length;
 const muHat = d3.mean(sample);
 const sigmaHat = d3.deviation(sample);
-const points = sample.map((value, i) => {
-  const p = (i + 0.5) / n;
-  return { theoretical: muHat + sigmaHat * probit(p), sample: value };
-});
+const points = sample.map((value, i) => ({
+  theoretical: muHat + sigmaHat * probit((i + 0.5) / n),
+  sample: value,
+}));
 
 // --- Layout ---------------------------------------------------------------
 // Equal left+right / top+bottom margin sums keep the plot area square so the
@@ -136,20 +131,6 @@ g.selectAll("circle")
   .attr("fill-opacity", 0.72)
   .attr("stroke", t.pageBg)
   .attr("stroke-width", 1.2);
-
-// --- Outlier callout (the two explicit slow-trial outliers) ----------------
-const outlierValues = [455, 480];
-const outlierPts = points.filter((d) => outlierValues.includes(d.sample));
-const outlierCx = d3.mean(outlierPts, (d) => x(d.theoretical));
-const outlierTopY = d3.min(outlierPts, (d) => y(d.sample));
-g.append("text")
-  .attr("x", outlierCx)
-  .attr("y", outlierTopY - 20)
-  .attr("text-anchor", "middle")
-  .attr("fill", t.inkSoft)
-  .style("font-size", "13px")
-  .style("font-style", "italic")
-  .text("2 slow-trial outliers");
 
 // --- Axes ----------------------------------------------------------------
 const xAxis = g.append("g").attr("transform", `translate(0,${ih})`).call(d3.axisBottom(x).ticks(7));
