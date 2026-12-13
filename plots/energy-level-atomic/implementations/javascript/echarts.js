@@ -1,7 +1,7 @@
 // anyplot.ai
 // energy-level-atomic: Atomic Energy Level Diagram
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 82/100 | Updated: 2026-12-13
+// Quality: 87/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -77,8 +77,8 @@ chart.setOption({
     top: 24,
     textStyle: { color: t.ink, fontSize: titleFontSize, fontWeight: 500 },
   },
-  grid: { left: 140, right: 260, top: 120, bottom: 60 },
-  xAxis: { type: "value", min: 0, max: 12, show: false },
+  grid: { left: 140, right: 230, top: 120, bottom: 60 },
+  xAxis: { type: "value", min: 0, max: 11, show: false },
   yAxis: {
     type: "value",
     min: -1,
@@ -99,8 +99,8 @@ chart.setOption({
     max: Math.max(...WAVELENGTHS),
     seriesIndex: 3,
     orient: "vertical",
-    right: 60,
-    top: "middle",
+    right: 70,
+    top: 360,
     itemWidth: 16,
     itemHeight: 220,
     text: [`${Math.max(...WAVELENGTHS).toFixed(0)} nm (visible)`, `${Math.min(...WAVELENGTHS).toFixed(0)} nm (UV)`],
@@ -113,8 +113,8 @@ chart.setOption({
   graphic: [
     {
       type: "text",
-      right: 40,
-      top: 84,
+      right: 82,
+      top: 336,
       style: { text: "Wavelength", fill: t.inkSoft, fontSize: 14, fontWeight: "bold" },
     },
   ],
@@ -126,11 +126,12 @@ chart.setOption({
       coordinateSystem: "cartesian2d",
       silent: true,
       z: 2,
-      lineStyle: { color: t.ink, width: 3 },
+      lineStyle: { color: t.ink, width: 3, opacity: 1 },
       label: {
         show: true,
         position: "end",
         align: "left",
+        distance: 8,
         color: t.ink,
         fontSize: 16,
         formatter: (params) => params.data.name,
@@ -166,11 +167,12 @@ chart.setOption({
       coordinateSystem: "cartesian2d",
       silent: true,
       z: 2,
-      lineStyle: { color: t.inkSoft, width: 2, type: "dashed" },
+      lineStyle: { color: t.inkSoft, width: 2, type: "dashed", opacity: 1 },
       label: {
         show: true,
         position: "end",
         align: "left",
+        distance: 8,
         color: t.inkSoft,
         fontSize: 15,
         formatter: "Ionization limit (0 eV)",
