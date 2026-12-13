@@ -7,69 +7,100 @@
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Quarterly opinion survey, 1000 respondents, 5-point agreement scale.
-const categories = ["Strongly Agree", "Agree", "Neutral", "Disagree", "Strongly Disagree"];
-const waveLabels = ["Q1 2025", "Q2 2025", "Q3 2025", "Q4 2025"];
-const respondentCounts = [150, 250, 300, 200, 100]; // wave-1 totals, sums to 1000
+// Columns: set these to your data's column names
+const WAVE = "Wave"; // role: wave
+const SOURCE = "Source category"; // role: source_category
+const TARGET = "Target category"; // role: target_category
+const FLOW = "Respondents"; // role: flow_count
+const NEXT_WAVE = "Next wave"; // role: extra
 
-// Row-stochastic transition matrices (source category share -> target category).
-// Neutral is the least "sticky" category and the extremes retain a growing
-// share wave over wave, modeling gradual opinion polarization.
-const transitionMatrices = [
-  [
-    [0.7, 0.22, 0.05, 0.02, 0.01],
-    [0.1, 0.62, 0.2, 0.06, 0.02],
-    [0.05, 0.2, 0.45, 0.2, 0.1],
-    [0.02, 0.06, 0.2, 0.62, 0.1],
-    [0.01, 0.02, 0.05, 0.22, 0.7],
-  ],
-  [
-    [0.74, 0.19, 0.04, 0.02, 0.01],
-    [0.12, 0.6, 0.18, 0.07, 0.03],
-    [0.08, 0.19, 0.38, 0.2, 0.15],
-    [0.03, 0.07, 0.18, 0.6, 0.12],
-    [0.01, 0.02, 0.04, 0.19, 0.74],
-  ],
-  [
-    [0.76, 0.17, 0.03, 0.02, 0.02],
-    [0.13, 0.58, 0.16, 0.08, 0.05],
-    [0.1, 0.18, 0.32, 0.2, 0.2],
-    [0.05, 0.08, 0.16, 0.58, 0.13],
-    [0.02, 0.02, 0.03, 0.17, 0.76],
-  ],
-];
-
-// Derive per-wave category totals and the flow list from the transition chain.
-const waveCategoryTotals = [respondentCounts];
-const flowLinks = []; // { wave, sourceCat, targetCat, count }
-for (let w = 0; w < transitionMatrices.length; w++) {
-  const prevTotals = waveCategoryTotals[w];
-  const nextTotals = new Array(categories.length).fill(0);
-  for (let s = 0; s < categories.length; s++) {
-    for (let tgt = 0; tgt < categories.length; tgt++) {
-      const count = prevTotals[s] * transitionMatrices[w][s][tgt];
-      if (count > 0.5) flowLinks.push({ wave: w, sourceCat: s, targetCat: tgt, count });
-      nextTotals[tgt] += count;
+// Data: replace this block with your own records, one object per flow
+// (the first wave has only outgoing flows, the last only incoming ones)
+const data = (() => {
+  const rows = [];
+  // Quarterly opinion survey, 1000 respondents, 5-point agreement scale.
+  const categories = ["Strongly Agree", "Agree", "Neutral", "Disagree", "Strongly Disagree"];
+  const waveLabels = ["Q1 2025", "Q2 2025", "Q3 2025", "Q4 2025"];
+  // Row-stochastic transition matrices (source category share -> target category).
+  // Neutral is the least "sticky" category and the extremes retain a growing
+  // share wave over wave, modeling gradual opinion polarization.
+  const transitionMatrices = [
+    [
+      [0.7, 0.22, 0.05, 0.02, 0.01],
+      [0.1, 0.62, 0.2, 0.06, 0.02],
+      [0.05, 0.2, 0.45, 0.2, 0.1],
+      [0.02, 0.06, 0.2, 0.62, 0.1],
+      [0.01, 0.02, 0.05, 0.22, 0.7],
+    ],
+    [
+      [0.74, 0.19, 0.04, 0.02, 0.01],
+      [0.12, 0.6, 0.18, 0.07, 0.03],
+      [0.08, 0.19, 0.38, 0.2, 0.15],
+      [0.03, 0.07, 0.18, 0.6, 0.12],
+      [0.01, 0.02, 0.04, 0.19, 0.74],
+    ],
+    [
+      [0.76, 0.17, 0.03, 0.02, 0.02],
+      [0.13, 0.58, 0.16, 0.08, 0.05],
+      [0.1, 0.18, 0.32, 0.2, 0.2],
+      [0.05, 0.08, 0.16, 0.58, 0.13],
+      [0.02, 0.02, 0.03, 0.17, 0.76],
+    ],
+  ];
+  let totals = [150, 250, 300, 200, 100]; // wave-1 totals, sums to 1000
+  for (let w = 0; w < transitionMatrices.length; w++) {
+    const nextTotals = new Array(categories.length).fill(0);
+    for (let s = 0; s < categories.length; s++) {
+      for (let tgt = 0; tgt < categories.length; tgt++) {
+        const count = totals[s] * transitionMatrices[w][s][tgt];
+        if (count > 0.5) {
+          rows.push({
+            [WAVE]: waveLabels[w],
+            [NEXT_WAVE]: waveLabels[w + 1],
+            [SOURCE]: categories[s],
+            [TARGET]: categories[tgt],
+            [FLOW]: count,
+          });
+        }
+        nextTotals[tgt] += count;
+      }
     }
+    totals = nextTotals;
   }
-  waveCategoryTotals.push(nextTotals);
-}
+  return rows;
+})();
 
-const extremeShareStart = (waveCategoryTotals[0][0] + waveCategoryTotals[0][4]) / 1000;
-const extremeShareEnd =
-  (waveCategoryTotals[waveCategoryTotals.length - 1][0] +
-    waveCategoryTotals[waveCategoryTotals.length - 1][4]) /
-  1000;
+// Plot: reads only data and the constants above
+const flowRows = data.filter((d) => d[FLOW] != null && d[FLOW] > 0 && d[SOURCE] != null && d[TARGET] != null);
+const waveLabels = [...new Set(flowRows.map((d) => d[WAVE]))];
+waveLabels.push(flowRows[flowRows.length - 1][NEXT_WAVE]);
+const categories = [...new Set([...flowRows.map((d) => d[SOURCE]), ...flowRows.map((d) => d[TARGET])])];
+const flowLinks = flowRows.map((d) => ({
+  wave: waveLabels.indexOf(d[WAVE]),
+  sourceCat: categories.indexOf(d[SOURCE]),
+  targetCat: categories.indexOf(d[TARGET]),
+  count: d[FLOW],
+}));
+
+// Node size per (wave, category): outgoing flow in the first wave, incoming flow after it.
+const waveCategoryTotals = waveLabels.map((_, w) =>
+  categories.map((_, c) =>
+    d3.sum(flowLinks, (f) => (w === 0 ? (f.wave === 0 && f.sourceCat === c ? f.count : 0) : f.wave === w - 1 && f.targetCat === c ? f.count : 0))
+  )
+);
+const respondentTotal = d3.sum(waveCategoryTotals[0]);
+const lastTotals = waveCategoryTotals[waveCategoryTotals.length - 1];
+const extremeShareStart = (waveCategoryTotals[0][0] + waveCategoryTotals[0][categories.length - 1]) / respondentTotal;
+const extremeShareEnd = (lastTotals[0] + lastTotals[categories.length - 1]) / d3.sum(lastTotals);
 
 // --- Layout -------------------------------------------------------------------
 const margin = { top: 190, right: 170, bottom: 90, left: 170 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 const nodeWidth = 28;
-const catPad = 14;
+const catPad = Math.min(14, (ih * 0.1) / Math.max(1, categories.length - 1)); // gaps stay a small share of the height with many categories
 const columnGap = (iw - nodeWidth) / (waveLabels.length - 1);
-const yScale = (ih - catPad * (categories.length - 1)) / 1000;
+const yScale = (ih - catPad * (categories.length - 1)) / respondentTotal;
 
 const color = d3.scaleOrdinal().domain(d3.range(categories.length)).range(t.palette);
 const categoryAbbrev = categories.map((name) => name.split(" ").map((w) => w[0]).join(""));
@@ -149,7 +180,7 @@ svg
   .attr("fill", t.inkSoft)
   .style("font-size", "13px")
   .text(
-    `Strongly Agree + Strongly Disagree: ${Math.round(extremeShareStart * 100)}% → ${Math.round(extremeShareEnd * 100)}% of respondents`
+    `${categories[0]} + ${categories[categories.length - 1]}: ${Math.round(extremeShareStart * 100)}% → ${Math.round(extremeShareEnd * 100)}% of respondents`
   );
 
 // --- Wave column headers -----------------------------------------------------
