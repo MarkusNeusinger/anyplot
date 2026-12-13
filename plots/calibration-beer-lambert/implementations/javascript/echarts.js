@@ -7,41 +7,56 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (hardcoded, deterministic) ---
+// Columns: set these to your data's column names
+const CONC = "Concentration (mg/L)";  // role: concentration
+const ABS = "Absorbance";  // role: absorbance
+
+// Data: replace this block with your own records, one object per row
 // UV-Vis spectrophotometry standards for a dye solution at 520 nm
-const stdConc = [0,     0.5,   1.0,   1.5,   2.0,   2.5,   3.0,   3.5];
-const stdAbs  = [0.002, 0.124, 0.253, 0.371, 0.496, 0.628, 0.742, 0.881];
+const data = [
+  { [CONC]: 0,   [ABS]: 0.002 },
+  { [CONC]: 0.5, [ABS]: 0.124 },
+  { [CONC]: 1.0, [ABS]: 0.253 },
+  { [CONC]: 1.5, [ABS]: 0.371 },
+  { [CONC]: 2.0, [ABS]: 0.496 },
+  { [CONC]: 2.5, [ABS]: 0.628 },
+  { [CONC]: 3.0, [ABS]: 0.742 },
+  { [CONC]: 3.5, [ABS]: 0.881 },
+];
+
+// Plot
+const rows = data.filter((d) => d[CONC] != null && d[ABS] != null);
+const stdConc = rows.map((d) => d[CONC]);
+const stdAbs = rows.map((d) => d[ABS]);
 const n = stdConc.length;
 
 // Linear regression: A = m·c + b (Beer-Lambert law)
-let sumX = 0, sumY = 0, sumXX = 0, sumXY = 0;
-for (let i = 0; i < n; i++) {
-  sumX  += stdConc[i];
-  sumY  += stdAbs[i];
-  sumXX += stdConc[i] * stdConc[i];
-  sumXY += stdConc[i] * stdAbs[i];
-}
-const slope     = (n * sumXY - sumX * sumY) / (n * sumXX - sumX * sumX);
-const intercept = (sumY - slope * sumX) / n;
-const xMean     = sumX / n;
-const Sxx       = sumXX - sumX * sumX / n;
-const yMean     = sumY / n;
-const SStot     = stdAbs.reduce((s, y) => s + (y - yMean) ** 2, 0);
-const SSres     = stdConc.reduce((s, x, i) => s + (stdAbs[i] - (slope * x + intercept)) ** 2, 0);
-const r2        = 1 - SSres / SStot;
-const se        = Math.sqrt(SSres / (n - 2));
-const tCrit     = 2.447; // t_{0.975}, 6 df
+const xMean = stdConc.reduce((s, v) => s + v, 0) / n;
+const yMean = stdAbs.reduce((s, v) => s + v, 0) / n;
+const Sxx = stdConc.reduce((s, x) => s + (x - xMean) ** 2, 0);
+const Sxy = stdConc.reduce((s, x, i) => s + (x - xMean) * (stdAbs[i] - yMean), 0);
+const slope = Sxy / Sxx;
+const intercept = yMean - slope * xMean;
+const SStot = stdAbs.reduce((s, y) => s + (y - yMean) ** 2, 0);
+const SSres = stdConc.reduce((s, x, i) => s + (stdAbs[i] - (slope * x + intercept)) ** 2, 0);
+const r2 = 1 - SSres / SStot;
+const se = Math.sqrt(SSres / (n - 2));
+// t_{0.975} by degrees of freedom (n - 2), normal limit beyond the table
+const tTable = [12.706, 4.303, 3.182, 2.776, 2.571, 2.447, 2.365, 2.306, 2.262, 2.228, 2.201, 2.179, 2.160, 2.145, 2.131];
+const tCrit = tTable[n - 3] ?? 1.96;
 
 // Regression line + 95% prediction interval over the concentration range
-const nFit   = 71;
-const xFit   = Array.from({ length: nFit }, (_, i) => i * 3.5 / (nFit - 1));
-const piHalf = xFit.map(x => tCrit * se * Math.sqrt(1 + 1 / n + (x - xMean) ** 2 / Sxx));
-const regLine = xFit.map(x => [x, slope * x + intercept]);
+const xMax = Math.max(...stdConc);
+const yMax = Math.max(...stdAbs);
+const nFit = 71;
+const xFit = Array.from({ length: nFit }, (_, i) => (i * xMax) / (nFit - 1));
+const piHalf = xFit.map((x) => tCrit * se * Math.sqrt(1 + 1 / n + (x - xMean) ** 2 / Sxx));
+const regLine = xFit.map((x) => [x, slope * x + intercept]);
 const piUpper = xFit.map((x, i) => [x, slope * x + intercept + piHalf[i]]);
 const piLower = xFit.map((x, i) => [x, slope * x + intercept - piHalf[i]]);
 
-// Unknown sample: measured absorbance → inferred concentration
-const unknownAbs  = 0.580;
+// Unknown sample: absorbance of a measured sample at ~66% of the highest standard
+const unknownAbs = 0.65834 * yMax;
 const unknownConc = (unknownAbs - intercept) / slope;
 
 // Equation annotation strings
@@ -49,7 +64,6 @@ const signStr = intercept >= 0 ? `+ ${intercept.toFixed(4)}` : `− ${Math.abs(i
 const eqText  = `A = ${slope.toFixed(4)} · c  ${signStr}`;
 const r2Text  = `R² = ${r2.toFixed(4)}`;
 
-// --- Init ---
 const chart = echarts.init(document.getElementById("container"));
 
 const bandColor = 'rgba(0,158,115,0.18)';
@@ -74,12 +88,12 @@ chart.setOption({
   grid: { left: 110, right: 70, top: 90, bottom: 140 },
   xAxis: {
     type: 'value',
-    name: 'Concentration (mg/L)',
+    name: CONC,
     nameLocation: 'middle',
     nameGap: 46,
     nameTextStyle: { color: t.ink, fontSize: 16 },
-    min: -0.1,
-    max: 3.7,
+    min: Math.round(-0.02857 * xMax * 1e3) / 1e3,
+    max: Math.round(1.05714 * xMax * 1e3) / 1e3,
     axisLabel: { color: t.inkSoft, fontSize: 14 },
     axisLine:  { show: true, lineStyle: { color: t.inkSoft } },
     axisTick:  { lineStyle: { color: t.inkSoft } },
@@ -87,12 +101,12 @@ chart.setOption({
   },
   yAxis: {
     type: 'value',
-    name: 'Absorbance',
+    name: ABS,
     nameLocation: 'middle',
     nameGap: 62,
     nameTextStyle: { color: t.ink, fontSize: 16 },
-    min: -0.02,
-    max: 1.02,
+    min: -0.0227 * yMax,
+    max: 1.1578 * yMax,
     axisLabel: { color: t.inkSoft, fontSize: 14 },
     axisLine:  { show: true, lineStyle: { color: t.inkSoft } },
     axisTick:  { lineStyle: { color: t.inkSoft } },
