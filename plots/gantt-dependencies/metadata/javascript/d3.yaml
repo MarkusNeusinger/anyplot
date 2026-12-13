@@ -2,61 +2,66 @@ library: d3
 language: javascript
 specification_id: gantt-dependencies
 created: '2026-08-24T23:56:39Z'
-updated: '2026-08-25T00:19:57Z'
+updated: '2026-12-13T09:43:27Z'
 generated_by: claude-sonnet
-workflow_run: 32791062552
+workflow_run: 49093575902
 issue: 3830
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/gantt-dependencies/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/gantt-dependencies/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/gantt-dependencies/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/gantt-dependencies/javascript/d3/plot-dark.html
-quality_score: 94
+quality_score: 82
 review:
   strengths:
-  - Dependency arrows now route around every intervening task and group-aggregate
-    bar via a real lane-search collision-avoidance algorithm, fully resolving the
-    attempt-1 VQ-03/SC-02 finding
-  - Schedule now shows genuine slack/float (Database Schema, Unit Testing, Staging
-    Deployment each start a few days after their predecessor ends) alongside tight
-    back-to-back dependencies, resolving the attempt-1 DQ-01 finding
-  - Bars, row labels, and dependency arrows now use idiomatic selection.data(rows).join(...)
-    instead of forEach+append, resolving the attempt-1 LM-01 finding
-  - Correct Imprint palette canonical order (green -> lavender -> blue -> ochre ->
-    matte red) applied consistently, identical across light and dark renders
-  - Clear group/task hierarchy via bold group headers, indentation, translucent aggregate
-    span bars, and per-group coloring
-  - Explicit font sizing and theme-token-driven chrome keep all text legible in both
-    themes with no dark-on-dark or light-on-light failures
-  - Title format and legend labels match the spec/style-guide requirements exactly
+  - Group header rows with bold outdented labels and thin translucent aggregate bars
+    spanning each phase's earliest start to latest end, above indented task rows
+  - 'Idiomatic D3: data joins for labels, bars and arrows, d3.line path generator,
+    d3.scaleUtc with utcWeek-aligned nice/ticks and utcFormat'
+  - Arrowheads via an SVG marker definition with orient auto-start-reverse, filled
+    from the theme's inkSoft token so they read on both backgrounds
+  - Schedule shows parallel work, a multi-predecessor merge, slack gaps and overlapping
+    phases, and every finish-to-start successor starts at or after its predecessor's
+    end
+  - 'Canonical Imprint order from #009E73, identical across themes, with theme-correct
+    chrome and fully legible text in both renders'
   weaknesses:
-  - A few dependency trunks still take long detours around wide group-aggregate span
-    bars (e.g. Database Schema -> Backend API/Auth Module reroutes around the entire
-    Development group span) -- consider letting arrows cross the low-opacity decorative
-    aggregate bars (only avoid actual task bars) or use a bezier dip to shorten these
-    paths
-  - Title occupies only ~30-35% of canvas width, on the small side relative to the
-    style-guide's ~50-70% guidance -- a modest fontsize increase would strengthen
-    the visual hierarchy (not a hard violation, just a polish opportunity)
-  - No explicit visual emphasis distinguishes the critical path from slack paths --
-    all task bars carry equal visual weight within their group color, so the viewer
-    must trace arrows manually to find the critical chain
+  - 'SC-02 (both): several finish-to-start arrows double back leftward along the successor''s
+    row and run across its bar before ending — Database Schema → Backend API and →
+    Auth Module run from a trunk near Feb 13 back over the full Backend API and Auth
+    Module bars; Integration → Integration Testing runs from a trunk near Feb 23 back
+    over the Integration Testing bar; and the zero-gap links (Gather Requirements
+    → Stakeholder Review, Backend API → Integration, Integration Testing → User Acceptance
+    Testing, Staging Deployment → Production Release) end with an arrowhead pointing
+    left, away from the successor''s left edge → each arrow''s last segment enters
+    the successor''s left edge from the left with a right-pointing head and stays
+    off the bars it connects (C2, C3). Likely cause: laneX returns a trunk x at or
+    to the right of toXStart (naturalMid = fromXEnd + max(gap/2, 12), and rightDetour
+    past all intervening bars), and the path then ends at toXStart − 6 regardless;
+    add a final short jog so the trunk drops into the row gap and approaches from
+    x < toXStart.'
+  - 'VQ-06 (both): the time axis has no axis title and its tick labels (''Jan 04''
+    … ''Mar 08'') carry no year, so the reader cannot tell the schedule''s year →
+    an axis title such as ''Date (2026)'' under the ticks. Likely cause: no axis-title
+    text appended below d3.axisBottom.'
+  - 'Suggestion: a stronger weight or outline on the critical chain (Gather Requirements
+    → … → Production Release) would give the chart a focal point.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 -- not pure white.
-      Chrome: Bold centered title "gantt-dependencies · javascript · d3 · anyplot.ai" in dark ink at top; 5-item swatch legend (Requirements/Design/Development/Testing/Deployment) below it; 16 rows of dark-ink bold group labels and softer-ink task labels, right-aligned and indented to show hierarchy; thin vertical weekly gridlines; bottom x-axis with "Jan 04"..."Mar 08" date ticks. All text clearly readable against the light background.
-      Data: Task bars and translucent group-aggregate span bars colored by group using the Imprint palette in canonical order (green #009E73, lavender, blue, ochre, matte red). Dark elbow-routed connector lines with triangular arrowheads run from each predecessor's right edge to each successor's left edge, now routed around intervening bars instead of crossing them.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold centered title 'gantt-dependencies · javascript · d3 · anyplot.ai' in dark ink; a five-swatch group legend (Requirements, Design, Development, Testing, Deployment) under it; 21 rows of labels on the left, bold dark group headers outdented over softer-ink task labels; subtle weekly vertical gridlines; bottom time axis 'Jan 04' … 'Mar 08' with no axis title. All text clearly readable.
+      Data: task bars colored by phase in canonical Imprint order (#009E73 green first, then lavender, blue, ochre, matte red), thin translucent aggregate bars on each group header row; dark-grey elbow arrows with triangular heads link predecessors to successors. Several arrows double back leftward across their successor bars (Database Schema → Backend API / Auth Module, Integration → Integration Testing) and zero-gap links end with left-pointing heads.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 -- not pure black.
-      Chrome: Same title/legend/row-label layout, rendered in light ink -- all clearly legible, no dark-on-dark failures anywhere. Gridlines and connector strokes flip to lighter tones appropriate for the dark surface.
-      Data: Identical to light render -- same 5 Imprint hues, first series still #009E73; only chrome flips.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: same layout; title and group headers in light ink, task/tick/legend labels in light-grey inkSoft, grid dimmed. No dark-on-dark text anywhere.
+      Data: identical categorical colors to the light render; the aggregate bars are darker translucent tints on the dark page; arrows and arrowheads flip to light grey and remain traceable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -64,71 +69,77 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicit, readable in both themes, balanced proportions
+        comment: All sizes explicit (title 22px, group labels 14px bold, task/tick/legend
+          labels 13px); all text readable in both themes, well proportioned
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions anywhere
+        comment: No text collisions; row labels, legend and ticks all clear
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 'Fixed: lane-search routing now avoids all intervening task/group
-          bars'
+        comment: Task bars, translucent aggregate bars and 1.5px arrows all clearly
+          visible in both themes; legend swatches match the bars
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Good contrast, CVD-safe Imprint palette
+        comment: Imprint hues distinguishable, grouped by row position as well as
+          hue; arrows in inkSoft contrast on both backgrounds
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills canvas well, balanced margins
+        comment: Chart fills the landscape canvas with balanced margins; nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
-        score: 2
+        score: 1
         max: 2
         passed: true
-        comment: Formatted dates on x-axis, descriptive row labels
+        comment: Time axis has no axis title and its ticks ('Jan 04') carry no year
+          (defect line)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Canonical Imprint order, first series #009E73, theme-correct chrome'
+        comment: 'Canonical Imprint order starting at #009E73; #FAF8F1 / #1A1A17 backgrounds;
+          theme-correct chrome in both renders'
     design_excellence:
-      score: 15
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Thoughtful color-by-group design with custom routing, though some
-          long detour paths remain
+        comment: 'Raised one above baseline: two-tier label typography (bold ink group
+          headers outdented vs. inkSoft task labels) and thin translucent aggregate
+          brackets decided for this chart'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Subtle grid, minimal spines, generous whitespace; minor clutter from
-          detour routing
+        passed: false
+        comment: Style-guide baseline (no frame, subtle weekly grid); arrow routing
+          doubling back over bars keeps it from rising
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Hierarchy and dependency chain are traceable, but no explicit critical-path
-          emphasis
+        passed: false
+        comment: Data displayed with group hierarchy the Notes prescribe; no focal
+          point or critical-path emphasis chosen
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -136,25 +147,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Gantt-with-dependencies chart
+        comment: Correct Gantt chart with dependency arrows and group header rows
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 2
         max: 4
         passed: true
-        comment: 'Fixed: arrows now avoid overlapping bars per spec note'
+        comment: Several FS arrows double back leftward through their successor bar
+          and end with an arrowhead pointing away from the bar's left edge, breaking
+          C2/C3 (defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Time on X, task/group hierarchy on Y
+        comment: Bars sit at their dates on a shared UTC time axis fitted to the data;
+          weekly ticks readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format and legend labels correct
+        comment: Title format correct; group legend labels match the five phases
     data_quality:
       score: 15
       max: 15
@@ -164,20 +178,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Fixed: shows slack and zero-float dependencies, single- and multi-predecessor
-          tasks'
+        comment: Shows sequential chains, parallel tasks, a multi-predecessor merge
+          (Integration), slack gaps and overlapping groups; a single dependency type
+          is allowed by the spec
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible software project scenario, neutral domain
+        comment: Realistic, neutral software-project schedule with real phase and
+          task names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Realistic task durations and project timeline
+        comment: 'Checked: every FS successor starts at or after its predecessor''s
+          end (e.g. Unit Testing Feb 06 after Auth Module Feb 03, Staging Feb 26 after
+          UAT Feb 23); durations plausible'
     code_quality:
       score: 10
       max: 10
@@ -187,59 +205,67 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-to-bottom script, appropriate helper functions for the routing
-          algorithm
+        comment: Top to bottom; laneX is a short pure layout helper above its first
+          use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hard-coded data
+        comment: Hard-coded deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only the d3 global used
+        comment: Only the d3 global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, appropriate complexity for the dependency-routing requirement
+        comment: Appropriate complexity; no available call replaces the routing helper
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Mounts to #container, no animation, harness-compliant'
+        comment: 'Mounts an SVG sized from ANYPLOT_SIZE into #container; no animation;
+          current D3 7 API'
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: 'Fixed: now uses selection.data().join() throughout'
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: Custom lane-search collision-avoidance routing and marker defs are
-          distinctly D3-idiomatic
+        comment: Data joins (selection.data().join()) for labels, bars and arrows,
+          d3.line path generator, d3.scaleUtc with utcWeek nice/ticks and utcFormat
+          as the library prompt asks
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: 'SVG marker defs with orient auto-start-reverse for arrowheads and
+          d3.utcWeek interval ticks: some D3/SVG-specific features'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T09:39:40Z'
 impl_tags:
   dependencies: []
   techniques:
   - custom-legend
-  - manual-ticks
+  - layer-composition
+  - html-export
   patterns:
-  - data-generation
   - iteration-over-groups
   dataprep:
   - time-series
+  - groupby-aggregation
   styling:
   - alpha-blending
+  - grid-styling

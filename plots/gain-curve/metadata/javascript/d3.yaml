@@ -2,57 +2,48 @@ library: d3
 language: javascript
 specification_id: gain-curve
 created: '2026-09-05T01:59:53Z'
-updated: '2026-09-05T02:14:53Z'
+updated: '2026-12-13T09:38:48Z'
 generated_by: claude-sonnet
-workflow_run: 33937597884
+workflow_run: 49093253215
 issue: 2440
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/gain-curve/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/gain-curve/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/gain-curve/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/gain-curve/javascript/d3/plot-dark.html
-quality_score: 94
+quality_score: 85
 review:
   strengths:
-  - 'Directly addresses Review 1 feedback: shaded d3.area() gain region between the
-    model curve and the random-selection baseline makes the ''lift'' immediately obvious,
-    and a peak-lift callout annotation (''39% targeted → 79% captured'') pinpoints
-    the model''s strongest operating point'
-  - curveMonotoneX interpolation applied consistently to both the model curve and
-    the area generator for a smooth, polished line
-  - 'Correctly implements the cumulative gains chart: X-axis population targeted 0-100%,
-    Y-axis responders captured 0-100%, ranked descending by predicted score, with
-    the mandatory diagonal random-selection baseline'
-  - Baseline is differentiated from the model curve via both color (inkSoft) and dash
-    pattern, not relying on hue alone (VQ-04)
-  - Deterministic LCG (seed 42) with a skewed propensity distribution produces a realistic,
-    neutral marketing-response scenario
-  - All font sizes explicitly set (22px title, 16px axis labels, 14px ticks/legend/annotation);
-    both renders remain legible at mobile scale
-  - 'First categorical series correctly uses Imprint #009E73; chrome (background,
-    text, grid, legend) is fully theme-correct and identical data colors across light/dark'
-  - 'Clean, idiomatic D3 usage: scales, axis generators, area + line generators, manually
-    constructed legend rows'
+  - 'Correct gains computation: records ranked by score descending, cumulative share
+    of responders against share of population, drawn as straight segments through
+    every computed point so the finite-sample steps stay honest'
+  - Random-selection diagonal separated from the model by color and an 8,6 dash pattern,
+    legible in both themes
+  - Idiomatic d3.area with paired y0/y1 accessors that reuses the diagonal as the
+    lower edge, plus axis generators with percent tickFormat
+  - 'Adaptable data contract: role constants (Y_TRUE, Y_SCORE), one records block,
+    plot code that filters nulls and reads only the constants'
+  - 'Theme tokens threaded through all chrome; identical #009E73 model color in both
+    renders'
   weaknesses:
-  - The area fill, curveMonotoneX smoothing, and annotation layer are useful but not
-    deeply D3-distinctive techniques — the same visual effect (shaded gain area +
-    callout) could be replicated fairly easily in another charting library, capping
-    Library Mastery slightly below top marks
-  - Design Excellence is solid but still uses only the mandated token palette (green
-    + inkSoft) rather than an additional custom accent color to further separate the
-    annotation/callout from the data layer
+  - 'CQ-04 (code): the cumulative capture is accumulated by hand in a forEach loop
+    (lines 39-47) → compute it with d3.cumsum(rankedByScore, (d) => d[Y_TRUE]) and
+    map to points. Likely cause: manual running total instead of the library''s computation
+    call.'
+  - 'Suggestion: a slightly heavier legend label weight would match the bold callout
+    and title hierarchy.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1, not pure white.
-      Chrome: Title "gain-curve · javascript · d3 · anyplot.ai" in bold dark ink at top (~55-60% of plot width, no clipping). Axis labels "Population Targeted (%)" and "Responders Captured (%)" in dark ink; tick labels (0%-100% on both axes) in softer grey-brown. Subtle horizontal-only gridlines every 20%. All text clearly readable against the light background.
-      Data: Thick solid green (#009E73) model curve, smoothed with curveMonotoneX, rising steeply from (0,0) and flattening near (100,100). Light-green (12% alpha) shaded area fills the gap between the model curve and the grey dashed diagonal baseline, visually emphasizing the "gain". A small green dot marks the peak-lift point (~39% targeted) with a bold callout label "39% targeted → 79% captured" placed in open space just above-right of the dot, no overlap with the curve or legend. Legend (top-right) lists "Model (ranked by score)" (solid green) and "Random selection (baseline)" (dashed grey), sitting in whitespace above the curve's plateau with no overlap.
+      Background: warm off-white #FAF8F1.
+      Chrome: bold title 'gain-curve · javascript · d3 · anyplot.ai' centered (~25% width); axis titles 'Population Targeted (%)' and 'Responders Captured (%)' in dark ink; 0-100% ticks on both axes in soft ink; subtle horizontal gridlines every 20%. All readable.
+      Data: thick #009E73 step-like model curve from (0,0) rising steeply to ~79% at 39% and flattening to (100,100); 12% green fill between curve and dashed dark-grey diagonal; green peak dot at 39%/79% with bold callout '39% targeted → 79% captured' below-right of the dot, clear of the curve; legend (solid green 'Model (ranked by score)', dashed grey 'Random selection (baseline)') in the empty lower-right corner.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17, not pure black.
-      Chrome: Title, axis labels, and tick labels rendered in light ink tones, fully readable — no dark-on-dark failures anywhere. Gridlines remain subtle but visible against the dark background.
-      Data: Model curve, shaded gain area, dashed baseline, peak-lift dot, and callout annotation are all rendered in identical colors to the light render (green solid + grey dashed + green dot), confirming only chrome flips with theme, not data colors. Callout text is in light ink and reads clearly against the dark background.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles in light ink; ticks in light soft ink; gridlines subtle and visible. No dark-on-dark text.
+      Data: identical #009E73 curve, dot and fill (darker tint from the same alpha); diagonal in light grey dashes; callout in light ink, legend text light. Same layout as light.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -64,73 +55,69 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set; readable in both themes and at thumbnail
-          scale; title fits without clipping
+        comment: All sizes set (22/16/14 px); readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlap between curve, legend, and peak-lift callout in either
-          theme
+        comment: Callout sits clear below the curve; legend in the empty lower-right
+          corner
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 4px line width and 6px peak-lift marker are well-adapted to the smooth
-          curve
+        comment: 4 px model line, 2 px dashed baseline, 6 px peak dot all clearly
+          visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Model vs. baseline distinguished by color AND dash pattern, not hue
-          alone
+        comment: Model vs baseline told apart by color and dash pattern
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills a large, balanced share of the canvas with even margins
+        comment: Plot fills the 3200x1800 canvas with balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis labels with % units
+        comment: Population Targeted (%) / Responders Captured (%)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73; backgrounds #FAF8F1/#1A1A17; chrome theme-correct
-          in both renders'
+        comment: 'Model #009E73; backgrounds #FAF8F1/#1A1A17; chrome theme-correct'
     design_excellence:
-      score: 16
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: true
-        comment: Shaded gain area + callout annotation + font-weight hierarchy show
-          thoughtful design, clearly above bare defaults
+        passed: false
+        comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Subtle y-only grid, no harsh spines, generous whitespace, area fill
-          adds polish
+        passed: false
+        comment: Legend placed in the empty lower-right region below the diagonal,
+          callout set in open space beneath the curve
       - id: DE-03
         name: Data Storytelling
-        score: 6
+        score: 4
         max: 6
-        passed: true
-        comment: Shaded gain area plus the peak-lift callout make the model's advantage
-          immediately visible, exactly the insight the chart type exists to convey
+        passed: false
+        comment: 'Self-chosen focal point: the peak-lift operating point (39% -> 79%)
+          marked, with the gain over random shaded'
     spec_compliance:
       score: 15
       max: 15
@@ -146,21 +133,20 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Diagonal random-selection baseline present, sorted descending by
-          score, 0-100% axes
+        comment: C1 full 0-100% axes, C2 unsmoothed step curve origin to top-right,
+          C3 dashed diagonal, C5 legend; C4 not drawn (optional)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = population targeted, Y = responders captured, full range shown
+        comment: Marks at computed values, linear interpolation, axes 0-100%
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format exactly; legend labels correctly describe
-          both series
+        comment: Mandated title; legend names model and baseline
     data_quality:
       score: 15
       max: 15
@@ -170,23 +156,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full curve shape, baseline comparison, and peak-lift operating point
-          all shown
+        comment: Steep rise then flattening, finite-sample steps, meets diagonal at
+          both corners
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, realistic marketing-response modeling scenario
+        comment: Neutral marketing-response model, 800 customers
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Skewed propensity distribution and response rates are plausible for
-          the domain
+        comment: 'Checked: curve ends at (100,100), starts at origin, monotone; plausible
+          response rate'
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -194,56 +180,58 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear imports → data → draw structure; only tiny LCG/noise helpers,
-          no classes
+        comment: Top to bottom; only the seeded lcg() helper
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG (seed=42) as required for browser runtime
+        comment: lcg(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No stray imports; uses the global d3 only
+        comment: Global d3 only
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Clean, no over-engineering, no fake functionality
+        passed: false
+        comment: Hand-written cumulative loop at lines 39-47 where d3.cumsum computes
+          it (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animations disabled by omission
+        comment: Mount-node contract, svg from ANYPLOT_SIZE, no animation
     library_mastery:
-      score: 8
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: Idiomatic scales, axis generators, area + line generators with curveMonotoneX
+        passed: false
+        comment: d3.area with paired y0/y1 accessors reusing the diagonal as the lower
+          edge, datum binding, axis generators with tickFormat
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
-        passed: true
-        comment: Uses d3.area()/curveMonotoneX and a manually built annotation layer
-          — solid D3-specific usage but not a technique unique to D3 alone
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T09:35:48Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - custom-legend
-  - layer-composition
   patterns:
   - data-generation
   dataprep:
