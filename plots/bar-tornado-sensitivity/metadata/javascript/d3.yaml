@@ -2,54 +2,48 @@ library: d3
 language: javascript
 specification_id: bar-tornado-sensitivity
 created: '2026-06-02T23:17:40Z'
-updated: '2026-06-02T23:39:06Z'
+updated: '2026-12-13T07:42:12Z'
 generated_by: claude-sonnet
-workflow_run: 26853482054
+workflow_run: 49082606012
 issue: 4566
-language_version: 22.22.3
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-tornado-sensitivity/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-tornado-sensitivity/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-tornado-sensitivity/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-tornado-sensitivity/javascript/d3/plot-dark.html
-quality_score: 80
+quality_score: 84
 review:
   strengths:
   - 'Correct tornado: bars split at a dashed $10M base-case line, sorted by range
     so the stack tapers from Revenue Growth Rate down to Customer Retention'
-  - 'Scenario colors applied consistently with a matching legend: brand green #009E73
-    for high, matte red #AE3030 for the low (loss) side, identical in both themes'
+  - 'Scenario colors applied by scenario on every bar (segment x computed with Math.min,
+    so a low result above the base would still take the low color) with a matching
+    legend: #009E73 high, #AE3030 low, identical in both themes'
+  - 'All annotation text clear of the base line and the title: ''Base: $10M'' below
+    the title, ''highest impact'' anchored right of the line, the line ending at the
+    plot bottom'
   - 'Idiomatic d3: data join with per-row groups, scaleBand for the categories, axisBottom
-    tickFormat for $M ticks'
+    tickFormat for $M ticks, domains and base derived from the data with d3.min/d3.max/d3.mean'
   - Theme tokens threaded through all chrome; both renders readable
   weaknesses:
-  - 'VQ-02 (both): the ''Base: $10M'' label sits jammed under the title, its top touching
-    the descenders of ''javascript · d3'', and the dashed base line rises into the
-    title area → keep at least ~10 px between title and label. Likely cause: title
-    y=52 with base label y=-24 and line y1=-20 in the plot group.'
-  - 'VQ-02 (both): the dashed base line cuts through the ''highest impact'' callout
-    text (''hig|hest'') → anchor the text to one side of the line. Likely cause: callout
-    text centered at topBarMidX, which lies next to the base line.'
-  - 'VQ-02 (both): the base line extends 10 px below the plot area and strikes through
-    the ''$10M'' tick label → end the line at the plot bottom. Likely cause: y2 =
-    ih + 10.'
-  - 'Suggestion: the legend sits isolated in the far right margin; placing it near
-    the top of the plot area would tie it closer to the bars.'
+  - 'Suggestion: the legend sits isolated in the far right margin at mid-height; placing
+    it near the top of the plot area would tie it closer to the bars.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: bold title at top; 'Base: $10M' label sits directly beneath the title, its top touching the descenders of 'javascript · d3', with the dashed base line rising into the title area; italic 'highest impact' centered over the top bar is cut through by the dashed base line ('hig|hest'); the base line also runs down through the '$10M' tick label. Parameter names, ticks, axis title, value labels and legend otherwise readable.
-      Data: eight bars split at $10M, low segments in matte red #AE3030 on the left, high segments in brand green #009E73 on the right, sorted by range into a clear tornado; value labels at bar ends.
-      Legibility verdict: PASS (text readable, but three text collisions)
+      Chrome: bold title 'bar-tornado-sensitivity · javascript · d3 · anyplot.ai' at top, centered, ~33% of width; 'Base: $10M' label sits well below the title with clear space; the dashed base line starts below that label; italic 'highest impact' sits to the right of the base line above the widest bar, over a thin dashed span; parameter names in dark ink on the left, $M ticks along the bottom, axis title 'Net Present Value ($ Millions)'; legend 'High Scenario'/'Low Scenario' in the right margin. No text collisions.
+      Data: eight bars split at $10M, low segments matte red #AE3030 on the left, high segments brand green #009E73 on the right, sorted by range into a clear tornado; value labels at both bar ends clear of the bars.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: light ink for title and labels, inkSoft for ticks and annotations; same three collisions as in light. No dark-on-dark text.
-      Data: same #AE3030 / #009E73 colors as the light render.
-      Legibility verdict: PASS (text readable, but three text collisions)
+      Chrome: light ink for title, parameter names and axis title, inkSoft for ticks, value labels and annotations; grid subtle dark gray; base line light dashed and visible across all bars. No dark-on-dark text.
+      Data: same #AE3030 / #009E73 colors and layout as the light render.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -57,38 +51,38 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 22px bold, parameter names 16px, ticks/value
-          labels 14px, axis title 17px); all text readable in both themes via ink/inkSoft
-          tokens.
+        comment: Explicit sizes (title 22px bold, parameter names 16px, ticks and
+          value labels 14px, axis title 17px); all text readable in both themes via
+          ink/inkSoft tokens.
       - id: VQ-02
         name: No Overlap
-        score: 3
+        score: 6
         max: 6
-        passed: false
-        comment: 'Three text collisions: ''Base: $10M'' jammed under the title, the
-          base line cuts through ''highest impact'', and through the ''$10M'' tick
-          label (defect lines).'
+        passed: true
+        comment: 'No collisions: ''Base: $10M'' sits clear below the title, ''highest
+          impact'' is anchored right of the base line, and the base line ends at the
+          plot bottom above the ''$10M'' tick.'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: Eight bars well sized (band padding 0.38), opacity 0.88 with a page-colored
-          edge; legend swatches match bar fills in both themes.
+          edge; legend swatches match the bar fills in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
         comment: Low and high scenarios also differ by side of the base line and by
-          legend; hues well separated in lightness; no red-green-only signal issue.
+          the legend; hues well separated in lightness.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; chart uses the canvas with balanced margins;
-          legend in the right margin.
+        comment: Canvas gate passed (3200x1800); the chart uses the canvas with balanced
+          margins; legend in the right margin; nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -102,10 +96,9 @@ review:
         max: 2
         passed: true
         comment: 'High = #009E73 (brand green first), low = Imprint matte red #AE3030
-          for the loss side (semantic exception); correct backgrounds; colors identical
-          across themes.'
+          for the loss side; correct backgrounds; colors identical across themes.'
     design_excellence:
-      score: 9
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -113,15 +106,16 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: 'Style-guide baseline: tokens, explicit fonts, clean title; nothing
-          beyond it.'
+        comment: 'Style-guide baseline: tokens, explicit fonts, ink/inkSoft hierarchy;
+          nothing beyond it.'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: 'Tick marks and domain lines removed, subtle vertical grid: the baseline,
-          nothing beyond.'
+        comment: 'Vertical-only grid chosen for horizontal bars, page-colored edges
+          on the segments and value labels set a fixed 7 px off the bar ends: a little
+          beyond the baseline.'
       - id: DE-03
         name: Data Storytelling
         score: 3
@@ -145,8 +139,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Base-case reference line, descending range sort, two scenario colors,
-          parameter names on the y-axis, optional bar-end values: all C1-C4 bullets
+        comment: 'Base-case reference line, descending range sort, two scenario colors
+          with legend, parameter names on the y-axis, optional bar-end values: C1-C4
           met.'
       - id: SC-03
         name: Data Mapping
@@ -154,7 +148,7 @@ review:
         max: 3
         passed: true
         comment: x = NPV ($M), y = parameter; bars at their data values; non-zero
-          axis start is permitted by the spec.
+          axis start is permitted by the spec (C5).
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -171,8 +165,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Eight parameters with distinct ranges give a clear taper; value labels
-          shown.
+        comment: Eight parameters with distinct, unequal ranges give a clear taper;
+          value labels shown.
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -185,8 +179,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Base $10M, outputs $5.5M-$15M: plausible magnitudes; no Check values
-          in the spec.'
+        comment: 'Base $10M, outputs $5.5M-$15M: plausible magnitudes; the spec has
+          no Check values.'
     code_quality:
       score: 10
       max: 10
@@ -196,8 +190,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat top-to-bottom script: data, scales, grid, bars, labels, axes,
-          legend, title.'
+        comment: 'Flat top-to-bottom script: column constants, one Data block, plot
+          code reading the constants; no wrapper functions.'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -209,7 +203,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports; d3 global used.
+        comment: No imports; the d3 global is used.
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -221,7 +215,7 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: 'Renders into #container at ANYPLOT_SIZE; harness saves plot-{theme}.png/html.'
+        comment: 'Renders into #container at ANYPLOT_SIZE; the harness saves plot-{theme}.png/html.'
     library_mastery:
       score: 4
       max: 10
@@ -231,8 +225,8 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: 'Data join with row groups, scaleBand, axisLeft/axisBottom with tickFormat:
-          standard idioms, the default.'
+        comment: 'Data join with per-row groups, scaleBand, axisLeft/axisBottom with
+          tickFormat: standard idioms, the default.'
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -241,23 +235,18 @@ review:
         comment: Nothing beyond the library prompt's mandated d3 usage.
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-66bbdd3ada
-  last_kept:
-    pr: 18683
-    code: criterion_below
-    note: '#18683 was kept because it scored below the live version''s re-score on
-      these criteria: CQ-04 1 < 2: Unused variable topBarMidX (line 119) left over
-      from the moved callout label (defect line).. Do not score lower than the live
-      version on them.'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T07:39:05Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - custom-legend
-  - manual-ticks
+  - reference-line
   patterns:
   - data-generation
-  - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - sorting
   styling:
-  - alpha-blending
+  - publication-ready
+  - grid-styling
