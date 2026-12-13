@@ -2,139 +2,126 @@ library: echarts
 language: javascript
 specification_id: bar-stacked-percent
 created: '2026-08-18T15:06:46Z'
-updated: '2026-08-18T15:11:20Z'
+updated: '2026-12-13T16:24:03Z'
 generated_by: claude-sonnet
-workflow_run: 32151946704
+workflow_run: 49133142028
 issue: 2008
-language_version: 22.23.2
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-stacked-percent/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-stacked-percent/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-stacked-percent/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-stacked-percent/javascript/echarts/plot-dark.html
-quality_score: 90
+quality_score: 86
 review:
   strengths:
-  - 'Correct Imprint palette in canonical order (green/lavender/blue/ochre), first
-    series is brand green #009E73, data colors identical between light and dark renders,
-    and all chrome (title, legend, ticks, grid) correctly flips per theme.'
-  - Smart conditional percentage-label rendering (label only shown when a segment's
-    share is >=6%) avoids clutter and text collisions in thin segments, directly implementing
-    the spec's optional 'percentage labels within segments when space permits' note.
-  - In-segment percentage labels use white text with a matching-background textBorderColor/textBorderWidth
-    stroke, keeping them legible against every palette color (including the lighter
-    lavender segment) in both themes.
-  - 'Clean, minimal chrome: y-axis line and both axes'' tick marks are hidden, only
-    a single subtle horizontal gridline set remains, and margins are generous — no
-    chartjunk.'
-  - 'Correctly follows the ECharts mount-node contract: no explicit width/height or
-    devicePixelRatio passed to echarts.init, animation disabled, single chart on #container.'
-  - Deterministic, realistic dataset (urban commute mode share 2019-2024) that tells
-    a clear story — declining car share, growing transit/bike share — even as total
-    commuter volume drifts, which is exactly the scenario a 100%-stacked view is meant
-    to isolate.
+  - 'Correct Imprint palette in canonical order (Car #009E73, Public Transit #C475FD,
+    Bicycle #4467A3, Walking #BD8233), identical in both renders, with all chrome
+    flipping via theme tokens.'
+  - In-segment percentage labels use ECharts textBorderColor/textBorderWidth with
+    the page color, so one ink token stays readable on every fill in both themes;
+    segments under 6% stay unlabeled.
+  - Both axes carry reader-facing titles ('Year', 'Share of commuters') and the value
+    axis is fixed at 0-100% with % ticks every 20%.
+  - Data is held as long-format records with column constants and the shares are computed
+    from raw counts, so the chart adapts to other data.
+  - Axis-triggered tooltip with a shadow axisPointer and a one-decimal % valueFormatter
+    adds exact values in the HTML view.
   weaknesses:
-  - 'Bar-to-gap ratio is quite wide (barWidth: ''55%''), leaving noticeably large
-    empty space between only 6 categories on the full 3200px canvas; increasing barWidth
-    to ~65-70% (or tightening categoryGap) would give a denser, more polished data-to-ink
-    ratio.'
-  - 'Per-segment percentage labels are rounded independently, so one bar''s visible
-    labels sum to 101% (2023: 52+26+16+7) instead of 100% — a cosmetic rounding-display
-    artifact, not a data error, but worth a rounding-aware formatter (e.g. largest-remainder
-    rounding) if revisited.'
-  - Neither axis has an explicit axis title (relies on self-evident year tick labels
-    and %-suffixed y-axis ticks) — acceptable per the style guide's redundant-label
-    rule, but a subtle y-axis label like 'Share of Commuters' would add clarity at
-    a glance.
+  - 'Suggestion: raise the title to the library prompt''s ~22 px so it leads the 16
+    px legend more clearly.'
+  - 'Suggestion: largest-remainder rounding would make each bar''s visible labels
+    sum to exactly 100%.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Title "Urban Commute Mode Share · bar-stacked-percent · javascript · echarts · anyplot.ai" is dark ink text, clearly readable, centered at the top. Legend (Car / Public Transit / Bicycle / Walking) sits below the title with matching swatch colors, readable. X-axis year tick labels (2019-2024) and y-axis percentage tick labels (0%-100%, step 20%) are dark-gray and legible. A single set of subtle horizontal gridlines is visible without competing with the data.
-      Data: Six stacked bars, each summing to ~100%. First series (Car) is brand green #009E73, second (Public Transit) is lavender/purple, third (Bicycle) is blue, fourth (Walking) is ochre/amber — matches the Imprint canonical categorical order. In-segment percentage labels are white text with a dark contrasting stroke, readable against every segment color.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'Urban Commute Mode Share · bar-stacked-percent · javascript · echarts · anyplot.ai' centred at the top in dark ink; legend Car / Public Transit / Bicycle / Walking centred below it; y-axis title 'Share of commuters' (rotated) with ticks 0%-100% every 20%; x-axis title 'Year' under ticks 2019-2024; subtle horizontal grid, x-axis baseline only. All readable.
+      Data: six full-height bars (barWidth 66%) stacked Car #009E73, Public Transit #C475FD, Bicycle #4467A3, Walking #BD8233 in the same order every year; dark percentage labels with an off-white halo inside each segment (Car 62% -> 48%, Transit 24% -> 29%, Bicycle 8% -> 17%, Walking 6-9%).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Title, legend text, and axis tick labels have all flipped to light/off-white ink and remain clearly readable against the dark background. Gridlines are subtle and still visible. No dark-on-dark or light-on-light failures observed.
-      Data: Same four data colors as the light render (green, lavender, blue, ochre) — confirms data colors are identical between themes, only chrome flipped. In-segment percentage labels (white text with stroke) remain legible on every segment in the dark theme as well.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, legend text, axis titles and tick labels flip to light ink and read clearly; grid subtle but visible; no dark-on-dark text.
+      Data: identical categorical colors to the light render; segment labels switch to light ink with a dark halo and remain readable on all four fills.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes with explicit font sizes; in-segment
-          labels use a text stroke for contrast against every palette color.
+        comment: All text set explicitly (title 18, legend 16, axis titles 16, ticks
+          14, segment labels 13) and readable in both themes; segment labels carry
+          a page-colored halo that keeps them readable on every fill
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between text, legend, or data elements; conditional
-          label threshold (>=6%) prevents clutter in thin segments.
+        comment: No text collisions; segments under 6% stay unlabeled so labels never
+          crowd
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bars are prominent and well-sized for 6 sparse categories.
+        comment: Six wide bars, every segment clearly visible; legend swatches match
+          the fills in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette used with a contrasting text stroke on labels, no
-          red-green as sole signal.
+        comment: Four Imprint hues with distinct lightness; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Title well within proportion bounds, nothing clipped; bar/gap ratio
-          (barWidth 55%) leaves noticeably large empty space between bars.
+        comment: Bars span the canvas width, title and legend sit tight above the
+          plot, margins balanced; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Y-axis ticks carry '%' units; x-axis years are self-descriptive.
+        comment: '''Year'' and ''Share of commuters'', units carried by the % tick
+          format'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is brand green #009E73, canonical Imprint order, correct
-          theme backgrounds, identical data colors across themes.'
+        comment: 'Car #009E73, then #C475FD, #4467A3, #BD8233 in canonical Imprint
+          order; identical across themes; backgrounds #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
-      score: 15
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Polished, intentional touches: conditional label visibility and
-          stroke-based label contrast.'
+        comment: 'Beyond baseline: in-segment labels with a theme page-colored text
+          halo so one ink color reads on all four fills'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Y-axis line and tick marks hidden, single subtle gridline set; large
-          bar/gap ratio slightly undercuts the refinement.
+        comment: 'Beyond baseline: legend centred directly under the title with tight
+          spacing, labels rounded and suppressed below a 6% share threshold'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Direct percentage labels plus consistent color-per-component make
-          the share shift across years easy to read at a glance.
+        passed: false
+        comment: Data displayed clearly; no focal point chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -144,27 +131,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Genuine 100%-stacked bar chart, each bar normalized to sum to ~100%.
+        comment: Genuine 100% stacked bar chart via ECharts stack
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Distinct colors, clear legend, percentage labels within segments,
-          consistent component ordering across bars — all spec notes addressed.
+        comment: Distinct colors, clear legend, consistent component order, percentage
+          labels in segments; C1-C5 all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = category (year), Y = percentage 0-100%, all data represented.
+        comment: Years on x, share 0-100% on y, axis from zero to the whole, ticks
+          every 20%
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format matches '{Descriptive Title} · {spec-id} · {language}
-          · {library} · anyplot.ai'; legend labels match component names.
+        comment: Title 'Urban Commute Mode Share · bar-stacked-percent · javascript
+          · echarts · anyplot.ai'; legend names every mode
     data_quality:
       score: 15
       max: 15
@@ -174,20 +162,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 6 categories, 4 components — within the spec's recommended range.
+        comment: 6 categories x 4 components, shares shifting visibly over time
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Urban commute mode share is realistic, plausible, and non-controversial.
+        comment: Urban commute mode share 2019-2024, plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Commuter volumes (hundreds of thousands, 500->512k total) are sensible
-          for an urban scale.
+        comment: Totals ~500k commuters; checked 2019 Car 310/500 = 62% matches the
+          render; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -197,34 +185,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions or classes.
+        comment: Top-to-bottom script; only a short valueOf helper and arrow callbacks
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hard-coded deterministic data, no RNG.
+        comment: Hard-coded deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; echarts global used directly.
+        comment: No imports; harness-provided echarts global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI or simulated interactivity.
+        comment: Normalization computed in a few lines; no fake UI or dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Correctly follows the mount-node contract: no explicit width/height/devicePixelRatio,
-          animation: false set.'
+        comment: 'Mount-node contract: echarts.init on #container, animation: false,
+          current API'
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -232,24 +220,30 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Idiomatic use of stack, color array, axisPointer shadow, tooltip
-          valueFormatter.
+        comment: 'Idiomatic stack: ''total'' series, global color array from tokens,
+          axis name/nameLocation, label formatter'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: textBorderColor/textBorderWidth stroke technique and conditional
-          label formatter go beyond generic usage.
+        passed: false
+        comment: ECharts textBorderColor/textBorderWidth label halo and axis-trigger
+          tooltip with shadow axisPointer and valueFormatter
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-13T16:20:55Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - hover-tooltips
+  - html-export
   patterns:
-  - data-generation
   - iteration-over-groups
+  - explicit-figure
   dataprep:
   - normalization
   styling:
   - minimal-chrome
+  - grid-styling

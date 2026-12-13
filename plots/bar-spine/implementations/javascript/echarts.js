@@ -1,7 +1,7 @@
 // anyplot.ai
 // bar-spine: Spine Plot for Two-Variable Proportions
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-13
+// Quality: 87/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -86,7 +86,7 @@ tiers.forEach((tier, i) => {
 
 // Custom-series renderer for variable-width stacked segments
 function segmentRenderItem(params, api) {
-  const seg = segments[params.dataIndex];
+  const seg = segments[api.value(0)];
   const p1 = api.coord([seg.x0, seg.y0]);
   const p2 = api.coord([seg.x1, seg.y1]);
   const rectShape = echarts.graphic.clipRectByRect(
@@ -129,38 +129,6 @@ function tierLabelRenderItem(params, api) {
   };
 }
 
-// Custom-series renderer for a manually laid out legend row. ECharts' built-in
-// legend only syncs to series names; the segments live in one custom series, so
-// the swatches are drawn directly, one per status in stack order.
-const legendY = 96;
-const legendItems = statuses.map((status) => ({ status, width: 16 + 8 + status.length * 8 }));
-const legendTotalWidth = legendItems.reduce((sum, item) => sum + item.width, 0) + 28 * (legendItems.length - 1);
-let legendCursorX = (window.ANYPLOT_SIZE.width - legendTotalWidth) / 2;
-legendItems.forEach((item) => {
-  item.x0 = legendCursorX;
-  legendCursorX += item.width + 28;
-});
-
-function legendRenderItem(params) {
-  const item = legendItems[params.dataIndex];
-  return {
-    type: "group",
-    children: [
-      {
-        type: "rect",
-        shape: { x: item.x0, y: legendY, width: 16, height: 16 },
-        style: { fill: statusColor[item.status] },
-      },
-      {
-        type: "text",
-        x: item.x0 + 24,
-        y: legendY + 8,
-        style: { text: item.status, fill: t.inkSoft, fontSize: 14, verticalAlign: "middle" },
-      },
-    ],
-  };
-}
-
 const chart = echarts.init(document.getElementById("container"));
 
 chart.setOption({
@@ -174,8 +142,32 @@ chart.setOption({
     textStyle: { color: t.ink, fontSize: 22, fontWeight: 500 },
     subtextStyle: { color: t.inkSoft, fontSize: 14 },
   },
-  grid: { left: 90, right: 50, top: 150, bottom: 90 },
-  xAxis: { type: "value", min: 0, max: 100, show: false },
+  legend: {
+    data: statuses,
+    top: 96,
+    left: "center",
+    itemWidth: 16,
+    itemHeight: 16,
+    itemGap: 28,
+    icon: "rect",
+    textStyle: { color: t.inkSoft, fontSize: 14 },
+  },
+  grid: { left: 90, right: 50, top: 150, bottom: 110 },
+  // Axis line, ticks and labels are hidden: the tier labels are drawn centered
+  // under each variable-width bar by the custom series below.
+  xAxis: {
+    type: "value",
+    min: 0,
+    max: 100,
+    name: TIER,
+    nameLocation: "middle",
+    nameGap: 60,
+    nameTextStyle: { color: t.ink, fontSize: 16 },
+    axisLine: { show: false },
+    axisTick: { show: false },
+    axisLabel: { show: false },
+    splitLine: { show: false },
+  },
   yAxis: {
     type: "value",
     min: 0,
@@ -192,33 +184,27 @@ chart.setOption({
   tooltip: {
     trigger: "item",
     formatter: (params) => {
-      if (params.seriesName !== "segments") return "";
-      const seg = segments[params.dataIndex];
+      if (!statuses.includes(params.seriesName)) return "";
+      const seg = segments[params.value[0]];
       return `${seg.tier} — ${seg.status}<br/>${seg.count} ${CUSTOMERS.toLowerCase()} (${seg.pct.toFixed(1)}%)`;
     },
   },
   series: [
-    {
+    // One custom series per status, so the native legend names it.
+    ...statuses.map((status) => ({
       type: "custom",
-      name: "segments",
+      name: status,
       renderItem: segmentRenderItem,
-      data: segments.map((seg) => seg.count),
+      itemStyle: { color: statusColor[status] },
+      data: segments.flatMap((seg, i) => (seg.status === status ? [[i, seg.count]] : [])),
       z: 2,
-    },
+    })),
     {
       type: "custom",
       name: "__tier_labels",
       silent: true,
       renderItem: tierLabelRenderItem,
       data: tierMeta.map(() => 0),
-      z: 3,
-    },
-    {
-      type: "custom",
-      name: "__legend",
-      silent: true,
-      renderItem: legendRenderItem,
-      data: legendItems.map(() => 0),
       z: 3,
     },
   ],
