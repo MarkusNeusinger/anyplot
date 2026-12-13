@@ -2,9 +2,9 @@ library: echarts
 language: javascript
 specification_id: bar-tornado-sensitivity
 created: '2026-06-02T23:41:21Z'
-updated: '2026-12-08T02:38:53Z'
+updated: '2026-12-13T16:27:10Z'
 generated_by: claude-sonnet
-workflow_run: 47971866422
+workflow_run: 49133323827
 issue: 4566
 language_version: 22.23.5
 library_version: 6.1.0
@@ -12,45 +12,38 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-torna
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-tornado-sensitivity/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-tornado-sensitivity/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-tornado-sensitivity/javascript/echarts/plot-dark.html
-quality_score: 86
+quality_score: 85
 review:
   strengths:
-  - 'Correct tornado form with ECharts'' own stacked bars: a transparent offset series
-    plus two stacked wings puts every bar at its true minimum, widest range (Revenue
-    Growth Rate) on top tapering to Salvage Value at the bottom.'
+  - 'Segments colored by scenario, not by side: the low-input result is always green
+    and the high-input result always lavender, so Discount Rate, Capital Expenditure,
+    Raw Material Cost and Tax Rate visibly show their low color on the right, exactly
+    as the spec asks.'
+  - 'Correct tornado geometry with ECharts'' own stacked bars: a transparent silent
+    offset series plus scenario wings puts every bar at its true low-to-high span,
+    sorted by range with the inverse category axis.'
   - Base case drawn with the idiomatic markLine at $12.5M, dashed in theme ink and
     visible across all eight bars in both renders.
-  - 'Bar-end values follow their fill: bold white on the matte-red segment, inkSoft
-    outside the green segment; all readable in both themes and clear of the base-case
-    line and the parameter names.'
-  - 'Finance semantics in Imprint: matte red #AE3030 for the downside, brand green
-    #009E73 for the upside, identical in both renders; all chrome uses theme tokens.'
-  - Axis tooltip with shadow pointer and a formatter listing downside, base case,
-    upside and range adds real inspection value in the HTML view.
+  - Bold bar-end values ($7.8M … $18.2M) sit outside each bar end on both sides, readable
+    in both themes and clear of the line and the names.
+  - Axis tooltip with shadow pointer listing low, base, high and range adds real inspection
+    value in the HTML view.
   weaknesses:
-  - 'SC-02 (both): segments are colored by side of the base case (''Below Base Case''
-    / ''Above Base Case'' from minOut/maxOut), not by input scenario; for Discount
-    Rate, Tax Rate, Raw Material Cost and Capital Expenditure the high-input scenario
-    lowers NPV, so the spec''s low-scenario/high-scenario coloring (C2) is not shown
-    → hold low_value/high_value per parameter, color each segment by its scenario
-    wherever it falls, and name the legend ''Low scenario'' / ''High scenario''. Likely
-    cause: data modelled as minOut/maxOut and series split at baseNPV.'
-  - 'Suggestion: take the x-axis limits from the data instead of the typed xMin =
-    6 and max = 20, which also gives the irregular last tick interval ($18M → $20M)
-    and empty space right of the bars.'
-  - 'Suggestion: move the data into role constants and an array of records, as the
-    ECharts prompt''s Data block shows, so the file adapts to a user''s data.'
+  - 'Suggestion: derive the x-axis maximum on the tick interval (or set interval:
+    3 with max 21) so the last tick is not the irregular $18M → $20M step.'
+  - 'Suggestion: a small ''$12.5M base case'' label at the top of the reference line
+    would name it without the tooltip.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 (transparent chart over the page), not pure white.
-      Chrome: bold title "NPV Sensitivity Analysis · bar-tornado-sensitivity · javascript · echarts · anyplot.ai" in dark ink, centred; legend "Below Base Case" (red swatch) / "Above Base Case" (green swatch) below it; eight parameter names on the y-axis in inkSoft; x ticks $6M, $9M, $12M, $15M, $18M, $20M and axis title "Net Present Value ($ Million)". Subtle vertical grid, left axis line, no tick marks. All readable.
-      Data: eight horizontal bars sorted by range (Revenue Growth Rate $7.8M–$18.2M on top to Salvage Value $11.7M–$13.4M at bottom), split at a dashed $12.5M base-case line; left segments matte red #AE3030 with bold white low values inside, right segments brand green #009E73 with bold inkSoft high values beyond the bar end.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title "NPV Sensitivity Analysis · bar-tornado-sensitivity · javascript · echarts · anyplot.ai" centred at the top; legend "Low input scenario" (green swatch) / "High input scenario" (lavender swatch) below it; eight parameter names on the y-axis in inkSoft; x ticks $6M, $9M, $12M, $15M, $18M, $20M; axis title "Net Present Value ($ Million)". Subtle vertical grid, left axis line, no tick marks. All readable.
+      Data: eight horizontal bars sorted by range (Revenue Growth Rate $7.8M–$18.2M on top to Salvage Value $11.7M–$13.4M at bottom), split by a dashed ink line at $12.5M. Low-scenario segments are #009E73, high-scenario segments #C475FD; Discount Rate, Capital Expenditure, Raw Material Cost and Tax Rate show lavender on the left and green on the right. Bold inkSoft values sit outside both bar ends.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, legend text, parameter names, ticks and axis title all in light ink; grid lines subtle dark grey; dashed base-case line in light ink. No dark-on-dark text.
-      Data: red and green segments identical to the light render; white labels on red and light-grey labels beside green both readable.
+      Chrome: title, legend text, parameter names, ticks and axis title in light ink; grid lines subtle; dashed base-case line in light ink, visible across all bars. No dark-on-dark text.
+      Data: green and lavender segments identical to the light render; light-grey value labels readable beside every bar end.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -62,75 +55,80 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text explicitly sized and readable in both themes; bold value
-          labels at 13px read on par with the 14px tick labels.
+        comment: All sizes set explicitly (title scaled to its length, legend 15,
+          axis title 16, ticks 14, bold value labels 13); all text readable in both
+          themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; value labels clear of the base-case line and
-          the parameter names.
+        comment: 'No collisions: every value label sits outside its bar end, clear
+          of the base-case line and the parameter names.'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bars at 55% band width clearly visible; eight value-label pairs fit
-          their marks.
+        comment: Eight bars at 55% band width, prominent; legend swatches match the
+          bar fills in both themes; 16 value labels fit their marks.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Red/green is not the sole signal: side of the base line, legend
-          and value labels carry it.'
+        comment: 'Green #009E73 vs lavender #C475FD differ in hue and luminance; not
+          red-green; legend carries the mapping.'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; plot fills the canvas, nothing cut off.
+        comment: Canvas gate passed; drawing spans the landscape canvas with balanced
+          margins; nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Net Present Value ($ Million)'' with units; parameter names readable.'
+        comment: '''Net Present Value ($ Million)'' with units; tick labels carry
+          the $…M suffix.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Brand green #009E73 and matte red #AE3030 via the finance semantic
-          exception; correct backgrounds and theme chrome in both renders.'
+        comment: 'Low scenario = Imprint position 1 #009E73, high scenario = position
+          2 #C475FD, identical in both renders; #FAF8F1 / #1A1A17 surfaces and theme-token
+          chrome.'
     design_excellence:
-      score: 11
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: 'Beyond baseline: rounded outer bar corners, bold value labels whose
-          color follows the fill, title scaled to its length.'
+        comment: 'The style-guide baseline: theme tokens, Imprint, explicit sizes,
+          bold value labels; nothing decided beyond it.'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Tick marks and category split lines removed, low values set inside
-          the bar and high values outside, giving a clean symmetric reading.
+        comment: 'Beyond baseline: tick marks and category split lines removed, every
+          value label set just outside its own bar end on both sides, keeping the
+          bar interiors clean.'
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: Downside-red / upside-green split frames each bar as risk vs. opportunity
-          around the base case, a hierarchy beyond the Notes.
+        passed: false
+        comment: Sorting and taper are spec-mandated; no hierarchy chosen beyond the
+          Notes.
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -138,28 +136,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Tornado diagram: horizontal bars around a vertical base-case line.'
+        comment: 'Tornado diagram: horizontal bars split by a vertical base-case line.'
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Base line, sort, parameter names, value labels present; segments
-          colored by side of the base case rather than by low/high scenario (C2, defect
-          line).
+        comment: 'Base-case line, sort by |high-low| widest on top, two scenario colors
+          applied by scenario on every bar (C2: Discount Rate, Capex, Raw Material
+          Cost and Tax Rate show the low color on the right), parameter names, legend,
+          bar-end values: all present.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = NPV, Y = parameters; bars span their low/high results exactly;
-          non-zero axis start is permitted by the spec.
+        comment: X = NPV, Y = parameters; bars span exactly low to high via the transparent
+          offset; axis $6M–$20M fitted with a little room (non-zero start permitted).
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title prefix + mandated format; legend entries match the series.
+        comment: Descriptive prefix + mandated format; legend 'Low input scenario'
+          / 'High input scenario' matches the series; offset series kept out of the
+          legend.
     data_quality:
       score: 15
       max: 15
@@ -169,21 +170,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Eight parameters, clear taper, unequal reach to the two sides.
+        comment: Eight parameters, clear taper, unequal reach, and four parameters
+          whose low-scenario result lies above the base case.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: NPV sensitivity of a manufacturing plant investment, neutral and
-          plausible.
+        comment: 'NPV sensitivity of a manufacturing plant investment: neutral, real-world.'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Base NPV $12.5M and ranges $1.7M–$10.4M plausible; no Check values
-          in the spec.
+        comment: 'No Check values in the spec. Checked: every parameter straddles
+          the $12.5M base; directions are economically right (higher discount rate,
+          capex, tax and material cost lower NPV; higher growth, share, margin, salvage
+          raise it); value labels match the data.'
     code_quality:
       score: 10
       max: 10
@@ -193,7 +196,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-to-bottom script; only formatters passed to the API.
+        comment: 'Top to bottom: role constants, Data, Plot; the short wing() helper
+          builds one repeated series config; formatters are library callbacks.'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -211,13 +215,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Concise offset-stack construction, nothing to remove.
+        comment: Compact offset-stack construction; nothing to remove.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Mount-node contract kept, animation: false, current API.'
+        comment: 'Mount-node contract kept, animation: false, current ECharts 6 API.'
     library_mastery:
       score: 6
       max: 10
@@ -227,26 +231,26 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Stacked bar with transparent offset series, markLine for the base
-          case, containLabel grid.
+        comment: Stacked bars with a transparent silent offset series, markLine for
+          the base case, inverse category axis for the top-down order, per-datum label.show
+          overrides, containLabel grid.
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: Axis tooltip with shadow axisPointer and rich HTML formatter; silent/emphasis-disabled
-          offset series.
+        passed: true
+        comment: Axis-trigger tooltip with shadow axisPointer and an HTML formatter
+          giving low, base, high and range; per-data-item label overrides.
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-0a49a9de81
-  rendered_at: '2026-12-08T02:35:41Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-13T16:23:29Z'
 impl_tags:
   dependencies: []
   techniques:
   - hover-tooltips
   - html-export
-  - annotations
+  - layer-composition
   patterns: []
   dataprep: []
-  styling:
-  - grid-styling
+  styling: []
