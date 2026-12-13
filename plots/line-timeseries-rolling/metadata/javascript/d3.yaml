@@ -2,136 +2,127 @@ library: d3
 language: javascript
 specification_id: line-timeseries-rolling
 created: '2026-09-05T08:38:29Z'
-updated: '2026-09-05T08:50:51Z'
+updated: '2026-12-13T11:43:46Z'
 generated_by: claude-sonnet
-workflow_run: 33955610707
+workflow_run: 49104882283
 issue: 2786
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-timeseries-rolling/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-timeseries-rolling/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-timeseries-rolling/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-timeseries-rolling/javascript/d3/plot-dark.html
-quality_score: 93
+quality_score: 85
 review:
   strengths:
-  - Rolling-average line uses a page-background 'halo' stroke behind the bold purple
-    line, cleanly lifting the smoothed trend above the noisy raw-data line — directly
-    reinforces the spec's core narrative (trend vs. day-to-day noise)
-  - Rolling average series correctly starts 14 days after the raw series' first point
-    (visible short gap at the left edge), accurately reflecting the window-requirement
-    note in the spec
-  - Legend clearly distinguishes 'Raw Data' from 'Rolling Average (14-Day)', naming
-    the window size as suggested by the spec
-  - 'Idiomatic D3: scaleTime/scaleLinear, d3.curveMonotoneX for the smoothed line,
-    and the classic axisLeft/axisBottom tickSize(0) trick for full-width/height gridlines'
-  - 'Both renders are theme-correct: warm off-white / near-black backgrounds, all
-    chrome (title, axis labels, ticks, legend box) readable in both themes, and data
-    colors (brand green raw, lavender rolling average) are identical across themes'
-  - Raw data rendered thin and semi-transparent (stroke-opacity 0.35) exactly as the
-    spec suggests, while the rolling average is thick and fully opaque for prominence
+  - The rolling average is computed with d3.mean over a 14-row trailing window and
+    starts only once the window is filled, so it is visibly shorter than the raw series
+    (C3)
+  - 'Clear hierarchy between the series: a 2 px raw line at 0.6 opacity recedes behind
+    the 4 px opaque Imprint lavender rolling line lifted by a page-colored halo, and
+    both stay visible in both themes'
+  - Y domain is fitted to the data with padding and .nice(), so the 48–77 range fills
+    the plot and values read off cleanly
+  - Legend names the window size, 'Rolling Average (14-Day)', derived from the filtered
+    series rather than typed
+  - 'Idiomatic D3: scaleUtc with utcFormat, d3.line with curveMonotoneX (no overshoot),
+    gridlines generated from axisLeft/axisBottom with tickSize'
+  - 'Theme-correct in both renders: all chrome comes from ANYPLOT_TOKENS and data
+    colors are identical across themes'
   weaknesses:
-  - Title occupies only ~35% of the plot width because the spec-id here is relatively
-    short (~55-char rendered title) — there is headroom to bump the title fontsize
-    slightly (e.g. 24-26px) for a bit more visual weight without risking overflow;
-    not a hard requirement, current size is fully legible
-  - 'LM-02: the halo technique and axis-tickSize gridline trick are solid, idiomatic
-    D3 patterns but not deeply distinctive to D3 specifically — could go further with
-    something uniquely D3 (e.g. a Voronoi overlay for nearest-point emphasis, or a
-    brush-driven detail view in the HTML export) to raise Library Mastery'
+  - 'Suggestion: the x gridlines fall at d3''s default weekly ticks while only four
+    month labels are drawn; matching the grid to the labelled ticks (or labelling
+    weekly ticks) would make the grid easier to read off.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Title "line-timeseries-rolling · javascript · d3 · anyplot.ai" centered top in bold dark text; "Date" (x) and "Engagement Score" (y, rotated) axis labels in dark ink; tick labels (Apr 01 … Jul 01, 0-80) in a slightly softer dark gray; subtle gray-ish gridlines on both axes; legend box (rounded, light elevated fill with thin border) top-right listing "Raw Data" and "Rolling Average (14-Day)". All fully readable against the light background.
-      Data: Raw data is a thin, semi-transparent light-green line (brand green, alpha ~0.35) showing daily noise; rolling average is a bold lavender/purple line with a subtle background-colored halo lifting it above the noise. First series color matches Imprint brand green (#009E73); second series matches Imprint position 2 (lavender).
+      Background: Warm off-white #FAF8F1, not pure white.
+      Chrome: Bold centered title "line-timeseries-rolling · javascript · d3 · anyplot.ai" in dark ink; axis titles "Date" and rotated "Engagement Score"; tick labels Apr 01–Jul 01 and 45–80 in soft dark gray; subtle gray gridlines on both axes (x weekly, y every 5); rounded elevated legend box top-right with "Raw Data" and "Rolling Average (14-Day)". All text readable.
+      Data: Brand-green #009E73 raw line (2 px, 0.6 opacity) spiking between ~48 and ~77; bold lavender rolling average (Imprint position 2) with a page-colored halo starting ~14 days in, tracking the level (peak ~70 early May, trough ~56 late June, rise to ~71). The y-axis is fitted to 45–80 so both series fill the plot.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Same title, axis labels, and tick labels now rendered in light/off-white text, clearly visible against the dark background. Gridlines are subtle light lines at low opacity. Legend box uses a dark elevated fill with light text and a thin border — fully readable, no dark-on-dark text anywhere.
-      Data: Colors are identical to the light render — brand green raw-data line and lavender rolling-average line with halo, confirming only chrome (not data colors) changed between themes.
+      Background: Warm near-black #1A1A17, not pure black.
+      Chrome: Same title, axis titles and ticks in light ink, all readable; gridlines subtle light gray; legend box on a dark elevated fill with light text. No dark-on-dark text.
+      Data: Same colors as the light render; the raw green line is clearly visible on the dark surface while still receding behind the lavender rolling average.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (14/15/16/22px); readable in both themes;
-          no overflow or clipping. Title is on the smaller side of the proportion
-          range since the spec-id is short, but fully legible.
+        comment: Font sizes set explicitly (14 px ticks, 15 px legend, 16 px axis
+          titles, 22 px title); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Legend sits above the highest data peak with clear headroom; no text/data
-          collisions.
+        comment: No text collisions; the legend sits in the empty top-right corner
+          above the data
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Thin/faded raw line vs. thick/opaque rolling-average line is well-adapted
-          to the ~120-point medium-density series.
+        comment: Raw line at 2 px / 0.6 opacity is clearly visible in both themes
+          yet recedes behind the 4 px rolling line
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs. purple, redundantly encoded via thickness/opacity — not
-          red-green, CVD-safe.
+        comment: Green vs lavender plus width and opacity contrast; CVD-safe, no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills a large majority of the canvas, balanced margins, legend
-          near the plot, nothing cut off.
+        comment: Plot area fills the canvas with balanced margins; title, axes and
+          legend all fit
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive 'Date' and 'Engagement Score' labels; no natural unit
-          for an engagement score.
+        comment: '''Date'' and ''Engagement Score'' (a unitless index)'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73 (brand green), second series Imprint position
-          2 (lavender), identical across themes; both backgrounds theme-correct.'
+        comment: 'Raw series #009E73, rolling average Imprint position 2; backgrounds
+          #FAF8F1 / #1A1A17; data colors identical across themes'
     design_excellence:
-      score: 16
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Halo-lifted trend line and a bordered, rounded-corner legend box
-          go clearly beyond a well-configured default.
+        passed: false
+        comment: A page-colored halo stroke under the rolling line and a rounded elevated
+          legend box go a step beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Subtle gridlines, effectively L-shaped axes (no explicit top/right
-          spines drawn), generous margins — good but not maximal polish.
+        passed: false
+        comment: Spine and grid rules met; the x grid stays at d3's weekly default
+          while only months are labelled, nothing chosen beyond
       - id: DE-03
         name: Data Storytelling
-        score: 6
+        score: 3
         max: 6
-        passed: true
-        comment: The halo + thickness + opacity contrast makes the smoothed trend
-          the obvious focal point against the noisy backdrop — exactly the insight
-          this spec calls for.
+        passed: false
+        comment: Halo plus weight/opacity contrast make the trend the clear focal
+          point, slightly beyond what the Notes prescribe
     spec_compliance:
       score: 15
       max: 15
@@ -141,27 +132,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct: time series with raw + rolling-average overlay.'
+        comment: Time series with rolling-average overlay
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Semi-transparent raw line, prominent contrasting rolling average,
-          legend with window size, gridlines on both axes — all present.
+        comment: 'C1–C5 all shown: translucent raw line, prominent contrasting rolling
+          line, rolling line starts after the window fills, legend names the 14-day
+          window, grid on both axes'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Date on X, engagement score on Y, full range visible.
+        comment: Y domain fitted to the data with 8 % padding and .nice() (45–80);
+          dates on a UTC axis; monotone curve does not overshoot
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format exactly; legend labels match the
-          data series.
+        comment: Mandated title; legend 'Raw Data' / 'Rolling Average (14-Day)'
     data_quality:
       score: 15
       max: 15
@@ -171,20 +163,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows raw noise, smoothed trend, and the correctly-shortened rolling-average
-          series due to the window requirement.
+        comment: Noisy raw series, a smoothed trend with a decline, trough and recovery,
+          and the window lag at the start
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Website engagement score over ~4 months — plausible, neutral scenario.
+        comment: Daily website engagement score, Apr–Jul 2025 — plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values in a sensible 50-80 engagement-score range with seasonal drift.
+        comment: Scores ~48–77; checked the rolling value is the trailing 14-row d3.mean
+          starting at row 14 (no Check values in the spec)
     code_quality:
       score: 10
       max: 10
@@ -194,62 +187,64 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear flow: data generation -> mount -> scales -> axes -> lines
-          -> legend -> title; no functions/classes.'
+        comment: Linear top to bottom; only the seeded makeLcg generator
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seeded LCG (seed=42) — fully deterministic.
+        comment: Seeded LCG (42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only the global d3 is used, no unused imports.
+        comment: Only the d3 global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriately sized for the visualization, no fake UI or over-engineering.
+        comment: d3.mean computes the window; d3.extent for domains; no hand-rolled
+          algorithm
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Mounts into #container sized from ANYPLOT_SIZE, no animation, current
-          D3 v7 API.'
+        comment: 'Mounts into #container sized from ANYPLOT_SIZE; D3 v7 API, scaleUtc/utcFormat,
+          no animation'
     library_mastery:
-      score: 8
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: scaleTime/scaleLinear, d3.line() with curveMonotoneX, axis-tickSize(0)
-          gridline trick, axisBottom/axisLeft — expert idiomatic D3.
+        passed: false
+        comment: scaleUtc + .nice(), d3.line with curveMonotoneX, gridlines generated
+          from axisLeft/axisBottom with tickSize(-iw/-ih), d3.extent/d3.mean
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
-        passed: true
-        comment: Halo-line technique and manual legend are D3-appropriate but could
-          be replicated with moderate effort in other libraries; not a uniquely-D3
-          feature like Voronoi or force layout.
+        passed: false
+        comment: Nothing beyond what the library prompt mandates; the halo stroke
+          is not D3-specific
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T11:40:49Z'
 impl_tags:
   dependencies: []
   techniques:
+  - layer-composition
   - custom-legend
   patterns:
   - data-generation
   dataprep:
   - rolling-window
-  - time-series
   styling:
   - alpha-blending
   - grid-styling

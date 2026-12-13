@@ -2,9 +2,9 @@ library: d3
 language: javascript
 specification_id: line-stress-strain
 created: '2026-08-24T21:06:25Z'
-updated: '2026-12-13T11:30:56Z'
+updated: '2026-12-13T11:38:25Z'
 generated_by: claude-sonnet
-workflow_run: 49103532315
+workflow_run: 49104273705
 issue: 4413
 language_version: 22.23.5
 library_version: 7.9.2
@@ -12,45 +12,41 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-stre
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-stress-strain/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-stress-strain/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-stress-strain/javascript/d3/plot-dark.html
-quality_score: 86
+quality_score: 87
 review:
   strengths:
-  - 'Every construction the spec asks for is visible and distinct: dotted ink modulus
-    tangent from the origin, blue dashed 0.2% offset line rising from strain 0.002
-    to the yield point, each named in its own label.'
+  - 'Every construction the spec asks for is visible and distinct: a dotted ink modulus
+    tangent from the origin and a blue dashed 0.2% offset line rising from strain
+    0.002 to the yield point, each named in its own label.'
   - Critical points use a clear two-level label hierarchy (bold name over the MPa
-    value) with a semantic matte-red cross for fracture, identical across themes.
-  - Modulus and yield are computed from the sampled data (least-squares slope via
-    d3.sum, interpolated offset crossing) rather than hard-coded, and land on realistic
-    Al 6061-T6 values.
+    value), with a semantic matte-red cross for fracture that is identical across
+    themes.
+  - Modulus and yield are computed from the sampled data (a least-squares slope with
+    d3.sum and an interpolated offset crossing) and land on realistic Al 6061-T6 values.
   - 'Idiomatic d3: scales and axes, d3.line with curveMonotoneX through the samples,
-    data joins for gridlines, region dividers and region labels.'
-  - Theme tokens threaded through all chrome; every text element readable on both
-    backgrounds.
+    and data joins for the gridlines, region dividers and region labels.'
+  - The region labels get their own band above the top gridline, and the dotted dividers
+    end at that gridline, so the segmentation reads cleanly in both themes.
   weaknesses:
-  - 'VQ-02 (both): the region labels ELASTIC, STRAIN HARDENING and NECKING sit exactly
-    on the 350 MPa gridline, which strikes through their glyphs, and ELASTIC runs
-    across the dotted yield divider at strain ≈0.006 → place the labels in a clear
-    band between gridlines (about 10-15 px off the 350 line) and end ELASTIC inside
-    the elastic band (or anchor it to end at the divider). Likely cause: regionLabelY
-    = ih * 0.05 coincides with y(350); ELASTIC anchored ''start'' at x = 8.'
   - 'Suggestion: place the ''E ≈ 71 GPa'' text next to the dotted slope line it explains
-    instead of in the open plateau area.'
+    instead of in the open area under the plateau.'
+  - 'Suggestion: derive the region band position from the y scale''s domain instead
+    of the literal y(350), so another dataset keeps the band above its top gridline.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title 'Al 6061-T6 Tensile Test · line-stress-strain · javascript · d3 · anyplot.ai' bold dark ink, centered; axis titles 'Engineering strain (mm/mm)' / 'Engineering stress (MPa)'; dark-gray ticks 0.00-0.14 and 0-350; subtle horizontal grid; dotted vertical dividers at the yield and UTS strains; region labels ELASTIC / STRAIN HARDENING / NECKING along the top, sitting on the 350 gridline. All readable.
-      Data: one #009E73 curve rising steeply, knee near 270 MPa, long plateau to UTS 310 MPa at 0.09, necking down to a matte-red X at 0.14 / 262 MPa. Green markers at yield (268 MPa) and UTS with bold labels and values. Dotted ink modulus tangent from the origin; blue dashed 0.2% offset line from 0.002 to the yield marker, labeled '0.2% offset (dashed)' in blue; 'E ≈ 71 GPa (elastic slope, dotted)' text in the lower plot area.
+      Chrome: bold dark title 'Al 6061-T6 Tensile Test · line-stress-strain · javascript · d3 · anyplot.ai', centered; axis titles 'Engineering strain (mm/mm)' and 'Engineering stress (MPa)'; dark-gray ticks 0.00-0.14 and 0-350; subtle horizontal grid; dotted vertical dividers at the yield and UTS strains that end at the 350 gridline. The region labels ELASTIC / STRAIN HARDENING / NECKING sit in a clear band above the 350 gridline. All text is readable.
+      Data: one #009E73 curve rising steeply, a knee near 270 MPa, a long plateau to UTS 310 MPa at 0.09, then necking down to a matte-red X at 0.14 / 262 MPa. Green markers at yield (268 MPa) and UTS, each with a bold label and its value. A dotted ink modulus tangent from the origin; a blue dashed 0.2% offset line from 0.002 to the yield marker, labeled '0.2% offset (dashed)'; the text 'E ≈ 71 GPa (elastic slope, dotted)' in the lower plot area.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles, ticks and region labels flipped to light ink; grid and dividers subtle dark gray; no dark-on-dark text.
-      Data: green curve and markers, blue offset line and red fracture X identical to the light render; modulus tangent dotted in light ink.
+      Chrome: title, axis titles, ticks and region labels in light ink; grid and dividers in a subtle dark gray; no dark-on-dark text.
+      Data: the green curve and markers, blue offset line and red fracture X are identical to the light render; the modulus tangent is dotted in light ink.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -58,52 +54,53 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text set explicitly (14-17 px annotations/ticks/axis titles,
-          22 px-scaled title) and readable in both themes.
+        comment: All text sizes set explicitly (14-17 px annotations, ticks and axis
+          titles, title scaled from 22 px); readable in both themes.
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Region labels sit exactly on the 350 MPa gridline, which strikes
-          through their glyphs, and ELASTIC runs across the yield divider (defect
-          line). Point labels are clear of the curve and axis.
+        passed: true
+        comment: Region labels sit in a clear band above the 350 MPa gridline, the
+          dividers stop at that gridline, and every point label is clear of the curve,
+          markers and construction lines.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 4 px curve, 9 px point markers with page-colored outline, red fracture
-          cross; dotted modulus tangent and blue dashed offset line are both visible
+        comment: 4 px curve, 9 px markers with a page-colored outline, a red fracture
+          cross; the dotted modulus tangent and the blue dashed offset line are visible
           and distinct in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green curve vs red fracture cross also differ by shape; blue offset
+        comment: The fracture is shown by color and by a cross shape; the blue offset
           line contrasts on both surfaces.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot area uses the canvas well; nothing cut off; balanced margins.
+        comment: The plot area fills the canvas with balanced margins, and nothing
+          is cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
         comment: '''Engineering strain (mm/mm)'' and ''Engineering stress (MPa)''
-          are descriptive with units.'
+          are descriptive and carry units.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Curve and markers #009E73, offset line Imprint position 3 blue,
-          fracture on the matte-red failure anchor; backgrounds #FAF8F1 / #1A1A17;
-          data colors identical across themes.'
+        comment: 'Curve and markers #009E73, offset line in Imprint blue, fracture
+          in matte red; backgrounds #FAF8F1 / #1A1A17; data colors identical across
+          themes.'
     design_excellence:
       score: 11
       max: 20
@@ -113,24 +110,24 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Beyond baseline: two-level label hierarchy (600-weight name over
-          inkSoft value) at every critical point, letter-spaced small-caps region
-          labels, semantic red for failure.'
+        comment: 'Beyond the baseline: a two-level label hierarchy (600-weight name
+          over an inkSoft value) at every critical point, letter-spaced caps for the
+          region labels, and a semantic red cross for failure.'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Dotted region dividers at the yield and UTS strains in the grid tone,
-          line styles (dotted tangent, dashed offset) keyed in their own labels; gridline/label
-          collision keeps it from more.
+        comment: Dotted region dividers in the grid tone that stop at the top gridline,
+          so the region labels get their own band above the plot; line styles are
+          named in their own labels. The E label sits far from its slope line.
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Region dividers turn the required region labels into a readable segmentation;
-          otherwise the narrative is what the Notes prescribe.
+        comment: The region dividers at the yield and UTS strains turn the required
+          region labels into a readable segmentation of the curve.
     spec_compliance:
       score: 15
       max: 15
@@ -140,30 +137,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct single-material engineering stress-strain line chart.
+        comment: A correct single-material engineering stress-strain line chart.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Region labels (C2), yield/UTS/fracture marked and labeled (C3), 0.2%
-          offset line from the strain axis to the curve (C4), modulus slope line plus
-          text (C5) all present.
+        comment: Region labels (C2), yield, UTS and fracture marked and labeled (C3),
+          the 0.2% offset line from the strain axis to the curve (C4), and the modulus
+          slope line plus text (C5) are all present.
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Strain on x, stress on y, all 270 samples from origin to fracture;
-          monotone interpolation, no overshoot; axes start at 0.
+        comment: Strain on x and stress on y; all samples from the origin to fracture;
+          monotone interpolation with no overshoot; axes start at 0.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'Al 6061-T6 Tensile Test · line-stress-strain · javascript
-          · d3 · anyplot.ai' correct; single series, construction lines directly labeled
-          - legend N/A.
+        comment: The title follows the format with a descriptive prefix; single series
+          with directly labeled construction lines, so a legend is N/A.
     data_quality:
       score: 15
       max: 15
@@ -173,21 +169,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Elastic rise, knee, long strain hardening, necking drop and abrupt
-          fracture all shown.
+        comment: Shows the elastic rise, the knee, long strain hardening, the necking
+          drop and an abrupt fracture.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, real engineering scenario (Al 6061-T6 tensile coupon).
+        comment: 'A neutral, real engineering scenario: an Al 6061-T6 tensile coupon.'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: 'Checked: E ≈ 71 GPa (real ~69), 0.2% yield 268 MPa (real ~276),
-          UTS 310 MPa (real 310), fracture strain 0.14 (real 12-17%) - all plausible.'
+          UTS 310 MPa (real 310), fracture strain 0.14 (real 12-17%); the spec has
+          no Check values.'
     code_quality:
       score: 10
       max: 10
@@ -197,34 +194,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom; hermite/monotoneTangents/stressAt are short math helpers
-          in the Data block.
+        comment: Reads top to bottom; hermite, monotoneTangents and stressAt are math
+          helpers in the Data block.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic control points.
+        comment: Deterministic control points with no randomness.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only the d3 global.
+        comment: Uses only the d3 global.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Modulus by d3.sum least squares, yield by linear interpolation at
-          the sign change; d3 has no value-returning monotone interpolator, so the
-          Hermite helper is fine.
+        comment: Modulus from a least-squares fit with d3.sum, yield from interpolating
+          the sign change; d3 has no interpolator that returns monotone values, so
+          the Hermite helper is justified.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Single svg on #container sized from ANYPLOT_SIZE; no animation.'
+        comment: 'A single svg on #container sized from ANYPLOT_SIZE; no animation.'
     library_mastery:
       score: 6
       max: 10
@@ -234,8 +231,9 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Scales, axes, d3.line with curveMonotoneX, data joins for gridlines,
-          dividers and region labels, d3.range/d3.sum/d3.max.
+        comment: Scales, axes, d3.line with curveMonotoneX through the samples, data
+          joins for the gridlines, region dividers and region labels, d3.range, d3.sum
+          and d3.max.
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -246,16 +244,15 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  rendered_at: '2026-12-13T11:27:25Z'
+  rendered_at: '2026-12-13T11:34:27Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - manual-ticks
-  - html-export
   patterns:
   - data-generation
   dataprep:
   - interpolation
   styling:
   - publication-ready
+  - grid-styling

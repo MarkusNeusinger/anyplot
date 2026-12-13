@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-training-load-pmc: Training Load Performance Management Chart
-// Library: d3 7.9.0 | JavaScript 22.22.3
-// Quality: 93/100 | Created: 2026-06-13
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 81/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -10,15 +10,19 @@ const margin = { top: 80, right: 90, bottom: 70, left: 75 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// Seeded LCG RNG (browser has no seeded Math.random)
-let _seed = 42;
-const rng = () => { _seed = (1664525 * _seed + 1013904223) >>> 0; return _seed / 4294967296; };
+// Columns: set these to your data's column names
+const DATE = "date";  // role: date
+const TSS = "tss";  // role: tss
+const CTL = "ctl";  // role: ctl
+const ATL = "atl";  // role: atl
+const TSB = "tsb";  // role: tsb
 
-// --- Data: 180-day cycling season (Oct 2025 – Mar 2026) -------------------
+// Data: 180-day cycling season (Oct 2025 – Mar 2026), one row per day
+let _seed = 42; // seeded LCG, the browser has no seeded Math.random
+const rng = () => { _seed = (1664525 * _seed + 1013904223) >>> 0; return _seed / 4294967296; };
 const N = 180;
 const DAY_MS = 86400000;
-const startMs = new Date(2025, 9, 1).getTime(); // Oct 1, 2025
-const dates = Array.from({ length: N }, (_, i) => new Date(startMs + i * DAY_MS));
+const startMs = Date.UTC(2025, 9, 1);
 
 // Periodized TSS: 6-wk build → 8-wk peak → 6-wk race prep → 6-wk taper
 const tssRaw = Array.from({ length: N }, (_, i) => {
@@ -38,19 +42,24 @@ const tssRaw = Array.from({ length: N }, (_, i) => {
   return Math.max(0, Math.round(base * dayMult + jitter));
 });
 
-// EWMA: CTL (42-day fitness) and ATL (7-day fatigue)
-const ctl = [0];
-const atl = [0];
+// EWMA: CTL (42-day fitness) and ATL (7-day fatigue); TSB = yesterday's CTL − yesterday's ATL
+const ctlSeries = [0];
+const atlSeries = [0];
 for (let i = 1; i < N; i++) {
-  ctl.push(ctl[i - 1] + (tssRaw[i - 1] - ctl[i - 1]) / 42);
-  atl.push(atl[i - 1] + (tssRaw[i - 1] - atl[i - 1]) / 7);
+  ctlSeries.push(ctlSeries[i - 1] + (tssRaw[i - 1] - ctlSeries[i - 1]) / 42);
+  atlSeries.push(atlSeries[i - 1] + (tssRaw[i - 1] - atlSeries[i - 1]) / 7);
 }
-// TSB = yesterday's CTL − yesterday's ATL
-const tsb = ctl.map((_, i) => (i === 0 ? 0 : ctl[i - 1] - atl[i - 1]));
 
-const data = dates.map((date, i) => ({
-  date, tss: tssRaw[i], ctl: ctl[i], atl: atl[i], tsb: tsb[i],
+const data = tssRaw.map((tssValue, i) => ({
+  [DATE]: new Date(startMs + i * DAY_MS).toISOString().slice(0, 10),
+  [TSS]: tssValue,
+  [CTL]: ctlSeries[i],
+  [ATL]: atlSeries[i],
+  [TSB]: i === 0 ? 0 : ctlSeries[i - 1] - atlSeries[i - 1],
 }));
+
+// Plot: reads only data and the constants above
+const days = data.filter((d) => d[DATE] != null).map((d) => ({ ...d, day: new Date(d[DATE]) }));
 
 // --- SVG mount -------------------------------------------------------------
 const svg = d3.select("#container")
@@ -63,18 +72,18 @@ svg.append("defs").append("clipPath").attr("id", "clip")
   .append("rect").attr("width", iw).attr("height", ih);
 
 // --- Scales ----------------------------------------------------------------
-const x = d3.scaleTime().domain([dates[0], dates[N - 1]]).range([0, iw]);
+const x = d3.scaleUtc().domain(d3.extent(days, (d) => d.day)).range([0, iw]);
 
-const ctlAtlMax = d3.max(data, (d) => Math.max(d.ctl, d.atl)) * 1.12;
+const ctlAtlMax = d3.max(days, (d) => Math.max(d[CTL], d[ATL])) * 1.12;
 const yLeft = d3.scaleLinear().domain([0, ctlAtlMax]).nice().range([ih, 0]);
 
 const tsbExtent = Math.max(
-  Math.abs(d3.min(data, (d) => d.tsb)),
-  d3.max(data, (d) => d.tsb)
+  Math.abs(d3.min(days, (d) => d[TSB])),
+  d3.max(days, (d) => d[TSB])
 ) * 1.25;
 const yRight = d3.scaleLinear().domain([-tsbExtent, tsbExtent]).nice().range([ih, 0]);
 
-const tssMax = d3.max(data, (d) => d.tss) || 1;
+const tssMax = d3.max(days, (d) => d[TSS]) || 1;
 const yTSS = d3.scaleLinear().domain([0, tssMax]).range([ih, ih * 0.76]); // bottom 24%
 
 // --- Gridlines (y-left ticks, horizontal) ---------------------------------
@@ -92,35 +101,35 @@ g.append("line")
   .attr("stroke-dasharray", "5,5").attr("opacity", 0.55);
 
 // --- TSS bars (raw daily load, behind all other elements) -----------------
-const barW = Math.max(1.5, (iw / N) * 0.85);
+const barW = Math.max(1.5, (iw / days.length) * 0.85);
 const tssLayer = g.append("g").attr("clip-path", "url(#clip)");
-tssLayer.selectAll("rect").data(data).join("rect")
-  .attr("x", (d) => x(d.date) - barW / 2)
-  .attr("y", (d) => yTSS(d.tss))
+tssLayer.selectAll("rect").data(days.filter((d) => d[TSS] != null)).join("rect")
+  .attr("x", (d) => x(d.day) - barW / 2)
+  .attr("y", (d) => yTSS(d[TSS]))
   .attr("width", barW)
-  .attr("height", (d) => ih - yTSS(d.tss))
+  .attr("height", (d) => ih - yTSS(d[TSS]))
   .attr("fill", t.inkSoft)
   .attr("opacity", 0.28);
 
 // --- TSB filled area (two-toned: blue = fresh/positive, red = fatigued/negative)
 const curve = d3.curveMonotoneX;
-const areaPos = d3.area().curve(curve)
-  .x((d) => x(d.date)).y0(yRight(0)).y1((d) => yRight(Math.max(0, d.tsb)));
-const areaNeg = d3.area().curve(curve)
-  .x((d) => x(d.date)).y0(yRight(0)).y1((d) => yRight(Math.min(0, d.tsb)));
-const lineTSB = d3.line().curve(curve)
-  .x((d) => x(d.date)).y((d) => yRight(d.tsb));
+const areaPos = d3.area().curve(curve).defined((d) => d[TSB] != null)
+  .x((d) => x(d.day)).y0(yRight(0)).y1((d) => yRight(Math.max(0, d[TSB])));
+const areaNeg = d3.area().curve(curve).defined((d) => d[TSB] != null)
+  .x((d) => x(d.day)).y0(yRight(0)).y1((d) => yRight(Math.min(0, d[TSB])));
+const lineTSB = d3.line().curve(curve).defined((d) => d[TSB] != null)
+  .x((d) => x(d.day)).y((d) => yRight(d[TSB]));
 
 const tsbLayer = g.append("g").attr("clip-path", "url(#clip)");
-tsbLayer.append("path").datum(data)
+tsbLayer.append("path").datum(days)
   .attr("d", areaPos)
   .attr("fill", t.palette[2])   // #4467A3 blue = fresh
   .attr("opacity", 0.32);
-tsbLayer.append("path").datum(data)
+tsbLayer.append("path").datum(days)
   .attr("d", areaNeg)
   .attr("fill", t.palette[4])   // #AE3030 red = fatigued
-  .attr("opacity", 0.22);
-tsbLayer.append("path").datum(data)
+  .attr("opacity", 0.3);
+tsbLayer.append("path").datum(days)
   .attr("d", lineTSB)
   .attr("fill", "none")
   .attr("stroke", t.palette[2])
@@ -128,28 +137,28 @@ tsbLayer.append("path").datum(data)
   .attr("opacity", 0.65);
 
 // --- CTL line (fitness, Imprint pos 0 = brand green #009E73) -------------
-const lineCTL = d3.line().curve(curve)
-  .x((d) => x(d.date)).y((d) => yLeft(d.ctl));
-const lineATL = d3.line().curve(curve)
-  .x((d) => x(d.date)).y((d) => yLeft(d.atl));
+const lineCTL = d3.line().curve(curve).defined((d) => d[CTL] != null)
+  .x((d) => x(d.day)).y((d) => yLeft(d[CTL]));
+const lineATL = d3.line().curve(curve).defined((d) => d[ATL] != null)
+  .x((d) => x(d.day)).y((d) => yLeft(d[ATL]));
 
 const lineLayer = g.append("g").attr("clip-path", "url(#clip)");
-lineLayer.append("path").datum(data)
+lineLayer.append("path").datum(days)
   .attr("d", lineCTL)
   .attr("fill", "none")
   .attr("stroke", t.palette[0])   // #009E73 brand green = Fitness (CTL)
   .attr("stroke-width", 3);
-lineLayer.append("path").datum(data)
+lineLayer.append("path").datum(days)
   .attr("d", lineATL)
   .attr("fill", "none")
   .attr("stroke", t.palette[1])   // #C475FD lavender = Fatigue (ATL)
   .attr("stroke-width", 2.5);
 
 // --- Axes ------------------------------------------------------------------
-const dateFmt = d3.timeFormat("%b '%y");
+const dateFmt = d3.utcFormat("%b '%y");
 
 const xAx = g.append("g").attr("transform", `translate(0,${ih})`)
-  .call(d3.axisBottom(x).ticks(d3.timeMonth.every(1)).tickFormat(dateFmt));
+  .call(d3.axisBottom(x).ticks(d3.utcMonth.every(1)).tickFormat(dateFmt));
 xAx.selectAll("text").attr("fill", t.inkSoft).style("font-size", "12px");
 xAx.selectAll("line").attr("stroke", t.grid);
 xAx.select(".domain").attr("stroke", t.inkSoft);
@@ -187,7 +196,7 @@ const lItems = [
   { label: "Fitness (CTL)", type: "line", stroke: t.palette[0], sw: 3 },
   { label: "Fatigue (ATL)", type: "line", stroke: t.palette[1], sw: 2.5 },
   { label: "Form+ / Fresh",  type: "rect", fill: t.palette[2], opacity: 0.5 },
-  { label: "Form− / Fatigued", type: "rect", fill: t.palette[4], opacity: 0.55 },
+  { label: "Form− / Fatigued", type: "rect", fill: t.palette[4], opacity: 0.6 },
   { label: "Daily TSS",     type: "rect", fill: t.inkSoft,    opacity: 0.4 },
 ];
 const lW = 248;
