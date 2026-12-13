@@ -2,134 +2,130 @@ library: d3
 language: javascript
 specification_id: bump-basic
 created: '2026-08-24T19:24:43Z'
-updated: '2026-08-24T19:38:35Z'
+updated: '2026-12-13T08:06:43Z'
 generated_by: claude-sonnet
-workflow_run: 32767570339
+workflow_run: 49084762368
 issue: 982
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bump-basic/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bump-basic/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bump-basic/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bump-basic/javascript/d3/plot-dark.html
-quality_score: 90
+quality_score: 84
 review:
   strengths:
-  - 'Correct rank-inverted Y-axis (#1 at top) with clean #N tick formatting via tickValues/tickFormat'
-  - 'Crossover halo on the Q1''25 Netflix/Disney+ #1 swap is a genuine storytelling
-    touch that draws the eye to the key insight without any fake interactivity'
-  - Marker radius scaled by rank prominence (rank 1 largest) adds a subtle second
-    encoding on top of color
-  - End-of-line direct labels (color-matched to each entity) replace a traditional
-    legend cleanly, freeing up plot area and keeping label-to-line association unambiguous
-  - d3.curveCatmullRom.alpha(0.8) produces smooth, readable crossing curves that make
-    simultaneous rank swaps easy to trace visually
-  - 'Imprint palette used in correct canonical order with Netflix as #009E73 first
-    series; both light and dark renders are theme-correct with identical data colors'
-  - Realistic, neutral streaming-platform scenario with plausible relative rankings
-    and genuine rank churn (ties, swaps, stable leaders) across all six entities
+  - Rank axis inverted with tickValues at whole ranks only and a '#N' tickFormat,
+    grid lines drawn exactly at those ranks
+  - Color-matched direct labels at each line's end identify all six entities without
+    a boxed legend
+  - 'Idiomatic D3 7: data joins over records, d3.group feeding one d3.line path per
+    entity, scales and rank ticks derived from the data via d3.extent/d3.range'
+  - Page-colored rings around the uniform markers keep lines separable where they
+    meet at a period
+  - Theme tokens threaded through every text, grid and axis element; both renders
+    fully legible
   weaknesses:
-  - Y-axis title 'Streaming Watch-Time Rank' and X-axis 'Quarter' are both descriptive
-    but ordinal ranks inherently carry no units, so this is a minor/no-op note rather
-    than an actionable fix
-  - Rank-prominence marker sizing (12 to 6.5px across ranks 1-6) is a subtle gradient
-    - could be slightly more pronounced to strengthen the visual hierarchy between
-    top and bottom ranks
-  - Only one crossover moment (Q1'25 Netflix/Disney+) receives the halo emphasis;
-    the Q3'24/Q4'24 Disney+/HBO Max crossings and the Hulu/Apple TV+ swaps are visually
-    present but not called out, leaving some rank-swap richness undifferentiated
+  - 'SC-03 (both): the Catmull-Rom curves swing past the ranks they connect between
+    periods: Netflix bulges above #1 between Q3 ''24 and Q4 ''24, Prime Video dips
+    below #4 after Q2 ''24, HBO Max below #3 between Q1 ''25 and Q2 ''25, and Hulu
+    and Apple TV+ dip below #6 and the x-axis line, each by about a tenth of a rank
+    → curves that stay within the ranks they connect (0 overshoot). Likely cause:
+    d3.curveCatmullRom.alpha(0.8); d3.curveMonotoneX or d3.curveBumpX keeps flat runs
+    flat.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 - not pure white, not dark.
-      Chrome: Bold dark title "bump-basic · javascript · d3 · anyplot.ai" centered at top, comfortably sized (~60% width), fully visible with no clipping. Y-axis shows inverted rank ticks #1-#6 (top to bottom) labeled "Streaming Watch-Time Rank"; X-axis shows six quarters Q1'24-Q2'25 labeled "Quarter". Subtle horizontal rank gridlines. All text renders in dark ink, clearly legible against the light surface.
-      Data: Six bump lines in Imprint palette order - Netflix (#009E73, brand green, first series), Disney+ (lavender), HBO Max (blue), Prime Video (ochre), Hulu (matte red), Apple TV+ (cyan). Smooth Catmull-Rom curves connect quarterly rank positions; markers sized by rank prominence; a subtle halo ring highlights the Netflix/Disney+ #1 swap at Q1'25. Color-matched entity name labels sit at the right end of each line, serving as a direct-label legend.
-      Legibility verdict: PASS - all title, axis, tick, and end-label text is clearly readable against the light background.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'bump-basic · javascript · d3 · anyplot.ai' centered at top; y-axis '#1' to '#6' top to bottom titled 'Streaming Watch-Time Rank'; x-axis Q1 '24 to Q2 '25 titled 'Quarter'; subtle gridlines at each rank. All text dark ink and readable.
+      Data: six smooth lines with uniform 9 px markers ringed in the page color: Netflix #009E73 (first), Disney+ lavender, HBO Max blue, Prime Video ochre, Hulu red, Apple TV+ cyan; color-matched bold entity labels at the right end. Curves bulge slightly past ranks between periods (Netflix above #1 Q3-Q4 '24; Hulu/Apple TV+ below #6).
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 - not pure black, not light.
-      Chrome: Same title, axis labels, and tick labels now render in light/white ink, clearly visible against the dark surface. Gridlines remain subtle. No dark-on-dark text observed anywhere (title, ticks, axis titles, end-labels all light-colored).
-      Data: Identical six data colors to the light render (Netflix still #009E73, same palette positions for the rest) - only the chrome (background, text, grid) flipped as expected. Crossover halo and rank-prominence marker sizing are preserved identically.
-      Legibility verdict: PASS - all text elements are clearly readable against the dark background; no dark-on-dark or light-on-light failures found.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles and tick labels in light ink; gridlines subtle; no dark-on-dark text.
+      Data: identical six categorical colors to the light render; marker rings now in the dark page color; end labels readable.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 22px, axis labels 16px, ticks
-          14px, end-labels 16px); readable in both themes with no overflow
+        comment: All text sized explicitly (title 22 px, axis titles 16 px, ticks
+          14 px, end labels 16 px bold) at the d3 prompt's references; readable in
+          both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlaps other text or data; end-of-line labels evenly spaced
+        comment: No text collides; end labels sit one per rank row with full spacing
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Markers visible and sized by rank prominence; the rank-1-to-6 radius
-          gradient (12px to 6.5px) is subtle rather than dramatic
+        comment: 36 sparse points drawn as prominent markers with a page-colored ring;
+          3 px lines clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 6-series borderline case addressed with redundant color-matched direct
-          labels, not color alone
+        comment: Six Imprint hues, each line also carries a color-matched direct label,
+          so color is never the sole identifier
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Balanced margins, plot area occupies a healthy majority of the canvas,
-          nothing cut off
+        comment: Plot area fills the landscape canvas with balanced margins; nothing
+          cut off or overflowing
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles; ranks are inherently unitless so no units
-          needed
+        comment: '''Quarter'' and ''Streaming Watch-Time Rank'' are reader text; ranks
+          are unitless'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Netflix is #009E73 first series; remaining entities follow canonical
-          Imprint order; theme-correct chrome in both renders'
+        comment: 'Netflix first at #009E73, others in canonical Imprint order; backgrounds
+          #FAF8F1 / #1A1A17, chrome theme-correct'
     design_excellence:
-      score: 15
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
-        passed: true
-        comment: Smooth Catmull-Rom curves, rank-prominence marker sizing, and crossover
-          halo show clear design intent above default line-chart styling
+        passed: false
+        comment: 'Style-guide baseline: tokens, explicit sizes, Imprint palette; nothing
+          decided beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Subtle single-stroke rank gridlines, generous margins, direct labels
-          replace a boxed legend
+        passed: false
+        comment: 'Grid drawn only at whole ranks and page-colored marker rings that
+          keep crossings at markers separable: one refinement step beyond the spine/grid
+          rules'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: 'Crossover halo on the Netflix/Disney+ #1 swap creates a clear focal
-          point guiding the viewer to the key insight'
+        passed: false
+        comment: Data displayed with end labels; no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -137,51 +133,56 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct bump chart - rank positions connected across periods
+        comment: 'Correct basic bump chart: one line per entity, uniform markers,
+          direct labels, no excluded layers'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Inverted Y-axis (rank 1 top), distinct colors/labels per entity,
-          dot markers per period, lines connect same entity across all periods - all
-          present
+        comment: 'Inverted rank axis, distinct color plus direct labels, dot markers
+          at every period, every line through all six periods: all Notes and C1-C4
+          met'
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: X=period, Y=rank correctly mapped; all data visible
+        passed: false
+        comment: X=period, Y=rank correct, but the Catmull-Rom curves overshoot the
+          ranks they connect (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exactly matches spec; direct-label 'legend' correctly
-          matches entity names to line colors
+        comment: Title in the mandated format; color-matched direct labels act as
+          the key for all six entities
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Shows stable leaders, gradual shifts, ties, and a highlighted crossover;
-          good variety across 6 entities x 6 periods
+        comment: 'Stable leader with a single lost quarter, repeated swaps (Disney+/HBO
+          Max), a flat holder (Prime Video), bottom-pair swaps: all bump-chart aspects
+          shown'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real, neutral streaming-platform watch-time ranking scenario
+        comment: Neutral, comprehensible streaming-platform watch-time ranking
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Ranking order and churn are plausible for the streaming market
+        comment: 6 entities x 6 periods inside the spec's 5-10 / 4-8 ranges; every
+          period is a full permutation of ranks 1-6 (checked in the data block), integer
+          ranks only
     code_quality:
       score: 10
       max: 10
@@ -191,61 +192,67 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear top-to-bottom structure, no functions/classes
+        comment: 'Reads top to bottom: constants, data, scales, layers, text; no functions'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully hardcoded, deterministic data
+        comment: Hard-coded deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only the d3 global is used, no extraneous imports
+        comment: Only the d3 global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI/interactivity; appropriate complexity for the halo/marker
-          techniques used
+        comment: Appropriate complexity; d3.group/d3.extent/d3.range used rather than
+          hand-rolled
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Follows mount-node contract, no animation, current d3 join API
+        comment: 'Mount-node contract: svg sized from ANYPLOT_SIZE inside #container,
+          no animation, D3 7 join API'
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Idiomatic scalePoint/scaleLinear/scaleOrdinal + data-join pattern
+        passed: false
+        comment: Idiomatic data joins over records, d3.group for per-entity paths,
+          d3.line generator, scalePoint/scaleOrdinal driven by data
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: d3.curveCatmullRom shape generator and manually composed halo/marker
-          layers are distinctive, low-level D3 control not easily replicated in higher-level
-          charting libraries
+        passed: false
+        comment: d3.curveCatmullRom.alpha shape-generator control is a d3-specific
+          idiom beyond the mandated scales and axes
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T08:03:42Z'
 impl_tags:
   dependencies: []
   techniques:
   - manual-ticks
+  - layer-composition
   - custom-legend
+  - html-export
   patterns:
-  - iteration-over-groups
-  dataprep:
+  - data-generation
   - wide-to-long
+  - iteration-over-groups
+  dataprep: []
   styling:
-  - alpha-blending
   - edge-highlighting
-  - publication-ready
+  - grid-styling
