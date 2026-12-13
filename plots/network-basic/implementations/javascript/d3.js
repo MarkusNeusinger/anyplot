@@ -85,16 +85,16 @@ const radiusScale = d3
 for (const d of nodes) d.radius = radiusScale(degree.get(d.id));
 
 // --- Layout: force simulation, ticked to convergence (no animation) --------
-// Each group is anchored on a ring around the canvas centre (four groups land
-// on the four corners) with a strong pull, and the links between groups are
-// longer and weaker than the links inside a group, so the groups spread over
-// the whole square instead of collapsing into a band through the middle.
+// Each group gets a weak anchor on a ring around the canvas centre (four groups
+// land toward the four corners) so the groups spread over the square, while the
+// link and charge forces decide the positions: linked nodes stay close, and the
+// links between groups are longer and weaker than the links inside a group.
 const nGroups = Math.max(groups.length, 1);
 const groupAnchor = d3.range(nGroups).map((i) => {
   const angle = -(3 * Math.PI) / 4 + (2 * Math.PI * i) / nGroups;
   return {
-    x: iw / 2 + iw * 0.537 * Math.cos(angle),
-    y: ih / 2 + ih * 0.537 * Math.sin(angle),
+    x: iw / 2 + iw * 0.3 * Math.cos(angle),
+    y: ih / 2 + ih * 0.3 * Math.sin(angle),
   };
 });
 for (const d of nodes) if (d.group == null) d.group = 0;
@@ -111,13 +111,14 @@ const simulation = d3
     d3
       .forceLink(links)
       .id((d) => d.id)
-      .distance((d) => (sameGroup(d) ? 90 : 280))
-      .strength((d) => (sameGroup(d) ? 0.6 : 0.22)),
+      .distance((d) => (sameGroup(d) ? 100 : 220))
+      .strength((d) => (sameGroup(d) ? 0.6 : 0.35)),
   )
-  .force("charge", d3.forceManyBody().strength(-280))
-  .force("x", d3.forceX((d) => groupAnchor[d.group].x).strength(0.25))
-  .force("y", d3.forceY((d) => groupAnchor[d.group].y).strength(0.25))
-  .force("collide", d3.forceCollide((d) => d.radius + 12))
+  .force("charge", d3.forceManyBody().strength(-300))
+  .force("x", d3.forceX((d) => groupAnchor[d.group].x).strength(0.03))
+  .force("y", d3.forceY((d) => groupAnchor[d.group].y).strength(0.03))
+  .force("center", d3.forceCenter(iw / 2, ih / 2))
+  .force("collide", d3.forceCollide((d) => d.radius + 16))
   .stop();
 for (let i = 0; i < 400; i++) simulation.tick();
 
