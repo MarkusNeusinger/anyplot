@@ -9,158 +9,145 @@ const margin = { top: 90, right: 112, bottom: 72, left: 82 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// WHO weight-for-age reference data for boys (0–36 months, approximate)
-const refAges = [0, 3, 6, 9, 12, 15, 18, 21, 24, 27, 30, 33, 36];
-const pctValues = {
-  p3:  [2.5, 4.4, 6.1, 7.1,  7.8,  8.2,  8.6,  9.0,  9.4,  9.7, 10.1, 10.4, 10.8],
-  p10: [2.9, 5.0, 6.8, 7.8,  8.6,  9.1,  9.5,  9.9, 10.3, 10.7, 11.1, 11.5, 11.9],
-  p25: [3.2, 5.5, 7.4, 8.5,  9.3,  9.9, 10.3, 10.8, 11.2, 11.6, 12.0, 12.4, 12.9],
-  p50: [3.5, 6.0, 8.0, 9.2, 10.0, 10.6, 11.1, 11.6, 12.1, 12.6, 13.1, 13.5, 14.0],
-  p75: [3.8, 6.5, 8.6, 9.9, 10.8, 11.5, 12.0, 12.5, 13.1, 13.6, 14.1, 14.6, 15.1],
-  p90: [4.1, 6.9, 9.1, 10.5, 11.5, 12.2, 12.8, 13.3, 14.0, 14.5, 15.0, 15.5, 16.1],
-  p97: [4.5, 7.4, 9.7, 11.2, 12.2, 13.0, 13.6, 14.2, 14.9, 15.5, 16.1, 16.6, 17.2],
-};
-const refData = refAges.map((age, i) => ({
-  age,
-  p3: pctValues.p3[i], p10: pctValues.p10[i], p25: pctValues.p25[i],
-  p50: pctValues.p50[i], p75: pctValues.p75[i], p90: pctValues.p90[i],
-  p97: pctValues.p97[i],
-}));
+// Imprint blue (#4467A3, position 3): boys' growth-chart convention for the WHO reference bands
+const BAND_COL = "#4467A3";
 
-// Individual patient: boy tracking ~65th percentile with slight dip at 18 months
-const patientData = [
-  { age: 0,  w: 3.6 },
-  { age: 6,  w: 8.2 },
-  { age: 12, w: 10.3 },
-  { age: 18, w: 11.4 },
-  { age: 24, w: 12.4 },
-  { age: 30, w: 13.3 },
-  { age: 36, w: 14.2 },
-];
+// Columns: set these to your data's column names
+const AGE = "Age (months)";  // role: age_months
+const MEASUREMENT = "Weight (kg)";  // role: measurement
+const PERCENTILES = ["P3", "P10", "P25", "P50", "P75", "P90", "P97"];  // role: percentile_
+const PATIENT_AGE = "Visit age (months)";  // role: patient_age
+const PATIENT_VALUE = "Patient weight (kg)";  // role: patient_value
 
-// Scales
-const x = d3.scaleLinear().domain([0, 36]).range([0, iw]);
-const y = d3.scaleLinear().domain([0, 20]).range([ih, 0]);
+// Data: replace this block with your own records, one object per row.
+// WHO weight-for-age reference for boys (approximate) with a patient's well-child visits;
+// the patient columns are null at ages without a visit.
+const data = (() => {
+  const ages = [0, 3, 6, 9, 12, 15, 18, 21, 24, 27, 30, 33, 36];
+  const ref = [
+    [2.5, 2.9, 3.2, 3.5, 3.8, 4.1, 4.5],
+    [4.4, 5.0, 5.5, 6.0, 6.5, 6.9, 7.4],
+    [6.1, 6.8, 7.4, 8.0, 8.6, 9.1, 9.7],
+    [7.1, 7.8, 8.5, 9.2, 9.9, 10.5, 11.2],
+    [7.8, 8.6, 9.3, 10.0, 10.8, 11.5, 12.2],
+    [8.2, 9.1, 9.9, 10.6, 11.5, 12.2, 13.0],
+    [8.6, 9.5, 10.3, 11.1, 12.0, 12.8, 13.6],
+    [9.0, 9.9, 10.8, 11.6, 12.5, 13.3, 14.2],
+    [9.4, 10.3, 11.2, 12.1, 13.1, 14.0, 14.9],
+    [9.7, 10.7, 11.6, 12.6, 13.6, 14.5, 15.5],
+    [10.1, 11.1, 12.0, 13.1, 14.1, 15.0, 16.1],
+    [10.4, 11.5, 12.4, 13.5, 14.6, 15.5, 16.6],
+    [10.8, 11.9, 12.9, 14.0, 15.1, 16.1, 17.2],
+  ];
+  // A boy tracking about the 65th percentile, with a slight dip at 18 months
+  const visits = { 0: 3.6, 6: 8.2, 12: 10.3, 18: 11.4, 24: 12.4, 30: 13.3, 36: 14.2 };
+  return ages.map((age, i) => ({
+    [AGE]: age,
+    ...Object.fromEntries(PERCENTILES.map((p, j) => [p, ref[i][j]])),
+    [PATIENT_AGE]: age in visits ? age : null,
+    [PATIENT_VALUE]: age in visits ? visits[age] : null,
+  }));
+})();
+
+// Plot: reads only data and the constants above
+const rows = data.filter((d) => Number.isFinite(d[AGE]));
+const patient = rows.filter((d) => Number.isFinite(d[PATIENT_AGE]) && Number.isFinite(d[PATIENT_VALUE]));
+const ages = rows.map((d) => d[AGE]);
+const x = d3.scaleLinear().domain(d3.extent(ages)).range([0, iw]);
+const yTop = d3.max(rows, (d) => d3.max(PERCENTILES, (p) => d[p])) * 1.163;
+const y = d3.scaleLinear().domain([0, yTop]).range([ih, 0]);
 
 // SVG
 const svg = d3.select("#container").append("svg")
   .attr("width", width).attr("height", height);
 const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
 
-// Imprint blue (#4467A3, position 3) for WHO reference bands
-const BAND_COL = "#4467A3";
-
-// Filled bands between percentiles — graduated opacity (darker at extremes, lighter near median)
-const bands = [
-  { lo: "p3",  hi: "p10", opacity: 0.28 },
-  { lo: "p10", hi: "p25", opacity: 0.18 },
-  { lo: "p25", hi: "p50", opacity: 0.10 },
-  { lo: "p50", hi: "p75", opacity: 0.10 },
-  { lo: "p75", hi: "p90", opacity: 0.18 },
-  { lo: "p90", hi: "p97", opacity: 0.28 },
-];
-
-for (const { lo, hi, opacity } of bands) {
+// Filled bands between adjacent percentiles: darker at the extremes, lighter near the median
+const mid = (PERCENTILES.length - 1) / 2;
+const median = PERCENTILES[Math.floor(PERCENTILES.length / 2)];
+PERCENTILES.slice(0, -1).forEach((lo, i) => {
+  const hi = PERCENTILES[i + 1];
+  const opacity = 0.10 + (Math.abs(i + 0.5 - mid) - 0.5) * 0.09;
   const areaFn = d3.area()
-    .x(d => x(d.age))
-    .y0(d => y(d[lo]))
-    .y1(d => y(d[hi]))
+    .defined((d) => Number.isFinite(d[lo]) && Number.isFinite(d[hi]))
+    .x((d) => x(d[AGE]))
+    .y0((d) => y(d[lo]))
+    .y1((d) => y(d[hi]))
     .curve(d3.curveCatmullRom.alpha(0.5));
-  g.append("path").datum(refData)
+  g.append("path").datum(rows)
     .attr("d", areaFn)
     .attr("fill", BAND_COL)
     .attr("opacity", opacity);
-}
+});
 
 // Y gridlines
 g.selectAll(".ygrid").data(y.ticks(10)).join("line")
   .attr("class", "ygrid")
   .attr("x1", 0).attr("x2", iw)
-  .attr("y1", d => y(d)).attr("y2", d => y(d))
+  .attr("y1", (d) => y(d)).attr("y2", (d) => y(d))
   .attr("stroke", t.grid).attr("stroke-width", 1);
 
-// Percentile boundary lines (all except P50)
-for (const key of ["p3", "p10", "p25", "p75", "p90", "p97"]) {
+// Percentile curves; the median is emphasized with a thicker, more opaque stroke
+for (const p of PERCENTILES) {
+  const isMed = p === median;
   const lineFn = d3.line()
-    .x(d => x(d.age))
-    .y(d => y(d[key]))
+    .defined((d) => Number.isFinite(d[p]))
+    .x((d) => x(d[AGE]))
+    .y((d) => y(d[p]))
     .curve(d3.curveCatmullRom.alpha(0.5));
-  g.append("path").datum(refData)
+  g.append("path").datum(rows)
     .attr("d", lineFn)
     .attr("fill", "none")
     .attr("stroke", BAND_COL)
-    .attr("stroke-width", 1)
-    .attr("opacity", 0.55);
+    .attr("stroke-width", isMed ? 2.5 : 1)
+    .attr("opacity", isMed ? 0.9 : 0.55);
 }
 
-// P50 median line — emphasized with thicker stroke
-const p50Fn = d3.line()
-  .x(d => x(d.age))
-  .y(d => y(d.p50))
-  .curve(d3.curveCatmullRom.alpha(0.5));
-g.append("path").datum(refData)
-  .attr("d", p50Fn)
-  .attr("fill", "none")
-  .attr("stroke", BAND_COL)
-  .attr("stroke-width", 2.5)
-  .attr("opacity", 0.9);
-
-// Percentile labels on right margin (anchored at age 36)
-const lastRef = refData[refData.length - 1];
-const pctLabels = [
-  { key: "p3",  label: "P3"  }, { key: "p10", label: "P10" },
-  { key: "p25", label: "P25" }, { key: "p50", label: "P50" },
-  { key: "p75", label: "P75" }, { key: "p90", label: "P90" },
-  { key: "p97", label: "P97" },
-];
-for (const { key, label } of pctLabels) {
-  const isMed = key === "p50";
+// Percentile labels on the right margin, beside the end of each curve
+for (const p of PERCENTILES) {
+  const lastRef = rows.findLast((d) => Number.isFinite(d[p]));
+  const isMed = p === median;
   svg.append("text")
     .attr("x", margin.left + iw + 8)
-    .attr("y", margin.top + y(lastRef[key]) + 4)
+    .attr("y", margin.top + y(lastRef[p]) + 4)
     .attr("fill", BAND_COL)
     .attr("opacity", isMed ? 0.95 : 0.65)
-    .style("font-size", isMed ? "14px" : "12px")
+    .style("font-size", isMed ? "14px" : "13px")
     .style("font-weight", isMed ? "700" : "400")
-    .text(label);
+    .text(p);
 }
 
-// Patient data: line + dots (Imprint green #009E73 — position 1, contrasts with blue bands)
+// Patient data: line + dots (Imprint green #009E73, position 1, contrasts with the blue bands)
 const patLineFn = d3.line()
-  .x(d => x(d.age))
-  .y(d => y(d.w))
+  .x((d) => x(d[PATIENT_AGE]))
+  .y((d) => y(d[PATIENT_VALUE]))
   .curve(d3.curveCatmullRom.alpha(0.5));
-g.append("path").datum(patientData)
+g.append("path").datum(patient)
   .attr("d", patLineFn)
   .attr("fill", "none")
   .attr("stroke", t.palette[0])
   .attr("stroke-width", 2.5);
 
-g.selectAll(".pdot").data(patientData).join("circle")
+g.selectAll(".pdot").data(patient).join("circle")
   .attr("class", "pdot")
-  .attr("cx", d => x(d.age))
-  .attr("cy", d => y(d.w))
+  .attr("cx", (d) => x(d[PATIENT_AGE]))
+  .attr("cy", (d) => y(d[PATIENT_VALUE]))
   .attr("r", 5.5)
   .attr("fill", t.palette[0])
   .attr("stroke", t.pageBg)
   .attr("stroke-width", 1.5);
 
-// X axis
+// Axes
 const xAxisG = g.append("g")
   .attr("transform", `translate(0,${ih})`)
-  .call(d3.axisBottom(x)
-    .tickValues([0, 3, 6, 9, 12, 15, 18, 21, 24, 27, 30, 33, 36])
-    .tickFormat(d3.format("d")));
-xAxisG.selectAll("text").attr("fill", t.inkSoft).style("font-size", "13px");
-xAxisG.selectAll("line").attr("stroke", t.grid);
-xAxisG.select(".domain").attr("stroke", t.inkSoft);
-
-// Y axis
+  .call(d3.axisBottom(x).tickValues(ages).tickFormat(d3.format("d")));
 const yAxisG = g.append("g")
   .call(d3.axisLeft(y).ticks(10));
-yAxisG.selectAll("text").attr("fill", t.inkSoft).style("font-size", "13px");
-yAxisG.selectAll("line").attr("stroke", t.grid);
-yAxisG.select(".domain").attr("stroke", t.inkSoft);
+for (const ax of [xAxisG, yAxisG]) {
+  ax.selectAll("text").attr("fill", t.inkSoft).style("font-size", "13px");
+  ax.selectAll("line").attr("stroke", t.grid);
+  ax.select(".domain").attr("stroke", t.inkSoft);
+}
 
 // Axis labels
 g.append("text")
@@ -168,7 +155,7 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
   .style("font-size", "15px")
-  .text("Age (months)");
+  .text(AGE);
 
 g.append("text")
   .attr("transform", "rotate(-90)")
@@ -176,7 +163,7 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
   .style("font-size", "15px")
-  .text("Weight (kg)");
+  .text(MEASUREMENT);
 
 // Legend
 const lx = iw - 244;
