@@ -2,51 +2,54 @@ library: d3
 language: javascript
 specification_id: dumbbell-basic
 created: '2026-06-30T23:07:35Z'
-updated: '2026-06-30T23:28:23Z'
+updated: '2026-12-13T09:12:42Z'
 generated_by: claude-sonnet
-workflow_run: 28481348050
+workflow_run: 49090719187
 issue: 945
-language_version: 22.23.1
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/dumbbell-basic/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/dumbbell-basic/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/dumbbell-basic/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/dumbbell-basic/javascript/d3/plot-dark.html
-quality_score: 91
+quality_score: 86
 review:
   strengths:
-  - SVG linearGradient with gradientUnits='userSpaceOnUse' creates a gradient connecting
-    line that tracks the data scale precisely — a genuinely D3/SVG-distinctive technique
-  - 'Excellent storytelling: sorted by delta, top-2 gains highlighted with bold lavender
-    labels + amber callout annotations create immediate visual hierarchy'
-  - 'Full theme compliance: pageBg strokes on dots, all chrome tokens (ink, inkSoft,
-    grid, amber) correctly applied, data colors identical across both renders'
-  - 'Clean minimal design: y-axis domain removed, tick marks removed (tickSize(0)),
-    vertical-only subtle grid, generous margins'
-  - 'Dynamic title font scaling (title.length > 67 ? Math.round(22 * 67 / title.length)
-    : 22) correctly handles the long descriptive title without overflow'
-  - d3.format('+d') for signed delta labels and delta labels on the right margin provide
-    precise numerical storytelling without cluttering the main chart area
+  - 'Idiomatic D3 throughout: d3.scaleLinear with d3.extent(...).nice() derives the
+    value domain from the data, d3.scaleBand for the categories, d3.axisBottom/axisLeft
+    generators and .data().join() data joins for lines, dots and labels'
+  - SVG <defs> linearGradient in userSpaceOnUse carries the start-to-end color pair
+    into the thin connector, so the 3 px line stays subtle while the dots dominate
+    in both themes
+  - 'Clean basic-variant dumbbell: two dots and one line per row, sorted by difference
+    (largest gain at top), a right-aligned column of plain signed difference labels
+    via d3.format(''+d''), and nothing else on the plot'
+  - 'Full theme threading: ink/inkSoft/grid/pageBg tokens on every chrome element,
+    pageBg outline on the dots, identical Imprint green and lavender in both renders'
+  - 'Data block follows the adaptable-code contract: role constants, one const data
+    of records, legend labels and sort read from the constants'
   weaknesses:
-  - Callout annotation text is 12px, slightly below the 14px standard for consistency
-    at this canvas size — increasing to 13-14px would align it with tick/label sizing
-  - Gradient connecting line opacity is 0.65 — increasing to 0.80 would give slightly
-    better contrast on dark backgrounds while still looking subtle
-  - 'DE-03: The ''Runner-up'' amber annotation placement just below the Engineering
-    row''s dumbbell can visually crowd the gap between Engineering and Product rows
-    — a small dy offset or reduced font to 11px could help spacing clarity'
+  - 'VQ-01 (both): the x-axis title ''Satisfaction Score (0–100)'' is drawn at 14
+    px, the same size as the tick labels and below the d3 prompt''s 16 px axis-title
+    reference, so it does not stand apart from the ticks → 16 px (+2 px). Likely cause:
+    the x-axis label''s .style("font-size", "14px").'
+  - 'Suggestion: an objectBoundingBox gradient per line would make every connector
+    run fully from green to lavender; the userSpaceOnUse gradient tints short lines
+    near the left mostly green.'
+  - 'Suggestion: drawing the axis title in t.ink rather than t.inkSoft would lift
+    it a step above the tick labels in the hierarchy.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct, clearly not pure white
-      Chrome: Bold centered title "Employee Satisfaction · dumbbell-basic · javascript · d3 · anyplot.ai" in dark ink, readable. Y-axis category labels (Research, Engineering, Product, IT Support, Design, Operations, Marketing, Customer Success, HR, Finance) in inkSoft dark text, clearly readable. X-axis tick labels (50, 60, 70, 80, 90, 100) and "Satisfaction Score (0–100)" label in inkSoft, clearly readable. Legend "Before Policy" (green dot) and "After Policy" (lavender dot) centered below title. Delta labels on right in inkSoft, top-2 in bold lavender.
-      Data: Green (#009E73) dots for "before" values, lavender (#C475FD) dots for "after" values, gradient connecting lines (green→lavender at 0.65 opacity). Dots at r=10 are prominent. Amber (#DDCC77) callout annotations "▲ Highest gain" and "▲ Runner-up" visible below top 2 rows.
-      Legibility verdict: PASS — all text clearly readable against #FAF8F1 background
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold centered title "Employee Satisfaction · dumbbell-basic · javascript · d3 · anyplot.ai" in dark ink, about 42% of width; legend "Before Policy" (green dot) / "After Policy" (lavender dot) centered under the title; ten department names on the left (Research at top … Finance at bottom) in inkSoft; x ticks 55–95 every 5 with a thin bottom domain line; axis title "Satisfaction Score (0–100)" centered below; a right-hand column of signed difference labels "+22 pts" … "+7 pts". All text dark on light and readable; subtle vertical gridlines.
+      Data: green #009E73 start dots and lavender #C475FD end dots (r=10 with page-colored outline), joined by thin 3 px gradient connectors; rows sorted by gain descending. Nothing overlaps, nothing clipped.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct, clearly not pure black
-      Chrome: Title in light ink (#F0EFE8), clearly readable. Y-axis category labels in light inkSoft (#B8B7B0), clearly readable — no dark-on-dark issues. X-axis tick labels and axis label in light inkSoft, clearly readable. Legend text in light inkSoft, readable. Delta labels in light inkSoft; top-2 in bold lavender (high contrast on dark). Amber annotations clearly visible.
-      Data: Identical green (#009E73) and lavender (#C475FD) dots — colors unchanged from light render as required. Gradient connecting lines still visible. Dots with pageBg stroke (now near-black) still render with definition.
-      Legibility verdict: PASS — all text clearly readable against #1A1A17 background; no dark-on-dark failures detected
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title in light ink, legend, category labels, ticks, axis title and difference labels in light inkSoft — all readable, no dark-on-dark; gridlines subtle grey, still visible.
+      Data: the same green and lavender dots as the light render (categorical colors identical); connectors darker-toned but visible against the page; the dot outline now near-black.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 29
@@ -57,78 +60,76 @@ review:
         score: 7
         max: 8
         passed: true
-        comment: All font sizes explicitly set; tick/label/title all well-proportioned.
-          Callout annotations at 12px slightly below the 14px standard but still readable.
+        comment: Title 21 px, ticks/categories/legend/difference labels 14 px, all
+          readable in both themes; the x-axis title at 14 px sits below the 16 px
+          reference (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlaps. Delta labels on right margin, annotations in inter-row
-          gaps, legend above plot area — all clear.
+        comment: 'No collisions: legend above the plot, difference labels in the right
+          margin'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 10 data points (sparse), dots at r=10 are prominent, connecting lines
-          at 3px stroke width. Perfectly sized for data density.
+        comment: 10 rows, r=10 dots prominent, 3 px connectors visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette (green + lavender), CVD-safe, pageBg stroke on dots
-          adds definition. Amber annotations use semantic anchor correctly.
+        comment: Green vs lavender differ in hue and lightness; CVD-safe; legend names
+          them
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed. Generous margins (top:95 right:130 bottom:90
-          left:175). Nothing cut off. Plot fills canvas well.
+        comment: Canvas gate passed; plot fills the canvas with balanced margins;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Satisfaction Score (0–100)'' with units. Y-axis has self-labeling
-          categories — no Y label needed. Title descriptive with optional prefix.'
+        comment: '''Satisfaction Score (0–100)'' with scale; categories self-label'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series = palette[0] #009E73, second = palette[1] #C475FD.
-          Backgrounds #FAF8F1/#1A1A17 correct. Amber for annotations. Data colors
-          identical across themes.'
+        comment: 'Start = palette[0] #009E73, end = palette[1]; correct backgrounds
+          in both themes'
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Strong design: SVG linearGradient with userSpaceOnUse encodes directionality
-          in the connecting line, top-2 highlight with bold lavender labels creates
-          intentional hierarchy. Clearly above defaults.'
+        comment: 'Beyond baseline: right-aligned difference column as a typographic
+          second reading, gradient connector tying line to dot colors, legend centered
+          under the title'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Y-axis domain removed, tick marks removed (tickSize(0)), vertical-only
-          subtle grid at t.grid stroke, generous whitespace, legend without box frame.
+        comment: Tick marks removed with tickSize(0), y domain removed, difference
+          labels aligned in one column outside the plot area, x domain chosen by nice()
+          to the data
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Sorted by delta reveals the ranking immediately. Top-2 bold labels
-          + amber annotations guide the viewer. Gradient line encodes before→after
-          direction. Good visual hierarchy.
+        comment: The signed difference column lets the reader read the ranking the
+          sort establishes without measuring gaps
     spec_compliance:
       score: 15
       max: 15
@@ -138,30 +139,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct horizontal dumbbell chart — two dots connected by a line,
-          categories on Y-axis, values on X-axis.
+        comment: Horizontal dumbbell, two dots + one line per row, no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Two distinct colored dots, gradient connecting line, horizontal orientation,
-          sorted by difference (largest at top), distinct colors for start/end.
+        comment: C1 two dots on a shared axis joined by a line; C2 distinct colors
+          with legend; C3 thin subtle line; C4 sorted by difference, horizontal; C5
+          nothing beyond plain difference labels — all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X-axis = satisfaction score (50–100 domain), Y-axis = department
-          categories. Correct mapping per spec.
+        comment: Dots at their values; domain 55–95 from d3.extent().nice(), ticks
+          every 5
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''Employee Satisfaction · dumbbell-basic · javascript · d3
-          · anyplot.ai'' — correct format with optional descriptive prefix. Legend:
-          ''Before Policy'' / ''After Policy''.'
+        comment: Correct title with descriptive prefix; legend labels from the role
+          constants
     data_quality:
       score: 15
       max: 15
@@ -171,22 +171,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Varied deltas (7–22 pts), different starting points (57–75 before,
-          69–91 after), all aspects of dumbbell chart type demonstrated.
+        comment: Gaps from 7 to 22 pts, varied start positions, sorted ranking shows
+          the pattern
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Employee satisfaction scores before/after flexible work policy —
-          specific, realistic, neutral business context.
+        comment: Employee satisfaction before/after a flexible work policy, real department
+          names, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Scores in 57–91 range on 0–100 scale, deltas 7–22 pts, realistic
-          for a workplace satisfaction survey.
+        comment: Scores 57–91 on a 0–100 survey scale, plausible gains; no Check values
+          in the spec
     code_quality:
       score: 10
       max: 10
@@ -196,37 +196,35 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat script: data → SVG mount → scales → axes → connecting lines
-          → dots → delta labels → annotations → legend → title. No functions or classes.'
+        comment: 'Flat script: constants → data → scales → axes → marks → legend →
+          title; no functions'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hard-coded inline data array — fully deterministic, no RNG.
+        comment: Hard-coded records
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No explicit imports. D3 is a global from the harness, window.ANYPLOT_TOKENS
-          and window.ANYPLOT_SIZE used correctly.
+        comment: Only the d3 global and harness tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, idiomatic D3. Appropriate complexity for the chart. No fake
-          UI elements or over-engineering.
+        comment: Compact; one loop draws both dot series from the dotSeries list that
+          also feeds the legend
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: D3 is in INTERACTIVE_LIBRARIES — harness generates plot-{theme}.png
-          and plot-{theme}.html. Current D3 7.9 API throughout.
+        comment: Mount-node contract, svg sized to ANYPLOT_SIZE, D3 7 API, no animation
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -234,27 +232,29 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: d3.scaleLinear / d3.scaleBand, d3.axisBottom / axisLeft, data joins
-          via .data().join(), d3.format('+d') — all idiomatic D3 patterns.
+        comment: Data joins via .data().join(), scaleBand/scaleLinear, d3.extent +
+          .nice(), axis generators, d3.format
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: 'SVG linearGradient with gradientUnits=''userSpaceOnUse'' is a D3/SVG-distinctive
-          technique: positions the gradient in user-space coordinates so it tracks
-          the data scale exactly.'
+        passed: false
+        comment: SVG defs linearGradient in userSpaceOnUse built through D3 for the
+          connector stroke
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T09:09:14Z'
 impl_tags:
   dependencies: []
   techniques:
   - custom-legend
-  - annotations
+  - gradient-fill
   - html-export
   patterns:
-  - data-generation
-  - iteration-over-groups
-  dataprep: []
+  - data-join
+  dataprep:
+  - sorting
   styling:
-  - alpha-blending
-  - edge-highlighting
+  - publication-ready
+  - minimal-chrome
