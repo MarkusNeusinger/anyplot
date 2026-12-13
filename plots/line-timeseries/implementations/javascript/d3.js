@@ -23,19 +23,22 @@ function lcg(seed) {
 }
 const random = lcg(42);
 let price = 148;
-const data = Array.from({ length: 365 }, (_, i) => {
-  price = Math.max(price + (random() - 0.485) * 3.4, 20);
-  return {
-    [DATE]: new Date(Date.UTC(2024, 0, 1 + i)).toISOString().slice(0, 10),
-    [CLOSE]: Math.round(price * 100) / 100,
-  };
-});
+// Trading days only: weekends are skipped, so the date axis shows uneven spacing.
+const data = Array.from({ length: 366 }, (_, i) => new Date(Date.UTC(2024, 0, 1 + i)))
+  .filter((day) => day.getUTCDay() % 6 !== 0)
+  .map((day) => {
+    price = Math.max(price + (random() - 0.485) * 3.4, 20);
+    return {
+      [DATE]: day.toISOString().slice(0, 10),
+      [CLOSE]: Math.round(price * 100) / 100,
+    };
+  });
 
 // Plot: reads only data and the constants above
 const series = data.filter((d) => d[DATE] != null && d[CLOSE] != null).map((d) => ({ date: new Date(d[DATE]), close: d[CLOSE] }));
 
-// 30-day rolling average via d3.cumsum prefix sums: smooths the daily noise into
-// a trend line (an expanding window for the first 29 days).
+// 30-session rolling average via d3.cumsum prefix sums: smooths the daily noise into
+// a trend line (an expanding window for the first 29 sessions).
 const WINDOW = 30;
 const cum = d3.cumsum(series, (d) => d.close);
 const rolling = series.map((d, i) => {
@@ -63,16 +66,6 @@ const gridX = g
   .call(d3.axisBottom(x).ticks(10).tickSize(-ih).tickFormat(""));
 gridX.selectAll("line").attr("stroke", t.grid);
 gridX.select(".domain").remove();
-
-// --- Area: subtle fill under the line to emphasize trend magnitude ---------
-const area = d3
-  .area()
-  .x((d) => x(d.date))
-  .y0(ih)
-  .y1((d) => y(d.close))
-  .curve(d3.curveMonotoneX);
-
-g.append("path").datum(series).attr("fill", t.palette[0]).attr("fill-opacity", 0.12).attr("d", area);
 
 // --- Line: intelligent date axis handles the temporal formatting -----------
 const line = d3
@@ -155,7 +148,7 @@ svg
 // --- Legend: distinguishes the daily series from the smoothed trend --------
 const legendItems = [
   { label: "Daily close", stroke: t.palette[0], dash: null },
-  { label: "30-day avg", stroke: t.ink, dash: "6,4" },
+  { label: "30-session avg", stroke: t.ink, dash: "6,4" },
 ];
 const legendG = svg.append("g").attr("transform", `translate(${width - margin.right - 130},64)`);
 legendItems.forEach((item, i) => {
