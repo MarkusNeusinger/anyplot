@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-pca-variance-cumulative: Cumulative Explained Variance for PCA Component Selection
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-13
+// Quality: 88/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -104,7 +104,7 @@ thresholds.forEach((pct) => {
     .attr("x", iw - 6)
     .attr("y", y(pct) - 8)
     .attr("text-anchor", "end")
-    .attr("fill", t.amber)
+    .attr("fill", t.inkSoft)
     .style("font-size", "14px")
     .style("font-weight", "600")
     .text(`${pct}% threshold (n=${crossN})`);
@@ -146,7 +146,15 @@ crossings.forEach(({ n }) => {
     .attr("stroke-width", 2);
 });
 
-// Elbow annotation
+// Elbow annotation: a dashed ring on the curve's own marker, plus the label
+g.append("circle")
+  .attr("cx", x(elbowN))
+  .attr("cy", y(cumulativeRatio[elbowIdx]))
+  .attr("r", 15)
+  .attr("fill", "none")
+  .attr("stroke", t.ink)
+  .attr("stroke-width", 2)
+  .attr("stroke-dasharray", "4,3");
 g.append("text")
   .attr("x", x(elbowN) + 16)
   .attr("y", y(cumulativeRatio[elbowIdx]) + 32)
