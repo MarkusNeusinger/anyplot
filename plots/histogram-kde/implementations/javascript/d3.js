@@ -1,7 +1,7 @@
 // anyplot.ai
 // histogram-kde: Histogram with KDE Overlay
-// Library: d3 7.9.0 | JavaScript 22.23.1
-// Quality: 89/100 | Created: 2026-08-05
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 84/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -9,8 +9,6 @@ const margin = { top: 110, right: 70, bottom: 90, left: 110 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Bolt head diameter measurements from a QC gauge station (target spec 12.00mm).
 // A tiny fixed-seed LCG stands in for the browser's lack of a seeded RNG.
 function lcg(seed) {
   let state = seed;
@@ -19,31 +17,39 @@ function lcg(seed) {
     return state / 4294967296;
   };
 }
-const rand = lcg(42);
-function randNormal() {
-  const u1 = Math.max(rand(), 1e-9);
-  const u2 = rand();
-  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-}
 
-const n = 500;
-const diameters = [];
-for (let i = 0; i < n; i++) {
-  // 90% of parts cluster tightly on the target; 10% come from a slightly
-  // undersized secondary mode (early tool wear), pulling the tail left.
-  const drifted = rand() < 0.1;
-  const mean = drifted ? 11.86 : 12.0;
-  const std = drifted ? 0.05 : 0.06;
-  diameters.push(mean + std * randNormal());
-}
+// Columns: set these to your data's column names
+const DIAMETER = "Bolt Head Diameter (mm)"; // role: values
+const DENSITY_LABEL = "Density";
+const TARGET = 12.0; // nominal spec the gauge station checks against
 
-const mean = d3.mean(diameters);
-const std = d3.deviation(diameters);
+// Data: replace this block with your own records, one object per row
+// Bolt head diameters from a QC gauge station; 90% of parts cluster on the
+// target, 10% come from a slightly undersized mode (early tool wear).
+const data = (() => {
+  const rand = lcg(42);
+  const randNormal = () => {
+    const u1 = Math.max(rand(), 1e-9);
+    const u2 = rand();
+    return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+  };
+  return Array.from({ length: 500 }, () => {
+    const drifted = rand() < 0.1;
+    const m = drifted ? TARGET - 0.14 : TARGET;
+    const s = drifted ? 0.05 : 0.06;
+    return { [DIAMETER]: m + s * randNormal() };
+  });
+})();
+
+// Plot: reads only data and the constants above
+const values = data.map((d) => d[DIAMETER]).filter((v) => v != null);
+const n = values.length;
+const std = d3.deviation(values);
 
 // --- Scales -------------------------------------------------------------
-const x = d3.scaleLinear().domain(d3.extent(diameters)).nice().range([0, iw]);
+const x = d3.scaleLinear().domain(d3.extent(values)).nice().range([0, iw]);
 
-const bins = d3.bin().domain(x.domain()).thresholds(30)(diameters);
+const bins = d3.bin().domain(x.domain()).thresholds(30)(values);
 const histDensity = bins.map((b) => ({
   x0: b.x0,
   x1: b.x1,
@@ -57,7 +63,7 @@ function gaussianKernel(bw) {
 const kernel = gaussianKernel(bandwidth);
 const [xMin, xMax] = x.domain();
 const grid = d3.range(xMin, xMax + (xMax - xMin) / 200, (xMax - xMin) / 200);
-const kde = grid.map((gx) => [gx, d3.mean(diameters, (v) => kernel(gx - v))]);
+const kde = grid.map((gx) => [gx, d3.mean(values, (v) => kernel(gx - v))]);
 
 const yMax = Math.max(d3.max(histDensity, (d) => d.density), d3.max(kde, (d) => d[1]));
 const y = d3.scaleLinear().domain([0, yMax * 1.08]).nice().range([ih, 0]);
@@ -88,7 +94,7 @@ g.selectAll(".bar")
 
 // --- Rug (raw observations along the x-axis baseline) -----------------------
 g.selectAll(".rug")
-  .data(diameters)
+  .data(values)
   .join("line")
   .attr("class", "rug")
   .attr("x1", (d) => x(d))
@@ -100,7 +106,7 @@ g.selectAll(".rug")
   .attr("stroke-opacity", 0.3);
 
 // --- Target spec reference line (12.00mm) ------------------------------
-const targetX = x(12.0);
+const targetX = x(TARGET);
 g.append("line")
   .attr("x1", targetX)
   .attr("x2", targetX)
@@ -116,7 +122,7 @@ g.append("text")
   .attr("fill", t.inkSoft)
   .style("font-size", "12px")
   .style("font-style", "italic")
-  .text("Target spec 12.00mm");
+  .text(`Target spec ${TARGET.toFixed(2)}mm`);
 
 // --- KDE curve ---------------------------------------------------------
 const line = d3
@@ -146,7 +152,7 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "16px")
-  .text("Bolt Head Diameter (mm)");
+  .text(DIAMETER);
 
 g.append("text")
   .attr("transform", "rotate(-90)")
@@ -155,7 +161,7 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "16px")
-  .text("Density");
+  .text(DENSITY_LABEL);
 
 // --- Legend -------------------------------------------------------------
 const legend = g.append("g").attr("transform", `translate(${iw - 210},0)`);
