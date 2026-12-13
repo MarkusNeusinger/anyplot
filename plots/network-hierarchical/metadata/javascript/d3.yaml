@@ -2,135 +2,136 @@ library: d3
 language: javascript
 specification_id: network-hierarchical
 created: '2026-09-02T06:58:54Z'
-updated: '2026-09-02T07:17:06Z'
+updated: '2026-12-13T12:09:19Z'
 generated_by: claude-sonnet
-workflow_run: 33600866093
+workflow_run: 49107036874
 issue: 3343
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-hierarchical/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-hierarchical/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/network-hierarchical/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/network-hierarchical/javascript/d3/plot-dark.html
-quality_score: 91
+quality_score: 82
 review:
   strengths:
-  - Distinctive radial tree layout (d3.linkRadial, custom rotate+translate node placement,
-    label-flip past 180°) directly addresses the prior review's LM-02 feedback about
-    the standard horizontal-tree pattern
-  - Leaf nodes now span depths 1-4 (README.md/package.json at depth 1 through endpoints.ts
-    at depth 4), directly addressing the prior review's DQ-01 feedback about uniform
-    leaf depth
-  - 'Full Imprint palette compliance in canonical order (root #009E73, depth 1 lavender,
-    depth 2 blue, depth 3 ochre, depth 4 matte red), correct theme-adaptive chrome
-    in both renders, exact required title format'
-  - Concentric depth-based color and size encoding creates a clear visual hierarchy
-    that reads organizational depth at a glance, and clean KISS code with proper mount-node/theme-token
-    usage
+  - 'Uses d3.stratify on flat node/parent records, then d3.tree and d3.linkRadial:
+    idiomatic d3-hierarchy pipeline that adapts to any table of the same shape'
+  - Labels carry a page-colored paint-order halo and folder labels sit beside their
+    ray, so no child node covers a label in either theme
+  - Node size steps down with depth and the bold root label gives a clear focal point
+  - Correct theme chrome in both renders; title in the exact required format
   weaknesses:
-  - The 'api.test.ts' node circle sits directly on top of the 'integration/' label
-    text (bottom-left cluster, identical in both renders), obscuring the leading 'i'
-    character
-  - Leaf labels remain hard to read once the PNG is scaled down to the ~400px thumbnail,
-    given the 27-node radial diagram's density
-  - Noticeable empty space between the legend row and the top of the radial tree slightly
-    unbalances the layout
+  - 'SC-02 (both): the root sits at the center of a radial layout, so levels are rings
+    rather than the rows below a top root (or columns right of a left root) that C1
+    asks for → a top-down d3.tree with .size([innerWidth, innerHeight]) and d3.linkVertical,
+    root at the top. Likely cause: tree().size([2*PI, maxRadius]) with linkRadial.'
+  - 'VQ-07 (both): depth levels are ordered but colored with categorical positions
+    (green, lavender, blue, ochre, red), hiding their order → discrete steps of the
+    imprint_seq marks ramp (t.seqMarks) from root to deepest level. Likely cause:
+    depthColor = t.palette[depth].'
+  - 'VQ-02 (both): the docs/, tests/ and components/ labels lie on their own outgoing
+    edges; the halo cuts the line but text and edge still collide → place folder labels
+    on the side away from their child edges, at least 4 px clear. Likely cause: the
+    fixed y offset of ±14 px for nodes with children.'
+  - 'VQ-05 (both): the radial tree fills only ~58% of the canvas width with a ~320
+    px empty band between legend and tree top → enlarge the drawing so it uses the
+    square canvas (about +15% radius). Likely cause: labelPadding 110 and the circle
+    centered in the space below a 150 px title zone.'
+  - 'Suggestion: a tidy top-down tree would also let the depth legend be replaced
+    by level labels at the left margin.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white, matches #FAF8F1.
-      Chrome: title "network-hierarchical · javascript · d3 · anyplot.ai" is bold dark text centered at top; a horizontal legend row below it labels Root/Depth 1/Depth 2/Depth 3/Depth 4 with matching swatch colors; all title, legend, and node-label text renders in dark ink and is clearly legible against the light background at full canvas size.
-      Data: a radial tree (27 nodes: 1 root + 6 depth-1 dirs + 9 depth-2 + 10 depth-3 + 1 depth-4 file) radiates from a green "project/" root at the canvas center outward through lavender (depth 1), blue (depth 2), ochre (depth 3), to a single matte-red depth-4 leaf ("endpoints.ts"). Node radius shrinks with depth (12px root down to 5.5px leaves). Gray curved radial links (no arrows) connect parent to child, with page-background-colored node strokes creating a clean cutout separation from the links. One localized defect: the orange "api.test.ts" node overlaps the adjacent "integration/" label, obscuring its leading "i".
-      Legibility verdict: PASS (one localized node/label overlap noted above; all other text fully readable).
+      Background: warm off-white, #FAF8F1.
+      Chrome: bold dark title 'network-hierarchical · javascript · d3 · anyplot.ai' centered at top; one legend row (Root, Depth 1-4) below it in soft dark ink; all readable.
+      Data: radial tree of 27 nodes around a green project/ root at the center; depth 1 lavender, depth 2 blue, depth 3 ochre, one depth-4 red leaf (endpoints.ts); light grey curved links without arrows; node size shrinks with depth. Leaf labels run outward along their ray, folder labels sit beside the ray with page-colored halos; project/ is horizontal below the root. A ~320 px empty band separates legend and tree top. Some folder labels (docs/, tests/, components/) sit on their outgoing edges.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black, matches #1A1A17.
-      Chrome: same title and legend, all flipped to light-colored ink/tokens; no dark-on-dark failures anywhere, including the smallest depth-3/4 leaf labels.
-      Data: identical node colors, sizes, and positions to the light render (root green, depth-1 lavender, depth-2 blue, depth-3 ochre, depth-4 matte red) — confirms only chrome flipped between themes. The same "api.test.ts"/"integration/" overlap is present in this render too (data geometry is theme-independent).
-      Legibility verdict: PASS (same localized overlap as light render; no theme-specific readability failures).
+      Background: warm near-black, #1A1A17.
+      Chrome: title in light ink, legend and node labels in light soft ink; no dark-on-dark text.
+      Data: node colors identical to the light render, links in the dark grid token, halos switch to the dark page color; geometry identical.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 25
+      score: 27
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
         passed: true
-        comment: Explicit 14/17px sizing, clearly legible at full canvas size in both
-          themes; radial spread reduced density vs. the prior horizontal-tree attempt,
-          but leaf labels are still hard to read once scaled to a ~400px thumbnail
-          given 27 nodes
+        comment: Explicit 22px title, 17px bold root, 14px node and legend labels;
+          all readable at full size in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 5
         max: 6
         passed: false
-        comment: '''api.test.ts'' node circle overlaps the ''integration/'' label
-          text, obscuring its leading ''i'' (identical in both renders); no other
-          collisions found'
+        comment: Folder labels docs/, tests/ and components/ sit on their own outgoing
+          edges; the halo cuts the line but text and edge collide (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Node radius scales down with depth (12→5.5px), links thin and visible,
-          appropriate for 27-node density
+        comment: Node radius steps 12 to 5.5 px by depth, thin grid-token links visible
+          in both themes; legend swatches match the nodes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Distinct hue families (green/purple/blue/ochre/red), CVD-safe Imprint
-          palette, no red-green-only signal
+        comment: Distinct hues, page-colored halos give contrast; no red-green-only
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 3
         max: 4
-        passed: true
-        comment: Canvas gate passed (2400x2400 square); title fits well; noticeable
-          empty space between legend and top of the radial tree
+        passed: false
+        comment: Canvas gate passed (2400x2400); the radial tree spans only ~58% of
+          the width and leaves a ~320 px empty band under the legend (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title matches required format exactly; legend serves as a clear descriptive
-          key
+        comment: No axes (N/A); title and legend text are for a reader
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'Root #009E73, depths 1-4 use canonical Imprint order; both renders
-          theme-correct backgrounds'
+        passed: false
+        comment: Backgrounds and chrome theme-correct; depth levels are ordered but
+          colored with the categorical palette (defect line)
     design_excellence:
-      score: 17
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 7
+        score: 5
         max: 8
-        passed: true
-        comment: Radial tree with custom color/size-by-depth encoding and clean legend,
-          a clear step up from a stock tree tutorial
+        passed: false
+        comment: Typographic hierarchy (bold 17px root vs 14px nodes) and node size
+          stepping by depth, beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: No axes/spines, subtle gray links, page-bg node outlines for a cutout
-          effect, generous whitespace
+        passed: false
+        comment: Page-colored paint-order halos on labels and node outlines, folder
+          labels lifted off the ray so child nodes never cover them
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Radius directly encodes depth so organizational depth reads at a
-          glance, addressing the prior review's storytelling weakness
+        passed: false
+        comment: Root as the largest node and focal point, size and color shrinking
+          outward guide the eye from root to leaves
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -138,27 +139,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: d3-hierarchy tree layout explicitly encodes parent-child levels via
-          radius, matching the hierarchical network graph spec
+        comment: 'd3.tree hierarchical layout of parent-child links: correct plot
+          type'
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 2
         max: 4
-        passed: true
-        comment: Nodes, edges, implicit level (depth) all present
+        passed: false
+        comment: 'Missed C1: the root sits at the center of a radial layout, not at
+          the top or left with each level on its own row or column (defect line);
+          C2-C4 met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Depth mapped consistently to radius, color, and size
+        comment: Layout-positioned type; every child farther from the root than its
+          parent, siblings grouped
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches '{spec-id} · javascript · d3 · anyplot.ai'; legend
-          labels match depth levels
+        comment: Title matches the required format; depth legend labels Root/Depth
+          1-4 match the marks
     data_quality:
       score: 15
       max: 15
@@ -168,20 +172,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Both branching-width and leaf-depth variation now present (leaves
-          span depth 1-4), fully addressing the prior review's weakness
+        comment: Branches of unequal depth (1-4), leaves at several levels, unequal
+          subtree sizes
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral repository directory structure
+        comment: Plausible, neutral repository directory tree with realistic file
+          names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 27 nodes, within the spec's 10-50 node range
+        comment: 27 nodes within the spec's 10-50; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -191,55 +196,61 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, flat top-to-bottom script
+        comment: Flat top-to-bottom script with role constants, one Data block, two
+          tiny helpers
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hard-coded deterministic data
+        comment: Hard-coded data, deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only the d3 global used
+        comment: Only the d3 global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, no fake UI
+        comment: Appropriate complexity; d3.stratify/d3.tree compute the hierarchy
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, no animation
+        comment: Mount-node contract, svg sized from ANYPLOT_SIZE, no animation
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: d3.hierarchy, d3.tree, d3.linkRadial used idiomatically
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
-        passed: true
-        comment: Radial layout, custom depth-weighted separation, and 180°-flip label
-          orientation go beyond the textbook horizontal-tree recipe
+        passed: false
+        comment: d3.stratify on tabular records, d3.tree, d3.linkRadial, selection.join
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Radial tree via d3.linkRadial with rotate/translate node placement
+          and SVG paint-order halos
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T12:05:35Z'
 impl_tags:
   dependencies: []
   techniques:
-  - polar-projection
   - custom-legend
-  patterns: []
+  - html-export
+  - bezier-curves
+  patterns:
+  - data-generation
   dataprep: []
   styling:
   - minimal-chrome

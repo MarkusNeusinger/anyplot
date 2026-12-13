@@ -2,9 +2,9 @@ library: d3
 language: javascript
 specification_id: network-basic
 created: '2026-07-24T04:25:33Z'
-updated: '2026-12-13T12:02:08Z'
+updated: '2026-12-13T12:09:38Z'
 generated_by: claude-sonnet
-workflow_run: 49106409041
+workflow_run: 49107154543
 issue: 989
 language_version: 22.23.5
 library_version: 7.9.2
@@ -16,9 +16,9 @@ quality_score: 85
 review:
   strengths:
   - 'Idiomatic d3-force: forceLink with an id accessor and per-link distance/strength
-    (90 px at 0.6 inside a group, 280 px at 0.22 for bridges), forceManyBody and forceCollide
-    sized by each node''s radius, ticked 400 times with the simulation stopped, so
-    the render is deterministic and never caught mid-animation'
+    (100 px inside a group, 220 px for bridges), forceManyBody, forceCenter and forceCollide
+    sized by each node''s radius, ticked 400 times on a stopped simulation so the
+    render is deterministic'
   - Node labels carry a page-colored halo (paint-order stroke), so every name reads
     cleanly where edges pass beneath it, in both themes
   - 'Node radius encodes degree and color encodes the social circle in canonical Imprint
@@ -27,28 +27,29 @@ review:
   - Nodes and groups are derived from the edge list itself (source, target, source_group,
     target_group), matching the spec's Data columns
   weaknesses:
-  - 'SC-02 (both): the corner anchors pull bridged nodes about 1,500 px apart (Kai–Mia,
-    Ava–Iris, Owen–Emma, Ella–Lily) while their link asks for 280 px, so connected
-    nodes are not close together as the spec''s first characteristic bullet asks and
-    the centre of the square stays empty → let the link and charge forces place the
-    groups (drop the corner anchors or weaken them to about 0.03, with a forceCenter).
-    Likely cause: forceX/forceY at strength 0.25 toward groupAnchor on a ring of radius
-    0.537·iw.'
+  - 'VQ-05 (both): the network forms a hollow ring around an empty centre of about
+    900 × 900 px, with an empty band of about 330 px between the legend and the top
+    nodes and about 250 px below the bottom labels, so the drawing uses roughly two
+    thirds of the square → let the graph fill the square evenly. Likely cause: the
+    ring anchors (forceX/forceY toward groupAnchor at radius 0.3·iw) plus the 50 px
+    labelPad clamp and the 130 px top margin.'
+  - 'Suggestion: the Ava–Zoe and Mia–Luna edges run right beside Maya and Ivy, reading
+    as doubled lines; a slightly longer intra-group link distance would separate them.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title "network-basic · javascript · d3 · anyplot.ai" centred at the top (~43% of the width); one-row legend below it (College Friends, Coworkers, Neighbors, Running Club) with circle swatches and 18px soft-ink text; node names at 18px below each node, each with a page-colored halo that masks the edges under it. All readable.
-      Data: 22 nodes in four groups pulled to the four corners — green #009E73 top left, lavender #C475FD top right, blue #4467A3 bottom right, ochre #BD8233 bottom left — with thin grey edges; the four bridge edges (Kai–Mia, Owen–Emma, Ella–Lily, Ava–Iris) run ~1,500 px along the sides of the square, leaving the centre empty. Node size by degree: Ava, Mia, Emma, Ella largest. First series is #009E73.
+      Chrome: bold dark title "network-basic · javascript · d3 · anyplot.ai" centred at the top (~43% of the width); one-row legend below (College Friends, Coworkers, Neighbors, Running Club) with circle swatches and 18px soft-ink text; node names at 18px under each node with a page-colored halo. All readable.
+      Data: 22 nodes in four groups arranged as a ring — green #009E73 top left, lavender #C475FD top right, blue #4467A3 bottom right, ochre #BD8233 bottom left — linked by thin grey edges; the four bridge edges (Kai–Mia, Owen–Emma, Ella–Lily, Ava–Iris) are moderate in length and close the ring, leaving the centre empty. Node size by degree: Ava, Mia, Emma, Ella largest. First series is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title in light ink, legend and node labels in light soft ink, label halos in the dark page color; no dark-on-dark text anywhere.
-      Data: identical positions, sizes and the same four categorical hues as the light render; edges lighter grey at the same opacity, node strokes in the dark page color. Brand green clearly visible.
+      Chrome: title in light ink, legend and node labels in light soft ink, halos in the dark page color; no dark-on-dark text.
+      Data: identical positions, sizes and the same four categorical hues as the light render; edges lighter grey at the same opacity. Brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -56,49 +57,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit px sizes (title 26px, legend and node labels at their reference
-          size or above), readable in both themes at full size
+        comment: Explicit px sizes (26px bold title, 18px legend and node labels),
+          readable at full size in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: No text collisions; node labels carry a page-colored halo (paint-order
-          stroke) that masks the edges beneath them
+          stroke) where edges pass beneath them
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 22 sparse nodes at 16–32 px radius with a page-colored stroke; thin
-          1.75 px edges at 0.35 opacity visible on both surfaces; legend swatches
-          match the node fills
+        comment: 22 sparse nodes at 16–32 px radius with a page-colored stroke; 1.75
+          px edges at 0.35 opacity visible on both surfaces; legend swatches match
+          the node fills
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Four well-separated Imprint hues, no red-green signal, labels carry
-          the identity
+        comment: Four well-separated Imprint hues, no red-green signal; labels carry
+          identity
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Square canvas, nothing cut off; nodes reach toward all four corners
+        passed: false
+        comment: Square canvas, nothing cut off; the network forms a hollow ring with
+          an empty band of ~330 px between legend and nodes (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A — no axes on a network graph; title format correct
+        comment: N/A — a network graph has no axes; title format correct
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Imprint in canonical order (#009E73, #C475FD, #4467A3, #BD8233),
-          identical in both renders; #FAF8F1 / #1A1A17 backgrounds'
+          identical in both renders; #FAF8F1 / #1A1A17 surfaces'
     design_excellence:
       score: 10
       max: 20
@@ -108,15 +110,15 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Clear type hierarchy (26px bold title, 18px legend and labels) with
-          haloed labels, a step above the baseline
+        comment: Clear type hierarchy (26px bold title, 18px soft-ink labels and legend)
+          with haloed node labels, one step above the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Label halos keep every name clean over the edges; legend spaced across
-          the full width; central void keeps it from more
+        comment: Label halos keep every name clean over the edges; legend spread evenly
+          across the full width
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -125,7 +127,7 @@ review:
         comment: Degree sizing and group color are what the Notes and Data offer;
           no focal point chosen beyond them
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -137,11 +139,12 @@ review:
           size and group color only'
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 'Force layout, labels, degree size and group legend present; C1 missed:
-          corner anchors keep bridged nodes ~1,500 px apart (defect line)'
+        comment: 'Force layout, labels, degree size and group legend present; C1 met:
+          bridged nodes sit at moderate distances and the groups are arranged by the
+          link and charge forces'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -164,8 +167,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows clustering within groups, bridge edges between groups, hubs
-          by degree and single-link peripheral nodes
+        comment: Shows clusters within groups, bridge edges between groups, degree
+          hubs and single-link peripheral nodes
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -177,7 +180,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 22 nodes / 32 edges, inside the spec's 10–50 node range
+        comment: 22 nodes / 32 edges, inside the spec's 10–50 node range; no Check
+          values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -193,7 +197,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Hard-coded edge list and a fixed 400-tick simulation, deterministic
+        comment: Hard-coded edge list and a fixed 400-tick stopped simulation, deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -235,15 +239,16 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  rendered_at: '2026-12-13T11:58:43Z'
+  rendered_at: '2026-12-13T12:06:20Z'
 impl_tags:
   dependencies: []
   techniques:
   - custom-legend
+  - annotations
   - html-export
-  patterns:
-  - data-generation
+  patterns: []
   dataprep: []
   styling:
   - minimal-chrome
   - alpha-blending
+  - edge-highlighting
