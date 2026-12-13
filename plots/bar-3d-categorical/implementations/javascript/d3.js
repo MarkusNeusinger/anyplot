@@ -1,68 +1,83 @@
 // anyplot.ai
 // bar-3d-categorical: 3D Bar Chart for Categorical Comparison
-// Library: d3 7.9.0 | JavaScript 22.23.2
-// Quality: 91/100 | Created: 2026-09-04
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 87/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Quarterly sales ($k) across product category (x) and sales region (y).
-const xCategories = ["Electronics", "Apparel", "Home Goods", "Sporting", "Toys"];
-const yCategories = ["North", "South", "East", "West"];
-const values = [
+// Columns: set these to your data's column names
+const PRODUCT = "Product category"; // role: x_category
+const REGION = "Sales region"; // role: y_category
+const SALES = "Sales ($k)"; // role: value
+
+// Data: quarterly sales ($k) across product category and sales region
+const productOrder = ["Electronics", "Apparel", "Home Goods", "Sporting", "Toys"];
+const regionOrder = ["North", "South", "East", "West"];
+const salesTable = [
   [82, 45, 38, 29, 51],
   [64, 58, 42, 33, 47],
   [91, 39, 55, 61, 28],
   [73, 66, 49, 44, 36],
 ];
-const bars = [];
-for (let iy = 0; iy < yCategories.length; iy++) {
-  for (let ix = 0; ix < xCategories.length; ix++) {
-    bars.push({ ix, iy, value: values[iy][ix] });
-  }
-}
-const minValue = d3.min(bars, (d) => d.value);
-const maxValue = d3.max(bars, (d) => d.value);
+const data = regionOrder.flatMap((region, iy) =>
+  productOrder.map((product, ix) => ({
+    [PRODUCT]: product,
+    [REGION]: region,
+    [SALES]: salesTable[iy][ix],
+  })),
+);
 
-// --- Isometric projection ----------------------------------------------------
-// Elevation/azimuth are named, adjustable parameters (spec calls for a ~30deg
-// elevation / ~45deg azimuth default view); this symmetric 30deg decomposition
-// of both grid axes reproduces that read while keeping the base plane fully
-// legible.
+// Plot: reads only data and the constants above
+const xCategories = Array.from(new Set(data.map((d) => d[PRODUCT])));
+const yCategories = Array.from(new Set(data.map((d) => d[REGION])));
+const bars = data
+  .filter((d) => d[SALES] != null)
+  .map((d) => ({
+    ix: xCategories.indexOf(d[PRODUCT]),
+    iy: yCategories.indexOf(d[REGION]),
+    value: d[SALES],
+  }));
+const [minValue, maxValue] = d3.extent(bars, (d) => d.value);
+
+// Isometric projection: the elevation is a named, adjustable parameter; this
+// symmetric decomposition of both grid axes gives the ~30 degree oblique view
+// the spec suggests while keeping the base plane legible.
 const nCols = xCategories.length;
 const nRows = yCategories.length;
 const ELEVATION_DEG = 30;
 const angle = (ELEVATION_DEG * Math.PI) / 180;
 const cosA = Math.cos(angle);
 const sinA = Math.sin(angle);
-const HEIGHT_RATIO = 0.02; // px of bar height per $k, per unit of cellSize
+const HEIGHT_RATIO = 0.02; // bar height per $k, in cell sizes
+
+// Value axis: starts at zero, nice ticks up to the data's maximum
+const valueScale = d3.scaleLinear().domain([0, maxValue]).nice();
+const axisMax = valueScale.domain()[1];
+const axisTicks = valueScale.ticks(5);
 
 function isoUnit(px, py) {
   return { x: (px - py) * cosA, y: (px + py) * sinA };
 }
 
-// Auto-fit the composition to the canvas: measure the projected footprint at
-// unit scale (grid corners, category-label anchors, and bar tops), then solve
-// for the cellSize/origin that centers it in the available plot area. This
-// keeps the grid+legend balanced regardless of category count or data range,
-// instead of hard-coding a cellSize/origin that only fits one dataset.
+// Auto-fit: measure the projected footprint at unit scale (grid corners, label
+// anchors, bar tops, axis top), then solve for the cell size and origin that
+// center it in the available plot area.
 const gridCorners = [isoUnit(0, 0), isoUnit(nCols, 0), isoUnit(0, nRows), isoUnit(nCols, nRows)];
 const xLabelPoints = xCategories.map((_, ix) => isoUnit(ix + 0.5, nRows + 0.5));
 const yLabelPoints = yCategories.map((_, iy) => isoUnit(nCols + 0.5, iy + 0.5));
 const chromePoints = [...gridCorners, ...xLabelPoints, ...yLabelPoints];
 const barTopYUnits = bars.map((d) => (d.ix + 0.5 + (d.iy + 0.5)) * sinA - d.value * HEIGHT_RATIO);
+const axisTopYUnit = isoUnit(0, nRows).y - axisMax * HEIGHT_RATIO;
 
-const baseMinY = d3.min(gridCorners, (p) => p.y);
-const baseMaxY = d3.max(gridCorners, (p) => p.y);
 const rawMinX = d3.min(chromePoints, (p) => p.x);
 const rawMaxX = d3.max(chromePoints, (p) => p.x);
-const rawMinY = Math.min(d3.min(chromePoints, (p) => p.y), d3.min(barTopYUnits));
+const rawMinY = Math.min(d3.min(chromePoints, (p) => p.y), d3.min(barTopYUnits), axisTopYUnit);
 const rawMaxY = d3.max(chromePoints, (p) => p.y);
 const rawWidth = rawMaxX - rawMinX;
 const rawHeight = rawMaxY - rawMinY;
 
-const margin = { top: 110, bottom: 70, left: 90, right: 50 };
+const margin = { top: 120, bottom: 70, left: 110, right: 50 };
 const legendGap = 60;
 const legendFootprint = 90;
 const plotAreaWidth = width - margin.left - margin.right - legendGap - legendFootprint;
@@ -83,135 +98,183 @@ function pts(corners) {
   return corners.map((p) => `${p.x},${p.y}`).join(" ");
 }
 
-// --- Color: sequential Imprint scale encodes value magnitude ----------------
-const colorScale = d3.scaleSequential(d3.interpolateRgbBasis(t.seq)).domain([minValue, maxValue]);
+// Color: the Imprint sequential marks ramp encodes value magnitude
+const colorScale = d3
+  .scaleLinear()
+  .domain(t.seqMarks.map(([p]) => minValue + p * (maxValue - minValue)))
+  .range(t.seqMarks.map(([, c]) => c))
+  .clamp(true);
 
-// --- SVG mount ----------------------------------------------------------------
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
 
-const defs = svg.append("defs");
-const gradient = defs
+const gradient = svg
+  .append("defs")
   .append("linearGradient")
   .attr("id", "seqGradient")
   .attr("x1", "0%")
   .attr("y1", "100%")
   .attr("x2", "0%")
   .attr("y2", "0%");
-d3.range(0, 1.0001, 0.1).forEach((f) => {
-  gradient
-    .append("stop")
-    .attr("offset", `${f * 100}%`)
-    .attr("stop-color", colorScale(minValue + f * (maxValue - minValue)));
-});
+gradient
+  .selectAll("stop")
+  .data(t.seqMarks)
+  .join("stop")
+  .attr("offset", ([p]) => `${p * 100}%`)
+  .attr("stop-color", ([, c]) => c);
 
-// --- Base-plane grid ----------------------------------------------------------
-const gridGroup = svg.append("g");
-for (let i = 0; i <= nCols; i++) {
-  const a = iso(i, 0);
-  const b = iso(i, nRows);
-  gridGroup.append("line").attr("x1", a.x).attr("y1", a.y).attr("x2", b.x).attr("y2", b.y);
-}
-for (let j = 0; j <= nRows; j++) {
-  const a = iso(0, j);
-  const b = iso(nCols, j);
-  gridGroup.append("line").attr("x1", a.x).attr("y1", a.y).attr("x2", b.x).attr("y2", b.y);
-}
-gridGroup.selectAll("line").attr("stroke", t.grid).attr("stroke-width", 1.5);
+// Base-plane grid
+const gridLines = [
+  ...d3.range(nCols + 1).map((i) => [iso(i, 0), iso(i, nRows)]),
+  ...d3.range(nRows + 1).map((j) => [iso(0, j), iso(nCols, j)]),
+];
+svg
+  .append("g")
+  .selectAll("line")
+  .data(gridLines)
+  .join("line")
+  .attr("x1", ([a]) => a.x)
+  .attr("y1", ([a]) => a.y)
+  .attr("x2", ([, b]) => b.x)
+  .attr("y2", ([, b]) => b.y)
+  .attr("stroke", t.grid)
+  .attr("stroke-width", 1.5);
 
-// --- Bars (painter's algorithm: back-to-front by grid depth) ----------------
-const barGroup = svg.append("g");
-const hw = 0.38; // half-width of footprint, leaves spacing between bars
+// Vertical value axis at the left corner of the base plane
+const axisCorner = iso(0, nRows);
+const axisX = axisCorner.x - 26;
+const axisY = (v) => axisCorner.y - v * heightScale;
+const axisG = svg.append("g");
+axisG
+  .append("line")
+  .attr("x1", axisX)
+  .attr("x2", axisX)
+  .attr("y1", axisY(0))
+  .attr("y2", axisY(axisMax))
+  .attr("stroke", t.inkSoft)
+  .attr("stroke-width", 1.5);
+axisG
+  .selectAll("line.tick")
+  .data(axisTicks)
+  .join("line")
+  .attr("class", "tick")
+  .attr("x1", axisX - 7)
+  .attr("x2", axisX)
+  .attr("y1", (v) => axisY(v))
+  .attr("y2", (v) => axisY(v))
+  .attr("stroke", t.inkSoft)
+  .attr("stroke-width", 1.5);
+axisG
+  .selectAll("text.tick")
+  .data(axisTicks)
+  .join("text")
+  .attr("class", "tick")
+  .attr("x", axisX - 12)
+  .attr("y", (v) => axisY(v) + 5)
+  .attr("text-anchor", "end")
+  .attr("fill", t.inkSoft)
+  .style("font-size", "14px")
+  .text((v) => v);
+axisG
+  .append("text")
+  .attr("x", axisX)
+  .attr("y", axisY(axisMax) - 18)
+  .attr("text-anchor", "middle")
+  .attr("fill", t.ink)
+  .style("font-size", "16px")
+  .text(SALES);
+
+// Bars, drawn back to front (painter's algorithm) by grid depth
+const HALF_WIDTH = 0.38; // half-width of the footprint, leaves spacing between bars
 const sorted = [...bars].sort((a, b) => a.ix + a.iy - (b.ix + b.iy));
-let maxBarTopFace = null; // captured for a subtle focal-point highlight below
-
-for (const d of sorted) {
+const barGeometry = sorted.map((d) => {
   const cx = d.ix + 0.5;
   const cy = d.iy + 0.5;
-  const baseTL = iso(cx - hw, cy - hw);
-  const baseTR = iso(cx + hw, cy - hw);
-  const baseBR = iso(cx + hw, cy + hw);
-  const baseBL = iso(cx - hw, cy + hw);
   const barH = d.value * heightScale;
   const raise = (p) => ({ x: p.x, y: p.y - barH });
-  const topTL = raise(baseTL);
-  const topTR = raise(baseTR);
-  const topBR = raise(baseBR);
-  const topBL = raise(baseBL);
+  const baseTL = iso(cx - HALF_WIDTH, cy - HALF_WIDTH);
+  const baseTR = iso(cx + HALF_WIDTH, cy - HALF_WIDTH);
+  const baseBR = iso(cx + HALF_WIDTH, cy + HALF_WIDTH);
+  const baseBL = iso(cx - HALF_WIDTH, cy + HALF_WIDTH);
+  return {
+    value: d.value,
+    base: d3.color(colorScale(d.value)),
+    left: pts([baseBL, baseBR, raise(baseBR), raise(baseBL)]),
+    right: pts([baseTR, baseBR, raise(baseBR), raise(baseTR)]),
+    top: [raise(baseTL), raise(baseTR), raise(baseBR), raise(baseBL)],
+  };
+});
 
-  const base = d3.color(colorScale(d.value));
-  const g = barGroup.append("g");
-  g.append("polygon")
-    .attr("points", pts([baseBL, baseBR, topBR, topBL]))
-    .attr("fill", base.darker(0.9))
-    .attr("stroke", t.pageBg)
-    .attr("stroke-width", 1.5);
-  g.append("polygon")
-    .attr("points", pts([baseTR, baseBR, topBR, topTR]))
-    .attr("fill", base.darker(0.45))
-    .attr("stroke", t.pageBg)
-    .attr("stroke-width", 1.5);
-  g.append("polygon")
-    .attr("points", pts([topTL, topTR, topBR, topBL]))
-    .attr("fill", base)
-    .attr("stroke", t.pageBg)
-    .attr("stroke-width", 1.5);
-
-  const labelY = (topTL.y + topBR.y) / 2 - 6;
-  const labelX = (topTL.x + topBR.x) / 2;
-  g.append("text")
-    .attr("x", labelX)
-    .attr("y", labelY)
-    .attr("text-anchor", "middle")
-    .style("font-size", "14px")
-    .style("font-weight", "600")
-    .style("paint-order", "stroke")
-    .style("stroke", t.pageBg)
-    .style("stroke-width", "3px")
-    .attr("fill", t.ink)
-    .text(d.value);
-
-  if (d.value === maxValue) {
-    maxBarTopFace = [topTL, topTR, topBR, topBL];
-  }
-}
-
-// --- Focal-point highlight: ring the single highest-value bar so the color
-// ramp is not the only cue for hierarchy. ---------------------------------
-if (maxBarTopFace) {
-  barGroup
+const barGroups = svg.append("g").selectAll("g").data(barGeometry).join("g");
+const faces = [
+  { points: (d) => d.left, fill: (d) => d.base.darker(0.9) },
+  { points: (d) => d.right, fill: (d) => d.base.darker(0.45) },
+  { points: (d) => pts(d.top), fill: (d) => d.base },
+];
+for (const face of faces) {
+  barGroups
     .append("polygon")
-    .attr("points", pts(maxBarTopFace))
-    .attr("fill", "none")
-    .attr("stroke", t.amber)
-    .attr("stroke-width", 3);
+    .attr("points", face.points)
+    .attr("fill", face.fill)
+    .attr("stroke", t.pageBg)
+    .attr("stroke-width", 1.5);
+}
+barGroups
+  .append("text")
+  .attr("x", (d) => (d.top[0].x + d.top[2].x) / 2)
+  .attr("y", (d) => (d.top[0].y + d.top[2].y) / 2 - 6)
+  .attr("text-anchor", "middle")
+  .style("font-size", "14px")
+  .style("font-weight", "600")
+  .style("paint-order", "stroke")
+  .style("stroke", t.pageBg)
+  .style("stroke-width", "3px")
+  .attr("fill", t.ink)
+  .text((d) => d.value);
+
+// Focal point: ring the highest-value bar so color is not the only cue
+svg
+  .append("g")
+  .selectAll("polygon")
+  .data(barGeometry.filter((d) => d.value === maxValue))
+  .join("polygon")
+  .attr("points", (d) => pts(d.top))
+  .attr("fill", "none")
+  .attr("stroke", t.amber)
+  .attr("stroke-width", 3);
+
+// Category labels along the two front grid edges
+const categoryLabels = [
+  ...xCategories.map((name, ix) => ({ name, p: iso(ix + 0.5, nRows + 0.5), rotate: 30 })),
+  ...yCategories.map((name, iy) => ({ name, p: iso(nCols + 0.5, iy + 0.5), rotate: -30 })),
+];
+svg
+  .append("g")
+  .selectAll("text")
+  .data(categoryLabels)
+  .join("text")
+  .attr("transform", (d) => `translate(${d.p.x},${d.p.y}) rotate(${d.rotate})`)
+  .attr("text-anchor", "middle")
+  .style("font-size", "15px")
+  .attr("fill", t.inkSoft)
+  .text((d) => d.name);
+
+// Axis names for the two categorical dimensions
+const xTitle = iso(nCols / 2, nRows + 1.5);
+const yTitle = iso(nCols + 1.6, nRows / 2);
+for (const [p, text, rotate] of [
+  [xTitle, PRODUCT, 30],
+  [yTitle, REGION, -30],
+]) {
+  svg
+    .append("text")
+    .attr("transform", `translate(${p.x},${p.y}) rotate(${rotate})`)
+    .attr("text-anchor", "middle")
+    .attr("fill", t.ink)
+    .style("font-size", "16px")
+    .text(text);
 }
 
-// --- Category axis labels (along the two front grid edges) ------------------
-const labelGroup = svg.append("g");
-xCategories.forEach((name, ix) => {
-  const p = iso(ix + 0.5, nRows + 0.5);
-  labelGroup
-    .append("text")
-    .attr("transform", `translate(${p.x},${p.y}) rotate(30)`)
-    .attr("text-anchor", "middle")
-    .style("font-size", "15px")
-    .attr("fill", t.inkSoft)
-    .text(name);
-});
-yCategories.forEach((name, iy) => {
-  const p = iso(nCols + 0.5, iy + 0.5);
-  labelGroup
-    .append("text")
-    .attr("transform", `translate(${p.x},${p.y}) rotate(-30)`)
-    .attr("text-anchor", "middle")
-    .style("font-size", "15px")
-    .attr("fill", t.inkSoft)
-    .text(name);
-});
-
-// --- Color legend (value magnitude -> Imprint sequential scale) ------------
-// Positioned relative to the fitted grid's right edge (not a fixed offset
-// from the canvas edge) so it stays snug against the composition at any scale.
+// Color legend: value magnitude on the Imprint sequential ramp
 const gridRightX = originX + rawMaxX * cellSize;
 const legendX = gridRightX + legendGap;
 const legendW = 26;
@@ -233,7 +296,7 @@ svg
   .attr("text-anchor", "middle")
   .style("font-size", "14px")
   .attr("fill", t.inkSoft)
-  .text("Sales ($k)");
+  .text(SALES);
 svg
   .append("text")
   .attr("x", legendX + legendW + 8)
@@ -249,7 +312,7 @@ svg
   .attr("fill", t.inkSoft)
   .text(minValue);
 
-// --- Title --------------------------------------------------------------------
+// Title
 svg
   .append("text")
   .attr("x", width / 2)
