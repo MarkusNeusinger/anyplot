@@ -67,20 +67,32 @@ const seatParty = rows.flatMap((d) => d3.range(d[SEATS]).map(() => d[PARTY]));
 const seatData = slots.map((slot, i) => ({ ...slot, party: seatParty[i] }));
 
 // Majority threshold sits at the boundary between seat (majority-1) and seat majority
-const thetaMaj = (slots[majority - 1].angle + slots[majority - 2].angle) / 2;
+// In every row it falls in the gap between that row's last seat before the
+// majority seat and its first seat from it on, so the line is stepped.
+const gapPoints = radii.map((r) => {
+  const before = seatData.filter((s, i) => s.radius === r && i < majority - 1);
+  const after = seatData.filter((s, i) => s.radius === r && i >= majority - 1);
+  return { radius: r, angle: (d3.min(before, (s) => s.angle) + d3.max(after, (s) => s.angle)) / 2 };
+});
+const thetaOuter = gapPoints[gapPoints.length - 1].angle;
 
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
 const seatX = (r, a) => cx + r * Math.cos(a);
 const seatY = (r, a) => cy - r * Math.sin(a);
 
 // Majority threshold line (under the seats) with its label
-svg.append("line")
-  .attr("x1", seatX(rMin - 18, thetaMaj)).attr("y1", seatY(rMin - 18, thetaMaj))
-  .attr("x2", seatX(rMax + 26, thetaMaj)).attr("y2", seatY(rMax + 26, thetaMaj))
+const lineStops = [
+  { radius: rMin - 18, angle: gapPoints[0].angle },
+  ...gapPoints,
+  { radius: rMax + 26, angle: thetaOuter },
+];
+svg.append("path")
+  .attr("d", d3.line()(lineStops.map((p) => [seatX(p.radius, p.angle), seatY(p.radius, p.angle)])))
+  .attr("fill", "none")
   .attr("stroke", t.inkSoft).attr("stroke-width", 1.5).attr("stroke-dasharray", "7,5");
 svg.append("text")
-  .attr("x", seatX(rMax + 40, thetaMaj)).attr("y", seatY(rMax + 40, thetaMaj))
-  .attr("text-anchor", Math.cos(thetaMaj) < 0 ? "end" : "start")
+  .attr("x", seatX(rMax + 40, thetaOuter)).attr("y", seatY(rMax + 40, thetaOuter))
+  .attr("text-anchor", Math.cos(thetaOuter) < 0 ? "end" : "start")
   .attr("fill", t.inkSoft).style("font-size", "16px").style("font-style", "italic")
   .text(`Majority · ${majority} seats`);
 
