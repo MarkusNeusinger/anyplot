@@ -2,9 +2,9 @@ library: d3
 language: javascript
 specification_id: slope-basic
 created: '2026-07-25T23:48:50Z'
-updated: '2026-12-13T14:01:36Z'
+updated: '2026-12-13T14:08:11Z'
 generated_by: claude-sonnet
-workflow_run: 49118205364
+workflow_run: 49118932009
 issue: 981
 language_version: 22.23.5
 library_version: 7.9.2
@@ -12,46 +12,35 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/slope-bas
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/slope-basic/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/slope-basic/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/slope-basic/javascript/d3/plot-dark.html
-quality_score: 81
+quality_score: 83
 review:
   strengths:
-  - Every line end sits exactly at its value on one shared d3 scaleLinear; only the
-    labels stack, as the spec permits
-  - 'Semantic direction colors per the Imprint style guide (#009E73 improved, #AE3030
-    declined) with a two-entry legend, identical in both themes'
+  - Every line end sits at its value on one shared d3 scaleLinear; only labels shift,
+    with visible inkSoft leader ticks, as the spec permits
+  - 'Direction colors #009E73 (improved) and Imprint red (declined) with a two-entry
+    legend, identical in both themes'
   - Mirrored end labels carry name and value on the outer side of each axis, keeping
     the center free for the slopes
   - Clean d3 data joins for lines, dots and labels; deterministic data with named
-    column constants that are easy to swap
+    column constants
   weaknesses:
-  - 'VQ-03 (both): the leader ticks that join shifted end labels to their dots are
-    drawn in the grid token at 1 px and are barely visible, while the 34 px stacking
-    gap pushes right labels up to about 60 px (one or two slots) off their dots, so
-    ''77 · Operations'' reads beside HR''s red end and ''79 · Marketing'' beside Operations''
-    end → leader ticks in inkSoft at about 1.5 px and a stacking gap near the 17 px
-    label height (about 24 px, −10 px). Likely cause: stroke t.grid on .leader-left/.leader-right
-    and minGap = 34.'
-  - 'SC-03 (both): the value scale runs 45-90 for data between 52 and 83, leaving
-    empty bands of about 130 px above the top end and 130 px below the bottom end
-    inside the axis rules → domain within about 1-2 points of the data (e.g. d3.extent
-    padded by 2, no .nice()). Likely cause: domain([min - 5, max + 5]).nice().'
   - 'Suggestion: the 14 px legend text reads light beside the 17 px end labels; 16
     px would balance them.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white, matches #FAF8F1.
-      Chrome: title 'slope-basic · javascript · d3 · anyplot.ai' bold dark ink top-center, subtitle 'Employee Satisfaction Score (0-100 scale)', centered legend Improved/Declined with line swatches, bold headers '2019 Survey' and '2024 Survey' over two thin vertical rules; all dark text, readable.
-      Data: ten straight slope lines with end dots, #009E73 for the six improving departments and #AE3030 for the four declining (Legal, HR, Sales, Customer Support). End labels 'Name · value' left and 'value · Name' right; several right labels are stacked down from their dots with nearly invisible leader ticks. Empty bands above 83 and below 52 inside the axis rules.
+      Chrome: bold dark title 'slope-basic · javascript · d3 · anyplot.ai' top-center, subtitle 'Employee Satisfaction Score (0-100 scale)', centered Improved/Declined legend with line swatches, bold headers '2019 Survey' and '2024 Survey' over two thin vertical rules; all text dark and readable.
+      Data: ten straight slope lines with end dots, #009E73 for the six improving departments and Imprint red for Legal, HR, Sales, Customer Support. End labels 'Name · value' left and 'value · Name' right; 80 · Legal, 79 · Marketing and 69 · IT are nudged a few px with visible inkSoft leader ticks. Scale fits the data 50-85 with only a small margin.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black, matches #1A1A17.
-      Chrome: same layout with light title, headers and soft-light labels; no dark-on-dark text.
+      Chrome: same layout with light title, headers, subtitle and soft-light labels; no dark-on-dark text, leader ticks visible.
       Data: same green and red line colors as the light render; only chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -60,53 +49,50 @@ review:
         max: 8
         passed: true
         comment: All sizes set explicitly in CSS px (title 22, axis headers 20, end
-          labels 17, subtitle 16, legend 14), at or above the d3 references; readable
-          in both themes
+          labels 17, subtitle 16, legend 14); readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 'No text collides: the end-label stacking keeps every label clear
-          of its neighbours on both columns'
+        comment: No text collides; stacked end labels clear their neighbours on both
+          columns
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Lines at 3 px and 6 px end dots suit 10 entities, but the leader
-          ticks of the shifted labels are drawn in the grid token at 1 px and are
-          barely visible, so several right labels read beside the wrong end dot (defect
-          line)
+        comment: Lines at 3 px and 6 px end dots suit 10 entities; the few shifted
+          labels sit within one slot of their dots and their inkSoft leader ticks
+          are visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs red direction is backed by the slope itself and the end
-          labels; not a sole signal
+        comment: Green vs red direction backed by slope and end labels; not a sole
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Landscape canvas well used horizontally, labels and title fit with
-          balanced margins; nothing cut off
+        comment: Landscape canvas well used, labels and title fit with balanced margins;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Time-point headers '2019 Survey' / '2024 Survey' and a subtitle giving
+        comment: Time-point headers '2019 Survey' / '2024 Survey' and a subtitle naming
           the measure and its 0-100 scale
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Improved #009E73 first, Declined on the Imprint red #AE3030 (good
-          on green, bad on red); backgrounds #FAF8F1 / #1A1A17, chrome theme-correct,
-          data colors identical across themes'
+        comment: 'Improved #009E73, Declined on the Imprint red; backgrounds #FAF8F1
+          / #1A1A17, data colors identical across themes'
     design_excellence:
       score: 9
       max: 20
@@ -124,17 +110,16 @@ review:
         max: 6
         passed: true
         comment: 'Beyond the baseline: mirrored end-label typesetting (''Name · value''
-          left, ''value · Name'' right) on the outer side of each axis, no gridlines,
-          thin axis rules'
+          left, ''value · Name'' right) on the outer side of each axis, no gridlines'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
-        comment: Data displayed with direction colors the Notes allow; no hierarchy
+        passed: true
+        comment: Data displayed with the direction colors the Notes allow; no hierarchy
           chosen beyond that
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -142,30 +127,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct basic slopegraph: one straight line per entity, direction
-          colors only, no extra layers'
+        comment: 'Basic slopegraph: one straight line per entity, direction colors
+          only, no extra layers'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes bullets met: labels at both ends, axes named by time point,
-          direction colors with a legend; C1-C4 present'
+        comment: Labels at both ends, axes named by time point, direction colors with
+          a legend; C1-C5 met
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Every line end sits at its value on one shared scale (labels shift,
-          ends do not), but the domain 45-90 leaves empty bands above 83 and below
-          52 (defect line)
+        comment: Every line end sits at its value on one shared scale (only labels
+          shift, as C2 allows); domain is the data extent padded by 2 points
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; legend 'Improved' / 'Declined' explains
-          the only color encoding
+        comment: Mandated title format; legend 'Improved' / 'Declined' explains the
+          only color encoding
     data_quality:
       score: 15
       max: 15
@@ -189,8 +173,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: scores 52-83 on a 0-100 survey scale, changes of -7 to
-          +9 points are plausible; no check values in the spec'
+        comment: 'Checked: scores 52-83 on a 0-100 scale, changes of -7 to +9 points
+          plausible; the spec has no check values'
     code_quality:
       score: 10
       max: 10
@@ -200,8 +184,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; declutter() is a pure layout helper above its first
-          use, not deducted
+        comment: Top to bottom; declutter() is a pure label-layout helper above its
+          first use, not deducted
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -219,7 +203,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; no available d3 call does the label stacking
+        comment: Appropriate complexity; no d3 call does label stacking
       - id: CQ-05
         name: Output & API
         score: 1
@@ -236,26 +220,25 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: Correct d3 data joins (selectAll().data().join()) and scaleLinear().nice();
-          standard usage, default
+        comment: Standard d3 data joins (selectAll().data().join()) and scaleLinear;
+          default
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
-        passed: false
+        passed: true
         comment: Generic d3 SVG drawing; nothing distinctive beyond the mandated pattern
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  rendered_at: '2026-12-13T13:58:13Z'
+  rendered_at: '2026-12-13T14:05:08Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - custom-legend
-  - html-export
-  patterns: []
+  patterns:
+  - data-generation
   dataprep: []
   styling:
   - minimal-chrome
-  - alpha-blending
