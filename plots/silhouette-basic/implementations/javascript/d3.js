@@ -1,7 +1,7 @@
 // anyplot.ai
 // silhouette-basic: Silhouette Plot
-// Library: d3 7.9.0 | JavaScript 22.23.2
-// Quality: 91/100 | Created: 2026-09-09
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-13
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
@@ -10,8 +10,13 @@ const margin = { top: 110, right: 230, bottom: 100, left: 70 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data: silhouette scores for a k-means clustering of the iris dataset --
-// (fixed-seed LCG in place of a seeded RNG, which the browser lacks)
+// Columns: set these to your data's column names
+const SAMPLE = "Sample";  // role: samples
+const CLUSTER = "Cluster";  // role: cluster_labels
+const SILHOUETTE = "Silhouette Coefficient";  // role: silhouette_values
+
+// Data: replace this block with your own records, one object per sample
+// (iris k-means; fixed-seed LCG in place of a seeded RNG, which the browser lacks)
 let seed = 42;
 function rand() {
   seed = (seed * 1103515245 + 12345) & 0x7fffffff;
@@ -23,25 +28,30 @@ function randNormal(mean, std) {
   const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
   return mean + z * std;
 }
-function clip(v, lo, hi) {
-  return Math.max(lo, Math.min(hi, v));
-}
-
 const clusterSpecs = [
   { label: "Cluster 0 · setosa", count: 50, mean: 0.8, std: 0.07 },
   { label: "Cluster 1 · versicolor", count: 47, mean: 0.42, std: 0.2 },
   { label: "Cluster 2 · virginica", count: 53, mean: 0.33, std: 0.22 },
 ];
+const data = clusterSpecs.flatMap((spec, i) =>
+  Array.from({ length: spec.count }, (_, j) => ({
+    [SAMPLE]: i * 1000 + j,
+    [CLUSTER]: spec.label,
+    [SILHOUETTE]: Math.max(-1, Math.min(1, randNormal(spec.mean, spec.std))),
+  })),
+);
 
-const clusters = clusterSpecs.map((spec, i) => {
-  const values = Array.from({ length: spec.count }, () =>
-    clip(randNormal(spec.mean, spec.std), -1, 1),
-  );
-  values.sort((a, b) => b - a);
-  return { ...spec, index: i, values, avg: d3.mean(values) };
+// Plot: reads only data and the constants above
+const valid = data.filter((d) => d[SILHOUETTE] != null);
+const clusters = Array.from(new Set(valid.map((d) => d[CLUSTER]))).map((label, i) => {
+  const values = valid
+    .filter((d) => d[CLUSTER] === label)
+    .map((d) => d[SILHOUETTE])
+    .sort((a, b) => b - a);
+  return { label, index: i, values, avg: d3.mean(values) };
 });
 
-const allValues = clusters.flatMap((c) => c.values);
+const allValues = valid.map((d) => d[SILHOUETTE]);
 const overallAvg = d3.mean(allValues);
 
 // --- Sample-space row layout (one thin bar per sample, gap between clusters)
@@ -139,7 +149,7 @@ svg
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "16px")
-  .text("Silhouette Coefficient");
+  .text(SILHOUETTE);
 
 // --- Cluster legend + per-cluster average annotation ------------------------
 const clusterLabel = g
