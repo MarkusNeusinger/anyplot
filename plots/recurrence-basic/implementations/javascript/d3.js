@@ -1,7 +1,7 @@
 // anyplot.ai
 // recurrence-basic: Recurrence Plot for Nonlinear Time Series
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 83/100 | Updated: 2026-11-30
+// Quality: 82/100 | Updated: 2026-12-13
 
 //# anyplot-orientation: square
 
@@ -13,18 +13,27 @@ const side = Math.min(width - margin.left - margin.right, height - margin.top - 
 const iw = side;  // square plot area
 const ih = side;
 
-// --- Data: logistic map (deterministic, r=3.85 → chaotic regime) ----------
-const R = 3.85, TAU = 3, N_STEPS = 350, N_BURN = 50;
-const xs = new Array(N_STEPS);
-xs[0] = 0.5;
-for (let k = 1; k < N_STEPS; k++) xs[k] = R * xs[k - 1] * (1 - xs[k - 1]);
+// Constants
+const TAU = 3;  // delay of the time-delay embedding, in samples
+const RECURRENCE_RATE = 0.15;  // share of state pairs closer than the threshold
 
-const series = xs.slice(N_BURN);      // 300 post-transient values
-const M = series.length - TAU;        // 297 embedded points
+// Columns: set these to your data's column names
+const TIME = "Time Index";  // role: time
+const VALUE = "State";  // role: value
+const THRESHOLD = "Threshold";  // role: threshold
+
+// Data: logistic map (deterministic, r=3.85 → chaotic regime); replace with one record per time step
+const data = d3.range(350)
+  .reduce((xs, k) => [...xs, k ? 3.85 * xs[k - 1] * (1 - xs[k - 1]) : 0.5], [])
+  .slice(50)  // drop the 50 burn-in steps
+  .map((x, k) => ({ [TIME]: k, [VALUE]: x }));
+
+// Plot: reads only data and the constants above
+const series = data.map((d) => d[VALUE]);
+const M = series.length - TAU;        // embedded points
 
 // Time-delay embedding: e[i] = [x(i), x(i + TAU)]
-const emb = new Array(M);
-for (let i = 0; i < M; i++) emb[i] = [series[i], series[i + TAU]];
+const emb = d3.range(M).map((i) => [series[i], series[i + TAU]]);
 
 // Euclidean distance matrix — collect upper triangle for threshold
 const dist = Array.from({ length: M }, () => new Float32Array(M));
@@ -37,7 +46,7 @@ for (let i = 0; i < M; i++) {
   }
 }
 upperD.sort((a, b) => a - b);
-const eps = upperD[Math.floor(upperD.length * 0.15)];  // ~15% recurrence rate
+const eps = upperD[Math.floor(upperD.length * RECURRENCE_RATE)];  // distance threshold (THRESHOLD role)
 
 // Recurrent pairs (i, j): one record per cell closer than the threshold
 const cells = [];
@@ -88,14 +97,14 @@ g.append("text")
   .attr("x", iw / 2).attr("y", ih + 55)
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft).style("font-size", "18px")
-  .text("Time Index (i)");
+  .text(`${TIME} (i)`);
 
 g.append("text")
   .attr("transform", "rotate(-90)")
   .attr("x", -(ih / 2)).attr("y", -62)
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft).style("font-size", "18px")
-  .text("Time Index (j)");
+  .text(`${TIME} (j)`);
 
 // --- Title -----------------------------------------------------------------
 svg.append("text")
