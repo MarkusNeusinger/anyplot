@@ -73,32 +73,52 @@ function pearson(a, b) {
 }
 const sampleCorrelation = pearson(xs, ys);
 
-const xMin = xs.reduce((a, b) => Math.min(a, b), Infinity);
-const yMin = ys.reduce((a, b) => Math.min(a, b), Infinity);
-const xStep = (xs.reduce((a, b) => Math.max(a, b), -Infinity) - xMin) / BIN_COUNT;
-const yStep = (ys.reduce((a, b) => Math.max(a, b), -Infinity) - yMin) / BIN_COUNT;
+// Bin range snapped to whole units so the axes carry round ticks
+const X_SNAP = 5;
+const Y_SNAP = 2;
+const xLo = Math.floor(xs.reduce((a, b) => Math.min(a, b), Infinity) / X_SNAP) * X_SNAP;
+const xHi = Math.ceil(xs.reduce((a, b) => Math.max(a, b), -Infinity) / X_SNAP) * X_SNAP;
+const yLo = Math.floor(ys.reduce((a, b) => Math.min(a, b), Infinity) / Y_SNAP) * Y_SNAP;
+const yHi = Math.ceil(ys.reduce((a, b) => Math.max(a, b), -Infinity) / Y_SNAP) * Y_SNAP;
+const xStep = (xHi - xLo) / BIN_COUNT;
+const yStep = (yHi - yLo) / BIN_COUNT;
 
 const binCounts = Array.from({ length: BIN_COUNT }, () => new Array(BIN_COUNT).fill(0));
 for (let i = 0; i < xs.length; i++) {
-  const xi = Math.min(BIN_COUNT - 1, Math.floor((xs[i] - xMin) / xStep));
-  const yi = Math.min(BIN_COUNT - 1, Math.floor((ys[i] - yMin) / yStep));
+  const xi = Math.min(BIN_COUNT - 1, Math.floor((xs[i] - xLo) / xStep));
+  const yi = Math.min(BIN_COUNT - 1, Math.floor((ys[i] - yLo) / yStep));
   binCounts[yi][xi] += 1;
 }
 
-const xLabels = Array.from({ length: BIN_COUNT }, (_, i) => (xMin + (i + 0.5) * xStep).toFixed(0));
-const yLabels = Array.from({ length: BIN_COUNT }, (_, i) => (yMin + (i + 0.5) * yStep).toFixed(1));
-
+// One record per non-empty bin: [x0, y0, count]
 const heatmapData = [];
 let maxCount = 0;
 for (let yi = 0; yi < BIN_COUNT; yi++) {
   for (let xi = 0; xi < BIN_COUNT; xi++) {
     const count = binCounts[yi][xi];
     if (count > 0) {
-      heatmapData.push([xi, yi, count]);
+      heatmapData.push([xLo + xi * xStep, yLo + yi * yStep, count]);
       maxCount = Math.max(maxCount, count);
     }
   }
 }
+
+// Color bar: a thin strip of count slices drawn against its own value axis, so it carries round ticks
+const SLICES = 100;
+const barData = Array.from({ length: SLICES }, (_, k) => [0, (k * maxCount) / SLICES, ((k + 0.5) * maxCount) / SLICES]);
+
+// Draws a bin as a rectangle between its lower-left corner and the next corner
+const binRect = (wStep, hStep) => (params, api) => {
+  const [x0, y0] = [api.value(0), api.value(1)];
+  const p0 = api.coord([x0, y0]);
+  const p1 = api.coord([x0 + wStep, y0 + hStep]);
+  return {
+    type: "rect",
+    shape: { x: p0[0], y: p1[1], width: p1[0] - p0[0], height: p0[1] - p1[1], r: 2 },
+    style: api.style({ stroke: t.pageBg, lineWidth: 1.5 }),
+    emphasis: { style: { stroke: t.ink, lineWidth: 2 } },
+  };
+};
 
 const chart = echarts.init(document.getElementById("container"));
 
@@ -119,53 +139,102 @@ chart.setOption({
     borderColor: t.grid,
     textStyle: { color: t.ink },
     formatter: (params) => {
-      const [xi, yi, count] = params.value;
-      return `Age: ${xLabels[xi]} yrs<br/>Purchases: ${yLabels[yi]}/yr<br/>Count: ${count}`;
+      const [x0, y0, count] = params.value;
+      if (params.seriesIndex === 1) return `Count: ${Math.round(count)}`;
+      return `Age: ${x0.toFixed(1)}–${(x0 + xStep).toFixed(1)} yrs<br/>Purchases: ${y0.toFixed(1)}–${(y0 + yStep).toFixed(1)}/yr<br/>Count: ${count}`;
     },
   },
-  grid: { left: 120, right: 100, top: 130, bottom: 120 },
-  xAxis: {
-    type: "category",
-    data: xLabels,
-    name: AGE,
-    nameLocation: "middle",
-    nameGap: 50,
-    nameTextStyle: { color: t.ink, fontSize: 16 },
-    axisLabel: { color: t.inkSoft, fontSize: 14, interval: 3 },
-    axisLine: { lineStyle: { color: t.inkSoft } },
-    axisTick: { show: false },
-    splitArea: { show: false },
-  },
-  yAxis: {
-    type: "category",
-    data: yLabels,
-    name: PURCHASES,
-    nameLocation: "middle",
-    nameGap: 75,
-    nameTextStyle: { color: t.ink, fontSize: 16 },
-    axisLabel: { color: t.inkSoft, fontSize: 14, interval: 3 },
-    axisLine: { lineStyle: { color: t.inkSoft } },
-    axisTick: { show: false },
-    splitArea: { show: false },
-  },
+  grid: [
+    { left: 120, right: 190, top: 130, bottom: 120 },
+    { right: 80, width: 30, top: 130, bottom: 120 },
+  ],
+  xAxis: [
+    {
+      type: "value",
+      gridIndex: 0,
+      min: xLo,
+      max: xHi,
+      interval: X_SNAP,
+      name: AGE,
+      nameLocation: "middle",
+      nameGap: 50,
+      nameTextStyle: { color: t.ink, fontSize: 16 },
+      axisLabel: { color: t.inkSoft, fontSize: 14 },
+      axisLine: { lineStyle: { color: t.inkSoft } },
+      axisTick: { lineStyle: { color: t.inkSoft } },
+      splitLine: { show: false },
+    },
+    { type: "value", gridIndex: 1, min: 0, max: 1, show: false },
+  ],
+  yAxis: [
+    {
+      type: "value",
+      gridIndex: 0,
+      min: yLo,
+      max: yHi,
+      interval: Y_SNAP,
+      name: PURCHASES,
+      nameLocation: "middle",
+      nameGap: 60,
+      nameTextStyle: { color: t.ink, fontSize: 16 },
+      axisLabel: { color: t.inkSoft, fontSize: 14 },
+      axisLine: { lineStyle: { color: t.inkSoft } },
+      axisTick: { lineStyle: { color: t.inkSoft } },
+      splitLine: { show: false },
+    },
+    {
+      type: "value",
+      gridIndex: 1,
+      position: "right",
+      min: 0,
+      max: maxCount,
+      interval: 100,
+      name: "Point count",
+      nameLocation: "end",
+      nameGap: 20,
+      nameTextStyle: { color: t.ink, fontSize: 16, align: "center" },
+      axisLabel: { color: t.inkSoft, fontSize: 14 },
+      axisLine: { show: false },
+      axisTick: { lineStyle: { color: t.inkSoft } },
+      splitLine: { show: false },
+    },
+  ],
   visualMap: {
+    show: false,
     type: "continuous",
+    seriesIndex: [0, 1],
+    dimension: 2,
     min: 0,
     max: maxCount,
-    calculable: true,
-    orient: "vertical",
-    right: 10,
-    top: "middle",
-    text: ["Point count", ""],
-    textStyle: { color: t.inkSoft, fontSize: 14 },
     inRange: { color: imprintSeq },
   },
   series: [
     {
-      type: "heatmap",
+      type: "custom",
+      name: "bins",
+      xAxisIndex: 0,
+      yAxisIndex: 0,
       data: heatmapData,
-      itemStyle: { borderColor: t.pageBg, borderWidth: 1, borderRadius: 2 },
-      emphasis: { itemStyle: { borderColor: t.ink, borderWidth: 2, shadowBlur: 0 } },
+      encode: { x: 0, y: 1, tooltip: [0, 1, 2] },
+      renderItem: binRect(xStep, yStep),
+    },
+    {
+      type: "custom",
+      name: "scale",
+      xAxisIndex: 1,
+      yAxisIndex: 1,
+      data: barData,
+      encode: { x: 0, y: 1 },
+      silent: true,
+      renderItem: (params, api) => {
+        const p0 = api.coord([0, api.value(1)]);
+        const p1 = api.coord([1, api.value(1) + maxCount / SLICES]);
+        return {
+          type: "rect",
+          shape: { x: p0[0], y: p1[1], width: p1[0] - p0[0], height: p0[1] - p1[1] + 0.5 },
+          style: api.style({ stroke: "none" }),
+        };
+      },
     },
   ],
 });
