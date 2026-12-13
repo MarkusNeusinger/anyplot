@@ -2,9 +2,9 @@ library: echarts
 language: javascript
 specification_id: indicator-ema
 created: '2026-09-02T01:49:53Z'
-updated: '2026-12-13T19:26:40Z'
+updated: '2026-12-13T19:33:46Z'
 generated_by: claude-sonnet
-workflow_run: 49152575662
+workflow_run: 49153330845
 issue: 3652
 language_version: 22.23.5
 library_version: 6.1.0
@@ -12,47 +12,33 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/indicator
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/indicator-ema/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/indicator-ema/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/indicator-ema/javascript/echarts/plot-dark.html
-quality_score: 82
+quality_score: 86
 review:
   strengths:
   - 'Correct EMA computation: k = 2/(n+1) seeded with the simple average of the first
     n closes, so EMA(12) hugs the price and turns early while EMA(26) is smoother
-    and lags (spec bullet C4)'
+    and lags'
   - 'Clear hierarchy: the close line at 3.5 px in brand green dominates, the EMAs
-    at 1.75 px in the Imprint blue and ochre follow the spec''s short-blue / long-orange
+    at 1.75 px in Imprint blue and ochre follow the spec''s short-blue / long-orange
     suggestion'
-  - Crossover detection computed from the data, with the bullish and bearish crosses
-    told apart by both color and triangle direction (CVD-safe)
+  - Crossovers computed from the data and drawn as their own scatter series, bullish
+    and bearish told apart by color and triangle direction, each with a legend entry
   - 'Theme-correct chrome in both renders: transparent background over the page token,
     ink/inkSoft text, subtle grid, data colors unchanged across themes'
   - 'Adaptable data block: role constants DATE and CLOSE, one Data block ending in
-    records, plot code reading only data, deterministic LCG data with three drift
-    regimes that produce one golden and one death cross'
+    records, deterministic LCG data with three drift regimes'
   - 'Library-native interactivity in the HTML: axis-triggered tooltip with a cross
     axisPointer and a dollar valueFormatter'
   weaknesses:
-  - 'VQ-01 (both): the axis titles ''Date'' and ''Price (USD)'' are set at 14 px in
-    the soft ink, below the ECharts reference of about 16 px, and the tick labels
-    at 13 px sit below the 14 px reference, so both axis titles read small beside
-    the 16 px legend → axis titles 16 px (+2 px) and tick labels 14 px (+1 px). Likely
-    cause: xAxis/yAxis nameTextStyle.fontSize = 14 and axisLabel.fontSize = 13.'
-  - 'SC-02 (both): the crossover triangles are drawn at symbolSize 40 over 1.75 px
-    EMA lines, and the death-cross triangle near 2026-04-12 covers the crossing itself,
-    so the lines beneath are hidden at the very point it marks (spec bullet C5: small
-    enough that the lines beneath stay visible) → about 20-24 px (-16 to -20 px),
-    or an outline-only symbol. Likely cause: markPoint.symbolSize = 40.'
-  - 'SC-04 (both): the lime up-triangle and the red down-triangle carry a meaning
-    (golden cross vs death cross) that no legend entry or label explains; the legend
-    lists only Close, EMA (12) and EMA (26) → give the two marker kinds a key (a legend
-    entry each, or a short direct label). Likely cause: markPoint with label.show
-    = false and no legend data for the crosses.'
-  - 'Suggestion: the band below the x-axis title (about 10 % of the canvas height)
+  - 'Suggestion: the band below the x-axis title (about 8 % of the canvas height)
     is empty; a smaller grid bottom would give the price area more room.'
+  - 'Suggestion: a thin page-colored outline on the crossover triangles would keep
+    the crossing lines readable through the marker itself.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white, consistent with #FAF8F1; not pure white.
-      Chrome: centered title "indicator-ema · javascript · echarts · anyplot.ai" in dark ink; legend Close / EMA (12) / EMA (26) below it; y-axis title "Price (USD)" and x-axis title "Date" in soft ink; y ticks $135-$156, date ticks every 10 days rotated 45 degrees; subtle horizontal grid, x baseline only. All readable, nothing clipped or overlapping.
-      Data: close price as a thick #009E73 line over 120 days (fall to ~$136, rally to ~$155, fall to ~$142); EMA(12) thin blue starting after its 12-day warm-up, EMA(26) thin ochre after 26 days. A large lime up-triangle marks the golden cross near 2026-02-21, a large red down-triangle the death cross near 2026-04-12.
+      Chrome: centered title "indicator-ema · javascript · echarts · anyplot.ai" in dark ink; legend Close / EMA (12) / EMA (26) / Golden cross (up-triangle) / Death cross (down-triangle) below it; y-axis title "Price (USD)" and x-axis title "Date" at 16 px in soft ink; y ticks $135-$156 every $3, date ticks every 10 days rotated 45 degrees; subtle horizontal grid, x baseline only. All readable, nothing clipped or overlapping.
+      Data: close price as a thick #009E73 line over 120 days (fall to ~$136, rally to ~$155, fall to ~$142); EMA(12) thin blue after its 12-day warm-up, EMA(26) thin ochre after 26 days. A small lime up-triangle marks the golden cross near 2026-02-21, a small red down-triangle the death cross near 2026-04-12; the lines stay visible around both.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -62,83 +48,84 @@ review:
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: All sizes set explicitly and readable in both themes; axis titles
-          at 14 px and ticks at 13 px sit below the ECharts reference and read small
-          (defect line)
+        passed: true
+        comment: 'All sizes explicit: title 22, legend 16, axis titles 16, ticks 14;
+          all readable in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; rotated date ticks clear of the 'Date' title
+        comment: No text collisions; rotated date ticks clear of the 'Date' axis title;
+          legend clear of the data
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Close line prominent, EMA lines thin but clearly visible in both
-          themes; legend swatches match
+        comment: Close line at 3.5 px dominates, EMA lines at 1.75 px clearly visible
+          in both themes; legend line samples match their series
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Crosses differ by triangle direction as well as color; green/blue/ochre
-          lines are CVD-distinguishable
+        comment: Green/blue/ochre lines are CVD-distinguishable; the crosses differ
+          by triangle direction as well as color
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot area fills the canvas; nothing cut off
+        comment: Plot area fills the canvas width and height; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Price (USD)'' with unit, ''Date'' for the time axis'
+        comment: '''Price (USD)'' with unit; ''Date'' for the time axis'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73; EMAs in Imprint blue/ochre per the spec''s
-          color suggestion; backgrounds theme-correct'
+        comment: 'First series #009E73; EMAs in Imprint blue #4467A3 and ochre #BD8233;
+          crosses in Imprint lime and red; backgrounds #FAF8F1 / #1A1A17 and chrome
+          theme-correct'
     design_excellence:
-      score: 9
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: false
-        comment: 'Style-guide baseline: clean hierarchy and typography, nothing beyond
-          it'
+        passed: true
+        comment: 'Style-guide baseline: explicit type scale and Imprint colors, nothing
+          decided beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: 'Horizontal grid only, hidden y-axis line, no ticks: the style-guide
-          rules met, nothing beyond'
+        passed: true
+        comment: 'Beyond the baseline: date labels thinned to every 10th day and rotated,
+          axis ticks and the y-axis line removed, a grid density chosen for this chart'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: false
-        comment: Bullish and bearish crosses told apart by color and direction, a
-          signal reading chosen beyond the Notes' plain 'highlight crossover points'
+        passed: true
+        comment: Bullish and bearish crosses told apart by color and triangle direction,
+          a signal reading chosen beyond the Notes' plain 'highlight crossover points'
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -146,28 +133,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Price line with EMA overlays on one price axis
+        comment: Price line with two EMA overlays on one price axis
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: C1-C4 met; the 40 px crossover triangles hide the crossing they mark
-          (C5, defect line)
+        passed: true
+        comment: C1-C4 met; crossover triangles at symbolSize 22 sit on the crossings
+          and leave the lines beside them visible (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: 'Every line at its computed value; y axis fitted to the data with
-          scale: true'
+          scale: true; round $3 ticks'
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title format correct, EMA periods in the legend; the golden/death
-          cross markers have no key (defect line)
+        passed: true
+        comment: Title format correct; legend labels each EMA with its period and
+          keys the golden and death cross markers
     data_quality:
       score: 15
       max: 15
@@ -177,21 +164,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Downtrend, rally and pullback give one golden and one death cross,
+        comment: Downtrend, rally and pullback produce one golden and one death cross;
           lag and smoothing visible
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral daily stock close in dollars, plausible volatility
+        comment: Neutral daily stock close in dollars with plausible volatility
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Prices $136-$155, daily moves under ~$2; EMA formula checked in code
-          (k=2/(n+1), SMA seed); no Check values in the Notes
+        comment: 'Prices $136-$155, daily moves under about $2; checked in code: k
+          = 2/(n+1) with an SMA seed, EMA(12) turns earlier than EMA(26); crosses
+          detected from the computed EMAs. No Check values in the Notes'
     code_quality:
       score: 10
       max: 10
@@ -201,7 +189,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; short ema() helper above use, LCG in the Data block
+        comment: Top to bottom; short ema() helper above its use, LCG in the Data
+          block
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -213,13 +202,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports; only the echarts global and tokens
+        comment: No imports; only the echarts global and the tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: ECharts has no EMA; short recursion and crossover scan are appropriate
+        comment: ECharts has no EMA; the short recursion and the crossover scan are
+          appropriate
       - id: CQ-05
         name: Output & API
         score: 1
@@ -234,24 +224,25 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: 'Declarative option with series-bound markPoint data coordinates,
-          axisLabel interval callback, scale: true value axis'
+        passed: true
+        comment: 'Declarative option: dedicated scatter series for the crosses with
+          symbolRotate, legend data with a path:// icon, axisLabel interval callback,
+          scale: true value axis'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Axis-triggered tooltip with cross axisPointer and a dollar valueFormatter
+        comment: Axis-triggered tooltip with a cross axisPointer and a dollar valueFormatter
           written for the prices
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-13T19:23:23Z'
+  rendered_at: '2026-12-13T19:30:35Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
+  - layer-composition
   - hover-tooltips
   - html-export
   patterns:
@@ -259,4 +250,5 @@ impl_tags:
   dataprep:
   - rolling-window
   - time-series
-  styling: []
+  styling:
+  - grid-styling
