@@ -9,21 +9,42 @@ const margin = { top: 110, right: 80, bottom: 100, left: 140 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// K-means inertia (within-cluster sum of squares) for customer segmentation
-// on annual spend + purchase frequency, k = 1..10. The rate of decrease flattens
-// sharply after k = 4 — the elbow point.
-const kValues = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
-const inertia = [8450, 5120, 3210, 2050, 1780, 1590, 1440, 1330, 1240, 1170];
-const elbowK = 4;
+// Columns: set these to your data's column names
+const K_VALUES = "Number of Clusters (k)"; // role: k_values
+const INERTIA = "Inertia (Within-Cluster Sum of Squares)"; // role: inertia
+
+// Data: K-means inertia for customer segmentation on annual spend + purchase
+// frequency, k = 1..10 (in-memory, deterministic)
+const data = [
+  { [K_VALUES]: 1, [INERTIA]: 8450 },
+  { [K_VALUES]: 2, [INERTIA]: 5120 },
+  { [K_VALUES]: 3, [INERTIA]: 3210 },
+  { [K_VALUES]: 4, [INERTIA]: 2050 },
+  { [K_VALUES]: 5, [INERTIA]: 1780 },
+  { [K_VALUES]: 6, [INERTIA]: 1590 },
+  { [K_VALUES]: 7, [INERTIA]: 1440 },
+  { [K_VALUES]: 8, [INERTIA]: 1330 },
+  { [K_VALUES]: 9, [INERTIA]: 1240 },
+  { [K_VALUES]: 10, [INERTIA]: 1170 },
+];
+
+// Plot
+const rows = data.filter((d) => d[K_VALUES] != null && d[INERTIA] != null).sort((a, b) => a[K_VALUES] - b[K_VALUES]);
+// The elbow is the point farthest from the chord joining the first and last
+// point, both axes scaled to 0..1 (the knee of the curve)
+const [kMin, kMax] = d3.extent(rows, (d) => d[K_VALUES]);
+const [iMin, iMax] = d3.extent(rows, (d) => d[INERTIA]);
+const chordGap = (d) =>
+  Math.abs((d[K_VALUES] - kMin) / (kMax - kMin) + (d[INERTIA] - iMin) / (iMax - iMin) - 1);
+const elbow = d3.greatest(rows, chordGap);
 
 // --- SVG mount ---------------------------------------------------------------
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
 const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
 
 // --- Scales --------------------------------------------------------------------
-const x = d3.scaleLinear().domain([1, 10]).range([0, iw]);
-const y = d3.scaleLinear().domain([0, d3.max(inertia)]).nice().range([ih, 0]);
+const x = d3.scaleLinear().domain([kMin, kMax]).range([0, iw]);
+const y = d3.scaleLinear().domain([0, iMax]).nice().range([ih, 0]);
 
 // --- Y-axis gridlines (subtle, no x-axis grid for a single-line chart) --------
 g.append("g")
@@ -36,7 +57,7 @@ g.append("g")
 const xAxis = g
   .append("g")
   .attr("transform", `translate(0,${ih})`)
-  .call(d3.axisBottom(x).ticks(10).tickFormat(d3.format("d")));
+  .call(d3.axisBottom(x).tickValues(rows.map((d) => d[K_VALUES])).tickFormat(d3.format("d")));
 const yAxis = g.append("g").call(d3.axisLeft(y).ticks(6).tickFormat(d3.format(",")));
 
 for (const ax of [xAxis, yAxis]) {
@@ -47,10 +68,10 @@ for (const ax of [xAxis, yAxis]) {
 
 // --- Elbow guide line -----------------------------------------------------
 g.append("line")
-  .attr("x1", x(elbowK))
-  .attr("x2", x(elbowK))
+  .attr("x1", x(elbow[K_VALUES]))
+  .attr("x2", x(elbow[K_VALUES]))
   .attr("y1", y(0))
-  .attr("y2", y(inertia[elbowK - 1]))
+  .attr("y2", y(elbow[INERTIA]))
   .attr("stroke", t.inkSoft)
   .attr("stroke-dasharray", "4,4")
   .attr("stroke-width", 1);
@@ -60,16 +81,16 @@ g.append("line")
 // instead of jointed straight segments, without overshooting the data) -------
 const line = d3
   .line()
-  .x((d, i) => x(kValues[i]))
-  .y((d) => y(d))
+  .x((d) => x(d[K_VALUES]))
+  .y((d) => y(d[INERTIA]))
   .curve(d3.curveMonotoneX);
-g.append("path").datum(inertia).attr("fill", "none").attr("stroke", t.palette[0]).attr("stroke-width", 3.5).attr("d", line);
+g.append("path").datum(rows).attr("fill", "none").attr("stroke", t.palette[0]).attr("stroke-width", 3.5).attr("d", line);
 
 // --- Elbow halo: a non-semantic ink ring (no amber) draws the eye to the
 // optimal point while its size, not its hue, carries the emphasis ------------
 g.append("circle")
-  .attr("cx", x(elbowK))
-  .attr("cy", y(inertia[elbowK - 1]))
+  .attr("cx", x(elbow[K_VALUES]))
+  .attr("cy", y(elbow[INERTIA]))
   .attr("r", 17)
   .attr("fill", "none")
   .attr("stroke", t.ink)
@@ -79,22 +100,22 @@ g.append("circle")
 // --- Markers, with the elbow point picked out by size + a bolder page-bg
 // stroke rather than a semantic (warning) color ------------------------------
 g.selectAll("circle.point")
-  .data(inertia)
+  .data(rows)
   .join("circle")
   .attr("class", "point")
-  .attr("cx", (d, i) => x(kValues[i]))
-  .attr("cy", (d) => y(d))
-  .attr("r", (d, i) => (kValues[i] === elbowK ? 11 : 7))
+  .attr("cx", (d) => x(d[K_VALUES]))
+  .attr("cy", (d) => y(d[INERTIA]))
+  .attr("r", (d) => (d === elbow ? 11 : 7))
   .attr("fill", t.palette[0])
   .attr("stroke", t.pageBg)
-  .attr("stroke-width", (d, i) => (kValues[i] === elbowK ? 3 : 2));
+  .attr("stroke-width", (d) => (d === elbow ? 3 : 2));
 
 // --- Elbow annotation (spec explicitly calls for highlighting the optimal k) —
 // a small-caps label over a bold value gives the callout its own typographic
 // hierarchy instead of a single line at the axis-label weight ----------------
 const annotation = g
   .append("g")
-  .attr("transform", `translate(${x(elbowK) + 16},${y(inertia[elbowK - 1]) - 34})`);
+  .attr("transform", `translate(${x(elbow[K_VALUES]) + 16},${y(elbow[INERTIA]) - 34})`);
 annotation
   .append("text")
   .attr("fill", t.inkSoft)
@@ -108,7 +129,7 @@ annotation
   .attr("fill", t.ink)
   .style("font-size", "20px")
   .style("font-weight", "700")
-  .text(`k = ${elbowK}`);
+  .text(`k = ${elbow[K_VALUES]}`);
 
 // --- Axis labels -------------------------------------------------------------
 svg
@@ -118,7 +139,7 @@ svg
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "16px")
-  .text("Number of Clusters (k)");
+  .text(K_VALUES);
 
 svg
   .append("text")
@@ -128,7 +149,7 @@ svg
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "16px")
-  .text("Inertia (Within-Cluster Sum of Squares)");
+  .text(INERTIA);
 
 // --- Title -------------------------------------------------------------------
 svg
