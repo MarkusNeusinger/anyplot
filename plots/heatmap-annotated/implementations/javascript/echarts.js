@@ -1,7 +1,7 @@
 // anyplot.ai
 // heatmap-annotated: Annotated Heatmap
-// Library: echarts 6.1.0 | JavaScript 22.23.1
-// Quality: pending | Created: 2026-08-05
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 87/100 | Updated: 2026-12-13
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
