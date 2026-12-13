@@ -1,7 +1,7 @@
 // anyplot.ai
 // indicator-ema: Exponential Moving Average (EMA) Indicator Chart
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 82/100 | Updated: 2026-12-13
+// Quality: 86/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -63,8 +63,8 @@ const deathCrosses = [];
 for (let i = LONG_PERIOD; i < data.length; i++) {
   const prevDiff = emaShort[i - 1] - emaLong[i - 1];
   const diff = emaShort[i] - emaLong[i];
-  if (prevDiff <= 0 && diff > 0) goldenCrosses.push({ coord: [dates[i], emaShort[i]], name: "Golden Cross" });
-  if (prevDiff >= 0 && diff < 0) deathCrosses.push({ coord: [dates[i], emaShort[i]], name: "Death Cross" });
+  if (prevDiff <= 0 && diff > 0) goldenCrosses.push([dates[i], emaShort[i]]);
+  if (prevDiff >= 0 && diff < 0) deathCrosses.push([dates[i], emaShort[i]]);
 }
 
 const chart = echarts.init(document.getElementById("container"));
@@ -85,7 +85,13 @@ chart.setOption({
     valueFormatter: (value) => `$${Number(value).toFixed(2)}`,
   },
   legend: {
-    data: ["Close", `EMA (${SHORT_PERIOD})`, `EMA (${LONG_PERIOD})`],
+    data: [
+      "Close",
+      `EMA (${SHORT_PERIOD})`,
+      `EMA (${LONG_PERIOD})`,
+      { name: "Golden cross", icon: "triangle" },
+      { name: "Death cross", icon: "path://M0,0 L10,0 L5,10 Z" },
+    ],
     top: 66,
     left: "center",
     textStyle: { color: t.ink, fontSize: 16 },
@@ -105,11 +111,11 @@ chart.setOption({
     boundaryGap: false,
     name: DATE,
     nameLocation: "middle",
-    nameGap: 50,
-    nameTextStyle: { color: t.inkSoft, fontSize: 14 },
+    nameGap: 56,
+    nameTextStyle: { color: t.inkSoft, fontSize: 16 },
     axisLabel: {
       color: t.inkSoft,
-      fontSize: 13,
+      fontSize: 14,
       rotate: 45,
       interval: (index) => index % 10 === 0,
     },
@@ -123,8 +129,8 @@ chart.setOption({
     name: CLOSE,
     nameLocation: "middle",
     nameGap: 60,
-    nameTextStyle: { color: t.inkSoft, fontSize: 14 },
-    axisLabel: { color: t.inkSoft, fontSize: 13, formatter: (v) => `$${v}` },
+    nameTextStyle: { color: t.inkSoft, fontSize: 16 },
+    axisLabel: { color: t.inkSoft, fontSize: 14, formatter: (v) => `$${v}` },
     axisLine: { show: false },
     axisTick: { show: false },
     splitLine: { lineStyle: { color: t.grid } },
@@ -147,14 +153,6 @@ chart.setOption({
       lineStyle: { width: 1.75, color: t.palette[2] },
       itemStyle: { color: t.palette[2] },
       z: 2,
-      markPoint: {
-        symbolSize: 40,
-        label: { show: false },
-        data: [
-          ...goldenCrosses.map((p) => ({ ...p, symbol: "triangle", itemStyle: { color: t.palette[7] } })),
-          ...deathCrosses.map((p) => ({ ...p, symbol: "triangle", symbolRotate: 180, itemStyle: { color: t.palette[4] } })),
-        ],
-      },
     },
     {
       name: `EMA (${LONG_PERIOD})`,
@@ -164,6 +162,25 @@ chart.setOption({
       lineStyle: { width: 1.75, color: t.palette[3] },
       itemStyle: { color: t.palette[3] },
       z: 2,
+    },
+    {
+      name: "Golden cross",
+      type: "scatter",
+      data: goldenCrosses,
+      symbol: "triangle",
+      symbolSize: 22,
+      itemStyle: { color: t.palette[7] },
+      z: 4,
+    },
+    {
+      name: "Death cross",
+      type: "scatter",
+      data: deathCrosses,
+      symbol: "triangle",
+      symbolRotate: 180,
+      symbolSize: 22,
+      itemStyle: { color: t.palette[4] },
+      z: 4,
     },
   ],
 });
