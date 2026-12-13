@@ -2,9 +2,9 @@ library: d3
 language: javascript
 specification_id: piano-roll-midi
 created: '2026-06-03T03:52:07Z'
-updated: '2026-12-12T02:56:37Z'
+updated: '2026-12-13T12:25:16Z'
 generated_by: claude-sonnet
-workflow_run: 48921658109
+workflow_run: 49108662296
 issue: 4565
 language_version: 22.23.5
 library_version: 7.9.2
@@ -28,8 +28,6 @@ review:
   - 'Idiomatic D3: .data().join() for key rows and notes, axisLeft with tickValues/tickFormat
     and a filtered selection for octave emphasis, axisRight for the color bar, and
     a defs linearGradient plus clipPath.'
-  - Axis titles 'Pitch' and 'Time (Beats)' and the color-bar title 'Velocity' at the
-    16 px axis-title reference, balanced against the 14 px tick labels in both themes.
   weaknesses:
   - 'Suggestion: build the x-axis with d3.axisBottom plus tickValues/tickFormat instead
     of the hand-appended beat tick lines and beat-number texts.'
@@ -38,14 +36,14 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1; black-key rows (C#4, D#4, F#4, G#4, A#4, C#5) shaded in a light warm grey band, white-key rows on the page color, thin row dividers.
-      Chrome: dark bold title 'piano-roll-midi · javascript · d3 · anyplot.ai' centered (~55 % of width); monospace note-name ticks B3-C#5 with bold C4/C5; bold 'Measure 1-4' labels below faded beat numbers 2-4; axis titles 'Pitch' and 'Time (Beats)' at 16 px; color bar titled 'Velocity' (16 px) with ticks 70-110 and italic pp/mf/ff markings. All text readable.
-      Data: 34 rounded, inset note rectangles colored from blue (soft, ~62) through a mid grey to red (loud, 112) on the Imprint diverging marks ramp; the measure-4 C-major chord (C4/E4/G4) stacks at beat 12 with the reddest C4; 0.25-beat notes in measure 3 are narrow but clearly visible. Measure lines heavier than beat lines, all behind the notes. Every note distinct from both row shades.
+      Chrome: dark bold title 'piano-roll-midi · javascript · d3 · anyplot.ai' centered; monospace note-name ticks B3-C#5 with bold, larger C4/C5; bold 'Measure 1'-'Measure 4' labels under faded beat numbers 2-4; axis titles 'Pitch' and 'Time (Beats)'; color bar titled 'Velocity' with ticks 70-110 and italic pp/mf/ff markings. All text readable.
+      Data: 34 rounded, inset note rectangles colored on the reversed Imprint diverging marks ramp, blue (soft, 62) through grey to red (loud, 112); the measure-4 C-major chord (C4/E4/G4) stacks at beat 12 with the reddest C4; 0.25-beat notes in measure 3 are narrow but clearly visible. Measure lines heavier than beat lines, all behind the notes; every note distinct from both row shades.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17; black-key rows as a slightly lighter warm-grey band, clearly distinguishable from white-key rows.
-      Chrome: title in near-white ink, ticks, measure labels, axis titles and color-bar text in light soft ink; measure lines light grey. No dark-on-dark text.
-      Data: the same blue-grey-red velocity mapping with the dark theme's marks stops (midpoint grey slightly lighter); mid-velocity grey notes stay visible against both row shades.
+      Background: warm near-black #1A1A17; black-key rows as a slightly lighter warm-grey band, clearly distinguishable from the white-key rows.
+      Chrome: title in near-white ink; ticks, measure labels, axis titles and color-bar text in light soft ink; measure lines light grey. No dark-on-dark text.
+      Data: the same blue-grey-red velocity mapping on the dark theme's marks stops (the grey midpoint slightly lighter, as the ramp's dark stops intend); mid-velocity grey notes stay visible on both row shades.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -57,15 +55,15 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'Title 22 px, axis titles and ''Velocity'' 16 px, ticks 14-15 px:
-          all at their JS references and readable in both themes.'
+        comment: Title 22 px, axis titles and 'Velocity' 16 px, ticks 14-15 px; all
+          readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; notes stay inside their rows and chord notes
-          stack without overlap.
+        comment: No text collisions; notes stay inside their rows, chord notes stack
+          without overlap.
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -99,8 +97,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Velocity uses t.divMarks (Imprint diverging marks stops), reversed
-          for soft = blue; backgrounds #FAF8F1 and #1A1A17.'
+        comment: 'Velocity on t.divMarks (Imprint diverging marks stops), reversed
+          for soft = blue; backgrounds #FAF8F1 / #1A1A17.'
     design_excellence:
       score: 12
       max: 20
@@ -118,17 +116,16 @@ review:
         score: 4
         max: 6
         passed: false
-        comment: 'Raised from 2: three-level time hierarchy (0.3 row dividers, beat
-          lines, heavier measure lines, 5/10 px tick lengths) and rounded, inset notes
-          that keep neighbouring notes apart.'
+        comment: 'Raised from 2: three-level time hierarchy (0.3 px row dividers,
+          beat lines, heavier measure lines, 5/10 px tick lengths) and rounded, inset
+          notes that keep touching neighbours apart.'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
         comment: 'Raised from 2: the crescendo arc resolves into the forte C-major
-          chord in measure 4, a focal point the data was built around; pp/mf/ff markings
-          are largely what C5 asks for, so they add little beyond it.'
+          chord in measure 4, a focal point the data was built around.'
     spec_compliance:
       score: 15
       max: 15
@@ -152,8 +149,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: x = onset beats on 0-16, width = duration, row = pitch, color = velocity;
-          notes at their data values (only a 2 px visual inset, min width never triggered).
+        comment: x = onset beats 0-16, width = duration, row = pitch, color = velocity;
+          notes at their data values (2 px visual inset only, min width never triggered).
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -195,7 +192,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-to-bottom script; only short helpers (isBlackKey, midiToName).
+        comment: Flat top-to-bottom script with role constants, one Data block and
+          a Plot zone; only short helpers (isBlackKey, midiToName).
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -229,9 +227,9 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: 'Raised from 3: .data().join() for rows and notes, axisLeft with
-          tickValues/tickFormat plus a filtered selection for octave emphasis, multi-stop
+        passed: false
+        comment: 'Raised from 3: .data().join() for key rows and notes, axisLeft with
+          tickValues/tickFormat plus a filtered selection for octave emphasis, a multi-stop
           clamped scaleLinear built from the token stops.'
       - id: LM-02
         name: Distinctive Features
@@ -243,22 +241,18 @@ review:
           scale.'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-66bbdd3ada
-  rendered_at: '2026-12-12T02:53:28Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T12:22:10Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
-  - custom-legend
   - manual-ticks
-  - layer-composition
-  - html-export
+  - annotations
+  - custom-legend
   patterns:
   - data-generation
-  - iteration-over-groups
   dataprep: []
   styling:
-  - publication-ready
-  - custom-colormap
   - gradient-fill
   - grid-styling
