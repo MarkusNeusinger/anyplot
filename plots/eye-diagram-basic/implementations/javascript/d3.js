@@ -72,72 +72,32 @@ const seq = d3
   .range(t.seqFields.map(([, c]) => c))
   .clamp(true);
 
-const binRgb = new Float64Array(BINS_X * BINS_Y * 3);
-for (let bi = 0; bi < hist.length; bi++) {
-  const { r, g, b } = d3.rgb(seq(hist[bi]));
-  binRgb[bi * 3] = r;
-  binRgb[bi * 3 + 1] = g;
-  binRgb[bi * 3 + 2] = b;
-}
-
-// Hybrid canvas + SVG: the canvas carries the heatmap at device resolution,
-// bilinearly interpolated between bin centers; the SVG carries axes and text.
-const scale = 2;
-const pw = iw * scale;
-const ph = ih * scale;
-d3.select("#container").style("position", "relative");
-const canvasEl = d3
-  .select("#container")
-  .append("canvas")
-  .attr("width", pw)
-  .attr("height", ph)
-  .style("width", `${iw}px`)
-  .style("height", `${ih}px`)
-  .style("position", "absolute")
-  .style("left", `${margin.left}px`)
-  .style("top", `${margin.top}px`);
-const ctx = canvasEl.node().getContext("2d");
-const imgData = ctx.createImageData(pw, ph);
-const pixels = imgData.data;
-for (let py = 0; py < ph; py++) {
-  const fy = ((py + 0.5) * BINS_Y) / ph - 0.5;
-  const by0 = Math.max(0, Math.floor(fy));
-  const by1 = Math.min(BINS_Y - 1, by0 + 1);
-  const wy1 = Math.max(0, Math.min(1, fy - by0));
-  for (let px = 0; px < pw; px++) {
-    const fx = ((px + 0.5) * BINS_X) / pw - 0.5;
-    const bx0 = Math.max(0, Math.floor(fx));
-    const bx1 = Math.min(BINS_X - 1, bx0 + 1);
-    const wx1 = Math.max(0, Math.min(1, fx - bx0));
-    const i00 = (by0 * BINS_X + bx0) * 3;
-    const i10 = (by0 * BINS_X + bx1) * 3;
-    const i01 = (by1 * BINS_X + bx0) * 3;
-    const i11 = (by1 * BINS_X + bx1) * 3;
-    const w00 = (1 - wx1) * (1 - wy1);
-    const w10 = wx1 * (1 - wy1);
-    const w01 = (1 - wx1) * wy1;
-    const w11 = wx1 * wy1;
-    const pi = (py * pw + px) * 4;
-    for (let c = 0; c < 3; c++) {
-      pixels[pi + c] = w00 * binRgb[i00 + c] + w10 * binRgb[i10 + c] + w01 * binRgb[i01 + c] + w11 * binRgb[i11 + c];
-    }
-    pixels[pi + 3] = 255;
-  }
-}
-ctx.putImageData(imgData, 0, 0);
-
-const svg = d3
-  .select("#container")
-  .append("svg")
-  .attr("width", width)
-  .attr("height", height)
-  .style("position", "absolute")
-  .style("left", "0")
-  .style("top", "0");
+const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
 const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
 
 const x = d3.scaleLinear().domain([tMin, tMax]).range([0, iw]);
 const y = d3.scaleLinear().domain([vMin, vMax]).range([ih, 0]);
+
+// Density field: one rect per occupied bin, placed with the x and y scales
+const cells = [];
+for (let by = 0; by < BINS_Y; by++) {
+  for (let bx = 0; bx < BINS_X; bx++) {
+    const count = hist[by * BINS_X + bx];
+    if (count > 0) cells.push({ bx, by, count });
+  }
+}
+const cellW = iw / BINS_X;
+const cellH = ih / BINS_Y;
+g.append("rect").attr("width", iw).attr("height", ih).attr("fill", seq(0));
+g.selectAll("rect.cell")
+  .data(cells)
+  .join("rect")
+  .attr("class", "cell")
+  .attr("x", (d) => x(tMin + (d.bx / BINS_X) * (tMax - tMin)))
+  .attr("y", (d) => y(vMax - (d.by / BINS_Y) * (vMax - vMin)))
+  .attr("width", cellW + 0.5)
+  .attr("height", cellH + 0.5)
+  .attr("fill", (d) => seq(d.count));
 
 // Axes
 const xAxis = g
