@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-cycle-seasonal: Cycle Plot (Seasonal Subseries)
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-13
+// Quality: 88/100 | Updated: 2026-12-13
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
@@ -130,12 +130,12 @@ groups.forEach((gr, mi) => {
 g.append("text")
   .attr("x", 0).attr("y", ih + 60)
   .attr("text-anchor", "start")
-  .attr("fill", t.inkSoft).style("font-size", "13px").style("font-style", "italic")
+  .attr("fill", t.inkSoft).style("font-size", "14px").style("font-style", "italic")
   .text(yearMin);
 g.append("text")
   .attr("x", iw).attr("y", ih + 60)
   .attr("text-anchor", "end")
-  .attr("fill", t.inkSoft).style("font-size", "13px").style("font-style", "italic")
+  .attr("fill", t.inkSoft).style("font-size", "14px").style("font-style", "italic")
   .text(yearMax);
 
 // Legend
@@ -159,7 +159,7 @@ const lgX = iw - 330;
 svg.append("text")
   .attr("transform", `translate(22,${margin.top + ih / 2}) rotate(-90)`)
   .attr("text-anchor", "middle")
-  .attr("fill", t.inkSoft).style("font-size", "14px")
+  .attr("fill", t.inkSoft).style("font-size", "16px")
   .text(ANOMALY);
 
 // Title

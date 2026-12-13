@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-impurity-comparison: Gini Impurity vs Entropy Comparison
-// Library: d3 7.9.0 | JavaScript 22.23.2
-// Quality: 94/100 | Created: 2026-08-26
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-13
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
@@ -10,17 +10,26 @@ const margin = { top: 150, right: 60, bottom: 90, left: 90 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
+// Constants: impurity formulas that hold for any probability
 // Gini impurity: 2p(1-p). Entropy (log2, normalized): -p*log2(p) - (1-p)*log2(1-p).
 const gini = (p) => 2 * p * (1 - p);
 const entropy = (p) => (p === 0 || p === 1 ? 0 : -p * Math.log2(p) - (1 - p) * Math.log2(1 - p));
 
-const probabilities = d3.range(0, 101).map((i) => i / 100);
-const giniCurve = probabilities.map((p) => ({ p, value: gini(p) }));
-const entropyCurve = probabilities.map((p) => ({ p, value: entropy(p) }));
+// Columns: set these to your data's column names
+const PROBABILITY = "Probability p"; // role: p
+
+// Data: replace this block with your own records, one object per row
+const data = d3.range(0, 101).map((i) => ({ [PROBABILITY]: i / 100 }));
+
+// Plot: reads only data and the constants above
+const giniCurve = data.map((d) => ({ p: d[PROBABILITY], value: gini(d[PROBABILITY]) }));
+const entropyCurve = data.map((d) => ({ p: d[PROBABILITY], value: entropy(d[PROBABILITY]) }));
 // Entropy >= Gini across the whole domain, so a single area band between the
 // two curves is well-defined (no crossing) and reads as "how closely they track".
-const trackBand = probabilities.map((p) => ({ p, lo: gini(p), hi: entropy(p) }));
+const trackBand = data.map((d) => ({ p: d[PROBABILITY], lo: gini(d[PROBABILITY]), hi: entropy(d[PROBABILITY]) }));
+// Shared maximum: the probability where Gini peaks
+const peakP = d3.greatest(giniCurve, (d) => d.value).p;
+const [pMin, pMax] = d3.extent(data, (d) => d[PROBABILITY]);
 
 const muted = window.ANYPLOT_THEME === "dark" ? "#A8A79F" : "#6B6A63";
 
@@ -29,7 +38,7 @@ const svg = d3.select("#container").append("svg").attr("width", width).attr("hei
 const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
 
 // --- Scales ---------------------------------------------------------------
-const x = d3.scaleLinear().domain([0, 1]).range([0, iw]);
+const x = d3.scaleLinear().domain([pMin, pMax]).range([0, iw]);
 const y = d3.scaleLinear().domain([0, 1]).nice().range([ih, 0]);
 
 // --- Grid (light, y-axis only) ---------------------------------------------
@@ -59,7 +68,7 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "16px")
-  .text("Probability p");
+  .text(PROBABILITY);
 
 g.append("text")
   .attr("transform", "rotate(-90)")
@@ -103,7 +112,7 @@ g.append("path")
   .attr("d", line);
 
 // --- Annotation: shared maximum at p=0.5 (spec-requested) ---------------------
-const guideX = x(0.5);
+const guideX = x(peakP);
 g.append("line")
   .attr("x1", guideX)
   .attr("x2", guideX)
@@ -114,18 +123,18 @@ g.append("line")
   .attr("stroke-dasharray", "4,4")
   .attr("opacity", 0.6);
 
-g.append("circle").attr("cx", guideX).attr("cy", y(gini(0.5))).attr("r", 7).attr("fill", t.palette[0]);
-g.append("circle").attr("cx", guideX).attr("cy", y(entropy(0.5))).attr("r", 7).attr("fill", t.palette[1]);
+g.append("circle").attr("cx", guideX).attr("cy", y(gini(peakP))).attr("r", 7).attr("fill", t.palette[0]);
+g.append("circle").attr("cx", guideX).attr("cy", y(entropy(peakP))).attr("r", 7).attr("fill", t.palette[1]);
 
 // Label sits in the open gap between the two curves, clear of both lines.
 // Two-tier typography: bold value line, lighter-weight caption line.
 g.append("text")
   .attr("x", guideX + 18)
-  .attr("y", y((gini(0.5) + entropy(0.5)) / 2))
+  .attr("y", y((gini(peakP) + entropy(peakP)) / 2))
   .attr("fill", t.ink)
   .style("font-size", "14px")
   .style("font-weight", "600")
-  .text("p = 0.5")
+  .text(`p = ${peakP}`)
   .append("tspan")
   .attr("x", guideX + 18)
   .attr("dy", 20)
