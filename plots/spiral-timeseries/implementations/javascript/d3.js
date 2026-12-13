@@ -1,45 +1,48 @@
 // anyplot.ai
 // spiral-timeseries: Spiral Time Series Chart
-// Library: d3 7.9.0 | JavaScript 22.23.2
-// Quality: 90/100 | Created: 2026-09-09
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 82/100 | Updated: 2026-12-13
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Daily average temperature over 5 years — one spiral revolution per year, so
-// seasons align vertically across turns.
-const YEARS = 5;
-const DAYS_PER_YEAR = 365;
-const N = YEARS * DAYS_PER_YEAR;
+// Columns: set these to your data's column names
+const DAY = "Date";  // role: date
+const TEMP = "Temperature (°C)";  // role: value
+const CYCLE = "Cycle period";  // role: cycle_period
 
-let seed = 42;
-const rand = () => {
-  seed = (seed * 1103515245 + 12345) & 0x7fffffff;
-  return seed / 0x7fffffff;
-};
-
-const MONTH_LENGTHS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+// Constants
 const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const monthStartDay = [];
-let cumDays = 0;
-for (const len of MONTH_LENGTHS) {
-  monthStartDay.push(cumDays);
-  cumDays += len;
-}
 
-const series = [];
-for (let i = 0; i < N; i++) {
-  const year = Math.floor(i / DAYS_PER_YEAR);
-  const dayOfYear = i % DAYS_PER_YEAR;
-  const seasonal = 15 + 12 * Math.sin((2 * Math.PI * (dayOfYear - 80)) / DAYS_PER_YEAR);
-  const warmingTrend = year * 0.4;
-  const dailyNoise = (rand() - 0.5) * 3;
-  series.push({ year, dayOfYear, value: seasonal + warmingTrend + dailyNoise });
-}
+// Data: replace this block with your own records, one object per day
+// (ISO date strings, null for a missing value)
+const data = (() => {
+  let seed = 42;
+  const rand = () => {
+    seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+    return seed / 0x7fffffff;
+  };
+  const days = d3.utcDay.range(new Date(Date.UTC(2021, 0, 1)), new Date(Date.UTC(2026, 0, 1)));
+  return days.map((day) => {
+    const yearStart = d3.utcYear.floor(day);
+    const phase = (day - yearStart) / (d3.utcYear.offset(yearStart, 1) - yearStart);
+    const seasonal = 15 + 12 * Math.sin(2 * Math.PI * (phase - 80 / 365));
+    const warmingTrend = (day.getUTCFullYear() - 2021) * 0.4;
+    const dailyNoise = (rand() - 0.5) * 3;
+    return { [DAY]: day.toISOString().slice(0, 10), [TEMP]: seasonal + warmingTrend + dailyNoise, [CYCLE]: "year" };
+  });
+})();
 
+// Plot
 // --- Spiral geometry ---------------------------------------------------------
+const rows = data.filter((d) => d[DAY] != null).map((d) => ({ date: new Date(d[DAY]), value: d[TEMP] }));
+const cycleName = data[0][CYCLE];
+const cycleStarts = d3.utcYear.range(d3.utcYear.floor(rows[0].date), d3.utcYear.offset(d3.utcYear.floor(rows[rows.length - 1].date), 1));
+const YEARS = cycleStarts.length;
+const firstStart = cycleStarts[0];
+const monthPhase = d3.range(12).map((m) => (Date.UTC(firstStart.getUTCFullYear(), m, 1) - firstStart) / (d3.utcYear.offset(firstStart, 1) - firstStart));
+
 const margin = { top: height * 0.092, right: width * 0.158, bottom: height * 0.033, left: width * 0.042 };
 const plotL = margin.left, plotR = width - margin.right;
 const plotT = margin.top, plotB = height - margin.bottom;
@@ -51,15 +54,18 @@ const r0 = width * 0.037;
 const totalAngle = YEARS * 2 * Math.PI;
 const k = (maxR - r0) / totalAngle;
 
-const points = series.map((d) => {
-  const theta = d.year * 2 * Math.PI + (d.dayOfYear / DAYS_PER_YEAR) * 2 * Math.PI;
+const points = rows.map((d) => {
+  const start = d3.utcYear.floor(d.date);
+  const cycle = start.getUTCFullYear() - firstStart.getUTCFullYear();
+  const phase = (d.date - start) / (d3.utcYear.offset(start, 1) - start);
+  const theta = (cycle + phase) * 2 * Math.PI;
   const r = r0 + k * theta;
   const a = theta - Math.PI / 2; // Jan 1 at the top, clockwise like a calendar
   return { x: cx + r * Math.cos(a), y: cy + r * Math.sin(a), r, value: d.value };
 });
 
 // --- Color scale: diverging around the 5-year mean, hot -> red, cold -> blue -
-const values = series.map((d) => d.value);
+const values = points.map((d) => d.value).filter((v) => v != null);
 const minV = d3.min(values);
 const maxV = d3.max(values);
 const meanV = d3.mean(values);
@@ -73,13 +79,13 @@ const g = svg.append("g");
 
 // --- Radial grid: month boundaries (same angle every revolution) -------------
 g.selectAll("line.month-spoke")
-  .data(monthStartDay)
+  .data(monthPhase)
   .join("line")
   .attr("class", "month-spoke")
   .attr("x1", cx)
   .attr("y1", cy)
-  .attr("x2", (d) => cx + (maxR + width * 0.015) * Math.cos((d / DAYS_PER_YEAR) * 2 * Math.PI - Math.PI / 2))
-  .attr("y2", (d) => cy + (maxR + width * 0.015) * Math.sin((d / DAYS_PER_YEAR) * 2 * Math.PI - Math.PI / 2))
+  .attr("x2", (d) => cx + (maxR + width * 0.015) * Math.cos(d * 2 * Math.PI - Math.PI / 2))
+  .attr("y2", (d) => cy + (maxR + width * 0.015) * Math.sin(d * 2 * Math.PI - Math.PI / 2))
   .attr("stroke", t.grid)
   .attr("stroke-width", 1)
   .attr("stroke-dasharray", "2,5");
@@ -88,17 +94,17 @@ g.selectAll("text.month-label")
   .data(MONTH_NAMES)
   .join("text")
   .attr("class", "month-label")
-  .attr("x", (_, i) => cx + (maxR + width * 0.033) * Math.cos((monthStartDay[i] / DAYS_PER_YEAR) * 2 * Math.PI - Math.PI / 2))
-  .attr("y", (_, i) => cy + (maxR + width * 0.033) * Math.sin((monthStartDay[i] / DAYS_PER_YEAR) * 2 * Math.PI - Math.PI / 2))
+  .attr("x", (_, i) => cx + (maxR + width * 0.033) * Math.cos(monthPhase[i] * 2 * Math.PI - Math.PI / 2))
+  .attr("y", (_, i) => cy + (maxR + width * 0.033) * Math.sin(monthPhase[i] * 2 * Math.PI - Math.PI / 2))
   .attr("text-anchor", "middle")
   .attr("dominant-baseline", "middle")
   .attr("fill", t.inkSoft)
-  .style("font-size", "14px")
+  .style("font-size", "16px")
   .text((d) => d);
 
 // --- Spiral line, colored by temperature along its length --------------------
 g.selectAll("line.segment")
-  .data(d3.pairs(points))
+  .data(d3.pairs(points).filter((p) => p[0].value != null && p[1].value != null))
   .join("line")
   .attr("class", "segment")
   .attr("x1", (d) => d[0].x)
@@ -119,9 +125,9 @@ for (let year = 0; year < YEARS; year++) {
     .attr("text-anchor", "end")
     .attr("dominant-baseline", "middle")
     .attr("fill", t.ink)
-    .style("font-size", "13px")
+    .style("font-size", "15px")
     .style("font-weight", "600")
-    .text(`Year ${year + 1}`);
+    .text(`${cycleName[0].toUpperCase()}${cycleName.slice(1)} ${year + 1}`);
 }
 
 // --- Color legend (vertical gradient bar) -------------------------------------
@@ -158,20 +164,20 @@ svg
 
 svg
   .append("text")
-  .attr("x", legendX + legendWidth / 2)
+  .attr("x", legendX)
   .attr("y", legendTop - 16)
-  .attr("text-anchor", "middle")
+  .attr("text-anchor", "start")
   .attr("fill", t.ink)
   .style("font-size", "14px")
   .style("font-weight", "600")
-  .text("Temp");
+  .text(TEMP);
 
 svg
   .append("text")
   .attr("x", legendX + legendWidth + 8)
   .attr("y", legendTop + 5)
   .attr("fill", t.inkSoft)
-  .style("font-size", "13px")
+  .style("font-size", "15px")
   .text(`${maxV.toFixed(1)}°C`);
 
 svg
@@ -179,7 +185,7 @@ svg
   .attr("x", legendX + legendWidth + 8)
   .attr("y", (legendTop + legendBottom) / 2 + 5)
   .attr("fill", t.inkSoft)
-  .style("font-size", "13px")
+  .style("font-size", "15px")
   .text(`${meanV.toFixed(1)}°C avg`);
 
 svg
@@ -187,7 +193,7 @@ svg
   .attr("x", legendX + legendWidth + 8)
   .attr("y", legendBottom)
   .attr("fill", t.inkSoft)
-  .style("font-size", "13px")
+  .style("font-size", "15px")
   .text(`${minV.toFixed(1)}°C`);
 
 // --- Title ---------------------------------------------------------------------
@@ -207,5 +213,5 @@ svg
   .attr("y", height * 0.065)
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
-  .style("font-size", "15px")
-  .text("Daily average temperature · one revolution = one year");
+  .style("font-size", "17px")
+  .text(`Daily average temperature · one revolution = one ${cycleName}`);
