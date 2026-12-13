@@ -2,9 +2,9 @@ library: d3
 language: javascript
 specification_id: mohr-circle
 created: '2026-08-26T08:59:51Z'
-updated: '2026-12-13T11:57:02Z'
+updated: '2026-12-13T12:03:56Z'
 generated_by: claude-sonnet
-workflow_run: 49106088816
+workflow_run: 49106657358
 issue: 4432
 language_version: 22.23.5
 library_version: 7.9.2
@@ -12,12 +12,12 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/mohr-circ
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/mohr-circle/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/mohr-circle/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/mohr-circle/javascript/d3/plot-dark.html
-quality_score: 86
+quality_score: 88
 review:
   strengths:
   - 'Mathematically exact construction: center, radius, σ1, σ2, τmax and 2θp all computed
     from the three stress components, not hardcoded'
-  - Equal MPa-per-pixel on both axes (symmetric domains on a square plot area) keeps
+  - Equal MPa per pixel on both axes (symmetric domains on a square plot area) keeps
     the circle a true circle
   - 'Clear visual hierarchy: principal stresses and τmax as larger, bolder focal markers
     drawn last; construction geometry thin, dashed and translucent'
@@ -26,30 +26,26 @@ review:
   - Theme tokens threaded through every element; both renders fully legible with identical
     data colors
   weaknesses:
-  - 'VQ-02 (both): the 3 px circle stroke runs through three labels — through ''101.1''
-    of the σ1 label, through ''8.9'' of the σ2 label, and through the ''B'' of the
-    B label — because each label is placed straight above/below its point on the circle
-    → keep every label fully clear of the circle line (σ1/σ2 labels outside the circle,
-    e.g. anchor ''start'' right of σ1 and ''end'' left of σ2; B label below-right
-    clear of the stroke). Likely cause: extremes dx: 0 with anchor ''middle'' for
-    σ1/σ2 and dx: 16, dy: 24 for B.'
-  - 'Suggestion: the center label ''C'' sits a few pixels from the dashed A–B diameter;
+  - 'CQ-04 (code): `const arcEnd = polar(arcRStress, thetaA)` in the angle-arc block
+    is computed and never used → delete it (the d3.path() arc already ends at thetaA).
+    Likely cause: a leftover from an earlier arc approach.'
+  - 'Suggestion: the center label ''C'' sits a few pixels from the dashed A-B diameter;
     a slightly larger offset would read cleaner.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold title 'Steel Plate in Combined Loading · mohr-circle · javascript · d3 · anyplot.ai' (~62% width), axis titles 'Normal Stress σ (MPa)' / 'Shear Stress τ (MPa)', tick labels 0–120 and −60–60 in dark ink; light grid and dashed gray reference lines through C. All readable.
-      Data: #009E73 circle (3 px stroke, faint green fill) centered at (55, 0), R≈46; lavender A at (90, 30) and blue B at (20, −30) joined by a thin dashed diameter; ochre σ1=101.1, σ2=8.9 and τmax=46.1 (top and bottom) markers with bold labels; 2θp ≈ 40.6° arc from the σ axis to the diameter. The circle stroke passes through the σ1, σ2 and B labels.
-      Legibility verdict: PASS (labels readable, but crossed by the circle line)
+      Chrome: bold title 'Steel Plate in Combined Loading · mohr-circle · javascript · d3 · anyplot.ai' (~62 % width), axis titles 'Normal Stress σ (MPa)' / 'Shear Stress τ (MPa)', ticks -10..120 and -60..60 in soft ink; light grid and dashed grey reference lines through C. All readable.
+      Data: #009E73 circle (3 px stroke, faint green fill) centered at (55, 0), R ≈ 46; lavender A at (90, 30) and blue B at (20, -30) joined by a thin dashed diameter; ochre markers σ1 = 101.1 (label right, outside the circle), σ2 = 8.9 (label left, outside), τmax = 46.1 top and bottom with bold labels; 2θp ≈ 40.6° arc from the σ axis to the diameter. No label is crossed by the circle stroke.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, not pure black; the circle interior has the faint green fill.
+      Background: warm near-black #1A1A17, not pure black; the circle interior carries the faint green fill.
       Chrome: title, axis titles and ticks in light ink, all readable; grid and reference lines subtle. No dark-on-dark text.
-      Data: green, lavender, blue and ochre identical to the light render; only chrome flipped. Same stroke-through-label collisions at σ1, σ2 and B.
+      Data: green, lavender, blue and ochre identical to the light render; only chrome flipped. Same clear label placement.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -57,36 +53,37 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit px sizes (16 px ticks, 20 px axis titles, 24 px-scaled title)
-          within the d3 prompt's 14–22 px range; all readable in both themes
+        comment: Explicit px sizes (16 px ticks and labels, 20 px axis titles, 24
+          px-scaled title), within the d3 prompt's 14-22 px range; every text readable
+          in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: 'Text collides with the circle stroke: the σ1, σ2 and B labels are
-          crossed by the 3 px circle line (defect line)'
+        passed: true
+        comment: 'No text collides with other text or with the circle: the σ1/σ2 labels
+          sit outside the circle and the B label below-left, clear of the stroke'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Circle stroke, r=8 construction points and r=11 principal/shear points
-          all clearly visible in both themes
+        comment: 3 px circle stroke, r=8 construction points and r=11 principal/shear
+          points with page-colored halos, all clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green, lavender, blue and ochre are distinct in hue and lightness;
-          labels carry the meaning, so no color is the sole signal
+        comment: Green, lavender, blue and ochre differ in hue and lightness; every
+          point is direct-labeled, so color is never the sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas with an equal-aspect square plot area; title, labels
-          and axes fit with balanced margins, nothing clipped
+        comment: Square canvas with a square, equal-aspect plot area; title, axis
+          titles and all labels fit with balanced margins, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -99,35 +96,34 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Circle in #009E73 (palette[0]); A, B and extremes in Imprint positions
-          2–4; backgrounds #FAF8F1 / #1A1A17'
+        comment: 'Circle in #009E73 (palette[0]); A, B and the extremes in Imprint
+          positions 2-4, identical across themes; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 12
+      score: 13
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
+        passed: false
         comment: Three deliberate typographic weights (700 for principal values, 600
-          for construction points, regular soft ink for C and 2θp) and an 8% translucent
-          circle fill
+          for A/B, regular soft ink for C and 2θp) and an 8 % translucent circle fill
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
-        passed: true
-        comment: Construction geometry (diameter, angle arc) drawn thin, dashed and
-          at 0.4–0.6 opacity so it recedes behind the circle; page-colored halos on
+        passed: false
+        comment: Construction geometry (A-B diameter, angle arc) thin, dashed and
+          at 0.4-0.6 opacity so it recedes behind the circle; page-colored halos on
           markers
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
-        passed: true
+        passed: false
         comment: 'Principal stresses and τmax chosen as the focal tier: larger markers,
-          bolder labels, drawn last — a hierarchy the Notes do not prescribe'
+          bolder labels, drawn last, a hierarchy the Notes do not prescribe'
     spec_compliance:
       score: 15
       max: 15
@@ -143,16 +139,16 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Circle at C with the Notes' radius, σ1/σ2 on the axis, τmax top and
-          bottom, A and B on a diameter, 2θp arc at the center, axis labels, light
-          grid and dashed center reference lines — every Notes bullet and C1–C5 present
+        comment: 'Circle at C with the Notes'' radius, σ1/σ2 on the axis, τmax top
+          and bottom, A and B on a diameter, 2θp arc at the center, axis labels, light
+          grid and dashed center reference lines: every Notes bullet and C1-C5 present'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: All marks at their computed values; equal MPa-per-pixel on both axes
-          (symmetric spans, square plot area); 2θp arc spans exactly 0→40.6°
+        comment: All marks at their computed values; symmetric spans on a square plot
+          area give equal MPa per pixel; the 2θp arc spans exactly 0 to 40.6°
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -169,24 +165,25 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Nonzero τxy gives a tilted diameter and a visible 2θp; all Mohr's-circle
-          aspects shown
+        comment: Nonzero τxy gives a tilted diameter and a visible 2θp; every Mohr's-circle
+          aspect shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Steel plate under combined loading, neutral engineering scenario
+        comment: 'Steel plate under combined loading: a neutral, plausible engineering
+          scenario with realistic MPa values'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked from code and render: center 55 MPa, R=√(35²+30²)=46.1,
-          σ1=101.1, σ2=8.9, τmax=46.1, 2θp=atan2(30,35)=40.6° — all computed, all
-          read correctly off the axes'
+        comment: 'Checked in code and render: center 55, R = √(35² + 30²) = 46.1,
+          σ1 = 101.1, σ2 = 8.9, τmax = 46.1, 2θp = atan2(30, 35) = 40.6°; all computed,
+          all read correctly off the axes'
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -194,8 +191,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom, marked Data and Plot blocks; one short polar() helper
-          above its first use
+        comment: 'Top to bottom: role constants, a records Data block, then Plot;
+          one short polar() helper above its first use'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -210,18 +207,17 @@ review:
         comment: Only the d3 global
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Geometry derived once from the stress state; no dead code, no fake
-          UI
+        passed: false
+        comment: Unused arcEnd variable left in the arc block (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Mounts into #container sized from ANYPLOT_SIZE; harness saves plot-{theme}.png/html;
-          d3 v7 API'
+        comment: 'Mounts into #container sized from ANYPLOT_SIZE; the harness saves
+          plot-{theme}.png/html; d3 v7 API'
     library_mastery:
       score: 6
       max: 10
@@ -230,29 +226,28 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Linear scales, axis generators reused as grid (tickSize(-iw), tickFormat('')),
-          selectAll(null).data().join('g') for both point tiers
+        passed: false
+        comment: Linear scales, axis generators reused as the grid (tickSize(-iw),
+          tickFormat('')), selectAll(null).data().join('g') for both point tiers
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
+        passed: false
         comment: d3.path() arc construction for the 2θp angle sharing the scale geometry
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  rendered_at: '2026-12-13T11:53:57Z'
+  rendered_at: '2026-12-13T12:00:38Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - patches
+  - layer-composition
   - html-export
-  patterns:
-  - explicit-figure
+  patterns: []
   dataprep: []
   styling:
   - alpha-blending
-  - grid-styling
-  - publication-ready
+  - edge-highlighting
