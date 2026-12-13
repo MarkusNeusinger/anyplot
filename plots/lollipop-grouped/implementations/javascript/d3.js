@@ -1,7 +1,7 @@
 // anyplot.ai
 // lollipop-grouped: Grouped Lollipop Chart
-// Library: d3 7.9.0 | JavaScript 22.23.2
-// Quality: 92/100 | Created: 2026-09-02
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 87/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -9,23 +9,36 @@ const margin = { top: 150, right: 90, bottom: 80, left: 210 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Model benchmark: three metrics per algorithm, sorted ascending by mean score
-// so scaleBand's range([ih,0]) puts the strongest model at the top.
-const metrics = ["Accuracy", "Precision", "Recall"];
-// Gradient Boosting trades precision for recall (a realistic classifier
-// trade-off), breaking the otherwise strict Accuracy > Precision > Recall
-// ordering shared by the other four models.
-const models = [
-  { name: "SVM (RBF)", Accuracy: 85.1, Precision: 84.0, Recall: 82.3 },
-  { name: "Logistic Regression", Accuracy: 87.9, Precision: 86.4, Recall: 85.1 },
-  { name: "Random Forest", Accuracy: 92.3, Precision: 91.5, Recall: 90.2 },
-  { name: "Gradient Boosting", Accuracy: 94.7, Precision: 92.6, Recall: 93.8 },
-  { name: "Neural Network", Accuracy: 96.2, Precision: 95.4, Recall: 94.8 },
-];
-const cells = models.flatMap((m) =>
-  metrics.map((metric) => ({ model: m.name, metric, value: m[metric] })),
+// Columns: set these to your data's column names
+const MODEL = "Model";  // role: category
+const METRIC = "Metric";  // role: series
+const SCORE = "Score (%)";  // role: value
+
+// Data: replace this block with your own records, one object per row
+const scores = {
+  "SVM (RBF)": [85.1, 84.0, 82.3],
+  "Logistic Regression": [87.9, 86.4, 85.1],
+  "Random Forest": [92.3, 91.5, 90.2],
+  // Gradient Boosting trades precision for recall, breaking the strict
+  // Accuracy > Precision > Recall ordering of the other models.
+  "Gradient Boosting": [94.7, 92.6, 93.8],
+  "Neural Network": [96.2, 95.4, 94.8],
+};
+const data = Object.entries(scores).flatMap(([model, values]) =>
+  ["Accuracy", "Precision", "Recall"].map((metric, i) => ({
+    [MODEL]: model,
+    [METRIC]: metric,
+    [SCORE]: values[i],
+  })),
 );
+
+// Plot: reads only data and the constants above
+const rows = data.filter((d) => d[SCORE] != null);
+const metrics = Array.from(new Set(data.map((d) => d[METRIC])));
+// Models sorted ascending by mean score so range([ih, 0]) puts the strongest at the top row.
+const models = d3
+  .sort(d3.rollups(rows, (v) => d3.mean(v, (d) => d[SCORE]), (d) => d[MODEL]), (a, b) => d3.ascending(a[1], b[1]))
+  .map(([model]) => model);
 
 // --- SVG mount ----------------------------------------------------------------
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
@@ -34,7 +47,7 @@ const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.t
 // --- Scales -------------------------------------------------------------------
 const y0 = d3
   .scaleBand()
-  .domain(models.map((m) => m.name))
+  .domain(models)
   .range([ih, 0])
   .paddingInner(0.4)
   .paddingOuter(0.25);
@@ -43,9 +56,10 @@ const x = d3.scaleLinear().domain([0, 100]).range([0, iw]);
 const color = d3.scaleOrdinal().domain(metrics).range(t.palette);
 
 // --- Top-performer highlight (data-storytelling focal point) ------------------
-// Neural Network sorts last (highest accuracy) and lands at the top row.
-const topModel = models[models.length - 1];
-const topBandTop = y0(topModel.name);
+// The model with the highest value of the first metric (accuracy) gets the highlight.
+const topCell = d3.greatest(rows.filter((d) => d[METRIC] === metrics[0]), (d) => d[SCORE]);
+const topModel = topCell[MODEL];
+const topBandTop = y0(topModel);
 const topBandHeight = y0.bandwidth();
 const bandPad = 14;
 g.append("rect")
@@ -89,7 +103,7 @@ for (const ax of [xAxis, yAxis]) {
 }
 yAxis
   .selectAll(".tick")
-  .filter((d) => d === topModel.name)
+  .filter((d) => d === topModel)
   .select("text")
   .attr("fill", t.ink)
   .style("font-weight", "700");
@@ -101,45 +115,45 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "16px")
-  .text("Score (%)");
+  .text(SCORE);
 
 // --- Grouped lollipops --------------------------------------------------------
-const cellY = (d) => y0(d.model) + y1(d.metric) + y1.bandwidth() / 2;
+const cellY = (d) => y0(d[MODEL]) + y1(d[METRIC]) + y1.bandwidth() / 2;
 
 g.selectAll(".stem")
-  .data(cells)
+  .data(rows)
   .join("line")
   .attr("class", "stem")
   .attr("x1", 0)
-  .attr("x2", (d) => x(d.value))
+  .attr("x2", (d) => x(d[SCORE]))
   .attr("y1", cellY)
   .attr("y2", cellY)
-  .attr("stroke", (d) => color(d.metric))
+  .attr("stroke", (d) => color(d[METRIC]))
   .attr("stroke-width", 2.5)
   .attr("stroke-opacity", 0.7);
 
 g.selectAll(".dot")
-  .data(cells)
+  .data(rows)
   .join("circle")
   .attr("class", "dot")
-  .attr("cx", (d) => x(d.value))
+  .attr("cx", (d) => x(d[SCORE]))
   .attr("cy", cellY)
   .attr("r", 8)
-  .attr("fill", (d) => color(d.metric))
+  .attr("fill", (d) => color(d[METRIC]))
   .attr("stroke", t.pageBg)
   .attr("stroke-width", 2);
 
 g.selectAll(".val")
-  .data(cells)
+  .data(rows)
   .join("text")
   .attr("class", "val")
-  .attr("x", (d) => x(d.value) + 14)
+  .attr("x", (d) => x(d[SCORE]) + 14)
   .attr("y", cellY)
   .attr("dy", "0.35em")
   .attr("fill", t.ink)
   .style("font-size", "17px")
   .style("font-weight", "500")
-  .text((d) => d.value.toFixed(1));
+  .text((d) => d[SCORE].toFixed(1));
 
 // --- Top-performer callout ---------------------------------------------------
 g.append("text")
@@ -149,7 +163,7 @@ g.append("text")
   .attr("fill", t.palette[0])
   .style("font-size", "14px")
   .style("font-weight", "700")
-  .text(`★ Top performer — highest accuracy (${topModel.Accuracy.toFixed(1)}%)`);
+  .text(`★ Top performer — highest ${metrics[0].toLowerCase()} (${topCell[SCORE].toFixed(1)}%)`);
 
 // --- Legend ---------------------------------------------------------------------
 const legend = svg.append("g").attr("transform", "translate(0, 96)");
