@@ -46,7 +46,6 @@ const groups = [...new Set(data.map((d) => d[GROUP]))];
 // --- Scales -------------------------------------------------------------
 const x0 = d3.scaleBand().domain(categories).range([0, iw]).paddingInner(0.35).paddingOuter(0.15);
 const x1 = d3.scaleBand().domain(groups).range([0, x0.bandwidth()]).padding(0.18);
-const y = d3.scaleLinear().domain([0, d3.max(data, (d) => d[VALUE])]).nice().range([ih, 0]);
 const color = d3.scaleOrdinal().domain(groups).range(t.palette);
 
 // --- Kernel density estimation (per category-group violin) ------------------
@@ -60,24 +59,27 @@ function kernelDensityEstimator(kernel, gridPoints) {
   return (sample) => gridPoints.map((gp) => [gp, d3.mean(sample, (v) => kernel(gp - v))]);
 }
 
-const yMax = y.domain()[1];
+// Fixed bandwidth shared across violins so widths stay comparable. The
+// Epanechnikov kernel has support of exactly one bandwidth, so each violin's
+// grid spans its sample range +/- one bandwidth: the outline ends where the
+// density ends, and the y domain is extended to hold the longest violin.
+const bandwidth = d3.max(data, (d) => d[VALUE]) * 0.07;
+const y = d3
+  .scaleLinear()
+  .domain([Math.max(0, d3.min(data, (d) => d[VALUE]) - bandwidth), d3.max(data, (d) => d[VALUE]) + bandwidth])
+  .nice()
+  .range([ih, 0]);
 
 const subBandwidth = x1.bandwidth();
 const halfWidth = subBandwidth * 0.46;
 
-// Fixed bandwidth (shared across violins so widths stay comparable); each
-// violin's density grid is still clipped to its own data range (+3
-// bandwidths) rather than the shared axis domain — otherwise the
-// Epanechnikov kernel's near-zero tail gets stroked as a thin needle
-// spanning most of the axis.
-const bandwidth = yMax * 0.07;
 const violins = categories.flatMap((category) =>
   groups.map((group) => {
     const sample = data.filter((d) => d[CATEGORY] === category && d[GROUP] === group).map((d) => d[VALUE])
       .filter((v) => v != null);
     const [sampleMin, sampleMax] = d3.extent(sample);
-    const lo = Math.max(0, sampleMin - bandwidth * 3);
-    const hi = Math.min(yMax, sampleMax + bandwidth * 3);
+    const lo = sampleMin - bandwidth;
+    const hi = sampleMax + bandwidth;
     const gridPoints = d3.range(60).map((i) => lo + (i / 59) * (hi - lo));
     const density = kernelDensityEstimator(kernelEpanechnikov(bandwidth), gridPoints)(sample);
     const maxDensity = d3.max(density, (d) => d[1]);
