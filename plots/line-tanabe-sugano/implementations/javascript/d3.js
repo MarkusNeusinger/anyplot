@@ -1,20 +1,65 @@
 // anyplot.ai
 // line-tanabe-sugano: Tanabe-Sugano Diagram for Crystal Field Theory
-// Library: d3 7.9.0 | JavaScript 22.23.3
-// Quality: 90/100 | Created: 2026-10-01
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 90/100 | Updated: 2026-12-13
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
-const margin = { top: 124, right: 152, bottom: 96, left: 112 };
+const margin = { top: 124, right: 176, bottom: 96, left: 112 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
-const FIELD_MAX = 40; // Δ_o/B
-const ENERGY_MAX = 80; // E/B
-const LABEL_PX = 18;
+const LABEL_PX = 22;
 // Imprint muted anchor — the "rest" class, here the weak spin-forbidden terms.
 const MUTED = window.ANYPLOT_THEME === "dark" ? "#A8A79F" : "#6B6A63";
 
+// Constants
+const ENERGY_MAX = 80; // E/B, the textbook upper limit of the diagram
+
+// Data: replace this block with your own term curves, one object per term
+// Tanabe-Sugano matrices for d² (V³⁺) at C/B = 4.42. Energies in units of B
+// relative to the Racah A parameter, with q = Dq/B. Every term is an eigenvalue
+// of its strong-field block, so terms sharing symmetry and multiplicity repel
+// each other instead of crossing. At q = 0 the eigenvalues reduce to the
+// free-ion terms (³F −8B, ³P 7B, ¹D −3B+2C, ¹G 4B+2C, ¹S 14B+7C).
+const data = (() => {
+  const CB = 4.42;
+  const eigen = (a, b, offDiag) => {
+    const centre = (a + b) / 2;
+    const spread = Math.hypot((a - b) / 2, offDiag);
+    return [centre - spread, centre + spread];
+  };
+  const tripletT1 = (q) => eigen(-5 - 12 * q, 4 - 2 * q, 6);
+  const singletE = (q) => eigen(1 + 2 * CB - 12 * q, 2 * CB + 8 * q, 2 * Math.sqrt(3));
+  const singletT2 = (q) => eigen(1 + 2 * CB - 12 * q, 2 * CB - 2 * q, 2 * Math.sqrt(3));
+  const singletA1 = (q) => eigen(10 + 5 * CB - 12 * q, 8 + 4 * CB + 8 * q, Math.sqrt(6) * (2 + CB));
+  const terms = [
+    { symbol: "^{3}T_{1g}(F)", allowed: true, energy: (q) => tripletT1(q)[0] },
+    { symbol: "^{3}T_{2g}", allowed: true, energy: (q) => -8 - 2 * q },
+    { symbol: "^{3}T_{1g}(P)", allowed: true, energy: (q) => tripletT1(q)[1] },
+    { symbol: "^{3}A_{2g}", allowed: true, energy: (q) => -8 + 8 * q },
+    { symbol: "^{1}E_{g}(D)", allowed: false, energy: (q) => singletE(q)[0] },
+    { symbol: "^{1}T_{2g}(D)", allowed: false, energy: (q) => singletT2(q)[0] },
+    { symbol: "^{1}T_{1g}", allowed: false, energy: (q) => 4 + 2 * CB - 2 * q },
+    { symbol: "^{1}A_{1g}(G)", allowed: false, energy: (q) => singletA1(q)[0] },
+    { symbol: "^{1}T_{2g}(G)", allowed: false, energy: (q) => singletT2(q)[1] },
+    { symbol: "^{1}E_{g}(G)", allowed: false, energy: (q) => singletE(q)[1] },
+    { symbol: "^{1}A_{1g}(S)", allowed: false, energy: (q) => singletA1(q)[1] },
+  ];
+  // Δ_o/B = 10·Dq/B, 321 samples. The ground term ³T₁g(F) is the energy
+  // reference, so it is a flat curve along E/B = 0.
+  const field = d3.range(0, 40 + 1e-9, 0.125);
+  return terms.map((term) => ({
+    symbol: term.symbol,
+    allowed: term.allowed,
+    points: field.map((fieldStrength) => ({
+      fieldStrength,
+      energy: term.energy(fieldStrength / 10) - tripletT1(fieldStrength / 10)[0],
+    })),
+  }));
+})();
+
+// Plot: reads only data and the constants above
 // Term symbols are written in a tiny markup — "^{3}T_{1g}(F)" — and typeset into
 // tspans so the multiplicity is a true superscript and the Mulliken index a true
 // subscript, instead of printing the plain-text key.
@@ -31,57 +76,23 @@ const typeset = (node, markup, px) => {
   }
 };
 
-// --- Data: Tanabe-Sugano matrices for d² (V³⁺) at C/B = 4.42 ------------------
-// Energies in units of B relative to the Racah A parameter, with q = Dq/B. Every
-// term is an eigenvalue of its strong-field block, so terms sharing symmetry and
-// multiplicity repel each other instead of crossing — the avoided crossings fall
-// out of the algebra. At q = 0 the eigenvalues reduce to the free-ion terms
-// (³F −8B, ³P 7B, ¹D −3B+2C, ¹G 4B+2C, ¹S 14B+7C).
-const CB = 4.42;
-const eigen = (a, b, offDiag) => {
-  const centre = (a + b) / 2;
-  const spread = Math.hypot((a - b) / 2, offDiag);
-  return [centre - spread, centre + spread];
-};
-const tripletT1 = (q) => eigen(-5 - 12 * q, 4 - 2 * q, 6);
-const singletE = (q) => eigen(1 + 2 * CB - 12 * q, 2 * CB + 8 * q, 2 * Math.sqrt(3));
-const singletT2 = (q) => eigen(1 + 2 * CB - 12 * q, 2 * CB - 2 * q, 2 * Math.sqrt(3));
-const singletA1 = (q) => eigen(10 + 5 * CB - 12 * q, 8 + 4 * CB + 8 * q, Math.sqrt(6) * (2 + CB));
-
-const terms = [
-  { symbol: "^{3}T_{1g}(F)", allowed: true, color: t.palette[0], energy: (q) => tripletT1(q)[0] },
-  { symbol: "^{3}T_{2g}", allowed: true, color: t.palette[1], energy: (q) => -8 - 2 * q },
-  { symbol: "^{3}T_{1g}(P)", allowed: true, color: t.palette[2], energy: (q) => tripletT1(q)[1] },
-  { symbol: "^{3}A_{2g}", allowed: true, color: t.palette[3], energy: (q) => -8 + 8 * q },
-  { symbol: "^{1}E_{g}(D)", allowed: false, color: MUTED, energy: (q) => singletE(q)[0] },
-  { symbol: "^{1}T_{2g}(D)", allowed: false, color: MUTED, energy: (q) => singletT2(q)[0] },
-  { symbol: "^{1}T_{1g}", allowed: false, color: MUTED, energy: (q) => 4 + 2 * CB - 2 * q },
-  { symbol: "^{1}A_{1g}(G)", allowed: false, color: MUTED, energy: (q) => singletA1(q)[0] },
-  { symbol: "^{1}T_{2g}(G)", allowed: false, color: MUTED, energy: (q) => singletT2(q)[1] },
-  { symbol: "^{1}E_{g}(G)", allowed: false, color: MUTED, energy: (q) => singletE(q)[1] },
-  { symbol: "^{1}A_{1g}(S)", allowed: false, color: MUTED, energy: (q) => singletA1(q)[1] },
-];
-
-// Δ_o/B = 10·Dq/B, 321 samples; the ground term ³T₁g(F) is the energy reference,
-// so it is a flat curve along E/B = 0.
-const field = d3.range(0, FIELD_MAX + 1e-9, 0.125);
-const curves = terms.map((term) => ({
+// Spin-allowed terms take the Imprint positions in order, the rest the muted anchor.
+const curves = data.map((term, i) => ({
   ...term,
-  points: field.map((fieldStrength) => ({
-    fieldStrength,
-    energy: term.energy(fieldStrength / 10) - tripletT1(fieldStrength / 10)[0],
-  })),
+  color: term.allowed ? t.palette[data.slice(0, i).filter((d) => d.allowed).length] : MUTED,
 }));
+const FIELD_MAX = d3.max(data, (term) => d3.max(term.points, (p) => p.fieldStrength));
+const firstAllowed = curves.find((curve) => curve.allowed);
 
-// --- SVG mount ---------------------------------------------------------------
+// SVG mount
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
 const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
 
-// --- Scales ------------------------------------------------------------------
+// Scales
 const x = d3.scaleLinear().domain([0, FIELD_MAX]).range([0, iw]);
 const y = d3.scaleLinear().domain([0, ENERGY_MAX]).range([ih, 0]);
 
-// --- Grid --------------------------------------------------------------------
+// Grid
 g.append("g")
   .selectAll("line")
   .data(x.ticks(8))
@@ -99,7 +110,7 @@ g.append("g")
   .attr("x2", iw)
   .attr("stroke", t.grid);
 
-// --- Axes --------------------------------------------------------------------
+// Axes
 const xAxis = g
   .append("g")
   .attr("transform", `translate(0,${ih})`)
@@ -126,7 +137,7 @@ svg
   .style("font-size", "19px")
   .text("Reduced term energy E/B");
 
-// --- Term curves: spin-allowed thick and solid, spin-forbidden thin and dashed
+// Term curves: spin-allowed thick and solid, spin-forbidden thin and dashed
 svg.append("clipPath").attr("id", "plot-area").append("rect").attr("width", iw).attr("height", ih);
 const line = d3
   .line()
@@ -140,10 +151,10 @@ g.append("g")
   .attr("d", (curve) => line(curve.points))
   .attr("fill", "none")
   .attr("stroke", (curve) => curve.color)
-  .attr("stroke-width", (curve) => (curve.allowed ? 4 : 2))
-  .attr("stroke-dasharray", (curve) => (curve.allowed ? null : "11 8"));
+  .attr("stroke-width", (curve) => (curve.allowed ? 5.5 : 3))
+  .attr("stroke-dasharray", (curve) => (curve.allowed ? null : "12 8"));
 
-// --- Term labels at the right edge, or where a curve leaves the top ----------
+// Term labels at the right edge, or where a curve leaves the top
 const labels = curves.map((curve) => {
   const end = curve.points[curve.points.length - 1];
   if (end.energy <= ENERGY_MAX) {
@@ -156,29 +167,32 @@ const labels = curves.map((curve) => {
     ...curve,
     atEdge: false,
     px: x(anchor.fieldStrength) - 12,
-    py: y(anchor.energy) - 20,
+    py: y(anchor.energy) - 24,
   };
 });
 // Where two curves end near-coincident, the labels move apart — the curves stay
 // on their data values.
 const atEdge = labels.filter((label) => label.atEdge).sort((a, b) => a.py - b.py);
 atEdge.forEach((label, i) => {
-  if (i > 0) label.py = Math.max(label.py, atEdge[i - 1].py + LABEL_PX + 6);
+  if (i > 0) label.py = Math.max(label.py, atEdge[i - 1].py + LABEL_PX + 5);
 });
-for (const label of labels) {
-  const node = svg
-    .append("text")
-    .attr("x", margin.left + label.px)
-    .attr("y", margin.top + label.py)
-    .attr("text-anchor", label.atEdge ? "start" : "end")
-    .attr("dominant-baseline", "middle")
-    .attr("fill", label.color)
-    .style("font-size", `${LABEL_PX}px`)
-    .style("font-weight", label.allowed ? "600" : "400");
-  typeset(node, label.symbol, LABEL_PX);
-}
+svg
+  .selectAll("text.term")
+  .data(labels)
+  .join("text")
+  .attr("class", "term")
+  .attr("x", (label) => margin.left + label.px)
+  .attr("y", (label) => margin.top + label.py)
+  .attr("text-anchor", (label) => (label.atEdge ? "start" : "end"))
+  .attr("dominant-baseline", "middle")
+  .attr("fill", (label) => label.color)
+  .style("font-size", `${LABEL_PX}px`)
+  .style("font-weight", (label) => (label.allowed ? "600" : "400"))
+  .each(function (label) {
+    typeset(d3.select(this), label.symbol, LABEL_PX);
+  });
 
-// --- Title, subtitle and the spin-selection key ------------------------------
+// Title, subtitle and the spin-selection key
 svg
   .append("text")
   .attr("x", width / 2)
@@ -197,26 +211,27 @@ const subtitle = svg
   .style("font-size", "18px");
 typeset(subtitle, "d^{2} ion (V^{3+}) in an octahedral field · C/B = 4.42", 18);
 
-const legend = g.append("g").attr("transform", "translate(28,30)");
 const key = [
-  { text: "Spin-allowed (ΔS = 0)", color: t.palette[0], dash: null, stroke: 4 },
-  { text: "Spin-forbidden", color: MUTED, dash: "11 8", stroke: 2 },
+  { text: "Spin-allowed (ΔS = 0)", color: firstAllowed.color, dash: null, stroke: 5.5 },
+  { text: "Spin-forbidden", color: MUTED, dash: "12 8", stroke: 3 },
 ];
-key.forEach((entry, i) => {
-  legend
-    .append("line")
-    .attr("x2", 54)
-    .attr("y1", i * 34)
-    .attr("y2", i * 34)
-    .attr("stroke", entry.color)
-    .attr("stroke-width", entry.stroke)
-    .attr("stroke-dasharray", entry.dash);
-  legend
-    .append("text")
-    .attr("x", 70)
-    .attr("y", i * 34)
-    .attr("dominant-baseline", "middle")
-    .attr("fill", t.inkSoft)
-    .style("font-size", "17px")
-    .text(entry.text);
-});
+const legend = g
+  .append("g")
+  .attr("transform", "translate(28,30)")
+  .selectAll("g")
+  .data(key)
+  .join("g")
+  .attr("transform", (entry, i) => `translate(0,${i * 36})`);
+legend
+  .append("line")
+  .attr("x2", 54)
+  .attr("stroke", (entry) => entry.color)
+  .attr("stroke-width", (entry) => entry.stroke)
+  .attr("stroke-dasharray", (entry) => entry.dash);
+legend
+  .append("text")
+  .attr("x", 70)
+  .attr("dominant-baseline", "middle")
+  .attr("fill", t.inkSoft)
+  .style("font-size", "18px")
+  .text((entry) => entry.text);
