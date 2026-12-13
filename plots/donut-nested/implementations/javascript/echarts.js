@@ -1,59 +1,37 @@
 // anyplot.ai
 // donut-nested: Nested Donut Chart
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 91/100 | Created: 2026-08-18
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-13
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Company operating budget ($ thousands): department (inner ring) rolls up
-// from expense category (outer ring). Each department's categories are
-// listed largest-first so the color-family shading (below) tracks value.
-const budget = [
-  {
-    department: "Engineering",
-    categories: [
-      { name: "Salaries & Benefits", value: 340 },
-      { name: "Cloud Infrastructure", value: 180 },
-      { name: "Software Licenses", value: 95 },
-    ],
-  },
-  {
-    department: "Marketing",
-    categories: [
-      { name: "Digital Advertising", value: 150 },
-      { name: "Content Production", value: 80 },
-      { name: "Events & Sponsorship", value: 60 },
-    ],
-  },
-  {
-    department: "Sales",
-    categories: [
-      { name: "Sales Commissions", value: 210 },
-      { name: "Travel & Entertainment", value: 70 },
-      { name: "CRM Tools", value: 40 },
-    ],
-  },
-  {
-    department: "Operations",
-    categories: [
-      { name: "Facilities", value: 120 },
-      { name: "Logistics", value: 95 },
-      { name: "IT Support", value: 65 },
-    ],
-  },
+// Columns: set these to your data's column names
+const DEPARTMENT = "Department"; // role: level_1
+const CATEGORY = "Expense category"; // role: level_2
+const AMOUNT = "Budget ($ thousand)"; // role: value
+
+// Data: replace this block with your own records, one object per row
+// Company operating budget: expense categories (outer ring) roll up into
+// departments (inner ring); categories are listed largest-first per department.
+const data = [
+  { [DEPARTMENT]: "Engineering", [CATEGORY]: "Salaries & Benefits", [AMOUNT]: 340 },
+  { [DEPARTMENT]: "Engineering", [CATEGORY]: "Cloud Infrastructure", [AMOUNT]: 180 },
+  { [DEPARTMENT]: "Engineering", [CATEGORY]: "Software Licenses", [AMOUNT]: 95 },
+  { [DEPARTMENT]: "Marketing", [CATEGORY]: "Digital Advertising", [AMOUNT]: 150 },
+  { [DEPARTMENT]: "Marketing", [CATEGORY]: "Content Production", [AMOUNT]: 80 },
+  { [DEPARTMENT]: "Marketing", [CATEGORY]: "Events & Sponsorship", [AMOUNT]: 60 },
+  { [DEPARTMENT]: "Sales", [CATEGORY]: "Sales Commissions", [AMOUNT]: 210 },
+  { [DEPARTMENT]: "Sales", [CATEGORY]: "Travel & Entertainment", [AMOUNT]: 70 },
+  { [DEPARTMENT]: "Sales", [CATEGORY]: "CRM Tools", [AMOUNT]: 40 },
+  { [DEPARTMENT]: "Operations", [CATEGORY]: "Facilities", [AMOUNT]: 120 },
+  { [DEPARTMENT]: "Operations", [CATEGORY]: "Logistics", [AMOUNT]: 95 },
+  { [DEPARTMENT]: "Operations", [CATEGORY]: "IT Support", [AMOUNT]: 65 },
 ];
 
-// --- Color families: same hue per department, lightness steps per category -
-const LIGHTNESS_STEPS = [0, 0.22, 0.42];
-const departmentColor = (i) => t.palette[i];
-const categoryColor = (deptIndex, catIndex) =>
-  echarts.color.lift(departmentColor(deptIndex), LIGHTNESS_STEPS[catIndex]);
-
-// Fixed near-black / near-white label tones (not theme-driven — the data
-// fill colors themselves never change with theme, so label contrast must be
-// computed from the fill, not from ANYPLOT_THEME).
+// Plot: reads only data and the constants above
+// Fixed near-black / near-white label tones (not theme-driven: the data fill
+// colors never change with theme, so label contrast is computed from the fill).
 const LABEL_ON_LIGHT_FILL = "#1A1A17";
 const LABEL_ON_DARK_FILL = "#F0EFE8";
 
@@ -63,26 +41,23 @@ function relativeLuminance(hex) {
   const lin = (v) => (v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
   return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
 }
-function labelColorFor(hex) {
-  return relativeLuminance(hex) > 0.55 ? LABEL_ON_LIGHT_FILL : LABEL_ON_DARK_FILL;
-}
+const labelColorFor = (hex) => (relativeLuminance(hex) > 0.55 ? LABEL_ON_LIGHT_FILL : LABEL_ON_DARK_FILL);
 
-const innerData = budget.map((d, i) => {
-  const total = d.categories.reduce((sum, c) => sum + c.value, 0);
-  const color = departmentColor(i);
-  return {
-    name: d.department,
-    value: total,
-    itemStyle: { color },
-    label: { color: labelColorFor(color) },
-  };
+// Colour families: one palette hue per department, a lighter tint per category
+const departments = [...new Set(data.map((d) => d[DEPARTMENT]))];
+const innerData = departments.map((dept, i) => {
+  const color = t.palette[i % t.palette.length];
+  const total = data.filter((d) => d[DEPARTMENT] === dept).reduce((sum, d) => sum + d[AMOUNT], 0);
+  return { name: dept, value: total, itemStyle: { color }, label: { color: labelColorFor(color) } };
 });
-
-const outerData = budget.flatMap((d, di) =>
-  d.categories.map((cat, ci) => {
-    const color = categoryColor(di, ci);
-    return { name: cat.name, value: cat.value, itemStyle: { color } };
-  })
+const outerData = departments.flatMap((dept, i) =>
+  data
+    .filter((d) => d[DEPARTMENT] === dept)
+    .map((d, ci) => ({
+      name: d[CATEGORY],
+      value: d[AMOUNT],
+      itemStyle: { color: echarts.color.lift(t.palette[i % t.palette.length], Math.min(0.22 * ci, 0.42)) },
+    }))
 );
 
 // --- Title (fontsize scales down if the descriptive prefix runs long) ------
@@ -119,7 +94,7 @@ chart.setOption({
   },
   series: [
     {
-      name: "Department",
+      name: DEPARTMENT,
       type: "pie",
       center: ["50%", "53%"],
       radius: ["0%", "30%"],
@@ -136,7 +111,7 @@ chart.setOption({
       data: innerData,
     },
     {
-      name: "Expense category",
+      name: CATEGORY,
       type: "pie",
       center: ["50%", "53%"],
       radius: ["40%", "68%"],
