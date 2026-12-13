@@ -1,34 +1,56 @@
 // anyplot.ai
 // line-win-probability: Win Probability Chart
-// Library: echarts 5.5.1 | JavaScript 22.22.3
-// Quality: 90/100 | Created: 2026-06-21
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 
-// NFL comeback — Atlanta Falcons (home) vs Baltimore Ravens (away)
-// Home-team win probability by game minute, derived from in-game model
+// Columns: set these to your data's column names
+const GAME_TIME = "Game Time (minutes)"; // role: game_time
+const WIN_PROB = "Home Win Probability"; // role: win_probability
+const EVENT = "Event"; // role: event
+
+// Data: NFL comeback — Atlanta Falcons (home) vs Baltimore Ravens (away).
+// Home-team win probability by game minute, interpolated between key turning points
 const keyPoints = [
   [0, 50], [8, 65], [18, 50], [23, 35],
   [30, 32], [37, 18], [43, 38], [49, 55], [54, 72], [60, 85],
 ];
-
-// Linear interpolation between key turning points (~2 pts per minute)
-const times = [], probs = [];
+const scoringEvents = { 8: "TD 7–0", 23: "TD 7–14", 37: "TD 7–21", 49: "TD 21–21", 54: "FG 24–21" };
+const data = [];
 for (let i = 0; i < keyPoints.length - 1; i++) {
-  const [x0, y0] = keyPoints[i], [x1, y1] = keyPoints[i + 1];
+  const [x0, y0] = keyPoints[i];
+  const [x1, y1] = keyPoints[i + 1];
   const steps = Math.max(4, Math.round((x1 - x0) * 2));
   for (let s = 0; s < steps; s++) {
     const f = s / steps;
-    times.push(+(x0 + (x1 - x0) * f).toFixed(2));
-    probs.push(+(y0 + (y1 - y0) * f).toFixed(1));
+    const minute = +(x0 + (x1 - x0) * f).toFixed(2);
+    data.push({
+      [GAME_TIME]: minute,
+      [WIN_PROB]: +(y0 + (y1 - y0) * f).toFixed(1),
+      [EVENT]: scoringEvents[minute] ?? null,
+    });
   }
 }
-times.push(60); probs.push(85);
+data.push({ [GAME_TIME]: 60, [WIN_PROB]: 85, [EVENT]: null });
 
-// Clamped arrays: area above 50% (home) and below 50% (away)
-const lineData     = times.map((m, i) => [m, probs[i]]);
-const homeAreaData = times.map((m, i) => [m, Math.max(probs[i], 50)]);
-const awayAreaData = times.map((m, i) => [m, Math.min(probs[i], 50)]);
+// Plot: reads only data and the constants above
+const BASELINE = 50;
+const lineData = data.map((d) => [d[GAME_TIME], d[WIN_PROB]]);
+const homeAreaData = data.map((d) => [d[GAME_TIME], Math.max(d[WIN_PROB], BASELINE)]);
+const awayAreaData = data.map((d) => [d[GAME_TIME], Math.min(d[WIN_PROB], BASELINE)]);
+const xMax = Math.max(...data.map((d) => d[GAME_TIME]));
+const eventMarks = data
+  .filter((d) => d[EVENT] != null)
+  .map((d) => {
+    const home = d[WIN_PROB] > BASELINE;
+    const color = home ? t.palette[0] : t.palette[4];
+    return {
+      coord: [d[GAME_TIME], d[WIN_PROB]],
+      itemStyle: { color },
+      label: { show: true, formatter: d[EVENT], color, fontSize: 13, fontWeight: "700", position: home ? "top" : "bottom" },
+    };
+  });
 
 // Title with proportional font scaling
 const titleText = "Win Probability · line-win-probability · javascript · echarts · anyplot.ai";
@@ -51,7 +73,7 @@ chart.setOption({
   legend: {
     data: [
       { name: "Falcons (Home)", icon: "roundRect" },
-      { name: "Ravens (Away)",  icon: "roundRect" },
+      { name: "Ravens (Away)", icon: "roundRect" },
     ],
     right: 40,
     bottom: 20,
@@ -65,15 +87,17 @@ chart.setOption({
 
   xAxis: {
     type: "value",
-    name: "Game Time (minutes)",
+    name: GAME_TIME,
     nameLocation: "middle",
     nameGap: 48,
     nameTextStyle: { color: t.inkSoft, fontSize: 14 },
-    min: 0, max: 60,
+    min: 0,
+    max: xMax,
     interval: 15,
     axisLabel: {
-      color: t.inkSoft, fontSize: 13,
-      formatter: v => ({ 0: "Kickoff", 15: "Q2", 30: "Half", 45: "Q4", 60: "Final" }[v] ?? ""),
+      color: t.inkSoft,
+      fontSize: 13,
+      formatter: (v) => ({ 0: "Kickoff", 15: "Q2", 30: "Half", 45: "Q4", 60: "Final" }[v] ?? ""),
     },
     axisLine: { lineStyle: { color: t.inkSoft } },
     axisTick: { show: false },
@@ -82,11 +106,12 @@ chart.setOption({
 
   yAxis: {
     type: "value",
-    name: "Home Win Probability",
+    name: WIN_PROB,
     nameLocation: "middle",
     nameGap: 58,
     nameTextStyle: { color: t.inkSoft, fontSize: 14 },
-    min: 0, max: 100,
+    min: 0,
+    max: 100,
     interval: 25,
     axisLabel: { color: t.inkSoft, fontSize: 13, formatter: "{value}%" },
     axisLine: { show: false },
@@ -103,8 +128,9 @@ chart.setOption({
       symbol: "none",
       lineStyle: { width: 0 },
       itemStyle: { color: t.palette[4] },
-      areaStyle: { color: t.palette[4], opacity: 0.28, origin: 50 },
-      z: 1, silent: true,
+      areaStyle: { color: t.palette[4], opacity: 0.28, origin: BASELINE },
+      z: 1,
+      silent: true,
     },
     // Home team fill — above 50% (Falcons)
     {
@@ -114,8 +140,9 @@ chart.setOption({
       symbol: "none",
       lineStyle: { width: 0 },
       itemStyle: { color: t.palette[0] },
-      areaStyle: { color: t.palette[0], opacity: 0.28, origin: 50 },
-      z: 1, silent: true,
+      areaStyle: { color: t.palette[0], opacity: 0.28, origin: BASELINE },
+      z: 1,
+      silent: true,
     },
     // Main win-probability line with annotations
     {
@@ -130,11 +157,14 @@ chart.setOption({
         data: [
           // 50% reference
           {
-            yAxis: 50,
+            yAxis: BASELINE,
             lineStyle: { color: t.inkSoft, type: "dashed", width: 1.5 },
             label: {
-              show: true, position: "insideStartTop",
-              formatter: "Even", color: t.inkSoft, fontSize: 11,
+              show: true,
+              position: "insideEndBottom",
+              formatter: "Even",
+              color: t.inkSoft,
+              fontSize: 13,
             },
           },
           // Quarter dividers
@@ -146,33 +176,7 @@ chart.setOption({
       markPoint: {
         silent: true,
         symbolSize: 10,
-        data: [
-          {
-            coord: [8, 65],
-            itemStyle: { color: t.palette[0] },
-            label: { show: true, formatter: "TD 7–0",   color: t.palette[0], fontSize: 11, fontWeight: "700", position: "top" },
-          },
-          {
-            coord: [23, 35],
-            itemStyle: { color: t.palette[4] },
-            label: { show: true, formatter: "TD 7–14",  color: t.palette[4], fontSize: 11, fontWeight: "700", position: "bottom" },
-          },
-          {
-            coord: [37, 18],
-            itemStyle: { color: t.palette[4] },
-            label: { show: true, formatter: "TD 7–21",  color: t.palette[4], fontSize: 11, fontWeight: "700", position: "bottom" },
-          },
-          {
-            coord: [49, 55],
-            itemStyle: { color: t.palette[0] },
-            label: { show: true, formatter: "TD 21–21", color: t.palette[0], fontSize: 11, fontWeight: "700", position: "top" },
-          },
-          {
-            coord: [54, 72],
-            itemStyle: { color: t.palette[0] },
-            label: { show: true, formatter: "FG 24–21", color: t.palette[0], fontSize: 11, fontWeight: "700", position: "top" },
-          },
-        ],
+        data: eventMarks,
       },
     },
   ],
@@ -184,7 +188,7 @@ chart.setOption({
       style: {
         text: "Final: Falcons 24 – Ravens 21",
         fill: t.ink,
-        fontSize: 13,
+        fontSize: 14,
         fontWeight: "600",
         x: 1200,
         y: 106,
