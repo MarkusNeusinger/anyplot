@@ -6,7 +6,16 @@
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 
-// --- Data: synthetic daily closes, converted into Point & Figure columns ---
+// Constants
+const BOX_SIZE = 2; // $ per box
+const REVERSAL = 3; // boxes required to start a new column
+
+// Columns: set these to your data's column names
+const DATE = "Date"; // role: date
+const HIGH = "High ($)"; // role: high
+const LOW = "Low ($)"; // role: low
+const CLOSE = "Close ($)"; // role: close
+
 function lcg(seed) {
   let s = seed >>> 0;
   return () => {
@@ -15,21 +24,27 @@ function lcg(seed) {
   };
 }
 
+// Data: synthetic daily closes, one object per trading day
 const rand = lcg(42);
-const boxSize = 2; // $ per box
-const reversal = 3; // boxes required to start a new column
-
+const randRange = lcg(7);
 let price = 120;
 let momentum = 0;
-const closes = [];
-for (let i = 0; i < 300; i++) {
+const data = d3.range(300).map((i) => {
   momentum = (momentum + (rand() - 0.5) * 0.4) * 0.85;
   price = Math.max(20, price + momentum + (rand() - 0.5) * 5);
-  closes.push(price);
-}
+  return {
+    [DATE]: new Date(Date.UTC(2024, 0, 1 + i)).toISOString().slice(0, 10),
+    [HIGH]: price + randRange() * 1.5,
+    [LOW]: price - randRange() * 1.5,
+    [CLOSE]: price,
+  };
+});
 
+// Plot: converts the closes into Point & Figure columns, then draws them
+const boxSize = BOX_SIZE;
+const reversal = REVERSAL;
 const boxIndex = (p) => Math.round(p / boxSize);
-const boxed = closes.map(boxIndex);
+const boxed = data.filter((d) => d[CLOSE] != null).map((d) => boxIndex(d[CLOSE]));
 
 // Whole-box reversal method: extend the current column while price keeps
 // moving in its direction, start a new column only once price reverses by
@@ -99,21 +114,6 @@ const cellH = Math.abs(y(minBox) - y(minBox + 1));
 
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
 const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
-
-// --- Breakout highlight: a soft band behind the single largest column ----
-// (the biggest box-count swing), giving the chart one clear focal point
-// instead of every column reading with equal weight.
-const columnSizes = columns.map((c) => c.high - c.low + 1);
-const breakoutIdx = columnSizes.indexOf(d3.max(columnSizes));
-const breakoutColumn = columns[breakoutIdx];
-
-g.append("rect")
-  .attr("x", x(breakoutIdx) - (x.step() - x.bandwidth()) / 2)
-  .attr("y", 0)
-  .attr("width", x.step())
-  .attr("height", ih)
-  .attr("fill", breakoutColumn.type === "X" ? t.palette[0] : t.palette[4])
-  .attr("opacity", 0.08);
 
 // --- Gridlines at box-size price intervals (every other box, kept light
 // so the box-structure glyphs stay the primary read) -----------------------
@@ -219,7 +219,7 @@ g.append("text")
   .text("Price ($)");
 
 // --- Legend: X / O meaning --------------------------------------------------
-const legend = svg.append("g").attr("transform", `translate(${margin.left},92)`);
+const legend = svg.append("g").attr("transform", `translate(${margin.left},116)`);
 const legendItems = [
   { symbol: "X", label: "Rising column", color: bullish },
   { symbol: "O", label: "Falling column", color: bearish },
