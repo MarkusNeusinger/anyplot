@@ -1,36 +1,43 @@
 // anyplot.ai
 // spectrogram-basic: Spectrogram Time-Frequency Heatmap
-// Library: d3 7.9.0 | JavaScript 22.23.2
-// Quality: 91/100 | Created: 2026-09-09
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 83/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 
-// --- Signal: linear chirp with mild deterministic noise ---------------------
+// Constants
+const DB_FLOOR = -70; // the color scale shows this many dB below the loudest cell
+
+// Columns: set these to your data's column names
+const SIGNAL = "Amplitude"; // role: signal
+const SAMPLE_RATE = "Sample rate (Hz)"; // role: sample_rate
+
+// Data: replace this block with your own samples, one object per sample
 const sampleRate = 4000;
 const duration = 3;
-const numSamples = sampleRate * duration;
 const freqStart = 200;
 const freqEnd = 1500;
-
 let seed = 42;
 const noise = () => {
   seed = (seed * 1103515245 + 12345) & 0x7fffffff;
   return seed / 0x7fffffff - 0.5;
 };
-
-const signal = new Float64Array(numSamples);
-for (let i = 0; i < numSamples; i++) {
+const data = Array.from({ length: sampleRate * duration }, (_, i) => {
   const time = i / sampleRate;
   const phase = freqStart * time + ((freqEnd - freqStart) * time * time) / (2 * duration);
-  signal[i] = Math.sin(2 * Math.PI * phase) + 0.08 * noise();
-}
+  return { [SIGNAL]: Math.sin(2 * Math.PI * phase) + 0.08 * noise(), [SAMPLE_RATE]: sampleRate };
+});
+
+// Plot: reads only data and the constants above
+const rate = d3.max(data, (d) => d[SAMPLE_RATE]);
+const numSamples = data.length;
 
 // --- STFT: Hann-windowed frames, radix-2 FFT ---------------------------------
-const winSize = 256;
-const hop = 128;
+const winSize = Math.min(256, 2 ** Math.floor(Math.log2(Math.max(numSamples, 2))));
+const hop = winSize / 2;
 const numBins = winSize / 2 + 1;
-const numFrames = Math.floor((numSamples - winSize) / hop) + 1;
+const numFrames = Math.max(1, Math.floor((numSamples - winSize) / hop) + 1);
 
 const hann = new Float64Array(winSize);
 for (let i = 0; i < winSize; i++) {
@@ -73,13 +80,18 @@ const fft = (re, im) => {
   }
 };
 
+// A frame holding a missing sample has no spectrum and stays empty.
 const magnitudeDb = [];
 let maxDb = -Infinity;
 for (let f = 0; f < numFrames; f++) {
   const start = f * hop;
-  const re = new Float64Array(winSize);
+  const frame = data.slice(start, start + winSize).map((d) => d[SIGNAL]);
+  if (frame.length < winSize || frame.some((v) => v == null)) {
+    magnitudeDb.push(null);
+    continue;
+  }
+  const re = Float64Array.from(frame, (v, i) => v * hann[i]);
   const im = new Float64Array(winSize);
-  for (let i = 0; i < winSize; i++) re[i] = signal[start + i] * hann[i];
   fft(re, im);
   const frameDb = new Float64Array(numBins);
   for (let k = 0; k < numBins; k++) {
@@ -91,11 +103,11 @@ for (let f = 0; f < numFrames; f++) {
   magnitudeDb.push(frameDb);
 }
 
-const dbFloor = -70;
 const cells = [];
 for (let f = 0; f < numFrames; f++) {
+  if (magnitudeDb[f] == null) continue;
   for (let k = 0; k < numBins; k++) {
-    cells.push({ frame: f, bin: k, db: Math.max(dbFloor, magnitudeDb[f][k] - maxDb) });
+    cells.push({ frame: f, bin: k, db: Math.max(DB_FLOOR, magnitudeDb[f][k] - maxDb) });
   }
 }
 
@@ -104,17 +116,22 @@ const margin = { top: 90, right: 170, bottom: 80, left: 90 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-const dt = hop / sampleRate;
-const df = sampleRate / winSize;
-const totalTime = (numFrames - 1) * dt + winSize / sampleRate;
-const nyquist = sampleRate / 2;
+const dt = hop / rate;
+const df = rate / winSize;
+const totalTime = (numFrames - 1) * dt + winSize / rate;
+const nyquist = rate / 2;
 
 const xScale = d3.scaleLinear().domain([0, totalTime]).range([0, iw]);
 const yScale = d3.scaleLinear().domain([0, nyquist]).range([ih, 0]);
 const cellWidth = xScale(dt) - xScale(0);
 const cellHeight = yScale(0) - yScale(df);
 
-const color = d3.scaleSequential(d3.interpolateRgbBasis(t.seq)).domain([dbFloor, 0]);
+// Imprint fields ramp: one domain value per stop keeps the stop positions
+const color = d3
+  .scaleLinear()
+  .domain(t.seqFields.map(([p]) => DB_FLOOR + p * -DB_FLOOR))
+  .range(t.seqFields.map(([, c]) => c))
+  .clamp(true);
 
 // --- SVG mount ------------------------------------------------------------
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
@@ -166,8 +183,12 @@ const gradient = defs
   .append("linearGradient")
   .attr("id", "spectrogram-db-gradient")
   .attr("x1", "0").attr("y1", "1").attr("x2", "0").attr("y2", "0");
-gradient.append("stop").attr("offset", "0%").attr("stop-color", t.seq[0]);
-gradient.append("stop").attr("offset", "100%").attr("stop-color", t.seq[1]);
+gradient
+  .selectAll("stop")
+  .data(t.seqFields)
+  .join("stop")
+  .attr("offset", ([p]) => `${p * 100}%`)
+  .attr("stop-color", ([, c]) => c);
 
 const bar = g.append("g").attr("transform", `translate(${barX},0)`);
 bar
@@ -176,7 +197,7 @@ bar
   .attr("height", ih)
   .attr("fill", "url(#spectrogram-db-gradient)");
 
-const barScale = d3.scaleLinear().domain([dbFloor, 0]).range([ih, 0]);
+const barScale = d3.scaleLinear().domain([DB_FLOOR, 0]).range([ih, 0]);
 const barAxis = bar
   .append("g")
   .attr("transform", `translate(${barWidth},0)`)
