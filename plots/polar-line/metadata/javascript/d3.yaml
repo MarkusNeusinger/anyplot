@@ -2,9 +2,9 @@ library: d3
 language: javascript
 specification_id: polar-line
 created: '2026-09-05T11:13:16Z'
-updated: '2026-12-13T12:38:09Z'
+updated: '2026-12-13T12:44:39Z'
 generated_by: claude-sonnet
-workflow_run: 49109837046
+workflow_run: 49110594087
 issue: 2692
 language_version: 22.23.5
 library_version: 7.9.2
@@ -12,44 +12,39 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/polar-lin
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/polar-line/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/polar-line/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/polar-line/javascript/d3/plot-dark.html
-quality_score: 84
+quality_score: 85
 review:
   strengths:
+  - Rings sized from ANYPLOT_SIZE minus title and legend room, so the polar plot fills
+    the square canvas in both renders
   - Straight-segment closed loops via d3.lineRadial + curveLinearClosed join every
-    point in theta order, exactly at its angle and radius
+    point in theta order exactly at its angle and radius
   - Radial tick labels placed on the spoke where both lines run closest to the center,
     with a page-colored halo, so no label touches the data
   - 'Theme tokens threaded through every text, grid and marker stroke: both renders
     theme-correct with identical series colors'
   - Plausible prevailing-westerlies wind data with a clear winter/summer magnitude
     difference
-  - 'Idiomatic d3: niced linear scales, data joins with .join(), lineRadial/areaRadial
-    path generators'
   weaknesses:
-  - 'VQ-05 (both): the polar plot sits low with a hard-coded center (centerY=620,
-    outerRadius=420), leaving an empty band of about 130 CSS px between the title
-    and the N label and a similar gap above the legend → derive the center and radius
-    from width/height minus title and legend room so the rings fill the canvas (about
-    +60 px radius). Likely cause: constants centerY=620 and outerRadius=420 instead
-    of values computed from ANYPLOT_SIZE.'
-  - 'Suggestion: drop the gap band to keep the chart to the two lines the spec describes.'
-  - 'Suggestion: radial tick labels at 14px could step down to 13px for a clearer
-    hierarchy against the 15px compass labels.'
+  - 'Suggestion: drop the seasonal gap band to keep the chart to the two lines the
+    spec describes.'
+  - 'Suggestion: the marker join selects `.marker-${s.id}` but sets class `marker-${s.name}`;
+    using one key for both keeps the join re-runnable.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title 'polar-line · javascript · d3 · anyplot.ai' at top; 16 compass labels (N…NNW) around the outer ring in soft dark gray; radial ticks '10 km/h'…'40 km/h' along the ESE–SE spoke with a page-colored halo; light gray concentric circles and 16 spokes; legend 'Summer'/'Winter' centered at the bottom. All text readable, no collisions.
-      Data: Summer in #009E73 and Winter in Imprint blue #4467A3, straight-segment closed loops with 5px markers on the points; translucent blue band fills the gap between the two loops. Loops peak toward W/WSW.
+      Chrome: bold dark title 'polar-line · javascript · d3 · anyplot.ai' at top; 16 compass labels (N…NNW) in soft dark gray just outside the outer ring, which now starts right below the title; radial ticks '10 km/h'…'40 km/h' along the ESE–SE spoke with a page-colored halo; light gray concentric circles and 16 spokes; legend 'Summer'/'Winter' centered at the bottom. All text readable, no collisions.
+      Data: Summer in #009E73 and Winter in Imprint blue, straight-segment closed loops with 5px markers outlined in the page color; translucent blue band between the loops. Loops peak toward W.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title in off-white, compass and tick labels in light gray, grid subtle but visible; no dark-on-dark text.
+      Chrome: title off-white, compass and tick labels light gray, grid subtle but visible; no dark-on-dark text.
       Data: identical green and blue series colors as the light render; markers outlined in the dark page color; band tint dark-adapted.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -57,53 +52,53 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Font sizes set explicitly (30px title, 15px direction and legend
-          labels, 14px radial ticks), all at or above the d3 references; readable
-          in both themes
+        comment: 'Explicit px sizes: 30px title, 15px compass and legend labels, 14px
+          radial ticks, all within the d3 prompt''s 14-22px band; readable in both
+          themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 'No collisions: radial tick labels sit on the quiet ESE–SE spoke
-          with a page-colored halo, clear of both lines'
+        comment: 'No collisions: radial tick labels sit on the quiet ESE-SE spoke
+          with a page-colored halo, clear of both lines; compass labels clear of the
+          outer ring'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: '16 points per series with 5px markers and 3px lines: prominent for
-          sparse data; legend glyphs match the marks in both themes'
+        comment: '16 points per series, 5px markers on 3px lines: prominent for sparse
+          data, lines still read as lines; legend glyphs match the marks in both themes'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs blue, distinct in luminance and hue, no red-green reliance;
+        comment: Green vs blue differ in hue and luminance; no red-green reliance;
           markers outlined in the page color
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Square canvas fits the radial chart and nothing is cut off, but the
-          hard-coded centerY=620 / outerRadius=420 leave an empty band between title
-          and the N label and a gap above the legend (defect line)
+        passed: true
+        comment: The rings are sized from ANYPLOT_SIZE minus title and legend room
+          and fill the square canvas; nothing cut off, balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Radial ticks carry units (km/h), angles named by compass points;
-          the legend names the seasons
+        comment: Radial ticks carry units (km/h), angles named by compass points,
+          legend names the seasons
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Summer is #009E73; Winter takes Imprint blue #4467A3 as a documented
-          cold/winter semantic assignment; backgrounds #FAF8F1 / #1A1A17 and chrome
-          theme-correct'
+        comment: 'Summer is #009E73; Winter takes Imprint blue as a cold/winter semantic
+          assignment; backgrounds #FAF8F1 / #1A1A17 and chrome theme-correct in both
+          renders'
     design_excellence:
       score: 9
       max: 20
@@ -120,16 +115,16 @@ review:
         score: 3
         max: 6
         passed: true
-        comment: Tick labels placed on the spoke where both curves stay closest to
-          the center and given a page-colored halo — a label placement chosen for
-          this chart
+        comment: 'Radial tick labels placed on the spoke where both lines run closest
+          to the center, with a page-colored halo: a label placement chosen for this
+          chart'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: true
-        comment: Data displayed with the seasonal gap band; the band is an unrequested
-          addition and earns no storytelling credit
+        comment: Data displayed; the seasonal gap band is an unrequested addition
+          and earns no storytelling credit
     spec_compliance:
       score: 15
       max: 15
@@ -146,23 +141,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Points joined in theta order with straight segments (C1), markers
-          on the line (C2), circle+spoke grid lighter than data with angle and radius
-          labels (C3), legend naming two colored series on shared scales (C4)
+        comment: Theta-order straight segments (C1), markers on the line (C2), circle+spoke
+          grid lighter than data with angle and radius labels (C3), two colored series
+          named in a legend on shared scales (C4)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Theta = compass direction, radius = wind speed from a zero-based
-          niced scale; marks at their data values
+        comment: Theta = compass direction, radius = wind speed on a zero-based niced
+          scale; straight segments, no overshoot; marks at their data values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format exactly; legend entries Summer/Winter
-          match the series
+        comment: Title matches the mandated format; legend entries Summer/Winter match
+          the series
     data_quality:
       score: 15
       max: 15
@@ -172,8 +167,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Two series with different magnitudes, a lopsided shape and closed
-          cyclic loops: all aspects of the plot type'
+        comment: 'Two series of different magnitude, lopsided shapes, closed cyclic
+          loops: all aspects of the plot type'
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -186,8 +181,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: '6–36 km/h average winds peaking W/WSW, stronger in winter: physically
-          plausible; no Check values in the Notes'
+        comment: '6-36 km/h average winds peaking W/WSW, stronger in winter: plausible;
+          no Check values in the Notes'
     code_quality:
       score: 10
       max: 10
@@ -232,19 +227,19 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Idiomatic d3: scaleLinear().nice()/ticks(), data joins with .join(),
-          d3.lineRadial and d3.areaRadial generators'
+        comment: 'Idiomatic d3 beyond the mandate: scaleLinear().nice()/ticks() driving
+          the grid rings, data joins with .join(), datum-bound path generators'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: true
-        comment: d3.lineRadial/areaRadial path generators with closed curves are D3-specific;
+        comment: d3.lineRadial with curveLinearClosed draws the polar loops natively;
           nothing further
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  rendered_at: '2026-12-13T12:34:48Z'
+  rendered_at: '2026-12-13T12:42:01Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -252,7 +247,6 @@ impl_tags:
   - custom-legend
   - manual-ticks
   - layer-composition
-  - html-export
   patterns:
   - iteration-over-groups
   dataprep: []
