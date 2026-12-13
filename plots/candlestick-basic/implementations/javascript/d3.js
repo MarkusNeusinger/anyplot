@@ -1,7 +1,7 @@
 // anyplot.ai
 // candlestick-basic: Basic Candlestick Chart
-// Library: d3 7.9.0 | JavaScript 22.23.2
-// Quality: 89/100 | Created: 2026-08-24
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 84/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -9,7 +9,7 @@ const margin = { top: 90, right: 60, bottom: 80, left: 100 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data (in-memory, deterministic OHLC via fixed-seed LCG) ---------------
+// Fixed-seed LCG: the browser has no seeded RNG
 function lcg(seed) {
   let state = seed;
   return () => {
@@ -17,41 +17,48 @@ function lcg(seed) {
     return state / 4294967296;
   };
 }
-const rand = lcg(42);
 
-const numDays = 40;
-const startDate = new Date(2025, 8, 1);
+// Columns: set these to your data's column names
+const DATE = "Trading Date"; // role: date
+const OPEN = "Open"; // role: open
+const HIGH = "High"; // role: high
+const LOW = "Low"; // role: low
+const CLOSE = "Close"; // role: close
+const PRICE_LABEL = "Share Price (USD)";
+
+// Data: replace this block with your own records, one object per row
+const rand = lcg(42);
 let price = 182;
-const candles = [];
-for (let i = 0; i < numDays; i++) {
-  const date = new Date(startDate);
-  date.setDate(date.getDate() + i);
+const data = Array.from({ length: 40 }, (_, i) => {
   const drift = (rand() - 0.48) * 6;
   const open = price;
   const close = Math.max(5, open + drift);
   const wickUp = rand() * 3.5;
   const wickDown = rand() * 3.5;
-  const high = Math.max(open, close) + wickUp;
-  const low = Math.max(1, Math.min(open, close) - wickDown);
-  candles.push({ date, open, high, low, close });
   price = close;
-}
-const peakCandle = candles.reduce((a, b) => (b.high > a.high ? b : a));
-const troughCandle = candles.reduce((a, b) => (b.low < a.low ? b : a));
+  return {
+    [DATE]: new Date(Date.UTC(2025, 8, 1 + i)).toISOString().slice(0, 10),
+    [OPEN]: open,
+    [HIGH]: Math.max(open, close) + wickUp,
+    [LOW]: Math.max(1, Math.min(open, close) - wickDown),
+    [CLOSE]: close,
+  };
+});
 
-// --- SVG mount ----------------------------------------------------------------
+// Plot: reads only data and the constants above
+const candles = data.filter((d) => d[DATE] != null && d[OPEN] != null && d[CLOSE] != null);
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
 const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
 
-// --- Scales ---------------------------------------------------------------
+// Scales
 const x = d3
   .scaleBand()
-  .domain(candles.map((d) => d.date))
+  .domain(candles.map((d) => d[DATE]))
   .range([0, iw])
   .padding(0.35);
 
-const yMin = d3.min(candles, (d) => d.low);
-const yMax = d3.max(candles, (d) => d.high);
+const yMin = d3.min(candles, (d) => d[LOW]);
+const yMax = d3.max(candles, (d) => d[HIGH]);
 const yPad = (yMax - yMin) * 0.08;
 const y = d3
   .scaleLinear()
@@ -59,7 +66,7 @@ const y = d3
   .nice()
   .range([ih, 0]);
 
-// --- Gridlines (y-axis only, subtle) ---------------------------------------
+// Gridlines (y-axis only, subtle)
 g.append("g")
   .selectAll("line")
   .data(y.ticks(6))
@@ -71,9 +78,9 @@ g.append("g")
   .attr("stroke", t.grid)
   .attr("stroke-width", 1);
 
-// --- Axes -------------------------------------------------------------------
-const tickEvery = Math.ceil(numDays / 10);
-const xTickDates = candles.filter((_, i) => i % tickEvery === 0).map((d) => d.date);
+// Axes (dates are ISO strings, formatted in UTC)
+const tickEvery = Math.ceil(candles.length / 10);
+const xTickDates = candles.filter((_, i) => i % tickEvery === 0).map((d) => d[DATE]);
 const xAxis = g
   .append("g")
   .attr("transform", `translate(0,${ih})`)
@@ -81,7 +88,7 @@ const xAxis = g
     d3
       .axisBottom(x)
       .tickValues(xTickDates)
-      .tickFormat(d3.timeFormat("%b %d")),
+      .tickFormat((d) => d3.utcFormat("%b %d")(new Date(d))),
   );
 const yAxis = g.append("g").call(d3.axisLeft(y).ticks(6).tickFormat((d) => `$${d.toFixed(0)}`));
 for (const ax of [xAxis, yAxis]) {
@@ -91,62 +98,38 @@ for (const ax of [xAxis, yAxis]) {
 }
 xAxis.selectAll("text").attr("transform", "rotate(-30)").style("text-anchor", "end");
 
-// --- Candlesticks (bullish hollow-green / bearish filled-red — dual-cue: hue
-// AND fill style, so the bull/bear signal survives colorblind simulation) ---
-const bullColor = t.palette[0]; // brand green — up days
-const bearColor = t.palette[4]; // matte red — down days, semantic loss anchor
+// Candlesticks: bullish hollow green, bearish filled red (hue and fill style
+// both carry the signal, so it survives colour-vision deficiency)
+const bullColor = t.palette[0]; // Imprint position 1 (brand green): up periods
+const bearColor = t.palette[4]; // Imprint red, the semantic loss anchor: down periods
 const wickWidth = 2;
 const bodyWidth = Math.max(3, x.bandwidth());
-const isBull = (d) => d.close >= d.open;
 
 const candleG = g
   .selectAll(".candle")
   .data(candles)
   .join("g")
   .attr("class", "candle")
-  .attr("transform", (d) => `translate(${x(d.date) + x.bandwidth() / 2},0)`);
+  .attr("transform", (d) => `translate(${x(d[DATE]) + x.bandwidth() / 2},0)`);
 
 candleG
   .append("line")
-  .attr("y1", (d) => y(d.high))
-  .attr("y2", (d) => y(d.low))
-  .attr("stroke", (d) => (isBull(d) ? bullColor : bearColor))
+  .attr("y1", (d) => y(d[HIGH]))
+  .attr("y2", (d) => y(d[LOW]))
+  .attr("stroke", (d) => (d[CLOSE] >= d[OPEN] ? bullColor : bearColor))
   .attr("stroke-width", wickWidth);
 
 candleG
   .append("rect")
   .attr("x", -bodyWidth / 2)
-  .attr("y", (d) => y(Math.max(d.open, d.close)))
+  .attr("y", (d) => y(Math.max(d[OPEN], d[CLOSE])))
   .attr("width", bodyWidth)
-  .attr("height", (d) => Math.max(1.5, Math.abs(y(d.open) - y(d.close))))
-  .attr("fill", (d) => (isBull(d) ? t.pageBg : bearColor))
-  .attr("stroke", (d) => (isBull(d) ? bullColor : bearColor))
-  .attr("stroke-width", (d) => (isBull(d) ? 2 : 0));
+  .attr("height", (d) => Math.max(1.5, Math.abs(y(d[OPEN]) - y(d[CLOSE]))))
+  .attr("fill", (d) => (d[CLOSE] >= d[OPEN] ? t.pageBg : bearColor))
+  .attr("stroke", (d) => (d[CLOSE] >= d[OPEN] ? bullColor : bearColor))
+  .attr("stroke-width", (d) => (d[CLOSE] >= d[OPEN] ? 2 : 0));
 
-// --- Peak / trough annotations (data storytelling) --------------------------
-function annotate(candle, value, label, dy) {
-  const cx = x(candle.date) + x.bandwidth() / 2;
-  const cy = y(value);
-  g.append("circle")
-    .attr("cx", cx)
-    .attr("cy", cy)
-    .attr("r", 4.5)
-    .attr("fill", "none")
-    .attr("stroke", t.ink)
-    .attr("stroke-width", 1.5);
-  g.append("text")
-    .attr("x", cx)
-    .attr("y", cy + dy)
-    .attr("text-anchor", "middle")
-    .attr("fill", t.inkSoft)
-    .style("font-size", "13px")
-    .style("font-weight", "600")
-    .text(label);
-}
-annotate(peakCandle, peakCandle.high, `Peak $${peakCandle.high.toFixed(0)}`, -14);
-annotate(troughCandle, troughCandle.low, `Trough $${troughCandle.low.toFixed(0)}`, 22);
-
-// --- Legend (bullish / bearish) ---------------------------------------------
+// Legend (bullish / bearish)
 const legend = svg.append("g").attr("transform", `translate(${margin.left},${margin.top - 46})`);
 const legendItems = [
   { label: "Bullish (close ≥ open)", color: bullColor, hollow: true },
@@ -172,14 +155,14 @@ for (const item of legendItems) {
   lx += 28 + item.label.length * 8 + 40;
 }
 
-// --- Axis labels --------------------------------------------------------------
+// Axis labels
 g.append("text")
   .attr("x", iw / 2)
   .attr("y", ih + 64)
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "16px")
-  .text("Trading Date");
+  .text(DATE);
 
 g.append("text")
   .attr("transform", "rotate(-90)")
@@ -188,9 +171,9 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "16px")
-  .text("Share Price (USD)");
+  .text(PRICE_LABEL);
 
-// --- Title ------------------------------------------------------------------
+// Title
 svg
   .append("text")
   .attr("x", width / 2)

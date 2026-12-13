@@ -1,7 +1,7 @@
 // anyplot.ai
 // campbell-basic: Campbell Diagram
-// Library: d3 7.9.0 | JavaScript 22.23.2
-// Quality: 90/100 | Created: 2026-08-24
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-13
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
@@ -10,34 +10,48 @@ const margin = { top: 90, right: 250, bottom: 90, left: 90 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-const maxSpeed = 6000; // RPM
-const maxFreq = 180; // Hz — visible plot ceiling
-const nPoints = 81;
-const speeds = d3.range(nPoints).map((i) => (i * maxSpeed) / (nPoints - 1));
+// Columns: set these to your data's column names
+const SPEED = "Rotational Speed (RPM)"; // role: speed
+const MODES = ["1st Bending", "2nd Bending", "1st Torsional", "Axial"]; // role: frequency_mode_
+const ENGINE_ORDER = "Engine order excitation"; // role: engine_order
+const CRITICAL_SPEED = "Critical speed"; // role: critical_speeds
+const FREQUENCY = "Natural Frequency (Hz)"; // role: extra
 
+// Constants
+const ORDERS = [1, 2, 3]; // engine orders of the excitation lines
+
+// Data: replace this block with your own records, one object per speed
 // Natural frequency modes: base value at zero speed + linear drift from
 // gyroscopic stiffening/softening (some modes rise, some fall with speed).
-const modes = [
-  { label: "1st Bending", base: 25, delta: 10 },
-  { label: "2nd Bending", base: 60, delta: -8 },
-  { label: "1st Torsional", base: 110, delta: 12 },
-  { label: "Axial", base: 155, delta: 5 },
-];
-const modeCurves = modes.map((m, i) => ({
-  label: m.label,
+const data = d3.range(81).map((i) => {
+  const speed = (i * 6000) / 80;
+  const base = [25, 60, 110, 155];
+  const drift = [10, -8, 12, 5];
+  const row = { [SPEED]: speed };
+  MODES.forEach((m, k) => {
+    row[m] = base[k] + (drift[k] * speed) / 6000;
+  });
+  return row;
+});
+
+// Plot: reads only data and the constants above
+const speeds = data.map((d) => d[SPEED]);
+const maxSpeed = d3.max(speeds);
+const maxFreq = d3.max(data, (d) => d3.max(MODES, (m) => d[m])) * 1.125; // visible plot ceiling
+
+const modeCurves = MODES.map((m, i) => ({
+  label: m,
   color: t.palette[i],
-  points: speeds.map((s) => ({ speed: s, freq: m.base + (m.delta * s) / maxSpeed })),
+  points: data.map((d) => ({ speed: d[SPEED], freq: d[m] })),
+}));
+const engineOrders = ORDERS.map((o) => ({
+  order: o,
+  label: `${o}x`,
+  // frequency = order * (speed / 60 s/min)
+  points: data.map((d) => ({ speed: d[SPEED], freq: d[SPEED] == null ? null : (o * d[SPEED]) / 60 })),
 }));
 
-// Engine order excitation lines: frequency = order * (speed / 60 s/min).
-const engineOrders = [1, 2, 3].map((order) => ({
-  order,
-  label: `${order}x`,
-  points: speeds.map((s) => ({ speed: s, freq: (order * s) / 60 })),
-}));
-
-// Critical speeds: numeric root-finding for mode/order-line intersections.
+// Critical speeds: root-finding for mode/order-line intersections.
 function findIntersections(modeCurve, orderLine) {
   const hits = [];
   for (let i = 0; i < speeds.length - 1; i++) {
@@ -59,7 +73,8 @@ const criticalSpeeds = modeCurves.flatMap((mc) =>
 // --- Scales -------------------------------------------------------------------
 const x = d3.scaleLinear().domain([0, maxSpeed]).range([0, iw]);
 const y = d3.scaleLinear().domain([0, maxFreq]).range([ih, 0]);
-const line = d3.line().x((d) => x(d.speed)).y((d) => y(d.freq));
+const line = d3.line().x((d) => x(d.speed)).y((d) => y(d.freq))
+  .defined((d) => d.speed != null && d.freq != null);
 
 // --- SVG mount ------------------------------------------------------------
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
@@ -96,10 +111,10 @@ plot
 // End labels for the engine order lines, placed where each line exits the
 // visible frame (right edge if it stays under maxFreq, top edge otherwise).
 const orderExits = engineOrders.map((eo) => {
-  const freqAt6000 = (eo.order * maxSpeed) / 60;
-  return freqAt6000 <= maxFreq
-    ? { ...eo, speed: maxSpeed, freq: freqAt6000, anchor: "start", dx: 8, dy: 4 }
-    : { ...eo, speed: (maxFreq * 60) / eo.order, freq: maxFreq, anchor: "middle", dx: 0, dy: -10 };
+  const freqAtMax = d3.max(eo.points, (p) => p.freq);
+  return freqAtMax <= maxFreq
+    ? { ...eo, speed: maxSpeed, freq: freqAtMax, anchor: "start", dx: 8, dy: 4 }
+    : { ...eo, speed: maxSpeed * (maxFreq / freqAtMax), freq: maxFreq, anchor: "middle", dx: 0, dy: -10 };
 });
 g.selectAll(".order-label")
   .data(orderExits)
@@ -152,7 +167,7 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "16px")
-  .text("Rotational Speed (RPM)");
+  .text(SPEED);
 
 g.append("text")
   .attr("transform", "rotate(-90)")
@@ -161,7 +176,7 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "16px")
-  .text("Natural Frequency (Hz)");
+  .text(FREQUENCY);
 
 // --- Title ------------------------------------------------------------------
 svg
@@ -177,8 +192,8 @@ svg
 // --- Legend -----------------------------------------------------------------
 const legendItems = [
   ...modeCurves.map((d) => ({ label: d.label, kind: "line", color: d.color, dash: null })),
-  { label: "Engine order excitation", kind: "line", color: t.inkSoft, dash: "8,6" },
-  { label: "Critical speed", kind: "marker", color: t.palette[4] },
+  { label: ENGINE_ORDER, kind: "line", color: t.inkSoft, dash: "8,6" },
+  { label: CRITICAL_SPEED, kind: "marker", color: t.palette[4] },
 ];
 const legend = g.append("g").attr("transform", `translate(${iw + 40}, 0)`);
 const legendRows = legend
