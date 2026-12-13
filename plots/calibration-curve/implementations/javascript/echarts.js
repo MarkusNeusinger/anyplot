@@ -1,13 +1,20 @@
 // anyplot.ai
 // calibration-curve: Calibration Curve
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 93/100 | Created: 2026-09-02
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 83/100 | Updated: 2026-12-13
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
 const MUTED = t.theme === "light" ? "#6B6A63" : "#A8A79F";
 
-// --- Data (in-memory, deterministic) ----------------------------------------
+// Constants
+const BIN_COUNT = 10; // equal-width probability bins the spec asks for
+
+// Columns: set these to your data's column names
+const Y_TRUE = "Actual outcome"; // role: y_true
+const Y_PROB = ["Predicted probability"]; // role: y_prob
+
+// Data: replace this block with your own records, one object per row
 // A deliberately overconfident fraud-detection classifier: the latent risk
 // score z sets the true positive rate via a mild sigmoid, but the model
 // reports a steeper sigmoid, pushing predicted probabilities toward 0/1
@@ -25,26 +32,27 @@ function randNormal() {
 function sigmoid(x) {
   return 1 / (1 + Math.exp(-x));
 }
-
-const sampleCount = 3000;
-const yTrue = [];
-const yProb = [];
-for (let i = 0; i < sampleCount; i++) {
+const data = Array.from({ length: 3000 }, () => {
   const z = randNormal() * 1.2;
-  const trueProb = sigmoid(z);
-  yTrue.push(rand() < trueProb ? 1 : 0);
-  yProb.push(sigmoid(1.8 * z)); // overconfident: steeper than the true relationship
-}
+  return {
+    [Y_TRUE]: rand() < sigmoid(z) ? 1 : 0,
+    [Y_PROB[0]]: sigmoid(1.8 * z), // overconfident: steeper than the true relationship
+  };
+});
 
-// Bin into 10 equal-width probability intervals.
-const binCount = 10;
-const binSumProb = new Array(binCount).fill(0);
-const binSumPos = new Array(binCount).fill(0);
-const binN = new Array(binCount).fill(0);
-for (let i = 0; i < sampleCount; i++) {
-  const bin = Math.min(binCount - 1, Math.floor(yProb[i] * binCount));
-  binSumProb[bin] += yProb[i];
-  binSumPos[bin] += yTrue[i];
+// Plot: reads only data and the constants above
+const PROB = Y_PROB[0];
+const rows = data.filter((d) => d[Y_TRUE] != null && d[PROB] != null);
+const sampleCount = rows.length;
+
+// Bin into equal-width probability intervals.
+const binSumProb = new Array(BIN_COUNT).fill(0);
+const binSumPos = new Array(BIN_COUNT).fill(0);
+const binN = new Array(BIN_COUNT).fill(0);
+for (const d of rows) {
+  const bin = Math.max(0, Math.min(BIN_COUNT - 1, Math.floor(d[PROB] * BIN_COUNT)));
+  binSumProb[bin] += d[PROB];
+  binSumPos[bin] += d[Y_TRUE];
   binN[bin] += 1;
 }
 
@@ -54,8 +62,8 @@ const histCounts = [];
 const binLabels = [];
 let worstGapIndex = -1;
 let worstGap = 0;
-for (let b = 0; b < binCount; b++) {
-  binLabels.push((b / binCount).toFixed(1));
+for (let b = 0; b < BIN_COUNT; b++) {
+  binLabels.push((b / BIN_COUNT).toFixed(1));
   histCounts.push(binN[b]);
   if (binN[b] > 0) {
     const meanPred = binSumProb[b] / binN[b];
@@ -71,18 +79,11 @@ for (let b = 0; b < binCount; b++) {
 }
 
 // Summary metrics.
-let brierSum = 0;
-for (let i = 0; i < sampleCount; i++) {
-  brierSum += (yProb[i] - yTrue[i]) ** 2;
-}
-const brierScore = brierSum / sampleCount;
-
+const brierScore = rows.reduce((sum, d) => sum + (d[PROB] - d[Y_TRUE]) ** 2, 0) / sampleCount;
 let ece = 0;
-for (let b = 0; b < binCount; b++) {
+for (let b = 0; b < BIN_COUNT; b++) {
   if (binN[b] > 0) {
-    const meanPred = binSumProb[b] / binN[b];
-    const fracPos = binSumPos[b] / binN[b];
-    ece += (binN[b] / sampleCount) * Math.abs(fracPos - meanPred);
+    ece += (binN[b] / sampleCount) * Math.abs(binSumPos[b] / binN[b] - binSumProb[b] / binN[b]);
   }
 }
 
