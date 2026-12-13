@@ -1,7 +1,7 @@
 // anyplot.ai
 // feynman-basic: Feynman Diagram for Particle Interactions
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-01
+// Quality: 86/100 | Updated: 2026-12-13
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
@@ -12,15 +12,23 @@ const C_GLUON = t.palette[1]; // #C475FD lavender
 const C_PHOTON = t.palette[2]; // #4467A3 blue
 const C_BOSON = t.palette[3]; // #BD8233 ochre
 
+// Constants: line style per particle type (domain convention, true for any diagram)
+const STYLE = {
+  fermion: { color: C_FERMION, line: "link" },
+  boson: { color: C_BOSON, line: "link", dash: [16, 10] },
+  gluon: { color: C_GLUON, line: "graphic", draw: (a, b) => curlyLine(a[0], a[1], b[0], b[1], 5, 18, C_GLUON, LW) },
+  photon: { color: C_PHOTON, line: "graphic", draw: (a, b) => wavyBeziers(a[0], a[1], b[0], b[1], 6, 22, C_PHOTON, LW) },
+};
+
 const LW = 5;
 const W = 1600, H = 900; // CSS mount size; the graph series uses these as its coordinate range
 
 // Columns
-const FROM = "from"; // role: start point of a propagator
-const TO = "to"; // role: end point of a propagator
-const KIND = "type"; // role: particle type (fermion | photon | gluon | boson)
-const LABEL = "label"; // role: particle symbol
-const LABEL_OFFSET = "labelOffset"; // role: label position relative to the line midpoint
+const FROM = "from"; // role: vertices
+const TO = "to"; // role: propagators
+const KIND = "type"; // role: particles
+const LABEL = "label"; // role: extra
+const LABEL_OFFSET = "labelOffset"; // role: extra
 
 // Data: gg -> H -> gamma gamma, two top-quark triangles joined by a Higgs line.
 // Positions are schematic; only which lines meet at which vertex carries meaning.
@@ -45,7 +53,8 @@ const data = [
   { [FROM]: "B3", [TO]: "p2", [KIND]: "photon", [LABEL]: "γ", [LABEL_OFFSET]: [14, 44] },
 ];
 
-// ── line-style generators (wavy and curly lines have no series type) ─────────
+// Plot
+// Line-style generators (wavy and curly lines have no series type) ─────────
 function wavyBeziers(x1, y1, x2, y2, nWaves, amp, color, lw) {
   const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy);
   const nx = -dy / len, ny = dx / len, n = nWaves * 2, out = [];
@@ -86,24 +95,23 @@ function solidLine(x1, y1, x2, y2, color, lw, dash) {
     style: { stroke: color, lineWidth: lw, fill: "rgba(0,0,0,0)", lineDash: dash } };
 }
 
-// ── Plot ─────────────────────────────────────────────────────────────────────
 const elems = []; // graphic layer: wavy/curly lines, fermion arrows, labels, key
 const links = []; // graph series: straight fermion lines and the dashed Higgs line
 
 for (const d of data) {
   const [x1, y1] = points[d[FROM]], [x2, y2] = points[d[TO]];
-  if (d[KIND] === "gluon") elems.push(curlyLine(x1, y1, x2, y2, 5, 18, C_GLUON, LW));
-  else if (d[KIND] === "photon") elems.push(...wavyBeziers(x1, y1, x2, y2, 6, 22, C_PHOTON, LW));
-  else if (d[KIND] === "boson") {
-    links.push({ source: d[FROM], target: d[TO], lineStyle: { color: C_BOSON, width: LW, opacity: 1, type: [16, 10] } });
-  } else {
-    // fermion: series line, arrow at the midpoint along the direction of flow
-    links.push({ source: d[FROM], target: d[TO], lineStyle: { color: C_FERMION, width: LW, opacity: 1 } });
-    const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, ux = (x2 - x1) * 0.03, uy = (y2 - y1) * 0.03;
-    elems.push({ type: "polygon", shape: { points: arrow(mx - ux, my - uy, mx + ux, my + uy, 26) },
-      style: { fill: C_FERMION, stroke: "none" } });
+  const style = STYLE[d[KIND]];
+  if (style.line === "graphic") elems.push(...[].concat(style.draw([x1, y1], [x2, y2])));
+  else {
+    links.push({ source: d[FROM], target: d[TO], lineStyle: { color: style.color, width: LW, opacity: 1, ...(style.dash && { type: style.dash }) } });
+    if (!style.dash) {
+      // fermion: arrow at the midpoint along the direction of flow
+      const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, ux = (x2 - x1) * 0.03, uy = (y2 - y1) * 0.03;
+      elems.push({ type: "polygon", shape: { points: arrow(mx - ux, my - uy, mx + ux, my + uy, 26) },
+        style: { fill: style.color, stroke: "none" } });
+    }
   }
-  const color = { gluon: C_GLUON, photon: C_PHOTON, boson: C_BOSON, fermion: C_FERMION }[d[KIND]];
+  const color = style.color;
   elems.push({ type: "text", style: {
     text: d[LABEL], x: (x1 + x2) / 2 + d[LABEL_OFFSET][0], y: (y1 + y2) / 2 + d[LABEL_OFFSET][1],
     textAlign: "center", textVerticalAlign: "middle", font: "italic bold 30px serif", fill: color } });
