@@ -117,6 +117,17 @@ const swatchGap = 2;
 const swatchHeight = Math.min(60, Math.floor(600 / layers.length)) - swatchGap;
 const barTop = gridBox.top + (gridBox.height - (swatchHeight + swatchGap) * layers.length) / 2;
 
+// Imprint sequential ramp (field stops of the active theme), sampled at 256 even steps
+const rampAt = (stops, v) => {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
+const imprintSeq = Array.from({ length: 256 }, (_, k) => rampAt(t.seqFields, k / 255));
+
 const axisStyle = {
   nameLocation: "middle",
   nameTextStyle: { color: t.ink, fontSize: 18 },
@@ -179,7 +190,7 @@ chart.setOption({
       lt: levels[k + 1],
       label: `${levels[k]}–${levels[k + 1]}`,
     })),
-    inRange: { color: t.seq },
+    inRange: { color: imprintSeq },
     orient: "vertical",
     align: "left",
     left: gridBox.left + gridBox.width + 40,
