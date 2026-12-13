@@ -5,29 +5,38 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ---------------------------------------
+// Columns: set these to your data's column names
+const QUARTER = "Forecast quarter";  // role: x
+const GROWTH = "Revenue growth (%)";  // role: y
+const ERR_LOWER = "Downside error (pp)";  // role: error_lower
+const ERR_UPPER = "Upside error (pp)";  // role: error_upper
+
+// Data: replace this block with your own records, one object per row.
 // Quarterly revenue-growth forecast. Upside potential grows every quarter
 // (planned product launches expand the ceiling), while downside risk spikes
-// in Q3 (a flagged supply-chain risk) before easing back — so the total
-// interval widens unevenly toward the end of the horizon, including one
-// quarter (Q3) whose low bound dips below 0%.
-const quarters = ["Q1", "Q2", "Q3", "Q4", "Q5", "Q6"];
-const forecast = [3.2, 4.1, 2.8, 5.5, 4.7, 6.0];
-const errorLower = [1.5, 2.0, 3.2, 1.8, 2.5, 3.0];
-const errorUpper = [0.8, 1.0, 1.2, 2.5, 3.5, 4.0];
+// in Q3 (a flagged supply-chain risk) before easing back, so the total
+// interval widens unevenly and Q3's low bound dips below 0%.
+const data = [
+  { [QUARTER]: "Q1", [GROWTH]: 3.2, [ERR_LOWER]: 1.5, [ERR_UPPER]: 0.8 },
+  { [QUARTER]: "Q2", [GROWTH]: 4.1, [ERR_LOWER]: 2.0, [ERR_UPPER]: 1.0 },
+  { [QUARTER]: "Q3", [GROWTH]: 2.8, [ERR_LOWER]: 3.2, [ERR_UPPER]: 1.2 },
+  { [QUARTER]: "Q4", [GROWTH]: 5.5, [ERR_LOWER]: 1.8, [ERR_UPPER]: 2.5 },
+  { [QUARTER]: "Q5", [GROWTH]: 4.7, [ERR_LOWER]: 2.5, [ERR_UPPER]: 3.5 },
+  { [QUARTER]: "Q6", [GROWTH]: 6.0, [ERR_LOWER]: 3.0, [ERR_UPPER]: 4.0 },
+];
 
-const lowerBound = forecast.map((y, i) => y - errorLower[i]);
-const upperBound = forecast.map((y, i) => y + errorUpper[i]);
-const rangeData = quarters.map((_, i) => [i, lowerBound[i], upperBound[i]]);
+// Plot: reads only data and the constants above
+const quarters = data.map((d) => d[QUARTER]);
+const forecast = data.map((d) => d[GROWTH]);
+const rangeData = data.map((d, i) => [i, d[GROWTH] - d[ERR_LOWER], d[GROWTH] + d[ERR_UPPER]]);
 
-// Total interval width per quarter drives the error bar's stroke weight —
-// a redundant visual encoding so the widening-uncertainty trend reads at a
-// glance, not just from careful axis reading.
-const totalWidth = quarters.map((_, i) => errorLower[i] + errorUpper[i]);
+// Total interval width per quarter drives the error bar's stroke weight, a
+// redundant encoding so the widening-uncertainty trend reads at a glance.
+const totalWidth = data.map((d) => d[ERR_LOWER] + d[ERR_UPPER]);
 const minWidth = Math.min(...totalWidth);
 const maxWidth = Math.max(...totalWidth);
 const lineWidthFor = (i) =>
-  2 + ((totalWidth[i] - minWidth) / (maxWidth - minWidth)) * 2.5;
+  2 + ((totalWidth[i] - minWidth) / (maxWidth - minWidth || 1)) * 2.5;
 
 const brand = t.palette[0];
 
@@ -100,7 +109,7 @@ chart.setOption({
   xAxis: {
     type: "category",
     data: quarters,
-    name: "Forecast quarter",
+    name: QUARTER,
     nameLocation: "middle",
     nameGap: 40,
     nameTextStyle: { color: t.inkSoft, fontSize: 16 },
@@ -110,7 +119,7 @@ chart.setOption({
   },
   yAxis: {
     type: "value",
-    name: "Revenue growth (%)",
+    name: GROWTH,
     nameLocation: "middle",
     nameGap: 60,
     nameTextStyle: { color: t.inkSoft, fontSize: 16 },
