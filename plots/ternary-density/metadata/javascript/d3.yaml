@@ -2,9 +2,9 @@ library: d3
 language: javascript
 specification_id: ternary-density
 created: '2026-09-02T07:27:19Z'
-updated: '2026-12-13T14:52:47Z'
+updated: '2026-12-13T14:58:58Z'
 generated_by: claude-sonnet
-workflow_run: 49123544440
+workflow_run: 49124248688
 issue: 3696
 language_version: 22.23.5
 library_version: 7.9.2
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ternary-d
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ternary-density/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/ternary-density/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/ternary-density/javascript/d3/plot-dark.html
-quality_score: 86
+quality_score: 87
 review:
   strengths:
   - d3.contourDensity computes a real 2-D KDE over the barycentrically projected samples,
@@ -24,42 +24,44 @@ review:
   - Ternary grid is redrawn over the density at 0.55 opacity, clipped to the triangle,
     so the 20/40/60/80 % lines stay visible through the high-density bands in both
     themes
-  - Every third density level gets a thin ink outline (25 % opacity) that reads as
+  - Every third density level gets a thin ink outline at 25 % opacity that reads as
     contour lines in both themes without crowding the bands
   - Color bar built natively from an SVG linearGradient sampled from the same scale,
-    with a d3.axisRight scale and the high end at the top
+    with a d3.axisRight scale and the high end on top
   - Realistic, neutral soil-texture scenario (sand/silt/clay) with three plausible
     texture modes, reproducible through a seeded LCG
   weaknesses:
-  - 'VQ-01 (both): color-bar tick labels at 13 px read small beside the 19 px vertex
-    labels and sit below the library prompt''s 14–22 px range → 14–16 px (+1 to +3
-    px). Likely cause: legendAxisG text style("font-size", "13px").'
-  - 'Suggestion: label the 20/40/60/80 % grid lines along each edge so a reader can
-    read a composition off the grid, not only locate the peaks.'
+  - 'SC-03 (both): the ternary grid at 20/40/60/80 % carries no percentage labels
+    on any edge, so a reader can locate the peaks but cannot read a composition off
+    the axes → label each grid level along its edge (e.g. 20 %, 40 %, 60 %, 80 % per
+    component, small ink-soft text outside the frame). Likely cause: drawGrid() draws
+    only the lines and no tick text.'
+  - 'Suggestion: a slightly heavier stroke on the innermost contour of each peak would
+    mark the three modes more distinctly.'
   image_description: |-
     Light render (plot-light.png):
       Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Title "Soil Texture Composition · ternary-density · javascript · d3 · anyplot.ai" centered at the top in dark ink, about 42 % of the width. Bold dark vertex labels "Sand" (apex), "Silt" (bottom left), "Clay" (bottom right). Triangle frame in dark grey; ternary grid at 20/40/60/80 % in light grey, visible over the empty area and through the density bands. Color bar "Density" to the right of the triangle with ticks 0.00–0.03, high end on top. All text readable.
-      Data: Three KDE peaks (sandy, silty-clay-loam, clay-loam) drawn as filled contour bands in the light field stops of imprint_seq: mint #66E2B2 at low density through #009E73 green to navy #024582 and a dark plum core at the highest peak; thin dark contour outlines on every third level. Density clipped to the triangle (the lower peak is cut at the Silt–Clay edge).
+      Chrome: Title "Soil Texture Composition · ternary-density · javascript · d3 · anyplot.ai" centered at the top in dark ink (~42 % of the width). Bold dark vertex labels Sand (apex), Silt (bottom left), Clay (bottom right). Dark grey triangle frame; light grey 20/40/60/80 % ternary grid, visible in empty areas and through the density, with no percentage labels. Color bar "Density" right of the triangle, ticks 0.00–0.03 at 15 px, high end on top. All text readable.
+      Data: Three KDE peaks (sandy loam near the Sand apex, silty clay loam lower left, clay loam lower right) as filled contour bands in the imprint_seq light field stops: mint at low density through #009E73 green to navy and a dark plum core on the highest peak; thin dark outlines on every third level. Density clipped to the triangle (lower-left peak cut at the Silt–Clay edge).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Title, vertex labels and color-bar text in light ink, clearly readable; triangle frame light grey; grid lines mid-grey, visible inside and through the density. No dark-on-dark text.
-      Data: Same contour geometry; the continuous ramp uses the dark field stops (olive #404C02 at low density, #009E73 green, lavender #CDD9FF at the peak), as a continuous ramp should per theme. Contour outlines in light ink at low opacity, readable against the ramp.
+      Chrome: Title, vertex labels and color-bar text in light ink, clearly readable; light grey frame; mid-grey grid visible inside the triangle and through the density. No dark-on-dark text.
+      Data: Same contour geometry; the continuous ramp uses the dark field stops (olive at low density, #009E73 green, lavender at the peak), as a continuous ramp should per theme. Contour outlines in light ink at low opacity, readable against the ramp.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: All text readable in both themes; color-bar tick labels at 13 px
-          read small beside the 19 px vertex labels (defect line)
+        passed: true
+        comment: All text readable in both themes; color-bar ticks at 15 px and title
+          at 16 px, inside the 14–22 px range
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -71,8 +73,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Density bands, contour outlines, grid and color bar all visible in
-          both themes
+        comment: Density bands, contour outlines, grid and color bar visible in both
+          themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -84,8 +86,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Triangle fills the canvas height; color bar sits beside the triangle;
-          nothing cut off
+        comment: Triangle fills the canvas height, color bar beside it, nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -97,10 +99,10 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Continuous ramp built from t.seqFields with the theme's field stops;
-          backgrounds and chrome theme-correct
+        comment: Ramp built from t.seqFields with the theme's field stops; backgrounds
+          and chrome theme-correct
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -108,12 +110,12 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Clear type hierarchy (bold 19 px vertex labels over 13–14 px color-bar
-          text) and a color bar anchored to the triangle's own edge rather than the
-          canvas margin
+        comment: 'Clear hierarchy: bold 19 px vertex labels over lighter color-bar
+          text, color bar anchored to the triangle''s own edge rather than the canvas
+          margin'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: false
         comment: Grid redrawn over the density at 0.55 opacity and clipped to the
@@ -123,9 +125,10 @@ review:
         score: 2
         max: 6
         passed: false
-        comment: Density displayed; no hierarchy chosen beyond what the data shows
+        comment: Density displayed; no focal hierarchy chosen beyond what the data
+          shows
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -139,15 +142,16 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Vertex labels, perceptually ordered ramp with color bar, grid visible
-          through the density, contour lines on the same surface, density clipped
-          to the triangle (C1–C5 met)
+        comment: Vertex labels, perceptual ramp with color bar (high on top), grid
+          visible through the density, contour outlines on the same surface, density
+          clipped to the triangle (C1–C5 met)
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Correct barycentric projection; color-bar ticks readable
+        passed: false
+        comment: Correct barycentric projection, marks at their values; the ternary
+          grid has no percentage labels to read a composition off (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -176,7 +180,7 @@ review:
         max: 4
         passed: true
         comment: Components renormalized to sum to 100 % (checked in the data code);
-          1300 samples inside the 100–5000 range
+          1300 samples inside the 100–5000 range; no Check values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -187,7 +191,7 @@ review:
         max: 3
         passed: true
         comment: Top to bottom; short helpers project and drawGrid above first use;
-          the seeded generator sits in the Data block
+          seeded generator in the Data block
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -228,27 +232,24 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: d3.contourDensity KDE with geoPath rendering, SVG clipPath and linearGradient
+        comment: d3.contourDensity KDE rendered with geoPath, SVG clipPath and linearGradient
           defs for the color bar
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  rendered_at: '2026-12-13T14:49:28Z'
+  rendered_at: '2026-12-13T14:56:09Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
-  - contour
-  - clipping
-  - custom-legend
   - layer-composition
+  - html-export
   patterns:
   - data-generation
-  - iteration-over-groups
   dataprep:
   - kde
   - normalization
   styling:
+  - custom-colormap
   - alpha-blending
-  - gradient-fill
-  - minimal-chrome
+  - grid-styling
