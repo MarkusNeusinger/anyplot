@@ -9,11 +9,11 @@ const { width, height } = window.ANYPLOT_SIZE;
 
 // Columns: set these to your data's column names
 const COHORT = "Signup cohort";  // role: cohort
-const PERIOD = "Weeks since signup";  // role: period
+const PERIOD = "Months since signup";  // role: period
 const RETENTION = "Retention (%)";  // role: retention_rate
 const COHORT_SIZE = "Cohort size (users)";  // role: cohort_size
 
-// Data: SaaS product analytics, monthly signup cohorts with weekly retention; replace with your own records, one object per cohort and period
+// Data: SaaS product analytics, monthly signup cohorts with monthly retention; replace with your own records, one object per cohort and period
 const data = [
   { [COHORT]: "Jan 2024", [PERIOD]: 0, [RETENTION]: 100, [COHORT_SIZE]: 2450 },
   { [COHORT]: "Jan 2024", [PERIOD]: 1, [RETENTION]: 62, [COHORT_SIZE]: 2450 },
@@ -133,8 +133,8 @@ const ranked = cohorts.filter((c) => c.week1);
 const highlights =
   ranked.length > 1
     ? [
-        { cohort: ranked[d3.maxIndex(ranked, (c) => c.week1[RETENTION])], color: t.palette[0], title: "↑ Best week-1" },
-        { cohort: ranked[d3.minIndex(ranked, (c) => c.week1[RETENTION])], color: t.palette[4], title: "↓ Weakest wk-1" },
+        { cohort: ranked[d3.maxIndex(ranked, (c) => c.week1[RETENTION])], color: t.palette[0], title: "↑ Best month-1" },
+        { cohort: ranked[d3.minIndex(ranked, (c) => c.week1[RETENTION])], color: t.palette[4], title: "↓ Weakest month-1" },
       ]
     : [];
 const ROW_INK = (d) => (d3.lab(colorScale(d[RETENTION])).l > 55 ? "#1A1A17" : "#FAF8F1");
@@ -167,7 +167,7 @@ g.selectAll(".cell-label")
   .style("font-weight", "600")
   .text((d) => `${Math.round(d[RETENTION])}%`);
 
-// X axis: Week N labels
+// X axis: Month N labels
 g.append("g")
   .attr("transform", `translate(0,${ih})`)
   .selectAll("text")
@@ -178,7 +178,7 @@ g.append("g")
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
   .style("font-size", "14px")
-  .text((d) => `Week ${d}`);
+  .text((d) => `Month ${d}`);
 
 // Y axis: cohort labels with cohort size
 g.selectAll(".cohort-label")
