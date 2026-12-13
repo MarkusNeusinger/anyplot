@@ -7,7 +7,7 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// Deterministic LCG (seed 42) — no seeded RNG in browser
+// Deterministic LCG (seed 42): the browser has no seeded Math.random()
 let _seed = 42;
 function rand() {
   _seed = (_seed * 1664525 + 1013904223) & 0xffffffff;
@@ -18,28 +18,43 @@ function randNorm(mu, s) {
   return mu + s * Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * rand());
 }
 
-// Process specification (shaft diameter, mm)
-const LSL = 9.95;
-const USL = 10.05;
-const TARGET = 10.00;
-const N = 200;
+// Columns: set these to your data's column names
+const MEASUREMENT = "Shaft Diameter (mm)"; // role: measurement
+const LSL_COL = "LSL"; // role: lsl
+const USL_COL = "USL"; // role: usl
+const TARGET_COL = "Target"; // role: target
 
-// Generate synthetic measurements: slightly off-center, capable process
-const meas = Array.from({ length: N }, () => randNorm(10.002, 0.0085));
+// Data: 200 shaft diameters (mm) from a slightly off-center, capable process
+const data = Array.from({ length: 200 }, () => ({
+  [MEASUREMENT]: randNorm(10.002, 0.0085),
+  [LSL_COL]: 9.95,
+  [USL_COL]: 10.05,
+  [TARGET_COL]: 10.0,
+}));
+
+// Plot: reads only data and the constants above
+const meas = data.map((d) => d[MEASUREMENT]).filter((v) => v != null);
+const N = meas.length;
+const LSL = data[0][LSL_COL];
+const USL = data[0][USL_COL];
+const TARGET = data[0][TARGET_COL];
 
 // Sample statistics
 const mu = meas.reduce((a, b) => a + b, 0) / N;
 const sigma = Math.sqrt(meas.reduce((a, v) => a + (v - mu) ** 2, 0) / (N - 1));
-const cp  = (USL - LSL) / (6 * sigma);
+const cp = (USL - LSL) / (6 * sigma);
 const cpk = Math.min((USL - mu) / (3 * sigma), (mu - LSL) / (3 * sigma));
 
-// Histogram: 20 bins over [9.91, 10.09]
-const X_LO = 9.91, X_HI = 10.09, N_BINS = 20;
+// Histogram: 20 bins over an axis that spans both limits with a margin
+const PAD = 0.4 * (USL - LSL);
+const X_LO = Math.min(LSL, ...meas) - PAD;
+const X_HI = Math.max(USL, ...meas) + PAD;
+const N_BINS = 20;
 const BW = (X_HI - X_LO) / N_BINS;
 const counts = new Array(N_BINS).fill(0);
-meas.forEach(v => {
-  const i = Math.floor((v - X_LO) / BW);
-  if (i >= 0 && i < N_BINS) counts[i]++;
+meas.forEach((v) => {
+  const i = Math.min(N_BINS - 1, Math.floor((v - X_LO) / BW));
+  if (i >= 0) counts[i]++;
 });
 const barData = counts.map((c, i) => [X_LO + (i + 0.5) * BW, c]);
 
@@ -51,10 +66,11 @@ for (let i = 0; i <= 400; i++) {
   curve.push([x, pdf * N * BW]);
 }
 
-const yMax = Math.ceil(Math.max(...counts, ...curve.map(d => d[1])) * 1.25);
+const yMax = Math.ceil(Math.max(...counts, ...curve.map((d) => d[1])) * 1.25);
 
-// Bar width: grid_px / N_BINS  (grid: left=90, right=80, mount=1600 → 1430px / 20 bins ≈ 71px)
-const BAR_WIDTH = 71;
+// Contiguous bars: one bin is the grid width divided by the number of bins
+const GRID = { left: 90, right: 80, top: 100, bottom: 110 };
+const BAR_WIDTH = (window.ANYPLOT_SIZE.width - GRID.left - GRID.right) / N_BINS;
 
 const chart = echarts.init(document.getElementById("container"));
 
@@ -73,20 +89,20 @@ chart.setOption({
     textStyle: { color: t.ink, fontSize: titleSize, fontWeight: "normal" }
   },
 
-  grid: { left: 90, right: 80, top: 100, bottom: 110 },
+  grid: GRID,
 
   xAxis: {
     type: "value",
     min: X_LO,
     max: X_HI,
-    interval: 0.02,
-    name: "Shaft Diameter (mm)",
+    interval: (USL - LSL) / 5,
+    name: MEASUREMENT,
     nameLocation: "middle",
     nameGap: 50,
-    nameTextStyle: { color: t.inkSoft, fontSize: 14 },
+    nameTextStyle: { color: t.inkSoft, fontSize: 16 },
     axisLabel: {
       color: t.inkSoft,
-      fontSize: 12,
+      fontSize: 14,
       formatter: v => v.toFixed(2)
     },
     axisLine: { lineStyle: { color: t.inkSoft } },
@@ -99,9 +115,9 @@ chart.setOption({
     name: "Count",
     nameLocation: "middle",
     nameGap: 42,
-    nameTextStyle: { color: t.inkSoft, fontSize: 14 },
+    nameTextStyle: { color: t.inkSoft, fontSize: 16 },
     max: yMax,
-    axisLabel: { color: t.inkSoft, fontSize: 12 },
+    axisLabel: { color: t.inkSoft, fontSize: 14 },
     axisLine: { show: true, lineStyle: { color: t.inkSoft } },
     splitLine: { lineStyle: { color: t.grid } },
     axisTick: { show: false }
@@ -116,7 +132,7 @@ chart.setOption({
     left: "center",
     orient: "horizontal",
     itemGap: 30,
-    textStyle: { color: t.inkSoft, fontSize: 13 }
+    textStyle: { color: t.inkSoft, fontSize: 16 }
   },
 
   // Cp / Cpk annotation box (upper-right — data sparse beyond USL)
@@ -201,19 +217,19 @@ chart.setOption({
         },
         data: [
           {
-            name: "LSL",
+            name: LSL_COL,
             xAxis: LSL,
             lineStyle: { color: t.palette[4], type: "dashed", width: 2.5 },
             label: { color: t.palette[4], position: "insideEndTop" }
           },
           {
-            name: "USL",
+            name: USL_COL,
             xAxis: USL,
             lineStyle: { color: t.palette[4], type: "dashed", width: 2.5 },
             label: { color: t.palette[4], position: "insideEndTop" }
           },
           {
-            name: "Target",
+            name: TARGET_COL,
             xAxis: TARGET,
             lineStyle: { color: t.inkSoft, type: "dashed", width: 2 },
             label: { color: t.inkSoft, position: "insideEndTop" }
