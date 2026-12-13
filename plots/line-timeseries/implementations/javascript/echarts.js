@@ -5,52 +5,48 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Daily outdoor temperature readings over a full year — seasonal trend + noise,
-// generated with a fixed-seed LCG since the browser has no seeded RNG.
+// Columns: set these to your data's column names
+const DATE = "Date"; // role: date
+const TEMPERATURE = "Temperature (°C)"; // role: value
+
+// Data: replace this block with your own records, one object per row
+// Daily outdoor temperature over a full year: seasonal trend + noise from a fixed-seed LCG
 let seed = 42;
-function nextRandom() {
+const data = Array.from({ length: 365 }, (_, i) => {
   seed = (seed * 1664525 + 1013904223) % 4294967296;
-  return seed / 4294967296;
-}
-
-const numDays = 365;
-const startDate = new Date("2025-01-01T00:00:00Z");
-const data = [];
-let peak = { date: null, value: -Infinity };
-let trough = { date: null, value: Infinity };
-for (let i = 0; i < numDays; i++) {
-  const date = new Date(startDate.getTime() + i * 86400000);
-  const isoDate = date.toISOString().slice(0, 10);
+  const noise = (seed / 4294967296 - 0.5) * 4;
   const seasonal = 12 + 10 * Math.sin((2 * Math.PI * i) / 365 - Math.PI / 2);
-  const noise = (nextRandom() - 0.5) * 4;
-  const value = Number((seasonal + noise).toFixed(1));
-  data.push([isoDate, value]);
-  if (value > peak.value) peak = { date: isoDate, value };
-  if (value < trough.value) trough = { date: isoDate, value };
-}
-const average = Number(
-  (data.reduce((sum, [, v]) => sum + v, 0) / data.length).toFixed(1)
-);
+  return {
+    [DATE]: new Date(Date.UTC(2025, 0, 1 + i)).toISOString().slice(0, 10),
+    [TEMPERATURE]: Number((seasonal + noise).toFixed(1)),
+  };
+});
 
-// --- Init ---------------------------------------------------------------------
+// Plot: reads only data and the constants above
+const rows = data.filter((d) => d[DATE] != null);
+const points = rows.map((d) => [new Date(d[DATE]).getTime(), d[TEMPERATURE]]);
+const values = rows.map((d) => d[TEMPERATURE]).filter((v) => v != null);
+const peak = points.reduce((a, p) => (p[1] > a[1] ? p : a));
+const trough = points.reduce((a, p) => (p[1] < a[1] ? p : a));
+const average = Number((values.reduce((s, v) => s + v, 0) / values.length).toFixed(1));
+
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option ---------------------------------------------------------------------
 chart.setOption({
   animation: false,
+  useUTC: true,
   color: t.palette,
   backgroundColor: "transparent",
   title: {
     text: "Outdoor Temperature · line-timeseries · javascript · echarts · anyplot.ai",
     left: "center",
-    textStyle: { color: t.ink, fontSize: 20 },
+    textStyle: { color: t.ink, fontSize: 22 },
   },
   grid: { left: 100, right: 70, top: 110, bottom: 90 },
   dataZoom: [{ type: "inside" }],
   xAxis: {
     type: "time",
-    name: "Date",
+    name: DATE,
     nameLocation: "middle",
     nameGap: 40,
     nameTextStyle: { color: t.ink, fontSize: 16 },
@@ -61,7 +57,8 @@ chart.setOption({
   },
   yAxis: {
     type: "value",
-    name: "Temperature (°C)",
+    scale: true,
+    name: TEMPERATURE,
     nameTextStyle: { color: t.ink, fontSize: 16 },
     nameGap: 55,
     axisLabel: { color: t.inkSoft, fontSize: 14 },
@@ -72,7 +69,8 @@ chart.setOption({
   series: [
     {
       type: "line",
-      data,
+      name: TEMPERATURE,
+      data: points,
       showSymbol: false,
       smooth: false,
       lineStyle: { color: t.palette[0], width: 3 },
@@ -83,12 +81,17 @@ chart.setOption({
         itemStyle: { color: t.palette[0] },
         label: { color: t.ink, fontSize: 13, formatter: (p) => `${p.value}°C` },
         data: [
-          { name: "Peak", coord: [peak.date, peak.value], value: peak.value },
+          {
+            name: "Peak",
+            coord: peak,
+            value: peak[1],
+            label: { position: "right", offset: [8, 0] },
+          },
           {
             name: "Trough",
-            coord: [trough.date, trough.value],
-            value: trough.value,
-            label: { position: "right", offset: [8, 0] },
+            coord: trough,
+            value: trough[1],
+            label: { position: "right", offset: [24, 22] },
           },
         ],
       },
