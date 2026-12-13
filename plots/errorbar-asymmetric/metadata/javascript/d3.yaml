@@ -2,9 +2,9 @@ library: d3
 language: javascript
 specification_id: errorbar-asymmetric
 created: '2026-09-05T01:05:53Z'
-updated: '2026-12-13T09:20:57Z'
+updated: '2026-12-13T09:29:14Z'
 generated_by: claude-sonnet
-workflow_run: 49091492608
+workflow_run: 49092211902
 issue: 2781
 language_version: 22.23.5
 library_version: 7.9.2
@@ -12,35 +12,32 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/errorbar-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/errorbar-asymmetric/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/errorbar-asymmetric/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/errorbar-asymmetric/javascript/d3/plot-dark.html
-quality_score: 86
+quality_score: 87
 review:
   strengths:
+  - Y-axis domain follows the data with a little room (about 15–85 ppb), so the error
+    bars use the full plot height and their arms are easy to compare
   - Stations sorted by total spread (upper + lower) descending, so the order itself
     reads from least to most certain
   - The widest-spread station is emphasised by a halo, a larger marker and a heavier
     stroke, a clear focal point within the single green series
-  - The subtitle states that the bars span the 10th–90th percentile range and the
-    points are medians, fulfilling the spec's request to explain the bounds
-  - 'Idiomatic d3: band/linear scales, a .join() data join of per-station groups,
-    axis-generated gridlines and theme tokens on every chrome element including the
-    tick lines'
+  - The subtitle states that the points are medians and the bars span the 10th–90th
+    percentile range, fulfilling the spec's request to explain the bounds
+  - 'Idiomatic d3: band/linear scales with .nice(), a .join() data join of per-station
+    groups, axis-generated gridlines and theme tokens on every chrome element'
   - Column-name constants with role comments and a marked Data block that filters
     incomplete rows make the chart reusable with other data
   weaknesses:
-  - 'SC-03 (both): the y-axis starts at 0 while the lowest lower bound is 18 ppb,
-    so the bottom ~22 % of the plot area (0–18 ppb) stays empty and the bars are squeezed
-    into the upper part → a domain that follows the data with a little room, about
-    15–80 ppb (lower limit +15). Likely cause: y.domain([0, d3.max(...)]) with a hard-coded
-    0.'
-  - 'Suggestion: one station with a longer lower arm than upper arm would show the
-    asymmetry runs both ways.'
-  - 'Suggestion: the callout repeats the halo''s emphasis; the halo and heavier stroke
-    alone already mark the focus station.'
+  - 'Suggestion: the gridlines come from d3''s default tick count (every 5 ppb) while
+    the labelled ticks are every 10 ppb; giving the grid axis the same ticks(6) would
+    leave one gridline per label.'
+  - 'Suggestion: one station with a longer lower arm than upper arm would show that
+    the asymmetry can run both ways.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title 'Ozone Levels by Monitoring Station · errorbar-asymmetric · javascript · d3 · anyplot.ai' centered (~72 % of the width), a softer gray subtitle 'Points show the median reading; bars span the 10th–90th percentile range', rotated y-axis title 'Ozone Concentration (ppb)', y ticks 0–80 every 10, station names on the x-axis, subtle horizontal gridlines, gray left and bottom domain lines. All text readable.
-      Data: 8 stations sorted by total spread (Industrial, Downtown, Uptown, Harbor, Riverside, Lakeside, Hilltop, Greenfield); each a #009E73 vertical bar with horizontal caps at both bounds and a filled green median dot outlined in the page color. Industrial has a soft green halo, a larger dot, a heavier stroke and a bold callout 'Widest spread: −10/+22 ppb (Industrial)' with a curved arrow to its upper cap. The axis runs from 0 although the lowest bound is 18, leaving the bottom band empty.
+      Chrome: bold dark title 'Ozone Levels by Monitoring Station · errorbar-asymmetric · javascript · d3 · anyplot.ai' centered (~72 % of the width), a softer gray subtitle 'Points show the median reading; bars span the 10th–90th percentile range', rotated y-axis title 'Ozone Concentration (ppb)', y tick labels 20–80 every 10 on an axis that runs about 15–85 ppb, station names on the x-axis, subtle horizontal gridlines every 5 ppb, gray left and bottom domain lines. All text readable.
+      Data: 8 stations sorted by total spread (Industrial, Downtown, Uptown, Harbor, Riverside, Lakeside, Hilltop, Greenfield); each a #009E73 vertical bar with horizontal caps at both bounds and a filled green median dot outlined in the page color. Industrial has a soft green halo, a larger dot, a heavier stroke and a bold callout 'Widest spread: −10/+22 ppb (Industrial)' with a curved arrow to its upper cap. The bars fill the plot height; the lowest cap (18 ppb) sits just above the x-axis.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -88,7 +85,7 @@ review:
         max: 4
         passed: true
         comment: Axes span nearly the full canvas width, margins hold title, subtitle
-          and tick labels; balanced, nothing cut off.
+          and tick labels; nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -96,7 +93,7 @@ review:
         passed: true
         comment: '''Ozone Concentration (ppb)'' is descriptive with units; the x-axis
           title is omitted because the title (''by Monitoring Station'') already explains
-          it, which the style guide endorses.'
+          it.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -112,7 +109,7 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
+        passed: false
         comment: 'Beyond baseline: a two-level typographic hierarchy (bold ink title
           over an inkSoft subtitle that states the bounds) and a bold callout weight
           distinct from the regular tick text.'
@@ -120,20 +117,20 @@ review:
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: 'Beyond baseline: y-only grid with x tick marks suppressed (tickSize(0)),
-          band padding 0.4 that keeps caps narrow and evenly spaced, marker outlines
-          in the page color so the bar visibly passes behind the point.'
+        passed: false
+        comment: 'Beyond baseline: x tick marks suppressed (tickSize(0)), band padding
+          0.4 keeping caps narrow and evenly spaced, marker outlines in the page color
+          so the bar visibly passes behind the point.'
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
-        passed: true
+        passed: false
         comment: 'Self-chosen hierarchy: stations sorted by total spread, and the
           widest-spread station emphasised by a halo, a larger marker and a heavier
-          stroke, giving the eye a clear entry point.'
+          stroke.'
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -148,16 +145,17 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Caps at both ends (C2), a marker distinct from the bar (C2), the
-          subtitle states '10th–90th percentile range' (C3), each arm set by its own
-          error value (C1).
+        comment: Caps at both ends and a marker distinct from the bar (C2), the subtitle
+          states '10th–90th percentile range' (C3), each arm set by its own error
+          value (C1); single series, so C4 does not apply.
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Mapping correct and marks at their values, but the y-axis starts
-          at 0 while the lowest bound is 18 ppb (defect line).
+        comment: X/Y correct, marks at their data values; the y-axis follows the data
+          (about 15–85 ppb around bounds 18–73) and labelled ticks every 10 ppb let
+          values be read off.
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -189,8 +187,8 @@ review:
         max: 4
         passed: true
         comment: Medians 22–51 ppb with 10th–90th percentile bounds 18–73 ppb are
-          plausible for ambient ozone; checked off the axis against the data rows.
-          The spec carries no Check values.
+          plausible for ambient ozone; checked off the axis against the data rows
+          (e.g. Industrial 41–73, Greenfield 18–31). The spec carries no Check values.
     code_quality:
       score: 10
       max: 10
@@ -236,7 +234,7 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: 'Above default: scaleBand/scaleLinear with .nice(), a .join() data
           join with per-datum groups translated by the band scale, axis-generated
           gridlines (axisLeft tickSize(-iw)) and selection.filter() for the focus
@@ -247,12 +245,11 @@ review:
         max: 5
         passed: false
         comment: 'Default: the linkVertical connector serves the callout, a small
-          extra that earns no LM credit; the error bars themselves are plain SVG lines
-          a generic library could draw.'
+          extra that earns no LM credit; the error bars themselves are plain SVG lines.'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  rendered_at: '2026-12-13T09:16:55Z'
+  rendered_at: '2026-12-13T09:26:14Z'
 impl_tags:
   dependencies: []
   techniques:
