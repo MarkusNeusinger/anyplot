@@ -2,57 +2,51 @@ library: echarts
 language: javascript
 specification_id: density-basic
 created: '2026-08-24T20:32:34Z'
-updated: '2026-08-24T20:54:14Z'
+updated: '2026-12-13T17:41:40Z'
 generated_by: claude-sonnet
-workflow_run: 32773830759
+workflow_run: 49141392445
 issue: 912
-language_version: 22.23.2
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/density-basic/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/density-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/density-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/density-basic/javascript/echarts/plot-dark.html
-quality_score: 91
+quality_score: 86
 review:
   strengths:
-  - 'Directly and effectively addressed all three attempt-1 weaknesses: added a vertical
-    gradient area fill, an annotated secondary-shoulder marker (~220ms), and thinned/lightened
-    the rug ticks (1px width, opacity 0.32) so the dense band merges less'
-  - Correct Silverman's-rule-of-thumb Gaussian KDE over a realistic right-skewed,
-    log-normal server-latency dataset (median ~120ms) with a genuine secondary shoulder
-    in the tail that the annotation correctly locates
-  - 'Creative, genuinely ECharts-specific composition: a negative-extended y-axis
-    carries a second scatter series as a rug plot in the same coordinate space as
-    the density curve, plus a markPoint with custom label offset calling out the shoulder'
-  - All font sizes explicitly set and legible in both themes; Imprint palette and
-    theme-adaptive chrome are fully correct with identical data color across light/dark
-  - Clean, deterministic, dependency-free code (seeded mulberry32 RNG) that stays
-    readable despite implementing KDE, shoulder-detection, and gradient fill by hand
+  - 'Correct Gaussian KDE with Silverman bandwidth over a right-skewed log-normal
+    latency sample: the main mode, the skew and the tail shoulder all stay visible
+    and the curve returns to zero at both ends'
+  - Rug drawn as an ECharts scatter series of thin rect symbols in a strip below the
+    zero baseline, sharing the value axis with the density line, with negative y labels
+    blanked so the axis reads from 0
+  - echarts.graphic.LinearGradient fill in Imprint green that fades toward the baseline,
+    keeping gridlines and the curve outline distinct in both themes
+  - 'Theme tokens throughout: identical #009E73 data color in both renders, all chrome
+    readable on #FAF8F1 and #1A1A17'
+  - Short, linear, deterministic code (seeded mulberry32) with the column constant
+    above the Data block
   weaknesses:
-  - Rug ticks in the densest 80-160ms band still visually merge into a near-solid
-    strip despite the width/opacity reduction — inherent to 400 points at this pixel
-    density, but individual observations are still hard to distinguish there
-  - 'Design Excellence is solid but not yet publication-grade: the area fill is a
-    single linear gradient with no further refinement (e.g. no secondary reference
-    line, no varying stroke weight) and the overall composition still reads closer
-    to ''well-executed default'' than a bespoke editorial chart'
-  - Only one distributional feature (the shoulder) is called out; the plot doesn't
-    otherwise guide the eye toward the primary peak vs. the tail behavior
+  - 'Suggestion: a slightly lower rug opacity or shorter tick height would let individual
+    observations in the dense 80-160 ms band separate a little more.'
+  - 'Suggestion: the title at fontSize 20 sits slightly below the library prompt''s
+    22 reference; 22 would match the house example.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white, not dark.
-      Chrome: Centered dark-ink title "Server Response Latency · density-basic · javascript · echarts · anyplot.ai"; dark "Response Latency (ms)" x-axis name and "Density" y-axis name; dark-gray tick labels on both axes; subtle horizontal grid lines only (no vertical grid, matches style guide for line/density charts). All chrome text is clearly readable against the light background.
-      Data: Single Imprint-green (#009E73) KDE curve with a vertical linear-gradient area fill (fuller near the curve, fading toward the baseline) — right-skewed, peak near 100-110ms, with a visible flattening ("shoulder") around 210-240ms that is explicitly annotated ("Secondary shoulder ~220ms") with a small green marker dot and dark-ink label text. A rug plot of the 400 individual observations renders as thin, semi-transparent gray tick marks in a strip below the x-axis baseline, denser in the 80-160ms range (where most mass sits) and sparse in the long tail out to ~380ms.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: centered dark title 'Server Response Latency · density-basic · javascript · echarts · anyplot.ai'; dark axis names 'Response Latency (ms)' and 'Density'; gray tick labels 0-400 and 0.000-0.010; faint horizontal gridlines only. All text readable.
+      Data: one #009E73 KDE curve (3.5 px) with a green gradient fill fading toward the baseline; right-skewed with peak ~100 ms, a shoulder ~220 ms and a thin tail to ~375 ms. A rug of 400 thin gray ticks sits in a strip below the zero baseline, densest at 80-160 ms. No annotations.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black, not light.
-      Chrome: Same title, axis names, and tick labels rendered in light/off-white text; fully readable, no dark-on-dark failures anywhere (title, axis names, tick labels, and the shoulder annotation text are all light-colored on the dark surface). Grid lines remain subtle and appropriately faint on the dark surface.
-      Data: KDE curve, area-fill gradient, shoulder marker, and rug ticks use identical underlying hex values to the light render (#009E73 curve, same gray rug ticks) — only the chrome (background, text, grid) flips, as required. The green curve reads clearly against the near-black background.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: same title, axis names and ticks in light text; gridlines subtle; no dark-on-dark text anywhere.
+      Data: curve and fill in the identical #009E73; fill reads as a dark green gradient; rug ticks light gray and visible. Identical layout to the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -60,72 +54,73 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 20px, axis names 16px, ticks
-          14px), readable in both themes, no overflow
+        comment: Font sizes set explicitly (title 20, axis names 16, ticks 14); every
+          text element reads clearly in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between title, axes, data, or the shoulder annotation
-          label
+        comment: No text collides with other text or with the curve or rug
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Rug tick width/opacity reduced per attempt-1 feedback, but the 80-160ms
-          band still visually merges into a near-solid strip
+        comment: 3.5 px curve stands out; 1 px rug ticks at 0.32 opacity stay visible
+          in both themes; the dense 80-160 ms band darkens as density does
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single series, strong contrast on both surfaces
+        comment: Single green series with strong contrast on both surfaces; no color-only
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Balanced margins, nothing cut off, canvas gate passed (3200x1800)
+        comment: Plot fills the 3200x1800 canvas with balanced margins; nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: X-axis has units (ms); Y-axis Density is unitless as expected
+        comment: '''Response Latency (ms)'' with unit; ''Density'' on y'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73, identical across themes; both backgrounds
-          theme-correct'
+        comment: 'Curve and fill in #009E73, identical across themes; chrome from
+          theme tokens on #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 15
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Vertical gradient area fill added since attempt 1 — a genuine polish
-          step, though still a single-technique refinement
+        passed: false
+        comment: Vertical LinearGradient fill fading toward the baseline and a muted
+          inkSoft rug give a calm hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Spines removed, subtle single-axis grid, generous whitespace — good
-          but unchanged from attempt 1
+        passed: false
+        comment: Rug placed in its own strip below the zero baseline, with negative
+          tick labels blanked so the density axis still reads from 0; vertical grid
+          dropped
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: New shoulder annotation gives the reader a concrete, correctly-located
-          takeaway about the distribution's secondary mode
+        passed: false
+        comment: No focal point chosen beyond the Notes; default
     spec_compliance:
       score: 15
       max: 15
@@ -135,49 +130,55 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct KDE/density plot
+        comment: Correct single-curve density plot with only the fill and rug the
+          Notes allow
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Smooth curve, area fill with transparency, and rug plot all present
+        comment: Smooth KDE curve, transparent fill and optional rug present; curve
+          returns to zero at both ends (C1), Silverman bandwidth keeps skew and tail
+          shoulder (C2), tails end 3 bandwidths past the data (C3), gridlines and
+          rug visible through the fill (C4)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = latency, Y = density, axes show full data range
+        comment: x = latency, y = density from 0; x axis 0-400 covers all data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct with descriptive prefix; single series needs
-          no legend
+        comment: Title 'Server Response Latency · density-basic · javascript · echarts
+          · anyplot.ai' in the required form; single series needs no legend (N/A)
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Shows right-skew, unimodal peak, and a now-annotated secondary shoulder
+        comment: Right skew, a dominant mode and a long thin tail with a shoulder
+          are all visible
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Server response latency is a real, neutral, comprehensible scenario
+        comment: Server response latency, neutral and realistic
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Log-normal ~120ms median with a realistic long tail matches real-world
-          API latency
+        comment: Log-normal with median ~120 ms and tail to ~330 ms is plausible for
+          API latency; peak density ~0.0096 consistent with that spread (no Check
+          values in Notes)
     code_quality:
       score: 10
       max: 10
@@ -187,63 +188,63 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear top-to-bottom flow; helper functions are necessary (no stats
-          library in the browser)
+        comment: 'Reads top to bottom: columns constant, Data block, KDE, option;
+          only short helpers (mulberry32, randNormal, hexToRgba)'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seeded mulberry32(42) RNG, fully deterministic
+        comment: Seeded mulberry32(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports needed, uses only the global echarts
+        comment: No imports; only the global echarts
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriately complex for a hand-rolled KDE + shoulder detection,
-          no fake functionality
+        comment: 'Hand-written KDE is fine: ECharts has no KDE (library prompt Computation)'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: chart.setOption with animation:false, no explicit size/DPR per the
-          mount-node contract
+        comment: 'Renders into #container via echarts.init, animation:false, harness
+          captures PNG/HTML'
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Correct use of line+areaStyle, markPoint, and scatter series, respecting
-          the mount-node contract
+        passed: false
+        comment: Rug as a scatter series with rect symbols in the same value coordinate
+          system as the line, plus a y-axis formatter hiding the negative rug band
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: LinearGradient areaStyle, custom-positioned markPoint label, and
-          a negative-y-axis rug via scatter stack three genuinely ECharts-specific
-          techniques
+        passed: false
+        comment: echarts.graphic.LinearGradient areaStyle on the required fill
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-13T17:38:31Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
+  - layer-composition
   patterns:
   - data-generation
   dataprep:
   - kde
   styling:
-  - gradient-fill
   - alpha-blending
-  - publication-ready
+  - gradient-fill
+  - grid-styling
