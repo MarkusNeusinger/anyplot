@@ -1,7 +1,7 @@
 // anyplot.ai
 // network-bipartite: Bipartite Network Graph
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-13
+// Quality: 89/100 | Updated: 2026-12-13
 
 const theme = window.ANYPLOT_THEME;
 const t = window.ANYPLOT_TOKENS;
@@ -100,7 +100,7 @@ const nodes = [
     id: `p${j}`,
     name,
     category: 1,
-    x: 1,
+    x: 1.65,
     y: yFor(paperPos.get(j), papers.length),
     symbolSize: sizeFor(paperDegree[j]),
     label: { position: "right" },
@@ -115,7 +115,7 @@ const edges = data.map((d) => {
     target: `p${papers.indexOf(d[PAPER])}`,
     value: weight,
     lineStyle: {
-      color: weight === maxWeight ? t.amber : muted,
+      color: muted,
       width: 1 + (weight / maxWeight) * 4,
       opacity: 0.35 + (weight / maxWeight) * 0.3,
       curveness: 0.08,
@@ -138,10 +138,13 @@ chart.setOption({
     left: "center",
     top: 24,
     textStyle: { color: t.ink, fontSize: 22, fontWeight: 500 },
+    subtext: "Node size = number of links · edge width = shared authorship credits (1–4)",
+    subtextStyle: { color: t.inkSoft, fontSize: 15 },
+    itemGap: 10,
   },
   legend: {
     data: ["Researchers", "Papers"],
-    top: 78,
+    top: 100,
     left: "center",
     itemGap: 32,
     textStyle: { color: t.inkSoft, fontSize: 15 },
@@ -154,7 +157,7 @@ chart.setOption({
       roam: false,
       left: "16%",
       right: "16%",
-      top: "16%",
+      top: "20%",
       bottom: "8%",
       symbol: "circle",
       categories: [
