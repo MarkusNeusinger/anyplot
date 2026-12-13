@@ -8,26 +8,58 @@
 const t = window.ANYPLOT_TOKENS;
 const size = window.ANYPLOT_SIZE;
 
-// --- Data (in-memory, deterministic) ---------------------------------------
+// Columns: set these to your data's column names
+const REGION = "Region";  // role: x_category
+const PRODUCT_LINE = "Product line";  // role: y_category
+const SCORE = "Satisfaction score";  // role: value
+
+// Data: replace this block with your own records, one object per row
 // Customer satisfaction score (0-100) by product line and region.
-const regions = ["North", "South", "East", "West"];
-const productLines = ["Electronics", "Apparel", "Home Goods", "Grocery"];
-const scores = [
-  [82, 76, 88, 91],
-  [74, 69, 81, 77],
-  [90, 85, 93, 88],
-  [95, 91, 89, 97],
+const data = [
+  { [REGION]: "North", [PRODUCT_LINE]: "Electronics", [SCORE]: 82 },
+  { [REGION]: "South", [PRODUCT_LINE]: "Electronics", [SCORE]: 76 },
+  { [REGION]: "East", [PRODUCT_LINE]: "Electronics", [SCORE]: 88 },
+  { [REGION]: "West", [PRODUCT_LINE]: "Electronics", [SCORE]: 91 },
+  { [REGION]: "North", [PRODUCT_LINE]: "Apparel", [SCORE]: 74 },
+  { [REGION]: "South", [PRODUCT_LINE]: "Apparel", [SCORE]: 69 },
+  { [REGION]: "East", [PRODUCT_LINE]: "Apparel", [SCORE]: 81 },
+  { [REGION]: "West", [PRODUCT_LINE]: "Apparel", [SCORE]: 77 },
+  { [REGION]: "North", [PRODUCT_LINE]: "Home Goods", [SCORE]: 90 },
+  { [REGION]: "South", [PRODUCT_LINE]: "Home Goods", [SCORE]: 85 },
+  { [REGION]: "East", [PRODUCT_LINE]: "Home Goods", [SCORE]: 93 },
+  { [REGION]: "West", [PRODUCT_LINE]: "Home Goods", [SCORE]: 88 },
+  { [REGION]: "North", [PRODUCT_LINE]: "Grocery", [SCORE]: 95 },
+  { [REGION]: "South", [PRODUCT_LINE]: "Grocery", [SCORE]: 91 },
+  { [REGION]: "East", [PRODUCT_LINE]: "Grocery", [SCORE]: 89 },
+  { [REGION]: "West", [PRODUCT_LINE]: "Grocery", [SCORE]: 97 },
 ];
 
-const cells = [];
-productLines.forEach((yLabel, row) => {
-  regions.forEach((xLabel, col) => {
-    cells.push({ col, row, xLabel, yLabel, value: scores[row][col] });
-  });
-});
-const values = cells.map((c) => c.value);
+// Plot: reads only data and the constants above
+const regions = [...new Set(data.map((d) => d[REGION]))];
+const productLines = [...new Set(data.map((d) => d[PRODUCT_LINE]))];
+const cells = data.filter((d) => d[SCORE] != null).map((d) => ({
+  col: regions.indexOf(d[REGION]),
+  row: productLines.indexOf(d[PRODUCT_LINE]),
+  xLabel: d[REGION],
+  yLabel: d[PRODUCT_LINE],
+  value: d[SCORE],
+}));
+const values = data.map((d) => d[SCORE]).filter((v) => v != null);
 const minValue = Math.min(...values);
 const maxValue = Math.max(...values);
+const AXIS_STEP = 20;
+const axisMax = Math.ceil(maxValue / AXIS_STEP) * AXIS_STEP; // value axis starts at zero
+
+// Imprint sequential ramp (marks stops) sampled at 256 even steps for visualMap
+const rampAt = (stops, v) => {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
+const seqColors = Array.from({ length: 256 }, (_, k) => rampAt(t.seqMarks, k / 255));
 
 // --- Isometric projection (elevation ~30deg, azimuth ~45deg) ---------------
 // The depth factor is pushed slightly beyond a literal sin(30deg) so that
@@ -49,7 +81,7 @@ function projectRaw(col, row, z) {
 }
 
 function barHeight(value) {
-  return (value / 100) * MAX_BAR_H;
+  return (value / axisMax) * MAX_BAR_H;
 }
 
 // --- Center the isometric grid inside the mount -----------------------------
@@ -74,7 +106,14 @@ cells.forEach(({ col, row, value }) => {
 const frontTipYRaw = projectRaw(regions.length - 1 + PAD, productLines.length - 1 + PAD, 0)[1];
 const leftTipXRaw = projectRaw(-PAD, productLines.length - 1 + PAD, 0)[0];
 const xLabelYRaw = frontTipYRaw + LABEL_MARGIN;
-const yLabelXRaw = leftTipXRaw - LABEL_MARGIN - 70;
+const yLabelXRaw = leftTipXRaw - LABEL_MARGIN - 70 - 40;
+// Value axis stands beside the right corner of the grid, clear of every bar
+const AXIS_COL = regions.length - 1 + PAD + 1.0;
+const AXIS_ROW = -PAD;
+const axisBaseRaw = projectRaw(AXIS_COL, AXIS_ROW, 0);
+rawPoints.push([axisBaseRaw[0] + 60, axisBaseRaw[1]]);
+rawPoints.push([axisBaseRaw[0], axisBaseRaw[1] - MAX_BAR_H - 40]);
+rawPoints.push([projectRaw(midCol, midRow, 0)[0], xLabelYRaw + 40]);
 regions.forEach((_, col) => rawPoints.push([projectRaw(col, midRow, 0)[0], xLabelYRaw]));
 productLines.forEach((_, row) => rawPoints.push([yLabelXRaw, projectRaw(midCol, row, 0)[1]]));
 
@@ -89,6 +128,12 @@ const drawWidth = size.width - LEFT_MARGIN - RIGHT_MARGIN;
 const drawHeight = size.height - TOP_MARGIN - BOTTOM_MARGIN;
 const originX = LEFT_MARGIN + (drawWidth - (rawMaxX - rawMinX)) / 2 - rawMinX;
 const originY = TOP_MARGIN + (drawHeight - (rawMaxY - rawMinY)) / 2 - rawMinY;
+
+// Side-face shade: scale the top color's RGB towards black
+function shade(color, k) {
+  const [r, g, b] = echarts.color.parse(color);
+  return `rgb(${Math.round(r * k)},${Math.round(g * k)},${Math.round(b * k)})`;
+}
 
 function project(col, row, z) {
   const [x, y] = projectRaw(col, row, z);
@@ -131,6 +176,49 @@ productLines.forEach((label, row) => {
   });
 });
 
+// Axis titles
+const axisBase = project(AXIS_COL, AXIS_ROW, 0);
+chromeElements.push({
+  type: "text",
+  style: { text: REGION, x: project(midCol, midRow, 0)[0], y: frontTipYRaw + originY + LABEL_MARGIN + 34, fill: t.ink, fontSize: 18, align: "center", verticalAlign: "top" },
+  silent: true,
+});
+chromeElements.push({
+  type: "text",
+  x: leftTipXRaw + originX - LABEL_MARGIN - 130,
+  y: project(midCol, midRow, 0)[1],
+  rotation: Math.PI / 2,
+  style: { text: PRODUCT_LINE, x: 0, y: 0, fill: t.ink, fontSize: 18, align: "center", verticalAlign: "middle" },
+  silent: true,
+});
+
+// Value axis: vertical line from zero with ticks and labels
+chromeElements.push({
+  type: "line",
+  shape: { x1: axisBase[0], y1: axisBase[1], x2: axisBase[0], y2: axisBase[1] - barHeight(axisMax) },
+  style: { stroke: t.inkSoft, lineWidth: 2 },
+  silent: true,
+});
+for (let v = 0; v <= axisMax; v += AXIS_STEP) {
+  const y = axisBase[1] - barHeight(v);
+  chromeElements.push({
+    type: "line",
+    shape: { x1: axisBase[0], y1: y, x2: axisBase[0] + 10, y2: y },
+    style: { stroke: t.inkSoft, lineWidth: 2 },
+    silent: true,
+  });
+  chromeElements.push({
+    type: "text",
+    style: { text: String(v), x: axisBase[0] + 16, y, fill: t.inkSoft, fontSize: 14, align: "left", verticalAlign: "middle" },
+    silent: true,
+  });
+}
+chromeElements.push({
+  type: "text",
+  style: { text: SCORE, x: axisBase[0], y: axisBase[1] - barHeight(axisMax) - 22, fill: t.ink, fontSize: 18, align: "center", verticalAlign: "bottom" },
+  silent: true,
+});
+
 // Legend title above the visualMap color bar (visualMap draws the gradient + min/max itself)
 const legendWidth = 26;
 const legendTop = TOP_MARGIN + 40;
@@ -139,7 +227,7 @@ const legendRight = 84; // = 110 - legendWidth, mirrors the grid's RIGHT_MARGIN 
 chromeElements.push({
   type: "text",
   style: {
-    text: "Satisfaction\nscore",
+    text: SCORE.replace(" ", "\n"),
     x: size.width - legendRight - legendWidth / 2,
     y: legendTop - 20,
     fill: t.inkSoft,
@@ -159,8 +247,8 @@ function renderItem(params, api) {
   const row = api.value(2);
   const h = barHeight(value);
   const topColor = api.visual("color");
-  const rightColor = echarts.color.lift(topColor, -0.18);
-  const leftColor = echarts.color.lift(topColor, -0.38);
+  const rightColor = shade(topColor, 0.82);
+  const leftColor = shade(topColor, 0.64);
 
   const baseFront = project(col + PAD, row + PAD, 0);
   const baseLeft = project(col - PAD, row + PAD, 0);
@@ -225,7 +313,7 @@ chart.setOption({
     dimension: 0,
     min: minValue,
     max: maxValue,
-    inRange: { color: t.seq },
+    inRange: { color: seqColors },
     orient: "vertical",
     right: legendRight,
     top: legendTop,
@@ -250,7 +338,7 @@ chart.setOption({
         value: [c.value, c.col, c.row],
       })),
       tooltip: {
-        formatter: (params) => `${params.name}<br/><b>${params.value[0]}</b> satisfaction score`,
+        formatter: (params) => `${params.name}<br/><b>${params.value[0]}</b> ${SCORE.toLowerCase()}`,
       },
     },
   ],
