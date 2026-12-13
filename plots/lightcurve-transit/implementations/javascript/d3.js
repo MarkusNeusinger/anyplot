@@ -10,7 +10,6 @@ const { width, height } = window.ANYPLOT_SIZE;
 const margin = { top: 80, right: 80, bottom: 100, left: 120 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
-
 // Deterministic LCG (seed 42) — browser has no seeded RNG
 let _seed = 42;
 function lcg() {
@@ -21,15 +20,13 @@ function randn() {
   return Math.sqrt(-2 * Math.log(lcg() + 1e-10)) * Math.cos(2 * Math.PI * lcg());
 }
 
-// Transit parameters (shared by model + domain)
-const tc = 0.5, halfDur = 0.065, depth = 0.011;
-
 // Transit model: trapezoidal with limb-darkening curvature
 function transitFlux(phase) {
-  const phi = Math.abs(phase - tc);
+  const phi = Math.abs(phase - 0.5);
+  const halfDur = 0.065;
   if (phi > halfDur) return 1.0;
   const u = phi / halfDur;
-  const depthHere = depth * (1 - 0.15 * u * u);
+  const depthHere = 0.011 * (1 - 0.15 * u * u);
   const ingressZone = 0.25;
   if (u > 1 - ingressZone) {
     const s = (1 - u) / ingressZone;
@@ -38,23 +35,51 @@ function transitFlux(phase) {
   return 1.0 - depthHere;
 }
 
-// Phase-folded observations: 450 points with Gaussian photometric noise
-const N = 450;
-const obs = Array.from({ length: N }, (_, i) => {
-  const phase = i / N;
+// Columns: set these to your data's column names
+const TIME = "Time (days)";  // role: time
+const PERIOD = "Orbital period (days)";  // role: period
+const FLUX = "Relative flux";  // role: flux
+const FLUX_ERR = "Flux error";  // role: flux_err
+const MODEL_FLUX = "Model flux";  // role: model_flux
+
+// Data: replace this block with your own records, one object per row
+const data = Array.from({ length: 450 }, (_, i) => {
+  const period = 3.5;
+  const phase = i / 450;
   const model = transitFlux(phase);
   const fluxErr = 0.0025 + lcg() * 0.0010;
-  const flux = model + randn() * 0.0030;
-  return { phase, flux, fluxErr };
+  return {
+    [TIME]: phase * period,
+    [PERIOD]: period,
+    [FLUX]: model + randn() * 0.0030,
+    [FLUX_ERR]: fluxErr,
+    [MODEL_FLUX]: model,
+  };
 });
 
-// Smooth model curve with ±1σ band (1001 points for clean rendering)
-const sigma1 = 0.003;
-const modelCurve = Array.from({ length: 1001 }, (_, i) => {
-  const phase = i / 1000;
-  const flux = transitFlux(phase);
-  return { phase, flux, lo: flux - sigma1, hi: flux + sigma1 };
-});
+// Plot: reads only data and the constants above
+// Phase-fold each observation onto 0–1 (the model curve is the data's own model column)
+const obs = data
+  .filter((d) => d[TIME] != null && d[PERIOD] != null && d[FLUX] != null && d[MODEL_FLUX] != null)
+  .map((d) => ({
+    phase: ((d[TIME] % d[PERIOD]) + d[PERIOD]) % d[PERIOD] / d[PERIOD],
+    flux: d[FLUX],
+    fluxErr: d[FLUX_ERR],
+    model: d[MODEL_FLUX],
+  }))
+  .sort((a, b) => a.phase - b.phase);
+
+// Transit window and depth read off the model column
+const baseline = d3.max(obs, (d) => d.model) ?? d3.median(obs, (d) => d.flux) ?? 1;
+const inTransit = obs.filter((d) => d.model < baseline);
+const [phaseIn, phaseOut] = inTransit.length ? d3.extent(inTransit, (d) => d.phase) : [0.5, 0.5];
+const tc = (phaseIn + phaseOut) / 2;
+const halfDur = (phaseOut - phaseIn) / 2;
+const depth = (baseline - (d3.min(obs, (d) => d.model) ?? baseline)) || d3.deviation(obs, (d) => d.flux) || 0.01;
+
+// ±1σ band from the typical photometric error
+const sigma1 = d3.mean(obs, (d) => d.fluxErr);
+const modelCurve = obs.map((d) => ({ phase: d.phase, flux: d.model, lo: d.model - sigma1, hi: d.model + sigma1 }));
 
 // SVG
 const svg = d3.select("#container").append("svg")
@@ -69,10 +94,10 @@ svg.append("defs").append("clipPath")
 const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
 
 // Scales — tighten Y domain so transit dip fills canvas (avoids 40% empty space)
-const transitBase = 1.0 - depth; // ~0.989, the transit floor
-const yMin = transitBase - 0.5 * depth; // ~0.9835
+const transitBase = baseline - depth; // the transit floor
+const yMin = transitBase - 0.5 * depth;
 const xScale = d3.scaleLinear().domain([0, 1]).range([0, iw]);
-const yScale = d3.scaleLinear().domain([yMin, 1.009]).nice().range([ih, 0]);
+const yScale = d3.scaleLinear().domain([yMin, baseline + 0.82 * depth]).nice().range([ih, 0]);
 
 // Transit window background — visual storytelling: highlight the ingress/egress window
 g.append("rect")
@@ -107,7 +132,8 @@ const clipG = g.append("g").attr("clip-path", "url(#plot-area)");
 const bandGen = d3.area()
   .x((d) => xScale(d.phase))
   .y0((d) => yScale(d.lo))
-  .y1((d) => yScale(d.hi));
+  .y1((d) => yScale(d.hi))
+  .curve(d3.curveMonotoneX);
 
 clipG.append("path")
   .datum(modelCurve)
@@ -142,7 +168,8 @@ clipG.append("g")
 // Transit model line — Imprint palette[1] (#C475FD)
 const lineGen = d3.line()
   .x((d) => xScale(d.phase))
-  .y((d) => yScale(d.flux));
+  .y((d) => yScale(d.flux))
+  .curve(d3.curveMonotoneX);
 clipG.append("path")
   .datum(modelCurve)
   .attr("fill", "none")
@@ -175,7 +202,7 @@ g.append("text")
   .attr("x", -(ih / 2)).attr("y", -88)
   .attr("text-anchor", "middle")
   .attr("fill", t.ink).style("font-size", "16px")
-  .text("Relative Flux");
+  .text(FLUX);
 
 // Legend
 const lx = iw - 220, ly = 20;
