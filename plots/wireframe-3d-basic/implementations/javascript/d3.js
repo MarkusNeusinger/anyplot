@@ -1,7 +1,7 @@
 // anyplot.ai
 // wireframe-3d-basic: Basic 3D Wireframe Plot
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 83/100 | Updated: 2026-12-13
+// Quality: 86/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -133,8 +133,9 @@ const axisLines = [
 // column (all three axes converge there) — drop those, they're redundant
 // next to the corner anyway.
 const CORNER_GUARD = 0.15;
+const X_CORNER_GUARD = 0.33; // the X label nearest the corner would land on the mesh edge
 const xTicks = d3.ticks(xMin, xMax, 4)
-  .filter((v) => Math.abs(v - anchorX) > CORNER_GUARD * (xMax - xMin))
+  .filter((v) => Math.abs(v - anchorX) > X_CORNER_GUARD * (xMax - xMin))
   .map((v) => ({
     a: [v, anchorY, zMinScaled],
     b: [v, anchorY + outwardYSign * TICK_LEN, zMinScaled],
@@ -253,7 +254,7 @@ for (const tk of allTicks) {
 svg
   .append("g")
   .attr("fill", t.inkSoft)
-  .style("font-size", "13px")
+  .style("font-size", "15px")
   .selectAll("text")
   .data(allTicks)
   .join("text")

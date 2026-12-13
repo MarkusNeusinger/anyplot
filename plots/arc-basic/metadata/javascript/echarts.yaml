@@ -2,57 +2,66 @@ library: echarts
 language: javascript
 specification_id: arc-basic
 created: '2026-08-24T15:21:40Z'
-updated: '2026-08-24T15:33:26Z'
+updated: '2026-12-13T15:44:35Z'
 generated_by: claude-sonnet
-workflow_run: 32743542108
+workflow_run: 49128909162
 issue: 991
-language_version: 22.23.2
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/arc-basic/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/arc-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/arc-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/arc-basic/javascript/echarts/plot-dark.html
-quality_score: 93
+quality_score: 84
 review:
   strengths:
-  - 'The yAxis.max whitespace bug from attempt 1 is fixed: the tallest arc''s rendered
-    peak (accounting for the quadratic bezier''s midpoint peak) now fills the plot
-    area, eliminating the ~40-45% empty band above the arcs.'
-  - Correct, idiomatic ECharts approach — a custom series with renderItem drawing
-    bezierCurve shapes, since ECharts has no native arc-diagram type.
-  - Edge weight is redundantly encoded through both stroke opacity and line width
-    (CVD-safe, no reliance on hue alone).
-  - Node degree is encoded via marker size, adding a second structural signal for
-    hub visibility.
-  - Realistic, neutral data-pipeline narrative (Ingest to Publish) with deterministic,
-    in-memory data.
-  - 'Both themes are theme-correct: arcs stay identical #009E73 green, chrome flips
-    correctly, all text legible in both renders.'
-  - 12 rotated category labels along the baseline read cleanly with no overlap.
+  - The custom series' renderItem with api.coord and bezierCurve is ECharts' own path
+    for a drawn mark; each connection is a data row in the series, and the quadratic
+    peak at half the node distance keeps arc height exactly proportional to distance
+    (Math.abs handles reversed edges).
+  - Nodes come from new Set over source/target in order of first appearance and sit
+    on a category x-axis, so the line order follows the data, not a typed list.
+  - Edge weight is encoded redundantly by stroke width (1.5-5.5 px) and opacity (0.5-0.85),
+    normalized by the data's maxWeight, so the heavy sequential chain stands out from
+    the lighter long-range links in both themes.
+  - Uniform ink nodes ringed in the page color keep the basic variant's single row
+    clean and separate the arc ends from the discs in both themes.
+  - 'Fully theme-adaptive chrome from ANYPLOT_TOKENS: title in ink, labels in inkSoft,
+    arcs in palette[0] #009E73 identical across themes, transparent background over
+    the #FAF8F1 / #1A1A17 page.'
+  - Column role constants and a single Data block of records make the file adaptable
+    to other data; animation is disabled and both series are silent for a clean static
+    render.
   weaknesses:
-  - Arcs are single-hue (opacity/width only) — the spec's optional 'color coding edges
-    by type or weight' suggestion is only partially explored; a subtle secondary encoding
-    (e.g. distance-based hue shift within the Imprint palette) could add another layer
-    of storytelling.
-  - Aesthetic sophistication is solid but not exceptional — the composition relies
-    on the weight/degree dual-encoding alone; slightly more refined touches (e.g.
-    a soft baseline guide or emphasis on the highest-weight path) would push Design
-    Excellence further.
+  - 'SC-02 (both): the node labels sit about 250 source px below their nodes and are
+    rotated 30 degrees although the longest label (''Normalize'', 15 px) fits horizontally
+    in the ~118 CSS px node spacing, so each label reads detached from its node rather
+    than at it → horizontal labels directly under the nodes, about 10-20 px clear
+    of the disc. Likely cause: baseline = maxDistance * 0.12 lifts the nodes off the
+    category axis line where the axisLabel row is anchored, plus axisLabel rotate:
+    30.'
+  - 'VQ-05 (both): an empty band of about 320 source px (~18 % of the canvas height)
+    lies between the title and the top of the tallest arc, and the detached label
+    row adds another ~250 px gap below the nodes, so the drawing could be roughly
+    a quarter taller → tallest arc peak about 60-80 px under the title. Likely cause:
+    grid top: 140 together with the 1.15 headroom factor in yAxis.max.'
+  - 'Suggestion: name the weight encoding (Call frequency) somewhere, e.g. a small
+    note or a width key, so the reader knows what arc thickness means.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white, not dark.
-      Chrome: Title "arc-basic · javascript · echarts · anyplot.ai" centered near the top in dark ink, clearly readable. 12 stage labels (Ingest -> Publish) rotated ~30 degrees beneath the baseline, legible with no overlap or clipping.
-      Data: Nodes are dark circular markers with a light ring border, sized by degree (busier stages get bigger dots). Arcs above the baseline are brand green (#009E73), varying in opacity (~0.32-0.72) and stroke width (~1.5-5.5px) proportional to edge weight. The tallest arc (Ingest -> Publish) now reaches close to the top of the plot area, filling the vertical space that was empty in attempt 1.
+      Background: warm off-white #FAF8F1 (sampled 250,248,241), not pure white.
+      Chrome: title "arc-basic · javascript · echarts · anyplot.ai" centered at the top in dark ink, readable. Twelve stage labels (Ingest, Validate, Dedupe, Enrich, Normalize, Transform, Aggregate, Score, Rank, Filter, Cache, Publish) in soft dark ink, rotated 30 degrees, sitting about 250 px below the node row; all readable, no overlap. No axis lines, ticks or grid.
+      Data: twelve uniform dark-ink node discs with a page-colored ring on one horizontal line; twenty #009E73 arcs above the line, heights growing with node distance (Ingest-Publish spanning the whole line is tallest), stroke width and opacity rising with weight so the adjacent chain reads heaviest. Arcs cross and nest, each traceable to both ends.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black, not light.
-      Chrome: Same title and axis labels, now rendered in light ink — fully readable, no dark-on-dark failures.
-      Data: Node markers flip to light fill with a dark ring border (correct theme-adaptive chrome), while arcs remain the identical #009E73 green with the same opacity/width encoding, confirming data colors are unchanged across themes — only chrome flipped.
+      Background: warm near-black #1A1A17 (sampled 26,26,23), not pure black.
+      Chrome: title in light ink and stage labels in light grey, all readable; no dark-on-dark text.
+      Data: node discs flip to light ink with a dark ring (chrome); arcs keep the identical #009E73 hue, width and opacity mapping as the light render. Even the faintest weight-1 Ingest-Publish arc is followable end to end on the dark surface.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -60,73 +69,78 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title, tick labels readable in both themes at correct size
+        comment: Title 22 px, stage labels 15 px (at or above the JS references),
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 12 rotated labels and nodes have no collisions
+        comment: No text collisions; 12 rotated labels clear of each other; arc crossings
+          are expected (C6)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Arc opacity/width and node size scale sensibly with weight/degree
-          for a 12-node, 20-edge graph
+        comment: Arc width 1.5-5.5 px and opacity 0.5-0.85 keep even the weight-1
+          arc followable in the dark render; 24 px nodes prominent
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single-hue arcs with opacity+width redundancy, no red-green reliance
+        comment: Single hue with width and opacity redundancy; no red-green signal;
+          strong contrast in both themes
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 'Attempt-1 whitespace bug fixed: yAxis.max now sized off the actual
-          quadratic-bezier peak, arcs fill the plot area, nothing cut off'
+        passed: false
+        comment: Empty band between title and tallest arc plus a detached label row
+          (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title matches mandated format; stage labels are descriptive
+        comment: Mandated title; node labels are descriptive stage names; no value
+          axes needed
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, correct backgrounds both themes, identical
-          data color across themes'
+        comment: 'Arcs in #009E73 identical in both themes, nodes in ink tokens, page
+          backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 15
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Weight/degree dual encoding is thoughtful and now well-proportioned;
-          single-hue arcs cap it short of exceptional
+        comment: 'The style-guide baseline: theme tokens, Imprint green, explicit
+          font sizes; the page-colored node ring is a small touch, not enough to rise'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: Minimal chrome (no axis line/ticks/gridlines), balanced whitespace
-          now that the layout bug is fixed
+        comment: Axis line, ticks and grid removed (baseline); the label row detached
+          from the nodes and the top band keep it at the default
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Node size (degree) and arc weight (opacity+width) create real visual
-          hierarchy, now unobscured by empty canvas space
+        comment: Weight drives width and opacity together, so the heavy sequential
+          chain reads as the main path against faint long-range bypasses, a hierarchy
+          the data and design chose beyond the Notes
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -134,52 +148,53 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct arc diagram: nodes on a horizontal line, arcs above'
+        comment: 'Correct basic arc diagram: one row of uniform nodes, arcs above,
+          thickness by weight only'
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Arc height proportional to distance, semi-transparent overlapping
-          arcs, readable node labels, weight encoding
+        passed: false
+        comment: Arcs above with height proportional to distance, semi-transparent;
+          labels readable but sit far below their nodes (defect line, C4)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Nodes and edges map correctly; all 12 stages and 20 dependencies
-          shown
+        comment: Nodes at sequence positions, arc peaks at half the node distance,
+          all 12 nodes and 20 connections shown
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format exactly; single-series plot needs no
-          legend
+        comment: Title matches the mandated format; single series, no legend needed
+          (N/A)
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Weighted edges, degree, and distance-based arc height all shown;
-          edge-type color coding not explored (optional per spec)
+        comment: Short and long-range links, nesting and crossing arcs, weights 1-9
+          spread across edges, hubs at Cache and Publish
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Data-pipeline stage dependencies are plausible and neutral
+        comment: Plausible, neutral data-pipeline stage dependencies with call frequencies
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 12 nodes, 20 edges — within the spec's 10-50 node range, weights
-          1-9 sensible
+        comment: 12 nodes within the spec's 10-50, weights 1-9 sensible; no Check
+          values in the spec
     code_quality:
       score: 10
       max: 10
@@ -189,58 +204,67 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, flat top-to-bottom script
+        comment: 'Flat top-to-bottom file: constants, Data block, Plot; renderItem
+          is the library''s callback'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic, hard-coded in-memory data
+        comment: Hard-coded deterministic records
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports; only the echarts global is used
+        comment: No imports; uses only the echarts and token globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: renderItem/bezierCurve custom series is appropriately complex for
-          the task, no fake UI
+        comment: Appropriate complexity; weight normalized by the data's maximum;
+          no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: animation:false set; harness owns file output per the JS mount-node
-          contract
+        comment: 'echarts.init on #container without size or devicePixelRatio, animation:
+          false; harness writes PNG and HTML'
     library_mastery:
-      score: 9
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Custom series is the correct idiomatic path since ECharts has no
-          native arc-diagram type
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: Programmable renderItem/bezierCurve rendering is distinctive to ECharts
+        comment: Category x-axis places the nodes in data order and api.coord maps
+          sequence positions to pixels, the idiomatic custom-series pattern beyond
+          a plain series
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: Custom series renderItem returning bezierCurve graphic elements,
+          ECharts' programmable mark rendering
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-13T15:40:54Z'
 impl_tags:
   dependencies: []
   techniques:
   - bezier-curves
-  patterns:
-  - data-generation
-  dataprep: []
+  - layer-composition
+  - html-export
+  patterns: []
+  dataprep:
+  - normalization
   styling:
   - minimal-chrome
   - alpha-blending
+  - edge-highlighting

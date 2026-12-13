@@ -2,125 +2,152 @@ library: echarts
 language: javascript
 specification_id: alluvial-opinion-flow
 created: '2026-08-26T17:54:40Z'
-updated: '2026-08-26T18:09:22Z'
+updated: '2026-12-13T15:42:54Z'
 generated_by: claude-sonnet
-workflow_run: 32995898524
+workflow_run: 49128556044
 issue: 4430
-language_version: 22.23.2
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/alluvial-opinion-flow/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/alluvial-opinion-flow/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/alluvial-opinion-flow/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/alluvial-opinion-flow/javascript/echarts/plot-dark.html
-quality_score: 92
+quality_score: 82
 review:
   strengths:
-  - 'The Review 1 weaknesses were addressed directly: changer-flow opacity dropped
-    from 0.16 to 0.09 (cutting mid-chart visual noise) and a computed polarization-trend
-    subtitle now makes the spec''s ''reveal polarization'' requirement explicit'
-  - The polarization callout is derived from the same totals array driving the diagram,
-    not a separately hard-coded claim
-  - 'Data integrity is airtight: every wave''s category totals are the exact row/column
-    sums of the transition matrices, and all four waves sum to 1000 respondents'
-  - Consistent per-category coloring across all four waves using the Imprint semantic-exception
-    order, with brand green reserved for the first series
-  - Both light and dark renders are fully legible with correctly flipped chrome and
-    identical data colors
+  - 'Native ECharts sankey series carries all data: nodes with per-wave totals and
+    links with values, so node heights and flow widths are true to the counts'
+  - Stable respondents (opacity 0.55) stand clearly apart from changers (0.09) in
+    both themes, so the broad level stability bands read at a glance
+  - Category totals and the polarization headline are computed from the same flow
+    data; every wave sums to 1000 respondents
+  - 'Fixed vertical category order (layoutIterations: 0) keeps stable flows running
+    level across all four waves'
+  - 'Both themes fully legible: chrome flips correctly, data colors identical across
+    renders'
+  - emphasis.focus 'adjacency' lets the HTML view trace a node's flows on hover
   weaknesses:
-  - Node labels remain at 13px across 5 stacked rows x 4 columns of two-line 'Category
-    / N' text - still dense enough to be a mobile-scale (~400px) legibility risk
-  - LM-02 and DE-01 remain just short of top marks - a distinctive Sankey-only feature
-    (e.g. custom tooltip formatter, draggable node reordering) would push library
-    mastery further, though this is a minor enhancement
+  - 'VQ-07 (both): the five Likert levels are drawn in categorical Imprint hues (#009E73,
+    #99B314, grey, #BD8233, #AE3030) as if they were unrelated groups → five ordered
+    steps of the imprint_div marks ramp with the theme''s grey midpoint (#6B6A63 light,
+    #686762 dark) for Neutral, brand green anchoring Strongly Agree and matte red
+    Strongly Disagree. Likely cause: sentimentColors picks t.palette positions 0,
+    7, 3, 4 instead of ramp steps (t.divMarks).'
+  - 'VQ-01 (both): node labels (category + total) are set at 13px, below the 14px
+    reference for the JavaScript family, and read small beside the 18px wave headers
+    → 14-15px (+1 to +2 px). Likely cause: series label fontSize: 13.'
+  - 'VQ-05 (both): the Q4 2024 header starts at 95% of the width and hangs about 75
+    px past its node column, ending close to the right canvas edge, while Q1-Q3 sit
+    over their columns → align it over the last column (right edge at the node''s
+    right edge). Likely cause: hard-coded headerXPct [5, 35, 65, 95] with align ''right''
+    ignored, not derived from the sankey left/right offsets.'
+  - 'SC-02 (both): the net flows between categories are not highlighted in the diagram:
+    every changer ribbon is drawn at the same 0.09 opacity whatever its direction,
+    so drift can only be read from the text subtitle (C5) → give the dominant direction
+    of each category pair (e.g. Neutral→Disagree over Disagree→Neutral) a visibly
+    higher opacity or intensity than its counter-flow. Likely cause: lineStyle opacity
+    keyed only on stable vs. changer.'
+  - 'DQ-02 (both): the render never names what respondents agree or disagree with;
+    the flows are ''Strongly Agree'' … ''Strongly Disagree'' of an unnamed statement
+    → name the survey item (e.g. a descriptive title prefix or callout such as ''Support
+    for a four-day work week''). Likely cause: the scenario lives only in a code comment
+    (''policy-approval survey'').'
+  - 'Suggestion: a tooltip formatter on the links (''Neutral → Disagree: 44 respondents'')
+    would add value to the HTML view.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1.
-      Chrome: Title, subtitle (new polarization-trend callout), column headers (Q1-Q4 2024), and node labels are all dark and clearly readable against the light background.
-      Data: Five category bands - Strongly Agree (#009E73 brand teal), Agree (#99B314 lime), Neutral (muted gray), Disagree (#BD8233 ochre), Strongly Disagree (#AE3030 matte red). Stable-respondent ribbons are thick/saturated (opacity 0.55); cross-category ribbons are faint (opacity 0.09), reducing mid-chart visual noise versus attempt 1.
+      Background: warm off-white, matches #FAF8F1.
+      Chrome: dark bold title 'alluvial-opinion-flow · javascript · echarts · anyplot.ai', bold soft-ink subtitle 'Polarization trend: Neutral -26%, Disagree + Strongly Disagree +13% (Q1 → Q4)', bold wave headers Q1-Q4 2024 (Q4 hangs right of its column near the canvas edge); node labels 'Category / total' in soft grey, all readable.
+      Data: four node columns of five Likert blocks - Strongly Agree #009E73, Agree lime #99B314, Neutral grey, Disagree ochre #BD8233, Strongly Disagree matte red #AE3030; broad stable ribbons at medium opacity, faint changer ribbons crossing between waves.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17.
-      Chrome: Title and headers render in white/light text; subtitle and node labels use a softer light-gray (inkSoft) tone. All clearly readable against every band color, including the darker red and ochre bands. No dark-on-dark failures.
-      Data: All five band colors are identical to the light render (teal, lime, gray, ochre, red) - confirms data-color consistency across themes; only chrome flipped.
+      Background: warm near-black, matches #1A1A17.
+      Chrome: title and headers in light ink, subtitle and node labels in light soft grey; no dark-on-dark text anywhere.
+      Data: same block and ribbon hues as the light render (the Neutral grey is the theme's muted token, lighter here); stable ribbons darker-tinted, changer ribbons faint dark bands but traceable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 27
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 7
         max: 8
-        passed: true
-        comment: Explicit sizes set, readable in both themes; 13px dense node labels
-          remain a mobile-scale risk
+        passed: false
+        comment: Title 22px, headers 18px and callout 15px read well in both themes;
+          node labels at 13px sit below the 14px JS tick/legend reference (defect
+          line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between text, nodes, headers, or the new subtitle
+        comment: No text collides with other text; node labels sit on their stable
+          ribbons with clear space
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Lowered changer opacity (0.16 -> 0.09) resolved prior mid-chart noise
-          complaint
+        comment: Stable ribbons strong, changer ribbons faint but traceable in both
+          themes; hair-thin rare flows are permitted (C6)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Hue never the sole distinguishing signal (fixed row position + lightness
-          variation)
+        comment: Categories also separated by fixed vertical position and direct labels;
+          color never the sole signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Canvas gate passed; well-proportioned, no overflow or clipping
+        passed: false
+        comment: Sankey fills the canvas well; the Q4 2024 header hangs past its column
+          toward the right canvas edge (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Clear chronological column headers; correct mandated title format
+        comment: No axes; clear wave column headers and node labels with counts
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'First series #009E73; Imprint semantic-exception order; theme-correct
-          in both renders'
+        passed: false
+        comment: Likert levels drawn in categorical hues (green, lime, grey, ochre,
+          red) rather than ordered steps of the imprint_div marks ramp (defect line);
+          backgrounds and chrome correct in both themes
     design_excellence:
-      score: 17
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 7
+        score: 5
         max: 8
         passed: true
-        comment: Sentiment-driven color mapping, computed callout, custom graphic
-          overlays
+        comment: Clear typographic hierarchy title > bold subtitle > bold wave headers
+          > soft node labels, thin page-colored node borders
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Reduced ribbon noise, generous margins, subtle node borders
+        comment: Last-column labels flipped to the inside so nothing spills off the
+          right; generous margins and node gaps
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: New computed polarization subtitle directly resolves attempt-1 storytelling
-          gap
+        comment: Computed polarization headline (Neutral -26%, disagree side +13%)
+          gives the reader the takeaway up front
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -131,45 +158,52 @@ review:
         comment: Correct alluvial/Sankey opinion-flow diagram
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: All spec Notes items now satisfied, including explicit polarization
-          callout
+        passed: false
+        comment: Columns, headers, consistent colors, proportional flows, node totals
+          and stable-vs-changer opacity all present; net flows between categories
+          are not highlighted in the flows themselves, only summarized in text (defect
+          line, C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Row/column sums verified, 1000 respondents preserved every wave
+        comment: Node heights and flow widths match the counts; every wave sums to
+          1000
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format; node labels substitute for a legend
+        comment: Mandated title format; direct node labels replace a legend
     data_quality:
       score: 14
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 4 waves x 5 categories, 20 flow connections, covers stability/change/totals
+        comment: '4 waves x 5 categories, 60 non-zero flows: stability, small shifts
+          and multi-step jumps all shown'
       - id: DQ-02
         name: Realistic Context
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: Generic policy-approval survey framing, plausible and neutral
+        passed: false
+        comment: Plausible neutral opinion survey, but the render never says what
+          respondents agree with (defect line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 1000 respondents, realistic modest wave-over-wave shifts
+        comment: 'Checked: Q1 totals 180/260/240/200/120 = 1000 and Q4 179/281/177/230/133
+          = 1000; Neutral 240->177 = -26%, disagree side 320->363 = +13%, both computed
+          from the totals'
     code_quality:
       score: 10
       max: 10
@@ -179,33 +213,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat procedural script, idiomatic data-building helpers
+        comment: Flat top-to-bottom script; short helpers only
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully hard-coded, deterministic data
+        comment: Hard-coded deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports needed; echarts global used correctly
+        comment: No imports; uses the echarts global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI/interactivity; polarization % derived from same data structure
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Correct mount-node contract, animation: false, no explicit size/dpr'
+        comment: 'Mount-node contract, animation: false, no explicit size or devicePixelRatio'
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -213,22 +247,31 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Proper sankey config: nodeAlign, nodeGap, layoutIterations, emphasis.focus'
+        comment: Native sankey series with nodes/links, per-link lineStyle, nodeAlign
+          justify, layoutIterations 0 to keep a fixed order
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: false
-        comment: Creative graphic API usage for headers/callout, per-node label.formatter
+        passed: true
+        comment: emphasis.focus 'adjacency' for flow tracing in the HTML, per-node
+          label.formatter reading custom node data
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-13T15:39:10Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - hover-tooltips
+  - html-export
   patterns:
+  - data-generation
   - matrix-construction
   - iteration-over-groups
   dataprep: []
   styling:
   - alpha-blending
   - edge-highlighting
+  - minimal-chrome
