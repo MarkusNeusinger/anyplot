@@ -55,9 +55,11 @@ const x = d3
   .scaleUtc()
   .domain(d3.extent(rawSeries, (d) => new Date(d[DAY])))
   .range([0, iw]);
+const [scoreMin, scoreMax] = d3.extent(rawSeries, (d) => d[SCORE]);
+const scorePad = (scoreMax - scoreMin) * 0.08;
 const y = d3
   .scaleLinear()
-  .domain([0, d3.max(rawSeries, (d) => d[SCORE]) * 1.08])
+  .domain([scoreMin - scorePad, scoreMax + scorePad])
   .nice()
   .range([ih, 0]);
 
@@ -100,8 +102,8 @@ g.append("path")
   .datum(rawSeries)
   .attr("fill", "none")
   .attr("stroke", t.palette[0])
-  .attr("stroke-width", 1.5)
-  .attr("stroke-opacity", 0.35)
+  .attr("stroke-width", 2)
+  .attr("stroke-opacity", 0.6)
   .attr("d", rawLine);
 
 // --- Rolling average: prominent, smooth, contrasting color -------------------
@@ -129,7 +131,7 @@ g.append("path")
 
 // --- Legend -------------------------------------------------------------------
 const legendData = [
-  { label: "Raw Data", color: t.palette[0], opacity: 0.35, width: 3 },
+  { label: "Raw Data", color: t.palette[0], opacity: 0.6, width: 3 },
   { label: `Rolling Average (${windowSize}-Day)`, color: t.palette[1], opacity: 1, width: 5 },
 ];
 const legendBoxWidth = 300;
