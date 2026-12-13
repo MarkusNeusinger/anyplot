@@ -1,193 +1,179 @@
 // anyplot.ai
 // spectrogram-mel: Mel-Spectrogram for Audio Analysis
-// Library: d3 7.9.0 | JavaScript 22.22.3
-// Quality: 88/100 | Created: 2026-06-03
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-13
 
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 
-// --- Mel scale helpers ---
-const hzToMel = hz => 2595 * Math.log10(1 + hz / 700);
-const melToHz = mel => 700 * (Math.pow(10, mel / 2595) - 1);
+// Mel scale helpers
+const hzToMel = (hz) => 2595 * Math.log10(1 + hz / 700);
+const melToHz = (mel) => 700 * (Math.pow(10, mel / 2595) - 1);
 
-// --- Parameters ---
-const n_mels = 128;
-const n_frames = 200;
-const duration = 4.0;
-const fmin = 40;
-const fmax = 8000;
-const mel_min = hzToMel(fmin);
-const mel_max = hzToMel(fmax);
+// Columns: set these to your data's column names
+const TIME = "Time (s)"; // role: sample_rate
+const FREQ = "Frequency (Hz)"; // role: n_mels
+const POWER = "Power (dB)"; // role: audio_signal
 
-// Center frequency (Hz) of each mel bin
-const mel_hz = Array.from({ length: n_mels }, (_, i) =>
-  melToHz(mel_min + (mel_max - mel_min) * (i + 0.5) / n_mels)
-);
-
-// --- Synthesize mel spectrogram: C major scale ascending then descending ---
-const notes = [
-  261.6, 293.7, 329.6, 349.2, 392.0, 440.0, 493.9, 523.3,
-  493.9, 440.0, 392.0, 349.2, 329.6, 293.7, 261.6, 261.6,
-];
-const fpn = n_frames / notes.length;
-
-const spec = Array.from({ length: n_frames }, (_, f) => {
-  const ni = Math.min(Math.floor(f / fpn), notes.length - 1);
-  const fund = notes[ni];
-  const phase = f / fpn - ni;
-  const env = phase < 0.12 ? phase / 0.12 : phase > 0.80 ? (1 - phase) / 0.20 : 1.0;
-  return Array.from({ length: n_mels }, (_, m) => {
-    const hz = mel_hz[m];
-    let power = 2e-8;
-    for (let h = 1; h <= 10; h++) {
-      const hf = fund * h;
-      if (hf > fmax * 1.1) break;
-      const bw = hf * 0.03 + 18;
-      const dn = (hz - hf) / bw;
-      power += env * Math.pow(0.60, h - 1) * Math.exp(-2 * dn * dn);
+// Data: C major scale up and down, 10 harmonics per note, 128 mel bands x 200 frames
+const data = (() => {
+  const nMels = 128;
+  const nFrames = 200;
+  const duration = 4.0;
+  const fmin = 40;
+  const fmax = 8000;
+  const melMin = hzToMel(fmin);
+  const melMax = hzToMel(fmax);
+  const notes = [
+    261.6, 293.7, 329.6, 349.2, 392.0, 440.0, 493.9, 523.3,
+    493.9, 440.0, 392.0, 349.2, 329.6, 293.7, 261.6, 261.6,
+  ];
+  const framesPerNote = nFrames / notes.length;
+  const rows = [];
+  for (let f = 0; f < nFrames; f++) {
+    const ni = Math.min(Math.floor(f / framesPerNote), notes.length - 1);
+    const phase = f / framesPerNote - ni;
+    const env = phase < 0.12 ? phase / 0.12 : phase > 0.8 ? (1 - phase) / 0.2 : 1.0;
+    for (let m = 0; m < nMels; m++) {
+      const hz = melToHz(melMin + ((melMax - melMin) * (m + 0.5)) / nMels);
+      let power = 2e-8;
+      for (let h = 1; h <= 10; h++) {
+        const hf = notes[ni] * h;
+        if (hf > fmax * 1.1) break;
+        const dn = (hz - hf) / (hf * 0.03 + 18);
+        power += env * Math.pow(0.6, h - 1) * Math.exp(-2 * dn * dn);
+      }
+      rows.push({
+        [TIME]: ((f + 0.5) * duration) / nFrames,
+        [FREQ]: hz,
+        [POWER]: Math.max(-80, Math.min(0, 10 * Math.log10(power))),
+      });
     }
-    return Math.max(-80, Math.min(0, 10 * Math.log10(power)));
-  });
-});
+  }
+  return rows;
+})();
 
-// --- Layout ---
-const margin = { top: 72, right: 152, bottom: 88, left: 100 };
+// Plot: reads only data and the constants above
+const cells = data.filter((d) => d[POWER] != null);
+const times = Array.from(new Set(cells.map((d) => d[TIME]))).sort(d3.ascending);
+const freqs = Array.from(new Set(cells.map((d) => d[FREQ]))).sort(d3.ascending);
+const nFrames = times.length;
+const nMels = freqs.length;
+const dt = (times[nFrames - 1] - times[0]) / (nFrames - 1);
+const melStep = (hzToMel(freqs[nMels - 1]) - hzToMel(freqs[0])) / (nMels - 1);
+const melLo = hzToMel(freqs[0]) - melStep / 2;
+const melHi = hzToMel(freqs[nMels - 1]) + melStep / 2;
+
+// Layout
+const margin = { top: 72, right: 160, bottom: 88, left: 110 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- SVG mount ---
-const svg = d3.select("#container").append("svg")
-  .attr("width", width).attr("height", height);
+const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
 const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
 
-// --- Color scale: gamma-compressed, noise=dark(seq[1]), signal=bright(seq[0] green) ---
-// Gamma > 1 pushes most noise-floor values to the dark end so harmonics stand out.
-const dbGamma = 2.2;
-const colorScale = db => {
-  const norm = Math.max(0, Math.min(1, (db + 80) / 80));
-  const tc = Math.pow(norm, dbGamma);
-  return d3.interpolateRgb(t.seq[1], t.seq[0])(tc);
-};
+// Scales: time linear, frequency linear in mel so every band is one equal-height row
+const x = d3.scaleLinear().domain([times[0] - dt / 2, times[nFrames - 1] + dt / 2]).range([0, iw]);
+const yMel = d3.scaleLinear().domain([melLo, melHi]).range([ih, 0]);
+const yHz = (hz) => yMel(hzToMel(hz));
 
-// --- Heatmap cells ---
-const cw = iw / n_frames;
-const ch = ih / n_mels;
+// Imprint sequential ramp for filled cells, positioned over the dB range
+const [dbMin, dbMax] = d3.extent(cells, (d) => d[POWER]);
+const color = d3.scaleLinear()
+  .domain(t.seqFields.map(([p]) => dbMin + p * (dbMax - dbMin)))
+  .range(t.seqFields.map(([, c]) => c))
+  .clamp(true);
 
-const cells = [];
-for (let f = 0; f < n_frames; f++) {
-  for (let m = 0; m < n_mels; m++) {
-    cells.push({ f, m, db: spec[f][m] });
-  }
-}
-
+// Heatmap cells, contiguous in time and mel band
+const cw = iw / nFrames;
+const ch = ih / nMels;
 g.selectAll("rect.cell").data(cells).join("rect")
   .attr("class", "cell")
-  .attr("x", d => d.f * cw)
-  .attr("y", d => (n_mels - 1 - d.m) * ch)
+  .attr("x", (d) => x(d[TIME] - dt / 2))
+  .attr("y", (d) => yMel(hzToMel(d[FREQ]) + melStep / 2))
   .attr("width", cw + 0.5)
   .attr("height", ch + 0.5)
-  .attr("fill", d => colorScale(d.db));
+  .attr("fill", (d) => color(d[POWER]));
 
-// --- Key frequency helper ---
-const keyHz = [100, 250, 500, 1000, 2000, 4000, 8000];
-const hzToY = hz => {
-  const frac = (hzToMel(Math.max(fmin, Math.min(fmax, hz))) - mel_min) / (mel_max - mel_min);
-  return ih * (1 - frac);
-};
+// Hz ticks at key positions inside the mel range
+const keyHz = [100, 250, 500, 1000, 2000, 4000, 8000]
+  .filter((hz) => hzToMel(hz) >= melLo && hzToMel(hz) <= melHi);
 
-// --- Subtle horizontal reference lines at key mel-band edges ---
-keyHz.forEach(hz => {
-  const y = hzToY(hz);
-  if (y < 0 || y > ih) return;
+keyHz.forEach((hz) => {
   g.append("line")
-    .attr("x1", 0).attr("y1", y).attr("x2", iw).attr("y2", y)
+    .attr("x1", 0).attr("x2", iw).attr("y1", yHz(hz)).attr("y2", yHz(hz))
     .attr("stroke", t.grid).attr("stroke-width", 0.8)
     .attr("stroke-dasharray", "3,6");
 });
 
-// --- X axis: time ---
-const xScale = d3.scaleLinear().domain([0, duration]).range([0, iw]);
+// X axis: time
 const xAxis = g.append("g")
   .attr("transform", `translate(0,${ih})`)
-  .call(d3.axisBottom(xScale).ticks(8).tickFormat(d => `${d.toFixed(1)}s`));
-xAxis.selectAll("text").attr("fill", t.inkSoft).style("font-size", "15px");
-xAxis.selectAll("line").attr("stroke", t.inkSoft);
-xAxis.select(".domain").attr("stroke", t.inkSoft);
+  .call(d3.axisBottom(x).ticks(8).tickFormat((d) => `${d.toFixed(1)}s`));
+xAxis.selectAll("text").attr("fill", t.inkSoft).style("font-size", "16px");
+xAxis.selectAll("line").attr("stroke", t.grid);
+xAxis.select(".domain").attr("stroke", t.inkSoft).attr("stroke-width", 1);
 
-// --- Y axis: mel-scaled, custom Hz ticks ---
-const yg = g.append("g");
-keyHz.forEach(hz => {
-  const y = hzToY(hz);
-  if (y < 0 || y > ih) return;
-  yg.append("line")
-    .attr("x1", 0).attr("y1", y).attr("x2", -7).attr("y2", y)
-    .attr("stroke", t.inkSoft).attr("stroke-width", 1.5);
-  yg.append("text")
-    .attr("x", -12).attr("y", y).attr("dy", "0.35em")
-    .attr("text-anchor", "end")
-    .attr("fill", t.inkSoft).style("font-size", "15px")
-    .text(hz >= 1000 ? `${hz / 1000}kHz` : `${hz}Hz`);
-});
-yg.append("line")
-  .attr("x1", 0).attr("y1", 0).attr("x2", 0).attr("y2", ih)
-  .attr("stroke", t.inkSoft).attr("stroke-width", 1.5);
+// Y axis: mel-positioned, Hz labels
+const yAxis = g.append("g").call(
+  d3.axisLeft(yMel).tickValues(keyHz.map(hzToMel))
+    .tickFormat((m) => {
+      const hz = Math.round(melToHz(m));
+      return hz >= 1000 ? `${hz / 1000}kHz` : `${hz}Hz`;
+    })
+);
+yAxis.selectAll("text").attr("fill", t.inkSoft).style("font-size", "16px");
+yAxis.selectAll("line").attr("stroke", t.grid);
+yAxis.select(".domain").attr("stroke", t.inkSoft).attr("stroke-width", 1);
 
-// --- Axis labels ---
+// Axis labels
 g.append("text")
   .attr("x", iw / 2).attr("y", ih + 68)
-  .attr("text-anchor", "middle").attr("fill", t.inkSoft)
-  .style("font-size", "18px")
-  .text("Time (s)");
-
+  .attr("text-anchor", "middle").attr("fill", t.ink)
+  .style("font-size", "20px")
+  .text(TIME);
 svg.append("text")
   .attr("transform", "rotate(-90)")
-  .attr("x", -(margin.top + ih / 2)).attr("y", 22)
-  .attr("text-anchor", "middle").attr("fill", t.inkSoft)
-  .style("font-size", "18px")
-  .text("Frequency (Hz)");
+  .attr("x", -(margin.top + ih / 2)).attr("y", 26)
+  .attr("text-anchor", "middle").attr("fill", t.ink)
+  .style("font-size", "20px")
+  .text(FREQ);
 
-// --- Colorbar: bottom = -80 dB (dark), top = 0 dB (bright green) ---
+// Colorbar: low dB at the bottom
 const cbX = margin.left + iw + 28;
-const cbY = margin.top;
 const cbW = 22;
-const cbH = ih;
-
-const defs = svg.append("defs");
-const grad = defs.append("linearGradient").attr("id", "cb-grad")
+const grad = svg.append("defs").append("linearGradient").attr("id", "cb-grad")
   .attr("x1", "0%").attr("y1", "100%").attr("x2", "0%").attr("y2", "0%");
-[0, 0.2, 0.4, 0.6, 0.8, 1.0].forEach(f => {
-  grad.append("stop")
-    .attr("offset", `${(f * 100).toFixed(0)}%`)
-    .attr("stop-color", colorScale(-80 + 80 * f));
+t.seqFields.forEach(([p, c]) => {
+  grad.append("stop").attr("offset", `${p * 100}%`).attr("stop-color", c);
 });
-
 svg.append("rect")
-  .attr("x", cbX).attr("y", cbY)
-  .attr("width", cbW).attr("height", cbH)
+  .attr("x", cbX).attr("y", margin.top)
+  .attr("width", cbW).attr("height", ih)
   .attr("fill", "url(#cb-grad)");
 
-const cbScale = d3.scaleLinear().domain([-80, 0]).range([cbH, 0]);
+const cbScale = d3.scaleLinear().domain([dbMin, dbMax]).range([ih, 0]);
 const cbAxis = svg.append("g")
-  .attr("transform", `translate(${cbX + cbW},${cbY})`)
-  .call(d3.axisRight(cbScale).ticks(6).tickFormat(d => `${d}`));
-cbAxis.selectAll("text").attr("fill", t.inkSoft).style("font-size", "14px");
+  .attr("transform", `translate(${cbX + cbW},${margin.top})`)
+  .call(d3.axisRight(cbScale).ticks(6).tickFormat((d) => `${d}`));
+cbAxis.selectAll("text").attr("fill", t.inkSoft).style("font-size", "16px");
 cbAxis.selectAll("line").attr("stroke", t.inkSoft);
 cbAxis.select(".domain").attr("stroke", t.inkSoft);
 
 svg.append("text")
   .attr("transform", "rotate(-90)")
-  .attr("x", -(cbY + cbH / 2))
-  .attr("y", cbX + cbW + 56)
+  .attr("x", -(margin.top + ih / 2))
+  .attr("y", cbX + cbW + 64)
   .attr("text-anchor", "middle")
-  .attr("fill", t.inkSoft).style("font-size", "14px")
-  .text("Power (dB)");
+  .attr("fill", t.ink).style("font-size", "18px")
+  .text(POWER);
 
-// --- Title ---
+// Title
 svg.append("text")
   .attr("x", width / 2).attr("y", 46)
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
-  .style("font-size", "22px").style("font-weight", "600")
+  .style("font-size", "24px").style("font-weight", "600")
   .text("spectrogram-mel · javascript · d3 · anyplot.ai");
