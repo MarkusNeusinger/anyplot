@@ -1,14 +1,15 @@
 // anyplot.ai
 // count-basic: Basic Count Plot
-// Library: echarts 6.1.0 | JavaScript 22.23.1
-// Quality: 96/100 | Created: 2026-08-11
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-13
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: raw, uncounted observations ---------------------------------------
-// Simulates 600 individual survey responses ("which language did you use most
-// this year?") — a count plot's job is to tally these itself, no pre-aggregation.
+// Columns: set these to your data's column names
+const LANGUAGE = "Primary Language"; // role: category
+
+// Data: raw, uncounted observations, one survey response per row
 function lcg(seed) {
   let state = seed;
   return () => {
@@ -17,55 +18,32 @@ function lcg(seed) {
   };
 }
 const rand = lcg(42);
-
 const languages = ["JavaScript", "Python", "Java", "TypeScript", "Go", "Rust", "C++"];
 const shares = [0.26, 0.24, 0.16, 0.14, 0.09, 0.07, 0.04];
-
-const responses = [];
-for (let i = 0; i < 600; i++) {
+const data = Array.from({ length: 600 }, () => {
   const r = rand();
   let cumulative = 0;
-  for (let j = 0; j < languages.length; j++) {
-    cumulative += shares[j];
-    if (r < cumulative) {
-      responses.push(languages[j]);
-      break;
-    }
-  }
-}
+  const j = shares.findIndex((s) => (cumulative += s) > r);
+  return { [LANGUAGE]: languages[j === -1 ? languages.length - 1 : j] };
+});
 
-// --- Count occurrences per category, sort descending -------------------------
+// Plot: count occurrences per category, sorted by descending frequency
 const counts = {};
-for (const language of responses) counts[language] = (counts[language] || 0) + 1;
+for (const d of data) counts[d[LANGUAGE]] = (counts[d[LANGUAGE]] || 0) + 1;
 const ranked = Object.entries(counts).sort((a, b) => b[1] - a[1]);
-const categories = ranked.map(([language]) => language);
+const categories = ranked.map(([name]) => name);
 const frequencies = ranked.map(([, count]) => count);
-const total = frequencies.reduce((sum, count) => sum + count, 0);
-const average = Math.round(total / frequencies.length);
+const total = data.length;
 
-// The leader (rank 1) is rendered at full opacity with a bolder label; the rest
-// sit at reduced opacity so the top bar reads as an immediate focal point.
-const barData = frequencies.map((count, i) => ({
-  value: count,
-  itemStyle: {
-    color: t.palette[0],
-    opacity: i === 0 ? 1 : 0.55,
-    borderRadius: [6, 6, 0, 0],
-  },
-  label: i === 0 ? { fontWeight: 700 } : {},
-}));
-
-// --- Init ---------------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option ---------------------------------------------------------------------
 chart.setOption({
   animation: false,
   color: t.palette,
   backgroundColor: "transparent",
   title: {
     text: "count-basic · javascript · echarts · anyplot.ai",
-    subtext: "600 survey responses, ranked by frequency — leader spotlighted",
+    subtext: `${total} survey responses, ranked by frequency`,
     left: "center",
     textStyle: { color: t.ink, fontSize: 22, fontWeight: 500 },
     subtextStyle: { color: t.inkSoft, fontSize: 14 },
@@ -84,7 +62,7 @@ chart.setOption({
   xAxis: {
     type: "category",
     data: categories,
-    name: "Primary Language",
+    name: LANGUAGE,
     nameLocation: "middle",
     nameGap: 40,
     nameTextStyle: { color: t.ink, fontSize: 16 },
@@ -107,35 +85,15 @@ chart.setOption({
   series: [
     {
       type: "bar",
-      data: barData,
+      data: frequencies,
       barWidth: "60%",
+      itemStyle: { color: t.palette[0], borderRadius: [6, 6, 0, 0] },
       label: {
         show: true,
         position: "top",
         color: t.ink,
         fontSize: 14,
-      },
-      emphasis: {
-        focus: "series",
-        itemStyle: { opacity: 1, shadowBlur: 12, shadowColor: "rgba(0, 0, 0, 0.25)" },
-      },
-      // Spotlight band: a translucent brand-green column behind the leader
-      // category, from axis floor to chart ceiling — reinforces the focal
-      // point beyond the bar's own opacity contrast.
-      markArea: {
-        silent: true,
-        itemStyle: { color: "rgba(0, 158, 115, 0.08)" },
-        data: [[{ xAxis: categories[0] }, { xAxis: categories[0] }]],
-      },
-      // Reference line at the mean count — a distinctive ECharts feature
-      // (markLine) rendered in the theme's neutral/structural ink tone so it
-      // reads as chart scaffolding, not a competing data series.
-      markLine: {
-        silent: true,
-        symbol: "none",
-        lineStyle: { color: t.ink, opacity: 0.35, type: "dashed", width: 1.5 },
-        label: { color: t.inkSoft, fontSize: 12, formatter: "avg {c}" },
-        data: [{ yAxis: average }],
+        formatter: (p) => `${p.value} (${((p.value / total) * 100).toFixed(1)}%)`,
       },
     },
   ],
