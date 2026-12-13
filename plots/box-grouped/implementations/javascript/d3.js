@@ -93,7 +93,16 @@ const y = d3
   .domain([valueExtent[0] - valuePad, valueExtent[1] + valuePad])
   .nice()
   .range([ih, 0]);
-const color = d3.scaleOrdinal().domain(ageGroups).range(t.palette);
+// Age bands are ordered categories: discrete, evenly spaced steps of the Imprint marks ramp
+const seqMarks = d3
+  .scaleLinear()
+  .domain(t.seqMarks.map(([p]) => p))
+  .range(t.seqMarks.map(([, c]) => c))
+  .clamp(true);
+const color = d3
+  .scaleOrdinal()
+  .domain(ageGroups)
+  .range(ageGroups.map((_, i) => seqMarks(ageGroups.length > 1 ? i / (ageGroups.length - 1) : 0)));
 
 // --- Gridlines --------------------------------------------------------------
 g.append("g")
