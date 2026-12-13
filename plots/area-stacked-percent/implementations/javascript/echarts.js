@@ -5,28 +5,43 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Cloud infrastructure market share by provider, quarterly, in $M spend.
-const quarters = [
-  "2022 Q1", "2022 Q2", "2022 Q3", "2022 Q4",
-  "2023 Q1", "2023 Q2", "2023 Q3", "2023 Q4",
-  "2024 Q1", "2024 Q2", "2024 Q3", "2024 Q4",
-];
-const rawSpend = {
-  "Cascade Cloud": [820, 880, 930, 1010, 1080, 1160, 1230, 1310, 1390, 1470, 1540, 1610],
-  "Meridian Cloud": [640, 690, 730, 760, 790, 810, 830, 850, 860, 870, 880, 890],
-  "Nimbus Systems": [510, 520, 540, 560, 590, 610, 640, 670, 710, 750, 790, 830],
-  "Anchorpoint": [300, 310, 300, 310, 300, 290, 280, 270, 260, 250, 240, 230],
-  "Other providers": [230, 220, 210, 200, 190, 180, 170, 160, 150, 140, 130, 120],
-};
-const providers = Object.keys(rawSpend);
+// Columns: set these to your data's column names
+const QUARTER = "Quarter";  // role: time
+const PROVIDER = "Provider";  // role: category
+const SPEND = "Spend ($M)";  // role: value
 
-const totals = quarters.map((_, i) =>
-  providers.reduce((sum, name) => sum + rawSpend[name][i], 0)
+// Data: replace this block with your own records, one object per row
+const data = [
+  { [QUARTER]: "2022 Q1", [PROVIDER]: "Cascade Cloud", [SPEND]: 820 }, { [QUARTER]: "2022 Q1", [PROVIDER]: "Meridian Cloud", [SPEND]: 640 }, { [QUARTER]: "2022 Q1", [PROVIDER]: "Nimbus Systems", [SPEND]: 510 }, { [QUARTER]: "2022 Q1", [PROVIDER]: "Anchorpoint", [SPEND]: 300 }, { [QUARTER]: "2022 Q1", [PROVIDER]: "Other providers", [SPEND]: 230 },
+  { [QUARTER]: "2022 Q2", [PROVIDER]: "Cascade Cloud", [SPEND]: 880 }, { [QUARTER]: "2022 Q2", [PROVIDER]: "Meridian Cloud", [SPEND]: 690 }, { [QUARTER]: "2022 Q2", [PROVIDER]: "Nimbus Systems", [SPEND]: 520 }, { [QUARTER]: "2022 Q2", [PROVIDER]: "Anchorpoint", [SPEND]: 310 }, { [QUARTER]: "2022 Q2", [PROVIDER]: "Other providers", [SPEND]: 220 },
+  { [QUARTER]: "2022 Q3", [PROVIDER]: "Cascade Cloud", [SPEND]: 930 }, { [QUARTER]: "2022 Q3", [PROVIDER]: "Meridian Cloud", [SPEND]: 730 }, { [QUARTER]: "2022 Q3", [PROVIDER]: "Nimbus Systems", [SPEND]: 540 }, { [QUARTER]: "2022 Q3", [PROVIDER]: "Anchorpoint", [SPEND]: 300 }, { [QUARTER]: "2022 Q3", [PROVIDER]: "Other providers", [SPEND]: 210 },
+  { [QUARTER]: "2022 Q4", [PROVIDER]: "Cascade Cloud", [SPEND]: 1010 }, { [QUARTER]: "2022 Q4", [PROVIDER]: "Meridian Cloud", [SPEND]: 760 }, { [QUARTER]: "2022 Q4", [PROVIDER]: "Nimbus Systems", [SPEND]: 560 }, { [QUARTER]: "2022 Q4", [PROVIDER]: "Anchorpoint", [SPEND]: 310 }, { [QUARTER]: "2022 Q4", [PROVIDER]: "Other providers", [SPEND]: 200 },
+  { [QUARTER]: "2023 Q1", [PROVIDER]: "Cascade Cloud", [SPEND]: 1080 }, { [QUARTER]: "2023 Q1", [PROVIDER]: "Meridian Cloud", [SPEND]: 790 }, { [QUARTER]: "2023 Q1", [PROVIDER]: "Nimbus Systems", [SPEND]: 590 }, { [QUARTER]: "2023 Q1", [PROVIDER]: "Anchorpoint", [SPEND]: 300 }, { [QUARTER]: "2023 Q1", [PROVIDER]: "Other providers", [SPEND]: 190 },
+  { [QUARTER]: "2023 Q2", [PROVIDER]: "Cascade Cloud", [SPEND]: 1160 }, { [QUARTER]: "2023 Q2", [PROVIDER]: "Meridian Cloud", [SPEND]: 810 }, { [QUARTER]: "2023 Q2", [PROVIDER]: "Nimbus Systems", [SPEND]: 610 }, { [QUARTER]: "2023 Q2", [PROVIDER]: "Anchorpoint", [SPEND]: 290 }, { [QUARTER]: "2023 Q2", [PROVIDER]: "Other providers", [SPEND]: 180 },
+  { [QUARTER]: "2023 Q3", [PROVIDER]: "Cascade Cloud", [SPEND]: 1230 }, { [QUARTER]: "2023 Q3", [PROVIDER]: "Meridian Cloud", [SPEND]: 830 }, { [QUARTER]: "2023 Q3", [PROVIDER]: "Nimbus Systems", [SPEND]: 640 }, { [QUARTER]: "2023 Q3", [PROVIDER]: "Anchorpoint", [SPEND]: 280 }, { [QUARTER]: "2023 Q3", [PROVIDER]: "Other providers", [SPEND]: 170 },
+  { [QUARTER]: "2023 Q4", [PROVIDER]: "Cascade Cloud", [SPEND]: 1310 }, { [QUARTER]: "2023 Q4", [PROVIDER]: "Meridian Cloud", [SPEND]: 850 }, { [QUARTER]: "2023 Q4", [PROVIDER]: "Nimbus Systems", [SPEND]: 670 }, { [QUARTER]: "2023 Q4", [PROVIDER]: "Anchorpoint", [SPEND]: 270 }, { [QUARTER]: "2023 Q4", [PROVIDER]: "Other providers", [SPEND]: 160 },
+  { [QUARTER]: "2024 Q1", [PROVIDER]: "Cascade Cloud", [SPEND]: 1390 }, { [QUARTER]: "2024 Q1", [PROVIDER]: "Meridian Cloud", [SPEND]: 860 }, { [QUARTER]: "2024 Q1", [PROVIDER]: "Nimbus Systems", [SPEND]: 710 }, { [QUARTER]: "2024 Q1", [PROVIDER]: "Anchorpoint", [SPEND]: 260 }, { [QUARTER]: "2024 Q1", [PROVIDER]: "Other providers", [SPEND]: 150 },
+  { [QUARTER]: "2024 Q2", [PROVIDER]: "Cascade Cloud", [SPEND]: 1470 }, { [QUARTER]: "2024 Q2", [PROVIDER]: "Meridian Cloud", [SPEND]: 870 }, { [QUARTER]: "2024 Q2", [PROVIDER]: "Nimbus Systems", [SPEND]: 750 }, { [QUARTER]: "2024 Q2", [PROVIDER]: "Anchorpoint", [SPEND]: 250 }, { [QUARTER]: "2024 Q2", [PROVIDER]: "Other providers", [SPEND]: 140 },
+  { [QUARTER]: "2024 Q3", [PROVIDER]: "Cascade Cloud", [SPEND]: 1540 }, { [QUARTER]: "2024 Q3", [PROVIDER]: "Meridian Cloud", [SPEND]: 880 }, { [QUARTER]: "2024 Q3", [PROVIDER]: "Nimbus Systems", [SPEND]: 790 }, { [QUARTER]: "2024 Q3", [PROVIDER]: "Anchorpoint", [SPEND]: 240 }, { [QUARTER]: "2024 Q3", [PROVIDER]: "Other providers", [SPEND]: 130 },
+  { [QUARTER]: "2024 Q4", [PROVIDER]: "Cascade Cloud", [SPEND]: 1610 }, { [QUARTER]: "2024 Q4", [PROVIDER]: "Meridian Cloud", [SPEND]: 890 }, { [QUARTER]: "2024 Q4", [PROVIDER]: "Nimbus Systems", [SPEND]: 830 }, { [QUARTER]: "2024 Q4", [PROVIDER]: "Anchorpoint", [SPEND]: 230 }, { [QUARTER]: "2024 Q4", [PROVIDER]: "Other providers", [SPEND]: 120 },
+];
+
+// Plot: reads only data and the constants above
+const quarters = [...new Set(data.map((d) => d[QUARTER]))];
+const providers = [...new Set(data.map((d) => d[PROVIDER]))];
+
+// Spend per provider and quarter (null where a row is missing), and each quarter's total
+const spendOf = (name, q) =>
+  data.find((d) => d[QUARTER] === q && d[PROVIDER] === name)?.[SPEND] ?? null;
+const totals = quarters.map((q) =>
+  providers.reduce((sum, name) => sum + (spendOf(name, q) ?? 0), 0)
 );
 const sharePct = {};
 providers.forEach((name) => {
-  sharePct[name] = rawSpend[name].map((v, i) => (100 * v) / totals[i]);
+  sharePct[name] = quarters.map((q, i) => {
+    const v = spendOf(name, q);
+    return v == null ? null : (100 * v) / totals[i];
+  });
 });
 
 // Give each band a little depth: a vertical gradient fill (richer near the
@@ -42,10 +57,8 @@ function bandGradient(hex) {
   ]);
 }
 
-// --- Init --------------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option --------------------------------------------------------------------
 chart.setOption({
   animation: false,
   color: t.palette,
@@ -88,7 +101,7 @@ chart.setOption({
     name,
     type: "line",
     stack: "share",
-    areaStyle: { color: bandGradient(t.palette[i]), opacity: 0.9 },
+    areaStyle: { color: bandGradient(t.palette[i % t.palette.length]), opacity: 0.9 },
     lineStyle: { width: 1, color: t.pageBg },
     showSymbol: false,
     emphasis: { focus: "series" },
