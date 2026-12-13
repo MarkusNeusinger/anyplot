@@ -5,31 +5,48 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// model_complexity spans 1..20 (e.g. polynomial degree / tree depth)
-const N = 60;
-const complexity = Array.from({ length: N }, (_, i) => 1 + (i * 19) / (N - 1));
+// Columns: set these to your data's column names
+const COMPLEXITY = "Model Complexity"; // role: model_complexity
+const BIAS = "Bias²"; // role: bias_squared
+const VARIANCE = "Variance"; // role: variance
+const NOISE = "Irreducible Error"; // role: irreducible_error
+const TOTAL = "Total Error"; // role: total_error
 
-const biasSquared = complexity.map((c) => 4 / (1 + 0.55 * c) + 0.15);
-const variance = complexity.map((c) => 0.012 * c * c + 0.03);
-const irreducible = complexity.map(() => 0.35);
-const totalError = complexity.map((_, i) => biasSquared[i] + variance[i] + irreducible[i]);
+// Data: replace this block with your own records, one object per row
+// Deterministic closed-form curves; complexity spans 1..20 (e.g. polynomial degree)
+const data = Array.from({ length: 60 }, (_, i) => {
+  const c = 1 + (i * 19) / 59;
+  const bias = 4 / (1 + 0.55 * c) + 0.15;
+  const variance = 0.012 * c * c + 0.03;
+  const noise = 0.35;
+  return { [COMPLEXITY]: c, [BIAS]: bias, [VARIANCE]: variance, [NOISE]: noise, [TOTAL]: bias + variance + noise };
+});
 
-// Find the optimal complexity (minimum total error)
-let optIdx = 0;
-for (let i = 1; i < N; i++) {
-  if (totalError[i] < totalError[optIdx]) optIdx = i;
-}
-const optComplexity = complexity[optIdx];
-const optError = totalError[optIdx];
+// Plot: reads only data and the constants above
+const ERROR_AXIS = "Prediction Error";
+const xs = data.map((d) => d[COMPLEXITY]);
+const xMin = Math.min(...xs);
+const xMax = Math.max(...xs);
+const opt = data.reduce((best, d) => (d[TOTAL] < best[TOTAL] ? d : best), data[0]);
+const optX = opt[COMPLEXITY];
+const optY = opt[TOTAL];
+const yMax = Math.max(...data.map((d) => d[TOTAL]));
+const curve = (key) => data.map((d) => [d[COMPLEXITY], d[key]]);
+const endLabel = (color, extra = {}) => ({
+  show: true,
+  formatter: "{a}",
+  color,
+  fontSize: 14,
+  fontWeight: 500,
+  distance: 10,
+  ...extra,
+});
 
-// --- Init ---------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option ---------------------------------------------------------------
 chart.setOption({
   animation: false,
-  color: [t.palette[0], t.palette[2], t.palette[4], t.palette[6]],
+  color: t.palette,
   backgroundColor: "transparent",
   title: {
     text: "curve-bias-variance-tradeoff · javascript · echarts · anyplot.ai",
@@ -46,12 +63,12 @@ chart.setOption({
   },
   xAxis: {
     type: "value",
-    name: "Model Complexity",
+    name: COMPLEXITY,
     nameLocation: "middle",
     nameGap: 42,
     nameTextStyle: { color: t.ink, fontSize: 16 },
-    min: 1,
-    max: 20,
+    min: xMin,
+    max: xMax,
     axisLabel: { color: t.inkSoft, fontSize: 14 },
     axisLine: { lineStyle: { color: t.inkSoft } },
     axisTick: { show: false },
@@ -59,11 +76,12 @@ chart.setOption({
   },
   yAxis: {
     type: "value",
-    name: "Prediction Error",
+    name: ERROR_AXIS,
     nameLocation: "middle",
     nameGap: 60,
     nameTextStyle: { color: t.ink, fontSize: 16 },
     min: 0,
+    max: Math.ceil(yMax),
     axisLabel: { color: t.inkSoft, fontSize: 14 },
     axisLine: { show: true, lineStyle: { color: t.inkSoft } },
     axisTick: { show: false },
@@ -71,81 +89,51 @@ chart.setOption({
   },
   series: [
     {
-      name: "Bias²",
+      name: BIAS,
       type: "line",
-      data: complexity.map((c, i) => [c, biasSquared[i]]),
+      data: curve(BIAS),
       showSymbol: false,
       lineStyle: { width: 3.5, color: t.palette[0] },
-      endLabel: {
-        show: true,
-        formatter: "{a}",
-        color: t.palette[0],
-        fontSize: 14,
-        fontWeight: 500,
-        distance: 10,
-        offset: [0, -16],
-      },
+      endLabel: endLabel(t.palette[0], { offset: [0, -16] }),
       z: 3,
       markArea: {
         silent: true,
         itemStyle: { color: t.palette[0], opacity: 0.1 },
         label: { position: "insideTop", color: t.inkSoft, fontSize: 15 },
-        data: [[{ xAxis: 1, name: "Underfitting zone" }, { xAxis: optComplexity }]],
+        data: [[{ xAxis: xMin, name: "Underfitting zone" }, { xAxis: optX }]],
       },
     },
     {
-      name: "Variance",
+      name: VARIANCE,
       type: "line",
-      data: complexity.map((c, i) => [c, variance[i]]),
+      data: curve(VARIANCE),
       showSymbol: false,
-      lineStyle: { width: 3.5, color: t.palette[2] },
-      endLabel: {
-        show: true,
-        formatter: "{a}",
-        color: t.palette[2],
-        fontSize: 14,
-        fontWeight: 500,
-        distance: 10,
-      },
+      lineStyle: { width: 3.5, color: t.palette[1] },
+      endLabel: endLabel(t.palette[1]),
       z: 3,
       markArea: {
         silent: true,
-        itemStyle: { color: t.palette[2], opacity: 0.1 },
+        itemStyle: { color: t.palette[1], opacity: 0.1 },
         label: { position: "insideTop", color: t.inkSoft, fontSize: 15 },
-        data: [[{ xAxis: optComplexity, name: "Overfitting zone" }, { xAxis: 20 }]],
+        data: [[{ xAxis: optX, name: "Overfitting zone" }, { xAxis: xMax }]],
       },
     },
     {
-      name: "Irreducible Error",
+      name: NOISE,
       type: "line",
-      data: complexity.map((c, i) => [c, irreducible[i]]),
+      data: curve(NOISE),
       showSymbol: false,
-      lineStyle: { width: 2.5, color: t.palette[6], type: "dashed" },
-      endLabel: {
-        show: true,
-        formatter: "{a}",
-        color: t.palette[6],
-        fontSize: 14,
-        fontWeight: 500,
-        distance: 10,
-        offset: [0, 16],
-      },
+      lineStyle: { width: 2.5, color: t.palette[3], type: "dashed" },
+      endLabel: endLabel(t.palette[3], { offset: [0, 16] }),
       z: 2,
     },
     {
-      name: "Total Error",
+      name: TOTAL,
       type: "line",
-      data: complexity.map((c, i) => [c, totalError[i]]),
+      data: curve(TOTAL),
       showSymbol: false,
-      lineStyle: { width: 4, color: t.palette[4] },
-      endLabel: {
-        show: true,
-        formatter: "{a}",
-        color: t.palette[4],
-        fontSize: 14,
-        fontWeight: 600,
-        distance: 10,
-      },
+      lineStyle: { width: 4, color: t.palette[2] },
+      endLabel: endLabel(t.palette[2], { fontWeight: 600 }),
       z: 4,
       markLine: {
         silent: true,
@@ -157,15 +145,15 @@ chart.setOption({
           fontSize: 14,
           position: "insideEndTop",
         },
-        data: [{ xAxis: optComplexity }],
+        data: [{ xAxis: optX }],
       },
       markPoint: {
         silent: true,
         symbol: "circle",
         symbolSize: 14,
-        itemStyle: { color: t.palette[4], borderColor: t.pageBg, borderWidth: 2 },
+        itemStyle: { color: t.palette[2], borderColor: t.pageBg, borderWidth: 2 },
         label: { show: false },
-        data: [{ coord: [optComplexity, optError] }],
+        data: [{ coord: [optX, optY] }],
       },
     },
   ],
@@ -175,7 +163,7 @@ chart.setOption({
       left: 90,
       top: 110,
       style: {
-        text: "Total Error = Bias² + Variance + Irreducible Error",
+        text: `${TOTAL} = ${BIAS} + ${VARIANCE} + ${NOISE}`,
         fill: t.inkSoft,
         fontSize: 15,
         fontStyle: "italic",
