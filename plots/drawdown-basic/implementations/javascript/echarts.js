@@ -1,12 +1,16 @@
 // anyplot.ai
 // drawdown-basic: Drawdown Chart
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 89/100 | Created: 2026-08-24
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-13
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
+// Columns: set these to your data's column names
+const DATE = "Date"; // role: date
+const PRICE = "NAV ($)"; // role: price
+
+// Data: replace this block with your own records, one object per row
 // Fixed-seed LCG + Box-Muller for reproducible pseudo-normal daily returns.
 function lcg(seed) {
   let state = seed >>> 0;
@@ -21,32 +25,31 @@ function gaussian() {
   const u2 = rand();
   return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
 }
-
-// Trading dates: ~3 years of weekdays starting 2021-01-04.
-const dates = [];
-const cursor = new Date(Date.UTC(2021, 0, 4));
-while (dates.length < 756) {
-  const weekday = cursor.getUTCDay();
-  if (weekday !== 0 && weekday !== 6) dates.push(new Date(cursor.getTime()));
-  cursor.setUTCDate(cursor.getUTCDate() + 1);
-}
-
-// Simulated NAV: uptrend, then a bear-market decline, then a recovery leg.
-const nav = [100];
-for (let i = 1; i < dates.length; i++) {
-  let mu, sigma;
-  if (i < 350) {
-    mu = 0.0009;
-    sigma = 0.0085;
-  } else if (i < 500) {
-    mu = -0.0022;
-    sigma = 0.016;
-  } else {
-    mu = 0.0012;
-    sigma = 0.01;
+// Simulated NAV on ~3 years of weekdays: uptrend, bear-market decline, recovery leg.
+const START = Date.UTC(2021, 0, 4);
+const DAY_MS = 86400000;
+let navValue = 100;
+const data = Array.from({ length: 756 }, (_, i) => {
+  if (i > 0) {
+    let mu = 0.0012;
+    let sigma = 0.01;
+    if (i < 350) {
+      mu = 0.0009;
+      sigma = 0.0085;
+    } else if (i < 500) {
+      mu = -0.0022;
+      sigma = 0.016;
+    }
+    navValue *= 1 + mu + sigma * gaussian();
   }
-  nav.push(nav[i - 1] * (1 + mu + sigma * gaussian()));
-}
+  const day = new Date(START + (Math.floor(i / 5) * 7 + (i % 5)) * DAY_MS);
+  return { [DATE]: day.toISOString().slice(0, 10), [PRICE]: Number(navValue.toFixed(2)) };
+});
+
+// Plot: reads only data and the constants above
+const rows = data.filter((d) => d[DATE] != null && d[PRICE] != null);
+const times = rows.map((d) => new Date(d[DATE]).getTime());
+const nav = rows.map((d) => d[PRICE]);
 
 // Drawdown = decline from the running maximum NAV, as a percentage.
 const runningMax = [];
@@ -76,8 +79,8 @@ for (let i = maxDdIdx + 1; i < drawdown.length; i++) {
   }
 }
 
-const navSeriesData = dates.map((d, i) => [d.getTime(), Number(nav[i].toFixed(2))]);
-const drawdownSeriesData = dates.map((d, i) => [d.getTime(), Number(drawdown[i].toFixed(2))]);
+const navSeriesData = times.map((tm, i) => [tm, nav[i]]);
+const drawdownSeriesData = times.map((tm, i) => [tm, Number(drawdown[i].toFixed(2))]);
 
 const maxDdPct = drawdown[maxDdIdx].toFixed(1);
 const declineDays = maxDdIdx - peakIdx;
@@ -93,9 +96,9 @@ const chart = echarts.init(document.getElementById("container"));
 const markPointData = [
   {
     name: "Max Drawdown",
-    coord: [dates[maxDdIdx].getTime(), drawdown[maxDdIdx]],
+    coord: [times[maxDdIdx], drawdown[maxDdIdx]],
     symbol: "pin",
-    symbolSize: 52,
+    symbolSize: 68,
     itemStyle: { color: t.palette[4] },
     label: { color: "#FFFFFF", fontSize: 13, fontWeight: 600, formatter: () => `${maxDdPct}%` },
   },
@@ -103,7 +106,7 @@ const markPointData = [
 if (recoveryIdx !== null) {
   markPointData.push({
     name: "Recovery",
-    coord: [dates[recoveryIdx].getTime(), drawdown[recoveryIdx]],
+    coord: [times[recoveryIdx], drawdown[recoveryIdx]],
     symbol: "circle",
     symbolSize: 14,
     itemStyle: { color: t.ink },
@@ -112,6 +115,7 @@ if (recoveryIdx !== null) {
 }
 
 chart.setOption({
+  useUTC: true,
   animation: false,
   backgroundColor: "transparent",
   title: {
@@ -150,7 +154,7 @@ chart.setOption({
     },
     {
       type: "value",
-      name: "NAV ($)",
+      name: PRICE,
       nameTextStyle: { color: t.inkSoft, fontSize: 14 },
       position: "right",
       scale: true,
