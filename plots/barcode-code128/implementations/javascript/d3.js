@@ -1,7 +1,7 @@
 // anyplot.ai
 // barcode-code128: Code 128 Barcode
-// Library: d3 7.9.0 | JavaScript 22.23.2
-// Quality: 89/100 | Created: 2026-09-01
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-13
 
 //# anyplot-orientation: landscape
 
@@ -40,26 +40,28 @@ const CODE128_B = [
 const START_B = 104;
 const STOP = 106;
 
-// --- Data: encode a shipping-label style payload with Code Set B -----------
+// Columns: set these to the names of your data's fields
+const CONTENT = "Content"; // role: content
+
+// Data: replace this block with your own text to encode. Subset B suits a
+// mixed-case/punctuated shipping label ("SHIP-2024-ABC123"); Subset A has no
+// lowercase and Subset C only packs digit pairs, so neither fits it.
 const content = "SHIP-2024-ABC123";
 const dataValues = Array.from(content).map((ch) => ch.charCodeAt(0) - 32);
-
-let checksum = START_B;
-dataValues.forEach((value, i) => {
-  checksum += value * (i + 1);
-});
-checksum %= 103;
-
+const checksum = dataValues.reduce((sum, value, i) => sum + value * (i + 1), START_B) % 103;
 const symbolValues = [START_B, ...dataValues, checksum, STOP];
 
-// Flatten symbols into a sequence of bar/space elements (bar first, alternating)
-const elements = symbolValues.flatMap((symbol) =>
-  CODE128_B[symbol].map((moduleWidth, i) => ({ moduleWidth, dark: i % 2 === 0 }))
+// One record per bar/space element (bar first, alternating)
+const data = symbolValues.flatMap((symbol, index) =>
+  CODE128_B[symbol].map((moduleWidth, i) => ({ [CONTENT]: content, symbol, index, moduleWidth, dark: i % 2 === 0 }))
 );
 
-// --- Layout ------------------------------------------------------------------
+// Plot: reads only data and the constants above
+const text = data[0][CONTENT];
+const symbolCount = d3.max(data, (d) => d.index) + 1;
+const checkDigit = data.find((d) => d.index === symbolCount - 2).symbol;
 const QUIET_MODULES = 10; // minimum quiet zone per Code 128 spec, each side
-const totalModules = elements.reduce((sum, e) => sum + e.moduleWidth, 0) + QUIET_MODULES * 2;
+const totalModules = data.reduce((sum, e) => sum + e.moduleWidth, 0) + QUIET_MODULES * 2;
 
 const marginX = 100;
 const moduleSize = Math.floor((width - marginX * 2) / totalModules);
@@ -68,7 +70,7 @@ const barcodeX = (width - barcodeWidth) / 2;
 
 // Shifted down from the top so the whitespace above the barcode block
 // balances the whitespace below the caption (see review feedback).
-const barTop = 242;
+const barTop = 222;
 const barHeight = 380;
 
 // --- SVG mount ----------------------------------------------------------------
@@ -85,7 +87,7 @@ const moduleScale = d3.scaleLinear().domain([0, totalModules]).range([barcodeX, 
 
 let modulePos = QUIET_MODULES;
 const bars = [];
-for (const el of elements) {
+for (const el of data) {
   if (el.dark) {
     bars.push({
       x: moduleScale(modulePos),
@@ -95,35 +97,47 @@ for (const el of elements) {
   modulePos += el.moduleWidth;
 }
 
+// Scanners need dark bars on a light ground in both themes: a light tile
+// (the quiet zones included) sits behind the symbol, and the bars stay dark.
+const TILE = "#FAF8F1";
+const BAR = "#1A1A17";
+const tilePad = 30;
+svg.append("rect")
+  .attr("x", barcodeX)
+  .attr("y", barTop - tilePad)
+  .attr("width", barcodeWidth)
+  .attr("height", barHeight + tilePad * 2)
+  .attr("fill", TILE);
+
 svg.selectAll("rect.bar").data(bars).join("rect")
   .attr("class", "bar")
   .attr("x", (d) => d.x)
   .attr("y", barTop)
   .attr("width", (d) => d.w)
   .attr("height", barHeight)
-  .attr("fill", t.ink);
+  .attr("fill", BAR);
 
 // --- Human-readable text below the barcode -------------------------------
 svg.append("text")
   .attr("x", width / 2)
-  .attr("y", barTop + barHeight + 56)
+  .attr("y", barTop + barHeight + tilePad + 56)
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-family", "monospace")
   .style("font-size", "34px")
   .style("font-weight", "600")
   .style("letter-spacing", "6px")
-  .text(content);
+  .text(text);
 
 // --- Caption: encoding metadata ------------------------------------------
 svg.append("text")
   .attr("x", width / 2)
-  .attr("y", barTop + barHeight + 96)
+  .attr("y", barTop + barHeight + tilePad + 96)
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
   .style("font-size", "20px")
   .text(
-    `Code Set B · ${content.length} characters · check digit ${checksum} (mod 103) · ${symbolValues.length} symbols`
+    `Code Set B · ${text.length} characters · check digit ${checkDigit} (mod 103) · ${symbolCount} symbols`
   );
 
 // --- Title ---------------------------------------------------------------
