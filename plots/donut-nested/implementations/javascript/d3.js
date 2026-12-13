@@ -1,7 +1,7 @@
 // anyplot.ai
 // donut-nested: Nested Donut Chart
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-13
+// Quality: 88/100 | Updated: 2026-12-13
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -42,10 +42,10 @@ const grandTotal = root.value;
 
 // --- Radii: two rings with a visible gap; angles come straight from the ----
 // --- hierarchy, so child segments align exactly under their parent's arc ---
-const HOLE = 90;
-const RING1_OUT = 195;
-const RING2_IN = 203;
-const RING2_OUT = 380;
+const HOLE = 100;
+const RING1_OUT = 228;
+const RING2_IN = 236;
+const RING2_OUT = 440;
 const radiusFor = (depth) => (depth === 1 ? { inner: HOLE, outer: RING1_OUT } : { inner: RING2_IN, outer: RING2_OUT });
 
 const arc = d3
@@ -84,15 +84,15 @@ const luminance = (hex) => {
   return 0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b);
 };
 // Segment fills are theme-independent, so the label ink is too (not t.ink / t.pageBg, which flip).
-const labelInkFor = (fill) => (luminance(fill) > 0.42 ? "#1A1A17" : "#FAF8F1");
+const labelInkFor = (fill) => (luminance(fill) > 0.2 ? "#1A1A17" : "#FAF8F1");
 
 // --- Mount -------------------------------------------------------------
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
 
-// Centered lower in the mount (below the title block) so the donut's full
-// vertical extent is available to balance against the legend column.
-const cx = 420;
-const cy = 630;
+// Centered horizontally and placed below the title block; the legend sits in
+// the free top-right corner outside the ring.
+const cx = width / 2;
+const cy = 670;
 const g = svg.append("g").attr("transform", `translate(${cx},${cy})`);
 
 const nodes = root.descendants().filter((d) => d.depth > 0);
@@ -149,13 +149,13 @@ g.append("text")
 // balances against the ring's full height instead of hugging the top.
 const legendItems = nodes.filter((d) => d.depth === 2 && !labelVisible(d));
 const legendX = 850;
-const rowH = 72;
-const legendTop = cy - ((legendItems.length - 1) * rowH) / 2;
+const rowH = 36;
+const legendTop = 150;
 
 svg
   .append("text")
   .attr("x", legendX)
-  .attr("y", legendTop - 46)
+  .attr("y", legendTop - 24)
   .style("font-size", "16px")
   .style("font-weight", "600")
   .attr("fill", t.inkSoft)
