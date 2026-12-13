@@ -1,7 +1,7 @@
 // anyplot.ai
 // residual-plot: Residual Plot
 // Library: d3 7.9.0 | JavaScript 22.23.2
-// Quality: 90/100 | Created: 2026-09-05
+// Quality: pending | Created: 2026-09-05
 
 // Columns: set these to your data's column names
 const Y_PRED = "Predicted Energy Consumption (kWh)"; // role: y_pred
