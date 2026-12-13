@@ -48,7 +48,7 @@ const patternKind = (name, i) => (PATTERN_KINDS.includes(name) ? name : PATTERN_
 const axisX = 64; // depth axis line
 const ageX = 168; // centre of the age/period band
 const colLeft = 296;
-const colWidth = 232;
+const colWidth = 280;
 const colRight = colLeft + colWidth;
 const formX = colRight + 26; // formation labels begin here
 
@@ -63,48 +63,31 @@ const y = d3.scaleLinear().domain([d3.min(layers, (d) => d[TOP]), maxDepth]).ran
 // --- Lithology fill patterns (approximate FGDC/USGS symbols) -----------------
 // One <pattern> per lithology; the pattern strokes use the lithology colour so
 // the encoding is identical between light and dark (only chrome flips).
-function buildPattern(id, kind, color) {
-  const sw = 2; // pattern stroke width
-  if (kind === "Sandstone") {
-    // stipple dots
-    const p = defs.append("pattern").attr("id", id).attr("width", 18).attr("height", 18).attr("patternUnits", "userSpaceOnUse");
-    [[4, 5], [13, 12], [9, 2], [2, 15]].forEach(([cx, cy]) =>
-      p.append("circle").attr("cx", cx).attr("cy", cy).attr("r", 1.8).attr("fill", color)
-    );
-  } else if (kind === "Shale") {
-    // fine horizontal dashes
-    const p = defs.append("pattern").attr("id", id).attr("width", 30).attr("height", 12).attr("patternUnits", "userSpaceOnUse");
-    [[2, 3, 12], [16, 3, 12], [9, 9, 12], [23, 9, 5]].forEach(([x0, yy, len]) =>
-      p.append("line").attr("x1", x0).attr("y1", yy).attr("x2", x0 + len).attr("y2", yy).attr("stroke", color).attr("stroke-width", sw).attr("stroke-linecap", "round")
-    );
-  } else if (kind === "Limestone") {
-    // brick pattern
-    const p = defs.append("pattern").attr("id", id).attr("width", 44).attr("height", 24).attr("patternUnits", "userSpaceOnUse");
-    p.append("path")
-      .attr("d", "M0,0 H44 M0,12 H44 M0,24 H44 M0,0 V12 M22,0 V12 M44,0 V12 M11,12 V24 M33,12 V24")
-      .attr("stroke", color).attr("stroke-width", sw).attr("fill", "none");
-  } else if (kind === "Siltstone") {
-    // mixed short dashes (random-look, fixed)
-    const p = defs.append("pattern").attr("id", id).attr("width", 26).attr("height", 26).attr("patternUnits", "userSpaceOnUse");
-    [[3, 4, 11, 7], [16, 3, 23, 6], [6, 16, 13, 14], [17, 19, 24, 22], [4, 22, 9, 24]].forEach(([x1, y1, x2, y2]) =>
-      p.append("line").attr("x1", x1).attr("y1", y1).attr("x2", x2).attr("y2", y2).attr("stroke", color).attr("stroke-width", sw).attr("stroke-linecap", "round")
-    );
-  } else if (kind === "Conglomerate") {
-    // pebbles of varied size
-    const p = defs.append("pattern").attr("id", id).attr("width", 40).attr("height", 40).attr("patternUnits", "userSpaceOnUse");
-    [[9, 10, 5], [27, 13, 6], [15, 27, 4.5], [32, 31, 4]].forEach(([cx, cy, r]) =>
-      p.append("circle").attr("cx", cx).attr("cy", cy).attr("r", r).attr("fill", "none").attr("stroke", color).attr("stroke-width", sw)
-    );
-  } else if (kind === "Mudstone") {
-    // dash-dot horizontal
-    const p = defs.append("pattern").attr("id", id).attr("width", 24).attr("height", 14).attr("patternUnits", "userSpaceOnUse");
-    p.append("line").attr("x1", 2).attr("y1", 4).attr("x2", 12).attr("y2", 4).attr("stroke", color).attr("stroke-width", sw).attr("stroke-linecap", "round");
-    p.append("circle").attr("cx", 17).attr("cy", 4).attr("r", 1.4).attr("fill", color);
-    p.append("line").attr("x1", 12).attr("y1", 10).attr("x2", 22).attr("y2", 10).attr("stroke", color).attr("stroke-width", sw).attr("stroke-linecap", "round");
-    p.append("circle").attr("cx", 6).attr("cy", 10).attr("r", 1.4).attr("fill", color);
-  }
-}
-lithologyNames.forEach((name, i) => buildPattern(`pat-${name}`, patternKind(name, i), lithologies[name].color));
+const SW = 2; // pattern stroke width
+const dash = (x1, y1, x2, y2) => ({ tag: "line", x1, y1, x2, y2, stroke: true, "stroke-linecap": "round" });
+const dot = (cx, cy, r) => ({ tag: "circle", cx, cy, r, fill: true });
+const ring = (cx, cy, r) => ({ tag: "circle", cx, cy, r, stroke: true, fill: "none" });
+const PATTERNS = {
+  Sandstone: { w: 18, h: 18, els: [dot(4, 5, 1.8), dot(13, 12, 1.8), dot(9, 2, 1.8), dot(2, 15, 1.8)] },
+  Shale: { w: 30, h: 12, els: [dash(2, 3, 14, 3), dash(16, 3, 28, 3), dash(9, 9, 21, 9), dash(23, 9, 28, 9)] },
+  Limestone: {
+    w: 44, h: 24,
+    els: [{ tag: "path", d: "M0,0 H44 M0,12 H44 M0,24 H44 M0,0 V12 M22,0 V12 M44,0 V12 M11,12 V24 M33,12 V24", stroke: true, fill: "none" }],
+  },
+  Siltstone: { w: 26, h: 26, els: [dash(3, 4, 11, 7), dash(16, 3, 23, 6), dash(6, 16, 13, 14), dash(17, 19, 24, 22), dash(4, 22, 9, 24)] },
+  Conglomerate: { w: 40, h: 40, els: [ring(9, 10, 5), ring(27, 13, 6), ring(15, 27, 4.5), ring(32, 31, 4)] },
+  Mudstone: { w: 24, h: 14, els: [dash(2, 4, 12, 4), dot(17, 4, 1.4), dash(12, 10, 22, 10), dot(6, 10, 1.4)] },
+};
+lithologyNames.forEach((name, i) => {
+  const spec = PATTERNS[patternKind(name, i)];
+  const color = lithologies[name].color;
+  const p = defs.append("pattern").attr("id", `pat-${name}`).attr("width", spec.w).attr("height", spec.h).attr("patternUnits", "userSpaceOnUse");
+  spec.els.forEach(({ tag, stroke, fill, ...attrs }) => {
+    const el = p.append(tag).attr("fill", fill === true ? color : (fill ?? "none"));
+    if (stroke) el.attr("stroke", color).attr("stroke-width", SW);
+    Object.entries(attrs).forEach(([k, v]) => el.attr(k, v));
+  });
+});
 
 // --- A filled lithology box: colour tint base + pattern overlay + ink outline
 function drawLithoBox(parent, x, yy, w, h, name) {
@@ -158,11 +141,11 @@ layers.forEach((d) => {
 // --- Lithology legend (top-right) -------------------------------------------
 const legendNames = Object.keys(lithologies);
 const legCols = 2;
-const legColW = 300;
+const legColW = 250;
 const swW = 64;
 const swH = 38;
 const rowH = 52;
-const legX = colRight + 470;
+const legX = formX + 330;
 const legY = 6;
 const legend = g.append("g").attr("transform", `translate(${legX},${legY})`);
 legend.append("text").attr("x", 0).attr("y", -10).attr("fill", t.inkSoft)
