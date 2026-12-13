@@ -9,87 +9,98 @@ const margin = { top: 130, right: 70, bottom: 70, left: 100 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data: one year of daily closes (fixed-seed LCG random walk) + SMA overlays
-function lcg(seed) {
-  let state = seed;
-  return () => {
+// Columns: set these to your data's column names
+const DATE = "Date"; // role: date
+const CLOSE = "Close"; // role: close
+const SMA_SHORT = "SMA 20"; // role: sma_short
+const SMA_MEDIUM = "SMA 50"; // role: sma_medium
+const SMA_LONG = "SMA 200"; // role: sma_long
+
+// Data: replace this block with your own records, one object per row
+// (dates as ISO strings, an SMA that is not yet defined as null)
+const data = (() => {
+  // fixed-seed LCG random walk, one year of weekday closes
+  let state = 42;
+  const rand = () => {
     state = (state * 1664525 + 1013904223) % 4294967296;
     return state / 4294967296;
   };
-}
-const rand = lcg(42);
-function gaussian() {
-  const u1 = Math.max(rand(), 1e-9);
-  const u2 = rand();
-  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-}
-
-const PERIODS = 252;
-const dates = [];
-const cursor = new Date(2024, 0, 2);
-while (dates.length < PERIODS) {
-  const weekday = cursor.getDay();
-  if (weekday !== 0 && weekday !== 6) dates.push(new Date(cursor));
-  cursor.setDate(cursor.getDate() + 1);
-}
-
-const closes = [];
-let price = 148;
-for (let i = 0; i < PERIODS; i++) {
-  price *= 1 + 0.0006 + 0.014 * gaussian();
-  closes.push(price);
-}
-
-function movingAverage(values, period) {
-  return values.map((_, i) => {
+  const gaussian = () => {
+    const u1 = Math.max(rand(), 1e-9);
+    const u2 = rand();
+    return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+  };
+  const days = [];
+  const cursor = new Date(Date.UTC(2024, 0, 2));
+  while (days.length < 252) {
+    const weekday = cursor.getUTCDay();
+    if (weekday !== 0 && weekday !== 6) days.push(cursor.toISOString().slice(0, 10));
+    cursor.setUTCDate(cursor.getUTCDate() + 1);
+  }
+  let price = 148;
+  const closes = days.map(() => {
+    price *= 1 + 0.0006 + 0.014 * gaussian();
+    return price;
+  });
+  const sma = (i, period) => {
     if (i < period - 1) return null;
     let sum = 0;
-    for (let j = i - period + 1; j <= i; j++) sum += values[j];
+    for (let j = i - period + 1; j <= i; j++) sum += closes[j];
     return sum / period;
-  });
-}
+  };
+  return days.map((day, i) => ({
+    [DATE]: day,
+    [CLOSE]: closes[i],
+    [SMA_SHORT]: sma(i, 20),
+    [SMA_MEDIUM]: sma(i, 50),
+    [SMA_LONG]: sma(i, 200),
+  }));
+})();
 
-const series = [
-  { key: "close", label: "Close", values: closes, color: t.palette[0], width: 3.5 },
-  { key: "sma20", label: "SMA 20", values: movingAverage(closes, 20), color: t.palette[1], width: 2.5 },
-  { key: "sma50", label: "SMA 50", values: movingAverage(closes, 50), color: t.palette[2], width: 2.5 },
-  { key: "sma200", label: "SMA 200", values: movingAverage(closes, 200), color: t.palette[3], width: 2.5 },
-];
+// Plot: reads only data and the constants above
+const rows = data.filter((d) => d[DATE] != null).map((d) => ({ ...d, day: new Date(d[DATE]) }));
+const widths = [3.5, 2.5, 2.5, 2.5];
+const series = [CLOSE, SMA_SHORT, SMA_MEDIUM, SMA_LONG].map((key, i) => ({
+  key,
+  color: t.palette[i],
+  width: widths[i],
+  points: rows.map((d) => ({ date: d.day, value: d[key] ?? null })),
+}));
 
-// --- Crossover detection (SMA 20 x SMA 50, D3-computed golden/death cross) --
+// Crossover of the short and medium SMA (golden or death cross), first one in the series
 function findCrossover(a, b) {
-  for (let i = 1; i < a.length; i++) {
-    if (a[i - 1] === null || b[i - 1] === null || a[i] === null || b[i] === null) continue;
-    const prevDiff = a[i - 1] - b[i - 1];
-    const currDiff = a[i] - b[i];
+  for (let i = 1; i < rows.length; i++) {
+    if (rows[i - 1][a] == null || rows[i - 1][b] == null || rows[i][a] == null || rows[i][b] == null) continue;
+    const prevDiff = rows[i - 1][a] - rows[i - 1][b];
+    const currDiff = rows[i][a] - rows[i][b];
     if (prevDiff === 0) continue;
     if ((prevDiff < 0 && currDiff >= 0) || (prevDiff > 0 && currDiff <= 0)) {
       const frac = prevDiff / (prevDiff - currDiff);
       return {
-        date: new Date(dates[i - 1].getTime() + frac * (dates[i].getTime() - dates[i - 1].getTime())),
-        value: a[i - 1] + frac * (a[i] - a[i - 1]),
+        date: new Date(rows[i - 1].day.getTime() + frac * (rows[i].day.getTime() - rows[i - 1].day.getTime())),
+        value: rows[i - 1][a] + frac * (rows[i][a] - rows[i - 1][a]),
         bullish: prevDiff < 0,
       };
     }
   }
   return null;
 }
-const crossover = findCrossover(series[1].values, series[2].values);
+const crossover = findCrossover(SMA_SHORT, SMA_MEDIUM);
 
-// --- Scales -------------------------------------------------------------
-const x = d3.scaleTime().domain(d3.extent(dates)).range([0, iw]);
-const allValues = series.flatMap((s) => s.values).filter((v) => v !== null);
+// Scales
+const x = d3.scaleUtc().domain(d3.extent(rows, (d) => d.day)).range([0, iw]);
+const allValues = series.flatMap((s) => s.points.map((p) => p.value)).filter((v) => v !== null);
 const y = d3
   .scaleLinear()
   .domain([d3.min(allValues) * 0.97, d3.max(allValues) * 1.03])
   .nice()
   .range([ih, 0]);
 
-// --- SVG mount ------------------------------------------------------------
+// SVG mount
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
 const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
 
-// --- Gridlines (y-axis only, per spec) -------------------------------------
+// Gridlines (y-axis only, per spec)
 g.append("g")
   .attr("class", "grid")
   .call(d3.axisLeft(y).ticks(6).tickSize(-iw).tickFormat(""))
@@ -97,11 +108,11 @@ g.append("g")
   .selectAll("line")
   .attr("stroke", t.grid);
 
-// --- Axes -------------------------------------------------------------------
+// Axes
 const xAxis = g
   .append("g")
   .attr("transform", `translate(0,${ih})`)
-  .call(d3.axisBottom(x).ticks(d3.timeMonth.every(1)).tickFormat(d3.timeFormat("%b %Y")));
+  .call(d3.axisBottom(x).ticks(d3.utcMonth.every(1)).tickFormat(d3.utcFormat("%b %Y")));
 const yAxis = g.append("g").call(d3.axisLeft(y).ticks(6).tickFormat(d3.format("$,.0f")));
 for (const axis of [xAxis, yAxis]) {
   axis.selectAll("text").attr("fill", t.inkSoft).style("font-size", "14px");
@@ -117,7 +128,7 @@ g.append("text")
   .style("font-size", "16px")
   .text("Price (USD)");
 
-// --- Lines ------------------------------------------------------------------
+// Lines
 const line = d3
   .line()
   .defined((d) => d.value !== null)
@@ -126,20 +137,18 @@ const line = d3
   .curve(d3.curveMonotoneX);
 
 for (const s of series) {
-  const points = dates.map((date, i) => ({ date, value: s.values[i] }));
   g.append("path")
-    .datum(points)
+    .datum(s.points)
     .attr("fill", "none")
     .attr("stroke", s.color)
     .attr("stroke-width", s.width)
     .attr("stroke-linejoin", "round")
     .attr("stroke-linecap", "round")
-    .attr("opacity", s.key === "close" ? 1 : 0.9)
+    .attr("opacity", s.key === CLOSE ? 1 : 0.9)
     .attr("d", line);
 }
 
-// --- Crossover annotation (marks the golden/death cross with a dashed rule,
-// a ringed marker, and a leader-line label) --------------------------------
+// Crossover annotation: dashed rule, ringed marker and a label
 if (crossover) {
   const cx = x(crossover.date);
   const cy = y(crossover.value);
@@ -174,7 +183,7 @@ if (crossover) {
     .text(label);
 }
 
-// --- Title --------------------------------------------------------------
+// Title
 svg
   .append("text")
   .attr("x", width / 2)
@@ -185,9 +194,9 @@ svg
   .style("font-weight", "600")
   .text("indicator-sma · javascript · d3 · anyplot.ai");
 
-// --- Legend (horizontal, below title) ---------------------------------------
+// Legend (horizontal, below title)
 const legend = svg.append("g").attr("transform", `translate(0, 90)`);
-const legendWidth = series.reduce((acc, s) => acc + s.label.length * 11 + 60, 0);
+const legendWidth = series.reduce((acc, s) => acc + s.key.length * 11 + 60, 0);
 let cursorX = width / 2 - legendWidth / 2;
 for (const s of series) {
   const item = legend.append("g").attr("transform", `translate(${cursorX},0)`);
@@ -206,6 +215,6 @@ for (const s of series) {
     .attr("y", 5)
     .attr("fill", t.inkSoft)
     .style("font-size", "15px")
-    .text(s.label);
-  cursorX += s.label.length * 11 + 60;
+    .text(s.key);
+  cursorX += s.key.length * 11 + 60;
 }
