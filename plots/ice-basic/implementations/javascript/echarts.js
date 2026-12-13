@@ -1,7 +1,7 @@
 // anyplot.ai
 // ice-basic: Individual Conditional Expectation (ICE) Plot
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 81/100 | Updated: 2026-12-13
+// Quality: 84/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -60,12 +60,6 @@ const pdp = grid.map((x) => {
   return [x, ys.reduce((a, b) => a + b, 0) / ys.length];
 });
 
-const prices = data.map((d) => d[PRICE]).filter((v) => v != null);
-const yMin = Math.min(...prices);
-const yRange = Math.max(...prices) - yMin;
-const rugY = yMin - yRange * 0.05;
-const yAxisMin = yMin - yRange * 0.14;
-
 // One observed feature value per house for the rug
 const observedSqft = houses
   .map((h) => data.find((d) => d[OBSERVATION] === h)[OBSERVED_SQFT])
@@ -96,10 +90,11 @@ const pdpSeries = {
 const rugSeries = {
   name: "Observed square footage",
   type: "scatter",
-  data: observedSqft.map((x) => [x, rugY]),
+  yAxisIndex: 1, // own hidden 0-1 axis: the rug carries no price
+  data: observedSqft.map((x) => [x, 0.025]),
   symbol: "rect",
   symbolSize: [3, 16],
-  itemStyle: { color: t.muted, opacity: 0.55 },
+  itemStyle: { color: t.inkSoft, opacity: 0.55 },
   silent: true,
   z: 2,
 };
@@ -146,9 +141,9 @@ chart.setOption({
     axisLine: { lineStyle: { color: t.inkSoft } },
     splitLine: { show: false },
   },
-  yAxis: {
+  yAxis: [{
     type: "value",
-    min: yAxisMin,
+    scale: true,
     name: PRICE,
     nameLocation: "middle",
     nameGap: 70,
@@ -162,5 +157,6 @@ chart.setOption({
     axisLine: { lineStyle: { color: t.inkSoft } },
     splitLine: { lineStyle: { color: t.grid } },
   },
+  { type: "value", min: 0, max: 1, show: false, splitLine: { show: false } }],
   series: [...iceSeries, pdpSeries, rugSeries],
 });
