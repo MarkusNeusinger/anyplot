@@ -10,31 +10,49 @@ const margin = { top: 110, right: 70, bottom: 90, left: 110 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Simple LCG — the browser has no seeded Math.random.
-let seed = 42;
-function rand() {
-  seed = (seed * 1664525 + 1013904223) % 4294967296;
-  return seed / 4294967296;
-}
-
+// Constants
 const FOLLOW_UP_MONTHS = 36;
+const MEDIAN_LEVEL = 0.5;
 
-function simulatePatients(n, hazardRate, dropoutProb) {
-  const patients = [];
-  for (let i = 0; i < n; i++) {
-    const eventTime = -Math.log(rand()) / hazardRate;
-    const dropoutTime =
-      rand() < dropoutProb ? rand() * FOLLOW_UP_MONTHS : Infinity;
-    const censorTime = Math.min(dropoutTime, FOLLOW_UP_MONTHS);
-    const time = Math.min(eventTime, censorTime);
-    patients.push({ time, event: eventTime <= censorTime ? 1 : 0 });
+// Columns: set these to your data's column names
+const TIME = "Time Since Enrollment (months)"; // role: time
+const EVENT = "Event (1 = event, 0 = censored)"; // role: event
+const GROUP = "Therapy"; // role: group
+
+// Data: replace this block with your own records, one object per patient
+const data = (() => {
+  // Simple LCG — the browser has no seeded Math.random.
+  let seed = 42;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) % 4294967296;
+    return seed / 4294967296;
+  };
+  const arms = [
+    { name: "Standard Therapy", n: 95, hazardRate: 0.05, dropoutProb: 0.18 },
+    { name: "Novel Therapy", n: 95, hazardRate: 0.027, dropoutProb: 0.18 },
+  ];
+  const rows = [];
+  for (const arm of arms) {
+    for (let i = 0; i < arm.n; i++) {
+      const eventTime = -Math.log(rand()) / arm.hazardRate;
+      const dropoutTime =
+        rand() < arm.dropoutProb ? rand() * FOLLOW_UP_MONTHS : Infinity;
+      const censorTime = Math.min(dropoutTime, FOLLOW_UP_MONTHS);
+      rows.push({
+        [GROUP]: arm.name,
+        [TIME]: Math.min(eventTime, censorTime),
+        [EVENT]: eventTime <= censorTime ? 1 : 0,
+      });
+    }
   }
-  return patients;
-}
+  return rows;
+})();
+
+// Plot: reads only data and the constants above
+const followUp = d3.max(data, (d) => d[TIME]);
 
 function medianSurvivalTime(steps) {
-  for (const s of steps) if (s.survival <= 0.5) return s.time;
+  for (const s of steps) if (s.survival <= MEDIAN_LEVEL) return s.time;
   return null;
 }
 
@@ -106,7 +124,7 @@ function kaplanMeier(patients) {
       upper: Math.min(1, survival + 1.96 * se),
     });
   }
-  steps.push({ ...steps[steps.length - 1], time: FOLLOW_UP_MONTHS });
+  steps.push({ ...steps[steps.length - 1], time: followUp });
 
   const censored = patients
     .filter((d) => d.event === 0 && d.time > 0)
@@ -119,18 +137,20 @@ function kaplanMeier(patients) {
   return { steps, censored };
 }
 
-const groups = [
-  { name: "Standard Therapy", n: 95, hazardRate: 0.05, dropoutProb: 0.18 },
-  { name: "Novel Therapy", n: 95, hazardRate: 0.027, dropoutProb: 0.18 },
-];
-const patientSets = groups.map((group) =>
-  simulatePatients(group.n, group.hazardRate, group.dropoutProb),
+const groups = Array.from(new Set(data.map((d) => d[GROUP])));
+const patientSets = groups.map((name) =>
+  data
+    .filter((d) => d[GROUP] === name && d[TIME] != null)
+    .map((d) => ({ time: d[TIME], event: d[EVENT] })),
 );
-const curves = groups.map((group, i) => ({
-  ...group,
+const curves = groups.map((name, i) => ({
+  name,
+  n: patientSets[i].length,
   ...kaplanMeier(patientSets[i]),
 }));
-const logRank = logRankTest(patientSets[0], patientSets[1]);
+// The log-rank test compares exactly two groups
+const logRank =
+  groups.length === 2 ? logRankTest(patientSets[0], patientSets[1]) : null;
 
 // --- SVG mount ----------------------------------------------------------------
 const svg = d3
@@ -143,7 +163,7 @@ const g = svg
   .attr("transform", `translate(${margin.left},${margin.top})`);
 
 // --- Scales ---------------------------------------------------------------
-const x = d3.scaleLinear().domain([0, FOLLOW_UP_MONTHS]).range([0, iw]);
+const x = d3.scaleLinear().domain([0, followUp]).range([0, iw]);
 const y = d3.scaleLinear().domain([0, 1]).range([ih, 0]);
 
 // --- Gridlines (y-axis only) -----------------------------------------------
@@ -209,7 +229,7 @@ curves.forEach((c, i) => {
 });
 
 // --- Median survival annotations --------------------------------------------
-const y50 = y(0.5);
+const y50 = y(MEDIAN_LEVEL);
 g.append("line")
   .attr("x1", 0)
   .attr("x2", iw)
@@ -274,7 +294,7 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "20px")
-  .text("Time Since Enrollment (months)");
+  .text(TIME);
 
 g.append("text")
   .attr("transform", "rotate(-90)")
@@ -306,16 +326,18 @@ curves.forEach((c, i) => {
     .text(`${c.name} (n=${c.n})`);
 });
 
-const pValueText =
-  logRank.pValue < 0.001 ? "p < 0.001" : `p = ${logRank.pValue.toFixed(3)}`;
-legend
-  .append("text")
-  .attr("x", 0)
-  .attr("y", groups.length * 34 + 18)
-  .attr("fill", t.inkSoft)
-  .style("font-size", "14px")
-  .style("font-style", "italic")
-  .text(`Log-rank test: ${pValueText}`);
+if (logRank) {
+  const pValueText =
+    logRank.pValue < 0.001 ? "p < 0.001" : `p = ${logRank.pValue.toFixed(3)}`;
+  legend
+    .append("text")
+    .attr("x", 0)
+    .attr("y", groups.length * 34 + 18)
+    .attr("fill", t.inkSoft)
+    .style("font-size", "14px")
+    .style("font-style", "italic")
+    .text(`Log-rank test: ${pValueText}`);
+}
 
 // --- Title --------------------------------------------------------------------
 svg
