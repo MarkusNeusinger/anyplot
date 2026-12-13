@@ -7,75 +7,87 @@
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 
+// Columns: set these to your data's column names
+const ITEM = "Innovation"; // role: name
+const SECTOR = "Sector"; // role: sector
+const RING = "Time horizon"; // role: ring
+
+// Data: one record per innovation; rings run inner -> outer and sectors left -> right in order of appearance
+const data = [
+  { [ITEM]: "LLM Copilots", [SECTOR]: "AI & ML", [RING]: "Now" },
+  { [ITEM]: "Retrieval-Augmented Search", [SECTOR]: "AI & ML", [RING]: "Now" },
+  { [ITEM]: "Multi-Agent Orchestration", [SECTOR]: "AI & ML", [RING]: "Near-Term" },
+  { [ITEM]: "On-Device Small Models", [SECTOR]: "AI & ML", [RING]: "Near-Term" },
+  { [ITEM]: "Neuromorphic Chips", [SECTOR]: "AI & ML", [RING]: "Mid-Term" },
+  { [ITEM]: "Artificial General Intelligence", [SECTOR]: "AI & ML", [RING]: "Future" },
+
+  { [ITEM]: "Serverless Data Platforms", [SECTOR]: "Infrastructure", [RING]: "Now" },
+  { [ITEM]: "Edge Computing Mesh", [SECTOR]: "Infrastructure", [RING]: "Near-Term" },
+  { [ITEM]: "Confidential Computing", [SECTOR]: "Infrastructure", [RING]: "Near-Term" },
+  { [ITEM]: "Quantum-Safe Networking", [SECTOR]: "Infrastructure", [RING]: "Mid-Term" },
+  { [ITEM]: "6G Standards", [SECTOR]: "Infrastructure", [RING]: "Future" },
+  { [ITEM]: "Space-Based Data Centers", [SECTOR]: "Infrastructure", [RING]: "Future" },
+
+  { [ITEM]: "Grid-Scale Battery Storage", [SECTOR]: "Sustainability", [RING]: "Now" },
+  { [ITEM]: "Green Hydrogen Fuel", [SECTOR]: "Sustainability", [RING]: "Near-Term" },
+  { [ITEM]: "Direct Air Capture", [SECTOR]: "Sustainability", [RING]: "Near-Term" },
+  { [ITEM]: "Solar Perovskite Cells", [SECTOR]: "Sustainability", [RING]: "Mid-Term" },
+  { [ITEM]: "Circular Packaging Materials", [SECTOR]: "Sustainability", [RING]: "Mid-Term" },
+  { [ITEM]: "Fusion Power Plants", [SECTOR]: "Sustainability", [RING]: "Future" },
+
+  { [ITEM]: "mRNA Therapeutics", [SECTOR]: "Biotech", [RING]: "Now" },
+  { [ITEM]: "CRISPR Gene Editing", [SECTOR]: "Biotech", [RING]: "Near-Term" },
+  { [ITEM]: "Organ-on-a-Chip Testing", [SECTOR]: "Biotech", [RING]: "Near-Term" },
+  { [ITEM]: "Synthetic Biology Platforms", [SECTOR]: "Biotech", [RING]: "Mid-Term" },
+  { [ITEM]: "Lab-Grown Organ Transplants", [SECTOR]: "Biotech", [RING]: "Future" },
+  { [ITEM]: "Longevity Gene Therapies", [SECTOR]: "Biotech", [RING]: "Future" },
+];
+
+// Plot: reads only data and the constants above
 // --- Layout: upper half-circle (180°), flat diameter down, dome up --------
 const cx = width / 2;
 const rInner = 150;
 const rOuter = 540;
 const cy = 110 + rOuter;
-const ringStep = (rOuter - rInner) / 4;
-const ringBounds = d3.range(5).map((i) => rInner + i * ringStep);
 
-// --- Data: time-horizon rings (inner -> outer) ------------------------------
-const rings = [
-  { name: "Now", inner: ringBounds[0], outer: ringBounds[1] },
-  { name: "Near-Term", inner: ringBounds[1], outer: ringBounds[2] },
-  { name: "Mid-Term", inner: ringBounds[2], outer: ringBounds[3] },
-  { name: "Future", inner: ringBounds[3], outer: ringBounds[4] },
-];
+// Rings (inner -> outer) and sectors (left -> right) come from the records.
+const ringNames = Array.from(new Set(data.map((d) => d[RING])));
+const sectorNames = Array.from(new Set(data.map((d) => d[SECTOR])));
+const ringScale = d3.scaleLinear().domain([0, ringNames.length]).range([rInner, rOuter]);
+const ringBounds = d3.range(ringNames.length + 1).map(ringScale);
+const rings = ringNames.map((name, i) => ({ name, inner: ringBounds[i], outer: ringBounds[i + 1] }));
 
-// --- Data: thematic sectors (left -> right across the dome) ----------------
-const sectors = [
-  { name: "AI & ML", start: -90, end: -45, symbol: d3.symbolCircle },
-  { name: "Infrastructure", start: -45, end: 0, symbol: d3.symbolSquare },
-  { name: "Sustainability", start: 0, end: 45, symbol: d3.symbolTriangle },
-  { name: "Biotech", start: 45, end: 90, symbol: d3.symbolDiamond },
-];
-sectors.forEach((s) => (s.mid = (s.start + s.end) / 2));
+const symbolTypes = [d3.symbolCircle, d3.symbolSquare, d3.symbolTriangle, d3.symbolDiamond, d3.symbolCross, d3.symbolStar];
+const sectorStep = 180 / sectorNames.length;
+const sectors = sectorNames.map((name, i) => ({
+  name,
+  start: -90 + i * sectorStep,
+  end: -90 + (i + 1) * sectorStep,
+  mid: -90 + (i + 0.5) * sectorStep,
+  symbol: symbolTypes[i % symbolTypes.length],
+}));
 
 // Sector -> palette color, via d3's ordinal scale (idiomatic categorical mapping).
-const colorScale = d3.scaleOrdinal(
-  sectors.map((s) => s.name),
-  sectors.map((_, i) => t.palette[i]),
+const colorScale = d3.scaleOrdinal(sectorNames, t.palette);
+
+// Every item within a sector gets a distinct angular offset, even across
+// different rings — reusing one would put two items on the exact same ray
+// from the center, and the label-collision pass below pushes labels outward
+// *along their own ray*, so a repeated offset would drive an inner item's
+// label straight into an outer item on the same ray. Items sharing a
+// ring + sector cell are spread in radius.
+const items = data.map((d) => ({ name: d[ITEM], sector: sectorNames.indexOf(d[SECTOR]), ring: ringNames.indexOf(d[RING]) }));
+sectors.forEach((_, s) => {
+  const inSector = items.filter((d) => d.sector === s);
+  const offsetStep = Math.min(7, 36 / Math.max(inSector.length - 1, 1));
+  inSector.forEach((d, k) => (d.offset = (k - (inSector.length - 1) / 2) * offsetStep));
+});
+rings.forEach((_, r) =>
+  sectors.forEach((_, s) => {
+    const cell = items.filter((d) => d.ring === r && d.sector === s);
+    cell.forEach((d, k) => (d.frac = cell.length > 1 ? 0.35 + (0.3 * k) / (cell.length - 1) : 0.5));
+  }),
 );
-
-// --- Data: innovations placed by sector + ring, jittered within the cell ---
-// Every item within a sector gets a distinct angular offset (see OFFSETS
-// below) even across different rings — reusing an offset would put two items
-// on the exact same ray from the center, and the label-collision pass below
-// pushes labels outward *along their own ray*, so a repeated offset would
-// drive an inner item's label straight into an outer item on the same ray.
-const items = [
-  { name: "LLM Copilots", sector: 0, ring: 0, frac: 0.35 },
-  { name: "Retrieval-Augmented Search", sector: 0, ring: 0, frac: 0.65 },
-  { name: "Multi-Agent Orchestration", sector: 0, ring: 1, frac: 0.35 },
-  { name: "On-Device Small Models", sector: 0, ring: 1, frac: 0.65 },
-  { name: "Neuromorphic Chips", sector: 0, ring: 2, frac: 0.5 },
-  { name: "Artificial General Intelligence", sector: 0, ring: 3, frac: 0.55 },
-
-  { name: "Serverless Data Platforms", sector: 1, ring: 0, frac: 0.5 },
-  { name: "Edge Computing Mesh", sector: 1, ring: 1, frac: 0.35 },
-  { name: "Confidential Computing", sector: 1, ring: 1, frac: 0.65 },
-  { name: "Quantum-Safe Networking", sector: 1, ring: 2, frac: 0.5 },
-  { name: "6G Standards", sector: 1, ring: 3, frac: 0.4 },
-  { name: "Space-Based Data Centers", sector: 1, ring: 3, frac: 0.68 },
-
-  { name: "Grid-Scale Battery Storage", sector: 2, ring: 0, frac: 0.5 },
-  { name: "Green Hydrogen Fuel", sector: 2, ring: 1, frac: 0.35 },
-  { name: "Direct Air Capture", sector: 2, ring: 1, frac: 0.65 },
-  { name: "Solar Perovskite Cells", sector: 2, ring: 2, frac: 0.4 },
-  { name: "Circular Packaging Materials", sector: 2, ring: 2, frac: 0.68 },
-  { name: "Fusion Power Plants", sector: 2, ring: 3, frac: 0.5 },
-
-  { name: "mRNA Therapeutics", sector: 3, ring: 0, frac: 0.5 },
-  { name: "CRISPR Gene Editing", sector: 3, ring: 1, frac: 0.35 },
-  { name: "Organ-on-a-Chip Testing", sector: 3, ring: 1, frac: 0.65 },
-  { name: "Synthetic Biology Platforms", sector: 3, ring: 2, frac: 0.5 },
-  { name: "Lab-Grown Organ Transplants", sector: 3, ring: 3, frac: 0.4 },
-  { name: "Longevity Gene Therapies", sector: 3, ring: 3, frac: 0.68 },
-];
-
-const OFFSETS = [-18, -11, -4, 4, 11, 18];
-sectors.forEach((_, s) => items.filter((d) => d.sector === s).forEach((d, k) => (d.offset = OFFSETS[k])));
 
 // d3.arc's angle convention (0 = up, clockwise) matches this helper directly.
 const toRad = (deg) => (deg * Math.PI) / 180;
@@ -246,7 +258,7 @@ const markerBoxes = items.map((d) => ({
 // The angular nudge is capped small (8°) so it can separate close same-ring
 // neighbors without drifting far enough to cross a sector divider.
 const maxPush = 60;
-const maxSpread = 8;
+const maxSpread = 12;
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 // `awayFromAngle` is the conflicting element's angle: d rotates away from it
 // specifically, so two items sharing a side of the sector's mid-line spread
