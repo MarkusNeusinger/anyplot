@@ -1,11 +1,10 @@
 // anyplot.ai
 // bar-stacked-percent: 100% Stacked Bar Chart
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 83/100 | Updated: 2026-12-13
+// Quality: 85/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
-const muted = t.theme === "light" ? "#6B6A63" : "#A8A79F";
 
 // Columns: set these to your data's column names
 const QUESTION = "Survey question"; // role: category
@@ -41,13 +40,17 @@ const stacked = d3
   .value((cat, key) => totals.get(cat)?.get(key) ?? 0)
   .offset(d3.stackOffsetExpand)(categories);
 
-// Sentiment colors: positive -> green family, neutral -> muted, negative -> amber/red.
-const sentiment = [t.palette[0], t.palette[7], muted, t.amber, t.palette[4]];
-const spare = [t.palette[1], t.palette[2], t.palette[3], t.palette[5], t.palette[6]];
+// Ordered Likert levels: steps of the Imprint diverging marks ramp, with the
+// semantic poles (brand green = good, matte red = bad) around its grey midpoint.
+const [redStop, midStop] = [t.divMarks[0][1], t.divMarks[1][1]];
+const ramp = d3
+  .scaleLinear()
+  .domain([0, 0.5, 1])
+  .range([t.palette[0], midStop, redStop]);
 const color = d3
   .scaleOrdinal()
   .domain(components)
-  .range([...sentiment, ...spare]);
+  .range(components.map((_, i) => ramp(components.length > 1 ? i / (components.length - 1) : 0)));
 
 // Text color per segment stays legible against its own fill in both themes.
 const labelColor = (key) => (d3.lab(color(key)).l > 62 ? "#1A1A17" : "#FFFFFF");
