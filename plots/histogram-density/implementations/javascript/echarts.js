@@ -82,9 +82,10 @@ chart.setOption({
     textStyle: { color: t.ink, fontSize: 22, fontWeight: 500 },
   },
   legend: {
-    data: ["Observed density", "Normal fit"],
+    data: ["Observed density", { name: "Normal fit", icon: "path://M0,4 L8,4 L8,8 L0,8 Z M12,4 L20,4 L20,8 L12,8 Z M24,4 L32,4 L32,8 L24,8 Z" }],
     top: 62,
-    textStyle: { color: t.inkSoft, fontSize: 15 },
+    itemWidth: 36,
+    textStyle: { color: t.inkSoft, fontSize: 16 },
   },
   grid: { left: 100, right: 60, top: 120, bottom: 90 },
   xAxis: {
@@ -94,7 +95,7 @@ chart.setOption({
     nameLocation: "center",
     nameGap: 45,
     nameTextStyle: { color: t.ink, fontSize: 16 },
-    axisLabel: { color: t.inkSoft, fontSize: 13 },
+    axisLabel: { color: t.inkSoft, fontSize: 14 },
     axisLine: { lineStyle: { color: t.inkSoft } },
     axisTick: { show: false },
     splitLine: { show: false },
@@ -126,7 +127,13 @@ chart.setOption({
       markArea: {
         silent: true,
         itemStyle: { color: t.palette[0], opacity: 0.12 },
-        label: { show: false },
+        label: {
+          show: true,
+          formatter: "±1σ band",
+          position: "insideTopLeft",
+          color: t.inkSoft,
+          fontSize: 14,
+        },
         data: [[{ xAxis: lowStdBinLabel }, { xAxis: highStdBinLabel }]],
       },
       markLine: {
