@@ -2,9 +2,9 @@ library: echarts
 language: javascript
 specification_id: barcode-ean13
 created: '2026-09-01T18:37:06Z'
-updated: '2026-12-13T16:29:02Z'
+updated: '2026-12-13T16:35:29Z'
 generated_by: claude-sonnet
-workflow_run: 49133694401
+workflow_run: 49134407098
 issue: 3808
 language_version: 22.23.5
 library_version: 6.1.0
@@ -12,44 +12,44 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/barcode-e
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/barcode-ean13/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/barcode-ean13/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/barcode-ean13/javascript/echarts/plot-dark.html
-quality_score: 80
+quality_score: 86
 review:
   strengths:
-  - 'Correct EAN-13 encoding from the code: the check digit (weighted sum 83 -> 7),
-    the L/G/R tables and the first-digit parity table all check out against the standard,
-    so the bar and space widths follow from the digits in whole modules.'
+  - 'Correct EAN-13 encoding computed in code: the check digit (weighted sum of 590123412345
+    = 83 -> 7), the L/G/R tables and the first-digit parity row LGGLLG all match the
+    standard, so every bar and space width is a whole number of modules derived from
+    the digits.'
+  - 'ECharts draws the data: two `custom` series with `coordinateSystem: ''none''`
+    hold one row per bar ([start module, width, guard flag]) and one row per printed
+    digit, and their `renderItem` callbacks turn `api.value()` into the rects and
+    texts.'
   - Start, center and end guards are drawn 50 px longer than the digit bars and reach
-    down between the digit groups, and the leading '5' sits alone in the left quiet
-    zone.
-  - 'A product-label treatment: a rounded paper tile with a soft shadow and monospace
-    digits centered under each 7-module group. The barcode stays black-on-paper in
-    both themes while the title and page chrome follow the theme tokens.'
-  - Hovering the label tile in the HTML shows a tooltip with the encoded GTIN, set
-    through ECharts' per-graphic-element tooltip config.
-  - Deterministic, in-memory data with a clearly marked data block that takes a 12-
-    or 13-digit code string; no imports beyond the provided globals, and animation
-    is off.
+    down between the digit groups; the leading '5' sits alone in the left quiet zone,
+    the other twelve digits are centered under their 7-module groups.
+  - 'Product-label treatment: a rounded paper tile with a soft shadow and monospace
+    digits keeps the symbol black-on-paper in both themes while the title and page
+    follow the theme tokens.'
+  - Hovering the label tile in the HTML shows the encoded GTIN through ECharts' per-graphic-element
+    tooltip config.
+  - Deterministic data block with a role constant and a single record; animation off,
+    mount-node contract respected, no imports.
   weaknesses:
-  - 'LM-01 (code): lines 104-140 and 160 draw every bar and digit as ECharts `graphic`
-    elements, and no series holds the encoded bars, so the file draws the data, not
-    ECharts → hand the runs to a `custom` series (data = [start, width, tall] per
-    bar) with a `renderItem` that returns the rect, or to a `bar` series on a module-value
-    x axis. Likely cause: the barcode was built as a graphic layer instead of series
-    data.'
-  - 'Suggestion: the gap between the title and the label tile (~290 px) is larger
-    than the margin below the tile; moving the tile up a little would balance the
-    composition.'
+  - 'Suggestion: the gap between the title and the label tile (about 290 px) is much
+    larger than the margin below the tile; moving the tile up would balance the composition.'
+  - 'Suggestion: encodeEan13 always recomputes the 13th digit and silently replaces
+    a supplied one; validating a 13-digit input against the computed check digit would
+    surface typos.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white page consistent with #FAF8F1 (not pure white). 3200x1800 canvas.
-      Chrome: centered title "Specialty Coffee Beans 250g · barcode-ean13 · javascript · echarts · anyplot.ai" in dark ink, readable, about 41% of the width (scaled down by the length formula), not clipped. No axes, grid or legend (permitted by the spec).
-      Data: a rounded near-white label tile with a thin dark border and a soft drop shadow fills most of the width. Inside it, solid near-black EAN-13 bars with irregular 1-4 module widths. The start, center and end guards are visibly longer and reach down into the digit row. Monospace digits "5  9 0 1 2 3 4  1 2 3 4 5 7" sit below; the leading 5 is in the left quiet zone outside the start guard. There is clear blank space left and right of the bars (9 modules).
+      Background: warm off-white page consistent with #FAF8F1 (not pure white), 3200x1800 canvas.
+      Chrome: centered title "Specialty Coffee Beans 250g · barcode-ean13 · javascript · echarts · anyplot.ai" in dark ink, readable, roughly 41% of the width, not clipped. No axes, grid or legend (permitted by the spec).
+      Data: a rounded near-white label tile with a thin dark border and soft drop shadow spans most of the width. Inside, solid near-black EAN-13 bars of irregular 1-4 module widths; start, center and end guards are longer and reach down toward the digit row. Monospace digits "5  9 0 1 2 3 4  1 2 3 4 5 7" below; the leading 5 sits in the left quiet zone outside the start guard. Clear blank quiet zones left and right. Single monochrome symbol, no categorical palette involved.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black page consistent with #1A1A17 (not pure black).
-      Chrome: same title in light ink, fully readable; no dark-on-dark text. The tile border is a light ink tone, faintly visible against the page.
-      Data: the label tile, bars and digits are identical to the light render: near-black bars on the near-white paper tile (the light tile behind the symbol in the dark theme is explicitly permitted by the spec). Strong contrast between bars and spaces.
+      Chrome: the same title in light ink, fully readable; no dark-on-dark text. The tile border is a light ink tone, faintly visible against the page.
+      Data: tile, bars and digits are identical to the light render: near-black bars and digits on the near-white paper tile (the light tile behind the symbol in the dark theme is explicitly permitted). Strong bar/space contrast.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -61,21 +61,21 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'Explicit sizes: title scaled per the length formula from 22 px,
-          digits 32 px monospace; everything readable in both themes'
+        comment: 'Explicit sizes: title scaled from 22 px by the length formula, digits
+          32 px monospace; readable in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with bars or other text; the long guard bars end
-          above the digit row
+        comment: No text collides with bars or other text; long guard bars end above
+          the digit row
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 12 px module width (24 px rendered); every bar is crisp and solid
+        comment: 12 px modules (24 px rendered); every bar crisp and solid
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -94,14 +94,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes (none, permitted); descriptive product prefix in the
-          title
+        comment: Axes N/A (none, permitted); descriptive product prefix in the title
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Page backgrounds and title ink follow the theme; fixed black-on-paper
+        comment: Page background and title ink follow the theme; the fixed black-on-paper
           tile is the permitted light tile in the dark theme
     design_excellence:
       score: 10
@@ -119,15 +118,15 @@ review:
         score: 3
         max: 6
         passed: true
-        comment: Raised for the digits centered under each 7-module group and the
-          generous, even quiet-zone padding inside the tile
+        comment: Raised for digits centered under each 7-module group and even quiet-zone
+          padding inside the tile
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: 'Default: the symbol is shown faithfully, with no focal point chosen
-          beyond what the spec requires'
+        comment: 'Default: the symbol is shown faithfully, no focal point chosen beyond
+          the spec'
     spec_compliance:
       score: 15
       max: 15
@@ -167,8 +166,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows all guards, both parity sets on the left (first digit 5 ->
-          LGGLLG), and the computed check digit
+        comment: All guards, both parity sets on the left (first digit 5 -> LGGLLG),
+          computed check digit
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -180,8 +179,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: weighted sum of 590123412345 = 83 -> check digit 7, which
-          is computed, not hard-coded; tables and parity verified'
+        comment: 'Checked: weighted sum of 590123412345 = 83 -> check digit 7, computed
+          not hard-coded; L/G/R tables and parity row verified'
     code_quality:
       score: 10
       max: 10
@@ -192,7 +191,7 @@ review:
         max: 3
         passed: true
         comment: Top to bottom; short helpers (checkDigit, encodeEan13, isGuardModule,
-          buildBars, digitText) above first use
+          buildBars) above their first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -204,7 +203,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports; uses the harness globals
+        comment: No imports; harness globals only
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -219,37 +218,37 @@ review:
         passed: true
         comment: 'Mount-node contract, animation: false, current setOption API'
     library_mastery:
-      score: 0
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 0
+        score: 4
         max: 5
-        passed: false
-        comment: 'The file draws the data: bars and digits are graphic elements, and
-          no series holds the data (defect line)'
+        passed: true
+        comment: 'Raised: two `custom` series hold the bar runs and digits as series
+          data and `renderItem` draws them from `api.value()`, the ECharts idiom for
+          shapes no built-in series draws'
       - id: LM-02
         name: Distinctive Features
-        score: 0
+        score: 2
         max: 5
         passed: false
-        comment: 0 by the drawing route; the per-element graphic tooltip earns nothing
-          on a file-drawn route
+        comment: 'Raised: custom-series renderItem with coordinateSystem ''none''
+          plus a per-graphic-element tooltip showing the GTIN in the HTML'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-13T16:25:45Z'
-  drawn_by_file: no_data
+  rendered_at: '2026-12-13T16:32:39Z'
 impl_tags:
   dependencies: []
   techniques:
   - patches
-  - annotations
   - hover-tooltips
   - html-export
   patterns:
   - data-generation
+  - explicit-figure
   dataprep: []
   styling:
   - minimal-chrome

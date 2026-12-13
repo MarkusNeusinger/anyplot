@@ -2,61 +2,60 @@ library: echarts
 language: javascript
 specification_id: box-grouped
 created: '2026-08-18T09:16:16Z'
-updated: '2026-08-18T09:32:08Z'
+updated: '2026-12-13T16:37:45Z'
 generated_by: claude-sonnet
-workflow_run: 32119243568
+workflow_run: 49134609865
 issue: 2017
-language_version: 22.23.2
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/box-grouped/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/box-grouped/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/box-grouped/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/box-grouped/javascript/echarts/plot-dark.html
-quality_score: 91
+quality_score: 83
 review:
   strengths:
-  - 'All three Attempt-1 weaknesses fixed: y-axis now reads "Performance Score (0-100)"
-    (VQ-06), a dashed median-trend line plus subtitle now gives the plot an explicit
-    storyline (DE-03), and the manual boxStats computation is now justified with a
-    code comment confirming echarts.dataTool is not bundled by the render harness
-    (verified against automation/js-render/render.mjs, which loads only echarts/dist/echarts.min.js)'
-  - Subtitle "Scores rise and tighten from Junior to Senior in every department" plus
-    the silent dashed trend line connecting each department's Junior->Mid->Senior
-    medians gives the viewer an immediate, unmissable takeaway without cluttering
-    the boxplot itself
-  - 'Correct grouped box plot: 4 departments x 3 experience levels, side-by-side with
-    consistent box widths (boxWidth: ["45%","68%"]) and a gap tick between department
-    clusters so groups read cleanly'
-  - 'Imprint palette compliance: Junior (first series) = #009E73, Mid/Senior follow
-    canonical palette order (#C475FD, #4467A3); identical data colors in both renders,
-    theme-correct chrome (background, text, grid) in both light and dark'
-  - 'Realistic, neutral data: seniority-based baseline/spread differences (tighter,
-    higher scores for Senior) plus IQR-based outliers give real feature coverage (DQ-01)'
-  - Deterministic LCG-seeded data generation (seed=42), clean imports, no fake interactivity
+  - Native echarts boxplot series with per-item palette outlines on an elevated-background
+    fill; median lines read clearly in both themes
+  - Gap category between department clusters plus the department label centered on
+    the middle box makes each cluster read as one group
+  - Whiskers computed at the last value inside 1.5xIQR and outliers drawn as palette-colored
+    points at their values, as the spec asks
+  - 'Imprint palette in canonical order (Junior #009E73) with theme-correct chrome
+    in both renders'
+  - Per-series tooltip formatter showing the five-number summary and outlier values
+    in the interactive HTML
+  - 'Adaptable layout: role constants and a records-based Data block, with departments
+    and levels derived from the data'
   weaknesses:
-  - 'Y-axis retains default tick marks while the x-axis explicitly hides them (axisTick:
-    {show:false}) -- a small asymmetry that keeps DE-02 short of a perfect score'
-  - The custom legend is built via three empty scatter series with rect symbols mimicking
-    swatches -- functional and matches the box border colors, but it's a workaround
-    rather than a feature distinctive to echarts (keeps LM-02 modest)
-  - DE-01 is strong but still short of exceptional/publication-ready polish -- e.g.
-    a single deliberate annotation calling out the narrowing IQR at Senior level,
-    or a subtly differentiated treatment for the Senior boxes, would push this further
+  - 'SC-02, SC-03 (both): the value axis is typed to min 0 / max 100, so the 0-15
+    band below the lowest outlier (~15) stays empty and the spec''s ''value axis not
+    forced to zero'' property (C3) is broken → let the axis follow the data (scale:
+    true or min/max from the data with a little room). Likely cause: yAxis min: 0,
+    max: 100.'
+  - 'VQ-03 (both): legend swatches are solid filled squares while the boxes they explain
+    are drawn as palette outlines on a pale elevated fill → glyphs matching the boxes
+    (palette border, elevatedBg fill), most simply by giving each level its own boxplot
+    series so the legend inherits the box style. Likely cause: the three empty scatter
+    series with symbol ''rect'' and itemStyle.color = palette[j] used as legend proxies.'
+  - 'Suggestion: the dashed median-trend line is an extra layer the spec does not
+    ask for; the subtitle already carries the takeaway, so dropping it would keep
+    the chart to what the spec names.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, confirmed #FAF8F1 by pixel sample (250,248,241) at multiple points -- matches spec exactly, not pure white.
-      Chrome: Title "box-grouped · javascript · echarts · anyplot.ai" centered at top in dark ink (fontSize 22), subtitle "Scores rise and tighten from Junior to Senior in every department" directly below in softer ink (fontSize 14), legend with three colored rect swatches (Junior/Mid/Senior) below that. Y-axis title "Performance Score (0-100)" (rotated, with units) and 0-100 tick labels in softer ink; x-axis shows one department label (Engineering, Sales, Marketing, Support) centered under each 3-box cluster. All chrome clearly readable against the light background, no light-on-light issues, nothing clipped at any canvas edge.
-      Data: Each department has three side-by-side box-and-whisker plots -- Junior (green #009E73, first series as required), Mid (light purple #C475FD), Senior (blue #4467A3) -- with cream elevated-background fill, colored border (2.5px), median line, whiskers, and colored outlier dots (e.g. two low outliers under Engineering-Junior, one high outlier under Sales-Mid). A subtle dashed grey line connects each department's Junior->Mid->Senior medians, visually reinforcing the "rises and tightens" story from the subtitle. Box widths are consistent across all groups.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'box-grouped · javascript · echarts · anyplot.ai' centered in dark ink, subtitle 'Scores rise and tighten from Junior to Senior in every department' in soft ink, legend Junior/Mid/Senior with filled square swatches, y-axis title 'Performance Score (0-100)' and 0-100 ticks, department labels under each cluster; all readable, nothing clipped.
+      Data: four department clusters of three boxes each, outlined in #009E73 (Junior), #C475FD (Mid), #4467A3 (Senior) on a near-white fill, median lines, whiskers, colored outlier dots (two low under Engineering-Junior and Support-Junior, highs at Sales-Mid and Support-Senior), a faint dashed grey line linking each cluster's medians. Axis runs 0-100, lowest mark ~15.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, confirmed #1A1A17 by pixel sample (26,26,23) at multiple points -- matches spec exactly, not pure black.
-      Chrome: Identical title/subtitle/legend text now rendered in white/light-gray, fully legible; y-axis title and tick labels in lighter soft-gray, also legible; x-axis department labels white and clearly visible. No dark-on-dark failures anywhere -- every text element has clear contrast against the near-black background.
-      Data: Box fill uses a dark elevated-background shade distinct from the page background; colored borders (green/purple/blue) and outlier dots are pixel-identical in hue to the light render, confirming only chrome flipped as required. The dashed median-trend line remains visible and legible against the dark background.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, legend and axis title in light ink, ticks and department labels in soft light grey, subtle grid; no dark-on-dark text.
+      Data: identical box outline and outlier colors to the light render; box fill flips to a dark elevated shade; dashed median line still visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -64,72 +63,76 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 22, subtitle 14, legend 16,
-          axis labels 14-16), well-proportioned, no overflow/clipping in either theme
+        comment: Title 22, subtitle 14, legend 16, ticks 14 (library baseline); all
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between title, subtitle, legend, axis labels, or data
+        comment: No text collisions; the two close Support-Junior outliers stay distinguishable
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: Box widths and outlier markers well sized for 45 samples/subcategory
+        passed: false
+        comment: Boxes and outliers well sized for 45 points per box; legend swatches
+          are solid filled squares while the boxes are outlined with a pale/elevated
+          fill (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/purple/blue is CVD-safe, good contrast
+        comment: Green/purple/blue Imprint trio is CVD-safe, good contrast in both
+          themes
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot area ~72% of mount height, balanced margins, legend near plot
+        comment: Plot fills the 3200x1800 canvas with balanced margins, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Y-axis now reads "Performance Score (0-100)" with explicit unit/scale
+        comment: Y axis 'Performance Score (0-100)' with scale; department labels
+          centered under each cluster
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Junior=#009E73 (first series), Mid/Senior canonical palette order,
-          theme-correct chrome in both renders (verified via pixel sampling)
+        comment: 'Junior=#009E73 first, Mid #C475FD, Senior #4467A3 in canonical order;
+          #FAF8F1 / #1A1A17 backgrounds, theme-correct chrome'
     design_excellence:
-      score: 15
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Elevated-bg box fill, colored borders, subtitle, and dashed trend
-          line together read as thoughtful/above-defaults design
+        passed: false
+        comment: Elevated-background box fill with 2.5px palette-colored outlines
+          and a title/subtitle/legend hierarchy chosen beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Subtle single-axis grid, minimal chrome, generous whitespace; default
-          y-axis tick marks (unlike x-axis) keep it short of perfect
+        passed: false
+        comment: Empty gap category between department clusters and the department
+          label centered on the middle box keep the clusters clean
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Subtitle explicitly states the insight and the dashed median-trend
-          line visually traces it -- viewer immediately sees the Junior->Senior pattern
+        passed: false
+        comment: Subtitle states the takeaway (scores rise and tighten with seniority);
+          the dashed median trend line is an unrequested layer and earns no credit
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -137,26 +140,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct grouped box plot
+        comment: Correct grouped box plot (not a -basic spec, the extra trend line
+          is no SC-01 deduction)
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Distinct colors, clear legend, consistent box widths, median/quartile/whisker/outliers
-          all present
+        passed: false
+        comment: 'Side-by-side boxes, distinct colors, legend, equal widths, median/IQR/1.5xIQR
+          whiskers/outliers present; C3 ''value axis not forced to zero'' is broken
+          by min: 0 (defect line)'
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Category on x, value on y, all data visible
+        passed: false
+        comment: Marks at their values; y axis typed to 0-100 leaves 0-15 empty below
+          the lowest outlier (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format exactly, legend labels match subcategories
+        comment: Mandated title exact; legend names Junior/Mid/Senior
     data_quality:
       score: 15
       max: 15
@@ -166,84 +172,88 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Outliers and varying spreads/medians across levels and departments
+        comment: Outliers on both sides, differing spreads and medians, overlapping
+          ranges
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral business scenario (performance scores by department/seniority)
+        comment: Neutral performance scores by department and experience level
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 0-100 score with sensible seniority-based baseline/spread
+        comment: Scores clamped to 0-100; baselines 60/73/84 with shrinking spread
+          are plausible; no check values in spec
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Helper functions (rand/randNormal/quantile/boxStats) needed since
-          echarts.dataTool is not bundled by the render harness -- confirmed via automation/js-render/render.mjs
+        comment: 'Reads top to bottom: role constants, Data block ending in const
+          data, plot; short helpers rand/randNormal/quantile/boxStats'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic LCG seeded at 42
+        comment: Seeded LCG (seed=42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports
+        comment: No imports; only the echarts global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI, appropriate complexity
+        comment: 'Hand quartiles are allowed: the spec''s whiskers end at the last
+          value inside the fences, which the boxplot transform does not do'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation:false
+        comment: 'Mount-node contract, animation: false, no explicit size or DPR'
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Correct setOption/boxplot series usage; manual box-stats is the idiomatic
-          workaround given the harness only loads the core echarts bundle (dataTool
-          extension unavailable)
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
-        passed: true
-        comment: Composes boxplot + scatter (outliers) + scatter (legend swatches)
-          + line (median trend) series together with per-series-type tooltip formatting
-          -- echarts' multi-series overlay strength, though the legend-swatch technique
-          itself is a common workaround
+        passed: false
+        comment: Native boxplot series with per-item itemStyle; legend via empty scatter
+          series is a workaround
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Per-series-type tooltip formatter exposing min/Q1/median/Q3/max and
+          outlier values in the HTML
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-13T16:34:40Z'
 impl_tags:
   dependencies: []
   techniques:
   - custom-legend
+  - hover-tooltips
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
   - edge-highlighting
-  - alpha-blending
+  - grid-styling
