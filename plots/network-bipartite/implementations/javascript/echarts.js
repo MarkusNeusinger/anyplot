@@ -7,51 +7,57 @@ const theme = window.ANYPLOT_THEME;
 const t = window.ANYPLOT_TOKENS;
 const muted = theme === "dark" ? "#A8A79F" : "#6B6A63";
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Author-paper affiliation network: which researchers contributed to which
-// publications. Edge weight = number of shared authorship credits.
-const researchers = [
-  "A. Chen", "B. Diallo", "C. Kowalski", "D. Nakamura", "E. Osei",
-  "F. Petrova", "G. Reyes", "H. Singh", "I. Tanaka", "J. Volkov",
-];
-const papers = [
-  "Graph Embeddings", "Federated Learning", "Attention Mechanisms",
-  "Robotic Grasping", "Climate Modeling", "Protein Folding",
-  "Speech Synthesis", "Autonomous Driving", "Drug Discovery",
-  "Quantum Computing", "Computer Vision", "Natural Language",
-  "Recommender Systems", "Time Series Forecasting",
+// Columns: set these to your data's column names
+const AUTHOR = "Researcher"; // role: source
+const PAPER = "Paper"; // role: target
+const WEIGHT = "Shared authorship credits"; // role: weight
+
+// Data: author-paper affiliation network, one record per edge
+const data = [
+  { [AUTHOR]: "A. Chen", [PAPER]: "Graph Embeddings", [WEIGHT]: 3 },
+  { [AUTHOR]: "A. Chen", [PAPER]: "Federated Learning", [WEIGHT]: 2 },
+  { [AUTHOR]: "A. Chen", [PAPER]: "Robotic Grasping", [WEIGHT]: 4 },
+  { [AUTHOR]: "A. Chen", [PAPER]: "Protein Folding", [WEIGHT]: 1 },
+  { [AUTHOR]: "A. Chen", [PAPER]: "Time Series Forecasting", [WEIGHT]: 1 },
+  { [AUTHOR]: "B. Diallo", [PAPER]: "Graph Embeddings", [WEIGHT]: 2 },
+  { [AUTHOR]: "B. Diallo", [PAPER]: "Attention Mechanisms", [WEIGHT]: 3 },
+  { [AUTHOR]: "C. Kowalski", [PAPER]: "Federated Learning", [WEIGHT]: 4 },
+  { [AUTHOR]: "C. Kowalski", [PAPER]: "Climate Modeling", [WEIGHT]: 2 },
+  { [AUTHOR]: "C. Kowalski", [PAPER]: "Speech Synthesis", [WEIGHT]: 3 },
+  { [AUTHOR]: "D. Nakamura", [PAPER]: "Robotic Grasping", [WEIGHT]: 1 },
+  { [AUTHOR]: "D. Nakamura", [PAPER]: "Autonomous Driving", [WEIGHT]: 2 },
+  { [AUTHOR]: "D. Nakamura", [PAPER]: "Drug Discovery", [WEIGHT]: 3 },
+  { [AUTHOR]: "D. Nakamura", [PAPER]: "Quantum Computing", [WEIGHT]: 1 },
+  { [AUTHOR]: "E. Osei", [PAPER]: "Attention Mechanisms", [WEIGHT]: 2 },
+  { [AUTHOR]: "E. Osei", [PAPER]: "Protein Folding", [WEIGHT]: 3 },
+  { [AUTHOR]: "F. Petrova", [PAPER]: "Speech Synthesis", [WEIGHT]: 4 },
+  { [AUTHOR]: "F. Petrova", [PAPER]: "Computer Vision", [WEIGHT]: 2 },
+  { [AUTHOR]: "F. Petrova", [PAPER]: "Natural Language", [WEIGHT]: 1 },
+  { [AUTHOR]: "G. Reyes", [PAPER]: "Climate Modeling", [WEIGHT]: 3 },
+  { [AUTHOR]: "G. Reyes", [PAPER]: "Quantum Computing", [WEIGHT]: 2 },
+  { [AUTHOR]: "H. Singh", [PAPER]: "Drug Discovery", [WEIGHT]: 2 },
+  { [AUTHOR]: "H. Singh", [PAPER]: "Computer Vision", [WEIGHT]: 3 },
+  { [AUTHOR]: "H. Singh", [PAPER]: "Recommender Systems", [WEIGHT]: 1 },
+  { [AUTHOR]: "I. Tanaka", [PAPER]: "Autonomous Driving", [WEIGHT]: 1 },
+  { [AUTHOR]: "I. Tanaka", [PAPER]: "Time Series Forecasting", [WEIGHT]: 4 },
+  { [AUTHOR]: "J. Volkov", [PAPER]: "Natural Language", [WEIGHT]: 2 },
+  { [AUTHOR]: "J. Volkov", [PAPER]: "Recommender Systems", [WEIGHT]: 3 },
+  { [AUTHOR]: "J. Volkov", [PAPER]: "Time Series Forecasting", [WEIGHT]: 2 },
 ];
 
-// [researcherIndex, paperIndex, weight]
-const links = [
-  [0, 0, 3], [0, 1, 2], [0, 3, 4], [0, 5, 1], [0, 13, 1],
-  [1, 0, 2], [1, 2, 3],
-  [2, 1, 4], [2, 4, 2], [2, 6, 3],
-  [3, 3, 1], [3, 7, 2], [3, 8, 3], [3, 9, 1],
-  [4, 2, 2], [4, 5, 3],
-  [5, 6, 4], [5, 10, 2], [5, 11, 1],
-  [6, 4, 3], [6, 9, 2],
-  [7, 8, 2], [7, 10, 3], [7, 12, 1],
-  [8, 7, 1], [8, 13, 4],
-  [9, 11, 2], [9, 12, 3], [9, 13, 2],
-];
+// Plot: layout in two fixed columns, degree-weighted node size
+const researchers = [...new Set(data.map((d) => d[AUTHOR]))];
+const papers = [...new Set(data.map((d) => d[PAPER]))];
+const researcherDegree = researchers.map((r) => data.filter((d) => d[AUTHOR] === r).length);
+const paperDegree = papers.map((p) => data.filter((d) => d[PAPER] === p).length);
 
-// --- Layout: two fixed columns, degree-weighted node size -------------------
-const researcherDegree = researchers.map(
-  (_, i) => links.filter((l) => l[0] === i).length,
+// Crossing minimization: barycenter heuristic, alternating sweeps between the
+// two columns so each side settles near the average position of its neighbors.
+const researcherLinks = researchers.map((r) =>
+  data.filter((d) => d[AUTHOR] === r).map((d) => papers.indexOf(d[PAPER])),
 );
-const paperDegree = papers.map(
-  (_, j) => links.filter((l) => l[1] === j).length,
-);
-
-// Crossing minimization: barycenter heuristic, alternating a few sweeps
-// between the two columns so each side settles near the average position
-// of its connected neighbors on the other side.
-const researcherLinks = researchers.map((_, i) =>
-  links.filter((l) => l[0] === i).map((l) => l[1]),
-);
-const paperLinks = papers.map((_, j) =>
-  links.filter((l) => l[1] === j).map((l) => l[0]),
+const paperLinks = papers.map((p) =>
+  data.filter((d) => d[PAPER] === p).map((d) => researchers.indexOf(d[AUTHOR])),
 );
 
 const barycenterSort = (order, neighborLists, otherOrder) => {
@@ -60,8 +66,7 @@ const barycenterSort = (order, neighborLists, otherOrder) => {
     .map((idx, pos) => {
       const neighbors = neighborLists[idx];
       const avg = neighbors.length
-        ? neighbors.reduce((sum, n) => sum + otherRank.get(n), 0) /
-          neighbors.length
+        ? neighbors.reduce((sum, n) => sum + otherRank.get(n), 0) / neighbors.length
         : pos;
       return { idx, avg };
     })
@@ -102,24 +107,26 @@ const nodes = [
   })),
 ];
 
-const maxWeight = Math.max(...links.map((l) => l[2]));
-const edges = links.map(([r, p, weight]) => ({
-  source: `r${r}`,
-  target: `p${p}`,
-  value: weight,
-  lineStyle: {
-    color: weight === maxWeight ? t.amber : muted,
-    width: 1 + (weight / maxWeight) * 4,
-    opacity: 0.35 + (weight / maxWeight) * 0.3,
-    curveness: 0.08,
-  },
-  emphasis: {
-    lineStyle: { opacity: 1, width: 2 + (weight / maxWeight) * 4 },
-    label: { show: true, formatter: "{c}", color: t.ink, fontSize: 12 },
-  },
-}));
+const maxWeight = Math.max(...data.map((d) => d[WEIGHT]));
+const edges = data.map((d) => {
+  const weight = d[WEIGHT];
+  return {
+    source: `r${researchers.indexOf(d[AUTHOR])}`,
+    target: `p${papers.indexOf(d[PAPER])}`,
+    value: weight,
+    lineStyle: {
+      color: weight === maxWeight ? t.amber : muted,
+      width: 1 + (weight / maxWeight) * 4,
+      opacity: 0.35 + (weight / maxWeight) * 0.3,
+      curveness: 0.08,
+    },
+    emphasis: {
+      lineStyle: { opacity: 1, width: 2 + (weight / maxWeight) * 4 },
+      label: { show: true, formatter: "{c}", color: t.ink, fontSize: 12 },
+    },
+  };
+});
 
-// --- Init ---------------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 
 // --- Option ---------------------------------------------------------------
