@@ -1,11 +1,18 @@
 // anyplot.ai
 // contour-density: Density Contour Plot
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 90/100 | Created: 2026-09-04
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: coffee-shop visits — arrival time vs. dwell time (fixed-seed LCG) ----
+// Constants
+const LEVEL_FRACTIONS = [0.12, 0.28, 0.44, 0.6, 0.76, 0.92]; // contour levels as shares of peak density
+
+// Columns: set these to your data's column names
+const ARRIVAL = "Arrival Time (hour of day)"; // role: x
+const DWELL = "Dwell Time (minutes)"; // role: y
+
+// Data: coffee-shop visits, arrival vs. dwell time (fixed-seed LCG); replace with your own records
 let seed = 42;
 function rand() {
   seed = (seed * 1664525 + 1013904223) % 4294967296;
@@ -18,20 +25,22 @@ function gaussianPair() {
   return [r * Math.cos(2 * Math.PI * u2), r * Math.sin(2 * Math.PI * u2)];
 }
 function cluster(n, cx, cy, sx, sy) {
-  const pts = [];
+  const rows = [];
   for (let i = 0; i < n; i++) {
     const [z0, z1] = gaussianPair();
-    pts.push([cx + z0 * sx, cy + z1 * sy]);
+    rows.push({ [ARRIVAL]: cx + z0 * sx, [DWELL]: cy + z1 * sy });
   }
-  return pts;
+  return rows;
 }
-
 // Two visit patterns: brief morning coffee runs, and long afternoon work sessions
-const morningRush = cluster(380, 8.1, 14, 0.9, 5.5);
-const afternoonWork = cluster(270, 14.6, 55, 1.6, 12);
-const points = morningRush.concat(afternoonWork);
+const data = cluster(380, 8.1, 14, 0.9, 5.5).concat(cluster(270, 14.6, 55, 1.6, 12));
 
-// --- Bivariate Gaussian KDE on a regular grid --------------------------------
+// Plot: reads only data and the constants above
+const points = data
+  .filter((d) => d[ARRIVAL] != null && d[DWELL] != null)
+  .map((d) => [d[ARRIVAL], d[DWELL]]);
+
+// Bivariate Gaussian KDE on a regular grid
 const xs = points.map((p) => p[0]);
 const ys = points.map((p) => p[1]);
 const xMin = Math.min(...xs);
@@ -87,7 +96,6 @@ function triangleSegment(p1, p2, p3, level) {
   return crossings.length === 2 ? crossings : null;
 }
 
-const LEVEL_FRACTIONS = [0.12, 0.28, 0.44, 0.6, 0.76, 0.92];
 const contourData = [];
 for (const frac of LEVEL_FRACTIONS) {
   const level = frac * maxDensity;
@@ -105,7 +113,17 @@ for (const frac of LEVEL_FRACTIONS) {
   }
 }
 
-// --- Init ---------------------------------------------------------------------
+// Imprint marks ramp (contour lines sit on the page), sampled at 256 even steps for visualMap
+function rampAt(stops, v) {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+}
+const seqRamp = Array.from({ length: 256 }, (_, k) => rampAt(t.seqMarks, k / 255));
+
 const chart = echarts.init(document.getElementById("container"));
 
 chart.setOption({
@@ -120,7 +138,7 @@ chart.setOption({
   grid: { left: 110, right: 230, top: 110, bottom: 100, containLabel: true },
   xAxis: {
     type: "value",
-    name: "Arrival Time (hour of day)",
+    name: ARRIVAL,
     nameLocation: "middle",
     nameGap: 44,
     nameTextStyle: { color: t.ink, fontSize: 16 },
@@ -131,7 +149,7 @@ chart.setOption({
   },
   yAxis: {
     type: "value",
-    name: "Dwell Time (minutes)",
+    name: DWELL,
     nameLocation: "middle",
     nameGap: 56,
     nameTextStyle: { color: t.ink, fontSize: 16 },
@@ -145,7 +163,7 @@ chart.setOption({
     seriesIndex: 1,
     min: LEVEL_FRACTIONS[0],
     max: LEVEL_FRACTIONS[LEVEL_FRACTIONS.length - 1],
-    inRange: { color: t.seq },
+    inRange: { color: seqRamp },
     text: ["High density", "Low density"],
     textStyle: { color: t.inkSoft, fontSize: 13 },
     itemWidth: 16,
@@ -162,7 +180,7 @@ chart.setOption({
       type: "scatter",
       data: points,
       symbolSize: 5,
-      itemStyle: { color: t.muted, opacity: 0.35 },
+      itemStyle: { color: t.inkSoft, opacity: 0.35 },
       z: 1,
     },
     {
