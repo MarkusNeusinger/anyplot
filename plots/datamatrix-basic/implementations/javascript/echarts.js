@@ -1,20 +1,19 @@
 // anyplot.ai
 // datamatrix-basic: Basic Data Matrix 2D Barcode
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 91/100 | Created: 2026-09-02
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 80/100 | Updated: 2026-12-13
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
+// Data: replace this block with your own symbol; data holds one [col, row] pair per dark module
 // ISO/IEC 16022 Data Matrix layout: a solid L-shaped finder pattern runs the
 // full left column + bottom row for orientation lock, and an alternating
 // "clock track" runs the top row + right column as a module-size reference.
 // Everything inside that border is the ECC 200 encoded payload. No barcode
 // encoder is available in the browser sandbox, so the interior is filled with
-// a deterministic pseudo-random pattern seeded from the payload string — a
-// faithful stand-in for the visual density of encoded data, not a scannable
-// symbol.
+// a deterministic pseudo-random pattern seeded from the payload string, a
+// stand-in for the visual density of encoded data, not a scannable symbol.
 const content = "PART:TRQ-4471/LOT:2609A";
 const symbolSize = 20; // modules per side of the encoded symbol (even, per ISO 16022)
 const quietZone = 2; // modules of clear space required on every side
@@ -32,12 +31,7 @@ for (let i = 0; i < content.length; i += 1) {
 }
 const rand = mulberry32(seed);
 
-const indices = Array.from({ length: gridSize }, (_, i) => String(i));
-// Structural modules (finder + timing pattern) are the fixed orientation/
-// reference border; payload modules are the ECC 200 stand-in interior. Split
-// into two groups so structure and data read as visually distinct regions.
-const structuralModules = [];
-const payloadModules = [];
+const data = [];
 for (let row = 0; row < gridSize; row += 1) {
   for (let col = 0; col < gridSize; col += 1) {
     const sRow = row - quietZone;
@@ -45,29 +39,23 @@ for (let row = 0; row < gridSize; row += 1) {
     const inSymbol = sRow >= 0 && sRow < symbolSize && sCol >= 0 && sCol < symbolSize;
     if (!inSymbol) continue; // quiet zone stays blank (page background)
 
-    const onLeftFinder = sCol === 0;
-    const onBottomFinder = sRow === 0;
-    const onTopTiming = sRow === symbolSize - 1;
-    const onRightTiming = sCol === symbolSize - 1;
-    const onStructure = onLeftFinder || onBottomFinder || onTopTiming || onRightTiming;
-
     let dark;
-    if (onLeftFinder || onBottomFinder) {
-      dark = true; // solid L-shaped finder pattern
-    } else if (onTopTiming || onRightTiming) {
-      dark = (sRow + sCol) % 2 === 0; // alternating clock/timing pattern
+    if (sCol === 0 || sRow === 0) {
+      dark = true; // solid L-shaped finder pattern, left and bottom
+    } else if (sRow === symbolSize - 1 || sCol === symbolSize - 1) {
+      dark = (sRow + sCol) % 2 === 0; // alternating clock pattern, top and right
     } else {
       dark = rand() < 0.5; // ECC 200 payload stand-in
     }
-    if (!dark) continue;
-    (onStructure ? structuralModules : payloadModules).push([String(col), String(row)]);
+    if (dark) data.push([col, row]);
   }
 }
 
-// --- Init ---------------------------------------------------------------
+// Plot: reads only data and the constants above
+const side = Math.max(...data.flat()) + 1 + quietZone;
+const indices = Array.from({ length: side }, (_, i) => String(i));
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option ---------------------------------------------------------------
 chart.setOption({
   animation: false,
   backgroundColor: "transparent",
@@ -96,37 +84,10 @@ chart.setOption({
   },
   series: [
     {
-      // Finder + timing pattern (fixed orientation/reference border) render
-      // in the Imprint brand green (palette[0]), a theme-independent accent
-      // that gives the reader a visual hierarchy cue distinguishing the
-      // symbol's structural chrome from its encoded payload.
+      // ECharts has no barcode series: one square rect per dark module.
       type: "custom",
       coordinateSystem: "cartesian2d",
-      data: structuralModules,
-      renderItem: (params, api) => {
-        const center = api.coord([api.value(0), api.value(1)]);
-        const size = api.size([1, 1]);
-        return {
-          type: "rect",
-          shape: {
-            x: center[0] - size[0] / 2,
-            y: center[1] - size[1] / 2,
-            width: size[0],
-            height: size[1],
-          },
-          style: { fill: t.palette[0] },
-          silent: true,
-        };
-      },
-      z: 1,
-    },
-    {
-      // Payload modules stay in ink/page-background: the spec mandates
-      // "high contrast black on white for maximum readability" for the
-      // encoded ECC 200 data region.
-      type: "custom",
-      coordinateSystem: "cartesian2d",
-      data: payloadModules,
+      data: data.map(([c, r]) => [String(c), String(r)]),
       renderItem: (params, api) => {
         const center = api.coord([api.value(0), api.value(1)]);
         const size = api.size([1, 1]);
@@ -142,7 +103,6 @@ chart.setOption({
           silent: true,
         };
       },
-      z: 1,
     },
   ],
 });
