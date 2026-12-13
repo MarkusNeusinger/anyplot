@@ -9,7 +9,11 @@ const margin = { top: 110, right: 70, bottom: 90, left: 120 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data (in-memory, deterministic LCG) ------------------------------------
+// Columns: set these to your data's column names
+const DAY = "Date";  // role: x
+const VISITORS = "Daily Visitors (count)";  // role: y
+
+// Data: replace this block with your own records, one object per row
 function lcg(seed) {
   let state = seed;
   return () => {
@@ -18,25 +22,27 @@ function lcg(seed) {
   };
 }
 const random = lcg(42);
-
-const startDate = new Date(2026, 5, 1);
-const dayCount = 60;
-const dailyVisitors = [];
-for (let i = 0; i < dayCount; i++) {
+const data = Array.from({ length: 60 }, (_, i) => {
   const trend = 820 + i * 7.5;
   const weeklyCycle = 140 * Math.sin((i / 7) * 2 * Math.PI);
   const noise = (random() - 0.5) * 160;
-  const date = new Date(startDate);
-  date.setDate(date.getDate() + i);
-  dailyVisitors.push({ date, visitors: Math.max(0, trend + weeklyCycle + noise) });
-}
+  return {
+    [DAY]: new Date(Date.UTC(2026, 5, 1 + i)).toISOString().slice(0, 10),
+    [VISITORS]: Math.max(0, trend + weeklyCycle + noise),
+  };
+});
+
+// Plot: reads only data and the constants above
+const points = data
+  .filter((d) => d[DAY] != null && d[VISITORS] != null)
+  .map((d) => ({ date: new Date(d[DAY]), visitors: d[VISITORS] }));
 
 // --- Scales -------------------------------------------------------------------
-const x = d3.scaleTime()
-  .domain(d3.extent(dailyVisitors, (d) => d.date))
+const x = d3.scaleUtc()
+  .domain(d3.extent(points, (d) => d.date))
   .range([0, iw]);
 const y = d3.scaleLinear()
-  .domain([0, d3.max(dailyVisitors, (d) => d.visitors) * 1.1])
+  .domain([0, d3.max(points, (d) => d.visitors) * 1.1])
   .nice()
   .range([ih, 0]);
 
@@ -72,21 +78,21 @@ const line = d3.line()
   .y((d) => y(d.visitors));
 
 g.append("path")
-  .datum(dailyVisitors)
+  .datum(points)
   .attr("d", area)
   .attr("fill", `url(#${gradientId})`)
   .attr("stroke", "none");
 
 g.append("path")
-  .datum(dailyVisitors)
+  .datum(points)
   .attr("d", line)
   .attr("fill", "none")
   .attr("stroke", t.palette[0])
   .attr("stroke-width", 3.5);
 
 // --- End-point focal marker (emphasizes the overall upward trend) --------------
-const last = dailyVisitors[dailyVisitors.length - 1];
-const first = dailyVisitors[0];
+const last = points[points.length - 1];
+const first = points[0];
 const growthPct = Math.round(((last.visitors - first.visitors) / first.visitors) * 100);
 g.append("circle")
   .attr("cx", x(last.date))
@@ -98,7 +104,7 @@ g.append("circle")
 
 g.append("text")
   .attr("x", x(last.date))
-  .attr("y", y(last.visitors) - 16)
+  .attr("y", y(d3.max(points, (d) => d.visitors)) - 18)
   .attr("text-anchor", "end")
   .attr("fill", t.ink)
   .style("font-size", "15px")
@@ -108,7 +114,7 @@ g.append("text")
 // --- Axes -----------------------------------------------------------------------
 const xAxis = g.append("g")
   .attr("transform", `translate(0,${ih})`)
-  .call(d3.axisBottom(x).ticks(d3.timeWeek.every(1)).tickFormat(d3.timeFormat("%b %d")));
+  .call(d3.axisBottom(x).ticks(d3.utcWeek.every(1)).tickFormat(d3.utcFormat("%b %d")));
 const yAxis = g.append("g").call(d3.axisLeft(y).ticks(6));
 for (const ax of [xAxis, yAxis]) {
   ax.selectAll("text").attr("fill", t.inkSoft).style("font-size", "14px");
@@ -124,7 +130,7 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "16px")
-  .text("Date");
+  .text(DAY);
 
 g.append("text")
   .attr("transform", "rotate(-90)")
@@ -133,7 +139,7 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "16px")
-  .text("Daily Visitors (count)");
+  .text(VISITORS);
 
 // --- Title ----------------------------------------------------------------------
 svg.append("text")
