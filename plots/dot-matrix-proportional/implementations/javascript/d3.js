@@ -5,40 +5,50 @@
 
 //# anyplot-orientation: square
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// 12-week clinical trial follow-up outcomes for 400 enrolled patients.
 const t = window.ANYPLOT_TOKENS;
-const categories = [
-  { label: "Improved", count: 220 },
-  { label: "No change", count: 110 },
-  { label: "Worsened", count: 45 },
-  { label: "Discontinued", count: 25 },
+
+// Columns: set these to your data's column names
+const CATEGORY = "Outcome at 12 weeks"; // role: category
+const COUNT = "Patients"; // role: count
+const TOTAL = "Enrolled patients"; // role: total
+
+// Data: replace this block with your own records, one object per row
+const data = [
+  { [CATEGORY]: "Improved", [COUNT]: 220, [TOTAL]: 400 },
+  { [CATEGORY]: "No change", [COUNT]: 110, [TOTAL]: 400 },
+  { [CATEGORY]: "Worsened", [COUNT]: 45, [TOTAL]: 400 },
+  { [CATEGORY]: "Discontinued", [COUNT]: 25, [TOTAL]: 400 },
 ];
-const total = d3.sum(categories, (c) => c.count);
 
-// Non-semantic categories fill the canonical palette in order; "Worsened"
-// is the deferred semantic exception, reassigned to the matte-red anchor
-// (palette[4]) to reinforce negative outcome polarity.
+// Plot: reads only data and the constants above
+const categories = data.map((d) => d[CATEGORY]);
+const total = d3.max(data, (d) => d[TOTAL]);
+
+// Categories fill the canonical palette in order; "Worsened" is the semantic
+// exception, reassigned to the matte-red anchor (palette[4]) for negative polarity.
+const semantic = { Worsened: t.palette[4], Discontinued: t.palette[3] };
+const canonical = t.palette.filter((c) => !Object.values(semantic).includes(c));
+let nextColor = 0;
 const color = d3
-  .scaleOrdinal([t.palette[0], t.palette[1], t.palette[4], t.palette[3]])
-  .domain(categories.map((c) => c.label));
+  .scaleOrdinal()
+  .domain(categories)
+  .range(categories.map((c) => semantic[c] ?? canonical[nextColor++ % canonical.length]));
 
-// Flatten into one dot per patient, grouped by category and filled
-// left-to-right/top-to-bottom within each group; a half-cell vertical gap
-// separates each category block from the next to reinforce grouping.
-const nCols = 20;
+// One dot per unit, grouped by category and filled left-to-right/top-to-bottom
+// within each group; a half-cell vertical gap separates each category block.
+const nCols = Math.round(Math.sqrt(total));
 let rowCursor = 0;
 const dots = [];
-categories.forEach((c, ci) => {
-  d3.range(c.count).forEach((i) => {
+data.forEach((row, ci) => {
+  d3.range(row[COUNT]).forEach((i) => {
     dots.push({
       col: i % nCols,
       row: rowCursor + Math.floor(i / nCols),
-      color: color(c.label),
+      color: color(row[CATEGORY]),
     });
   });
-  rowCursor += Math.ceil(c.count / nCols);
-  if (ci < categories.length - 1) rowCursor += 0.5;
+  rowCursor += Math.ceil(row[COUNT] / nCols);
+  if (ci < data.length - 1) rowCursor += 0.5;
 });
 const totalRowUnits = rowCursor;
 
@@ -99,7 +109,7 @@ const pct = d3.format(".0%");
 
 const legend = svg
   .selectAll("g.legend-item")
-  .data(categories)
+  .data(data)
   .join("g")
   .attr("class", "legend-item")
   .attr("transform", (d, i) => `translate(${slotWidth * (i + 0.5)},${legendY})`);
@@ -108,7 +118,7 @@ legend
   .append("circle")
   .attr("r", 11)
   .attr("cy", -34)
-  .attr("fill", (d) => color(d.label));
+  .attr("fill", (d) => color(d[CATEGORY]));
 
 legend
   .append("text")
@@ -117,7 +127,7 @@ legend
   .attr("fill", t.ink)
   .style("font-size", "17px")
   .style("font-weight", "600")
-  .text((d) => d.label);
+  .text((d) => d[CATEGORY]);
 
 legend
   .append("text")
@@ -125,4 +135,4 @@ legend
   .attr("y", 18)
   .attr("fill", t.inkSoft)
   .style("font-size", "18px")
-  .text((d) => `${d.count} (${pct(d.count / total)})`);
+  .text((d) => `${d[COUNT]} (${pct(d[COUNT] / total)})`);
