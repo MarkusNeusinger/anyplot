@@ -36,15 +36,14 @@ const rankedByScore = data.filter((d) => d[Y_TRUE] != null && d[Y_SCORE] != null
 const nCustomers = rankedByScore.length;
 const totalResponders = d3.sum(rankedByScore, (d) => d[Y_TRUE]);
 
-const gainCurve = [{ population: 0, captured: 0 }];
-let cumulativeResponders = 0;
-rankedByScore.forEach((c, i) => {
-  cumulativeResponders += c[Y_TRUE];
-  gainCurve.push({
+const cumulativeResponders = d3.cumsum(rankedByScore, (d) => d[Y_TRUE]);
+const gainCurve = [
+  { population: 0, captured: 0 },
+  ...Array.from(cumulativeResponders, (cum, i) => ({
     population: ((i + 1) / nCustomers) * 100,
-    captured: (cumulativeResponders / totalResponders) * 100,
-  });
-});
+    captured: (cum / totalResponders) * 100,
+  })),
+];
 const baseline = [
   { population: 0, captured: 0 },
   { population: 100, captured: 100 },
