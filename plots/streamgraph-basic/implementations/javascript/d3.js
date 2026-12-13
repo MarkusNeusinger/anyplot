@@ -5,19 +5,21 @@
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
-const margin = { top: 110, right: 190, bottom: 60, left: 30 };
+const margin = { top: 110, right: 190, bottom: 90, left: 50 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data: monthly streaming hours by music genre, 2024-2025 (deterministic) --
+// Columns: set these to your data's column names
+const MONTH = "Month"; // role: time
+const GENRE = "Genre"; // role: category
+const HOURS = "Streaming hours (millions)"; // role: value
+
+// Data: replace this block with your own records, one object per row
 let seed = 42;
 function rand() {
   seed = (seed * 1103515245 + 12345) & 0x7fffffff;
   return seed / 0x7fffffff;
 }
-
-const months = d3.range(24).map((i) => new Date(2024, i, 1));
-
 const genreConfig = [
   { name: "Pop", base: 55, amp: 18, phase: 0.3, trend: 0 },
   { name: "Hip-Hop", base: 42, amp: 14, phase: 1.8, trend: 0.6 },
@@ -26,31 +28,40 @@ const genreConfig = [
   { name: "Jazz", base: 16, amp: 5, phase: 4.0, trend: 0.05 },
   { name: "Classical", base: 11, amp: 3, phase: 5.2, trend: -0.05 },
 ];
-const genres = genreConfig.map((g) => g.name);
-const freq = (2 * Math.PI) / 12;
-
-const data = months.map((date, i) => {
-  const row = { date };
-  for (const g of genreConfig) {
-    const seasonal = Math.sin(i * freq + g.phase) * g.amp;
+const data = d3.range(24).flatMap((i) => {
+  const month = new Date(Date.UTC(2024, i, 1)).toISOString();
+  return genreConfig.map((g) => {
+    const seasonal = Math.sin((i * 2 * Math.PI) / 12 + g.phase) * g.amp;
     const noise = (rand() - 0.5) * 4;
-    row[g.name] = Math.max(2, g.base + seasonal + g.trend * i + noise);
-  }
-  return row;
+    return { [MONTH]: month, [GENRE]: g.name, [HOURS]: Math.max(2, g.base + seasonal + g.trend * i + noise) };
+  });
 });
+
+// Plot: reads only data and the constants above
+const rows = data.filter((d) => d[MONTH] != null && d[GENRE] != null);
+const genres = Array.from(new Set(rows.map((d) => d[GENRE])));
+const wide = d3
+  .groups(rows, (d) => d[MONTH])
+  .map(([month, items]) => ({
+    date: new Date(month),
+    values: new Map(items.map((d) => [d[GENRE], d[HOURS] ?? 0])),
+  }))
+  .sort((a, b) => a.date - b.date);
+const dates = wide.map((w) => w.date);
 
 // --- Stack (wiggle offset = symmetric streamgraph baseline) ------------------
 const stack = d3
   .stack()
   .keys(genres)
+  .value((w, key) => w.values.get(key) ?? 0)
   .order(d3.stackOrderInsideOut)
   .offset(d3.stackOffsetWiggle);
-const series = stack(data);
+const series = stack(wide);
 
-const x = d3.scaleTime().domain(d3.extent(months)).range([0, iw]);
+const x = d3.scaleUtc().domain(d3.extent(dates)).range([0, iw]);
 const yExtent = d3.extent(series.flatMap((s) => s.flatMap((d) => [d[0], d[1]])));
 const y = d3.scaleLinear().domain(yExtent).range([ih, 0]);
-const color = d3.scaleOrdinal().domain(genres).range(t.palette.slice(0, genres.length));
+const color = d3.scaleOrdinal().domain(genres).range(t.palette);
 
 const area = d3
   .area()
@@ -75,10 +86,17 @@ g.selectAll("path.layer")
 const xAxis = g
   .append("g")
   .attr("transform", `translate(0,${ih + 16})`)
-  .call(d3.axisBottom(x).ticks(d3.timeMonth.every(3)).tickFormat(d3.timeFormat("%b %Y")).tickSizeOuter(0));
+  .call(d3.axisBottom(x).ticks(d3.utcMonth.every(3)).tickFormat(d3.utcFormat("%b %Y")).tickSizeOuter(0));
 xAxis.selectAll("text").attr("fill", t.inkSoft).style("font-size", "14px");
 xAxis.selectAll("line").attr("stroke", t.grid);
 xAxis.select(".domain").attr("stroke", t.inkSoft);
+g.append("text")
+  .attr("x", iw / 2)
+  .attr("y", ih + 62)
+  .attr("text-anchor", "middle")
+  .attr("fill", t.ink)
+  .style("font-size", "16px")
+  .text(MONTH);
 
 // --- Legend -----------------------------------------------------------------
 const legend = svg
