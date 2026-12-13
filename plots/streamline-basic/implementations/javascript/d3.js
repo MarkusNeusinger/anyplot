@@ -153,7 +153,7 @@ svg
 
 svg
   .append("text")
-  .attr("transform", `translate(${margin.left - 48}, ${offsetY + plottedHeight / 2}) rotate(-90)`)
+  .attr("transform", `translate(${offsetX - 52},${offsetY + plottedHeight / 2}) rotate(-90)`)
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "16px")
@@ -223,28 +223,17 @@ svg
   .style("font-size", "16px")
   .text("Speed |v|");
 
-const legendTicks = [
-  { y: legendY, value: speedExtent[1] },
-  { y: legendY + legendHeight, value: speedExtent[0] },
-];
-for (const tick of legendTicks) {
-  svg
-    .append("line")
-    .attr("x1", legendX + legendWidth)
-    .attr("x2", legendX + legendWidth + 6)
-    .attr("y1", tick.y)
-    .attr("y2", tick.y)
-    .attr("stroke", t.inkSoft)
-    .attr("stroke-width", 1);
-  svg
-    .append("text")
-    .attr("x", legendX + legendWidth + 10)
-    .attr("y", tick.y)
-    .attr("dominant-baseline", "middle")
-    .attr("fill", t.inkSoft)
-    .style("font-size", "14px")
-    .text(tick.value.toFixed(2));
-}
+const legendScale = d3
+  .scaleLinear()
+  .domain(speedExtent)
+  .range([legendY + legendHeight, legendY]);
+const legendAxis = svg
+  .append("g")
+  .attr("transform", `translate(${legendX + legendWidth},0)`)
+  .call(d3.axisRight(legendScale).ticks(7).tickFormat(d3.format(".1f")));
+legendAxis.selectAll("text").attr("fill", t.inkSoft).style("font-size", "14px");
+legendAxis.selectAll("line").attr("stroke", t.inkSoft);
+legendAxis.select(".domain").remove();
 
 // Title
 svg
