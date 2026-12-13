@@ -1,7 +1,7 @@
 // anyplot.ai
 // logistic-regression: Logistic Regression Curve Plot
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-13
+// Quality: 89/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -50,6 +50,7 @@ data.forEach((d) => {
 });
 const classNames = ["Not " + Y, Y];
 const curveName = "Fitted " + PROB;
+const bandName = "95% CI";
 
 // --- Fit a logistic regression via full-batch gradient descent -------------
 const xMean = adExposures.reduce((a, b) => a + b, 0) / N;
@@ -145,7 +146,7 @@ chart.setOption({
     subtextStyle: { color: t.inkSoft, fontSize: 16 },
   },
   legend: {
-    data: [...classNames, curveName],
+    data: [...classNames, curveName, { name: bandName, icon: "rect", itemStyle: { color: t.palette[2], opacity: 0.35 } }],
     top: 96,
     left: "center",
     textStyle: { color: t.ink, fontSize: 16 },
@@ -173,7 +174,12 @@ chart.setOption({
     nameTextStyle: { color: t.ink, fontSize: 18 },
     min: -0.1,
     max: 1.1,
-    axisLabel: { color: t.inkSoft, fontSize: 14 },
+    axisLabel: {
+      color: t.inkSoft,
+      fontSize: 14,
+      // The axis is padded past 0 and 1 for the jitter; a probability has no tick outside [0, 1].
+      formatter: (v) => (v < -1e-9 || v > 1 + 1e-9 ? "" : String(Math.round(v * 10) / 10)),
+    },
     axisLine: { lineStyle: { color: t.inkSoft } },
     splitLine: { lineStyle: { color: t.grid } },
   },
@@ -191,7 +197,7 @@ chart.setOption({
       z: 1,
     },
     {
-      name: "ci-band",
+      name: bandName,
       type: "line",
       data: curveBandHeight,
       stack: "confidence",
