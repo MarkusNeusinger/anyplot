@@ -1,7 +1,7 @@
 // anyplot.ai
 // spectrogram-basic: Spectrogram Time-Frequency Heatmap
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 83/100 | Updated: 2026-12-13
+// Quality: 84/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -118,13 +118,22 @@ const ih = height - margin.top - margin.bottom;
 
 const dt = hop / rate;
 const df = rate / winSize;
-const totalTime = (numFrames - 1) * dt + winSize / rate;
 const nyquist = rate / 2;
+const firstCentre = winSize / (2 * rate); // centre time of frame 0
 
-const xScale = d3.scaleLinear().domain([0, totalTime]).range([0, iw]);
-const yScale = d3.scaleLinear().domain([0, nyquist]).range([ih, 0]);
+// Each cell is centred on its frame centre and its bin frequency; the domains span the cells' extent.
+const xScale = d3
+  .scaleLinear()
+  .domain([firstCentre - dt / 2, firstCentre + (numFrames - 1) * dt + dt / 2])
+  .range([0, iw]);
+const yScale = d3
+  .scaleLinear()
+  .domain([-df / 2, nyquist + df / 2])
+  .range([ih, 0]);
 const cellWidth = xScale(dt) - xScale(0);
 const cellHeight = yScale(0) - yScale(df);
+const frameStart = (f) => f * dt + firstCentre - dt / 2;
+const binTop = (k) => k * df + df / 2;
 
 // Imprint fields ramp: one domain value per stop keeps the stop positions
 const color = d3
@@ -145,8 +154,8 @@ heatmap
   .selectAll("rect")
   .data(cells)
   .join("rect")
-  .attr("x", (d) => xScale(d.frame * dt))
-  .attr("y", (d) => yScale((d.bin + 1) * df))
+  .attr("x", (d) => xScale(frameStart(d.frame)))
+  .attr("y", (d) => yScale(binTop(d.bin)))
   .attr("width", cellWidth + 0.75)
   .attr("height", cellHeight + 0.75)
   .attr("fill", (d) => color(d.db));
@@ -208,10 +217,10 @@ barAxis.select(".domain").attr("stroke", t.inkSoft);
 
 bar
   .append("text")
-  .attr("transform", `translate(${barWidth + 58}, ${ih / 2}) rotate(-90)`)
+  .attr("transform", `translate(${barWidth + 76},${ih / 2}) rotate(-90)`)
   .attr("text-anchor", "middle")
-  .attr("fill", t.inkSoft)
-  .style("font-size", "13px")
+  .attr("fill", t.ink)
+  .style("font-size", "16px")
   .text("Power (dB)");
 
 // --- Title --------------------------------------------------------------------
