@@ -1,7 +1,7 @@
 // anyplot.ai
 // alluvial-basic: Basic Alluvial Diagram
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 83/100 | Updated: 2026-12-13
+// Quality: 86/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -49,13 +49,29 @@ const data = [
 // Plot: reads only data and the constants above
 const timePoints = [...new Set(data.flatMap((d) => [d[TIME_POINT], d[NEXT_POINT]]))];
 const categories = [...new Set(data.flatMap((d) => [d[FROM], d[TO]]))];
-const categoryColor = (name) => t.palette[categories.indexOf(name) % t.palette.length];
+
+// Ordered tracks (best first) take steps of one ramp: brand green at the good pole,
+// the theme's grey midpoint, matte red at the poor pole.
+const stops = [[0, t.palette[0]], [0.5, t.divMarks[1][1]], [1, "#AE3030"]];
+const rampAt = (v) => {
+  const i = Math.max(1, stops.findIndex(([p]) => p >= v));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * ((v - p0) / (p1 - p0))).toString(16).padStart(2, "0")).join("");
+};
+const categoryColor = (name) => rampAt(categories.indexOf(name) / Math.max(1, categories.length - 1));
+const lowest = categories.length - 1;
 
 // Node ids are "timeIdx|catIdx" so every time point gets its own column.
 const nodeName = (timePoint, category) => `${timePoints.indexOf(timePoint)}|${categories.indexOf(category)}`;
 
 const nodes = timePoints.flatMap((time) =>
-  categories.map((cat) => ({ name: nodeName(time, cat), itemStyle: { color: categoryColor(cat) } }))
+  categories.map((cat) => ({
+    name: nodeName(time, cat),
+    itemStyle: { color: categoryColor(cat) },
+    // the lowest block's label goes below it, clear of the bands that arrive from above
+    label: { position: categories.indexOf(cat) === lowest ? "bottom" : "top" },
+  }))
 );
 
 const links = data.map((d) => ({
