@@ -117,6 +117,10 @@ for (const [name, rows] of runs) {
   }
 }
 
+// Axes above the trajectories so the page-colored halo keeps tick labels clear
+xAxisG.raise();
+yAxisG.raise();
+
 // Fixed point marker (stable equilibrium at the origin)
 g.append("circle")
   .attr("cx", x(0))
@@ -145,6 +149,29 @@ Array.from(runs.keys()).forEach((name, i) => {
     .style("font-size", "14px")
     .text(name);
 });
+
+// Legend note: the opacity ramp encodes elapsed time
+const timeGradient = svg
+  .append("defs")
+  .append("linearGradient")
+  .attr("id", "time-ramp")
+  .attr("x1", "0%")
+  .attr("x2", "100%");
+timeGradient.append("stop").attr("offset", "0%").attr("stop-color", t.inkSoft).attr("stop-opacity", 0.45);
+timeGradient.append("stop").attr("offset", "100%").attr("stop-color", t.inkSoft).attr("stop-opacity", 1);
+const noteY = 10 + runs.size * 34;
+g.append("rect")
+  .attr("x", legendX)
+  .attr("y", noteY - 5)
+  .attr("width", 36)
+  .attr("height", 10)
+  .attr("fill", "url(#time-ramp)");
+g.append("text")
+  .attr("x", legendX + 46)
+  .attr("y", noteY + 5)
+  .attr("fill", t.inkSoft)
+  .style("font-size", "14px")
+  .text("faded → solid: time");
 
 // Axis labels
 svg
