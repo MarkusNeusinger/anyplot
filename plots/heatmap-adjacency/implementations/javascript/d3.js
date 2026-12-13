@@ -7,53 +7,77 @@
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 
-// --- Deterministic PRNG (LCG, no seeded Math.random in the browser) --------
-let seed = 42;
-function rand() {
-  seed = (seed * 1664525 + 1013904223) % 4294967296;
-  return seed / 4294967296;
-}
+// Columns: set these to your data's column names
+const SOURCE = "Source"; // role: source
+const TARGET = "Target"; // role: target
+const WEIGHT = "Collaboration strength"; // role: weight
 
-// --- Data: workplace collaboration network, grouped by department ----------
-// Nodes are ordered by department so the block-diagonal structure (dense
-// within-team collaboration, sparse cross-team ties) is visible without any
-// reordering step.
-const departments = [
-  { name: "Product", size: 8 },
-  { name: "Engineering", size: 14 },
-  { name: "Marketing", size: 9 },
-  { name: "Sales", size: 9 },
-];
-const nodes = [];
-departments.forEach((dept) => {
-  for (let i = 0; i < dept.size; i++) nodes.push({ department: dept.name });
+// Data: replace this block with your own records, one row per edge (undirected,
+// listed once; the plot fills both triangles). Workplace collaboration network,
+// grouped by department.
+const data = (() => {
+  const edges = [];
+  let seed = 42;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) % 4294967296;
+    return seed / 4294967296;
+  };
+  const sizes = { Product: 8, Engineering: 14, Marketing: 9, Sales: 9 };
+  const people = Object.entries(sizes).flatMap(([group, size]) =>
+    Array.from({ length: size }, (_, k) => ({ name: `${group} ${String(k + 1).padStart(2, "0")}`, group })),
+  );
+  for (let i = 0; i < people.length; i++) {
+    for (let j = i + 1; j < people.length; j++) {
+      const sameGroup = people[i].group === people[j].group;
+      let weight = null;
+      if (sameGroup) {
+        if (rand() < 0.72) weight = 0.35 + rand() * 0.6;
+      } else if (rand() < 0.05) {
+        weight = 0.1 + rand() * 0.3;
+      }
+      if (weight !== null) {
+        edges.push({
+          [SOURCE]: people[i].name,
+          [TARGET]: people[j].name,
+          [WEIGHT]: weight,
+        });
+      }
+    }
+  }
+  return edges;
+})();
+
+// Plot: nodes ordered by group (order of appearance), then by name, so the
+// block-diagonal structure is visible without a reordering step.
+const groupOf = new Map();
+// A node's department is its name without the trailing number.
+data.forEach((d) => {
+  for (const name of [d[SOURCE], d[TARGET]]) groupOf.set(name, String(name).replace(/ \d+$/, ""));
 });
-const n = nodes.length;
+const groupNames = [...new Set(groupOf.values())];
+const nodeNames = [...groupOf.keys()].sort(
+  (a, b) => groupNames.indexOf(groupOf.get(a)) - groupNames.indexOf(groupOf.get(b)) || d3.ascending(a, b),
+);
+const n = nodeNames.length;
+const index = new Map(nodeNames.map((name, k) => [name, k]));
 
 // Symmetric weighted adjacency matrix; null = no collaboration recorded.
-// Diagonal stays null (self-loops carry no information here).
 const matrix = Array.from({ length: n }, () => new Array(n).fill(null));
-for (let i = 0; i < n; i++) {
-  for (let j = i + 1; j < n; j++) {
-    const sameDept = nodes[i].department === nodes[j].department;
-    let weight = null;
-    if (sameDept) {
-      if (rand() < 0.72) weight = 0.35 + rand() * 0.6;
-    } else if (rand() < 0.05) {
-      weight = 0.1 + rand() * 0.3;
-    }
-    matrix[i][j] = weight;
-    matrix[j][i] = weight;
-  }
-}
-const maxWeight = d3.max(matrix.flat().filter((v) => v !== null));
+data.forEach((d) => {
+  if (d[WEIGHT] == null) return;
+  const i = index.get(d[SOURCE]);
+  const j = index.get(d[TARGET]);
+  matrix[i][j] = d[WEIGHT];
+  matrix[j][i] = d[WEIGHT];
+});
+const [minWeight, maxWeight] = d3.extent(data, (d) => d[WEIGHT]);
 
-// Department block boundaries (node index ranges) for separators + labels.
-let cursor = 0;
-const blocks = departments.map((dept) => {
-  const start = cursor;
-  cursor += dept.size;
-  return { name: dept.name, start, end: cursor, mid: start + dept.size / 2 };
+// Group block boundaries (node index ranges) for separators + labels.
+const blocks = groupNames.map((name) => {
+  const members = nodeNames.map((nm, k) => (groupOf.get(nm) === name ? k : -1)).filter((k) => k >= 0);
+  const start = members[0];
+  const end = members[members.length - 1] + 1;
+  return { name, start, end, mid: (start + end) / 2 };
 });
 
 // --- Insight: densest internal cluster + sparsest cross-team pair -----------
@@ -95,7 +119,7 @@ for (let a = 0; a < blocks.length; a++) {
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
 
 // --- Layout -------------------------------------------------------------------
-const margin = { top: 150, right: 220, bottom: 40, left: 110 };
+const margin = { top: 170, right: 140, bottom: 40, left: 80 };
 const availW = width - margin.left - margin.right;
 const availH = height - margin.top - margin.bottom;
 const gridSize = Math.min(availW, availH);
@@ -104,7 +128,11 @@ const gridX = margin.left;
 const gridY = margin.top;
 
 // --- Color scale (Imprint sequential: brand green -> blue) ------------------
-const color = d3.scaleSequential(d3.interpolateRgbBasis(t.seq)).domain([0, maxWeight]);
+const color = d3
+  .scaleLinear()
+  .domain(t.seqFields.map(([p]) => minWeight + p * (maxWeight - minWeight)))
+  .range(t.seqFields.map(([, c]) => c))
+  .clamp(true);
 
 // --- Cells --------------------------------------------------------------------
 const cellData = [];
@@ -185,7 +213,7 @@ svg
   .text((d) => d.name);
 
 // --- Colorbar legend (weight scale) ------------------------------------------
-const legendX = gridX + gridSize + 60;
+const legendX = gridX + gridSize + 50;
 const legendW = 26;
 const legendH = gridSize * 0.6;
 const legendY = gridY + (gridSize - legendH) / 2;
@@ -200,7 +228,7 @@ const gradient = defs
   .attr("y2", "0%");
 // d3.quantize samples the interpolator at N evenly-spaced points in one call,
 // avoiding a hand-rolled d3.range/offset loop for the gradient stops.
-const stopColors = d3.quantize((tt) => color(tt * maxWeight), 11);
+const stopColors = d3.quantize((tt) => color(minWeight + tt * (maxWeight - minWeight)), 11);
 gradient
   .selectAll("stop")
   .data(stopColors)
@@ -218,7 +246,7 @@ svg
   .attr("stroke", t.inkSoft)
   .attr("stroke-width", 1);
 
-const legendScale = d3.scaleLinear().domain([0, maxWeight]).range([legendY + legendH, legendY]);
+const legendScale = d3.scaleLinear().domain([minWeight, maxWeight]).range([legendY + legendH, legendY]);
 // Force a tick at the true data ceiling so the legend never appears to stop
 // short of the actual max weight.
 const legendTickValues = legendScale.ticks(4);
@@ -236,11 +264,11 @@ legendAxisG.select(".domain").attr("stroke", t.inkSoft);
 
 svg
   .append("text")
-  .attr("transform", `translate(${legendX - 24},${legendY + legendH / 2}) rotate(-90)`)
+  .attr("transform", `translate(${legendX - 14},${legendY + legendH / 2}) rotate(-90)`)
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
   .style("font-size", "14px")
-  .text("Collaboration strength");
+  .text(WEIGHT);
 
 // No-data swatch, to disambiguate the near-background fill from a low weight.
 const swatchY = legendY + legendH + 40;
@@ -279,7 +307,7 @@ svg
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
   .style("font-size", "15px")
-  .text(`${n}-person collaboration network across 4 departments, reordered to reveal team clusters`);
+  .text(`${n}-person collaboration network across ${blocks.length} departments, reordered to reveal team clusters`);
 
 svg
   .append("text")
@@ -290,5 +318,6 @@ svg
   .style("font-size", "14px")
   .style("font-style", "italic")
   .text(
-    `Densest cluster: ${densest.name} (avg weight ${densest.avg.toFixed(2)}) · sparsest cross-team ties: ${sparsestPair.a}–${sparsestPair.b}`,
+    `Densest cluster: ${densest.name} (avg weight ${densest.avg.toFixed(2)})` +
+      (sparsestPair ? ` · sparsest cross-team ties: ${sparsestPair.a}–${sparsestPair.b}` : ""),
   );
