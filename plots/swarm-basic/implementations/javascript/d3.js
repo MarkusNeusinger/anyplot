@@ -1,7 +1,7 @@
 // anyplot.ai
 // swarm-basic: Basic Swarm Plot
-// Library: d3 7.9.0 | JavaScript 22.23.1
-// Quality: 92/100 | Created: 2026-07-26
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -9,7 +9,12 @@ const margin = { top: 110, right: 60, bottom: 90, left: 110 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data (in-memory, deterministic, fixed-seed LCG) ------------------------
+// Columns: set these to your data's column names
+const GROUP = "Treatment Group"; // role: category
+const CRP = "CRP Biomarker Level (mg/L)"; // role: value
+
+// Data: replace this block with your own records, one object per row
+// (in-memory, deterministic, fixed-seed LCG)
 let seed = 42;
 function lcgUniform() {
   seed = (seed * 1664525 + 1013904223) % 4294967296;
@@ -21,27 +26,24 @@ function gaussian(mean, sd) {
   const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
   return mean + z * sd;
 }
-
 const groups = [
-  { category: "Placebo", mean: 8.2, sd: 2.1, n: 42 },
-  { category: "Low Dose", mean: 6.4, sd: 1.9, n: 45 },
-  { category: "Medium Dose", mean: 4.6, sd: 1.7, n: 44 },
-  { category: "High Dose", mean: 3.1, sd: 1.4, n: 40 },
+  { name: "Placebo", mean: 8.2, sd: 2.1, n: 42 },
+  { name: "Low Dose", mean: 6.4, sd: 1.9, n: 45 },
+  { name: "Medium Dose", mean: 4.6, sd: 1.7, n: 44 },
+  { name: "High Dose", mean: 3.1, sd: 1.4, n: 40 },
 ];
+const data = groups.flatMap((grp) =>
+  Array.from({ length: grp.n }, () => ({ [GROUP]: grp.name, [CRP]: Math.max(0.3, gaussian(grp.mean, grp.sd)) })),
+);
 
-const data = [];
-for (const grp of groups) {
-  for (let i = 0; i < grp.n; i++) {
-    data.push({ category: grp.category, value: Math.max(0.3, gaussian(grp.mean, grp.sd)) });
-  }
-}
-const categories = groups.map((grp) => grp.category);
+// Plot: reads only data and the constants above
+const categories = [...new Set(data.map((d) => d[GROUP]))];
 
 // --- Scales -------------------------------------------------------------
 // Domain hugs the data range (not zero-anchored) — a swarm reads individual
 // values, not magnitude-from-zero, so a tight domain uses the canvas fully.
-const dataMin = d3.min(data, (d) => d.value);
-const dataMax = d3.max(data, (d) => d.value);
+const dataMin = d3.min(data, (d) => d[CRP]);
+const dataMax = d3.max(data, (d) => d[CRP]);
 const pad = (dataMax - dataMin) * 0.08;
 const x = d3.scaleBand().domain(categories).range([0, iw]).padding(0.18);
 const y = d3
@@ -59,8 +61,8 @@ const color = d3.scaleOrdinal().domain(categories).range(t.palette);
 const radius = 7;
 const nodes = data.map((d) => ({
   ...d,
-  targetX: x(d.category) + x.bandwidth() / 2,
-  fy: y(d.value),
+  targetX: x(d[GROUP]) + x.bandwidth() / 2,
+  fy: y(d[CRP]),
 }));
 
 const simulation = d3
@@ -72,8 +74,8 @@ for (let i = 0; i < 300; i++) simulation.tick();
 
 // Keep points within their own band so groups never bleed into neighbors.
 for (const n of nodes) {
-  const lo = x(n.category) + radius;
-  const hi = x(n.category) + x.bandwidth() - radius;
+  const lo = x(n[GROUP]) + radius;
+  const hi = x(n[GROUP]) + x.bandwidth() - radius;
   n.x = Math.min(hi, Math.max(lo, n.x));
 }
 
@@ -91,7 +93,7 @@ g.append("g")
 // --- Median markers per category (drawn under the points) -------------------
 const markerHalfWidth = 70;
 for (const cat of categories) {
-  const values = data.filter((d) => d.category === cat).map((d) => d.value);
+  const values = data.filter((d) => d[GROUP] === cat).map((d) => d[CRP]);
   const median = d3.median(values);
   const cx = x(cat) + x.bandwidth() / 2;
   g.append("line")
@@ -112,7 +114,7 @@ g.selectAll("circle")
   .attr("cx", (d) => d.x)
   .attr("cy", (d) => d.y)
   .attr("r", radius)
-  .attr("fill", (d) => color(d.category))
+  .attr("fill", (d) => color(d[GROUP]))
   .attr("fill-opacity", 0.85)
   .attr("stroke", t.pageBg)
   .attr("stroke-width", 1);
@@ -133,7 +135,7 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "16px")
-  .text("Treatment Group");
+  .text(GROUP);
 
 g.append("text")
   .attr("transform", "rotate(-90)")
@@ -142,7 +144,7 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "16px")
-  .text("CRP Biomarker Level (mg/L)");
+  .text(CRP);
 
 // --- Title --------------------------------------------------------------
 svg
