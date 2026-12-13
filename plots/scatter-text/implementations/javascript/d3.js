@@ -65,7 +65,9 @@ const groups = Array.from(new Set(rows.map((d) => d[PARADIGM])));
 const color = d3.scaleOrdinal().domain(groups).range(t.palette);
 const [pMin, pMax] = d3.extent(rows, (d) => d[PROMINENCE]);
 const fontSize = d3.scaleLinear().domain([pMin, pMax]).range([16, 20]);
-const opacity = d3.scaleLinear().domain([pMin, pMax]).range([0.8, 1]);
+// Translucent text dims against the dark page, so the floor is higher there
+const opacityFloor = window.ANYPLOT_THEME === "dark" ? 0.95 : 0.8;
+const opacity = d3.scaleLinear().domain([pMin, pMax]).range([opacityFloor, 1]);
 
 // Labels as markers: each word is centered on its exact (x, y) value; where
 // words crowd together, smaller size and translucency keep each one readable.
