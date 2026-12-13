@@ -71,7 +71,7 @@ const color = d3
 // --- Y grid (subtle, y-axis only) --------------------------------------------
 g.append("g")
   .attr("class", "grid")
-  .call(d3.axisLeft(y).tickSize(-iw).tickFormat(""))
+  .call(d3.axisLeft(y).ticks(5).tickSize(-iw).tickFormat(""))
   .call((sel) => sel.select(".domain").remove())
   .selectAll("line")
   .attr("stroke", t.grid);
