@@ -2,9 +2,9 @@ library: d3
 language: javascript
 specification_id: heatmap-loss-triangle
 created: '2026-06-03T10:16:57Z'
-updated: '2026-12-13T10:01:20Z'
+updated: '2026-12-13T10:09:03Z'
 generated_by: claude-sonnet
-workflow_run: 49095138306
+workflow_run: 49095980199
 issue: 4581
 language_version: 22.23.5
 library_version: 7.9.2
@@ -12,58 +12,47 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-l
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-loss-triangle/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-loss-triangle/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-loss-triangle/javascript/d3/plot-dark.html
-quality_score: 85
+quality_score: 86
 review:
   strengths:
-  - Uses the theme's Imprint field stops (t.seqFields) through a d3.scaleLinear with
-    one domain value per stop, so the ramp runs light-green to navy-purple on the
-    light page and olive to pale-lavender on the dark page, and the legend gradient
-    is built from the same stops
+  - Uses the theme's Imprint field stops (t.seqFields) through a multi-stop d3.scaleLinear,
+    and the legend gradient is built from the same stops, so color deepens with amount
+    on both pages
   - Projected cells mix the same ramp color halfway toward the page and add an SVG
-    <pattern> hatch, so color intensity still encodes magnitude inside the IBNR region
-    while the latest-evaluation diagonal reads as a clean staircase in both themes
-  - Cell text color is chosen from the perceptual lightness of the actual fill (d3.lab(...).l
-    > 55), so all 100 bold 15px amounts stay legible on light, dark, solid and hatched
-    cells in both renders
-  - 'Idiomatic d3: data join (.join) for cells, headers, row labels and factors; d3.extent;
-    d3.axisBottom reused as the color-bar axis with its domain removed; a <linearGradient>
-    in <defs> for the color bar'
-  - 'Spacing is balanced: 900px grid centered on the square canvas, axis titles clear
-    of headers, factor row, color bar and region legend stacked with even gaps'
+    <pattern> hatch, so magnitude still reads inside the IBNR region and the latest-evaluation
+    diagonal reads as a clean staircase in both themes
+  - Cell text color is picked from the fill's Lab lightness, keeping all 100 bold
+    amounts legible on light, dark, solid and hatched cells
+  - 'Idiomatic d3: data joins for cells, headers, row labels and factors; d3.extent/d3.sum/d3.median;
+    d3.axisBottom reused for the color bar with its domain removed'
+  - Age-to-age factors are centered on the boundary between the two columns they link,
+    and derived volume-weighted from the observed cells of a noisy, deterministic
+    (LCG) triangle
   weaknesses:
-  - 'VQ-03 (light): the ''Actual (observed)'' swatch is filled with the ramp''s middle
-    stop, a deep navy that no observed cell shows (observed cells run light green
-    to teal) → fill it with a color the observed cells actually carry, e.g. the ramp
-    color at the median observed amount. Likely cause: `mid = t.seqFields[Math.floor(t.seqFields.length
-    / 2)][1]` used for the swatch.'
-  - 'SC-02 (both): each age-to-age factor sits centered under the later period only
-    (2.85× under column 2, nothing under column 1), so a reader cannot see that it
-    links periods 1 and 2 → center each factor on the boundary between the two columns
-    it links (x = j·cellW) or label it ''1→2'', ''2→3'', …. Likely cause: `x = periods.indexOf(f.p)
-    * cellW + cellW / 2` in the factor row.'
-  - 'DQ-02 (both): every accident year develops with exactly the same nine factors,
-    so the observed triangle is a noiseless product of the inputs and no year deviates
-    from the pattern a real paid triangle shows → give each year''s observed age-to-age
-    ratios small variation and derive the displayed factors from the observed cells
-    (volume-weighted). Likely cause: `cumulative *= factors[j]` for every year in
-    the data block.'
-  - 'Suggestion: a slightly heavier line along the latest-evaluation diagonal would
+  - 'SC-02 (both): every cell amount is abbreviated ($845K, $2.4M, $15.8M) instead
+    of formatted with a thousands separator as the Notes and C3 ask → full amounts
+    with separators, e.g. $2,412,000 (or thousands with a separator, e.g. $2,412K;
+    a 144px cell fits ~11 bold 15px characters). Likely cause: the `fmt` helper''s
+    K/M abbreviation.'
+  - 'Suggestion: a slightly heavier stroke along the latest-evaluation diagonal would
     make the observed/projected boundary read even faster in the light render.'
+  - 'Suggestion: label the factor row from the DEV_FACTOR constant ("Age-to-age factor")
+    instead of the bare "Factor:".'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, square 2400×2400 canvas.
-      Chrome: title "heatmap-loss-triangle · javascript · d3 · anyplot.ai" in bold dark ink at top; "Development period (years)" above column headers 1–10; rotated "Accident year" left of row labels 2015–2024; "Factor:" row below the grid with 2.85× … 1.01× in bold ink; centered color bar titled "Cumulative paid claims (USD)" with $2.0M–$14.0M ticks; region legend "Actual (observed)" (solid navy swatch) and "Projected (IBNR)" (hatched grey-blue swatch). All text dark on light and readable.
-      Data: 10×10 grid; upper-left observed triangle in full-strength Imprint sequential field stops (light green → teal → navy as amounts grow along rows); lower-right projected cells are the same ramp mixed halfway to the page with a faint diagonal hatch (grey-teal → mauve). Bold 15px amounts in every cell, dark text on light fills, light text on dark fills. Staircase boundary along the latest diagonal is clear. The Actual swatch's navy does not appear in any observed cell.
+      Background: warm off-white #FAF8F1, square 2400x2400 canvas.
+      Chrome: bold dark title "heatmap-loss-triangle · javascript · d3 · anyplot.ai"; "Development period (years)" above column headers 1-10; rotated "Accident year" left of rows 2015-2024; "Factor:" row with 2.88x ... 1.01x centered on column boundaries; color bar titled "Cumulative paid claims (USD)" with $2.0M-$14.0M ticks; region legend "Actual (observed)" (solid teal-green swatch) and "Projected (IBNR)" (hatched pale swatch). All text dark on light, readable.
+      Data: 10x10 grid; observed upper-left triangle in full-strength Imprint sequential field stops (light green -> teal -> blue as amounts grow); projected lower-right cells mixed halfway to the page with a faint diagonal hatch (grey-teal -> mauve). Bold amounts in every cell, dark on light fills and light on dark fills. Staircase boundary along the latest diagonal is clear. Observed values vary per year (e.g. 2021/2 $3.7M vs 2020/2 $3.0M).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title in light ink, axis titles, headers, row labels, factor row, color-bar title and ticks and legend labels all light on dark; no dark-on-dark text.
-      Data: the continuous ramp uses the dark field stops (olive → green → #009E73 → pale teal/lavender), so observed cells brighten with amount; projected cells are mixed halfway toward the dark page with a faint light hatch, darker and muted, keeping the intensity order. Cell text flips to dark on the bright observed cells and light elsewhere; all readable. Actual swatch is #009E73-like green, matching observed cells. Cell gaps are page-colored 1px lines.
+      Chrome: title, axis titles, headers, row labels, factor row, color-bar title/ticks and legend labels all light on dark; no dark-on-dark text.
+      Data: ramp uses the dark field stops (olive -> green -> #009E73 -> pale teal/lavender); projected cells mixed toward the dark page with a faint light hatch, muted but keeping the intensity order. Cell text flips to dark on the bright observed cells, light elsewhere; all readable. Actual swatch is a green the observed cells carry.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -71,45 +60,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Bold 15px cell amounts, 16-17px labels, 22px title; Lab-based text
-          color keeps every label readable in both themes
+        comment: Bold 15px cell amounts, 16-17px labels, 22px title; Lab-lightness
+          text color keeps every amount readable on solid and hatched cells in both
+          themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; factor row, color bar and legend are evenly spaced
+        comment: No text collisions; factor row, color bar and region legend evenly
+          stacked
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: 'Light render: Actual swatch is navy, a color no observed cell shows
-          (defect line)'
+        passed: true
+        comment: Cells, hatch and both legend swatches visible in both themes; Actual
+          swatch carries the median observed color
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Projected region is told apart by hatch and lightness, not hue alone
+        comment: Projected region told apart by hatch and lightness, not hue alone
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 900px grid centered on the square canvas with balanced margins
+        comment: 900px grid centered on the square canvas, balanced margins, nothing
+          clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles; color bar titled with unit (USD)
+        comment: Descriptive axis titles; color bar titled with its unit (USD)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: t.seqFields theme stops for the cells and color bar; correct backgrounds
+        comment: 't.seqFields theme stops for cells and color bar; #FAF8F1 / #1A1A17
+          backgrounds'
     design_excellence:
       score: 11
       max: 20
@@ -119,8 +112,8 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Clear hierarchy beyond baseline: bold cell values and factors in
-          ink vs inkSoft labels, perceptual Lab-based text contrast'
+        comment: 'Beyond baseline: bold ink values and factors against inkSoft labels,
+          perceptual Lab-based text contrast per cell'
       - id: DE-02
         name: Visual Refinement
         score: 3
@@ -133,7 +126,7 @@ review:
         score: 3
         max: 6
         passed: false
-        comment: Projected cells are faded toward the page, so the observed triangle
+        comment: Projected cells faded halfway toward the page so the observed triangle
           is the focal layer and estimates recede
     spec_compliance:
       score: 14
@@ -150,14 +143,14 @@ review:
         score: 3
         max: 4
         passed: false
-        comment: 'C5: factors sit under the later period only, not aligned with the
-          two periods they link (defect line); all other Notes met'
+        comment: 'C3: amounts shown as $2.4M / $845K abbreviations, no thousands separator
+          (defect line); factors now centered on the column boundaries they link (C5)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Every cell at its year and period; color bar covers the full range
+        comment: Every cell at its year and period; color bar spans the full range
           with readable ticks
       - id: SC-04
         name: Title & Legend
@@ -166,7 +159,7 @@ review:
         passed: true
         comment: Correct title format; color bar plus Actual/Projected region legend
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -174,22 +167,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Observed and projected regions, diagonal, factors, magnitude color
-          all shown
+        comment: Observed and projected regions, latest diagonal, factors and magnitude
+          color all shown
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: Real actuarial context, but every year develops with identical factors
-          (defect line)
+        passed: true
+        comment: Real actuarial context with per-year variation in observed development;
+          factors derived volume-weighted from observed cells
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Checked 845K×2.85 = $2.4M (cell 2015/2) and tapering factors 2.85→1.01;
-          amounts $845K–$15.7M plausible
+        comment: Amounts $845K-$15.8M and factors tapering from ~2.9x to 1.01x are
+          plausible for a paid triangle; checked 845K x ~2.8 ≈ $2.4M in cell 2015/2
     code_quality:
       score: 10
       max: 10
@@ -199,14 +192,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Top-to-bottom: columns, data block, scales, defs, labels, cells,
+        comment: 'Top to bottom: columns, data block, scales, defs, labels, cells,
           factors, legends, title'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic data
+        comment: Fixed-seed LCG, deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -224,10 +217,10 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: 'Mounts one svg in #container sized from ANYPLOT_SIZE; orientation
-          directive; no animation'
+        comment: 'One svg in #container sized from ANYPLOT_SIZE; orientation directive;
+          no animation'
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -235,24 +228,24 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Data joins via .join for cells/headers/factors, d3.extent, multi-stop
-          scaleLinear, axisBottom reused for the color bar
+        comment: Data joins via .join for cells, headers, row labels and factors;
+          d3.extent/d3.sum/d3.median; axisBottom reused as the color-bar axis
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: false
-        comment: SVG <pattern> hatching and <linearGradient> in defs, d3.lab perceptual
-          lightness and d3.interpolateRgb for the projected blend
+        comment: SVG <pattern> hatching and <linearGradient> in defs; d3.lab and d3.interpolateRgb
+          for the projected blend
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  rendered_at: '2026-12-13T09:57:01Z'
+  rendered_at: '2026-12-13T10:05:42Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - colorbar
+  - annotations
   - custom-legend
   patterns:
   - data-generation
