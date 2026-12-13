@@ -1,20 +1,26 @@
 // anyplot.ai
 // pictogram-basic: Pictogram Chart (Isotype Visualization)
-// Library: d3 7.9.0 | JavaScript 22.22.3
-// Quality: 92/100 | Created: 2026-06-03
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 82/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 
-const UNIT = 5; // each icon represents 5,000 tonnes
+// Columns: set these to your data's column names
+const FRUIT = "Fruit";  // role: category
+const PRODUCTION = "Annual production (thousands of tonnes)";  // role: value
 
+// Data: replace this block with your own records, one object per row
 const data = [
-  { label: "Apples",       value: 35 },
-  { label: "Oranges",      value: 22 },
-  { label: "Bananas",      value: 48 },
-  { label: "Grapes",       value: 16 },
-  { label: "Strawberries", value: 28 },
+  { [FRUIT]: "Apples", [PRODUCTION]: 35 },
+  { [FRUIT]: "Oranges", [PRODUCTION]: 22 },
+  { [FRUIT]: "Bananas", [PRODUCTION]: 48 },
+  { [FRUIT]: "Grapes", [PRODUCTION]: 16 },
+  { [FRUIT]: "Strawberries", [PRODUCTION]: 28 },
 ];
+
+// Plot: reads only data and the constants above
+const UNIT = 5; // each icon represents 5,000 tonnes
 
 const margin = { top: 90, right: 70, bottom: 110, left: 190 };
 const iw = width - margin.left - margin.right;
@@ -30,7 +36,7 @@ const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.t
 const rowH = ih / data.length;
 const iconR = Math.min(rowH * 0.26, 26);
 const iconSpacing = iconR * 2.6;
-const maxIcons = Math.ceil(d3.max(data, (d) => d.value) / UNIT);
+const maxIcons = Math.ceil(d3.max(data, (d) => d[PRODUCTION]) / UNIT);
 
 // Row separators (subtle)
 for (let i = 1; i < data.length; i++) {
@@ -42,8 +48,8 @@ for (let i = 1; i < data.length; i++) {
 
 // Draw each category row
 data.forEach((d, i) => {
-  const fullIcons = Math.floor(d.value / UNIT);
-  const frac = (d.value % UNIT) / UNIT;
+  const fullIcons = Math.floor(d[PRODUCTION] / UNIT);
+  const frac = (d[PRODUCTION] % UNIT) / UNIT;
   const totalIcons = fullIcons + (frac > 0 ? 1 : 0);
   const color = t.palette[i % t.palette.length];
   const cy = i * rowH + rowH / 2;
@@ -57,7 +63,7 @@ data.forEach((d, i) => {
     .attr("fill", t.ink)
     .style("font-size", "18px")
     .style("font-weight", "500")
-    .text(d.label);
+    .text(d[FRUIT]);
 
   // Draw icons
   for (let j = 0; j < maxIcons; j++) {
@@ -69,12 +75,12 @@ data.forEach((d, i) => {
         .attr("cx", cx).attr("cy", cy).attr("r", iconR)
         .attr("fill", color);
     } else if (j === fullIcons && frac > 0) {
-      // Partial icon using clipPath (coordinates in SVG root space)
+      // Partial icon using clipPath (coordinates in the translated group's space)
       const clipId = `clip-${i}-${j}`;
       defs.append("clipPath").attr("id", clipId)
         .append("rect")
-        .attr("x", margin.left + cx - iconR)
-        .attr("y", margin.top + cy - iconR)
+        .attr("x", cx - iconR)
+        .attr("y", cy - iconR)
         .attr("width", iconR * 2 * frac)
         .attr("height", iconR * 2);
 
@@ -110,7 +116,7 @@ data.forEach((d, i) => {
     .attr("fill", t.ink)
     .style("font-size", "16px")
     .style("font-weight", "600")
-    .text(`${d.value}k t`);
+    .text(`${d[PRODUCTION]}k t`);
 });
 
 // Legend at bottom
@@ -135,7 +141,7 @@ svg.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
   .style("font-size", "15px")
-  .text("Annual Fruit Production (thousands of tonnes)");
+  .text(`Annual Fruit Production (${PRODUCTION.slice(PRODUCTION.indexOf("(") + 1, -1)})`);
 
 // Title
 svg.append("text")
