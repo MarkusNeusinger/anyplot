@@ -9,53 +9,51 @@ const margin = { top: 130, right: 50, bottom: 90, left: 100 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data: nitrogen fertilization rate vs. grain yield ----------------------
-// Deterministic LCG so the "random" noise is reproducible across runs.
-function makeRng(seed) {
-  let state = seed >>> 0;
-  return () => {
+// Constants
+const SMOOTHING_FRACTION = 0.35; // share of the points in each local window (spec: 0.3-0.5)
+
+// Columns: set these to your data's column names
+const NITROGEN = "Nitrogen Applied (kg/ha)"; // role: x
+const YIELD = "Grain Yield (t/ha)"; // role: y
+
+// Data: replace this block with your own records, one object per row
+// Fixed-seed LCG so the noise is reproducible; the response rises, plateaus and
+// declines slightly past the optimal rate (over-fertilization penalty).
+const data = (() => {
+  let state = 42;
+  const rng = () => {
     state = (Math.imul(1664525, state) + 1013904223) >>> 0;
     return state / 4294967296;
   };
-}
-const rng = makeRng(42);
-function randNormal() {
-  const u1 = Math.max(rng(), 1e-9);
-  const u2 = rng();
-  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-}
+  const randNormal = () => {
+    const u1 = Math.max(rng(), 1e-9);
+    const u2 = rng();
+    return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+  };
+  const rates = Array.from({ length: 140 }, () => rng() * 280);
+  return rates.map((rate) => ({
+    [NITROGEN]: rate,
+    [YIELD]: Math.max(
+      0.2,
+      2.0 + 6.5 * (1 - Math.exp(-rate / 70)) - 0.00004 * rate * rate + randNormal() * 0.65,
+    ),
+  }));
+})();
 
-// True agronomic response: yield rises with applied nitrogen, then plateaus
-// and slightly declines past the optimal rate (over-fertilization penalty).
-function trueYield(nitrogenRate) {
-  return (
-    2.0 +
-    6.5 * (1 - Math.exp(-nitrogenRate / 70)) -
-    0.00004 * nitrogenRate * nitrogenRate
-  );
-}
-
-const pointCount = 140;
-const nitrogenRate = Array.from({ length: pointCount }, () => rng() * 280);
-const grainYield = nitrogenRate.map(
-  (rate) => Math.max(0.2, trueYield(rate) + randNormal() * 0.65),
-);
-
-// --- LOWESS: tricube-weighted local linear regression ------------------------
-function lowess(xs, ys, frac) {
+// Plot: reads only data and the constants above
+// LOWESS: tricube-weighted local linear regression, evaluated at every x
+function lowess(points, frac) {
+  const xs = points.map((d) => d[NITROGEN]);
+  const ys = points.map((d) => d[YIELD]);
   const n = xs.length;
-  const k = Math.max(2, Math.round(frac * n));
+  const k = Math.max(2, Math.min(n, Math.round(frac * n)));
   return xs.map((xi) => {
     const dists = xs.map((x) => Math.abs(x - xi));
     const bandwidth = [...dists].sort((a, b) => a - b)[k - 1] || 1e-9;
-    const weights = dists.map((d) => {
-      const u = Math.min(d / bandwidth, 1);
-      return Math.pow(1 - Math.pow(u, 3), 3);
-    });
-
     let sw = 0, swx = 0, swy = 0, swxy = 0, swxx = 0;
     for (let j = 0; j < n; j++) {
-      const w = weights[j];
+      const u = Math.min(dists[j] / bandwidth, 1);
+      const w = Math.pow(1 - Math.pow(u, 3), 3);
       sw += w;
       swx += w * xs[j];
       swy += w * ys[j];
@@ -64,23 +62,23 @@ function lowess(xs, ys, frac) {
     }
     const denom = sw * swxx - swx * swx;
     const slope = Math.abs(denom) < 1e-9 ? 0 : (sw * swxy - swx * swy) / denom;
-    const intercept = (swy - slope * swx) / sw;
-    return intercept + slope * xi;
+    return (swy - slope * swx) / sw + slope * xi;
   });
 }
 
-const smoothingFraction = 0.35;
-const lowessFit = lowess(nitrogenRate, grainYield, smoothingFraction);
-const fitOrder = d3.range(pointCount).sort((a, b) => nitrogenRate[a] - nitrogenRate[b]);
-const fitCurve = fitOrder.map((i) => ({ x: nitrogenRate[i], y: lowessFit[i] }));
+const points = data.filter((d) => d[NITROGEN] != null && d[YIELD] != null);
+const fitted = lowess(points, SMOOTHING_FRACTION);
+const fitCurve = points
+  .map((d, i) => ({ x: d[NITROGEN], y: fitted[i] }))
+  .sort((a, b) => a.x - b.x);
 
 // --- SVG mount ----------------------------------------------------------------
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
 const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
 
 // --- Scales ---------------------------------------------------------------
-const x = d3.scaleLinear().domain([0, 280]).nice().range([0, iw]);
-const y = d3.scaleLinear().domain([0, d3.max(grainYield) * 1.08]).nice().range([ih, 0]);
+const x = d3.scaleLinear().domain([0, d3.max(points, (d) => d[NITROGEN])]).nice().range([0, iw]);
+const y = d3.scaleLinear().domain([0, d3.max(points, (d) => d[YIELD]) * 1.08]).nice().range([ih, 0]);
 
 // --- Gridlines (y-axis only, for a subtler chrome) ---------------------------
 g.append("g")
@@ -103,20 +101,20 @@ g.append("text")
   .attr("x", iw / 2).attr("y", ih + 60)
   .attr("text-anchor", "middle")
   .attr("fill", t.ink).style("font-size", "18px")
-  .text("Nitrogen Applied (kg/ha)");
+  .text(NITROGEN);
 g.append("text")
   .attr("transform", "rotate(-90)")
   .attr("x", -ih / 2).attr("y", -70)
   .attr("text-anchor", "middle")
   .attr("fill", t.ink).style("font-size", "18px")
-  .text("Grain Yield (t/ha)");
+  .text(YIELD);
 
 // --- Scatter points -----------------------------------------------------------
 g.selectAll("circle")
-  .data(d3.range(pointCount))
+  .data(points)
   .join("circle")
-  .attr("cx", (i) => x(nitrogenRate[i]))
-  .attr("cy", (i) => y(grainYield[i]))
+  .attr("cx", (d) => x(d[NITROGEN]))
+  .attr("cy", (d) => y(d[YIELD]))
   .attr("r", 6)
   .attr("fill", t.palette[0])
   .attr("fill-opacity", 0.55)
@@ -151,6 +149,7 @@ g.append("text")
   .attr("x", x(peak.x)).attr("y", y(peak.y) - 18)
   .attr("text-anchor", "middle")
   .attr("fill", t.ink).style("font-size", "14px").style("font-weight", "600")
+  .attr("stroke", t.pageBg).attr("stroke-width", 4).attr("paint-order", "stroke")
   .text(`Optimal ≈ ${Math.round(peak.x)} kg/ha`);
 
 // --- Legend -----------------------------------------------------------------
@@ -164,7 +163,7 @@ legend.append("line").attr("x1", 0).attr("x2", 16).attr("y1", 28).attr("y2", 28)
   .attr("stroke", t.palette[1]).attr("stroke-width", 4).attr("stroke-linecap", "round");
 legend.append("text").attr("x", 24).attr("y", 33)
   .attr("fill", t.inkSoft).style("font-size", "14px")
-  .text(`LOWESS fit (frac = ${smoothingFraction})`);
+  .text(`LOWESS fit (frac = ${SMOOTHING_FRACTION})`);
 
 // --- Title --------------------------------------------------------------------
 const titleText = "Nitrogen Fertilization Response · scatter-regression-lowess · javascript · d3 · anyplot.ai";
