@@ -194,7 +194,7 @@ chart.setOption({
               coord: [tLabel(mid), vLabel(eyeHigh)],
               symbol: "arrow",
               symbolSize: 9,
-              label: { show: true, formatter: `Height ${eyeHeight.toFixed(2)} V`, color: t.ink, fontSize: 16, fontWeight: "bold", position: "end", distance: 6 },
+              label: { show: true, formatter: `Height ${eyeHeight.toFixed(2)} V`, color: t.ink, fontSize: 16, fontWeight: "bold", position: "insideStartTop", distance: 6 },
             },
           ],
           // Eye width: horizontal arrow at the crossing level
@@ -209,7 +209,7 @@ chart.setOption({
               coord: [tLabel(eyeRight), vLabel(vCross)],
               symbol: "arrow",
               symbolSize: 9,
-              label: { show: true, formatter: `Width ${eyeWidth.toFixed(2)} UI`, color: t.ink, fontSize: 16, fontWeight: "bold", position: "end", distance: 6 },
+              label: { show: true, formatter: `Width ${eyeWidth.toFixed(2)} UI`, color: t.ink, fontSize: 16, fontWeight: "bold", position: "insideEndTop", distance: 6 },
             },
           ],
         ],
