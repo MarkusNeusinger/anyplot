@@ -2,9 +2,9 @@ library: d3
 language: javascript
 specification_id: skewt-logp-atmospheric
 created: '2026-08-26T11:51:01Z'
-updated: '2026-12-13T14:00:38Z'
+updated: '2026-12-13T14:08:31Z'
 generated_by: claude-sonnet
-workflow_run: 49118019895
+workflow_run: 49118834596
 issue: 3802
 language_version: 22.23.5
 library_version: 7.9.2
@@ -12,29 +12,22 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/skewt-log
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/skewt-logp-atmospheric/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/skewt-logp-atmospheric/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/skewt-logp-atmospheric/javascript/d3/plot-dark.html
-quality_score: 85
+quality_score: 87
 review:
   strengths:
   - 'Physically computed reference families: dry adiabats from Poisson''s equation,
-    moist adiabats by integrating the pseudo-adiabatic lapse rate (verified at 400
-    hPa against an independent integration), mixing-ratio lines by inverting Bolton''s
-    formula'
-  - Correct 45-degree skew composed from d3.scaleLog (inverted, surface at the bottom)
-    and a linear temperature scale inside one d3.line accessor
+    moist adiabats by integrating the pseudo-adiabatic lapse rate, mixing-ratio lines
+    by inverting Bolton''s formula'
+  - Correct 45-degree skew composed from an inverted d3.scaleLog and a linear temperature
+    scale inside one d3.line accessor
   - 'Clear hierarchy: 4 px solid green temperature and dashed blue dewpoint over thin
     translucent ochre, dotted lavender and dashed cyan families'
   - Every line type is keyed by color and dash pattern in a theme-adaptive legend;
     both themes flip chrome correctly
-  - SVG clipPath keeps all reference curves and labels inside the frame
+  - SVG clipPath keeps all reference curves inside the frame
   - Data block with named column constants and scales derived from the data's pressure
     range
   weaknesses:
-  - 'VQ-02 (both): reference lines run through reference text — the ''10'' g/kg mixing-ratio
-    label at 400 hPa is crossed by the 30 °C moist adiabat, and the bottom isotherm
-    labels ''0'' and ''10'' sit on mixing-ratio dashes → each label on a clear patch,
-    e.g. a page-colored halo (paint-order stroke in t.bg) behind the label text. Likely
-    cause: the mixing-ratio-label and isotherm-label texts drawn inside the clipped
-    group with no background or stroke.'
   - 'Suggestion: the 24 and 32 g/kg mixing-ratio lines are drawn but their labels
     at 400 hPa fall outside the frame and are clipped; label them where they leave
     the frame instead.'
@@ -43,18 +36,18 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, square 2400x2400 canvas
-      Chrome: bold title "Radiosonde Sounding · skewt-logp-atmospheric · javascript · d3 · anyplot.ai" at ~60% width; "Pressure (hPa)" rotated on the left with isobar ticks 100-1000 on an inverted log scale; "Temperature (°C)" below with isotherm values -40..40 along the bottom edge; cyan mixing-ratio labels 1-16 at 400 hPa; framed legend top-left. All dark ink, readable
+      Chrome: bold title "Radiosonde Sounding · skewt-logp-atmospheric · javascript · d3 · anyplot.ai" at ~60% width; "Pressure (hPa)" rotated on the left with isobar ticks 100-1000 on an inverted log scale; "Temperature (°C)" below, with isotherm values -40..40 along the bottom edge inside the frame on page-colored halos; cyan mixing-ratio labels 1-16 at 400 hPa, also haloed; framed legend top-left. All dark ink, readable
       Data: brand green #009E73 solid 4 px temperature profile and blue dashed dewpoint profile (dewpoint left of temperature at every level, dry layer near 700 hPa, tropopause kink at 250 hPa); thin translucent ochre dry adiabats, lavender dotted moist adiabats, cyan dashed mixing-ratio lines and grey 45° isotherms behind them
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: title, axis titles, tick labels and legend text flip to light ink; legend box uses the elevated dark surface; no dark-on-dark text
-      Data: identical categorical colors to the light render (green, blue, ochre, lavender, cyan); grid and isotherms in the dark grid token
+      Chrome: title, axis titles, tick labels and legend text flip to light ink; legend box on the elevated dark surface; label halos in the dark page color; no dark-on-dark text
+      Data: categorical colors identical to the light render (green, blue, ochre, lavender, cyan); grid and isotherms in the dark grid token
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -63,16 +56,15 @@ review:
         max: 8
         passed: true
         comment: All text sized explicitly (title ~20 px, axis titles 16 px, isobar
-          ticks 14 px, isotherm/mixing-ratio/legend 13 px) and readable at full size
-          in both themes
+          ticks 14 px, isotherm, mixing-ratio and legend labels 13 px) and readable
+          at full size in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: The '10' g/kg mixing-ratio label is crossed by the 30 °C moist adiabat
-          and the bottom isotherm labels '0' and '10' sit on mixing-ratio dashes (defect
-          line); profiles and legend are clear
+        comment: Mixing-ratio and isotherm labels carry page-colored paint-order halos,
+          so no reference line crosses text; profiles and legend are clear
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -85,7 +77,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Every family is told apart by color AND dash pattern; no red-green
+        comment: Every family is told apart by color and dash pattern; no red-green
           signal
       - id: VQ-05
         name: Layout & Canvas
@@ -93,7 +85,7 @@ review:
         max: 4
         passed: true
         comment: Square 2400x2400 canvas, the diagram fills it with balanced margins;
-          title at ~60% width; nothing cut off
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -105,11 +97,11 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Temperature #009E73; dewpoint in Imprint blue (moisture, semantic
-          exception); reference families in Imprint hues; #FAF8F1 / #1A1A17 backgrounds,
-          chrome flips correctly'
+        comment: 'Temperature #009E73, dewpoint and reference families in Imprint
+          hues identical across themes; #FAF8F1 / #1A1A17 backgrounds, chrome flips
+          correctly'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -122,17 +114,17 @@ review:
           beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: clipPath windows every reference family to the frame, mixing-ratio
-          values placed inline at the 400 hPa terminus, isotherm values tucked along
+        comment: clipPath windows every reference family to the frame; mixing-ratio
+          values placed inline at the 400 hPa terminus; isotherm values tucked along
           the bottom edge
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
+        passed: false
         comment: Profiles are the most prominent lines as the spec asks; no further
           focal point chosen
     spec_compliance:
@@ -177,8 +169,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Moist boundary layer, dry mid-level layer, tropopause near 250 hPa
-          and an isothermal stratosphere
+        comment: Moist boundary layer, dry mid-level layer near 700 hPa, tropopause
+          near 250 hPa and a near-isothermal stratosphere
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -190,10 +182,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: No Check values in the spec; checked isobar spacing against log10
-          ratios (~1560 px/decade at display scale), the 20 °C and 30 °C moist adiabats
-          at 400 hPa (-19.6 and -0.2 °C) against an independent integration, and dewpoint
-          ≤ temperature at all 20 levels
+        comment: No Check values in the spec; checked 45° skew (SKEW=1 px per px),
+          dewpoint <= temperature at all 20 levels, and standard dry-adiabat (Poisson,
+          kappa 0.286) and pseudo-adiabatic lapse-rate formulas in code
     code_quality:
       score: 10
       max: 10
@@ -203,14 +194,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Constants → physics helpers → columns → Data block → plot; pure math
+        comment: Constants, physics helpers, columns, Data block, plot; pure math
           helpers and short toX/toY above first use cost nothing
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hardcoded sounding
+        comment: Deterministic hard-coded sounding
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -238,33 +229,28 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: d3.scaleLog inverted domain, d3.line().defined() with a custom skew
-          accessor, selection.join data joins for every family
+        comment: Inverted d3.scaleLog, d3.line().defined() with a custom skew accessor,
+          selection.join data joins for every family
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
+        passed: false
         comment: SVG clipPath windowing and a skewed coordinate system composed from
           d3 scales
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  rendered_at: '2026-12-13T13:56:47Z'
+  rendered_at: '2026-12-13T14:04:53Z'
 impl_tags:
   dependencies: []
   techniques:
-  - custom-coordinate-transform
-  - log-scale
-  - clip-path
+  - layer-composition
   - custom-legend
-  - inline-labels
-  patterns:
-  - data-generation
-  - iteration-over-groups
-  dataprep:
-  - numerical-integration
+  - annotations
+  - html-export
+  patterns: []
+  dataprep: []
   styling:
-  - publication-ready
   - alpha-blending
-  - dashed-lines
+  - grid-styling

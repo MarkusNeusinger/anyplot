@@ -2,56 +2,56 @@ library: d3
 language: javascript
 specification_id: sn-curve-basic
 created: '2026-09-02T06:08:01Z'
-updated: '2026-09-02T06:31:34Z'
+updated: '2026-12-13T14:05:32Z'
 generated_by: claude-sonnet
-workflow_run: 33597052654
+workflow_run: 49118536239
 issue: 3826
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sn-curve-basic/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sn-curve-basic/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/sn-curve-basic/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/sn-curve-basic/javascript/d3/plot-dark.html
-quality_score: 90
+quality_score: 87
 review:
   strengths:
-  - Correct log-log S-N curve with all three required reference lines (Ultimate strength,
-    Yield strength, Endurance limit) labeled inline instead of cluttering a separate
-    legend
-  - Custom superscript tick formatting on the log x-axis (10³, 10⁴, …) is a distinctive
-    D3 touch that reads cleanly in both themes
-  - Realistic AISI 4140 material properties with a correctly calibrated Basquin power-law
-    fit that transitions to a flat endurance-limit asymptote beyond ~2×10⁶ cycles
-  - 'Both renders are fully theme-correct: identical Imprint data colors (green markers,
-    lavender fit line), readable chrome, warm off-white/near-black backgrounds'
-  - Legend is dynamically positioned relative to the endurance-limit line so it never
-    collides with data points or reference lines
+  - 'Correct log-log S-N chart: d3.scaleLog on both axes with explicit decade tickValues
+    derived from the domain and a superscript tickFormat (10³…10⁷) that reads cleanly
+    in both themes'
+  - All three required reference lines (ultimate 950, yield 770, endurance 430 MPa)
+    are dashed, low-opacity and labelled inline with name and value, so no separate
+    legend is needed for them
+  - Basquin fit is computed from the data (log N regressed on log S, then inverted)
+    and drawn with d3.line as a sloped segment that meets the endurance limit and
+    runs flat into the infinite-life region
+  - Plain italic labels name the low-cycle, high-cycle and infinite-life regions,
+    positioned from the data-derived transition point, as the spec's characteristic
+    section allows
+  - 'Idiomatic d3: data join for the coupons, axis generators, d3.mean/d3.sum for
+    the fit; all chrome threaded through ANYPLOT_TOKENS so both themes are correct'
+  - Plausible AISI 4140 quenched-and-tempered data with three coupons per stress level
+    and decade-scale scatter
   weaknesses:
-  - A few coupon markers at the same stress level (650, 550, 500, 470, 440 MPa) sit
-    close enough to visually merge into overlapping blobs — slightly wider jitter
-    spread or a smaller marker radius for tightly clustered levels would improve individual-point
-    legibility
-  - Axis domain (spine) lines are kept on both axes rather than reduced further —
-    acceptable per the L-shaped default, but leaves slightly more chrome than a maximally
-    refined version
-  - The spec's three named fatigue regions (low-cycle plastic / high-cycle elastic
-    / infinite-life) are implied by the curve shape but never explicitly delineated
-    or labeled
+  - 'Suggestion: the legend''s fit label sets the exponent as a detached ''N ᵇ'';
+    a tspan with baseline-shift would keep the exponent tight to N.'
+  - 'Suggestion: the ''Low-cycle (plastic)'' label sits over coupons tested below
+    the yield strength; one or two stress levels above yield would let the data span
+    the plastic region it names.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Title "sn-curve-basic · javascript · d3 · anyplot.ai" in bold dark text, clearly visible. X-axis "Cycles to Failure, N" with log-scale superscript ticks (10³–10⁷), y-axis "Stress Amplitude, σ (MPa)" with linear-labeled log ticks (400–1,000). Three dashed gray reference lines labeled "Ultimate strength — 950 MPa", "Yield strength — 770 MPa", "Endurance limit — 430 MPa" — all readable. Subtle horizontal grid lines only.
-      Data: First series (coupon test results) rendered as green (#009E73) circles with light-colored strokes; Basquin fit line rendered in lavender/purple (Imprint palette position 2). Legend bottom-right labels both series correctly.
-      Legibility verdict: PASS — all text is clearly readable against the light background, no light-on-light issues.
+      Background: warm off-white, #FAF8F1, not pure white.
+      Chrome: bold dark title "sn-curve-basic · javascript · d3 · anyplot.ai" centred at top; x-axis "Cycles to Failure, N" with superscript decade ticks 10³–10⁷; y-axis "Stress Amplitude, σ (MPa)" with log ticks 400–900; subtle horizontal grid; three dashed grey reference lines labelled "Ultimate strength — 950 MPa", "Yield strength — 770 MPa", "Endurance limit — 430 MPa"; italic region labels "Low-cycle (plastic)", "High-cycle (elastic)", "Infinite life" just under the ultimate line. All readable, nothing overlaps.
+      Data: 24 green (#009E73) circles with page-coloured outline, three per stress level from 700 down to 440 MPa, falling from ~10³ to ~1.5×10⁶ cycles; lavender (#C475FD) Basquin fit line through the scatter, flat along 430 MPa beyond ~2×10⁶ cycles. Legend at lower right (coupon marker, fit line).
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Title and axis labels render in light/white text, tick labels and reference-line labels in light gray — all clearly legible against the dark surface. Grid lines subtle and visible. No dark-on-dark failures observed.
-      Data: Confirmed identical to light render — green (#009E73) markers and lavender fit line, unchanged across themes; only chrome (background, text, grid) flipped.
-      Legibility verdict: PASS — all text is clearly readable against the dark background, no dark-on-dark issues detected.
+      Background: warm near-black, #1A1A17, not pure black.
+      Chrome: title and axis titles in light ink, tick, reference and region labels in light grey, all clearly readable; grid subtle but visible; no dark-on-dark text.
+      Data: same green markers and lavender fit line as the light render; only chrome flipped.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -59,73 +59,73 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (15px ticks, 17px axis labels, 22px
-          title, 14px reference labels); readable in both themes and well-proportioned
+        comment: Font sizes set explicitly (15px ticks, 17px axis titles, 22px title,
+          14-15px labels); readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlaps other text, data, or the legend
+        comment: No text collides with text, data or legend; partial coupon overlap
+          at one stress level is permitted by the spec
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Markers sized well for sparse data (24 points), but a few same-stress-level
-          coupons overlap into partial blobs
+        comment: 24 points at r=8 with 0.8 opacity and page outline suit the sparse
+          data; legend glyphs match marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/purple contrast with white-stroked markers, CVD-safe, no red-green
-          reliance
+        comment: Green markers vs lavender fit, grey dashed references; CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills ~68% of canvas, balanced margins, legend anchored near
-          data
+        comment: Plot area fills the canvas with balanced margins; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis labels with units (N, MPa)
+        comment: Descriptive axis titles with units (N, MPa)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, fit line uses canonical position 2 (#C475FD);
-          theme-correct backgrounds and chrome in both renders'
+        comment: 'Coupons #009E73, fit #C475FD (Imprint 2); correct backgrounds and
+          chrome in both renders'
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Thoughtful inline reference-line labels, superscript log ticks, and
-          Imprint color use — clearly above defaults
+        comment: Inline name-and-value reference labels, superscript decade ticks
+          and a deliberate ink/inkSoft hierarchy go beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Subtle y-only grid, tick marks removed, generous whitespace; domain
-          lines still kept on both axes
+        comment: Reference lines dashed at reduced opacity so they recede behind data;
+          legend anchored under the endurance line clear of the scatter; tick marks
+          removed
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Reference lines and fit curve create clear visual hierarchy guiding
-          the reader toward the fatigue trend
+        comment: Region labels placed from the data-derived knee plus the flat endurance
+          segment guide the eye from low-cycle to infinite life
     spec_compliance:
       score: 15
       max: 15
@@ -135,113 +135,124 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct log-log S-N (Wöhler) curve with scatter + fit
+        comment: Log-log S-N scatter with fit and the three required reference lines;
+          nothing beyond the basic variant
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Log-log axes, all three reference lines, multi-specimen scatter,
-          Basquin fit line all present
+        comment: Log axes, three labelled reference lines, multi-specimen scatter,
+          Basquin fit; C1-C5 all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Stress on y, cycles on x, both log scale, full data range visible
+        comment: Cycles on x, stress on y, both log; every coupon at its own value;
+          axes fitted with readable ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exact; legend labels match the two series
+        comment: Mandated title format; legend names coupons and fit, references labelled
+          directly
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Shows coupon scatter, fit line, and flat endurance region; low-cycle
-          region only minimally represented (3 points near 10^3)
+        comment: Scatter at each level, sloped high-cycle region, knee at the endurance
+          limit and flat infinite-life segment
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Real, neutral engineering scenario: AISI 4140 steel fatigue testing'
+        comment: AISI 4140 Q&T steel fatigue coupons - real, neutral engineering scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Ultimate/yield/endurance values and transition cycle count are factually
-          plausible for Q&T steel
+        comment: UTS 950, yield 770, endurance 430 MPa (~0.45 UTS) and knee at ~2e6
+          cycles are plausible; no Check values in the spec
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: A few small helper functions (LCG, Basquin math, superscript formatting)
-          are justified but add structure beyond pure linear script
+        comment: Top to bottom; Data block is an IIFE with seeded generator; only
+          short helpers (toSuperscript, cyclesAtStress)
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic seeded LCG (seed=42)
+        comment: Seeded LCG (seed 42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only the global d3 is used
+        comment: Only the global d3
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, appropriately complex, no fake functionality
+        comment: Fit regression written out because d3 has no regression; appropriate
+          complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Correctly mounts into #container per the D3 harness contract'
+        comment: 'Mounts into #container per the harness contract; d3 v7 API'
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Expert use of scaleLog, axisBottom/axisLeft, d3.line(), and modern
-          .data().join() pattern
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: Custom superscript tickFormat and hand-built grid/legend leverage
-          D3's low-level control distinctively
+        comment: scaleLog, axisBottom/axisLeft generators, .data().join() for coupons,
+          d3.line for the fit
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Custom superscript tickFormat with explicit decade tickValues on
+          the log axis
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T14:02:03Z'
 impl_tags:
   dependencies: []
   techniques:
   - manual-ticks
   - annotations
   - custom-legend
+  - layer-composition
+  - html-export
   patterns:
   - data-generation
-  dataprep: []
+  - iteration-over-groups
+  dataprep:
+  - regression
   styling:
+  - publication-ready
   - alpha-blending
-  - grid-styling
