@@ -2,125 +2,100 @@ library: d3
 language: javascript
 specification_id: titration-curve
 created: '2026-06-24T11:48:04Z'
-updated: '2026-06-24T12:08:13Z'
+updated: '2026-12-13T15:00:28Z'
 generated_by: claude-sonnet
-workflow_run: 28095707003
+workflow_run: 49124264238
 issue: 4407
-language_version: 22.22.3
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/titration-curve/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/titration-curve/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/titration-curve/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/titration-curve/javascript/d3/plot-dark.html
-quality_score: 90
+quality_score: 89
 review:
   strengths:
-  - Excellent dual-axis layout with derivative curve correctly implemented using d3.axisRight
-    and a secondary y-scale
-  - Perfect data quality — 501-point mathematically correct HCl+NaOH titration with
-    accurate pH values, equivalence at pH 7
-  - All font sizes explicitly set and theme tokens correctly threaded through all
-    DOM elements (title, ticks, axis labels, legend, annotation)
-  - 'Clean D3 idiom: d3.line() with curveMonotoneX and curveCatmullRom.alpha(0.5),
-    proper datum() / join() usage, no hard-coded canvas sizes'
-  - Code quality is perfect — deterministic mathematical data generation, no fake
-    interactivity, KISS structure
+  - 'Chemically exact HCl/NaOH data computed from stoichiometry: pH 1.0 start, equivalence
+    at 25.0 mL / pH 7.0 found as the derivative maximum, ~12.5 at 50 mL'
+  - 'Per-series d3 curve factories: curveMonotoneX keeps the steep pH curve from overshooting,
+    curveCatmullRom.alpha(0.5) for the derivative'
+  - Secondary dpH/dV axis built with d3.axisRight on its own scale and tinted in the
+    derivative color, tying the axis to its series
+  - Theme tokens threaded through every element; both renders fully legible with identical
+    data colors
   weaknesses:
-  - 'SC-02 partial miss: spec asks to shade the buffer region (pH = pKa ± 1) but the
-    implementation shades a steep transition zone (23–27 mL) which is a different
-    concept — for a strong acid/strong base system there is no pKa, so a chemically
-    accurate alternative (half-equivalence region annotation or omission of buffer
-    zone) should be considered'
-  - 'DE-01 / DE-02 headroom: the design is clean but not yet publication-ready — removing
-    the remaining tick-mark lines (ax.select(.domain) removed but tick lines on xAx
-    and yAxL still use t.inkSoft instead of t.grid), and reducing the Steep transition
-    zone label from 11 px to something even subtler or omitting it would lift polish'
-  - 'VQ-01 minor: Steep transition zone label at 11 px CSS is the smallest text in
-    the chart — at 22 px native on a 3200 px canvas it is borderline; removing or
-    increasing to 12 px would improve legibility at mobile widths'
+  - 'Suggestion: tick lines could use t.grid instead of t.inkSoft to quiet the axes
+    further, as the d3 library prompt''s example does.'
+  - 'Suggestion: a short direct label on the faint pH 7 guide (e.g. ''neutral'') would
+    explain the line without the legend.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white consistent with #FAF8F1 — correct anyplot light surface.
-      Chrome: Title "titration-curve · javascript · d3 · anyplot.ai" in dark ink (~22 px) clearly
-        readable; left y-axis label "pH" and x-axis label "Volume of NaOH Added (mL)" in dark ink
-        (16 px) clearly readable; right y-axis label "dpH/dV (pH per mL)" in lavender (#C475FD) at
-        14 px readable; tick labels in secondary ink at 14 px readable; legend text at 13 px
-        readable; annotation "Equivalence point" / "V = 25.0 mL,  pH = 7.0" in ink and inkSoft
-        readable.
-      Data: Primary titration curve in brand green #009E73, stroke-width 3.5, clean sigmoidal shape
-        from pH ~1 to pH ~13. Derivative (dpH/dV) in lavender #C475FD dashed line with a sharp peak
-        at V=25 mL. Equivalence point marker (green circle, r=7) at (25 mL, pH 7). Shaded
-        transition zone (23–27 mL) in pale green at 7% opacity. pH=7 dashed reference line subtle.
-      Legibility verdict: PASS — all text readable against the warm off-white background.
+      Background: warm off-white #FAF8F1.
+      Chrome: bold title 'titration-curve · javascript · d3 · anyplot.ai', axis titles 'Volume of NaOH added (mL)' and 'pH' in dark ink, lavender right axis 'dpH/dV (pH per mL)' 0-40, tick labels readable; legend top-left.
+      Data: green #009E73 S-curve from pH 1 to ~12.5, lavender dashed derivative spike at 25 mL, green marker at (25, 7) with annotation card 'Equivalence point / V = 25.0 mL, pH = 7.0', pale green band 23-27 mL, dashed vertical equivalence line, faint pH 7 guide. 'Steep transition zone' label (13 px) in clear space at the top, right of the dashed line.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Near-black consistent with #1A1A17 — correct anyplot dark surface.
-      Chrome: Title in light ink readable; axis labels in light ink readable; right axis label in
-        lavender readable; tick labels in secondary light color readable; annotation box shows
-        dark elevated background (#242420) with light ink text readable; legend text readable.
-      Data: Titration curve still in #009E73 — identical to light render. Derivative curve still in
-        #C475FD — identical. No color shift between themes confirmed.
-      Legibility verdict: PASS — no dark-on-dark failures detected; all text renders with
-        adequate contrast against the near-black background.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles and ticks in light ink, readable; no dark-on-dark text; annotation card on dark elevated surface.
+      Data: green and lavender identical to light; band label clear at the top.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set (title 22px, axis labels 16px, ticks
-          14px, legend/annotation 13px); all readable in both themes. Minor: ''Steep
-          transition zone'' label at 11px CSS is the smallest element, borderline
-          for mobile scaling.'
+        comment: All sizes explicit (title 22 px, axis titles 16, ticks 13-14, legend/annotation
+          12-13); everything readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping elements; annotation box positioned above equivalence
-          point without collision; legend in top-left clear of all data.
+        comment: 'No text collisions: band label sits in clear space at the top right
+          of the dashed line, annotation card right of the jump, legend top-left clear
+          of data.'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Line chart with 501 pts; stroke-width 3.5 for primary curve, 2.5
-          for derivative; equivalence marker r=7 clearly visible; appropriate sizing
-          throughout.
+        comment: 501-point pH curve at 3.5 px and derivative at 2.5 px dashed; equivalence
+          marker r=7 with page-colored ring; legend line samples match the marks in
+          both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green (#009E73) and lavender (#C475FD) are perceptually distinct
-          and CVD-safe (different hue families with high ΔE under deuteranopia/protanopia).
+        comment: 'Green #009E73 vs lavender #C475FD differ in hue and lightness and
+          in line style (solid vs dashed); no red-green signal.'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Landscape 3200×1800. Good margins (top:80, right:125, bottom:85,
-          left:85). Right axis label at width-20 is tight but all pixels visible —
-          no AR-09 clipping. Good canvas utilization.
+        comment: Landscape 3200x1800, plot fills the canvas with balanced margins;
+          right axis label tight to the edge but fully visible.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X: ''Volume of NaOH Added (mL)'' with units; Y: ''pH'' (dimensionless,
-          correct); right Y: ''dpH/dV (pH per mL)'' with units. Title format correct.'
+        comment: X 'Volume of NaOH added (mL)', Y 'pH', right 'dpH/dV (pH per mL)'
+          — descriptive with units; title format correct.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73 (brand green) ✓; second series #C475FD (Imprint
-          position 2, lavender) ✓; light bg ~#FAF8F1 ✓; dark bg ~#1A1A17 ✓; data colors
-          identical between themes ✓; chrome flips correctly.'
+        comment: 'First series #009E73, second Imprint lavender #C475FD; backgrounds
+          #FAF8F1 / #1A1A17; data colors identical across themes, chrome flips.'
     design_excellence:
       score: 13
       max: 20
@@ -130,27 +105,27 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Clean professional layout with Imprint palette, annotation box with
-          elevated background, derivative axis in matching palette color, reference
-          lines. Good but not publication-ready.
+        comment: 'Beyond baseline: secondary axis ticks, line and label tinted in
+          the derivative color to tie axis to series; annotation card on elevatedBg
+          with a bold title line over a softer detail line.'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Domain strokes removed on main axes; grid y-only in t.grid; right
-          axis in palette color at 0.6 opacity; annotation box uses elevatedBg. Good
-          refinement above defaults.
+        comment: Domain strokes removed on main axes, annotation card with rounded
+          corners, page-colored halo on the marker, band label placed in the empty
+          top of the band.
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: 'Equivalence point has four visual cues: vertical dashed line, marker
-          dot, annotation box, and derivative peak. pH=7 reference line anchors neutrality.
-          Viewer guided to the key chemistry insight.'
+        comment: 'Chosen focal point beyond the Notes: green marker dot with page-colored
+          halo at the equivalence point, a labeled transition-zone band and a faint
+          pH 7 neutrality guide that all converge on the jump.'
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -158,29 +133,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct sigmoidal titration curve with derivative overlay.
+        comment: Correct S-shaped titration curve with optional derivative overlay.
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 'Equivalence point marked with dashed line + annotation ✓; derivative
-          on secondary y-axis ✓; x/y axis labels ✓; pH 0-14 ✓. Buffer region shading:
-          spec asks for pKa±1 buffer region but implementation uses ''steep transition
-          zone'' (23-27 mL) — correct for strong acid/base but conceptually different.'
+        comment: Dashed equivalence line + volume/pH annotation (C2), derivative on
+          secondary axis with label (C3), labeled non-buffer region (C4), pH 0-14
+          with equivalence at 7 (C5), axis labels as the Notes ask.
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'X: volume 0-50 mL ✓; left Y: pH 0-14 ✓; right Y: dpH/dV ✓.'
+        comment: Volume on x (0-50 mL from data extent), pH on y 0-14, derivative
+          on its own 0-40 scale; curveMonotoneX keeps the pH curve from overshooting.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'titration-curve · javascript · d3 · anyplot.ai' ✓; legend
-          labels 'Titration curve (pH)' and 'Derivative (dpH/dV)' match the data ✓.
+        comment: Title 'titration-curve · javascript · d3 · anyplot.ai'; legend for
+          both curves; band directly labeled.
     data_quality:
       score: 15
       max: 15
@@ -190,23 +165,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows full sigmoidal curve, equivalence point, derivative peak, transition
-          zone, pH=7 reference — all aspects of the plot type covered.
+        comment: Shows the flat acid region, the near-vertical jump, the flat base
+          region, the derivative spike and the equivalence point.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Standard 25 mL / 0.1 M HCl + 0.1 M NaOH — textbook chemistry lab
-          scenario, neutral and educational.
+        comment: 25 mL of 0.1 M HCl titrated with 0.1 M NaOH — textbook, neutral lab
+          scenario.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: pH start ~1 (correct for 0.1 M HCl), equivalence at pH 7 ✓, end pH
-          ~13 (correct for excess NaOH). 501 points produce smooth curve. Derivative
-          peak sharp and at exactly 25 mL ✓.
+        comment: 'Checked: start pH 1.0 (0.1 M HCl), equivalence at 25.0 mL and pH
+          7.0, end pH ~12.5 at 50 mL — all computed from the stoichiometry.'
     code_quality:
       score: 10
       max: 10
@@ -216,67 +190,67 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear: data → SVG → scales → grid → curves → axes → labels → legend
-          → title. No functions or classes.'
+        comment: 'Flat top-to-bottom script: constants, data, derivative, scales,
+          layers, axes, legend, title; no functions.'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: All data generated deterministically from mathematical formula —
-          no random elements.
+        comment: Fully deterministic analytic data.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Uses only d3 global and window.ANYPLOT_TOKENS / window.ANYPLOT_SIZE
-          — no unused imports.
+        comment: Only the d3 global and the harness tokens/size.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: 'Clean idiomatic D3: datum(), d3.line(), join(), scaleLinear(). No
-          fake interactivity. Appropriate complexity for the visualization.'
+        comment: Appropriate complexity; central-difference derivative is a few lines
+          with no available d3 call replacing it.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: D3 harness emits plot-light.png + plot-dark.png + HTML. No deprecated
-          functions.
+        comment: 'Renders into #container; harness captures PNG + HTML; current d3
+          v7 API, no transitions.'
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Correct D3 margin convention, datum()-based path rendering, d3.scaleLinear(),
-          d3.axisLeft/Right/Bottom, d3.line() with curve interpolators, d3.max() for
-          domain computation.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: Dual y-axis with d3.axisRight() on a secondary scale; d3.curveMonotoneX
-          for the sigmoidal pH curve; d3.curveCatmullRom.alpha(0.5) for derivative
-          smoothing; central-difference numerical derivative computed in-snippet.
-          These are features that show genuine D3 mastery.
+        comment: Margin convention, scaleLinear with d3.extent/d3.max domains, datum()+d3.line
+          paths, join() for gridlines, axisBottom/axisLeft/axisRight.
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: 'D3 curve factories chosen per series: curveMonotoneX for the monotone
+          pH curve (no overshoot) and centripetal curveCatmullRom.alpha(0.5) for the
+          derivative.'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T14:56:56Z'
 impl_tags:
   dependencies: []
   techniques:
   - twin-axes
   - annotations
+  - custom-legend
   - html-export
   patterns:
   - data-generation
   dataprep: []
   styling:
   - alpha-blending
-  - grid-styling
+  - publication-ready
