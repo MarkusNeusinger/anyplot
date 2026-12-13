@@ -184,7 +184,7 @@ tiles.forEach((tileRows, i) => {
     yAxisIndex: i,
     data: history,
     showSymbol: false,
-    smooth: true,
+    smooth: false,
     lineStyle: { color: statusColor, width: 3 },
     areaStyle: { color: statusColor, opacity: 0.12 },
   });
