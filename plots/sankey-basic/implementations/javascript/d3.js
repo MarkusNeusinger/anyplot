@@ -15,50 +15,50 @@ const margin = { top: 130, right: 200, bottom: 60, left: 200 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data: national energy flow, source -> carrier -> end use (TWh) --------
-const nodeDefs = [
-  { id: "Coal", column: 0 },
-  { id: "Gas", column: 0 },
-  { id: "Nuclear", column: 0 },
-  { id: "Wind", column: 0 },
-  { id: "Solar", column: 0 },
-  { id: "Electricity", column: 1 },
-  { id: "Direct Heat", column: 1 },
-  { id: "Residential", column: 2 },
-  { id: "Commercial", column: 2 },
-  { id: "Industrial", column: 2 },
-  { id: "Transport", column: 2 },
+// Columns: set these to your data's column names
+const SOURCE = "Source";  // role: source
+const TARGET = "Target";  // role: target
+const VALUE = "Energy (TWh)";  // role: value
+
+// Data: national energy flow, source -> carrier -> end use, one row per flow
+const data = [
+  { [SOURCE]: "Coal", [TARGET]: "Electricity", [VALUE]: 40 },
+  { [SOURCE]: "Coal", [TARGET]: "Direct Heat", [VALUE]: 10 },
+  { [SOURCE]: "Gas", [TARGET]: "Electricity", [VALUE]: 25 },
+  { [SOURCE]: "Gas", [TARGET]: "Direct Heat", [VALUE]: 35 },
+  { [SOURCE]: "Nuclear", [TARGET]: "Electricity", [VALUE]: 30 },
+  { [SOURCE]: "Wind", [TARGET]: "Electricity", [VALUE]: 20 },
+  { [SOURCE]: "Solar", [TARGET]: "Electricity", [VALUE]: 15 },
+  { [SOURCE]: "Electricity", [TARGET]: "Residential", [VALUE]: 45 },
+  { [SOURCE]: "Electricity", [TARGET]: "Commercial", [VALUE]: 35 },
+  { [SOURCE]: "Electricity", [TARGET]: "Industrial", [VALUE]: 30 },
+  { [SOURCE]: "Electricity", [TARGET]: "Transport", [VALUE]: 20 },
+  { [SOURCE]: "Direct Heat", [TARGET]: "Residential", [VALUE]: 25 },
+  { [SOURCE]: "Direct Heat", [TARGET]: "Industrial", [VALUE]: 20 },
 ];
 
-const linkDefs = [
-  { source: "Coal", target: "Electricity", value: 40 },
-  { source: "Coal", target: "Direct Heat", value: 10 },
-  { source: "Gas", target: "Electricity", value: 25 },
-  { source: "Gas", target: "Direct Heat", value: 35 },
-  { source: "Nuclear", target: "Electricity", value: 30 },
-  { source: "Wind", target: "Electricity", value: 20 },
-  { source: "Solar", target: "Electricity", value: 15 },
-  { source: "Electricity", target: "Residential", value: 45 },
-  { source: "Electricity", target: "Commercial", value: 35 },
-  { source: "Electricity", target: "Industrial", value: 30 },
-  { source: "Electricity", target: "Transport", value: 20 },
-  { source: "Direct Heat", target: "Residential", value: 25 },
-  { source: "Direct Heat", target: "Industrial", value: 20 },
-];
+// Plot: reads only data and the constants above
+// --- Build node/link graph: nodes are the distinct names in the rows; a
+// node's column is the longest path from a pure source, so flows run left to
+// right whatever the table holds. ------------------------------------------
+const rows = data.filter((d) => d[VALUE] != null && d[SOURCE] !== d[TARGET]);
+const nodeById = new Map();
+for (const id of new Set(rows.flatMap((d) => [d[SOURCE], d[TARGET]]))) {
+  nodeById.set(id, { id, column: 0, sourceLinks: [], targetLinks: [] });
+}
 
-// --- Build node/link graph ---------------------------------------------------
-const numColumns = 1 + d3.max(nodeDefs, (d) => d.column);
-const nodeById = new Map(
-  nodeDefs.map((d) => [d.id, { ...d, sourceLinks: [], targetLinks: [] }])
-);
-
-const links = linkDefs.map((d) => {
-  const link = { source: nodeById.get(d.source), target: nodeById.get(d.target), value: d.value };
+const links = rows.map((d) => {
+  const link = { source: nodeById.get(d[SOURCE]), target: nodeById.get(d[TARGET]), value: d[VALUE] };
   link.source.sourceLinks.push(link);
   link.target.targetLinks.push(link);
   return link;
 });
-const nodes = Array.from(nodeById.values());
+for (let pass = 0; pass < nodeById.size; pass++) {
+  for (const l of links) l.target.column = Math.max(l.target.column, l.source.column + 1);
+}
+const numColumns = 1 + d3.max(nodeById.values(), (n) => n.column);
+// Palette order: by column, then by order of appearance in the table.
+const nodes = d3.sort(Array.from(nodeById.values()), (a, b) => a.column - b.column);
 
 for (const n of nodes) {
   const out = d3.sum(n.sourceLinks, (l) => l.value);
@@ -262,7 +262,7 @@ nodeG.each(function (n) {
     .attr("stroke-linejoin", "round")
     .style("font-size", "14px")
     .style("font-weight", "600")
-    .text(`${fmt(n.value)} TWh`);
+    .text(`${fmt(n.value)} ${VALUE.match(/\(([^)]+)\)/)?.[1] ?? ""}`.trim());
 });
 
 // --- Title + subtitle -----------------------------------------------------
@@ -274,7 +274,7 @@ svg
   .attr("fill", t.ink)
   .style("font-size", "28px")
   .style("font-weight", "700")
-  .text("National Energy Flow: Sources to End Use");
+  .text("National Energy Flow · sankey-basic · javascript · d3 · anyplot.ai");
 
 svg
   .append("text")
@@ -284,12 +284,3 @@ svg
   .attr("fill", t.inkSoft)
   .style("font-size", "17px")
   .text("Generation sources route through carriers to residential, commercial, industrial, and transport demand (TWh)");
-
-svg
-  .append("text")
-  .attr("x", width / 2)
-  .attr("y", height - 22)
-  .attr("text-anchor", "middle")
-  .attr("fill", t.inkSoft)
-  .style("font-size", "13px")
-  .text("sankey-basic · javascript · d3 · anyplot.ai");
