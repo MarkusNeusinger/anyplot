@@ -1,7 +1,7 @@
 // anyplot.ai
 // spiral-timeseries: Spiral Time Series Chart
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 82/100 | Updated: 2026-12-13
+// Quality: 85/100 | Updated: 2026-12-13
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
@@ -69,9 +69,12 @@ const values = points.map((d) => d.value).filter((v) => v != null);
 const minV = d3.min(values);
 const maxV = d3.max(values);
 const meanV = d3.mean(values);
+// Imprint marks ramp (grey midpoint), reversed so cold = blue and hot = red
 const colorScale = d3
-  .scaleDiverging(d3.interpolateRgbBasis([t.div[2], t.div[1], t.div[0]]))
-  .domain([minV, meanV, maxV]);
+  .scaleLinear()
+  .domain([minV, meanV, maxV])
+  .range(t.divMarks.map(([, c]) => c).reverse())
+  .clamp(true);
 
 // --- SVG mount ----------------------------------------------------------------
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
@@ -127,7 +130,7 @@ for (let year = 0; year < YEARS; year++) {
     .attr("fill", t.ink)
     .style("font-size", "15px")
     .style("font-weight", "600")
-    .text(`${cycleName[0].toUpperCase()}${cycleName.slice(1)} ${year + 1}`);
+    .text(cycleStarts[year].getUTCFullYear());
 }
 
 // --- Color legend (vertical gradient bar) -------------------------------------
@@ -172,29 +175,14 @@ svg
   .style("font-weight", "600")
   .text(TEMP);
 
-svg
-  .append("text")
-  .attr("x", legendX + legendWidth + 8)
-  .attr("y", legendTop + 5)
-  .attr("fill", t.inkSoft)
-  .style("font-size", "15px")
-  .text(`${maxV.toFixed(1)}°C`);
-
-svg
-  .append("text")
-  .attr("x", legendX + legendWidth + 8)
-  .attr("y", (legendTop + legendBottom) / 2 + 5)
-  .attr("fill", t.inkSoft)
-  .style("font-size", "15px")
-  .text(`${meanV.toFixed(1)}°C avg`);
-
-svg
-  .append("text")
-  .attr("x", legendX + legendWidth + 8)
-  .attr("y", legendBottom)
-  .attr("fill", t.inkSoft)
-  .style("font-size", "15px")
-  .text(`${minV.toFixed(1)}°C`);
+const legendScale = d3.scaleLinear().domain([minV, maxV]).range([legendBottom, legendTop]);
+const legendAxis = svg
+  .append("g")
+  .attr("transform", `translate(${legendX + legendWidth},0)`)
+  .call(d3.axisRight(legendScale).tickValues(d3.range(Math.ceil(minV / 5) * 5, maxV, 5)).tickSize(6));
+legendAxis.selectAll("text").attr("fill", t.inkSoft).style("font-size", "15px");
+legendAxis.selectAll("line").attr("stroke", t.inkSoft);
+legendAxis.select(".domain").remove();
 
 // --- Title ---------------------------------------------------------------------
 svg
