@@ -26,15 +26,16 @@ function norm(a) {
   const m = Math.hypot(a[0], a[1], a[2]) || 1;
   return [a[0] / m, a[1] / m, a[2] / m];
 }
-function poleVec(strike, dip) {
-  // Pole (normal) plunges 90-dip opposite the dip direction (strike + 90 + 180).
-  return vecTP(strike + 270, 90 - dip);
+function poleVec(dipDirection, dip) {
+  // Pole (normal) plunges 90-dip opposite the dip direction.
+  return vecTP(dipDirection + 180, 90 - dip);
 }
 
 // Lower-hemisphere equal-area (Schmidt) projection of a unit vector to screen px.
 function project(v) {
   let [n, e, d] = v;
-  if (d < 0) {
+  // Flip only clearly-upper vectors: a horizon point (d ~ 0) must stay on its own rim end.
+  if (d < -1e-9) {
     n = -n;
     e = -e;
     d = -d;
@@ -88,15 +89,15 @@ function smallCircle(axis, alphaDeg) {
   );
 }
 
-const line = d3
-  .line()
-  .defined((d) => d.def)
-  .x((d) => d.x)
-  .y((d) => d.y);
+// Columns: set these to your measurements' column names
+const STRIKE = "Strike (°)"; // role: strike
+const DIP = "Dip (°)"; // role: dip
+const DIP_DIRECTION = "Dip direction (°)"; // role: dip_direction
+const FEATURE_TYPE = "Feature type"; // role: feature_type
 
-// --- Data: simulated field campaign, three structural sets ------------------
-// Deterministic LCG + Box-Muller for reproducible Gaussian scatter (no RNG seed
-// in the browser, no network loads).
+// Data: simulated field campaign, three structural sets. Replace this block with
+// your own records, one object per measurement.
+// Deterministic LCG + Box-Muller for reproducible Gaussian scatter (no network loads).
 let seed = 42 >>> 0;
 function rnd() {
   seed = (seed * 1664525 + 1013904223) >>> 0;
@@ -107,22 +108,47 @@ function gauss() {
   const v = rnd();
   return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
 }
-
-const sets = [
-  { name: "Bedding", color: t.palette[0], strike: 42, dip: 28, sStrike: 12, sDip: 6, n: 44 },
-  { name: "Joint set 1", color: t.palette[1], strike: 122, dip: 74, sStrike: 9, sDip: 6, n: 36 },
-  { name: "Joint set 2", color: t.palette[2], strike: 340, dip: 56, sStrike: 13, sDip: 8, n: 30 },
+const campaign = [
+  { name: "Bedding", strike: 42, dip: 28, sStrike: 12, sDip: 6, n: 44 },
+  { name: "Joint set 1", strike: 122, dip: 74, sStrike: 9, sDip: 6, n: 36 },
+  { name: "Joint set 2", strike: 340, dip: 56, sStrike: 13, sDip: 8, n: 30 },
 ];
-
-const poles = [];
-for (const s of sets) {
-  for (let i = 0; i < s.n; i++) {
+const data = campaign.flatMap((s) =>
+  Array.from({ length: s.n }, () => {
     const strike = s.strike + gauss() * s.sStrike;
     const dip = Math.max(2, Math.min(89, s.dip + gauss() * s.sDip));
-    const [x, y] = project(poleVec(strike, dip));
-    poles.push({ x, y, color: s.color });
+    return {
+      [STRIKE]: ((strike % 360) + 360) % 360,
+      [DIP]: dip,
+      [DIP_DIRECTION]: (((strike + 90) % 360) + 360) % 360,
+      [FEATURE_TYPE]: s.name,
+    };
+  }),
+);
+
+// Plot: reads only data and the constants above
+const line = d3
+  .line()
+  .defined((d) => d.def)
+  .x((d) => d.x)
+  .y((d) => d.y);
+
+// Feature types and their order come from the records; each takes a palette position.
+const types = Array.from(new Set(data.map((d) => d[FEATURE_TYPE])));
+const typeColor = d3.scaleOrdinal().domain(types).range(t.palette);
+const poles = data.map((d) => {
+  const [x, y] = project(poleVec(d[DIP_DIRECTION], d[DIP]));
+  return { x, y, color: typeColor(d[FEATURE_TYPE]) };
+});
+// Mean plane of each feature type: the normalised mean of its pole vectors.
+const sets = types.map((name) => {
+  const sum = [0, 0, 0];
+  for (const d of data.filter((r) => r[FEATURE_TYPE] === name)) {
+    const v = poleVec(d[DIP_DIRECTION], d[DIP]);
+    for (let k = 0; k < 3; k++) sum[k] += v[k];
   }
-}
+  return { name, color: typeColor(name), pole: norm(sum) };
+});
 
 // --- SVG mount --------------------------------------------------------------
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
@@ -132,9 +158,9 @@ defs.append("clipPath").attr("id", "primitive").append("circle").attr("cx", cx).
 // --- Equal-area net grid (subtle): meridians + parallels --------------------
 const netCurves = [];
 for (const strike of [0, 180]) {
-  for (const dip of [10, 20, 30, 40, 50, 60, 70, 80]) netCurves.push(greatCircle(poleVec(strike, dip)));
+  for (const dip of [10, 20, 30, 40, 50, 60, 70, 80]) netCurves.push(greatCircle(poleVec(strike + 90, dip)));
 }
-netCurves.push(greatCircle(poleVec(0, 90))); // vertical N–S meridian
+netCurves.push(greatCircle(poleVec(90, 90))); // vertical N–S meridian
 for (const alpha of [10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150, 160, 170]) {
   netCurves.push(smallCircle([1, 0, 0], alpha)); // parallels about the N–S axis
 }
@@ -210,7 +236,7 @@ svg
   .attr("stroke", (s) => s.color)
   .attr("stroke-width", 2.8)
   .attr("opacity", 0.85)
-  .attr("d", (s) => line(greatCircle(poleVec(s.strike, s.dip))));
+  .attr("d", (s) => line(greatCircle(s.pole)));
 
 // --- Poles to planes (points) -----------------------------------------------
 svg
