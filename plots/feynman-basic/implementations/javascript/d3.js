@@ -1,7 +1,7 @@
 // anyplot.ai
 // feynman-basic: Feynman Diagram for Particle Interactions
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-01
+// Quality: 85/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -14,12 +14,17 @@ const COLORS = {
   boson: t.palette[3], //   #BD8233 ochre    — Higgs
 };
 
+// Constants: the particle types that have their own line style
+const FERMION = "fermion";
+const PHOTON = "photon";
+const GLUON = "gluon";
+
 // Columns: names of the fields in the records below
-const FROM = "from_vertex"; // role: source vertex id
-const TO = "to_vertex"; // role: target vertex id
-const KIND = "type"; // role: fermion | photon | gluon | boson
-const LABEL = "label"; // role: particle symbol
-const LABEL_DX = "label_dx"; // role: label offset (px) from the line midpoint
+const FROM = "from_vertex"; // role: propagators
+const TO = "to_vertex"; // role: vertices
+const KIND = "type"; // role: particles
+const LABEL = "label";
+const LABEL_DX = "label_dx";
 const LABEL_DY = "label_dy";
 
 // Data: gg → H → γγ — schematic positions as fractions of the canvas
@@ -102,28 +107,41 @@ defs.append("marker").attr("id", "arrow-t")
   .attr("orient", "auto").attr("markerUnits", "userSpaceOnUse")
   .append("polygon").attr("points", "0 0, 10 3.5, 0 7").attr("fill", t.inkSoft);
 
-// Draws one line in the style of its particle type; the fermion arrow sits at the midpoint
-function drawLine(sel, type, [x1, y1], [x2, y2], sw) {
+// Every line to draw: the propagators, then one sample per line type for the key.
+// The key samples are shorter, so they carry their own stroke width, wave count and loop size.
+const lY = height * 0.9;
+const lx0 = width * 0.42;
+const segments = [
+  ...data.map((d) => ({
+    type: d[KIND], a: pos.get(d[FROM]), b: pos.get(d[TO]), sw: SW, waves: 7, amp: 13, loops: 6, radius: 15,
+  })),
+  ...LEGEND.map(({ type }, i) => {
+    const x = lx0 + i * width * 0.13;
+    return { type, a: [x, lY], b: [x + 56, lY], sw: 3, waves: 3, amp: 7, loops: 3, radius: 9 };
+  }),
+];
+
+// One branch per particle type; the fermion arrow sits at the midpoint
+for (const { type, a: [x1, y1], b: [x2, y2], sw, waves, amp, loops, radius } of segments) {
   const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
-  if (type === "fermion") {
-    sel.append("line").attr("x1", x1).attr("y1", y1).attr("x2", mx).attr("y2", my)
+  if (type === FERMION) {
+    svg.append("line").attr("x1", x1).attr("y1", y1).attr("x2", mx).attr("y2", my)
       .attr("stroke", COLORS.fermion).attr("stroke-width", sw).attr("marker-end", "url(#arrow-f)");
-    sel.append("line").attr("x1", mx).attr("y1", my).attr("x2", x2).attr("y2", y2)
+    svg.append("line").attr("x1", mx).attr("y1", my).attr("x2", x2).attr("y2", y2)
       .attr("stroke", COLORS.fermion).attr("stroke-width", sw);
-  } else if (type === "photon") {
-    sel.append("path").attr("d", wavyPath(x1, y1, x2, y2, sw === SW ? 7 : 3, sw === SW ? 13 : 7))
+  } else if (type === PHOTON) {
+    svg.append("path").attr("d", wavyPath(x1, y1, x2, y2, waves, amp))
       .attr("stroke", COLORS.photon).attr("stroke-width", sw).attr("fill", "none");
-  } else if (type === "gluon") {
-    sel.append("path").attr("d", gluonPath(x1, y1, x2, y2, sw === SW ? 6 : 3, sw === SW ? 15 : 9))
+  } else if (type === GLUON) {
+    svg.append("path").attr("d", gluonPath(x1, y1, x2, y2, loops, radius))
       .attr("stroke", COLORS.gluon).attr("stroke-width", sw).attr("fill", "none");
   } else {
-    sel.append("line").attr("x1", x1).attr("y1", y1).attr("x2", x2).attr("y2", y2)
+    svg.append("line").attr("x1", x1).attr("y1", y1).attr("x2", x2).attr("y2", y2)
       .attr("stroke", COLORS.boson).attr("stroke-width", sw).attr("stroke-dasharray", "16,9");
   }
 }
 
-// Propagators, then particle labels
-data.forEach((d) => drawLine(svg, d[KIND], pos.get(d[FROM]), pos.get(d[TO]), SW));
+// Particle labels
 data.forEach((d) => {
   const [x1, y1] = pos.get(d[FROM]);
   const [x2, y2] = pos.get(d[TO]);
@@ -147,12 +165,9 @@ svg.append("line")
 svg.append("text").attr("x", width * 0.3 + 14).attr("y", tY + 6)
   .attr("fill", t.inkSoft).style("font-size", "22px").text("time");
 
-// Legend — one sample per line type
-const lY = height * 0.9;
-const lx0 = width * 0.42;
-LEGEND.forEach(({ type, text }, i) => {
+// Legend text — the samples are drawn with the lines above
+LEGEND.forEach(({ text }, i) => {
   const x = lx0 + i * width * 0.13;
-  drawLine(svg, type, [x, lY], [x + 56, lY], 3);
   svg.append("text").attr("x", x + 56 + 10).attr("y", lY + 6)
     .attr("fill", t.inkSoft).style("font-size", "20px").text(text);
 });
