@@ -2,135 +2,129 @@ library: d3
 language: javascript
 specification_id: burndown-sprint
 created: '2026-06-14T22:58:41Z'
-updated: '2026-06-14T23:17:57Z'
+updated: '2026-12-13T08:08:32Z'
 generated_by: claude-sonnet
-workflow_run: 27514527326
+workflow_run: 49084924383
 issue: 8654
-language_version: 22.22.3
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/burndown-sprint/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/burndown-sprint/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/burndown-sprint/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/burndown-sprint/javascript/d3/plot-dark.html
-quality_score: 92
+quality_score: 86
 review:
   strengths:
-  - Step-after curve (d3.curveStepAfter) accurately models discrete work completion
-  - 'Full spec compliance: weekend band, scope change marker with triangle arrowhead,
-    dashed ideal line, legend — all present'
-  - All ANYPLOT_TOKENS used correctly for theme-adaptive chrome; both renders fully
-    readable with no dark-on-dark failures
-  - 'Semantic color choices: brand green for actual remaining, palette[4] matte red
-    for scope-change alert, muted inkSoft for reference line'
-  - Subtitle 'Below ideal = ahead of schedule' directly teaches the reading convention
-  - Elevated legend box with t.elevatedBg and t.grid border is a polished detail
-  - Deterministic hard-coded data is reproducible and uses realistic Jun 2026 sprint
-    dates (Jun 6–7 correctly identified as weekend)
+  - d3.curveStepAfter renders the remaining work as a true step series that changes
+    at each day value
+  - Weekend bands derived from the dates with d3.utcDays and labelled in place; they
+    line up with the flat Jun 5-8 segment in both themes
+  - Scope change marked with a dashed vertical line, a d3.symbolTriangle arrowhead
+    and a '+8 pts added' label exactly where the series jumps
+  - Theme tokens threaded through every chrome element; both renders fully readable,
+    data colors identical across themes
+  - 'Clear hierarchy: heavy green actual series against a thin muted dashed guideline,
+    subtitle carrying the ''below ideal = ahead'' key'
   weaknesses:
-  - Annotation text '+8 pts added' and 'Weekend' label use 13px, one pixel below the
-    recommended 14px floor for this canvas size — increase to 14px for consistent
-    legibility at mobile widths
-  - 'DE-02: no explicit spine cleanup (top/right domain lines default to absent in
-    D3, but tick marks are still rendered on both axes) — consider removing tick marks
-    from axes via .tickSize(0) for cleaner look'
-  - 'DE-03: the ''behind schedule / scope spike'' story is told mainly through the
-    subtitle text rather than visual emphasis — a colored fill between actual and
-    ideal lines (above = behind, below = ahead) would make the narrative immediately
-    visible without reading'
+  - 'Suggestion: the x tick labels are rotated -35 degrees although ten short ''Jun
+    N'' labels fit horizontally at this width; horizontal ticks would read faster.'
+  - 'Suggestion: the ideal line is recomputed from the first remaining value instead
+    of read from the IDEAL column; drawing the IDEAL column directly would keep the
+    guideline tied to the data the user supplies.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct light surface, not pure white
-      Chrome: Title "burndown-sprint · javascript · d3 · anyplot.ai" bold dark ink at 22px (~60% width, well-proportioned). Subtitle "Below ideal = ahead of schedule · 10-day sprint, Jun 1–12 2026" in muted dark ink at 14px. Y-axis label "Remaining Story Points" (rotated), X-axis label "Sprint Day" — both in dark ink at 15px, balanced and readable. Tick labels in inkSoft at 14px; X-axis date ticks rotated -35° to avoid overlap. Horizontal grid lines are subtle (rgba opacity).
-      Data: Actual remaining step curve in #009E73 (brand green, first palette slot) with circle markers (r=5, white stroke). Ideal burndown dashed line in inkSoft (gray/muted — correct semantic neutral for a reference line). Scope change: red dashed vertical line at Jun 4 with downward triangle arrowhead (t.palette[4] = #AE3030) and "+8 pts added" annotation in same red. Weekend band Jun 6–8: subtle light-gray fill rectangle with "Weekend" label at 13px. Legend box (top-right) with elevated background and three entries (actual, ideal, scope change) — all clearly labeled.
-      Legibility verdict: PASS — all text elements readable; no light-on-light failures; data is clearly distinguishable from background.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'burndown-sprint · javascript · d3 · anyplot.ai' centred (~29% of width), muted subtitle 'Below ideal = ahead of schedule · 10-day sprint, Jun 1–Jun 12 2026'; y title 'Remaining story points', x title 'Sprint day'; tick labels 0-40 and Jun 1...Jun 12 (rotated -35°, working days only) in dark inkSoft; subtle horizontal gridlines. All readable.
+      Data: green #009E73 step-after line with page-outlined dots from 40 down to 0; dark-gray dashed ideal line from (Jun 1, 40) to (Jun 12, 0); light-gray band Jun 6-8 labelled 'Weekend' under the flat 25 segment; red dashed vertical at Jun 4 with a downward triangle and '+8 pts added'; framed legend top-right (Actual remaining, Ideal burndown, Scope change).
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct dark surface, not pure black
-      Chrome: Title and subtitle flip to light ink text, clearly readable. Axis labels and tick labels flip to light inkSoft. Grid lines remain subtle (rgba with low opacity). Legend box flips to dark elevated background (#242420). Weekend band appears as a slightly darker dark-gray rectangle, visible but subtle.
-      Data: Actual remaining line remains #009E73 (identical to light render — data color unchanged). Ideal burndown dashed line appears lighter/white-ish against dark bg (inkSoft token flips to #B8B7B0). Scope change line and annotation remain in #AE3030 matte red, clearly readable on dark bg. Circle markers retain same green with pageBg stroke (now dark stroke, still distinctive).
-      Legibility verdict: PASS — all text elements readable against dark background; no dark-on-dark failures observed; brand green #009E73 remains clearly visible on dark surface.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, subtitle, axis titles and ticks flip to light ink; gridlines subtle; legend frame on dark elevated background. No dark-on-dark text.
+      Data: green step line and dots identical to the light render; ideal line flips to light-gray dashes; weekend band a slightly lighter dark gray, visible; scope marker in the same red, readable.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 22px, labels 15px, ticks 14px).
-          Annotation/weekend labels at 13px are one pixel below recommended 14px floor.
+        comment: 'All sizes set explicitly in CSS px: title 22px, axis titles 15px,
+          ticks, legend and annotations 14px; readable in both themes.'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text or data elements in either render.
+        comment: No text collides with text or marks; the '+8 pts added' label sits
+          clear of the step line, the legend sits in the empty band above 40.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Step curve at stroke-width 3.5, ideal line at 2.5, markers at r=5
-          with white stroke — all well-sized for 10 data points.
+        comment: '10 points: 3.5px step line with r=5 markers outlined in the page
+          color; ideal guideline 2.5px dashed; all visible in both themes, legend
+          glyphs match the marks.'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs. gray dashed vs. red with redundant pattern encoding (solid/dashed).
-          CVD-safe distinguishable series.
+        comment: 'Green solid vs muted dashed vs red dashed: line style carries the
+          distinction beyond hue.'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Good canvas utilization; margins balanced (top:98, right:165, bottom:85,
-          left:92); legend inside plot area, nothing clipped.
+        comment: Plot fills the 3200x1800 canvas with balanced margins; nothing clipped
+          or overflowing.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Remaining Story Points'' (with units) and ''Sprint Day'' — both
-          descriptive.'
+        comment: '''Remaining story points'' (unit named) and ''Sprint day''.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, ideal line uses inkSoft (correct semantic
-          neutral for reference), scope change uses palette[4] matte-red (correct
-          semantic anchor for alert). Backgrounds #FAF8F1 / #1A1A17. Chrome fully
-          theme-adaptive.'
+        comment: 'Actual series #009E73; ideal in the inkSoft token; scope change
+          in Imprint red as an alert; backgrounds #FAF8F1 / #1A1A17; chrome flips
+          correctly.'
     design_excellence:
-      score: 14
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Strong design: elevated legend box, triangle arrowhead, subtitle,
-          step curve with markers, weekend band — clearly above defaults. Not quite
-          publication-ready.'
+        comment: 'Clear typographic hierarchy decided for this chart: bold title,
+          muted inkSoft subtitle carrying the reading key, heavy green actual series
+          against a thin muted guideline, framed elevated-bg legend.'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Y-only subtle grid, no top/right spines, elevated legend box, whitespace
-          generous. Tick marks still rendered on both axes — could be cleaner.
+        comment: Ticks placed only on the working days so the weekend gap reads on
+          the axis itself; the weekend band labelled in place; legend framed in the
+          empty band above the data.
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Subtitle teaches the reading convention; color hierarchy (green actual
-          vs. gray reference) guides viewer; scope change annotated. Story is present
-          but relies partly on subtitle text rather than purely visual emphasis.
+        passed: false
+        comment: Data displayed with the spec-required reading key and scope marker;
+          no further focal point chosen.
     spec_compliance:
       score: 15
       max: 15
@@ -140,29 +134,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Sprint burndown chart with step-after curve for actual and straight
-          ideal reference line — exactly correct.
+        comment: 'Sprint burndown: step series for actual, straight ideal guideline.'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec features: step curve, dashed ideal line, weekend shading,
-          scope change marker with annotation, legend distinguishing series.'
+        comment: C1 step series from 40 on a zero-based y axis; C2 dashed muted ideal
+          line in the legend; C3 weekend band aligned with the flat Jun 5-8 segment,
+          visible in both themes; C4 dashed vertical marker with arrowhead and '+8
+          pts added' at Jun 4 where the series jumps; C5 annotation 'Below ideal =
+          ahead of schedule' in the subtitle.
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X-axis = sprint calendar dates, Y-axis = remaining story points starting
-          at 0. All 10 working days shown.
+        comment: Dates on x, remaining points on y from 0; every mark at its value;
+          ticks on each working day.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'burndown-sprint · javascript · d3 · anyplot.ai' matches required
-          format. Legend labels (Actual remaining, Ideal burndown, Scope change) correct.
+        comment: Title 'burndown-sprint · javascript · d3 · anyplot.ai'; legend names
+          actual, ideal and scope change.
     data_quality:
       score: 15
       max: 15
@@ -172,22 +168,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all burndown chart features: initial scope, daily burn, scope
-          increase event, flat weekend segment, recovery to zero.'
+        comment: Shows the scope jump, a weekend flat segment, the actual crossing
+          above and below the ideal, and completion.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Real agile sprint scenario: 10 working days Jun 1–12 2026, 40 story
-          points, +8 scope change on day 4. Neutral software development context.'
+        comment: 10-working-day sprint, 40 story points, +8 added on day 4; neutral
+          software context.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 40 story points for 10-day sprint is realistic. Jun 6–7 correctly
-          identified as weekend. Burndown to 0 by end of sprint shows successful delivery.
+        comment: 'Checked the spec''s example against the render: 40 points on Jun
+          1, jump on Jun 4 (28 -> 31, +8 added less 5 burned), 0 on Jun 12; Jun 6-7
+          are a real weekend in 2026. The spec has no Check values line.'
     code_quality:
       score: 10
       max: 10
@@ -197,63 +194,66 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Sequential flat script: data → SVG mount → scales → weekend band
-          → gridlines → lines → markers → scope change → axes → labels → legend →
-          title.'
+        comment: Top-to-bottom script; no wrapper functions.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hard-coded data, no random numbers.
+        comment: Deterministic literal data.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No explicit imports needed; d3 is a global, no unused packages.
+        comment: d3 global only; nothing unused.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean idiomatic D3, no over-engineering, no fake UI elements.
+        comment: Appropriate complexity; the weekend-band merge loop is short and
+          derives the bands from the dates.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Builds SVG into #container; harness saves plot-{theme}.png and .html.
-          Current D3 7.9.0 API used throughout.'
+        comment: 'Renders into #container; harness saves plot-{theme}.png/.html; current
+          d3 7 API.'
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: d3.scaleTime, d3.axisBottom/Left, d3.line with .curve(), d3.timeParse,
-          d3.symbol — all idiomatic D3 patterns used correctly.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: d3.curveStepAfter, d3.symbolTriangle via d3.symbol().type(), d3.scaleTime
-          for time domain — several D3-distinctive features. Not maximally creative
-          but solidly uses D3's unique curve and symbol APIs.
+        comment: d3.scaleUtc with d3.utcFormat and d3.utcDays to derive weekends,
+          d3.line generators, a selection join for the markers, axisLeft with tickSize(-iw)
+          reused as the gridline.
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: d3.curveStepAfter for the discrete burndown and d3.symbol(symbolTriangle)
+          for the scope arrowhead.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T08:05:18Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - custom-legend
-  patterns:
-  - data-generation
+  - layer-composition
+  - manual-ticks
+  - html-export
+  patterns: []
   dataprep:
   - time-series
   styling:
-  - edge-highlighting
-  - alpha-blending
+  - grid-styling
