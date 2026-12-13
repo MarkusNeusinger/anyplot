@@ -1,32 +1,36 @@
 // anyplot.ai
 // histogram-cumulative: Cumulative Histogram
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 91/100 | Created: 2026-09-05
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-13
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: warehouse order processing times (minutes), deterministic LCG ----
-function makeLcg(seed) {
-  let state = seed >>> 0;
-  return function () {
+// Columns: set these to your data's column names
+const PROCESSING_TIME = "Processing Time (minutes)"; // role: numeric
+
+// Data: replace this block with your own records, one object per row
+const data = (() => {
+  // Warehouse order processing times, deterministic LCG
+  let state = 42;
+  const rand = () => {
     state = (state * 1664525 + 1013904223) >>> 0;
     return state / 4294967296;
   };
-}
-const rand = makeLcg(42);
+  const randNormal = (mean, std) => {
+    const u1 = Math.max(rand(), 1e-9);
+    const u2 = rand();
+    return mean + Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2) * std;
+  };
+  // Two processing streams: automated picking (fast) and manual picking (slower)
+  const times = [];
+  for (let i = 0; i < 420; i++) times.push(randNormal(18, 5));
+  for (let i = 0; i < 180; i++) times.push(randNormal(38, 9));
+  return times.map((v) => ({ [PROCESSING_TIME]: v }));
+})();
 
-function randNormal(mean, std) {
-  const u1 = Math.max(rand(), 1e-9);
-  const u2 = rand();
-  const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-  return mean + z * std;
-}
-
-// Two processing streams: automated picking (fast) and manual picking (slower)
-const processingTimes = [];
-for (let i = 0; i < 420; i++) processingTimes.push(randNormal(18, 5));
-for (let i = 0; i < 180; i++) processingTimes.push(randNormal(38, 9));
+// Plot: reads only data and the constants above
+const processingTimes = data.map((d) => d[PROCESSING_TIME]).filter((v) => v != null);
 
 // --- Histogram + cumulative percentage --------------------------------------
 const binCount = 20;
@@ -102,7 +106,7 @@ chart.setOption({
   xAxis: {
     type: "category",
     data: labels,
-    name: "Processing Time (minutes)",
+    name: PROCESSING_TIME,
     nameLocation: "middle",
     nameGap: 50,
     nameTextStyle: { color: t.ink, fontSize: 16 },
