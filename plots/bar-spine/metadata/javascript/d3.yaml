@@ -2,130 +2,124 @@ library: d3
 language: javascript
 specification_id: bar-spine
 created: '2026-09-02T12:46:35Z'
-updated: '2026-09-27T03:40:29Z'
+updated: '2026-12-13T07:35:36Z'
 generated_by: claude-sonnet
-workflow_run: 36291261805
+workflow_run: 49082007347
 issue: 5249
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-spine/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-spine/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-spine/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-spine/javascript/d3/plot-dark.html
-quality_score: 92
+quality_score: 88
 review:
   strengths:
-  - WCAG-contrast-aware in-segment label coloring (textColorFor) picks black or white
-    per fill so percentage labels stay legible regardless of segment color or theme
-  - Largest-remainder rounding (roundToHundred) guarantees the in-segment percentage
-    labels always sum to exactly 100 per bar instead of drifting to 99/101
-  - 'Correctly implements the core spine-plot mechanic: bar widths proportional to
-    marginal n via d3.stack''s expand offset, bars fully adjacent with no gaps, all
-    normalized to 100% height'
-  - Thoughtful semantic color mapping (brand green = Improved, matte red = Worsened,
-    muted gray = No Change) matches the style guide's sentiment/polarity and bad/error
-    semantic exceptions instead of defaulting to ordinal palette order
-  - Graceful label degradation shrinks font size one step before suppressing labels
-    outright on thin segments, rather than jumping straight from readable to invisible
-  - Legend is precisely centered using measured getBBox widths rather than guessed
-    offsets
-  - 'Clear hierarchy: title, legend, category + n labels, and an explicit footnote
-    clarifying that bar width encodes group size — a convention that is easy to miss
-    without it'
+  - 'Core spine-plot mechanic built on d3.stack with stackOffsetExpand: bar widths
+    proportional to n, gapless, every bar normalised to 100%'
+  - Semantic outcome colors (Improved green, No Change muted, Worsened red) with Improved
+    on the baseline, so the green share across doses compares on a common baseline
+  - In-segment percentage labels pick dark or light ink by WCAG contrast against each
+    fill and sum to exactly 100 per bar through largest-remainder rounding
+  - Column constants and a tidy one-row-per-cell data block; counts, keys and colors
+    are derived from the data, and the footnote text comes from the constants
+  - Category name plus n centred under each variable-width bar, with a footnote that
+    states the width encoding
   weaknesses:
-  - Y-axis gridlines (axisLeft(...).tickSize(-iw)) are drawn before the bar groups
-    and are completely hidden behind the opaque, gapless bar rectangles that tile
-    the full inner width -- the grid extension has zero visible effect in either render.
-    Either drop tickSize(-iw) (keep default short tick marks) or accept the tick labels
-    alone as sufficient, since bar segment boundaries already delineate values.
+  - 'Suggestion: the ''n = '' and footnote lines at 13 px could go to 14 px to match
+    the tick labels.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (~#FAF8F1), not pure white.
-      Chrome: Bold centered title "Clinical Trial Outcome by Dosage · bar-spine · javascript · d3 · anyplot.ai" in dark ink; a centered legend (Improved / No Change / Worsened swatches) below the title; y-axis tick labels (0%-100%) and a rotated "Share of group" axis label in soft ink; bold category names (Placebo, Low Dose, Medium Dose, High Dose) and lighter "n = ..." counts centered under each bar; an italic footnote at the bottom explaining bar width encodes group size. All chrome text is clearly legible against the light background.
-      Data: Four adjacent, gapless bars with widths proportional to n (Medium Dose widest at n=150, High Dose narrowest at n=80). Each bar is stacked bottom-to-top as Improved (brand green #009E73) / No Change (dark muted gray) / Worsened (matte red), each segment separated by a thin light stroke and labeled with a bold percentage in a text color (black or white) chosen for contrast against that segment's fill. First categorical series is confirmed as the brand green #009E73.
-      Legibility verdict: PASS.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: centred bold title 'Clinical Trial Outcome by Dosage · bar-spine · javascript · d3 · anyplot.ai' in dark ink; centred legend (Improved / No Change / Worsened) below it; y ticks 0%-100% with short soft-ink tick marks and the rotated 'Share of group' label; bold category names with 'n = 120 / 95 / 150 / 80' under each bar; italic footnote 'Bar width is proportional to group size (patients per dosage group)'. All text readable.
+      Data: four gapless bars, widths proportional to n (Medium Dose widest, High Dose narrowest), each stacked Improved (#009E73) / No Change (muted #6B6A63) / Worsened (#AE3030) with page-colored hairline separators; percentage labels in dark ink on green, light ink on grey and red. First series is #009E73.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (~#1A1A17), not pure black.
-      Chrome: Same title, legend, axis labels, category/n labels, and footnote, all recolored to light ink tones (off-white title/labels, softer light-gray secondary text) so everything reads clearly against the dark background. No dark-on-dark text was found anywhere.
-      Data: Identical bar widths, stacking, and segment order as the light render. Data colors are pixel-identical to the light render (brand green, matte red, and the muted gray anchor flips from dark-gray-on-light to light-gray-on-dark as intended for the theme-adaptive "muted" token) -- confirming only chrome flipped, not data hues. In-segment percentage labels remain legible via the same contrast-aware text-color logic (e.g. black text on the now-lighter "No Change" gray, white text on the still-vivid green/red segments).
-      Legibility verdict: PASS.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: same title, legend, ticks, axis label, category and n labels and footnote in light ink; no dark-on-dark text.
+      Data: identical widths, order and green/red fills as the light render; the muted No Change anchor takes its dark value #A8A79F, so its labels switch to dark ink; separators are page-colored (dark).
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All titles/labels/ticks/in-segment percentages readable in both themes
-          at explicit, well-chosen font sizes
+        comment: Explicit px sizes (19 px title, 16 px category labels, 14 px ticks,
+          15 px in-segment labels); every element readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between text, segments, or legend
+        comment: No text collides with text, segments or the legend
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Segments clearly distinguishable; graceful label degradation on thin
-          bands
+        comment: Four large segments per bar, clearly separated by page-colored hairlines;
+          legend swatches match the fills in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: WCAG-contrast-picked label text, CVD-safe Imprint hues
+        comment: Green/grey/red differ strongly in lightness as well as hue, and every
+          segment is also labelled with its percentage, so color is not the sole signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Good proportions, canvas gate passed, nothing cut off; minor deduction
-          for the fully-hidden y-axis gridline extension (dead visual element)
+        comment: Bars fill the plot width, legend and title centred, nothing cut off;
+          canvas gate passed (3200x1800)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive 'Share of group' axis label with % ticks; category +
-          n labeling on x-axis
+        comment: '''Share of group'' with % ticks; categories with n under each bar
+          and a footnote explaining the width encoding'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73; semantic exception correctly applied (green=Improved,
-          red=Worsened, muted=No Change); both theme backgrounds correct'
+        comment: 'Improved = #009E73, Worsened = #AE3030, No Change = theme-adaptive
+          muted anchor (#6B6A63 / #A8A79F) per the sentiment semantic exception; backgrounds
+          #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
-      score: 16
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Custom WCAG contrast picker and largest-remainder rounding go well
-          beyond default styling
+        comment: 'Beyond the baseline: WCAG-contrast-picked label ink per fill, bold
+          category name over a softer ''n = '' line, measured centred legend'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 4
         max: 6
         passed: true
-        comment: Spines/domain removed, subtle stroke separators, generous whitespace
+        comment: Grid omitted because the gapless bars tile the plot; page-colored
+          1.5 px separators; labels shrink one step before being dropped on thin segments
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Width + color double-encoding creates a clear dose-response focal
-          point, reinforced by an explanatory footnote
+        comment: Improved stacked on the baseline so the dose-response rise of the
+          green share reads directly off a common baseline; the n line makes the width
+          encoding concrete
     spec_compliance:
       score: 15
       max: 15
@@ -135,28 +129,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct spine plot: variable-width bars, normalized stacked segments'
+        comment: 'Correct spine plot: variable-width, gapless, 100%-normalised stacked
+          bars'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Width proportional to marginal n, no gaps, in-segment % labels, legend,
-          centered x labels all present
+        comment: Widths proportional to n (C1), full-height bars on an untruncated
+          0-100% axis (C2), one color per outcome in the same order with a legend
+          (C3), labels centred under each bar (C4), percentage labels readable on
+          their fills (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x_category -> bar position/width, fill_category -> stacked segment,
-          count -> proportions, all correct
+        comment: Group -> bar width/position, outcome -> segment, count -> conditional
+          share; marks at their values, y from zero
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format with descriptive prefix; legend labels
-          match data categories
+        comment: '''Clinical Trial Outcome by Dosage · bar-spine · javascript · d3
+          · anyplot.ai''; legend entries match the outcomes'
     data_quality:
       score: 15
       max: 15
@@ -166,21 +163,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 4 x-categories x 3 fill-categories, full width and stacking behavior
-          demonstrated
+        comment: 4 groups of different size (80-150) x 3 outcomes; widths and boundaries
+          vary visibly
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral clinical-trial dosage/outcome scenario
+        comment: Plausible, neutral clinical-trial outcome by dosage
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Group sizes (80-150) and outcome rates are realistic for a clinical
-          trial
+        comment: 'Checked the labels against the counts: Placebo 24/60/36 of 120 =
+          20/50/30 %, Low 43/38/14 of 95 = 45/40/15 %, Medium 98/37/15 of 150 = 65/25/10
+          %, High 52/18/10 of 80 = 65/23/12 % (largest remainder); all match'
     code_quality:
       score: 10
       max: 10
@@ -190,35 +188,36 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No classes; small focused helper functions justified by the WCAG/rounding
-          requirements
+        comment: Top to bottom; only pure math helpers (luminance, contrast, roundToHundred)
+          and callbacks passed to .each
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hard-coded data
+        comment: Hard-coded deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only the d3 global, no unused imports
+        comment: Only the d3 global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake interactivity; complexity matches the accessibility/rounding
-          requirements
+        comment: Stacking via d3.stack + stackOffsetExpand; no fake UI; no written-out
+          algorithm with an available d3 call
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, sizes from ANYPLOT_SIZE, no animation
+        comment: 'Mounts into #container at ANYPLOT_SIZE; harness saves plot-{theme}.png/.html;
+          no animation'
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -226,23 +225,28 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Idiomatic d3.stack + stackOffsetExpand, join pattern, axisLeft
+        comment: d3.stack with stackOffsetExpand, selection.join over bound bar data,
+          d3.axisLeft with tickValues/tickFormat
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: getBBox-measured legend centering, custom contrast/rounding logic
-          beyond basic API usage
+        passed: false
+        comment: Nested data join (one group per bar, segments joined from the bound
+          datum) and getBBox-measured legend layout
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T07:32:18Z'
 impl_tags:
   dependencies: []
   techniques:
-  - manual-ticks
-  - annotations
   - custom-legend
+  - annotations
+  - manual-ticks
   patterns:
   - data-generation
+  - groupby-aggregation
   - iteration-over-groups
   dataprep:
   - normalization
