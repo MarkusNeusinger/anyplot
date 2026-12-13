@@ -2,12 +2,12 @@ library: echarts
 language: javascript
 specification_id: contour-basic
 created: '2026-06-25T03:56:26Z'
-updated: '2026-06-25T04:26:50Z'
+updated: '2026-12-13T17:23:51Z'
 generated_by: claude-sonnet
-workflow_run: 28145485941
+workflow_run: 49139232157
 issue: 855
-language_version: 22.23.0
-library_version: 5.5.1
+language_version: 22.23.5
+library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/contour-basic/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/contour-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/contour-basic/javascript/echarts/plot-light.html
@@ -15,97 +15,95 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/contour-b
 quality_score: 84
 review:
   strengths:
-  - Dual-layer visualization (heatmap fill + marching squares isolines) correctly
-    implements the spec's suggestion to use both filled regions and contour lines
-  - Custom series with renderItem group elements for the isoline labels is sophisticated
-    idiomatic ECharts usage
-  - Contour label background boxes (pageBg fill at 0.78 opacity) prevent text legibility
-    issues over the colored heatmap surface in both themes
-  - Full Imprint sequential palette compliance (t.seq = green to blue) for the continuous
-    colormap
-  - Saddle-point disambiguation in marching squares (center-value heuristic for 4-crossing
-    cells) is technically correct
+  - Isolines drawn as a page-colored halo under an ink stroke stay legible over every
+    part of the fill in both themes
+  - Correct Imprint fields ramp (t.seqFields sampled with rampAt) flips its stops
+    per theme as the style guide requires
+  - Level labels rotate their placement per level, so the eight values spread around
+    both peaks on their own lines
+  - Custom series mapped linearly between cell centers keep the interpolated isolines
+    smooth on ECharts' category axes
+  - Heatmap + visualMap + custom renderItem is the idiomatic ECharts route for a contour
+    the library cannot compute
   weaknesses:
-  - Contour labels 0.22-0.78 all cluster in the saddle region between the two peaks;
-    the label-placement algorithm selects segments nearest to grid center, which concentrates
-    all middle-value labels in the same small area — a better heuristic would spread
-    labels along the longest segment or around the peak perimeters
-  - Contour isolines at opacity 0.5 are slightly faint over the vibrant heatmap background;
-    increase to 0.75-0.85 for better isoline legibility
-  - Axis labels 'X' and 'Y' are minimal; more descriptive labels like 'X Coordinate'
-    and 'Y Coordinate' would improve clarity
-  - Contour lines appear angular/octagonal due to the 61-point grid step (0.1); a
-    finer grid (step 0.05, ~120 points) would produce smoother isolines
+  - 'SC-03 (both): the color bar shows only the words ''Density: high'' and ''Density:
+    low'', with no value a reader can read off → show the numeric ends (about 0.00
+    and 1.00) or value ticks on the bar. Likely cause: visualMap `text` replaces the
+    value labels and no `formatter`/calculable handles are set.'
+  - 'DQ-02 (both): the labels ''X coordinate'', ''Y coordinate'' and ''Density'' read
+    as a generic abstract function → name a real setting for the same two-peak field,
+    such as ''Easting (km)'', ''Northing (km)'' and ''Elevation (m)'' of two hills.
+    Likely cause: the X, Y, Z column-name constants.'
+  - 'Suggestion: the 91x91 heatmap cells show faint blockiness near the peaks in the
+    full-size render; a slightly finer grid would soften the fill.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct theme surface
-      Chrome: Title "contour-basic · javascript · echarts · anyplot.ai" bold centered in dark ink, fully readable. X-axis label "X" and Y-axis label "Y" in inkSoft color, readable. Axis tick labels (-3.0 to 3.0 at interval 9) in inkSoft at 14px, readable. Colorbar text "High"/"Low" in inkSoft, readable.
-      Data: Heatmap using Imprint sequential colormap (t.seq: green #009E73 at min → blue #4467A3 at max). Two Gaussian peaks visible — primary in upper-right (~1.3, 1.0), secondary in lower-left (~-1.0, -1.0). Eight contour isolines overlaid via marching squares in dark ink at 0.5 opacity, each with a small label box. Six labels cluster in the saddle region between peaks.
+      Background: warm off-white #FAF8F1 page around a square plot area.
+      Chrome: bold title 'contour-basic · javascript · echarts · anyplot.ai' centered in dark ink; axis titles 'X coordinate' / 'Y coordinate' and tick labels -3.0 to 3.0 in dark grey; vertical color bar at the right with 'Density: high' / 'Density: low'. All readable.
+      Data: filled field in the Imprint sequential fields ramp, pale mint at the low end through brand green and deep blue to dark violet at the two peaks (upper right around (1.3, 1.0), lower left around (-1.0, -1.0)). Eight smooth closed isolines in dark ink with a light halo; the outer 0.11 line wraps both peaks through the saddle. Eight framed bold labels 0.11-0.89 spread around both peaks.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct dark theme surface
-      Chrome: Title in light-colored ink (t.ink dark mode ≈ #F0EFE8), fully readable. Axis labels and tick labels in inkSoft dark mode (≈ #B8B7B0), readable. Colorbar "High"/"Low" labels readable. No dark-on-dark failures observed.
-      Data: Heatmap data colors identical to light render — same Imprint sequential green-to-blue gradient, same two-peak structure. Contour isolines are lighter (t.ink in dark mode) making them more visible against the dark heatmap. Label background boxes use t.pageBg (dark surface ≈ #1A1A17), text fill in t.ink (light), correct dark-mode appearance.
+      Background: warm near-black #1A1A17 page.
+      Chrome: title, axis titles and ticks in light ink, color-bar text in light grey; no dark-on-dark text.
+      Data: the fields ramp uses its dark stops (dark olive at low values through brand green to pale blue at the peaks), as continuous ramps should; isolines flip to light ink with a dark halo; label boxes are dark with light text. Same geometry and labels as the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 24
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 24px, axis names 16px, tick
-          labels 14px). Contour labels at 10px are functional but borderline for mobile
-          scaling.
+        comment: Title 24 px bold, axis titles 18, ticks 15, color-bar text 15, level
+          labels 14 bold; all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: Labels 0.22-0.78 cluster tightly in the saddle region between the
-          two peaks; no full overlap due to background boxes but crowded.
+        comment: No text collisions; each level label sits in its own framed box on
+          its line
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Heatmap clearly visible. Contour lines at opacity 0.5 are visible
-          but slightly faint over the vibrant heatmap background.
+        comment: Isolines 2.2 px ink over a 5 px page-colored halo stand out from
+          every part of the fill in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint sequential palette (green to blue) is colorblind-safe; no
-          red-green issues.
+        comment: Sequential ramp changes in lightness as well as hue; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas correctly chosen; balanced margins; plot fills canvas
-          well including colorbar.
+        comment: Square canvas well used; plot area, color bar and labels balanced,
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: Title format correct. Axis labels 'X' and 'Y' are technically correct
-          for mathematical coordinates but minimal.
+        comment: '''X coordinate'' / ''Y coordinate'' are readable text for unitless
+          coordinates'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Uses t.seq (imprint_seq, green to blue) correctly for single-polarity
-          density heatmap. Transparent background, all chrome theme-adaptive in both
-          renders.
+        comment: 'Fill uses t.seqFields sampled with rampAt (light: mint to violet,
+          dark: olive to pale blue); backgrounds correct in both themes'
     design_excellence:
-      score: 13
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -113,26 +111,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Dual-layer heatmap+isoline approach is above default sophistication.
-          Contour label backgrounds show attention to detail. Isolines appear somewhat
-          angular due to 0.1-step grid discretization.
+        comment: Haloed isolines (page-colored under-stroke beneath an ink line) and
+          framed bold level labels lift the hierarchy above the style-guide baseline
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: No grid lines, no axis ticks, transparent background, contour label
-          boxes — clean composition above defaults.
+        comment: Label placement rotates by level so the eight labels spread around
+          both peaks instead of bunching; ticks removed, axis-only frame
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: Two-peak topology immediately readable. Color gradient provides intuitive
-          high/low signal. Labeled isolines add quantitative reference. Clear visual
-          hierarchy between peak and saddle zones.
+        comment: Data displayed clearly; no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -140,29 +135,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct contour plot with both filled regions (heatmap) and isolines
-          (custom marching squares series).
+        comment: Filled contour (heatmap) with isolines; no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Contour lines, filled regions, colorbar, and labeled contour levels
-          all present.
+        comment: Isolines at 8 evenly stepped levels (C1), smooth on the 91x91 grid
+          (C2), sequential fields ramp with a color bar naming Density (C3), labels
+          spread along the lines (C4)
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: X and Y axes span -3.0 to 3.0; 61x61 grid within spec range; Z is
-          bivariate density function.
+        passed: false
+        comment: Isolines placed by linear interpolation between cell centers; but
+          the color bar carries no numeric values (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title is exactly 'contour-basic · javascript · echarts · anyplot.ai'.
-          Colorbar labeled 'High'/'Low' with decimal formatter.
+        comment: 'Title in the mandated format; color bar named ''Density: high''
+          / ''Density: low'''
     data_quality:
       score: 14
       max: 15
@@ -172,87 +167,89 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows two asymmetric peaks, density gradient, saddle region, full
-          value range. Comprehensive contour topology demonstration.
+        comment: 'Two asymmetric peaks, a saddle, steep and flat regions: the full
+          contour topology'
       - id: DQ-02
         name: Realistic Context
         score: 4
         max: 5
-        passed: true
-        comment: Bivariate Gaussian is a classic probability density scenario — plausible
-          and appropriate, but not a fully labeled real-world context.
+        passed: false
+        comment: Plausible bivariate density, but the labels are generic (defect line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 61x61 grid at step 0.1 produces adequate resolution. Density values
-          0-1.0 appropriate for probability density analogue.
+        comment: Values 0 to ~1.0 sensible for the density; levels 0.11 to 0.89 evenly
+          stepped (no Check values in the spec)
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Two helper functions (density, contourSegments) are defined; justified
-          by marching squares complexity but add indirection.
+        comment: Top to bottom; rampAt is the library prompt's helper and contourSegments
+          a pure math helper above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Pure mathematical function; fully deterministic.
+        comment: Deterministic function, no randomness
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; echarts is a global.
+        comment: No imports; echarts global only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, well-structured, no fake interactive elements.
+        comment: 'Marching squares is needed: ECharts has no contour computation'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'animation: false, no explicit size/devicePixelRatio, correct echarts.init
-          pattern.'
+        comment: 'Renders into #container, animation: false'
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Expert combination of heatmap series, visualMap colorbar, and custom
-          series with renderItem — all idiomatic ECharts patterns.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: Custom series with renderItem returning group elements (line + rect
-          + text) is a distinctive ECharts capability for custom geometry overlaid
-          on a coordinate system.
+        comment: Heatmap + visualMap for the field and custom series mapped through
+          api.coord for the isolines; idiomatic ECharts composition
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: 'Custom series renderItem returning line and group(rect + text) elements,
+          stacked by z for the halo: a distinctive ECharts capability'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-13T17:20:05Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - annotations
+  - layer-composition
   patterns:
   - data-generation
   - matrix-construction
-  dataprep: []
+  dataprep:
+  - interpolation
   styling:
   - custom-colormap
-  - alpha-blending
+  - edge-highlighting
