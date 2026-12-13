@@ -115,6 +115,17 @@ svg
   .style("font-size", "16px")
   .text((d) => d[AGE]);
 
+// Category axis title above the central label column
+svg
+  .append("text")
+  .attr("x", centerX)
+  .attr("y", margin.top - 14)
+  .attr("text-anchor", "middle")
+  .attr("fill", t.inkSoft)
+  .style("font-size", "16px")
+  .style("font-weight", "600")
+  .text(AGE);
+
 // Value axes (bottom, mirrored: magnitudes on both sides)
 const leftAxis = svg
   .append("g")
