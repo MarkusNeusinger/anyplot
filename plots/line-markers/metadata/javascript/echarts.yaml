@@ -12,47 +12,38 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-mark
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-markers/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-markers/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-markers/javascript/echarts/plot-dark.html
-quality_score: 87
+quality_score: 83
 review:
   strengths:
-  - 'Correctly addressed the previous review round: added markLine Vmax asymptote
-    annotations (DE-01/DE-03/LM-02) and dropped the X-axis split lines to a Y-only
-    grid (DE-02)'
-  - 'Correct Imprint palette order (#009E73 / #C475FD), identical data colors across
-    light and dark renders'
-  - 'Distinct marker shapes (circle vs. diamond) sized proportionally to the line
-    weight, with theme-adaptive halo borders (itemStyle.borderColor: t.pageBg) for
-    separation from the line'
-  - Deterministic data generation via a fixed-seed LCG - no Math.random, consistent
-    with the offline/reproducibility requirement
-  - Realistic, neutral scientific dataset (Michaelis-Menten enzyme kinetics) with
-    a clear, factually plausible Vmax/Km contrast between wild-type and mutant
+  - Markers on every point with page-colored halo borders, so circles and diamonds
+    stand out against their lines in both themes
+  - Distinct marker shape per series sized in proportion to the line weight
+  - Correct Imprint order with identical data colors across themes; chrome on theme
+    tokens
+  - Deterministic Michaelis-Menten data from a fixed-seed generator, with Vmax reference
+    lines matching the constants that generate it
   weaknesses:
-  - 'Confirmed bug: both markLine labels ("Wild-type Vmax", "Mutant Vmax") render
-    at ~50% opacity in both themes. Pixel sampling shows the rendered label color
-    is an exact alpha-blend of t.palette[0]/t.palette[1] at 0.5 over the page background
-    (e.g. light theme: (0,158,115) blended 50% over (250,248,241) = (125,203,178),
-    matching the measured pixel exactly) - the opacity: 0.5 set on markLine.lineStyle
-    is bleeding into the sibling label object even though label does not itself declare
-    opacity. Contrast against the page background is only ~1.7-2.4:1 in both themes,
-    well under the ~4.5:1 needed for reliable legibility. Fix: explicitly set label:
-    { opacity: 1, ... } on each markLine so the ''Vmax'' annotation text renders at
-    full, non-diluted t.palette[n] strength in both themes.'
+  - 'VQ-01 (both): the markLine labels ''Wild-type Vmax'' and ''Mutant Vmax'' render
+    at about 50 % opacity, faint on #FAF8F1 and barely readable on #1A1A17 → full
+    series color (opacity 1). Likely cause: markLine.lineStyle opacity 0.5 inherited
+    by the label; set label opacity: 1.'
+  - 'Suggestion: generate the two series with one map over the series names instead
+    of two copied blocks.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 - not pure white.
-      Chrome: Title "Enzyme Kinetics · line-markers · javascript · echarts · anyplot.ai" centered at top in dark ink, fully legible. Legend ("Wild-type" green circle, "Mutant" purple diamond) sits below the title in medium-gray text, readable. Axis names ("Substrate Concentration (mM)", "Reaction Rate (µM/min)") and tick labels are dark/soft-gray, fully legible. Only Y-axis split lines shown (X-axis split lines removed vs. the previous attempt), subtle and visible.
-      Data: Two Michaelis-Menten saturation curves - Wild-type in brand green (#009E73, circle markers) and Mutant in lavender (#C475FD, diamond markers), each marker with a light halo border. New: two dashed horizontal markLine references labeled "Wild-type Vmax" and "Mutant Vmax" call out each curve's asymptote.
-      Legibility verdict: FAIL for the two markLine labels only - both render at ~50% opacity (measured pixel colors are an exact 0.5-alpha blend of the series color over the page background), giving contrast ~1.7-2.4:1 against #FAF8F1, well under the ~4.5:1 needed. All other text (title, legend, axis names, ticks) PASSES with no light-on-light issues.
+      Background: Warm off-white #FAF8F1.
+      Chrome: Title "Enzyme Kinetics · line-markers · javascript · echarts · anyplot.ai" in dark ink, legend below it, axis titles with units and ticks (x 0-46, y 0-100) readable; subtle horizontal grid only.
+      Data: Wild-type #009E73 circles and Mutant #C475FD diamonds with page-colored halos, 11 points each; dashed horizontal lines at 98 ("Wild-type Vmax") and 65 ("Mutant Vmax").
+      Legibility verdict: FAIL for the two Vmax labels only: they render at about half opacity and read faint; all other text passes.
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 - not pure black.
-      Chrome: Same title/legend/axis/tick chrome now in light ink/gray, fully legible, no dark-on-dark failures.
-      Data: Colors are pixel-identical to the light render (#009E73 / #C475FD) - only chrome flips, as required. Same markLine Vmax annotations present.
-      Legibility verdict: FAIL for the two markLine labels only - same opacity-bleed bug produces ~2.0-2.4:1 contrast against #1A1A17, well under the ~4.5:1 needed. All other chrome text PASSES with no dark-on-dark issues.
+      Background: Warm near-black #1A1A17.
+      Chrome: Same elements in light ink, readable; no dark-on-dark chrome.
+      Data: Series colors identical to the light render; halos in the dark page color.
+      Legibility verdict: FAIL for the two Vmax labels only: half-opacity green and purple on near-black are barely readable; all other text passes.
   criteria_checklist:
     visual_quality:
-      score: 25
+      score: 27
       max: 30
       items:
       - id: VQ-01
@@ -60,71 +51,72 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Title/legend/axis/tick text fully legible in both themes, but the
-          two 'Vmax' markLine annotation labels render at ~50% opacity in both renders
+        comment: 'The two markLine labels ''Wild-type Vmax'' and ''Mutant Vmax'' render
+          at about half opacity: faint on light and barely readable on dark (defect
+          line); all other text set explicitly and readable'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between any text, markers, or lines
+        comment: No text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 11-point sparse series get large, prominent markers (16-18px) relative
-          to the 3.5px line weight
+        comment: Sparse points with 16/18 px markers on a 3.5 px line; legend glyphs
+          visible
       - id: VQ-04
         name: Color Accessibility
-        score: 0
+        score: 2
         max: 2
-        passed: false
-        comment: Vmax label contrast measured at ~1.7-2.4:1 in both themes, well under
-          WCAG-AA 4.5:1
+        passed: true
+        comment: Green vs lavender plus circle vs diamond; no red-green sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800), no clipping, balanced margins
+        comment: 3200x1800, balanced margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Both axis names carry units (mM, µM/min)
+        comment: Both axis titles carry units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, second #C475FD (canonical order); backgrounds
-          correctly theme-adaptive; data colors identical across themes'
+        comment: '#009E73 then #C475FD; theme backgrounds correct; data colors identical
+          across themes'
     design_excellence:
-      score: 16
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: New Vmax markLine references with matched color-coding and theme-adaptive
-          halo markers show real design intent, held back by the opacity bug
+        comment: 'Beyond baseline: page-colored halo borders on every marker, deliberate
+          weight hierarchy of title / axis names / ticks'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Grid correctly reduced to Y-axis only, spines minimal, generous whitespace
+        comment: 'Beyond baseline: y-only grid, x splitLine off, y axis line and ticks
+          removed'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Asymptote reference lines create a genuine focal point contrasting
-          wild-type vs. mutant Vmax
+        comment: Vmax asymptote lines frame how far each curve is from saturation;
+          weakened by the faint labels
     spec_compliance:
       score: 15
       max: 15
@@ -134,106 +126,115 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct line-with-markers chart
+        comment: Line plot with markers at every point
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Distinct marker shapes per series, size proportional to line thickness,
-          markers clearly visible against the line
+        comment: Marker on every point, halo separation, proportional sizing, circle
+          vs diamond per series
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = substrate concentration, Y = reaction rate; all points within
-          axis bounds
+        comment: All data shown; x axis ends at 46 just past the last point, ticks
+          still readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format; legend labels match series names
+        comment: Title in required format with descriptive prefix; legend matches
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Clear saturating-kinetics comparison with distinct Vmax/Km behavior;
-          still limited to one data-shape pattern
+        comment: Two sparse saturating series showing marker-per-point and shape distinction
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Michaelis-Menten enzyme kinetics is a real, neutral, comprehensible
-          scientific scenario
+        comment: 'Michaelis-Menten enzyme kinetics: real and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Vmax/Km values and resulting rates are realistic for this domain
+        comment: 'Checked: Vmax lines at 98 and 65 equal the wildTypeVmax / mutantVmax
+          constants used to generate the data (lines 27-28), and both curves stay
+          below their asymptotes'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Flat data-then-option script; two small helper functions (lcgNoise,
-          michaelisMenten)
+        comment: Flat script; lcgNoise and michaelisMenten are short helpers above
+          first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG, fully deterministic
+        comment: Fixed-seed LCG, deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the global echarts
+        comment: No imports beyond the harness global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, appropriately concise, no fake UI
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Follows the mount-node contract; animation: false set; no explicit
-          size/devicePixelRatio'
+        comment: 'Mount-node contract, animation: false'
     library_mastery:
-      score: 8
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: Correct high-level setOption usage with declarative series/grid/axis
-          config
+        comment: Correct declarative setOption, but the two series objects are written
+          out twice rather than generated
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
         passed: true
-        comment: markLine asymptote references are a genuine ECharts-distinctive feature;
-          opacity-bleed bug keeps this from a full score
-  verdict: REJECTED
+        comment: markLine asymptote references with insideEndTop label positioning
+          are ECharts-specific
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  last_kept:
+    pr: 21028
+    code: regression
+    note: '#21028 was kept because the review found it worse than the live version
+      here: The mutant reference line moved from the kinetic Vmax (65) to the largest
+      measured value (48.6) and is now labelled ''plateau'' although the curve is
+      still rising there, so the annotation misstates the. Keep these as the live
+      version has them.'
 impl_tags:
   dependencies: []
   techniques:
