@@ -1,15 +1,10 @@
 // anyplot.ai
 // heatmap-annotated: Annotated Heatmap
-// Library: d3 7.9.0 | JavaScript 22.23.1
-// Quality: 93/100 | Created: 2026-08-05
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-13
 //# anyplot-orientation: square
 
-const t = window.ANYPLOT_TOKENS;
-const { width, height } = window.ANYPLOT_SIZE;
-
-// --- Data: deterministic correlation matrix biased toward domain-plausible --
-// magnitudes/signs for well-known weather-variable relationships (LCG jitter
-// within each pair's plausible range keeps it reproducible, not extreme).
+// Seeded generator: the same matrix on every render
 function lcg(seed) {
   let state = seed;
   return () => {
@@ -17,24 +12,16 @@ function lcg(seed) {
     return state / 4294967296;
   };
 }
+
+// Columns: set these to your data's column names
+const ROW = "Variable (row)"; // role: y
+const COL = "Variable (column)"; // role: x
+const R = "r"; // role: value
+
+// Data: Pearson correlations between weather variables, one record per cell
 const rand = lcg(42);
-
-const variables = [
-  "Temperature",
-  "Humidity",
-  "Wind Speed",
-  "Pressure",
-  "Rainfall",
-  "Cloud Cover",
-  "UV Index",
-  "Visibility",
-];
-const n = variables.length;
-
-// [row, col, sign, minMagnitude, maxMagnitude] for every pair, chosen to
-// match textbook-plausible weather correlations (e.g. temperature/UV index
-// move together, cloud cover/UV index move apart, humidity/rainfall are only
-// moderately linked rather than near-perfect).
+const variables = ["Temperature", "Humidity", "Wind Speed", "Pressure", "Rainfall", "Cloud Cover", "UV Index", "Visibility"];
+// [row, col, sign, minMagnitude, maxMagnitude] with textbook-plausible weather relationships
 const PAIR_CORR = [
   ["Temperature", "Humidity", -1, 0.3, 0.6],
   ["Temperature", "Wind Speed", 1, 0.05, 0.3],
@@ -65,23 +52,23 @@ const PAIR_CORR = [
   ["Cloud Cover", "Visibility", -1, 0.25, 0.55],
   ["UV Index", "Visibility", 1, 0.1, 0.35],
 ];
-
-const corr = Array.from({ length: n }, () => new Array(n).fill(0));
-for (let i = 0; i < n; i++) corr[i][i] = 1;
-for (const [rowVar, colVar, sign, lo, hi] of PAIR_CORR) {
-  const i = variables.indexOf(rowVar);
-  const j = variables.indexOf(colVar);
+const pairValue = new Map();
+for (const [a, b, sign, lo, hi] of PAIR_CORR) {
   const value = Math.round(sign * (lo + rand() * (hi - lo)) * 100) / 100;
-  corr[i][j] = value;
-  corr[j][i] = value;
+  pairValue.set(`${a}|${b}`, value);
+  pairValue.set(`${b}|${a}`, value);
 }
+const data = variables.flatMap((row) =>
+  variables.map((col) => ({ [ROW]: row, [COL]: col, [R]: row === col ? 1 : pairValue.get(`${row}|${col}`) }))
+);
 
-const cells = [];
-for (let i = 0; i < n; i++) {
-  for (let j = 0; j < n; j++) {
-    cells.push({ row: variables[i], col: variables[j], value: corr[i][j] });
-  }
-}
+// Plot: reads only data and the constants above
+const t = window.ANYPLOT_TOKENS;
+const { width, height } = window.ANYPLOT_SIZE;
+const rows = [...new Set(data.map((d) => d[ROW]))];
+const cols = [...new Set(data.map((d) => d[COL]))];
+const cells = data.filter((d) => d[R] != null);
+const rMax = d3.max(cells, (d) => Math.abs(d[R])) || 1;
 
 // --- Layout --------------------------------------------------------------------
 // Size the matrix off min(availW, availH) and center it so cells stay square
@@ -98,9 +85,13 @@ const svg = d3.select("#container").append("svg").attr("width", width).attr("hei
 const g = svg.append("g").attr("transform", `translate(${gx},${gy})`);
 
 // --- Scales --------------------------------------------------------------------
-const x = d3.scaleBand().domain(variables).range([0, gridSize]).padding(0.04);
-const y = d3.scaleBand().domain(variables).range([0, gridSize]).padding(0.04);
-const color = d3.scaleSequential(d3.interpolateRgbBasis(t.div)).domain([-1, 1]);
+const x = d3.scaleBand().domain(cols).range([0, gridSize]).padding(0.04);
+const y = d3.scaleBand().domain(rows).range([0, gridSize]).padding(0.04);
+const color = d3
+  .scaleLinear()
+  .domain(t.divFields.map(([p]) => (2 * p - 1) * rMax))
+  .range(t.divFields.map(([, c]) => c))
+  .clamp(true);
 
 // --- Contrast text color -------------------------------------------------------
 function luminance(hex) {
@@ -114,7 +105,10 @@ function luminance(hex) {
 const DARK_TEXT = "#1A1A17";
 const LIGHT_TEXT = "#F0EFE8";
 function textColor(hex) {
-  return luminance(hex) > 0.45 ? DARK_TEXT : LIGHT_TEXT;
+  const l = luminance(hex) + 0.05;
+  const darkContrast = l / (luminance(DARK_TEXT) + 0.05);
+  const lightContrast = (luminance(LIGHT_TEXT) + 0.05) / l;
+  return darkContrast >= lightContrast ? DARK_TEXT : LIGHT_TEXT;
 }
 
 // --- Cells -----------------------------------------------------------------
@@ -122,11 +116,11 @@ g.selectAll("rect.cell")
   .data(cells)
   .join("rect")
   .attr("class", "cell")
-  .attr("x", (d) => x(d.col))
-  .attr("y", (d) => y(d.row))
+  .attr("x", (d) => x(d[COL]))
+  .attr("y", (d) => y(d[ROW]))
   .attr("width", x.bandwidth())
   .attr("height", y.bandwidth())
-  .attr("fill", (d) => color(d.value))
+  .attr("fill", (d) => color(d[R]))
   .attr("stroke", t.pageBg)
   .attr("stroke-width", 2);
 
@@ -136,14 +130,14 @@ g.selectAll("text.cell-label")
   .data(cells)
   .join("text")
   .attr("class", "cell-label")
-  .attr("x", (d) => x(d.col) + x.bandwidth() / 2)
-  .attr("y", (d) => y(d.row) + y.bandwidth() / 2)
+  .attr("x", (d) => x(d[COL]) + x.bandwidth() / 2)
+  .attr("y", (d) => y(d[ROW]) + y.bandwidth() / 2)
   .attr("text-anchor", "middle")
   .attr("dominant-baseline", "central")
   .style("font-size", `${cellFontSize}px`)
-  .style("font-weight", (d) => (d.row === d.col || Math.abs(d.value) > 0.6 ? 600 : 400))
-  .attr("fill", (d) => textColor(color(d.value)))
-  .text((d) => d.value.toFixed(2));
+  .style("font-weight", (d) => (d[ROW] === d[COL] || Math.abs(d[R]) > 0.6 ? 600 : 400))
+  .attr("fill", (d) => textColor(color(d[R])))
+  .text((d) => d[R].toFixed(2));
 
 // --- Axes ------------------------------------------------------------------
 const xAxis = g.append("g").attr("transform", `translate(0,${gridSize})`).call(d3.axisBottom(x).tickSize(0));
@@ -180,7 +174,7 @@ gradient
   .data(d3.range(0, 1.0001, 0.1))
   .join("stop")
   .attr("offset", (d) => `${d * 100}%`)
-  .attr("stop-color", (d) => color(-1 + d * 2));
+  .attr("stop-color", (d) => color((2 * d - 1) * rMax));
 
 svg
   .append("rect")
@@ -192,7 +186,7 @@ svg
   .attr("stroke", t.inkSoft)
   .attr("stroke-width", 1);
 
-const legendScale = d3.scaleLinear().domain([-1, 1]).range([legendY + legendH, legendY]);
+const legendScale = d3.scaleLinear().domain([-rMax, rMax]).range([legendY + legendH, legendY]);
 const legendAxis = d3.axisRight(legendScale).ticks(5).tickSize(6);
 const legendAxisG = svg.append("g").attr("transform", `translate(${legendX + legendW},0)`).call(legendAxis);
 legendAxisG.selectAll("text").attr("fill", t.inkSoft).style("font-size", "15px");
@@ -207,7 +201,7 @@ svg
   .attr("fill", t.ink)
   .style("font-size", "16px")
   .style("font-weight", "600")
-  .text("r");
+  .text(R);
 
 // --- Title -------------------------------------------------------------------
 svg
