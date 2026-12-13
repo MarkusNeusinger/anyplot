@@ -7,13 +7,18 @@
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 
-// --- Data --------------------------------------------------------------
+// Columns: set these to your data's column names
+const DIRECTION = "Direction"; // role: direction
+const SPEED_BIN = "Wind speed"; // role: speed
+const FREQUENCY = "Frequency (% of observations)"; // role: frequency
+
+// Data: replace this block with your own records, one object per row
 // Hourly wind observations from an offshore wind-farm site-assessment study
 // (one year), aggregated into 8 compass sectors x 4 speed bins. Values are
 // percent of all observations; direction totals show a prevailing SW/W
 // pattern typical of Northern Hemisphere mid-latitude sites.
-const directions = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
-const speedBins = ["0-5 m/s", "5-10 m/s", "10-15 m/s", "15+ m/s"];
+const compass = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+const bins = ["0-5 m/s", "5-10 m/s", "10-15 m/s", "15+ m/s"];
 const frequency = [
   [3.93, 2.14, 0.86, 0.21], // N
   [3.43, 1.6, 0.57, 0.11], // NE
@@ -24,51 +29,42 @@ const frequency = [
   [6.29, 9.71, 8.57, 4.0], // W
   [6.0, 5.83, 3.94, 1.37], // NW
 ];
+const data = compass.flatMap((dir, i) =>
+  bins.map((bin, b) => ({ [DIRECTION]: dir, [SPEED_BIN]: bin, [FREQUENCY]: frequency[i][b] })),
+);
 
-const stackKeys = d3.range(speedBins.length);
+// Plot: reads only data and the constants above
+const directions = Array.from(new Set(data.map((d) => d[DIRECTION])));
+const speedBins = Array.from(new Set(data.map((d) => d[SPEED_BIN])));
 const stackRows = directions.map((dir, i) => {
   const row = { dir, i };
-  frequency[i].forEach((value, b) => (row[b] = value));
+  speedBins.forEach((bin, b) => {
+    row[b] = d3.sum(data.filter((d) => d[DIRECTION] === dir && d[SPEED_BIN] === bin && d[FREQUENCY] != null), (d) => d[FREQUENCY]);
+  });
   return row;
 });
 const segments = d3
   .stack()
-  .keys(stackKeys)(stackRows)
-  .flatMap((series, b) => series.map((d) => ({ dir: d.data.dir, i: d.data.i, b, seg: [d[0], d[1]] })));
-
-// Dominant direction (highest total frequency) drives the storytelling highlight below.
-const dominant = d3.greatest(
-  directions.map((dir, i) => ({ dir, i, total: d3.sum(frequency[i]) })),
-  (d) => d.total,
-);
+  .keys(d3.range(speedBins.length))(stackRows)
+  .flatMap((series, b) => series.map((d) => ({ i: d.data.i, b, seg: [d[0], d[1]] })));
 
 // --- Scales --------------------------------------------------------------
 const cx = width / 2;
 const cy = height / 2 + 20;
 const outerR = 380;
 const innerR = 40;
-const gridMax = 30;
-const gridTicks = [10, 20, 30];
+const maxTotal = d3.max(stackRows, (row) => d3.sum(speedBins, (_, b) => row[b]));
+const gridMax = Math.ceil(maxTotal / 10) * 10;
+const gridTicks = d3.range(10, gridMax + 1, 10);
 
 const radius = d3.scaleLinear().domain([0, gridMax]).range([innerR, outerR]);
 const angleStep = (2 * Math.PI) / directions.length;
 const padAngle = 0.05;
-const color = d3.scaleOrdinal().domain(speedBins).range(t.palette.slice(0, speedBins.length));
+const color = d3.scaleOrdinal().domain(speedBins).range(t.palette);
 
 // --- SVG mount -------------------------------------------------------------
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
 const g = svg.append("g").attr("transform", `translate(${cx},${cy})`);
-
-// --- Dominant-sector highlight (behind grid, drives the storytelling) -------
-const highlightArc = d3
-  .arc()
-  .innerRadius(innerR - 12)
-  .outerRadius(outerR + 24)
-  .cornerRadius(8)
-  .startAngle(dominant.i * angleStep - angleStep / 2)
-  .endAngle(dominant.i * angleStep + angleStep / 2);
-
-g.append("path").attr("d", highlightArc).attr("fill", t.ink).attr("opacity", 0.06);
 
 // --- Radial grid circles + percentage labels --------------------------------
 const gridGroup = g.append("g");
@@ -136,7 +132,7 @@ g.append("g")
   .style("font-weight", "600")
   .text((d) => d);
 
-// --- Title + storytelling subtitle -------------------------------------------
+// --- Title ---------------------------------------------------------------------
 svg
   .append("text")
   .attr("x", width / 2)
@@ -146,15 +142,6 @@ svg
   .style("font-size", "32px")
   .style("font-weight", "600")
   .text("windrose-basic · javascript · d3 · anyplot.ai");
-
-svg
-  .append("text")
-  .attr("x", width / 2)
-  .attr("y", 92)
-  .attr("text-anchor", "middle")
-  .attr("fill", t.inkSoft)
-  .style("font-size", "17px")
-  .text(`Prevailing winds from the ${dominant.dir} sector — ${dominant.total.toFixed(1)}% of observations`);
 
 // --- Legend (speed-bin swatches) --------------------------------------------
 const legendY = height - 56;
