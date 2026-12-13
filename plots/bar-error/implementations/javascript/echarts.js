@@ -73,7 +73,7 @@ chart.setOption({
   yAxis: {
     type: "value",
     min: 0,
-    max: Math.ceil(maxWithError * 1.15),
+    max: Math.ceil((maxWithError * 1.1) / 10) * 10,
     name: YIELD,
     nameLocation: "center",
     nameGap: 60,
