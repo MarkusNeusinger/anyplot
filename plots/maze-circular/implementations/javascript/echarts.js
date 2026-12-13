@@ -130,9 +130,11 @@ function arcPoints(radius, angleStart, angleEnd, steps) {
   return pts;
 }
 
-// --- Wall segments (data-space points, mapped to pixels via api.coord) -----
-const arcWalls = []; // circumferential walls, one polyline per drawn segment
-const radialWalls = []; // radial walls, one [p1, p2] pair per drawn segment
+// --- One item per drawn element: [x, y, kind, p, q, r, s] --------------------
+// kind 0 = hub, 1 = arc wall (p radius, q/r start/end angle),
+// 2 = radial wall (p, q = end point), 3 = entry marker (p, q = arrow tail;
+// r, s = label anchor). x, y is the item's anchor in data space.
+const items = [[0, 0, 0, 0, 0, 0, 0]]; // the hub goes first so walls draw over its rim
 
 for (let ringBoundary = 0; ringBoundary <= RINGS; ringBoundary++) {
   const radius = ringRadius(ringBoundary);
@@ -148,7 +150,8 @@ for (let ringBoundary = 0; ringBoundary <= RINGS; ringBoundary++) {
       );
     }
     if (present) {
-      arcWalls.push(arcPoints(radius, angleOf(sector), angleOf(sector + 1), 6));
+      const a0 = angleOf(sector);
+      items.push([radius * Math.cos(a0), radius * Math.sin(a0), 1, radius, a0, angleOf(sector + 1), 0]);
     }
   }
 }
@@ -160,9 +163,14 @@ for (let ring = 0; ring < RINGS; ring++) {
     const present = !data.passages.has(edgeKey(cellId(ring, prevSector), cellId(ring, sector)));
     if (present) {
       const angle = angleOf(sector);
-      radialWalls.push([
-        [innerRadius * Math.cos(angle), innerRadius * Math.sin(angle)],
-        [outerRadius * Math.cos(angle), outerRadius * Math.sin(angle)],
+      items.push([
+        innerRadius * Math.cos(angle),
+        innerRadius * Math.sin(angle),
+        2,
+        outerRadius * Math.cos(angle),
+        outerRadius * Math.sin(angle),
+        0,
+        0,
       ]);
     }
   }
@@ -172,16 +180,20 @@ for (let ring = 0; ring < RINGS; ring++) {
 const entryAngle = angleOf(entrySector) + ANGLE_STEP / 2;
 const entryCos = Math.cos(entryAngle);
 const entrySin = Math.sin(entryAngle);
-const entryArrowOuter = [(OUTER_RADIUS + 0.09) * entryCos, (OUTER_RADIUS + 0.09) * entrySin];
-const entryArrowInner = [(OUTER_RADIUS + 0.015) * entryCos, (OUTER_RADIUS + 0.015) * entrySin];
-const entryLabelAt = [(OUTER_RADIUS + 0.125) * entryCos, (OUTER_RADIUS + 0.125) * entrySin];
-// anchor the text on the side facing away from the arrow so it never runs into it
-const entryLabelAlign = entryCos < -0.3 ? "right" : entryCos > 0.3 ? "left" : "center";
+items.push([
+  (OUTER_RADIUS + 0.015) * entryCos,
+  (OUTER_RADIUS + 0.015) * entrySin,
+  3,
+  (OUTER_RADIUS + 0.09) * entryCos,
+  (OUTER_RADIUS + 0.09) * entrySin,
+  (OUTER_RADIUS + 0.125) * entryCos,
+  (OUTER_RADIUS + 0.125) * entrySin,
+]);
 
 // --- Init & render ------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 
-const AX = { type: "value", min: -1.3, max: 1.3, show: false };
+const AX = { type: "value", min: -1.2, max: 1.2, show: false };
 
 const option = {
   animation: false,
@@ -194,10 +206,9 @@ const option = {
     textStyle: { color: t.ink, fontSize: 22, fontWeight: "bold" },
     subtextStyle: { color: t.inkSoft, fontSize: 15 },
   },
-  // top+bottom sums to the same 300px as left+right so the plotting box
-  // stays square (no elliptical distortion); the split is uneven to shift
-  // the box down slightly and balance the whitespace above vs below it.
-  grid: { left: 150, right: 150, top: 170, bottom: 130 },
+  // top+bottom sums to the same 140px as left+right so the plotting box
+  // stays square (no elliptical distortion)
+  grid: { left: 70, right: 70, top: 105, bottom: 35 },
   xAxis: AX,
   yAxis: AX,
   series: [
@@ -205,84 +216,81 @@ const option = {
       type: "custom",
       coordinateSystem: "cartesian2d",
       silent: true,
-      data: [0],
+      encode: { x: 0, y: 1 },
+      data: items,
+      // called once per item: one wall, the hub or the entry marker
       renderItem: (params, api) => {
-        const children = [];
+        const kind = api.value(2);
+        const [px, py] = api.coord([api.value(0), api.value(1)]);
+        const wallStyle = { stroke: t.ink, lineWidth: 5, fill: "none", lineCap: "round" };
 
-        for (const pts of arcWalls) {
-          children.push({
-            type: "polyline",
-            shape: { points: pts.map((p) => api.coord(p)) },
-            style: { stroke: t.ink, lineWidth: 5, fill: "none", lineCap: "round" },
-          });
+        if (kind === 1) {
+          const radius = api.value(3);
+          const a0 = api.value(4);
+          const a1 = api.value(5);
+          const pts = arcPoints(radius, a0, a1, 6).map((p) => api.coord(p));
+          return { type: "polyline", shape: { points: pts }, style: wallStyle, silent: true };
         }
-        for (const [p1, p2] of radialWalls) {
-          const a = api.coord(p1);
-          const b = api.coord(p2);
-          children.push({
-            type: "line",
-            shape: { x1: a[0], y1: a[1], x2: b[0], y2: b[1] },
-            style: { stroke: t.ink, lineWidth: 5, lineCap: "round" },
-          });
+        if (kind === 2) {
+          const [qx, qy] = api.coord([api.value(3), api.value(4)]);
+          return { type: "line", shape: { x1: px, y1: py, x2: qx, y2: qy }, style: wallStyle, silent: true };
         }
-
-        // Goal hub at the center
-        const centerPx = api.coord([0, 0]);
-        const hubRadiusPx = api.coord([HUB_RADIUS, 0])[0] - centerPx[0];
-        children.push({
-          type: "circle",
-          shape: { cx: centerPx[0], cy: centerPx[1], r: hubRadiusPx },
-          style: { fill: t.palette[0], stroke: t.pageBg, lineWidth: 3 },
-        });
-        children.push({
-          type: "text",
-          style: {
-            text: "GOAL",
-            x: centerPx[0],
-            y: centerPx[1],
-            fill: t.pageBg,
-            fontSize: 15,
-            fontWeight: "bold",
-            align: "center",
-            verticalAlign: "middle",
-          },
-        });
-
-        // Entry arrow (points inward through the gap) + label
-        const outerPx = api.coord(entryArrowOuter);
-        const innerPx = api.coord(entryArrowInner);
-        const dx = innerPx[0] - outerPx[0];
-        const dy = innerPx[1] - outerPx[1];
-        const len = Math.hypot(dx, dy) || 1;
-        const perpX = (-dy / len) * 10;
-        const perpY = (dx / len) * 10;
-        children.push({
-          type: "polygon",
-          shape: {
-            points: [
-              [innerPx[0], innerPx[1]],
-              [outerPx[0] + perpX, outerPx[1] + perpY],
-              [outerPx[0] - perpX, outerPx[1] - perpY],
+        if (kind === 0) {
+          const hubRadiusPx = api.coord([HUB_RADIUS, 0])[0] - px;
+          return {
+            type: "group",
+            silent: true,
+            children: [
+              { type: "circle", shape: { cx: px, cy: py, r: hubRadiusPx }, style: { fill: t.palette[0] } },
+              {
+                type: "text",
+                style: {
+                  text: "GOAL",
+                  x: px,
+                  y: py,
+                  fill: t.pageBg,
+                  fontSize: 15,
+                  fontWeight: "bold",
+                  align: "center",
+                  verticalAlign: "middle",
+                },
+              },
             ],
-          },
-          style: { fill: t.palette[0] },
-        });
-        const labelPx = api.coord(entryLabelAt);
-        children.push({
-          type: "text",
-          style: {
-            text: "START",
-            x: labelPx[0],
-            y: labelPx[1],
-            fill: t.palette[0],
-            fontSize: 15,
-            fontWeight: "bold",
-            align: entryLabelAlign,
-            verticalAlign: "middle",
-          },
-        });
+          };
+        }
 
-        return { type: "group", silent: true, children };
+        // kind 3: arrow pointing inward through the gap, plus its label
+        const [ox, oy] = api.coord([api.value(3), api.value(4)]);
+        const [lx, ly] = api.coord([api.value(5), api.value(6)]);
+        const len = Math.hypot(px - ox, py - oy) || 1;
+        const perpX = (-(py - oy) / len) * 10;
+        const perpY = ((px - ox) / len) * 10;
+        // anchor the text on the side facing away from the arrow so it never runs into it
+        const labelCos = api.value(5) / (OUTER_RADIUS + 0.125);
+        return {
+          type: "group",
+          silent: true,
+          children: [
+            {
+              type: "polygon",
+              shape: { points: [[px, py], [ox + perpX, oy + perpY], [ox - perpX, oy - perpY]] },
+              style: { fill: t.palette[0] },
+            },
+            {
+              type: "text",
+              style: {
+                text: "START",
+                x: lx,
+                y: ly,
+                fill: t.palette[0],
+                fontSize: 15,
+                fontWeight: "bold",
+                align: labelCos < -0.3 ? "right" : labelCos > 0.3 ? "left" : "center",
+                verticalAlign: "middle",
+              },
+            },
+          ],
+        };
       },
     },
   ],
