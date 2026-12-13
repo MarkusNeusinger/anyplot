@@ -115,7 +115,7 @@ g.selectAll("text.segment-label")
   .attr("y", (d) => (d.y0 + d.y1) / 2)
   .attr("text-anchor", "middle")
   .attr("dominant-baseline", "middle")
-  .attr("fill", t.pageBg)
+  .attr("fill", (d) => (d3.lab(color(d.data.product)).l > 62 ? "#1A1A17" : "#FAF8F1"))
   .style("font-size", "16px")
   .style("font-weight", "600")
   .text((d) => `$${d3.format(",")(d.value)}M`);
