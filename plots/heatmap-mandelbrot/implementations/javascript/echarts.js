@@ -1,34 +1,39 @@
 // anyplot.ai
 // heatmap-mandelbrot: Mandelbrot Set Fractal Visualization
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 82/100 | Created: 2026-08-25
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 80/100 | Updated: 2026-12-13
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 const size = window.ANYPLOT_SIZE || { width: 1600, height: 900 };
 
-// --- Complex-plane window & escape parameters -------------------------------
-const X_MIN = -2.5;
-const X_MAX = 1.0;
-const Y_MIN = -1.25;
-const Y_MAX = 1.25;
-const MAX_ITER = 100;
-const DATA_ASPECT = (X_MAX - X_MIN) / (Y_MAX - Y_MIN);
+// Data: the complex-plane window and escape limit; replace to explore another region
+const data = {
+  xMin: -2.5,
+  xMax: 1.0,
+  yMin: -1.25,
+  yMax: 1.25,
+  maxIter: 100,
+  gridHeight: 800, // pixel rows of the raster (>= the spec's 800x600 minimum)
+};
 
-// --- Raster resolution (>= spec's 800x600 minimum, matches the plane's aspect) --
-const GRID_H = 800;
+// Plot: everything below derives from data
+const { xMin: X_MIN, xMax: X_MAX, yMin: Y_MIN, yMax: Y_MAX, maxIter: MAX_ITER, gridHeight: GRID_H } = data;
+const DATA_ASPECT = (X_MAX - X_MIN) / (Y_MAX - Y_MIN);
 const GRID_W = Math.round(GRID_H * DATA_ASPECT);
 
-// --- Colors: Imprint sequential gradient for escaped points, a fixed solid --
-// --- color for the bounded interior (a data color, so it must stay identical
-// --- across themes rather than following the theme-adaptive ink token) ------
-function hexToRgb(hex) {
-  const n = parseInt(hex.slice(1), 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-}
-const seqStart = hexToRgb(t.seq[0]);
-const seqEnd = hexToRgb(t.seq[1]);
-const insideRgb = hexToRgb("#1A1A17");
+// Imprint sequential field ramp (theme stops) sampled to 256 steps for the exterior;
+// a fixed solid near-black for the bounded interior keeps that data color identical across themes
+const rampAt = (stops, v) => {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f));
+};
+const ramp = Array.from({ length: 256 }, (_, k) => rampAt(t.seqFields, k / 255));
+const insideRgb = [11, 11, 10];
 
 // z(n+1) = z(n)^2 + c, smooth-colored via the normalized (fractional) escape
 // count so bands don't appear at integer iteration boundaries.
@@ -47,11 +52,7 @@ function escapeColor(cx, cy) {
   const smoothN = n + 1 - Math.log(logZn / Math.LN2) / Math.LN2;
   // Gentle gamma so mid-range iteration counts don't crowd the dark end.
   const frac = Math.pow(Math.max(0, Math.min(1, smoothN / MAX_ITER)), 0.42);
-  return [
-    Math.round(seqStart[0] + (seqEnd[0] - seqStart[0]) * frac),
-    Math.round(seqStart[1] + (seqEnd[1] - seqStart[1]) * frac),
-    Math.round(seqStart[2] + (seqEnd[2] - seqStart[2]) * frac),
-  ];
+  return ramp[Math.round(frac * 255)];
 }
 
 // --- Render the raster once into an offscreen canvas -------------------------

@@ -2,134 +2,127 @@ library: echarts
 language: javascript
 specification_id: heatmap-loss-triangle
 created: '2026-06-03T10:21:22Z'
-updated: '2026-06-03T10:45:11Z'
+updated: '2026-12-13T18:43:50Z'
 generated_by: claude-sonnet
-workflow_run: 26877932079
+workflow_run: 49147930740
 issue: 4581
-language_version: 22.22.3
-library_version: 5.5.1
+language_version: 22.23.5
+library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-loss-triangle/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-loss-triangle/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-loss-triangle/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-loss-triangle/javascript/echarts/plot-dark.html
-quality_score: 89
+quality_score: 85
 review:
   strengths:
-  - ATA development factors cleverly embedded in x-axis tick labels using label formatter,
-    adding domain insight without cluttering the layout
-  - Dual visualMap instances with one shown (colorbar) and one hidden gives independent
-    color control over actual vs projected series — demonstrates deep ECharts knowledge
-  - ECharts graphic API used for staircase polyline boundary and custom bottom legend
-    — genuinely distinctive features of this library
-  - 'Perfect spec compliance: every required feature (distinct actual/projected styling,
-    cell annotations, ATA factors, legend, color encoding) is present and working'
-  - Highly realistic general liability data with authentic development pattern (ATA
-    factors tapering from 1.607 to 1.010) and believable dollar magnitudes
+  - Age-to-age factors set as a second line of the x tick labels via an axisLabel
+    formatter, each under the period it leads into
+  - One imprint_seq fields ramp across both regions, sampled with rampAt per the library
+    prompt, with the theme's stops; projected cells keep magnitude at 38% opacity
+  - Cell label ink chosen by cell luminance, so labels stay readable from the lightest
+    to the darkest cell in both themes
+  - 'Adaptable structure: role constants, one Data block of records, plot code that
+    derives years, periods, factors and the staircase from the data'
+  - HTML output keeps the native ECharts heatmap for interactive inspection
   weaknesses:
-  - 'Cell labels hardcode color: ''#FFFFFF'' for actual series regardless of theme
-    — works fine for darker blue cells but produces borderline contrast on lighter
-    green cells (period 1, low-value rows); consider deriving label color from cell
-    darkness or using t.ink for near-white cells'
-  - ATA factor sub-labels at 13px are tight in the axis; a slightly smaller font (11-12px)
-    with increased nameGap would give more breathing room without losing readability
-  - 'Colorbar uses standard ECharts styling (default itemWidth/itemHeight proportions);
-    a slightly wider bar (itemWidth: 18) would feel more proportional on the square
-    canvas'
+  - 'Suggestion: tighten the empty band between the subtitle and the top of the grid
+    (gridTop 148) so the triangle sits closer to its title.'
+  - 'Suggestion: a few intermediate colorbar values would make the ramp easier to
+    read beyond its two end labels.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct, not pure white
-      Chrome: Title "heatmap-loss-triangle · javascript · echarts · anyplot.ai" in dark ink, clearly readable. Subtitle in inkSoft, readable. X-axis label "Development Period (Years)" and Y-axis label "Accident Year" in inkSoft, readable. Tick labels (period numbers 1-10, ATA factors ×1.607–×1.010, accident years 2015–2024) all readable. Colorbar labels "$58M"/"$11M" readable. Bottom legend "Actual (Observed)" / "Projected / IBNR" readable.
-      Data: Actual upper-left triangle uses Imprint seq colormap (brand green #009E73 for low values → blue #4467A3 for high values) at full opacity with white cell labels. Projected lower-right triangle uses 38% opacity muted variant of same palette with italic inkSoft labels. Bold staircase polyline in t.ink separates the two regions.
-      Legibility verdict: PASS — all text readable against warm off-white background; white labels on lighter green cells (period 1) borderline but visible
+      Background: warm off-white #FAF8F1
+      Chrome: title "heatmap-loss-triangle · javascript · echarts · anyplot.ai", subtitle "General Liability · Cumulative paid claims ($K) · Accident Years 2015–2024", axis names "Development period (years)" and "Accident year", period ticks 1–10 with age-to-age factors ×1.607…×1.010 on a second line, colorbar "$67,400K"/"$10,808K", bottom legend "Actual (Observed)" / "Projected / IBNR" — all dark ink, readable
+      Data: actual upper-left cells on the imprint_seq light fields ramp (pale mint → #009E73 → teal → navy) with labels in near-black or white by cell luminance; projected lower-right cells the same ramp at 38% opacity (pale mint/grey-blue/mauve) with italic grey labels and grey borders; dark staircase stroke along the evaluation diagonal
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct, not pure black
-      Chrome: Title, subtitle, axis labels, tick labels all rendered in light-colored text against dark background — no dark-on-dark failures. Colorbar text light-colored. Legend text light-colored. All chrome elements adapt correctly to dark theme.
-      Data: Data colors identical to light render — same Imprint seq green→blue gradient for actual cells; same muted 38% opacity variant for projected cells. Staircase boundary line rendered in light ink, clearly visible against dark background.
-      Legibility verdict: PASS — all text readable against warm near-black background; no dark-on-dark failures detected
+      Background: warm near-black #1A1A17
+      Chrome: all text light grey/off-white, no dark-on-dark; staircase stroke and projected borders light
+      Data: continuous ramp uses the dark fields stops (olive → green → teal → pale blue); projected cells muted dark slate-green with light italic labels; actual labels white or dark by luminance
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set; cell labels (13px) tight but readable
-          in dense 10x10 grid; white hardcoded label color on actual cells has borderline
-          contrast on lighter green cells
+        comment: All sizes set explicitly (title 22, subtitle 15, axis names 16, ticks
+          13-14, cell labels 13 CSS px); actual-cell labels switch between page-dark
+          and white by cell luminance, projected labels inkSoft italic; readable in
+          both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlaps anywhere; ATA factors and tick numbers in distinct
-          rows
+        comment: 'No collisions: period numbers and factors on separate tick lines,
+          colorbar and legend clear of the grid'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Actual cells vivid full-opacity; projected cells intentionally muted
-          at 38% opacity but clearly distinguishable; staircase boundary prominent
+        comment: Every cell visible; the staircase boundary stroke is clear in both
+          themes; legend swatches match the actual and projected cell styles
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint sequential palette is CVD-safe; actual vs projected differentiated
-          by opacity and border, not hue alone
+        comment: Sequential ramp varies in lightness; actual vs projected told apart
+          by opacity, border and italic labels, not by hue alone
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (2400x2400 square); grid fills ~80% of canvas;
-          margins balanced; colorbar and legend fit cleanly
+        comment: Canvas gate passed (2400x2400); grid fills the canvas with balanced
+          margins; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X: ''Development Period (Years)''; Y: ''Accident Year''; subtitle
-          provides units context'
+        comment: '''Development period (years)'', ''Accident year'', subtitle names
+          ''Cumulative paid claims ($K)'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Sequential colormap from t.seq || ['#009E73','#4467A3'] — correct
-          Imprint seq; background transparent (inherits page surface); all chrome
-          uses t.ink/t.inkSoft tokens; data colors identical across both renders
+        comment: 'imprint_seq fields stops (t.seqFields) sampled with rampAt at 256
+          steps; dark render uses the dark stops; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Above configured default: dual visualMap, ATA factors in axis labels,
-          subtitle, staircase polyline, muted-italic vs vivid-regular typographic
-          distinction'
+        passed: false
+        comment: 'Beyond baseline: italic muted labels for estimates vs upright labels
+          for observed values, luminance-chosen label ink per cell, an informative
+          subtitle'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: No axis ticks, no grid lines, cell borders use pageBg for theme adaptation;
-          standard ECharts colorbar styling
+        passed: false
+        comment: Page-colored gutters between observed cells vs ink borders on projected
+          cells, axis ticks removed, factors set as a second tick line
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Staircase diagonal frames IBNR story; ATA factors explain maturation;
-          color gradient emphasizes high-value years; italic/muted projected region
-          signals estimates
+        passed: false
+        comment: Projected region visually recedes (38% opacity, italic) so the observed
+          history reads first
     spec_compliance:
       score: 15
       max: 15
@@ -139,28 +132,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct triangular heatmap: upper-left actual, lower-right projected'
+        comment: Loss development triangle heatmap, observed upper-left, projected
+          lower-right
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All features present: actual/projected distinction, cell annotations
-          with $ amounts, ATA factors, legend, color encoding'
+        comment: 'C1-C5 all present: distinct styling, legend, boundary on the evaluation
+          diagonal, thousands-separated amounts, color intensity, age-to-age factors
+          under the column headers'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'X: development periods 1-10; Y: accident years 2015-2024; color:
-          cumulative claim magnitude'
+        comment: Every cell at its year and period; one color scale across both regions
+          and the colorbar spans all amounts ($10,808K-$67,400K)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''heatmap-loss-triangle · javascript · echarts · anyplot.ai'';
-          legend: ''Actual (Observed)'' / ''Projected / IBNR'''
+        comment: Mandated title; legend 'Actual (Observed)' / 'Projected / IBNR'
     data_quality:
       score: 15
       max: 15
@@ -170,22 +164,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full 10x10 triangular grid, observed and projected cells, development
-          factors, dollar amounts, authentic GL casualty context
+        comment: Full 10x10 triangle, 55 observed + 45 projected cells, factors tapering
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: General liability insurance portfolio — neutral, specific, real-world
-          domain
+        comment: General liability portfolio, plausible ultimates in $K
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values $10-67M realistic for GL; development pattern 28%->100% authentic;
-          ATA factors 1.607 tapering to 1.010 match real GL tail behavior
+        comment: 'Checked factors: 0.45/0.28 = x1.607 (render x1.607), 0.99/0.98 =
+          x1.010; amounts reach ultimates at period 10; no Check values in the Notes'
     code_quality:
       score: 10
       max: 10
@@ -195,65 +187,66 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat procedural: data -> boundary computation -> init -> setOption;
-          no functions or classes'
+        comment: Constants -> Data block -> Plot, small helpers above use, no entry-point
+          function
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic; all data from fixed arrays
+        comment: Fully deterministic arrays
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; uses only ECharts global and ANYPLOT_TOKENS
+        comment: No imports; uses the echarts and token globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean and well-commented; grid pixel math for graphic API boundary
-          is necessarily explicit; no fake interactivity
+        comment: rampAt is the library prompt's helper; per-cell color needed for
+          the projected alpha; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'No explicit size/devicePixelRatio in echarts.init; animation: false;
-          square orientation directive present'
+        comment: 'echarts.init on #container without size/DPR, animation false, square
+          directive'
     library_mastery:
-      score: 7
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Dual heatmap series with independent visualMap instances; category
-          axes with inverse; label formatter functions — all idiomatic ECharts
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
-        passed: true
-        comment: ECharts graphic API for staircase polyline boundary and custom rect+text
-          legend group; dual visualMap controlling separate series independently
+        passed: false
+        comment: Two heatmap series on category axes with inverse y and label formatters;
+          colors set per item instead of through visualMap
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: 'Default: the graphic polyline and legend group are a file-drawn
+          annotation layer and earn no credit'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-13T18:40:15Z'
 impl_tags:
   dependencies: []
   techniques:
-  - colorbar
   - annotations
+  - colorbar
   - custom-legend
-  - html-export
   patterns:
   - data-generation
   - matrix-construction
-  - iteration-over-groups
   dataprep: []
   styling:
-  - custom-colormap
   - alpha-blending
+  - custom-colormap
