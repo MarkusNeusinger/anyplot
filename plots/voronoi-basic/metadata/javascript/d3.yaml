@@ -2,127 +2,123 @@ library: d3
 language: javascript
 specification_id: voronoi-basic
 created: '2026-09-02T10:27:20Z'
-updated: '2026-09-02T10:40:35Z'
+updated: '2026-12-13T15:23:00Z'
 generated_by: claude-sonnet
-workflow_run: 33619060957
+workflow_run: 49126722281
 issue: 3415
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/voronoi-basic/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/voronoi-basic/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/voronoi-basic/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/voronoi-basic/javascript/d3/plot-dark.html
-quality_score: 93
+quality_score: 87
 review:
   strengths:
-  - Greedy graph coloring over the Delaunay adjacency (delaunay.neighbors) guarantees
-    neighboring Voronoi cells never share a color — verified across the full tessellation
-    in both renders.
-  - 'The attempt-1 weaknesses (stock axis chrome, no visual hierarchy) are directly
-    and effectively addressed: shorter/thinner tick marks and domain line, plus a
-    focal-cell treatment (higher opacity, heavier border, outer ring, directional
-    leader-line callout) that gives the chart a clear point of entry.'
-  - Exact 2400x2400 square canvas, no edge clipping in either render, and identical
-    data colors between light and dark themes (only chrome flips).
-  - Deterministic LCG-seeded data generation with a realistic, neutral framing (retail
-    store service areas across a metro grid).
+  - d3.Delaunay.from + voronoi.renderCell computes the tessellation and clips it to
+    the plot box, so every cell is an exact convex nearest-seed region
+  - delaunay.neighbors() drives a greedy coloring so cells that share an edge never
+    share a color, in both renders
+  - A shared x/y scale keeps the plot area square, so cells computed in pixel space
+    are the true nearest-seed regions
+  - 'Seeds in full-strength #009E73 with a page-colored halo stand out over the 0.55-opacity
+    cell tints in both themes'
   weaknesses:
-  - Design excellence is still capped by fairly conventional axis treatment (standard
-    bottom+left frame, no further typographic differentiation) — a future pass could
-    consider removing the domain line entirely or using a lighter grid-only reference
-    instead of a boxed axis frame, given the cell colors already carry the primary
-    content.
-  - Only one cell in the tessellation receives the focal treatment; that's an appropriate,
-    restrained choice for this plot type, but there's room to reinforce the story
-    further if this spec is revisited.
+  - 'Suggestion: seed labels (Store 1-20), which the Data allows, placed next to their
+    seeds would let a reader name each service area.'
+  - 'Suggestion: in the dark render the seeds on the dark-green cells rely on their
+    thin page-colored outline; a slightly wider halo would add presence.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Bold dark title "Store Service Areas · voronoi-basic · javascript · d3 · anyplot.ai" centered at top, fully visible with margin above, no clipping. X-axis label "Distance East of City Center (km)" and rotated Y-axis label "Distance North of City Center (km)" both dark and clearly readable. Tick labels (0-40) dark and legible.
-      Data: 20 Voronoi cells fill the bounding box in Imprint hues at 0.55 fill-opacity with off-white seams; adjacent cells never share a color. Brand-green (#009E73) seed points sit inside their own cells. The focal cell (largest service area, bottom-left) is rendered at 0.75 opacity with a heavier ink border, an outer ring around its seed, and a leader-line callout labeled "Largest service area".
+      Background: warm off-white, consistent with #FAF8F1.
+      Chrome: bold dark title "Store Service Areas · voronoi-basic · javascript · d3 · anyplot.ai" centered at the top (~55% of width); axis titles "Distance East of City Center (km)" and rotated "Distance North of City Center (km)" in dark ink; tick labels 0-40 in steps of 5 on both axes, all readable; thin inkSoft frame around the square plot box.
+      Data: 20 Voronoi cells tile the 0-40 km box in tinted Imprint hues (green, blue-grey, lilac, amber, one red) with off-white seams; no two neighbors share a color. 20 brand-green #009E73 seeds with off-white halos sit at their exact coordinates. No callouts or highlights.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Title and both axis labels render in light text, clearly legible against the dark background — no dark-on-dark issue found. Tick labels and the focal callout text are likewise light-toned and visible.
-      Data: Same cell hues and the same brand-green seed-point color as the light render — only background/text/border chrome flipped, data colors identical. Cells remain clearly distinguishable from the dark background and from each other.
+      Background: warm near-black, consistent with #1A1A17.
+      Chrome: title, axis titles and ticks in light text, all readable; no dark-on-dark text.
+      Data: same cell hues and the same #009E73 seeds as the light render, the tints now mixed toward the dark page; seams and seed outlines flip to the dark page color and stay visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes; explicit font sizes set (16-22px)
+        comment: Explicit px sizes (title 22, axis titles 18, ticks 16); all text
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text/marker/data collisions, including near the focal callout
+        comment: No text collides with other text or seeds
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Seed points and cell fills clearly visible against off-white/near-black
-          chrome
+        comment: 20 seeds at r=9 with a page-colored halo stand out on every fill;
+          cell seams visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Multi-hue categorical fill with good contrast; no red-green-only
-          encoding
+        comment: Multi-hue Imprint fills plus page-colored seams; no color carries
+          meaning, so no red-green reliance
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Exact 2400x2400 square canvas, symmetric margins, no overflow or
-          clipping
+        comment: 2400x2400 square canvas, square plot area fills the canvas with balanced
+          margins; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis labels with units (km)
+        comment: Descriptive axis titles with units (km)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Seed points use palette[0]=#009E73; cell fills drawn from tokens.palette;
-          both renders theme-correct
+        comment: 'Seeds in #009E73; cell fills from the Imprint palette, identical
+          across themes; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 15
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Graph-coloring + focal cell emphasis show real design intent; axis
-          chrome still fairly restrained beyond token-color mapping
+        comment: 'Raised: cells tinted at 0.55 opacity so the full-strength brand-green
+          seeds read above every fill, and page-colored seams and seed halos make
+          the cells read as separate tiles'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Improved from attempt 1: short tick marks, thin low-contrast domain
-          line, opacity contrast between focal/non-focal cells'
+        comment: 'Raised: short 4 px ticks and a grid-toned domain line kept quieter
+          than the inkSoft bounding-box frame, so the clip box itself is the plot''s
+          edge'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Focal-cell callout (opacity, border, outer ring, leader line, label)
-          gives the tessellation a clear entry point and hierarchy
+        passed: false
+        comment: Data displayed as a flat tessellation, no hierarchy chosen beyond
+          the Notes (correct for the basic variant)
     spec_compliance:
       score: 15
       max: 15
@@ -132,28 +128,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Voronoi tessellation via d3-delaunay
+        comment: Voronoi tessellation via d3.Delaunay; no additions beyond seeds and
+          cells
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Clipped to bounding box, cells distinguishable via non-adjacent coloring,
-          seed points clearly marked
+        comment: Cells clipped to the box (C1), straight convex edges (C2), seeds
+          at exact coordinates (C3), adjacent cells differ in color (C4)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x/y correctly scaled to pixel space before tessellation; axes show
-          full 0-40 domain
+        comment: Shared x/y scale keeps the plot area square so the pixel-space cells
+          are true nearest-seed regions; seeds at their data values; 0-40 km axes
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format with descriptive prefix; no legend
-          needed
+        comment: Title 'Store Service Areas · voronoi-basic · javascript · d3 · anyplot.ai';
+          no legend needed (N/A)
     data_quality:
       score: 15
       max: 15
@@ -163,21 +160,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full tessellation, clip box, colored cells, marked seeds, and focal
-          callout all present
+        comment: 20 seeds give large border cells, small crowded cells and elongated
+          cells
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Retail store service-area framing is plausible and neutral
+        comment: 'Retail store service areas across a 40 km metro grid: plausible
+          and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 20 points within the spec's 10-50 recommendation; 40km metro domain
-          is sensible
+        comment: 'Checked: 20 seeds (within 10-50), coordinates 2-38 km inside a 0-40
+          km box; no Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -187,56 +185,61 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, only a tiny lcg() helper
+        comment: Top to bottom; only the seeded lcg() generator, which the harness
+          asks for
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG (seed=42)
+        comment: Fixed-seed LCG (42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the global d3
+        comment: Only the d3 global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake interactivity, appropriate complexity for coloring + callout
-          logic
+        comment: Tessellation by d3.Delaunay/voronoi, not written out; the greedy
+          coloring loop has no library equivalent
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Mounts one svg to #container, no animation, current d3-delaunay
-          API'
+        comment: 'One svg in #container sized from ANYPLOT_SIZE, no animation, current
+          d3 7 API'
     library_mastery:
-      score: 9
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: d3.Delaunay.from / voronoi().renderCell() is the modern, recommended
-          d3-delaunay pattern
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: delaunay.neighbors()-driven greedy coloring is a genuinely distinctive
-          use of the API
+        comment: 'Raised: d3.Delaunay.from + voronoi([0,0,iw,ih]).renderCell for clipped
+          cells, data joins with .join(), linearScale.nice() to derive a shared domain'
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: 'Raised: delaunay.neighbors() drives adjacency-aware coloring, a
+          d3-delaunay feature'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T15:19:49Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
+  - layer-composition
+  - html-export
   patterns:
   - data-generation
   dataprep: []
