@@ -2,9 +2,9 @@ library: d3
 language: javascript
 specification_id: violin-grouped-swarm
 created: '2026-09-02T09:59:37Z'
-updated: '2026-12-13T15:16:53Z'
+updated: '2026-12-13T15:23:54Z'
 generated_by: claude-sonnet
-workflow_run: 49125951795
+workflow_run: 49126796450
 issue: 3529
 language_version: 22.23.5
 library_version: 7.9.2
@@ -12,38 +12,32 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/violin-gr
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/violin-grouped-swarm/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/violin-grouped-swarm/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/violin-grouped-swarm/javascript/d3/plot-dark.html
-quality_score: 84
+quality_score: 85
 review:
   strengths:
   - Nested d3.scaleBand (x0 for categories, x1 for groups) gives clean side-by-side
     dodging of each group's violin and swarm
   - Mirrored violins built with d3.area and curveBasis, translucent at 0.5 so the
-    swarm stays visible in both themes
+    swarm stays visible in both themes, each ending exactly where its Epanechnikov
+    density ends
   - Beeswarm points sit at their exact values and spread only sideways, in the hue
     of their violin with a thin page-colored outline
   - Theme tokens threaded through every chrome element; legend in a rounded elevated
     panel with a letter-spaced title, readable in both renders
   weaknesses:
-  - 'SC-03 (both): the violin outlines continue as stroked 1.5 px needles far past
-    the data (Simple Novice from 0 to ~830 ms with data ~118-620 ms, Simple Expert
-    down to 0 ms, Moderate Novice ~250-900 ms), and the Complex Novice violin is cut
-    flat at the 1,000 ms domain top → end each violin where its density ends (sample
-    range ± one kernel bandwidth) and let the y domain include that extent. Likely
-    cause: gridPoints span sampleMin/Max ± 3*bandwidth while the Epanechnikov support
-    is ± 1*bandwidth, and hi is clamped to yMax.'
   - 'Suggestion: a median tick or quartile marker inside each violin would anchor
     the comparison between groups.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title "violin-grouped-swarm · javascript · d3 · anyplot.ai" centered top in dark ink, y-axis "Response Time (ms)" and x-axis "Task Complexity" in dark ink, tick labels 0–1,000 and Simple/Moderate/Complex in soft ink, subtle horizontal gridlines, boxed top-right legend "EXPERTISE" with Novice/Expert swatches. All readable.
-      Data: three categories, each with a mirrored Novice violin (#009E73, first series) and Expert violin (#C475FD) side by side at fill-opacity 0.5, 35 beeswarm points per violin in the violin's hue with a thin page-colored outline. Thin stroked needle tails extend far past the data (Simple violins run down to 0 ms; Moderate Novice spans ~250–900 ms); the Complex Novice violin meets the 1,000 top gridline.
+      Chrome: title "violin-grouped-swarm · javascript · d3 · anyplot.ai" centered top in dark ink; y-axis "Response Time (ms)" and x-axis "Task Complexity" in dark ink; tick labels 0-1,000 and Simple/Moderate/Complex in soft ink; subtle horizontal gridlines; boxed top-right legend "EXPERTISE" with Novice/Expert swatches. All readable.
+      Data: three categories, each with a mirrored Novice violin (#009E73, first series) and Expert violin (#C475FD) side by side at fill-opacity 0.5, 35 beeswarm points per violin in the violin's hue with a thin page-colored outline. Every violin now ends just beyond its outermost points (Simple Novice ~50-690 ms around its 118 ms outlier, Complex Novice up to ~1,025 ms, inside the domain that runs above the 1,000 gridline). No needle tails.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
       Chrome: title and axis titles in light ink, tick labels in light soft ink, faint gridlines, legend panel on the elevated dark fill with light text. No dark-on-dark text.
-      Data: green and purple hues identical to the light render; translucent fills read darker over the dark page, swarm points stay clearly visible; same needle tails as in light.
+      Data: green and purple hues identical to the light render; translucent fills read darker over the dark page, swarm points stay clearly visible; same violin extents as light.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -56,7 +50,7 @@ review:
         max: 8
         passed: true
         comment: Explicit px sizes (title 22, axis titles 16, ticks 14-15, legend
-          14) at the d3 references; readable in both themes
+          12-14) at the d3 references; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -68,14 +62,14 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 3.8 px points with page-colored outline clearly visible for 35 points
+        comment: 3.8 px points with page-colored outline, clearly visible for 35 points
           per violin in both themes; legend swatches match the violin fills
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/purple pair is CVD-safe, no red-green signal
+        comment: Green/purple pair is CVD-safe; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -88,7 +82,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Response Time (ms) with unit, Task Complexity, readable text
+        comment: Response Time (ms) with unit, Task Complexity
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -112,8 +106,8 @@ review:
         score: 3
         max: 6
         passed: false
-        comment: Boxed legend panel with grid-colored border, y domain line removed;
-          the stroked needle tails keep it from higher
+        comment: Boxed legend with grid-colored border, y domain line removed, violin
+          outlines end cleanly at their density support
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -121,7 +115,7 @@ review:
         passed: false
         comment: Data displayed; no focal hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -139,12 +133,12 @@ review:
           dodged per group, spacing between violins; C1-C5 met
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Violin outlines run as stroked needles far past the data range (down
-          to 0 ms on Simple) and the Complex Novice violin is cut at the 1,000 domain
-          top (defect line)
+        passed: true
+        comment: Every violin ends where its density ends (sample range +/- one kernel
+          bandwidth) and the y domain holds the longest violin; points sit at their
+          values
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -161,7 +155,7 @@ review:
         max: 6
         passed: true
         comment: 3 categories x 2 groups, 35 points each; distributions differ in
-          location and spread, Complex Novice skewed
+          location and spread, Complex Novice skewed with an outlier
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -173,8 +167,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Values roughly 120-960 ms, sensible for task response times; no Check
-          values in the spec
+        comment: Values roughly 120-960 ms, sensible for task response times; the
+          spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -184,8 +178,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-to-bottom script; the LCG and the two small KDE helpers
-          sit above first use
+        comment: Flat top-to-bottom script; seeded LCG and two small KDE helpers above
+          first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -203,14 +197,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: d3 has no 1-D KDE, so the Epanechnikov estimator is justified; no
-          fake UI
+        comment: d3 has no 1-D KDE or beeswarm call, so the Epanechnikov estimator
+          and the deterministic swarm placement are justified; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Renders into #container, no animation'
+        comment: 'Renders into #container, no animation, current d3 v7 API'
     library_mastery:
       score: 5
       max: 10
@@ -221,7 +215,8 @@ review:
         max: 5
         passed: false
         comment: Nested scaleBand (x0/x1) for grouped dodging, d3.area with curveBasis
-          for mirrored violins, selection.join for the points, axis generators
+          for mirrored violins, selection.join for the points, axis generators with
+          tickSize(-iw) gridlines
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -231,13 +226,12 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  rendered_at: '2026-12-13T15:13:54Z'
+  rendered_at: '2026-12-13T15:21:03Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
   - custom-legend
-  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
