@@ -2,67 +2,53 @@ library: echarts
 language: javascript
 specification_id: hexbin-basic
 created: '2026-08-25T01:46:49Z'
-updated: '2026-08-25T01:52:25Z'
+updated: '2026-12-13T18:55:31Z'
 generated_by: claude-sonnet
-workflow_run: 32798098733
+workflow_run: 49149213539
 issue: 859
-language_version: 22.23.2
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/hexbin-basic/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/hexbin-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/hexbin-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/hexbin-basic/javascript/echarts/plot-dark.html
-quality_score: 93
+quality_score: 84
 review:
   strengths:
-  - ECharts has no built-in hexbin series, so the implementation hand-rolls hexagonal
-    binning and a custom renderItem — exactly the idiomatic approach the echarts library
-    rules call for (a native capability, not a workaround)
-  - Uses the Imprint sequential colormap (green -> blue, tokens.seq) via visualMap
-    for the continuous density encoding, with matching 'High density'/'Low density'
-    text labels
-  - 'Both renders pass the theme-readability check: warm off-white / near-black backgrounds,
-    all text legible, data colors identical between light and dark'
-  - Minimal, refined chrome — axis ticks and split lines removed, thin axis line only,
-    generous balanced whitespace, hexagon strokes matched to the page background for
-    a clean 'floating' look
-  - Deterministic data generation via a fixed-seed LCG, with a realistic three-regime
-    industrial-sensor scenario (temperature vs. vibration) plus background noise that
-    produces genuine density variation
-  - No edge clipping anywhere — title, axis labels, tick labels, and the colorbar/legend
-    all sit comfortably inside the 3200x1800 canvas with room to spare
+  - ECharts custom series with renderItem draws regular hexagons from api.coord and
+    api.visual, with the continuous visualMap mapping the bin count to color
+  - Imprint sequential ramp built from the theme's field stops (t.seqFields) via rampAt,
+    so the dense core reads dark in light and pale in dark, and the sparsest cells
+    still stand out in both
+  - Hexagons inset with a page-colored stroke give a clean tiled density surface;
+    both themes fully legible
+  - Axis limits and the bins come from the data records, and column names live in
+    role constants above one Data block
+  - Deterministic three-regime industrial sensor scenario with background noise shows
+    dense cores, gradients and sparse fringes
   weaknesses:
-  - 'Data storytelling is only partial: only the ''normal operation'' cluster (low
-    temperature/vibration) reads as a clear dark-blue hotspot — the ''elevated load''
-    and ''thermal-stress'' regimes described in the code comments blend into the same
-    background green and aren''t visually distinguishable as separate regimes in the
-    final render'
-  - The hexbin resolution (HEX_COLUMNS = 24) is on the coarse side for ~4,500 points,
-    which flattens some of the finer density structure between the three regimes into
-    a single broad green field
-  - Code needs several helper functions (LCG, normal sampler, hex binning, custom
-    renderItem) to work around ECharts' lack of a native hexbin series, so it doesn't
-    follow a strict flat Imports -> Data -> Plot -> Save structure — understandable
-    given the required custom rendering, but still a deviation from the KISS ideal
-  - Vibration amplitude values reach ~60 mm/s in the 'thermal-stress' cluster, which
-    is high relative to typical industrial vibration-severity scales (ISO 10816-style
-    unacceptable thresholds are often well below that) — plausible for a stress-test
-    scenario but worth a sanity check
+  - 'VQ-05 (both): two top-row hexagons near 8 °C and 32 °C rise above the y-axis
+    top end, and the leftmost hexagon near 1 °C crosses the y-axis line → every hexagon
+    inside the axis frame. Likely cause: the domain padding of one hex radius in data
+    units is not aligned with the hex row/column grid, which is anchored at pixel
+    0 rather than at the grid origin.'
+  - 'Suggestion: a log-scaled color mapping (the Notes suggest it) would separate
+    the mid-density cells of the elevated-load and thermal-stress regimes more.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Title "hexbin-basic · javascript · echarts · anyplot.ai" centered at top in dark ink, clearly readable. X-axis "Operating Temperature (°C)" and Y-axis "Vibration Amplitude (mm/s)" labels both descriptive with units and fully legible. Tick labels (0-100 on x, 0-60 on y) are dark gray and readable. Vertical colorbar on the right with "High density"/"Low density" text labels, both readable against the light background. No gridlines (removed by design), thin single axis line only.
-      Data: A dense field of regular hexagons tiling the plot area, colored on an Imprint sequential green (#009E73-ish, low count) to blue (~#4467A3, high count) gradient. The darkest/bluest hexagons cluster around x≈25-35, y≈10-20 (the "normal operation" regime), with the rest of the field a fairly uniform green — some hexagon-shaped gaps appear where no points fell (real sparse-data gaps in the tail, not overlap or rendering errors). Hexagon edges are separated by a thin stroke matching the page background, giving a clean "floating" appearance.
-      Legibility verdict: PASS.
+      Background: warm off-white #FAF8F1.
+      Chrome: centered title 'hexbin-basic · javascript · echarts · anyplot.ai' in dark ink; axis names 'Operating Temperature (°C)' and 'Vibration Amplitude (mm/s)' in ink, ticks 0-80 and 0-50 in soft ink; vertical color bar 0-135 labeled 'High density' / 'Low density'. All readable.
+      Data: regular hexagons with page-colored strokes tile the cloud, colored on imprint_seq light field stops: mint (#66E2B2) for sparse cells, #009E73 mid, deep blue and violet in the core near 30 °C / 15 mm/s; two further cores near 55/27 and 76/41 read in darker green. Two top-row cells rise above the y-axis top end and the leftmost cell crosses the y-axis line.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Same title, now in white/light text, fully legible against the dark background. Axis names and tick labels rendered in light gray, clearly readable — no dark-on-dark failures observed. Colorbar text labels also light-colored and legible.
-      Data: Same hexagon field with identical green-to-blue data colors as the light render — only the chrome (background, text) has flipped to the dark theme, confirming color identity is preserved between themes.
-      Legibility verdict: PASS.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis names, ticks and color-bar text in light ink, all readable, no dark-on-dark.
+      Data: same hexagon field; the continuous ramp uses the dark field stops (olive #404C02 for sparse cells, #009E73 mid, pale blue #CDD9FF in the core), so the sparse olive cells still stand out from the page and the core glows.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -70,32 +56,34 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 22, axis names 16, ticks/legend
-          14); readable in both themes, no clipping
+        comment: Font sizes set explicitly (title 22, axis names 16, ticks and color-bar
+          text 14); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlap between text, hexagons, or the colorbar
+        comment: No text collides with text, hexagons or the color bar
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Hexagon field clearly visible with a coherent density gradient
+        comment: Hexagons large and clearly separated; the sparsest cells stand out
+          from the page in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green-to-blue sequential scale, CVD-safe, good contrast
+        comment: Sequential lightness ramp, no red-green signal, CVD-safe
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Balanced margins, nothing cut off, colorbar comfortably placed
+        passed: false
+        comment: Two top-row hexagons rise above the y-axis top end and the leftmost
+          hexagon crosses the y-axis line (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -107,33 +95,32 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Uses Imprint imprint_seq (green->blue) for density; theme-correct
-          chrome in both renders
+        comment: 'imprint_seq built from t.seqFields with the theme''s field stops
+          via rampAt; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 15
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
-        passed: true
-        comment: Thoughtful continuous color mapping and stroke treatment, clearly
-          above library defaults
+        passed: false
+        comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Gridlines and ticks removed, spines minimized, generous whitespace;
-          colorbar margin slightly generous
+        passed: false
+        comment: Hexagons inset to 94 % with a page-colored stroke so cells read as
+          a clean tiled field; color bar sized to the plot height
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Clear focal point (dense cluster) but the intended three-regime narrative
-          only partially reads in the final render
+        passed: false
+        comment: Data displayed; the dense core is the natural focal point, no hierarchy
+          chosen beyond that
     spec_compliance:
       score: 15
       max: 15
@@ -143,28 +130,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Genuine hexagonal binning via custom series
+        comment: Genuine hexagonal binning drawn as regular hexagons, nothing beyond
+          the basic variant
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Colorbar present, perceptually uniform Imprint sequential cmap, adjustable
-          bin resolution constant; log-scale color mapping is only 'consider' in the
-          spec, not required
+        comment: Color bar present, perceptually uniform Imprint sequential ramp,
+          bin resolution constant; C1, C2, C3, C5 met; log scale is only suggested
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X/Y correctly mapped, axes show the full data range
+        comment: X/Y correct, hexagons at their bin centers, axes cover the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exactly matches the mandated pattern; colorbar labels
-          correct
+        comment: Title matches the mandated format; color bar labeled High/Low density
+          with count ends
     data_quality:
       score: 15
       max: 15
@@ -174,32 +161,33 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows dense clusters, sparse tails, and empty bins — full range of
-          hexbin density behavior
+        comment: Dense cores, gradients between three regimes, sparse fringes and
+          empty cells all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, realistic industrial-sensor monitoring scenario
+        comment: 'Neutral industrial-IoT sensor scenario: temperature vs. vibration
+          amplitude'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Temperature and vibration ranges are plausible for the described
-          industrial scenario
+        comment: 4,500 readings, 1-99 °C and 1-59 mm/s; plausible for a fleet including
+          a stress regime; no Check values in the spec
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Several helper functions required for custom hexbin/rendering, justified
-          but not a flat Imports->Data->Plot->Save structure
+        comment: Top-to-bottom; helpers (rng, binReadings, renderItem) are short helpers
+          or what the library asks for
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -211,49 +199,51 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No unused imports; uses only provided globals
+        comment: Only harness globals used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Complexity is appropriate given the lack of a native hexbin series;
-          no fake functionality
+        comment: ECharts has no hexbin computation, so hand binning is appropriate;
+          no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation disabled, no explicit size/devicePixelRatio
+        comment: Mount-node contract, animation off, no explicit size or devicePixelRatio
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Custom series is exactly the library-sanctioned way to implement
-          hexbin in ECharts
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
-        passed: true
-        comment: Leverages renderItem/api.coord/api.visual custom rendering and continuous
-          visualMap, both ECharts-distinctive
+        passed: false
+        comment: Custom series with renderItem using api.coord and api.visual, encode
+          for the tooltip, continuous visualMap mapping the count dimension to color
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Calculable continuous visualMap gives draggable density filtering
+          in the HTML, an ECharts-native control over the existing encoding
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-13T18:52:08Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
-  - custom-rendering
+  - custom-renderer
+  - hover-tooltips
   patterns:
   - data-generation
-  - iteration-over-groups
   dataprep:
   - binning
   styling:
-  - custom-colormap
   - minimal-chrome
