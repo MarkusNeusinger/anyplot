@@ -7,42 +7,8 @@
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 
-// --- Data: Scholar's Mate, final position after 4. Qxf7# --------------------
+// Constants: the chess rules, true for any position
 // Uppercase = white (K/Q/R/B/N/P), lowercase = black (k/q/r/b/n/p).
-const pieces = {
-  e1: "K",
-  a1: "R",
-  h1: "R",
-  c1: "B",
-  c4: "B",
-  b1: "N",
-  g1: "N",
-  f7: "Q",
-  a2: "P",
-  b2: "P",
-  c2: "P",
-  d2: "P",
-  e4: "P",
-  f2: "P",
-  g2: "P",
-  h2: "P",
-  e8: "k",
-  d8: "q",
-  a8: "r",
-  h8: "r",
-  c8: "b",
-  f8: "b",
-  c6: "n",
-  f6: "n",
-  a7: "p",
-  b7: "p",
-  c7: "p",
-  d7: "p",
-  e5: "p",
-  g7: "p",
-  h7: "p",
-};
-
 const GLYPHS = {
   K: "♔",
   Q: "♕",
@@ -57,12 +23,54 @@ const GLYPHS = {
   n: "♞",
   p: "♟",
 };
+const FILES = ["a", "b", "c", "d", "e", "f", "g", "h"];
 
 // Piece identity (white/black) is fixed across themes, like the game itself —
 // only the board and chrome follow ANYPLOT_THEME.
 const PIECE_LIGHT = "#F2ECDA";
 const PIECE_DARK = "#2A2822";
 
+// Columns: set these to your data's column names
+const SQUARE = "Square"; // role: square
+const PIECE = "Piece"; // role: piece
+
+// Data: replace this block with your own position, one object per piece
+// (Scholar's Mate, final position after 4. Qxf7#)
+const data = [
+  { [SQUARE]: "e1", [PIECE]: "K" },
+  { [SQUARE]: "a1", [PIECE]: "R" },
+  { [SQUARE]: "h1", [PIECE]: "R" },
+  { [SQUARE]: "c1", [PIECE]: "B" },
+  { [SQUARE]: "c4", [PIECE]: "B" },
+  { [SQUARE]: "b1", [PIECE]: "N" },
+  { [SQUARE]: "g1", [PIECE]: "N" },
+  { [SQUARE]: "f7", [PIECE]: "Q" },
+  { [SQUARE]: "a2", [PIECE]: "P" },
+  { [SQUARE]: "b2", [PIECE]: "P" },
+  { [SQUARE]: "c2", [PIECE]: "P" },
+  { [SQUARE]: "d2", [PIECE]: "P" },
+  { [SQUARE]: "e4", [PIECE]: "P" },
+  { [SQUARE]: "f2", [PIECE]: "P" },
+  { [SQUARE]: "g2", [PIECE]: "P" },
+  { [SQUARE]: "h2", [PIECE]: "P" },
+  { [SQUARE]: "e8", [PIECE]: "k" },
+  { [SQUARE]: "d8", [PIECE]: "q" },
+  { [SQUARE]: "a8", [PIECE]: "r" },
+  { [SQUARE]: "h8", [PIECE]: "r" },
+  { [SQUARE]: "c8", [PIECE]: "b" },
+  { [SQUARE]: "f8", [PIECE]: "b" },
+  { [SQUARE]: "c6", [PIECE]: "n" },
+  { [SQUARE]: "f6", [PIECE]: "n" },
+  { [SQUARE]: "a7", [PIECE]: "p" },
+  { [SQUARE]: "b7", [PIECE]: "p" },
+  { [SQUARE]: "c7", [PIECE]: "p" },
+  { [SQUARE]: "d7", [PIECE]: "p" },
+  { [SQUARE]: "e5", [PIECE]: "p" },
+  { [SQUARE]: "g7", [PIECE]: "p" },
+  { [SQUARE]: "h7", [PIECE]: "p" },
+];
+
+// Plot: reads only data and the constants above
 // --- Layout -------------------------------------------------------------
 const margin = { top: 130, right: 60, bottom: 90, left: 90 };
 const availW = width - margin.left - margin.right;
@@ -71,8 +79,6 @@ const boardSize = Math.min(availW, availH);
 const cell = boardSize / 8;
 const boardX = margin.left + (availW - boardSize) / 2;
 const boardY = margin.top + (availH - boardSize) / 2;
-
-const files = ["a", "b", "c", "d", "e", "f", "g", "h"];
 
 // --- SVG mount ------------------------------------------------------------
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
@@ -86,10 +92,8 @@ const yScale = d3.scaleBand().domain(d3.range(8)).range([boardSize, 0]);
 
 // --- Squares (light square on h1, per standard chess convention) ----------
 // Explicit per-theme board tones (not a pageBg/ink blend) so the light square
-// is always the higher-luminance one in both themes. The previous
-// `d3.interpolateRgb(t.pageBg, t.ink)` approach inverted in dark mode because
-// `t.ink` flips from dark to light between themes, flipping the blend
-// direction along with it.
+// is always the higher-luminance one in both themes: `t.ink` flips between
+// themes, which would flip a blend's direction with it.
 const boardTones =
   t.theme === "dark" ? { light: "#403F38", dark: t.elevatedBg } : { light: t.elevatedBg, dark: "#C9C7C1" };
 const squares = [];
@@ -122,11 +126,14 @@ board
 
 // --- Pieces (white glyphs get a light fill + dark stroke, black glyphs the
 // reverse, so identity reads clearly on either square color or theme) ------
-const pieceData = Object.entries(pieces).map(([square, code]) => {
-  const col = files.indexOf(square[0]);
-  const row = Number(square[1]) - 1;
-  return { square, code, col, row, isWhite: code === code.toUpperCase() };
-});
+const pieceData = data
+  .filter((d) => d[SQUARE] != null && d[PIECE] != null && GLYPHS[d[PIECE]] !== undefined)
+  .map((d) => ({
+    code: d[PIECE],
+    col: FILES.indexOf(d[SQUARE][0]),
+    row: Number(d[SQUARE][1]) - 1,
+    isWhite: d[PIECE] === d[PIECE].toUpperCase(),
+  }));
 
 board
   .selectAll("text.piece")
@@ -148,7 +155,7 @@ board
 // --- Coordinate labels (files below, ranks along the left) ----------------
 board
   .selectAll("text.file-label")
-  .data(files)
+  .data(FILES)
   .join("text")
   .attr("class", "file-label")
   .attr("x", (_, i) => xScale(i) + xScale.bandwidth() / 2)
