@@ -1,7 +1,7 @@
 // anyplot.ai
 // bump-basic: Basic Bump Chart
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-13
+// Quality: 85/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -68,7 +68,7 @@ const line = d3
   .line()
   .x((d) => x(d[PERIOD]))
   .y((d) => y(d[RANK]))
-  .curve(d3.curveCatmullRom.alpha(0.8));
+  .curve(d3.curveBumpX);
 
 g.selectAll(".bump-line")
   .data(d3.group(ranked, (d) => d[ENTITY]))
