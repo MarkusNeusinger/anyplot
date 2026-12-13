@@ -1,7 +1,7 @@
 // anyplot.ai
 // ohlc-bar: OHLC Bar Chart
 // Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 93/100 | Created: 2026-09-02
+// Quality: pending | Created: 2026-09-02
 
 const t = window.ANYPLOT_TOKENS;
 const UP_COLOR = t.palette[0]; // #009E73 Imprint position 1 — profit/up semantic
