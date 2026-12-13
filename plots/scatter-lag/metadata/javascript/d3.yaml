@@ -2,151 +2,129 @@ library: d3
 language: javascript
 specification_id: scatter-lag
 created: '2026-06-24T23:10:00Z'
-updated: '2026-06-24T23:29:15Z'
+updated: '2026-12-13T13:36:55Z'
 generated_by: claude-sonnet
-workflow_run: 28135287811
+workflow_run: 49115732215
 issue: 5251
-language_version: 22.22.3
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-lag/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-lag/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-lag/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-lag/javascript/d3/plot-dark.html
-quality_score: 91
+quality_score: 87
 review:
   strengths:
-  - Strong Imprint sequential colormap via d3.interpolateRgbBasis(t.seq) correctly
-    applied to continuous time-index data
-  - 'Full spec compliance: diagonal reference line, temporal color encoding, r annotation,
-    and configurable lag all present'
-  - Deterministic Park-Miller LCG with fixed seed 42 ensures reproducibility without
-    Date/Math.random
-  - 'Correct D3 mount-contract adherence: window.ANYPLOT_SIZE, window.ANYPLOT_TOKENS,
-    single svg appended to #container'
-  - Symmetric axis domain ensures the y=x diagonal is geometrically accurate at 45
-    degrees
-  - Clean inline Pearson r computation using d3.mean and d3.sum demonstrates D3 data
-    utility functions
-  - SVG linearGradient colorbar is a distinctive D3 technique for visualizing a continuous
-    color scale
-  - 'Both themes pass readability: title, axis labels, ticks, and annotations are
-    theme-adaptive and legible in light and dark renders'
+  - Lag pairs built from the data's own value and lag columns, so the lag appears
+    in both axis titles and the r label and follows a changed lag
+  - Shared padded domain from d3.extent on both axes makes the y = x line run exactly
+    along the plot diagonal
+  - Time-index colour uses the Imprint sequential marks stops (t.seqMarks) through
+    a piecewise d3.scaleLinear, so each theme gets its own stops
+  - SVG linearGradient colour bar built from the same stop list as the scale, placed
+    in the empty lower-right corner clear of points and diagonal
+  - Page-coloured outlines and 0.78 opacity keep the dense centre readable without
+    moving any point
+  - Deterministic Park-Miller LCG keeps the render reproducible
   weaknesses:
-  - Subtitle at 14px CSS is on the smaller end of the acceptable range — slightly
-    harder to read at mobile scaling compared to 16px axis labels
-  - No descriptive title prefix (e.g. Lag Plot for Hourly Temperature · scatter-lag
-    · ...) — the mandatory spec-id format is correct but a descriptive prefix would
-    add polish for DE-01
-  - The colorbar height (lgH=12px CSS) is quite thin — a taller bar (16-18px) would
-    improve visual weight and readability of the gradient
-  - Tick lines use t.inkSoft rather than t.grid which makes them slightly more prominent
-    than ideal for a minimalist look
+  - 'Suggestion: a slightly longer colour bar (about 240px) would make the mid-series
+    colours easier to read off'
+  - 'Suggestion: placing the r label in a quiet inkSoft weight next to the subtitle
+    would tie the statistic to the lag statement'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct light surface, not pure white.
-      Chrome: Title "scatter-lag · javascript · d3 · anyplot.ai" bold at 22px, clearly visible in near-black ink. Subtitle "AR(1) hourly temperature · lag k = 1 · tight cluster = strong autocorrelation" at 14px in inkSoft, readable. Axis labels "Temperature at time t (°C)" and "Temperature at t + 1 (°C)" at 16px in ink, both readable and balanced. Tick labels at 14px in inkSoft — legible. r annotation "r = 0.916 (lag 1)" in top-left at 15px, clearly visible. Colorbar labels "time index", "t = 1", "t = 280" at 14px inkSoft, all readable.
-      Data: 279 scatter points colored by time index using Imprint sequential colormap (green #009E73 → blue #4467A3), radius 5.5px CSS, opacity 0.78. Dashed diagonal reference line (y=x) in inkSoft at opacity 0.55, clearly visible. Gridlines in t.grid subtle. Strong linear cluster along diagonal demonstrates high autocorrelation.
-      Legibility verdict: PASS — all text elements readable against warm off-white background, no light-on-light issues.
+      Background: warm off-white #FAF8F1, correct.
+      Chrome: bold title 'scatter-lag · javascript · d3 · anyplot.ai', inkSoft subtitle 'AR(1) hourly temperature · lag k = 1 · tight cluster = strong autocorrelation', axis titles 'Temperature (°C), time t' / 'Temperature (°C), time t + 1', ticks 5-25 on both axes, r = 0.916 (lag 1) top-left, colour bar 'time index' t = 1 to t = 280 lower right; all dark text, readable.
+      Data: 279 points on the Imprint sequential marks ramp, green #009E73 early to deep navy late, page-coloured outlines; dashed grey y = x line corner to corner, lighter than the points; strong band along the diagonal.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct dark surface, not pure black.
-      Chrome: Title visible in light ink (F0EFE8 equivalent). Subtitle, axis labels, tick labels all render in light-colored text appropriate for dark theme. r annotation readable in light ink. Colorbar labels visible. Grid lines subtle in dark-adaptive color. No dark-on-dark failures detected.
-      Data: Scatter points show identical green-to-blue gradient as light render — data colors are theme-independent per Imprint palette rules. Dashed diagonal reference line visible against dark background. Brand green #009E73 clearly visible at early time indices.
-      Legibility verdict: PASS — all text elements readable against dark background, theme-adaptive chrome working correctly, no dark-on-dark failures.
+      Background: warm near-black #1A1A17, correct.
+      Chrome: title, subtitle, axis titles, ticks, r label and colour-bar labels all in light ink; no dark-on-dark text; grid subtle.
+      Data: same points and layout; the continuous ramp uses the dark marks stops (olive through green #009E73 to pale blue), as a continuous ramp should; dashed diagonal visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set and readable in both themes. Title
-          22px, axis labels 16px, annotations 15px, ticks/colorbar 14px. Subtitle
-          at 14px is on the smaller end but within the 14-22px D3 range. Both renders
-          pass legibility check.
+        comment: Title 22px, subtitle and axis titles 16px, r label 15px, ticks and
+          colour-bar labels 14px (the d3 prompt's sizes); all readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlaps detected. r annotation (top-left) and colorbar (top-right)
-          are well-separated. Scatter points have appropriate opacity for density.
+        comment: No text collides with text or data; the colour bar sits in the empty
+          lower-right corner, clear of the points and the diagonal.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 280 points with r=5.5 CSS radius and 0.78 opacity — appropriate for
-          medium density. Green-to-blue sequential coloring makes each point individually
-          identifiable. Diagonal reference line clearly visible.
+        comment: '279 points at r=5.5 with opacity 0.78 and a page-coloured outline:
+          medium density stays readable; the dashed diagonal is visible and lighter
+          than the points.'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint sequential colormap (green→blue) is CVD-safe. Single data
-          series with continuous color encoding. Diagonal reference line in adaptive
-          inkSoft contrasts well with data points.
+        comment: Single continuous encoding on the Imprint sequential ramp; lightness
+          varies monotonically, so it is CVD-safe.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (no /tmp/anyplot-canvas-gate.txt). Generous margins
-          (top:90, right:80, bottom:100, left:110 CSS px). Plot fills ~80% of canvas.
-          No content cut off. Colorbar neatly positioned in top-right corner.
+        comment: Square data area across the landscape canvas with balanced margins;
+          nothing cut off; canvas gate passed.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X-axis: ''Temperature at time t (°C)'' — descriptive with units.
-          Y-axis: ''Temperature at t + 1 (°C)'' — descriptive with units. Title: ''scatter-lag
-          · javascript · d3 · anyplot.ai'' — correct mandatory format.'
+        comment: Axis titles 'Temperature (°C), time t' and 'Temperature (°C), time
+          t + 1' carry the unit and the lag.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Continuous time-index data uses Imprint sequential colormap via
-          d3.interpolateRgbBasis(t.seq) — correct. Background #FAF8F1 (light) / #1A1A17
-          (dark). Chrome is theme-adaptive using t.ink, t.inkSoft, t.grid tokens.
-          Data colors identical across themes.'
+        comment: 'Time index coloured with t.seqMarks (the theme''s marks stops: green
+          to navy on light, olive to pale blue on dark); backgrounds #FAF8F1 / #1A1A17;
+          chrome theme-correct.'
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Above configured-default level. Intentional sequential temporal coloring
-          adds information layer. r annotation, colorbar, and subtitle work together
-          coherently. Clean professional appearance. Not quite 'strong design' (6/8)
-          — no descriptive title prefix, colorbar could have more visual weight.
+        passed: false
+        comment: 'One step above the baseline: a deliberate bold title over a lighter
+          inkSoft subtitle and a medium-weight r label form a clear three-level hierarchy.'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: L-shaped axes (left+bottom domain lines only). Subtle grid (t.grid
-          token, stroke-width=1). Generous margins. Dashed reference line at opacity
-          0.55. Marker stroke (pageBg color) for edge definition. Colorbar with rounded
-          corners. Good refinement above defaults.
+        passed: false
+        comment: Page-coloured marker outlines separate touching points, the reference
+          line is dashed at reduced opacity under the points, and the colour bar is
+          placed in the one empty corner.
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Sequential time coloring reveals temporal structure in AR(1) process.
-          r=0.916 annotation immediately quantifies the strong autocorrelation. Subtitle
-          explicitly guides interpretation ('tight cluster = strong autocorrelation').
-          Diagonal reference line provides visual anchor. Good multi-element storytelling
-          above default.
+        passed: false
+        comment: The subtitle states the reading rule ('tight cluster = strong autocorrelation')
+          next to the lag, guiding the viewer beyond what the Notes ask for.
     spec_compliance:
       score: 15
       max: 15
@@ -156,31 +134,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct lag plot: scatter of y(t) vs y(t+lag) for lag=1. Symmetric
-          axis domain ensures 45° diagonal.'
+        comment: 'Correct lag plot: y(t) on x against y(t+k) on y, points unconnected.'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Diagonal reference line (y=x) present. Time-index color encoding
-          present. Correlation coefficient r annotation present. Configurable lag
-          (const lag = 1) present.
+        comment: y = x diagonal, time-index colouring with a colour bar labelled 'time
+          index', r annotation clear of the points, lag read from the data's lag column
+          and shown in the axis titles; all C1-C4 properties hold.
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X-axis = y(t), Y-axis = y(t+1). Symmetric domain [domMin, domMax]
-          covers all data. Correct lag-1 pair construction.
+        comment: Both axes share one padded domain from d3.extent, so the diagonal
+          runs corner to corner; all points inside; readable 5-unit ticks.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'scatter-lag · javascript · d3 · anyplot.ai' matches required
-          format. Colorbar legend labels 'time index', 't = 1', 't = 280' are clear
-          and accurate.
+        comment: Title 'scatter-lag · javascript · d3 · anyplot.ai' is correct; the
+          colour bar keys the only colour encoding with 't = 1' and 't = 280'.
     data_quality:
       score: 15
       max: 15
@@ -190,25 +166,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Demonstrates all key lag-plot features: scatter pattern, diagonal
-          reference, temporal color encoding, r annotation. AR(1) process shows textbook
-          strong autocorrelation pattern.'
+        comment: Shows the strong-autocorrelation band along the diagonal, the time
+          structure through colour, and r quantifying it.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: AR(1) hourly temperature series (mu=14.5°C, phi=0.88, sigma=1.8)
-          is realistic, scientifically plausible, and neutral. Temperature range ~2-26°C
-          appropriate for hourly data.
+        comment: AR(1) hourly temperature around 14.5 °C is plausible and neutral.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 280 observations within spec range of 100-5000. phi=0.88 produces
-          realistic strong autocorrelation (r≈0.916). Temperature values physically
-          plausible.
+        comment: Values 2-26 °C are sensible; 280 observations is inside the 100-5000
+          range; r = 0.916 is consistent with phi = 0.88. The spec carries no Check
+          values.
     code_quality:
       score: 10
       max: 10
@@ -218,68 +191,68 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script. rand()/randn() helpers are minimal, single-purpose LCG
-          functions necessary for offline deterministic data generation. No unnecessary
-          abstraction.
+        comment: 'Top to bottom: constants, Data block (an IIFE holding the LCG, allowed
+          inside the Data block), Plot. No entry-point function.'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Park-Miller LCG with _seed=42, comment explicitly notes 'deterministic,
-          no Date/Math.random'.
+        comment: Fixed-seed Park-Miller LCG.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'D3 as global. All used: select, scaleLinear, scaleSequential, interpolateRgbBasis,
-          axisBottom/Left, min, max, mean, sum.'
+        comment: No imports; d3 is the harness global.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, readable D3 code. No fake UI elements. Appropriate complexity
-          for the visualization.
+        comment: Pearson r written out in six lines (117-122); d3 has no correlation
+          call, so this is fine.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: D3 harness generates plot-{theme}.png and plot-{theme}.html. Snippet
-          correctly uses mount contract.
+        comment: Mount-node contract followed; the harness writes plot-{theme}.png/.html;
+          D3 7 API.
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Perfect mount-contract adherence. Proper margin convention. Data-driven
-          joins (.data().join()). D3 scale/axis idioms. SVG linearGradient definition.
-          All idiomatic D3 patterns executed correctly.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
-        passed: true
-        comment: 'D3-distinctive: d3.interpolateRgbBasis for custom interpolation,
-          SVG linearGradient for visual colorbar, data-driven circle joins, inline
-          Pearson r via d3.mean/d3.sum. Misses one more uniquely D3 technique (e.g.
-          force simulation, GeoJSON) to reach 5/5.'
+        passed: false
+        comment: Data join for circles, d3.scaleLinear with stops for the ramp, d3.axisBottom/axisLeft,
+          margin convention, d3.extent/d3.range/d3.mean/d3.sum.
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: 'SVG linearGradient defs built from the same stop list that drives
+          the piecewise colour scale: a D3/SVG-native colour bar.'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T13:33:38Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - colorbar
+  - annotations
+  - custom-legend
+  - html-export
   patterns:
   - data-generation
   dataprep:
-  - regression
+  - time-series
   styling:
   - alpha-blending
-  - custom-colormap
+  - edge-highlighting
+  - publication-ready
