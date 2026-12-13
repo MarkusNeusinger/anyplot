@@ -2,136 +2,132 @@ library: echarts
 language: javascript
 specification_id: alluvial-basic
 created: '2026-09-02T11:10:49Z'
-updated: '2026-09-02T11:24:19Z'
+updated: '2026-12-13T15:40:15Z'
 generated_by: claude-sonnet
-workflow_run: 33622447389
+workflow_run: 49128395126
 issue: 1878
-language_version: 22.23.2
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/alluvial-basic/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/alluvial-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/alluvial-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/alluvial-basic/javascript/echarts/plot-dark.html
-quality_score: 91
+quality_score: 83
 review:
   strengths:
-  - Strict alluvial column structure (no cross-generation links) faithfully matches
-    the spec's ordering requirement, unlike a generic Sankey
-  - Link opacity encodes transition direction (0.72 improving, 0.2 declining, 0.45
-    stable) — a genuine data-storytelling device that lets the viewer read the 'students
-    trending upward' narrative without tracing every band
-  - 'Transition matrices are internally consistent: each semester''s inbound totals
-    exactly match the prior semester''s outbound totals (verified by summing rows/columns),
-    giving the data real structural integrity'
-  - Imprint palette applied in canonical order (Advanced=#009E73, Proficient, Developing,
-    Needs Support) and identical across light/dark renders; only chrome flips correctly
-  - Column headers rendered via a custom `graphic` text overlay in addition to per-node
-    category labels, giving both axes of the alluvial (time point + category) clear
-    identification per the spec's labeling note
-  - 'Idiomatic ECharts sankey usage: `lineStyle.color: "source"` gradient coloring,
-    `nodeAlign: "justify"`, `emphasis.focus: "adjacency"` for hover highlighting in
-    the interactive HTML view'
-  - Fully deterministic, hardcoded data with no RNG; clean KISS structure with no
-    unnecessary imports
+  - 'Strict alluvial structure: links only connect neighboring semesters and nodeAlign
+    ''justify'' puts every time point in its own column'
+  - Band widths and block heights carry the values exactly; 300 students are conserved
+    across every semester boundary
+  - Each category keeps its color in every column, bands colored by source via lineStyle
+    color 'source', uniform 0.45 transparency keeps overlaps readable in both themes
+  - Wide 36 px node gap gives each category label its own space above its block in
+    every column
+  - Column headers positioned from the canvas width, so they follow the justified
+    columns without hardcoded coordinates
+  - emphasis.focus 'adjacency' highlights a node's flows on hover in the HTML view
   weaknesses:
-  - The mandated title sits around ~35% of plot width — comfortably inside bounds,
-    but on the lower end of expected proportion for the long mandated string; no functional
-    issue, just noted for calibration
-  - No traditional legend swatch list; category identity relies entirely on per-node
-    text labels, which works here but offers no single at-a-glance color key for a
-    reader who lands mid-chart at Semester 3 or 4
-  - Only 4 time points / 4 categories used, at the lower end of the spec's 3-6 time
-    point / 3-8 category range — a wider example would show off more crossing/branching
-    complexity
+  - 'VQ-07 (both): the four performance tracks are ordered categories (Advanced >
+    Proficient > Developing > Needs Support) but take unrelated categorical hues (green,
+    purple, blue, ochre) → discrete steps of one Imprint ramp in their natural order
+    (imprint_div marks ramp with green on Advanced and red on Needs Support, or imprint_seq
+    steps). Likely cause: categoryColor() indexing t.palette by category position.'
+  - 'VQ-02 (both): the Needs Support labels in columns 2-4 sit partly on the translucent
+    bands crossing the gap above their block → keep the label clear of bands (e.g.
+    a larger nodeGap or label position inside/right of the block). Likely cause: label
+    position ''top'' with nodeGap 36 on the lowest block where bands from Developing
+    cross.'
+  - 'Suggestion: a light text border (textBorderColor from the page token) on node
+    labels would keep them crisp where bands pass behind them.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white, matches #FAF8F1 — not pure white.
-      Chrome: Title "alluvial-basic · javascript · echarts · anyplot.ai" centered top in bold dark ink; four bold column headers ("Semester 1"..."Semester 4") sit above each sankey column; per-node category labels ("Advanced", "Proficient", "Developing", "Needs Support") repeat above every node in every column. All text renders in dark ink and is clearly readable against the light background.
-      Data: Four vertically-stacked node columns connected by curved flow bands. First category (Advanced) renders in Imprint green #009E73, followed by purple, blue, and ochre — canonical Imprint order. Flow bands vary in opacity: bands moving toward "Advanced" (improving) are strongly saturated, bands moving toward "Needs Support" (declining) are faint, and same-category (stable) bands sit in between. Band width is visibly proportional to student count.
-      Legibility verdict: PASS — no overlap, no clipping, all labels crisp at full resolution.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold title 'alluvial-basic · javascript · echarts · anyplot.ai' centered top; bold column headers Semester 1-4 above each column; category labels Advanced/Proficient/Developing/Needs Support above every block in every column, all dark ink and readable. Needs Support labels in columns 2-4 sit partly on pale crossing bands.
+      Data: four justified columns of blocks (Advanced #009E73 green, Proficient purple, Developing blue, Needs Support ochre) joined by curved bands colored by source at uniform ~0.45 opacity; widths proportional to student counts.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black, matches #1A1A17 — not pure black.
-      Chrome: Same title, column headers, and node labels, all re-rendered in light/white ink. Fully legible against the dark background — no dark-on-dark text anywhere.
-      Data: Identical green/purple/blue/ochre band colors and identical opacity encoding as the light render — only the chrome (background, text color) flipped, confirming theme-adaptive tokens were threaded through correctly rather than the data palette.
-      Legibility verdict: PASS — all text and flow bands remain clearly distinguishable from the dark canvas.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, headers and labels in light ink, all readable; no dark-on-dark text.
+      Data: identical block colors to the light render; bands render as darker translucent tints on the dark surface and remain clearly visible, crossing bands distinguishable.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (16/22px), readable in both themes;
-          title proportion on the smaller side but not a defect
+        comment: Title 22 px, column headers 16 px bold, node labels 16 px, all at
+          the library prompt's references; readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: Node labels, column headers, and flow bands never collide
+        passed: false
+        comment: Needs Support labels in columns 2-4 sit partly on the translucent
+          bands that cross the gap above the block (defect line); every other label
+          is clear
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Flow bands sized proportional to value, clearly visible with well-chosen
-          opacity range
+        comment: Blocks and bands at a uniform 0.45 opacity are clearly visible on
+          both backgrounds, thin bands included
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Distinct hues plus opacity encoding, no red-green reliance
+        comment: Four well-separated hues plus direct labels; no red-green reliance
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Balanced margins, chart fills a large, well-proportioned share of
-          the canvas
+        comment: 3200x1800 canvas well used, balanced margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Column headers and node labels are fully descriptive for this chart
-          type
+        comment: Column headers Semester 1-4 and category labels are reader text
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'Canonical Imprint order, first series #009E73, identical data colors
-          across themes, correct theme backgrounds'
+        passed: false
+        comment: Ordered performance tracks (Advanced > Proficient > Developing >
+          Needs Support) drawn in unrelated categorical hues instead of ordered ramp
+          steps (defect line); backgrounds and theme chrome correct
     design_excellence:
-      score: 13
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: false
-        comment: Above a bare default thanks to the opacity-driven improving/declining
-          encoding, but not publication-tier
+        comment: 'Style-guide baseline: clean typography and hierarchy, nothing beyond
+          it'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: false
-        comment: Clean, uncluttered sankey with curved bands and generous margins;
-          no grid/spine clutter by chart-type nature
+        comment: nodeGap widened to 36 px so every category label sits in its own
+          gap above the block; whitespace chosen for this chart
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: false
-        comment: Opacity encoding creates real visual hierarchy toward the 'improving'
-          story, though it's not spelled out with an explicit annotation/legend
+        comment: Flows displayed without a self-chosen focal point
     spec_compliance:
       score: 15
       max: 15
@@ -141,29 +137,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Strict justified-column sankey correctly implements the alluvial-diagram
-          constraint (no cross-generation links)
+        comment: 'Strict alluvial: justified sankey columns, links only between neighboring
+          time points, no unasked layers'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: time_point/category/value/flow all present; consistent per-category
-          colors; flow-proportional widths; opacity for overlap readability; dual
-          labeling
+        comment: 'C1-C5 all met: ordered columns, proportional bands, consistent category
+          colors, headers and labels in every column, transparency'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Time points as ordered columns, categories as rows, full data visible
+        comment: Block heights and band widths follow the values; layout is the library's
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exact; per-node category labels serve as the legend
-          for this chart type
+        comment: Title format exact; direct category labels act as the key
     data_quality:
       score: 15
       max: 15
@@ -173,21 +167,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Improving, declining, and stable transitions all present; matrices
-          are internally consistent across every semester boundary
+        comment: Stable, improving and declining transitions across three intervals;
+          growth and shrinkage of blocks shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, comprehensible academic-performance-tracking scenario
+        comment: Neutral, plausible student-performance tracking
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Student counts are plausible integers; per-semester totals conserve
-          exactly (300 students) across all transitions
+        comment: '300 students conserved at every semester boundary (checked: inbound
+          = outbound per category)'
     code_quality:
       score: 10
       max: 10
@@ -197,58 +191,62 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, only small pure helper functions (nodeName, linkOpacity)
+        comment: 'Top-to-bottom: column constants, data, nodes/links, option'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully hardcoded, deterministic data
+        comment: Hardcoded deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the global echarts
+        comment: No imports beyond the harness globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for a multi-column sankey, no fake UI
+        comment: Nodes and links derived from the long-form rows; header positions
+          computed from the canvas width, no magic list
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract respected, animation disabled, current setOption
-          API
+        comment: Mount-node contract, animation off, current setOption API
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: nodeAlign justify, lineStyle color:"source", emphasis.focus adjacency
-          — recommended sankey patterns
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
-        passed: true
-        comment: Source-gradient link coloring and adjacency-focus hover highlighting
-          are echarts-sankey-specific and not trivially replicated elsewhere
+        passed: false
+        comment: Long-form rows mapped to sankey nodes/links, lineStyle color 'source',
+          nodeAlign justify, label formatter decoding node ids
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: emphasis.focus 'adjacency' highlights a node's flows on hover in
+          the HTML view
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-13T15:36:34Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
-  - matrix-construction
+  - iteration-over-groups
   dataprep: []
   styling:
   - alpha-blending
