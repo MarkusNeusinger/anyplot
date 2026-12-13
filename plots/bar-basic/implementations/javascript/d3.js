@@ -11,18 +11,23 @@ const margin = { top: 90, right: 60, bottom: 100, left: 130 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// Data — quarterly revenue (USD millions) for a fictional consumer-products company
+// Columns: set these to your data's column names
+const CATEGORY = "Product Category"; // role: category
+const REVENUE = "Quarterly Revenue (USD millions)"; // role: value
+
+// Data: quarterly revenue for a fictional consumer-products company
 const data = [
-  { category: "Beverages", value: 184.2 },
-  { category: "Snacks", value: 152.7 },
-  { category: "Dairy", value: 138.4 },
-  { category: "Bakery", value: 121.9 },
-  { category: "Frozen", value: 97.3 },
-  { category: "Produce", value: 86.1 },
-  { category: "Pantry", value: 74.5 },
-  { category: "Household", value: 58.8 },
+  { [CATEGORY]: "Beverages", [REVENUE]: 184.2 },
+  { [CATEGORY]: "Snacks", [REVENUE]: 152.7 },
+  { [CATEGORY]: "Dairy", [REVENUE]: 138.4 },
+  { [CATEGORY]: "Bakery", [REVENUE]: 121.9 },
+  { [CATEGORY]: "Frozen", [REVENUE]: 97.3 },
+  { [CATEGORY]: "Produce", [REVENUE]: 86.1 },
+  { [CATEGORY]: "Pantry", [REVENUE]: 74.5 },
+  { [CATEGORY]: "Household", [REVENUE]: 58.8 },
 ];
 
+// Plot
 // SVG mount
 const svg = d3
   .select("#container")
@@ -36,12 +41,12 @@ const g = svg
 // Scales
 const x = d3
   .scaleBand()
-  .domain(data.map((d) => d.category))
+  .domain(new Set(data.map((d) => d[CATEGORY])))
   .range([0, iw])
   .padding(0.28);
 const y = d3
   .scaleLinear()
-  .domain([0, d3.max(data, (d) => d.value) * 1.1])
+  .domain([0, d3.max(data, (d) => d[REVENUE]) * 1.1])
   .nice()
   .range([ih, 0]);
 
@@ -56,27 +61,27 @@ g.append("g")
 
 // Bars — Imprint palette position 1 (brand green) for the single series
 g.selectAll("rect.bar")
-  .data(data)
+  .data(data.filter((d) => d[REVENUE] != null))
   .join("rect")
   .attr("class", "bar")
-  .attr("x", (d) => x(d.category))
-  .attr("y", (d) => y(d.value))
+  .attr("x", (d) => x(d[CATEGORY]))
+  .attr("y", (d) => y(d[REVENUE]))
   .attr("width", x.bandwidth())
-  .attr("height", (d) => ih - y(d.value))
+  .attr("height", (d) => ih - y(d[REVENUE]))
   .attr("fill", t.palette[0]);
 
 // Value labels above each bar
 g.selectAll("text.value-label")
-  .data(data)
+  .data(data.filter((d) => d[REVENUE] != null))
   .join("text")
   .attr("class", "value-label")
-  .attr("x", (d) => x(d.category) + x.bandwidth() / 2)
-  .attr("y", (d) => y(d.value) - 12)
+  .attr("x", (d) => x(d[CATEGORY]) + x.bandwidth() / 2)
+  .attr("y", (d) => y(d[REVENUE]) - 12)
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "20px")
   .style("font-weight", "500")
-  .text((d) => `$${d.value.toFixed(0)}M`);
+  .text((d) => `$${d[REVENUE].toFixed(0)}M`);
 
 // X-axis (floating — domain line kept as a subtle baseline)
 const xAxis = g
@@ -108,7 +113,7 @@ svg
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "22px")
-  .text("Product Category");
+  .text(CATEGORY);
 
 svg
   .append("text")
@@ -116,7 +121,7 @@ svg
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "22px")
-  .text("Quarterly Revenue (USD millions)");
+  .text(REVENUE);
 
 // Title — descriptive prefix included; ~72 chars at 28px fits comfortably
 svg
