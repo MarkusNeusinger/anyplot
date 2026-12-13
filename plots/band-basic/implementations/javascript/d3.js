@@ -9,42 +9,43 @@ const margin = { top: 110, right: 70, bottom: 90, left: 110 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data: 60-day streamflow forecast with a widening 90% prediction band --
-// Deterministic LCG so the "uncertainty" wiggle is reproducible without Math.random().
+// Columns: set these to your data's column names
+const DAY = "Forecast Day"; // role: x
+const LOWER = "Lower bound (m³/s)"; // role: y_lower
+const UPPER = "Upper bound (m³/s)"; // role: y_upper
+const CENTER = "River Streamflow (m³/s)"; // role: y_center
+
+// Data: replace this block with your own records, one object per row
+// 60-day streamflow forecast with a widening 90% prediction band. A fixed-seed
+// LCG keeps the wiggle reproducible without Math.random().
 let seed = 42;
-function lcg() {
+const lcg = () => {
   seed = (seed * 1103515245 + 12345) % 2147483648;
   return seed / 2147483648;
-}
-
-const days = 60;
-const data = Array.from({ length: days }, (_, i) => {
+};
+const data = Array.from({ length: 60 }, (_, i) => {
   const day = i + 1;
-  const seasonal = 8 * Math.sin((2 * Math.PI * day) / 45);
-  const trend = 0.15 * day;
-  const wiggle = (lcg() - 0.5) * 3;
-  const yCenter = 42 + trend + seasonal + wiggle;
-  // Forecast uncertainty grows the further out the prediction reaches.
-  const spread = 3 + 0.35 * day;
-  return { day, yCenter, yLower: yCenter - spread, yUpper: yCenter + spread };
+  const center = 42 + 0.15 * day + 8 * Math.sin((2 * Math.PI * day) / 45) + (lcg() - 0.5) * 3;
+  const spread = 3 + 0.35 * day; // forecast uncertainty grows with lead time
+  return { [DAY]: day, [LOWER]: center - spread, [UPPER]: center + spread, [CENTER]: center };
 });
 
-// --- SVG mount ---------------------------------------------------------------
+// Plot: reads only data and the constants above
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
 const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
 
-// --- Scales --------------------------------------------------------------------
+// Scales
 const x = d3
   .scaleLinear()
-  .domain(d3.extent(data, (d) => d.day))
+  .domain(d3.extent(data, (d) => d[DAY]))
   .range([0, iw]);
 const y = d3
   .scaleLinear()
-  .domain([d3.min(data, (d) => d.yLower) - 3, d3.max(data, (d) => d.yUpper) + 3])
+  .domain([d3.min(data, (d) => d[LOWER]) - 3, d3.max(data, (d) => d[UPPER]) + 3])
   .nice()
   .range([ih, 0]);
 
-// --- Gridlines (y-axis only) ---------------------------------------------------
+// Gridlines (y-axis only)
 g.append("g")
   .attr("class", "grid")
   .call(d3.axisLeft(y).tickSize(-iw).tickFormat(""))
@@ -52,9 +53,7 @@ g.append("g")
   .selectAll("line")
   .attr("stroke", t.grid);
 
-// --- Band (semi-transparent prediction interval, soft vertical gradient) -------
-// A single-hue gradient (still built only from t.palette[0]) that fades from the
-// band's outer edges toward its vertical middle, echoing the center trend line.
+// Band (semi-transparent prediction interval, soft vertical gradient built from palette[0])
 const bandGradient = svg
   .append("defs")
   .append("linearGradient")
@@ -69,18 +68,20 @@ bandGradient.append("stop").attr("offset", "100%").attr("stop-color", t.palette[
 
 const area = d3
   .area()
-  .x((d) => x(d.day))
-  .y0((d) => y(d.yLower))
-  .y1((d) => y(d.yUpper))
+  .defined((d) => d[DAY] != null && d[LOWER] != null && d[UPPER] != null && d[CENTER] != null)
+  .x((d) => x(d[DAY]))
+  .y0((d) => y(d[LOWER]))
+  .y1((d) => y(d[UPPER]))
   .curve(d3.curveMonotoneX);
 
 g.append("path").datum(data).attr("d", area).attr("fill", "url(#bandGradient)").attr("stroke", "none");
 
-// --- Center trend line -----------------------------------------------------------
+// Center trend line
 const line = d3
   .line()
-  .x((d) => x(d.day))
-  .y((d) => y(d.yCenter))
+  .defined((d) => d[DAY] != null && d[LOWER] != null && d[UPPER] != null && d[CENTER] != null)
+  .x((d) => x(d[DAY]))
+  .y((d) => y(d[CENTER]))
   .curve(d3.curveMonotoneX);
 
 g.append("path")
@@ -92,28 +93,7 @@ g.append("path")
   .attr("stroke-linejoin", "round")
   .attr("stroke-linecap", "round");
 
-// --- Insight annotation: the forecast band widens sharply with lead time -------
-const first = data[0];
-const last = data[data.length - 1];
-const widenFactor = (last.yUpper - last.yLower) / (first.yUpper - first.yLower);
-g.append("line")
-  .attr("x1", x(last.day))
-  .attr("x2", x(last.day))
-  .attr("y1", y(last.yLower))
-  .attr("y2", y(last.yUpper))
-  .attr("stroke", t.inkSoft)
-  .attr("stroke-width", 1.5)
-  .attr("stroke-dasharray", "4,3");
-g.append("text")
-  .attr("x", x(last.day) - 14)
-  .attr("y", y(last.yUpper) - 12)
-  .attr("text-anchor", "end")
-  .attr("fill", t.inkSoft)
-  .style("font-size", "14px")
-  .style("font-style", "italic")
-  .text(`Spread widens ~${widenFactor.toFixed(1)}× from day 1 to day ${last.day}`);
-
-// --- Axes -------------------------------------------------------------------------
+// Axes
 const xAxis = g
   .append("g")
   .attr("transform", `translate(0,${ih})`)
@@ -125,14 +105,14 @@ for (const ax of [xAxis, yAxis]) {
   ax.select(".domain").attr("stroke", t.inkSoft);
 }
 
-// --- Axis labels --------------------------------------------------------------------
+// Axis labels
 g.append("text")
   .attr("x", iw / 2)
   .attr("y", ih + 62)
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "16px")
-  .text("Forecast Day");
+  .text(DAY);
 
 g.append("text")
   .attr("transform", "rotate(-90)")
@@ -141,12 +121,11 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "16px")
-  .text("River Streamflow (m³/s)");
+  .text(CENTER);
 
-// --- Interactive hover: guide line + day/lower/center/upper readout ------------
-// Genuine D3 interactivity for the HTML detail view; hidden by default so the
-// static PNG (no synthetic mouse events) is unaffected.
-const bisectDay = d3.bisector((d) => d.day).left;
+// Interactive hover: guide line + day/lower/center/upper readout.
+// Hidden by default, so the static PNG (no synthetic mouse events) is unaffected.
+const bisectDay = d3.bisector((d) => d[DAY]).left;
 const hoverGroup = g.append("g").style("opacity", 0);
 const hoverLine = hoverGroup
   .append("line")
@@ -172,19 +151,19 @@ g.append("rect")
     i = Math.min(Math.max(i, 1), data.length - 1);
     const d0 = data[i - 1];
     const d1 = data[i];
-    const d = day - d0.day > d1.day - day ? d1 : d0;
-    const px = x(d.day);
+    const d = day - d0[DAY] > d1[DAY] - day ? d1 : d0;
+    const px = x(d[DAY]);
     const labelOnRight = px < iw - 210;
     const lx = labelOnRight ? px + 14 : px - 14;
 
     hoverLine.attr("x1", px).attr("x2", px);
-    hoverDotLower.attr("cx", px).attr("cy", y(d.yLower));
-    hoverDotCenter.attr("cx", px).attr("cy", y(d.yCenter));
-    hoverDotUpper.attr("cx", px).attr("cy", y(d.yUpper));
+    hoverDotLower.attr("cx", px).attr("cy", y(d[LOWER]));
+    hoverDotCenter.attr("cx", px).attr("cy", y(d[CENTER]));
+    hoverDotUpper.attr("cx", px).attr("cy", y(d[UPPER]));
 
     hoverText.selectAll("tspan").remove();
     hoverText.attr("text-anchor", labelOnRight ? "start" : "end");
-    [`Day ${d.day}`, `Upper ${d.yUpper.toFixed(1)} m³/s`, `Center ${d.yCenter.toFixed(1)} m³/s`, `Lower ${d.yLower.toFixed(1)} m³/s`].forEach(
+    [`Day ${d[DAY]}`, `Upper ${d[UPPER].toFixed(1)} m³/s`, `Center ${d[CENTER].toFixed(1)} m³/s`, `Lower ${d[LOWER].toFixed(1)} m³/s`].forEach(
       (lineText, idx) => {
         hoverText
           .append("tspan")
@@ -198,7 +177,7 @@ g.append("rect")
   })
   .on("mouseleave", () => hoverGroup.style("opacity", 0));
 
-// --- Title ------------------------------------------------------------------------
+// Title
 svg
   .append("text")
   .attr("x", width / 2)
