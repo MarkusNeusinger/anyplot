@@ -1,7 +1,7 @@
 // anyplot.ai
 // gain-curve: Cumulative Gains Chart
-// Library: d3 7.9.0 | JavaScript 22.23.2
-// Quality: 94/100 | Created: 2026-09-05
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -9,7 +9,6 @@ const margin = { top: 100, right: 60, bottom: 90, left: 110 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data: simulated marketing-campaign response model ----------------------
 // Deterministic LCG — the browser has no seeded RNG.
 function lcg(seed) {
   let state = seed >>> 0;
@@ -18,28 +17,29 @@ function lcg(seed) {
     return state / 4294967296;
   };
 }
+
+// Columns: set these to your data's column names
+const Y_TRUE = "Responded";  // role: y_true
+const Y_SCORE = "Model score";  // role: y_score
+
+// Data: simulated marketing-campaign response model, one row per customer
 const rand = lcg(42);
-
-function centeredNoise() {
-  return (rand() + rand() + rand() - 1.5) / 1.5; // ~[-1, 1], symmetric around 0
-}
-
-const nCustomers = 800;
-const customers = [];
-for (let i = 0; i < nCustomers; i++) {
+const data = Array.from({ length: 800 }, () => {
   const propensity = Math.pow(rand(), 2.2); // skewed: most customers unlikely to respond
   const responded = rand() < propensity * 1.4 ? 1 : 0;
-  const score = Math.min(1, Math.max(0, propensity + centeredNoise() * 0.18));
-  customers.push({ responded, score });
-}
+  const noise = (rand() + rand() + rand() - 1.5) / 1.5; // ~[-1, 1], symmetric around 0
+  return { [Y_TRUE]: responded, [Y_SCORE]: Math.min(1, Math.max(0, propensity + noise * 0.18)) };
+});
 
-const rankedByScore = customers.slice().sort((a, b) => b.score - a.score);
-const totalResponders = rankedByScore.reduce((sum, c) => sum + c.responded, 0);
+// Plot: reads only data and the constants above
+const rankedByScore = data.filter((d) => d[Y_TRUE] != null && d[Y_SCORE] != null).sort((a, b) => b[Y_SCORE] - a[Y_SCORE]);
+const nCustomers = rankedByScore.length;
+const totalResponders = d3.sum(rankedByScore, (d) => d[Y_TRUE]);
 
 const gainCurve = [{ population: 0, captured: 0 }];
 let cumulativeResponders = 0;
 rankedByScore.forEach((c, i) => {
-  cumulativeResponders += c.responded;
+  cumulativeResponders += c[Y_TRUE];
   gainCurve.push({
     population: ((i + 1) / nCustomers) * 100,
     captured: (cumulativeResponders / totalResponders) * 100,
@@ -80,7 +80,6 @@ g.append("g")
 // directly as the area's lower edge without resampling a second series.
 const areaGen = d3
   .area()
-  .curve(d3.curveMonotoneX)
   .x((d) => x(d.population))
   .y0((d) => y(d.population))
   .y1((d) => y(d.captured));
@@ -94,7 +93,6 @@ g.append("path")
 // --- Baseline (random-selection reference) ----------------------------------
 const lineGen = d3
   .line()
-  .curve(d3.curveMonotoneX)
   .x((d) => x(d.population))
   .y((d) => y(d.captured));
 
@@ -126,7 +124,7 @@ g.append("circle")
 
 const callout = g
   .append("g")
-  .attr("transform", `translate(${x(peakLift.population) + 16}, ${y(peakLift.captured) - 24})`);
+  .attr("transform", `translate(${x(peakLift.population) + 24}, ${y(peakLift.captured) + 36})`);
 callout
   .append("text")
   .attr("fill", t.ink)
@@ -167,7 +165,7 @@ g.append("text")
   .text("Responders Captured (%)");
 
 // --- Legend -------------------------------------------------------------------
-const legend = g.append("g").attr("transform", `translate(${iw - 340}, 20)`);
+const legend = g.append("g").attr("transform", `translate(${iw - 340}, ${ih - 90})`);
 const legendItems = [
   { label: "Model (ranked by score)", color: t.palette[0], dashed: false },
   { label: "Random selection (baseline)", color: t.inkSoft, dashed: true },
