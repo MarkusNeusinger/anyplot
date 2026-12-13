@@ -6,22 +6,17 @@
 const t = window.ANYPLOT_TOKENS;
 const MUTED = t.theme === "light" ? "#6B6A63" : "#A8A79F";
 
-// --- Data: quarterly policy-approval survey, 1000 respondents ---------------
-// Sentiment scale colored via the Imprint semantic exception: agree side
-// green-family, disagree side red-family, neutral side the muted anchor.
-const CATEGORIES = [
-  { key: "Strongly Agree", color: t.palette[0] },
-  { key: "Agree", color: t.palette[7] },
-  { key: "Neutral", color: MUTED },
-  { key: "Disagree", color: t.palette[3] },
-  { key: "Strongly Disagree", color: t.palette[4] },
-];
-const WAVES = ["Q1 2024", "Q2 2024", "Q3 2024", "Q4 2024"];
+// Columns: set these to your data's column names
+const WAVE = "Wave transition"; // role: wave
+const SOURCE = "Source category"; // role: source_category
+const TARGET = "Target category"; // role: target_category
+const COUNT = "Respondents"; // role: flow_count
 
-// Respondent counts transitioning between categories, one 5x5 matrix per
-// wave-to-wave gap. Rows/cols follow CATEGORIES order. Each row sums to the
-// source category's total for that wave.
-const TRANSITIONS = [
+// Data: quarterly policy-approval survey, 1000 respondents. One record per
+// wave-to-wave transition; every row sums to the source category's total.
+const waveNames = ["Q1 2024", "Q2 2024", "Q3 2024", "Q4 2024"];
+const categoryNames = ["Strongly Agree", "Agree", "Neutral", "Disagree", "Strongly Disagree"];
+const transitions = [
   [
     [150, 22, 5, 2, 1],
     [18, 190, 40, 9, 3],
@@ -44,24 +39,53 @@ const TRANSITIONS = [
     [0, 3, 8, 22, 90],
   ],
 ];
+const data = transitions.flatMap((matrix, gap) =>
+  matrix.flatMap((row, s) =>
+    row
+      .map((count, g) => ({
+        [WAVE]: waveNames[gap] + " → " + waveNames[gap + 1],
+        [SOURCE]: categoryNames[s],
+        [TARGET]: categoryNames[g],
+        [COUNT]: count,
+      }))
+      .filter((d) => d[COUNT] > 0),
+  ),
+);
 
-// --- Build nodes + links ------------------------------------------------
+// Plot: reads only data and the constants above
+// Sentiment scale colored via the Imprint semantic exception: agree side
+// green-family, disagree side red-family, neutral side the muted anchor.
+const sentimentColors = [t.palette[0], t.palette[7], MUTED, t.palette[3], t.palette[4]];
+const CATEGORIES = [...new Set(data.map((d) => d[SOURCE]))].map((key, i) => ({
+  key,
+  color: sentimentColors[i % sentimentColors.length],
+}));
+const catIndex = (key) => CATEGORIES.findIndex((c) => c.key === key);
+// A wave value reads "<from> → <to>"; the waves are the chain of those pairs.
+const fromWave = (d) => String(d[WAVE]).split(" → ")[0];
+const toWave = (d) => String(d[WAVE]).split(" → ").pop();
+const WAVES = [...new Set(data.map(fromWave))];
+const lastTo = toWave(data[data.length - 1]);
+WAVES.push(lastTo !== WAVES[WAVES.length - 1] ? lastTo : WAVES[WAVES.length - 1] + " (next)");
+
 // Node "name" is the sankey's unique key (referenced by links), so it embeds
 // the wave to stay unique; the visible label is rendered via a formatter
 // that shows only the category and its respondent total.
 const nodeName = (wave, categoryIndex) => wave + "|" + categoryIndex;
 
-const totals = [[180, 260, 240, 200, 120]];
-TRANSITIONS.forEach((matrix) => {
-  const next = CATEGORIES.map((_, col) =>
-    matrix.reduce((sum, row) => sum + row[col], 0),
-  );
-  totals.push(next);
-});
+// Category totals per wave: first wave from outgoing flows, later ones from
+// incoming flows.
+const totals = WAVES.map((wave, w) =>
+  CATEGORIES.map((cat) =>
+    data
+      .filter((d) => (w === 0 ? fromWave(d) === wave && d[SOURCE] === cat.key : WAVES[WAVES.indexOf(fromWave(d)) + 1] === wave && d[TARGET] === cat.key))
+      .reduce((sum, d) => sum + d[COUNT], 0),
+  ),
+);
 
 // Net polarization callout: how the neutral middle and the disagree side
-// moved from the first wave to the last — computed from the same totals
-// driving the diagram, not a separate hard-coded claim.
+// moved from the first wave to the last, computed from the same totals
+// driving the diagram.
 const firstTotals = totals[0];
 const lastTotals = totals[totals.length - 1];
 const pctChange = (from, to) => Math.round(((to - from) / from) * 100);
@@ -72,7 +96,7 @@ const disagreeSidePct = pctChange(
 );
 const polarizationCallout =
   `Polarization trend: Neutral ${neutralPct}%, ` +
-  `Disagree + Strongly Disagree ${disagreeSidePct >= 0 ? "+" : ""}${disagreeSidePct}% (Q1 → Q4)`;
+  `Disagree + Strongly Disagree ${disagreeSidePct >= 0 ? "+" : ""}${disagreeSidePct}% (${WAVES[0].split(" ")[0]} → ${WAVES[WAVES.length - 1].split(" ")[0]})`;
 
 const nodes = [];
 WAVES.forEach((wave, w) => {
@@ -91,26 +115,18 @@ WAVES.forEach((wave, w) => {
   });
 });
 
-const links = [];
-TRANSITIONS.forEach((matrix, gap) => {
-  const sourceWave = WAVES[gap];
-  const targetWave = WAVES[gap + 1];
-  matrix.forEach((row, srcIdx) => {
-    row.forEach((count, tgtIdx) => {
-      if (count === 0) return;
-      const stable = srcIdx === tgtIdx;
-      links.push({
-        source: nodeName(sourceWave, srcIdx),
-        target: nodeName(targetWave, tgtIdx),
-        value: count,
-        lineStyle: {
-          color: CATEGORIES[srcIdx].color,
-          opacity: stable ? 0.55 : 0.09,
-          curveness: 0.42,
-        },
-      });
-    });
-  });
+const links = data.map((d) => {
+  const stable = d[SOURCE] === d[TARGET];
+  return {
+    source: nodeName(fromWave(d), catIndex(d[SOURCE])),
+    target: nodeName(WAVES[WAVES.indexOf(fromWave(d)) + 1], catIndex(d[TARGET])),
+    value: d[COUNT],
+    lineStyle: {
+      color: CATEGORIES[catIndex(d[SOURCE])].color,
+      opacity: stable ? 0.55 : 0.09,
+      curveness: 0.42,
+    },
+  };
 });
 
 // --- Init ---------------------------------------------------------------
