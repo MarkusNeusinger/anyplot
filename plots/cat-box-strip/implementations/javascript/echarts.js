@@ -44,25 +44,35 @@ function boxStats(values) {
   return [whiskerMin, q1, median, q3, whiskerMax];
 }
 
-// --- Data: marathon finish times (minutes) by runner age group -------------
-const ageGroups = ["20-29", "30-39", "40-49", "50-59", "60+"];
-const meansByGroup = [245, 252, 268, 288, 315];
-const stdsByGroup = [28, 30, 32, 34, 36];
-const countsByGroup = [58, 65, 62, 45, 34];
+// Columns: set these to your data's column names
+const AGE_GROUP = "Runner Age Group"; // role: category
+const FINISH_TIME = "Finish Time (minutes)"; // role: value
 
-const rawByGroup = ageGroups.map((_, i) => {
-  const values = [];
-  for (let j = 0; j < countsByGroup[i]; j++) {
-    values.push(Math.max(150, gaussian(meansByGroup[i], stdsByGroup[i])));
-  }
-  return values;
-});
+// Data: replace this block with your own records, one object per observation
+const data = [
+  ["20-29", 245, 28, 58],
+  ["30-39", 252, 30, 65],
+  ["40-49", 268, 32, 62],
+  ["50-59", 288, 34, 45],
+  ["60+", 315, 36, 34],
+].flatMap(([group, mean, std, count]) =>
+  Array.from({ length: count }, () => ({
+    [AGE_GROUP]: group,
+    [FINISH_TIME]: Math.max(150, gaussian(mean, std)),
+  })),
+);
+
+// Plot: reads only data and the constants above
+const ageGroups = [...new Set(data.map((d) => d[AGE_GROUP]))];
+const rawByGroup = ageGroups.map((g) =>
+  data.filter((d) => d[AGE_GROUP] === g && d[FINISH_TIME] != null).map((d) => d[FINISH_TIME]),
+);
 
 const boxData = rawByGroup.map(boxStats);
 const medians = boxData.map((d) => d[2]);
 const medianDelta = Math.round(medians[medians.length - 1] - medians[0]);
 
-// Strip overlay: every individual runner, jittered around its category slot
+// Strip overlay: every individual observation, jittered around its category slot
 const stripPoints = [];
 rawByGroup.forEach((values, catIndex) => {
   values.forEach((v) => {
@@ -71,10 +81,8 @@ rawByGroup.forEach((values, catIndex) => {
   });
 });
 
-// --- Init --------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option --------------------------------------------------------------
 chart.setOption({
   animation: false,
   color: t.palette,
@@ -89,11 +97,21 @@ chart.setOption({
     top: 50,
     textStyle: { color: t.inkSoft, fontSize: 14 },
   },
+  graphic: {
+    type: "text",
+    left: 120,
+    top: 125,
+    style: {
+      text: `Median +${medianDelta} min (${ageGroups[0]} → ${ageGroups[ageGroups.length - 1]})`,
+      fill: t.inkSoft,
+      font: "16px sans-serif",
+    },
+  },
   grid: { left: 100, right: 60, top: 110, bottom: 90 },
   xAxis: {
     type: "category",
     data: ageGroups,
-    name: "Runner Age Group",
+    name: AGE_GROUP,
     nameLocation: "middle",
     nameGap: 45,
     nameTextStyle: { color: t.ink, fontSize: 16 },
@@ -105,7 +123,7 @@ chart.setOption({
   yAxis: {
     type: "value",
     scale: true,
-    name: "Finish Time (minutes)",
+    name: FINISH_TIME,
     nameLocation: "middle",
     nameGap: 60,
     nameTextStyle: { color: t.ink, fontSize: 16 },
@@ -128,13 +146,7 @@ chart.setOption({
         silent: true,
         symbol: ["none", "none"],
         lineStyle: { color: t.inkSoft, type: "dashed", width: 1.5 },
-        label: {
-          show: true,
-          color: t.inkSoft,
-          fontSize: 12,
-          position: "middle",
-          formatter: `Median +${medianDelta} min (20-29 → 60+)`,
-        },
+        label: { show: false },
         data: [
           [
             { coord: [ageGroups[0], medians[0]] },
@@ -149,7 +161,7 @@ chart.setOption({
       type: "scatter",
       data: stripPoints,
       symbolSize: 7,
-      itemStyle: { color: t.palette[0], opacity: 0.4 },
+      itemStyle: { color: t.palette[0], opacity: t.pageBg === "#1A1A17" ? 0.65 : 0.45 },
       z: 3,
       silent: true,
     },
