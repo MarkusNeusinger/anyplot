@@ -1,7 +1,7 @@
 // anyplot.ai
 // scatter-3d: 3D Scatter Plot
-// Library: d3 7.9.0 | JavaScript 22.23.2
-// Quality: pending | Created: 2026-09-10
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
