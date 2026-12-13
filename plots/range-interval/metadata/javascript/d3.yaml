@@ -2,126 +2,134 @@ library: d3
 language: javascript
 specification_id: range-interval
 created: '2026-09-02T05:16:00Z'
-updated: '2026-09-02T05:31:38Z'
+updated: '2026-12-13T13:03:08Z'
 generated_by: claude-sonnet
-workflow_run: 33593691364
+workflow_run: 49112194501
 issue: 3577
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/range-interval/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/range-interval/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/range-interval/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/range-interval/javascript/d3/plot-dark.html
-quality_score: 94
+quality_score: 88
 review:
   strengths:
-  - Smoothed d3.line() + d3.curveCatmullRom trend curve through monthly means is a
-    genuine D3-native technique that directly resolves the prior LM-02 weakness
-  - Explicit 'Coldest'/'Warmest' callouts on the seasonal extremes give the chart
-    a clear focal point and narrative arc, resolving the prior DE-03 weakness
-  - Range widths now vary meaningfully (4-11 degC) across the year instead of the
-    prior uniform 4-8 degC spread, better demonstrating the plot type's ability to
-    show varying spread
-  - All theme tokens (ink, inkSoft, grid, pageBg, palette) threaded correctly across
-    both renders; brand green identical between light and dark, chrome flips cleanly
-    with no dark-on-dark or light-on-light failures
-  - Endpoint markers, semi-transparent range bars, and midpoint mean ticks together
-    satisfy every optional feature suggested in the specification
+  - Floating range bars sit exactly between each month's minimum and maximum, with
+    endpoint dots on the bounds and page-colored halos that lift them off the bar
+    edge in both themes
+  - Midpoint ticks are computed from the bounds (mid()), sit at the exact middle of
+    each range and stay subordinate at reduced opacity
+  - Y-domain padded from the data so the coldest and warmest markers and their labels
+    stay clear of the axis and tick labels
+  - 'Idiomatic D3 7: data joins for every mark layer, scaleBand/scaleLinear with nice(),
+    axis-generator gridlines, d3-shape line with a centripetal Catmull-Rom curve'
+  - 'Theme tokens threaded through every element: chrome flips cleanly, #009E73 identical
+    in both renders'
+  - Column constants and one Data block make the file adaptable to other tables
   weaknesses:
-  - Title still occupies only ~42% of canvas width (well under the 50-70% guidance)
-    because the length-based font-scaling formula shrinks the 73-char descriptive+mandated
-    title fairly aggressively — consider a gentler scale factor or a larger base size
-    so the title reads with more presence
-  - The 'Coldest' emphasis ring sits exactly on the x-axis line, with roughly half
-    the marker overlapping the tick-label band below Jan — not clipped or unreadable,
-    but a touch visually awkward; nudging the ring or the axis domain padding would
-    clean this up
+  - 'SC-03 (both): the dotted Catmull-Rom curve through the midpoints peaks at about
+    22.2 °C between Jul (22.0) and Aug (21.5), above both values it connects → a curve
+    that stays within its points (overshoot 0, about −0.2 °C). Likely cause: d3.curveCatmullRom.alpha(0.5);
+    d3.curveMonotoneX does not overshoot.'
+  - 'Suggestion: the x-domain and y-domain read `data` while the marks read `valid`;
+    building both scales from `valid` keeps a row with a missing bound from leaving
+    an empty band.'
+  - 'Suggestion: the Coldest/Warmest callouts at 13px could match the 14px tick labels.'
   image_description: |-
     Light render (plot-light.png):
       Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Bold dark title "Monthly Temperature Range · range-interval · javascript · d3 · anyplot.ai" at top; "Month" x-axis label and rotated "Temperature (°C)" y-axis label in dark ink; Jan-Dec / 0°-26° tick labels in soft dark gray; subtle horizontal y-only gridlines. All chrome text is clearly readable against the light background.
-      Data: 12 monthly range bars in brand green (#009E73) with semi-transparent fill, solid stroke, rounded corners, circular min/max endpoint markers with page-background-colored strokes, a dark horizontal mean-reference tick inside each bar, and a dotted smoothed trend curve (d3.curveCatmullRom) connecting the monthly means. "Coldest" (Jan) and "Warmest" (Jul) are explicitly called out with a double-ring marker and dark-ink label text. Range widths vary noticeably (~4 degC in Jan/Dec vs ~10-11 degC in Mar/Apr), tracing a clear seasonal curve.
+      Chrome: Semibold dark title "Monthly Temperature Range · range-interval · javascript · d3 · anyplot.ai" centred at top (~43% of the width); y-axis "Temperature (°C)" rotated, x-axis "Month", both in dark ink; ticks -5° to 30° in 5° steps and Jan–Dec in soft dark gray; subtle y-only gridlines; left and bottom axis lines only. All text clearly readable.
+      Data: 12 vertical range bars in #009E73 with ~55% fill and solid green stroke, rounded corners, floating from each month's minimum to maximum (Jan -2..2, Jul 18..26). Green endpoint dots with page-colored halos sit exactly on both bounds. A short dark midpoint tick at the middle of each bar; a faint dotted curve connects the midpoints through the year. "Coldest" (ring on Jan -2°, label below in free space above the -5° line) and "Warmest" (ring on Jul 26°, label above) callouts; neither touches an axis or tick label.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Title, axis labels, and tick labels all render in light/off-white text; gridlines are faint light lines. No dark-on-dark text anywhere — the "Coldest"/"Warmest" labels and mean-tick line both use light-toned ink and remain clearly visible against the green fill.
-      Data: Bars, endpoint markers, mean-tick, and trend curve are identical in color/position to the light render — only chrome (background, text, grid) flips, confirming palette consistency.
+      Chrome: Title, axis titles and tick labels in light ink; gridlines faint; no dark-on-dark text anywhere. Coldest/Warmest labels in light soft ink, readable.
+      Data: Same #009E73 bars (reading darker through the translucent fill over the dark page), same green endpoint dots with dark page-colored halos, midpoint ticks flip to light ink, dotted curve faint light. Categorical color identical to the light render; only chrome flips.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicit and readable in both themes; title occupies
-          a modest ~42% of canvas width, on the small side but not squeezed or overlapping
+        comment: All sizes set explicitly (title 20px scaled to its length, axis titles
+          16px, ticks 14px, callouts 13px bold); every text reads clearly in both
+          themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between text, markers, or data elements
+        comment: 'No collisions: padded y-domain keeps the Coldest ring and label
+          clear of the x-axis and the Jan tick label; Warmest label sits above the
+          Jul bar in free space'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Markers and lines well-sized for the 12-point sparse density
+        comment: '12 sparse ranges: wide bars, 7px endpoint dots with page-colored
+          halos, subordinate midpoint ticks; all visible in both themes'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Monochrome design, no red-green reliance
+        comment: Single hue; ranges read by position and length, not by color
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Balanced margins, nothing clipped, good proportions
+        comment: Plot fills the 3200x1800 canvas with balanced margins; nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Y-axis has units (degC), x-axis descriptive (Month)
+        comment: '''Temperature (°C)'' with unit; ''Month'' descriptive'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Brand green #009E73 identical across themes; theme-correct chrome'
+        comment: 'Imprint #009E73 for the single series in both themes; #FAF8F1 /
+          #1A1A17 backgrounds, chrome flips correctly'
     design_excellence:
-      score: 16
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 7
+        score: 5
         max: 8
         passed: true
-        comment: Alpha-blended fill, rounded corners, ring markers, mean-tick overlay,
-          and a smoothed d3-shape trend curve compose a genuinely polished chart
+        comment: 'Beyond baseline: translucent fill with solid same-hue stroke and
+          rounded corners, page-colored halos lifting the endpoint dots off the bar
+          edge, semibold title hierarchy'
       - id: DE-02
         name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Midpoint ticks inset to 18-82% of the band at reduced opacity, domain
+          padded so extreme markers breathe, y-only grid
+      - id: DE-03
+        name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: Subtle y-only grid, L-shaped spines, generous whitespace
-      - id: DE-03
-        name: Data Storytelling
-        score: 5
-        max: 6
-        passed: true
-        comment: Explicit Coldest/Warmest callouts plus the seasonal trend curve create
-          a clear focal point and narrative arc
+        comment: Coldest/Warmest rings and labels plus the faint seasonal curve through
+          the midpoints give a focal point and read the annual cycle
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -129,27 +137,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct range-interval bar chart
+        comment: Floating vertical range bars per month on a shared value axis
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Endpoint markers, semi-transparent fill, midpoint reference line
-          all present per spec notes
+        comment: Chronological order, min/max endpoint markers exactly on the bounds,
+          semi-transparent fill, midpoint ticks at the middle of each range and subordinate
+          (C1-C5 met)
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Category on x, min/max range on y, all data visible
+        passed: false
+        comment: Mapping correct and axis fitted with a little room, but the Catmull-Rom
+          curve swings past the Jul/Aug midpoints (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct with descriptive prefix; no legend needed for
-          single series
+        comment: Descriptive prefix + 'range-interval · javascript · d3 · anyplot.ai';
+          single series, no legend needed
     data_quality:
       score: 15
       max: 15
@@ -159,21 +169,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full seasonal cycle with meaningfully varying range widths (4-11
-          degC)
+        comment: 12 ranges of 4-11 °C width, spans overlapping along the axis, values
+          crossing zero
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real, neutral, comprehensible monthly-temperature scenario
+        comment: Monthly temperature range of a temperate city, the spec's own example;
+          neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values and seasonal progression factually plausible for a temperate
-          climate
+        comment: 'Checked: Jan -2..2, Jul 18..26 read off the axis match the data;
+          plausible temperate-climate seasonality; midpoints computed, not typed'
     code_quality:
       score: 10
       max: 10
@@ -183,56 +194,65 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, flat script
+        comment: Flat top-to-bottom script with column constants, one Data block,
+          a one-line mid() helper
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hardcoded deterministic data
+        comment: Hard-coded deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only the global d3 is used
+        comment: Only the d3 global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI
+        comment: Appropriate complexity, no fake UI, no hand-rolled computation
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Correct #container mount, current D3 v7 join API, no animation'
+        comment: Mount-node contract respected, svg sized from ANYPLOT_SIZE, D3 7
+          join API, no transitions
     library_mastery:
-      score: 9
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Idiomatic scaleBand/scaleLinear, axisBottom/axisLeft, selection.data().join()
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: d3.line() with curveCatmullRom smoothing is a genuine D3-native technique
-          beyond what other libraries offer out of the box
+        comment: selection.data().join() for bars, endpoints and ticks; scaleBand/scaleLinear
+          with .nice(); grid via axisLeft().tickSize(-iw) and .call() chaining
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: d3-shape line generator with curveCatmullRom.alpha(0.5) (centripetal
+          parametrisation) for the seasonal curve
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T12:58:49Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - layer-composition
+  - html-export
   patterns:
   - data-generation
   dataprep: []
   styling:
   - alpha-blending
   - edge-highlighting
+  - grid-styling
