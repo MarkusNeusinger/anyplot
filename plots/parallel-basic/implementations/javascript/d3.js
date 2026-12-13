@@ -1,7 +1,7 @@
 // anyplot.ai
 // parallel-basic: Basic Parallel Coordinates Plot
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-13
+// Quality: 85/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -86,7 +86,9 @@ DIMENSIONS.forEach((dim) => {
   const axisG = g.append("g")
     .attr("transform", `translate(${xScale(dim)},0)`)
     .call(d3.axisLeft(yScales[dim]).ticks(5).tickFormat(d3.format(",~g")));
-  axisG.selectAll("text").attr("fill", t.inkSoft).style("font-size", "13px");
+  axisG.selectAll("text").attr("fill", t.inkSoft).style("font-size", "13px")
+    .attr("stroke", t.pageBg).attr("stroke-width", 5).attr("stroke-linejoin", "round")
+    .style("paint-order", "stroke");
   axisG.selectAll("line").attr("stroke", t.grid);
   axisG.select(".domain").attr("stroke", t.inkSoft).attr("stroke-width", 1.5);
 
