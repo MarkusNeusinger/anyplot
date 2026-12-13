@@ -7,39 +7,40 @@ const t = window.ANYPLOT_TOKENS;
 const inkMuted = window.ANYPLOT_THEME === "dark" ? "#A8A79F" : "#6B6A63";
 const { width, height } = window.ANYPLOT_SIZE;
 
-// --- Data: a credit-default risk model's predicted probabilities ------------
-// Deterministic LCG so the render is reproducible without a network call.
-function lcg(seed) {
-  let state = seed >>> 0;
-  return () => {
+// Columns: set these to your data's column names
+const Y_TRUE = "Defaulted";  // role: y_true
+const Y_PROB = ["Predicted default probability"];  // role: y_prob
+
+// Data: replace this block with your own records, one object per row
+const data = (() => {
+  // Deterministic LCG so the render is reproducible without a network call.
+  let state = 42;
+  const rand = () => {
     state = (state * 1664525 + 1013904223) >>> 0;
     return state / 4294967296;
   };
-}
-const rand = lcg(42);
+  return Array.from({ length: 3000 }, () => {
+    // Most borrowers score low risk; a thin tail scores high risk.
+    const predicted = Math.pow(rand(), 1.7);
+    // The model is overconfident: true default rates trail the predicted
+    // probability, especially in the mid range.
+    return { [Y_PROB[0]]: predicted, [Y_TRUE]: rand() < Math.pow(predicted, 1.5) ? 1 : 0 };
+  });
+})();
 
-const n = 3000;
-const yProb = new Array(n);
-const yTrue = new Array(n);
-for (let i = 0; i < n; i++) {
-  // Most borrowers score low risk; a thin tail scores high risk.
-  const predicted = Math.pow(rand(), 1.7);
-  // The model is overconfident: true default rates trail the predicted
-  // probability, especially in the mid range.
-  const truePositiveRate = Math.pow(predicted, 1.5);
-  yProb[i] = predicted;
-  yTrue[i] = rand() < truePositiveRate ? 1 : 0;
-}
-
+// Plot: reads only data and the constants above
+const probCol = Y_PROB[0];
+const rows = data.filter((d) => d[probCol] != null && d[Y_TRUE] != null);
+const n = rows.length;
 const binCount = 10;
 const bins = Array.from({ length: binCount }, () => ({ sumProb: 0, sumTrue: 0, count: 0 }));
 let sumSquaredError = 0;
-for (let i = 0; i < n; i++) {
-  const b = bins[Math.min(binCount - 1, Math.floor(yProb[i] * binCount))];
-  b.sumProb += yProb[i];
-  b.sumTrue += yTrue[i];
+for (const d of rows) {
+  const b = bins[Math.max(0, Math.min(binCount - 1, Math.floor(d[probCol] * binCount)))];
+  b.sumProb += d[probCol];
+  b.sumTrue += d[Y_TRUE];
   b.count += 1;
-  sumSquaredError += (yProb[i] - yTrue[i]) ** 2;
+  sumSquaredError += (d[probCol] - d[Y_TRUE]) ** 2;
 }
 const reliability = bins
   .map((b, i) => ({
