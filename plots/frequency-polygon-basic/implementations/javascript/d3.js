@@ -9,7 +9,12 @@ const margin = { top: 90, right: 70, bottom: 90, left: 100 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
+// Columns: set these to your data's column names
+const RESPONSE = "Response Time (ms)"; // role: values
+const GROUP = "Load level"; // role: group
+const COUNT_LABEL = "Frequency (count)";
+
+// Data: replace this block with your own records, one object per row
 // Fixed-seed LCG — the browser has no seeded RNG.
 const lcg = (seed) => {
   let state = seed >>> 0;
@@ -22,48 +27,45 @@ const rng = lcg(42);
 const randNormal = (mean, sd) => {
   const u1 = Math.max(rng(), 1e-9);
   const u2 = rng();
-  const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-  return mean + z * sd;
+  return mean + Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2) * sd;
 };
-
-// High Load carries a secondary bump: under sustained load a fraction of
-// requests hit retry/timeout queues, producing a long, right-skewed tail
-// on top of the base slowdown — a shape difference plain mean/sd shift
-// can't show, which is exactly what a frequency polygon is good at revealing.
-const groups = [
-  { name: "Control", mean: 450, sd: 55, n: 500, dash: "0" },
-  { name: "Low Load", mean: 520, sd: 65, n: 500, dash: "9,5" },
-  {
-    name: "High Load",
-    mean: 590,
-    sd: 70,
-    n: 500,
-    dash: "2,4",
-    bump: { mean: 800, sd: 45, weight: 0.22 },
-    focal: true,
-  },
+// High Load carries a secondary bump: a fraction of requests hit retry/timeout
+// queues, a shape difference a frequency polygon is good at revealing.
+const specs = [
+  { name: "Control", mean: 450, sd: 55, n: 500 },
+  { name: "Low Load", mean: 520, sd: 65, n: 500 },
+  { name: "High Load", mean: 590, sd: 70, n: 500, bump: { mean: 800, sd: 45, weight: 0.22 } },
 ];
+const data = specs.flatMap((s) =>
+  Array.from({ length: s.n }, () =>
+    s.bump && rng() < s.bump.weight ? randNormal(s.bump.mean, s.bump.sd) : randNormal(s.mean, s.sd),
+  )
+    .filter((v) => v > 250 && v < 950)
+    .map((v) => ({ [RESPONSE]: v, [GROUP]: s.name })),
+);
 
-const binMin = 250;
-const binMax = 950;
+// Plot: reads only data and the constants above
+const DASHES = ["0", "9,5", "2,4"];
+const groupNames = Array.from(new Set(data.map((d) => d[GROUP])));
+const [lo, hi] = d3.extent(data, (d) => d[RESPONSE]);
 const binWidth = 25;
-const thresholds = d3.range(binMin, binMax + binWidth, binWidth);
-const bin = d3.bin().domain([binMin, binMax]).thresholds(thresholds);
+const edgeMin = Math.floor(lo / binWidth) * binWidth;
+const edgeMax = Math.ceil(hi / binWidth) * binWidth;
+const bin = d3
+  .bin()
+  .value((d) => d[RESPONSE])
+  .domain([edgeMin, edgeMax])
+  .thresholds(d3.range(edgeMin + binWidth, edgeMax, binWidth));
 
-const sampleValue = (g) => (g.bump && rng() < g.bump.weight ? randNormal(g.bump.mean, g.bump.sd) : randNormal(g.mean, g.sd));
-
-const series = groups.map((g, i) => {
-  const values = Array.from({ length: g.n }, () => sampleValue(g)).filter(
-    (v) => v > binMin && v < binMax,
-  );
-  const bins = bin(values);
+const series = groupNames.map((name, i) => {
+  const bins = bin(data.filter((d) => d[GROUP] === name));
   const midpoints = bins.map((b) => ({ x: (b.x0 + b.x1) / 2, y: b.length }));
   // Extend to zero at both ends to close the polygon shape.
-  const points = [{ x: binMin - binWidth / 2, y: 0 }, ...midpoints, { x: binMax + binWidth / 2, y: 0 }];
-  return { ...g, points, midpoints, color: t.palette[i] };
+  const points = [{ x: edgeMin - binWidth / 2, y: 0 }, ...midpoints, { x: edgeMax + binWidth / 2, y: 0 }];
+  return { name, points, midpoints, color: t.palette[i], dash: DASHES[i % DASHES.length] };
 });
 
-// --- Scales -------------------------------------------------------------------
+// Scales
 const allPoints = series.flatMap((s) => s.points);
 const x = d3
   .scaleLinear()
@@ -75,11 +77,10 @@ const y = d3
   .nice()
   .range([ih, 0]);
 
-// --- SVG mount ------------------------------------------------------------------
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
 const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
 
-// --- Y gridlines (subtle, behind data) -------------------------------------------
+// Y gridlines (subtle, behind data)
 g.append("g")
   .call(d3.axisLeft(y).tickSize(-iw).tickFormat(""))
   .call((sel) => sel.select(".domain").remove())
@@ -87,7 +88,7 @@ g.append("g")
   .attr("stroke", t.grid)
   .attr("stroke-opacity", 0.5);
 
-// --- Area fills + polygon lines + markers ----------------------------------------
+// Area fills + polygon lines + markers
 const area = d3
   .area()
   .x((d) => x(d.x))
@@ -102,84 +103,45 @@ const line = d3
   .curve(d3.curveLinear);
 
 for (const s of series) {
-  g.append("path")
-    .datum(s.points)
-    .attr("d", area)
-    .attr("fill", s.color)
-    .attr("fill-opacity", s.focal ? 0.2 : 0.12);
+  g.append("path").datum(s.points).attr("d", area).attr("fill", s.color).attr("fill-opacity", 0.14);
 }
-for (const s of series) {
+series.forEach((s, i) => {
   g.append("path")
     .datum(s.points)
     .attr("d", line)
     .attr("fill", "none")
     .attr("stroke", s.color)
-    .attr("stroke-width", s.focal ? 4.5 : 3.5)
+    .attr("stroke-width", 4)
     .attr("stroke-dasharray", s.dash)
     .attr("stroke-linejoin", "round");
-  g.selectAll(`.marker-${s.name.replace(/\s+/g, "")}`)
+  g.selectAll(`.marker-${i}`)
     .data(s.midpoints.filter((d) => d.y > 0))
     .join("circle")
     .attr("cx", (d) => x(d.x))
     .attr("cy", (d) => y(d.y))
-    .attr("r", 5.5)
+    .attr("r", 6.5)
     .attr("fill", s.color)
     .attr("stroke", t.pageBg)
-    .attr("stroke-width", 1.3);
-}
+    .attr("stroke-width", 1.5);
+});
 
-// --- Insight callout on the High Load tail bump (d3.greatest, d3-array) ------------
-// A distinctive, non-generic use of d3 beyond bin/area/line: locate the
-// secondary-bump peak precisely instead of hard-coding its screen position.
-const highLoad = series.find((s) => s.name === "High Load");
-const tailPeak = d3.greatest(
-  highLoad.midpoints.filter((d) => d.x > 700 && d.y > 0),
-  (d) => d.y,
-);
-if (tailPeak) {
-  const px = x(tailPeak.x);
-  const py = y(tailPeak.y);
-  const lx = px + 18;
-  const ly = py - 68;
-  g.append("line")
-    .attr("x1", px)
-    .attr("y1", py - 8)
-    .attr("x2", lx + 4)
-    .attr("y2", ly + 14)
-    .attr("stroke", t.inkSoft)
-    .attr("stroke-width", 1);
-  g.append("text")
-    .attr("x", lx)
-    .attr("y", ly)
-    .attr("fill", t.inkSoft)
-    .style("font-size", "13.5px")
-    .text("High Load: timeout-prone tail")
-    .append("tspan")
-    .attr("x", lx)
-    .attr("dy", "1.3em")
-    .text("stretches response times far past the norm");
-}
-
-// --- Axes -----------------------------------------------------------------------
-const xAxis = g
-  .append("g")
-  .attr("transform", `translate(0,${ih})`)
-  .call(d3.axisBottom(x).ticks(9));
+// Axes
+const xAxis = g.append("g").attr("transform", `translate(0,${ih})`).call(d3.axisBottom(x).ticks(9));
 const yAxis = g.append("g").call(d3.axisLeft(y).ticks(6));
 for (const ax of [xAxis, yAxis]) {
-  ax.selectAll("text").attr("fill", t.inkSoft).style("font-size", "15px");
+  ax.selectAll("text").attr("fill", t.inkSoft).style("font-size", "16px");
   ax.selectAll("line").attr("stroke", t.inkSoft);
   ax.select(".domain").attr("stroke", t.inkSoft);
 }
 
-// --- Axis labels ------------------------------------------------------------------
+// Axis labels
 g.append("text")
   .attr("x", iw / 2)
-  .attr("y", ih + 60)
+  .attr("y", ih + 62)
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
-  .style("font-size", "17px")
-  .text("Response Time (ms)");
+  .style("font-size", "19px")
+  .text(RESPONSE);
 
 g.append("text")
   .attr("transform", "rotate(-90)")
@@ -187,10 +149,10 @@ g.append("text")
   .attr("y", -70)
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
-  .style("font-size", "17px")
-  .text("Frequency (count)");
+  .style("font-size", "19px")
+  .text(COUNT_LABEL);
 
-// --- Legend (top-right, above the empty tail region) -------------------------------
+// Legend (top-right, above the empty tail region)
 const legend = g.append("g").attr("transform", `translate(${iw - 210},${18})`);
 series.forEach((s, i) => {
   const row = legend.append("g").attr("transform", `translate(0,${i * 30})`);
@@ -208,18 +170,18 @@ series.forEach((s, i) => {
     .attr("x", 42)
     .attr("y", 5)
     .attr("fill", t.inkSoft)
-    .style("font-size", "15px")
+    .style("font-size", "16px")
     .text(s.name);
 });
 
-// --- Title --------------------------------------------------------------------
+// Title
 svg
   .append("text")
   .attr("x", width / 2)
   .attr("y", 48)
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
-  .style("font-size", "22px")
+  .style("font-size", "26px")
   .style("font-weight", "700")
   .style("letter-spacing", "0.4px")
   .text("frequency-polygon-basic · javascript · d3 · anyplot.ai");
