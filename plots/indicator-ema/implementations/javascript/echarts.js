@@ -1,45 +1,15 @@
 // anyplot.ai
 // indicator-ema: Exponential Moving Average (EMA) Indicator Chart
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 92/100 | Created: 2026-09-02
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 82/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Simple LCG so the sample data is reproducible without Math.random().
-let seed = 42;
-function rand() {
-  seed = (seed * 1103515245 + 12345) & 0x7fffffff;
-  return seed / 0x7fffffff;
-}
-
-const PERIODS = 120;
+// Constants: periods of the two moving averages
 const SHORT_PERIOD = 12;
 const LONG_PERIOD = 26;
 
-const startDate = new Date(Date.UTC(2026, 0, 5));
-const dates = [];
-for (let i = 0; i < PERIODS; i++) {
-  const dt = new Date(startDate.getTime() + i * 86400000);
-  dates.push(
-    `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, "0")}-${String(dt.getUTCDate()).padStart(2, "0")}`,
-  );
-}
-
-// Daily close price: a random walk with three drift regimes — an opening
-// pullback, then a rally, then a second pullback — so the EMA lines produce
-// both a golden cross (bullish) and a death cross (bearish) naturally rather
-// than by construction.
-const close = [148.5];
-for (let i = 1; i < PERIODS; i++) {
-  let drift;
-  if (i < PERIODS * 0.3) drift = -0.4;
-  else if (i < PERIODS * 0.7) drift = 0.45;
-  else drift = -0.35;
-  const noise = (rand() - 0.5) * 3.2;
-  close.push(Math.max(close[i - 1] + drift + noise, 5));
-}
-
+// Exponential moving average, seeded with the simple average of the first `period` values
 function ema(values, period) {
   const k = 2 / (period + 1);
   const out = new Array(values.length).fill(null);
@@ -51,6 +21,38 @@ function ema(values, period) {
   return out;
 }
 
+// Columns: set these to your data's column names
+const DATE = "Date"; // role: date
+const CLOSE = "Price (USD)"; // role: close
+
+// Data: replace this block with your own records, one object per row
+// Daily close price: a random walk with three drift regimes (an opening
+// pullback, a rally, a second pullback) so the EMA lines cross both ways.
+// Simple LCG so the sample is reproducible without Math.random().
+let seed = 42;
+function rand() {
+  seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+  return seed / 0x7fffffff;
+}
+const PERIODS = 120;
+const prices = [148.5];
+for (let i = 1; i < PERIODS; i++) {
+  let drift;
+  if (i < PERIODS * 0.3) drift = -0.4;
+  else if (i < PERIODS * 0.7) drift = 0.45;
+  else drift = -0.35;
+  const noise = (rand() - 0.5) * 3.2;
+  prices.push(Math.max(prices[i - 1] + drift + noise, 5));
+}
+const startDate = Date.UTC(2026, 0, 5);
+const data = prices.map((price, i) => ({
+  [DATE]: new Date(startDate + i * 86400000).toISOString().slice(0, 10),
+  [CLOSE]: price,
+}));
+
+// Plot: reads only data and the constants above
+const dates = data.map((d) => d[DATE]);
+const close = data.map((d) => d[CLOSE]);
 const emaShort = ema(close, SHORT_PERIOD);
 const emaLong = ema(close, LONG_PERIOD);
 
@@ -58,17 +60,15 @@ const emaLong = ema(close, LONG_PERIOD);
 // golden cross (bullish); above to below is a death cross (bearish).
 const goldenCrosses = [];
 const deathCrosses = [];
-for (let i = LONG_PERIOD; i < PERIODS; i++) {
+for (let i = LONG_PERIOD; i < data.length; i++) {
   const prevDiff = emaShort[i - 1] - emaLong[i - 1];
   const diff = emaShort[i] - emaLong[i];
   if (prevDiff <= 0 && diff > 0) goldenCrosses.push({ coord: [dates[i], emaShort[i]], name: "Golden Cross" });
   if (prevDiff >= 0 && diff < 0) deathCrosses.push({ coord: [dates[i], emaShort[i]], name: "Death Cross" });
 }
 
-// --- Init ---------------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option ---------------------------------------------------------------------
 chart.setOption({
   animation: false,
   backgroundColor: "transparent",
@@ -103,7 +103,7 @@ chart.setOption({
     type: "category",
     data: dates,
     boundaryGap: false,
-    name: "Date",
+    name: DATE,
     nameLocation: "middle",
     nameGap: 50,
     nameTextStyle: { color: t.inkSoft, fontSize: 14 },
@@ -120,7 +120,7 @@ chart.setOption({
   yAxis: {
     type: "value",
     scale: true,
-    name: "Price (USD)",
+    name: CLOSE,
     nameLocation: "middle",
     nameGap: 60,
     nameTextStyle: { color: t.inkSoft, fontSize: 14 },
