@@ -1,7 +1,7 @@
 // anyplot.ai
 // tree-decision: Decision Tree Visualization with Probabilities
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 88/100 | Updated: 2026-12-13
+// Quality: 87/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -190,7 +190,7 @@ nodeSel
   .attr("x", (d) => d.px)
   .attr("y", (d) => d.py - CR - 14)
   .attr("text-anchor", "middle")
-  .style("font-size", "13px")
+  .style("font-size", "14px")
   .style("font-weight", "600")
   .attr("fill", t.ink)
   .text((d) => d.data[NODE_LABEL]);
@@ -238,7 +238,7 @@ for (const item of legendItems) {
   } else {
     g.append("path").attr("d", trianglePath(0, 0)).attr("transform", "scale(0.45)").attr("fill", item.fill);
   }
-  g.append("text").attr("x", 22).attr("y", 5).style("font-size", "13px").attr("fill", t.inkSoft).text(item.label);
+  g.append("text").attr("x", 22).attr("y", 5).style("font-size", "14px").attr("fill", t.inkSoft).text(item.label);
   lx += 140;
 }
 legend
@@ -251,7 +251,7 @@ legend
   .attr("stroke-width", 2)
   .attr("stroke-dasharray", "6,5")
   .attr("opacity", 0.6);
-legend.append("text").attr("x", lx + 42).attr("y", 5).style("font-size", "13px").attr("fill", t.inkSoft).text("Pruned branch");
+legend.append("text").attr("x", lx + 42).attr("y", 5).style("font-size", "14px").attr("fill", t.inkSoft).text("Pruned branch");
 
 // --- Title ------------------------------------------------------------------
 const TITLE = "Product Launch Decision · tree-decision · javascript · d3 · anyplot.ai";
