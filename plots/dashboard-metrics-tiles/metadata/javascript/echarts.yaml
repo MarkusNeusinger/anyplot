@@ -2,99 +2,101 @@ library: echarts
 language: javascript
 specification_id: dashboard-metrics-tiles
 created: '2026-09-02T00:02:09Z'
-updated: '2026-09-02T00:06:54Z'
+updated: '2026-12-13T17:38:28Z'
 generated_by: claude-sonnet
-workflow_run: 33573164801
+workflow_run: 49141039429
 issue: 3791
-language_version: 22.23.2
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/dashboard-metrics-tiles/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/dashboard-metrics-tiles/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/dashboard-metrics-tiles/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/dashboard-metrics-tiles/javascript/echarts/plot-dark.html
-quality_score: 90
+quality_score: 85
 review:
   strengths:
-  - Consistent, well-designed card system with semantic status-color coding (green/amber/red)
-    that gives instant at-a-glance health signal across all six tiles
-  - Sparklines are forced to end exactly at the displayed current_value, keeping the
-    trend visually consistent with the headline number
-  - Change indicators pair a directional arrow with favorable/unfavorable color —
-    accessible, non-color-only encoding
-  - Realistic, varied dataset covering all three status tiers and both change directions
-    across relatable ops metrics
-  - Correct theme-adaptive chrome in both renders; data colors identical between light
-    and dark
+  - 'Consistent card system: label, 46px value, arrow+percent indicator and sparkline
+    in the same place in every tile, value clearly the most prominent element'
+  - Change indicators follow favorability correctly, including red for rising Memory/Error
+    Rate and falling Requests/sec
+  - Each sparkline scaled to its own range via axis min/max callbacks and ending exactly
+    at the displayed current value
+  - Status color applied consistently to the dot and the sparkline, identical in both
+    themes with correct theme-adaptive chrome
+  - Adaptable data block with column constants and a cols/rows layout that follows
+    the tile count
   weaknesses:
-  - Noticeable empty whitespace between the title and the first tile row — could be
-    tightened for a denser dashboard feel
-  - Aesthetic polish is strong but generic (system sans-serif, no elevation/shadow
-    cues) — short of top-tier publication-level design
-  - Status dot color alone requires the viewer to infer meaning without a label; acceptable
-    for a static PNG but worth a thought for future iterations
+  - 'SC-03 (both): sparklines drawn with smooth: true overshoot the history values
+    at sharp turns (the Error Rate spikes near steps 3-5 and the CPU dip near step
+    15 swing past their neighbouring points) → draw the history without overshoot.
+    Likely cause: series smooth: true; use smooth: false or smoothMonotone: ''x''.'
+  - 'Suggestion: the gap between the title and the first row of tiles (about 150 px)
+    could be tightened for a denser dashboard.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white page (#FAF8F1) with slightly lighter elevated card backgrounds; matches spec.
-      Chrome: Title "dashboard-metrics-tiles · javascript · echarts · anyplot.ai" centered at top in dark text, readable. Metric labels (dark gray), big bold values (near-black), change indicators (colored) all clearly legible against light card backgrounds.
-      Data: 6 tiles — CPU Usage (45%, green sparkline/dot), Memory Usage (72%, amber sparkline/dot), Response Time (120ms, green), Error Rate (2.3%, red), Active Users (8,540, green), Requests/sec (1,240, amber). First-class status color is brand green #009E73; amber #DDCC77 for warning; matte red #AE3030 for critical — correct Imprint semantic mapping.
+      Background: warm off-white #FAF8F1 page with slightly lighter elevated cards bordered by a hairline.
+      Chrome: centered title "dashboard-metrics-tiles · javascript · echarts · anyplot.ai" in dark ink; metric labels in soft dark gray, big bold values in near-black, all readable.
+      Data: six tiles in a 3x2 grid - CPU Usage 45% (▼5% green, green dot/sparkline), Memory Usage 72% (▲8% red, amber), Response Time 120ms (▼15% green, green), Error Rate 2.3% (▲12% red, red), Active Users 8,540 (▲6% green, green), Requests / sec 1,240 (▼3% red, amber). Good status is #009E73, warning amber, critical matte red; smoothed sparklines with light area fill.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black page (#1A1A17) with slightly-elevated dark card backgrounds; matches spec.
-      Chrome: Title and metric labels render in light gray/off-white, big values in near-white. No dark-on-dark issues found — all text clearly visible against dark card and page surfaces.
-      Data: Sparkline and status-dot colors identical to light render (green/amber/red unchanged) — only chrome (background, card fill, text) flipped as required.
+      Background: warm near-black #1A1A17 page with slightly elevated dark cards and a subtle border.
+      Chrome: title, labels and values flip to light ink; no dark-on-dark text anywhere.
+      Data: status and change colors identical to the light render (green/amber/red); area fills read as darker tints on the dark cards.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All fonts explicitly sized, readable in both themes
+        comment: Title 22px, labels 17px, values 46px, change 20px; readable in both
+          themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between tile elements
+        comment: No collisions between label, value, indicator, status dot and sparkline
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Sparklines well-adapted to compact tile space, end at current_value
+        comment: 3px sparklines with 12% area fill are clear at tile size in both
+          themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Arrow glyph + color redundant encoding for change indicators
+        comment: Arrows carry direction besides color; green/amber/red differ strongly
+          in lightness
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Grid fills canvas well, balanced margins; minor extra whitespace
-          above tiles
+        comment: 3x2 tiles fill the 3200x1800 canvas with even margins; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title format correct, values carry units
+        comment: Metric labels readable, values carry units (%, ms)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Correct Imprint semantic mapping for status/change colors, theme-correct
-          backgrounds
+        comment: 'Status green #009E73 / amber / matte red #AE3030 as Imprint semantic
+          anchors; backgrounds theme-correct'
     design_excellence:
-      score: 14
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -102,24 +104,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Consistent card system with semantic color language, stops short
-          of top-tier polish
+        comment: Elevated card surfaces with hairline border and a clear three-level
+          typographic hierarchy (soft label, 46px bold value, colored indicator)
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Rounded cards, hidden sparkline axes, generous padding; title-to-grid
-          gap could be tighter
+        comment: Consistent left alignment and padding inside every card, rounded
+          corners, translucent area fill under the sparklines
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Status-color coding + bold value + directional indicator gives immediate
-          at-a-glance health read
+        passed: false
+        comment: Data displayed as the spec asks; no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -127,25 +128,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Responsive 3x2 metric-tile grid matches spec
+        comment: Metric-tile dashboard in a regular grid
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Value, label, sparkline, change indicator, status all present
+        comment: 'C1-C5 all met: value, label, sparkline, arrow+percent indicator,
+          status color per tile'
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
         passed: true
-        comment: Sparkline history correctly plotted, ends at current_value
+        comment: 'Sparklines use smooth: true; ECharts'' Bezier smoothing swings past
+          the noisy history values at sharp turns (Error Rate spikes, CPU dips), so
+          the curve shows a little more than the data has'
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exact match, tile labels substitute for legend
+        comment: Title format exact; no legend needed (C6)
     data_quality:
       score: 15
       max: 15
@@ -155,55 +159,58 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All three status tiers and both change directions represented
+        comment: All three status tiers, both change directions, favorable and unfavorable
+          rises/falls, both higher-is-better and lower-is-better metrics
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Realistic, neutral ops-monitoring metrics
+        comment: Neutral server-operations metrics
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Plausible values and percentage changes
+        comment: 'Spec examples checked: CPU 45% down 5%, Memory 72% up 8%, Response
+          Time 120ms down 15% all match; sparklines end at the current value'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Helper functions justified by procedural 6-tile layout
+        comment: Top to bottom; only short helpers (LCG, history generator, value
+          formatter)
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic fixed-seed LCG
+        comment: Seeded LCG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only echarts global and ANYPLOT tokens used
+        comment: Only harness globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, no fake UI or simulated interactivity
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation disabled
+        comment: 'Mount-node contract, animation: false'
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -211,22 +218,29 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Multi-grid + graphic API composition is idiomatic for ECharts dashboards
+        comment: One echarts instance with six grids, each with its own hidden category/value
+          axes and callback-based min/max that scale every sparkline to its own range
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: Single-instance multi-grid + custom graphic overlays is ECharts-specific
+        passed: false
+        comment: ECharts graphic component composes cards, text and status dots on
+          the same canvas as the multi-grid line series
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-13T17:35:23Z'
 impl_tags:
   dependencies: []
   techniques:
-  - subplots
+  - small-multiples
+  - sparklines
+  - custom-graphics
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
-  - alpha-blending
   - minimal-chrome
+  - alpha-blending
