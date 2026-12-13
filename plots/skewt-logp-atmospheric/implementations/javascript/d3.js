@@ -169,6 +169,10 @@ clipped
   .attr("x", (tempC) => toX(tempC, pMax) + 6)
   .attr("y", ih - 8)
   .attr("fill", t.inkSoft)
+  .attr("stroke", t.pageBg)
+  .attr("stroke-width", 5)
+  .attr("stroke-linejoin", "round")
+  .style("paint-order", "stroke")
   .style("font-size", "13px")
   .text((tempC) => `${tempC}`);
 
@@ -221,6 +225,10 @@ clipped
   .attr("y", toY(P_MIXING_TOP) - 6)
   .attr("text-anchor", "middle")
   .attr("fill", t.palette[5])
+  .attr("stroke", t.pageBg)
+  .attr("stroke-width", 5)
+  .attr("stroke-linejoin", "round")
+  .style("paint-order", "stroke")
   .style("font-size", "13px")
   .text((w) => `${w}`);
 
