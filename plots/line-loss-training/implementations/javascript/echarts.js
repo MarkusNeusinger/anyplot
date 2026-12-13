@@ -1,11 +1,17 @@
 // anyplot.ai
 // line-loss-training: Training Loss Curve
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 94/100 | Created: 2026-09-05
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 89/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic LCG) ------------------------------------
+// Columns: set these to your data's column names
+const EPOCH = "Epoch"; // role: epoch
+const TRAIN_LOSS = "Training loss"; // role: train_loss
+const VAL_LOSS = "Validation loss"; // role: val_loss
+const LOSS_NAME = "Cross-Entropy Loss";
+
+// Data: replace this block with your own records, one object per row
 function makeLcg(seed) {
   let state = seed;
   return () => {
@@ -14,15 +20,7 @@ function makeLcg(seed) {
   };
 }
 const rand = makeLcg(42);
-
-const epochCount = 60;
-const epochs = Array.from({ length: epochCount }, (_, i) => i + 1);
-
-const trainLoss = [];
-const valLoss = [];
-let minValLossEpoch = 1;
-let minValLoss = Infinity;
-for (let i = 0; i < epochCount; i++) {
+const data = Array.from({ length: 60 }, (_, i) => {
   const epoch = i + 1;
   // Training loss: smooth exponential decay
   const train = 0.15 + 2.1 * Math.exp(-epoch / 12) + (rand() - 0.5) * 0.015;
@@ -31,17 +29,16 @@ for (let i = 0; i < epochCount; i++) {
   const overfitOnset = 28;
   const overfitTerm = epoch > overfitOnset ? 0.0022 * (epoch - overfitOnset) ** 1.3 : 0;
   const val = 0.22 + 2.0 * Math.exp(-epoch / 13) + overfitTerm + (rand() - 0.5) * 0.02;
+  return { [EPOCH]: epoch, [TRAIN_LOSS]: Number(train.toFixed(4)), [VAL_LOSS]: Number(val.toFixed(4)) };
+});
 
-  trainLoss.push(Number(train.toFixed(4)));
-  valLoss.push(Number(val.toFixed(4)));
-
-  if (val < minValLoss) {
-    minValLoss = val;
-    minValLossEpoch = epoch;
-  }
-}
-
-const stopIdx = epochs.indexOf(minValLossEpoch);
+// Plot: reads only data and the constants above
+const epochs = data.map((d) => d[EPOCH]);
+const trainLoss = data.map((d) => d[TRAIN_LOSS]);
+const valLoss = data.map((d) => d[VAL_LOSS]);
+const minValLoss = Math.min(...valLoss.filter((v) => v != null));
+const stopIdx = valLoss.indexOf(minValLoss);
+const minValLossEpoch = epochs[stopIdx];
 const gapBase = epochs.map((e, i) => [e, i >= stopIdx ? trainLoss[i] : null]);
 const gapFill = epochs.map((e, i) =>
   i >= stopIdx ? [e, Number((valLoss[i] - trainLoss[i]).toFixed(4))] : [e, null],
@@ -61,28 +58,29 @@ chart.setOption({
     textStyle: { color: t.ink, fontSize: 22, fontWeight: 500 },
   },
   legend: {
-    data: ["Training loss", "Validation loss"],
+    data: [TRAIN_LOSS, VAL_LOSS],
     top: 60,
     textStyle: { color: t.inkSoft, fontSize: 15 },
+    icon: "roundRect",
     itemWidth: 24,
     itemHeight: 3,
   },
   grid: { left: 90, right: 60, top: 130, bottom: 80 },
   xAxis: {
     type: "value",
-    name: "Epoch",
+    name: EPOCH,
     nameLocation: "middle",
     nameGap: 40,
     nameTextStyle: { color: t.ink, fontSize: 16 },
-    min: 1,
-    max: epochCount,
+    min: Math.min(...epochs),
+    max: Math.max(...epochs),
     axisLabel: { color: t.inkSoft, fontSize: 14 },
     axisLine: { show: false },
     splitLine: { show: false },
   },
   yAxis: {
     type: "value",
-    name: "Cross-Entropy Loss",
+    name: LOSS_NAME,
     nameLocation: "middle",
     nameGap: 60,
     nameTextStyle: { color: t.ink, fontSize: 16 },
@@ -116,14 +114,14 @@ chart.setOption({
       z: 1,
     },
     {
-      name: "Training loss",
+      name: TRAIN_LOSS,
       type: "line",
       data: epochs.map((e, i) => [e, trainLoss[i]]),
       showSymbol: false,
       lineStyle: { width: 3.5, color: t.palette[0] },
     },
     {
-      name: "Validation loss",
+      name: VAL_LOSS,
       type: "line",
       data: epochs.map((e, i) => [e, valLoss[i]]),
       showSymbol: false,
