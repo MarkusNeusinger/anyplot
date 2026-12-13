@@ -11,49 +11,59 @@ const margin = { top: 80, right: 158, bottom: 75, left: 90 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- MIDI notes: 4-measure C major melody with crescendo/decrescendo arc ---
-const notes = [
+// Columns: set these to your data's column names
+const START = "start";  // role: start
+const DURATION = "duration";  // role: duration
+const PITCH = "pitch";  // role: pitch
+const VELOCITY = "velocity";  // role: velocity
+
+// Data: 4-measure C major melody with crescendo/decrescendo arc, one object per note
+const data = [
   // Measure 1 — ascending scale, pp to mf
-  { pitch: 60, start: 0,      duration: 0.5,  velocity: 62 },
-  { pitch: 62, start: 0.5,    duration: 0.5,  velocity: 68 },
-  { pitch: 64, start: 1.0,    duration: 0.5,  velocity: 74 },
-  { pitch: 65, start: 1.5,    duration: 0.5,  velocity: 78 },
-  { pitch: 67, start: 2.0,    duration: 0.5,  velocity: 84 },
-  { pitch: 69, start: 2.5,    duration: 0.5,  velocity: 88 },
-  { pitch: 71, start: 3.0,    duration: 0.5,  velocity: 94 },
-  { pitch: 72, start: 3.5,    duration: 0.5,  velocity: 100 },
+  { [PITCH]: 60, [START]: 0, [DURATION]: 0.5, [VELOCITY]: 62 },
+  { [PITCH]: 62, [START]: 0.5, [DURATION]: 0.5, [VELOCITY]: 68 },
+  { [PITCH]: 64, [START]: 1.0, [DURATION]: 0.5, [VELOCITY]: 74 },
+  { [PITCH]: 65, [START]: 1.5, [DURATION]: 0.5, [VELOCITY]: 78 },
+  { [PITCH]: 67, [START]: 2.0, [DURATION]: 0.5, [VELOCITY]: 84 },
+  { [PITCH]: 69, [START]: 2.5, [DURATION]: 0.5, [VELOCITY]: 88 },
+  { [PITCH]: 71, [START]: 3.0, [DURATION]: 0.5, [VELOCITY]: 94 },
+  { [PITCH]: 72, [START]: 3.5, [DURATION]: 0.5, [VELOCITY]: 100 },
   // Measure 2 — descending, f to mp
-  { pitch: 71, start: 4.0,    duration: 0.5,  velocity: 95 },
-  { pitch: 69, start: 4.5,    duration: 0.5,  velocity: 88 },
-  { pitch: 67, start: 5.0,    duration: 1.0,  velocity: 96 },
-  { pitch: 65, start: 6.0,    duration: 0.5,  velocity: 80 },
-  { pitch: 64, start: 6.5,    duration: 0.5,  velocity: 74 },
-  { pitch: 62, start: 7.0,    duration: 1.0,  velocity: 82 },
+  { [PITCH]: 71, [START]: 4.0, [DURATION]: 0.5, [VELOCITY]: 95 },
+  { [PITCH]: 69, [START]: 4.5, [DURATION]: 0.5, [VELOCITY]: 88 },
+  { [PITCH]: 67, [START]: 5.0, [DURATION]: 1.0, [VELOCITY]: 96 },
+  { [PITCH]: 65, [START]: 6.0, [DURATION]: 0.5, [VELOCITY]: 80 },
+  { [PITCH]: 64, [START]: 6.5, [DURATION]: 0.5, [VELOCITY]: 74 },
+  { [PITCH]: 62, [START]: 7.0, [DURATION]: 1.0, [VELOCITY]: 82 },
   // Measure 3 — syncopated rhythm, building to climax
-  { pitch: 60, start: 8.0,    duration: 0.25, velocity: 90 },
-  { pitch: 64, start: 8.25,   duration: 0.25, velocity: 88 },
-  { pitch: 67, start: 8.5,    duration: 0.5,  velocity: 100 },
-  { pitch: 64, start: 9.0,    duration: 0.25, velocity: 85 },
-  { pitch: 60, start: 9.25,   duration: 0.25, velocity: 80 },
-  { pitch: 62, start: 9.5,    duration: 0.5,  velocity: 88 },
-  { pitch: 65, start: 10.0,   duration: 0.5,  velocity: 100 },
-  { pitch: 69, start: 10.5,   duration: 0.25, velocity: 108 },
-  { pitch: 67, start: 10.75,  duration: 0.25, velocity: 104 },
-  { pitch: 65, start: 11.0,   duration: 0.5,  velocity: 98 },
-  { pitch: 64, start: 11.5,   duration: 0.25, velocity: 92 },
-  { pitch: 62, start: 11.75,  duration: 0.25, velocity: 86 },
+  { [PITCH]: 60, [START]: 8.0, [DURATION]: 0.25, [VELOCITY]: 90 },
+  { [PITCH]: 64, [START]: 8.25, [DURATION]: 0.25, [VELOCITY]: 88 },
+  { [PITCH]: 67, [START]: 8.5, [DURATION]: 0.5, [VELOCITY]: 100 },
+  { [PITCH]: 64, [START]: 9.0, [DURATION]: 0.25, [VELOCITY]: 85 },
+  { [PITCH]: 60, [START]: 9.25, [DURATION]: 0.25, [VELOCITY]: 80 },
+  { [PITCH]: 62, [START]: 9.5, [DURATION]: 0.5, [VELOCITY]: 88 },
+  { [PITCH]: 65, [START]: 10.0, [DURATION]: 0.5, [VELOCITY]: 100 },
+  { [PITCH]: 69, [START]: 10.5, [DURATION]: 0.25, [VELOCITY]: 108 },
+  { [PITCH]: 67, [START]: 10.75, [DURATION]: 0.25, [VELOCITY]: 104 },
+  { [PITCH]: 65, [START]: 11.0, [DURATION]: 0.5, [VELOCITY]: 98 },
+  { [PITCH]: 64, [START]: 11.5, [DURATION]: 0.25, [VELOCITY]: 92 },
+  { [PITCH]: 62, [START]: 11.75, [DURATION]: 0.25, [VELOCITY]: 86 },
   // Measure 4 — final resolution: C major chord + fade out
-  { pitch: 60, start: 12.0,   duration: 1.0,  velocity: 112 },
-  { pitch: 64, start: 12.0,   duration: 1.0,  velocity: 104 },
-  { pitch: 67, start: 12.0,   duration: 1.0,  velocity: 96 },
-  { pitch: 69, start: 13.0,   duration: 0.5,  velocity: 88 },
-  { pitch: 67, start: 13.5,   duration: 0.5,  velocity: 82 },
-  { pitch: 64, start: 14.0,   duration: 0.5,  velocity: 76 },
-  { pitch: 62, start: 14.5,   duration: 0.5,  velocity: 70 },
-  { pitch: 60, start: 15.0,   duration: 1.0,  velocity: 64 },
+  { [PITCH]: 60, [START]: 12.0, [DURATION]: 1.0, [VELOCITY]: 112 },
+  { [PITCH]: 64, [START]: 12.0, [DURATION]: 1.0, [VELOCITY]: 104 },
+  { [PITCH]: 67, [START]: 12.0, [DURATION]: 1.0, [VELOCITY]: 96 },
+  { [PITCH]: 69, [START]: 13.0, [DURATION]: 0.5, [VELOCITY]: 88 },
+  { [PITCH]: 67, [START]: 13.5, [DURATION]: 0.5, [VELOCITY]: 82 },
+  { [PITCH]: 64, [START]: 14.0, [DURATION]: 0.5, [VELOCITY]: 76 },
+  { [PITCH]: 62, [START]: 14.5, [DURATION]: 0.5, [VELOCITY]: 70 },
+  { [PITCH]: 60, [START]: 15.0, [DURATION]: 1.0, [VELOCITY]: 64 },
 ];
 
-const totalBeats = 16;
+
+// Plot: reads only data and the constants above
+const BEATS_PER_MEASURE = 4;
+const totalBeats = Math.ceil(d3.max(data, (d) => d[START] + d[DURATION]) / BEATS_PER_MEASURE) * BEATS_PER_MEASURE;
+const measures = totalBeats / BEATS_PER_MEASURE;
 
 // Note name helpers
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
@@ -61,14 +71,14 @@ const isBlackKey = (midi) => [1, 3, 6, 8, 10].includes(midi % 12);
 const midiToName = (midi) => `${NOTE_NAMES[midi % 12]}${Math.floor(midi / 12) - 1}`;
 
 // Auto-fit pitch range with 1-semitone padding
-const minPitch = d3.min(notes, (d) => d.pitch) - 1;  // 59 = B3
-const maxPitch = d3.max(notes, (d) => d.pitch) + 1;  // 73 = C#5
+const minPitch = d3.min(data, (d) => d[PITCH]) - 1;  // 59 = B3
+const maxPitch = d3.max(data, (d) => d[PITCH]) + 1;  // 73 = C#5
 const domainSpan = maxPitch - minPitch + 1;           // 15 semitones
 const rowH = ih / domainSpan;
 
 // Velocity range
-const velMin = d3.min(notes, (d) => d.velocity);
-const velMax = d3.max(notes, (d) => d.velocity);
+const velMin = d3.min(data, (d) => d[VELOCITY]);
+const velMax = d3.max(data, (d) => d[VELOCITY]);
 
 // Scales
 const x = d3.scaleLinear().domain([0, totalBeats]).range([0, iw]);
@@ -130,7 +140,7 @@ g.selectAll(".row-line")
 
 // --- Vertical gridlines: beat and measure boundaries (skip borders at 0 and totalBeats) ---
 d3.range(1, totalBeats).forEach((beat) => {
-  const isMeasure = beat % 4 === 0;
+  const isMeasure = beat % BEATS_PER_MEASURE === 0;
   g.append("line")
     .attr("x1", x(beat)).attr("x2", x(beat))
     .attr("y1", 0).attr("y2", ih)
@@ -143,14 +153,14 @@ d3.range(1, totalBeats).forEach((beat) => {
 const noteGap = 2;
 const notesG = g.append("g").attr("clip-path", "url(#notes-clip)");
 notesG.selectAll(".note")
-  .data(notes)
+  .data(data.filter((d) => d[START] != null && d[PITCH] != null))
   .join("rect")
   .attr("class", "note")
-  .attr("x", (d) => x(d.start) + noteGap)
-  .attr("y", (d) => y(d.pitch + 0.5) + noteGap)
-  .attr("width", (d) => Math.max(x(d.start + d.duration) - x(d.start) - noteGap * 2, 6))
+  .attr("x", (d) => x(d[START]) + noteGap)
+  .attr("y", (d) => y(d[PITCH] + 0.5) + noteGap)
+  .attr("width", (d) => Math.max(x(d[START] + d[DURATION]) - x(d[START]) - noteGap * 2, 6))
   .attr("height", Math.max(rowH - noteGap * 2, 2))
-  .attr("fill", (d) => velColor(d.velocity))
+  .attr("fill", (d) => velColor(d[VELOCITY]))
   .attr("rx", 3)
   .attr("ry", 3);
 
@@ -194,10 +204,10 @@ xAxisG.append("line")
 
 // Measure labels (centered within each measure)
 xAxisG.selectAll(".measure-label")
-  .data(d3.range(4))
+  .data(d3.range(measures))
   .join("text")
   .attr("class", "measure-label")
-  .attr("x", (m) => x(m * 4 + 2))
+  .attr("x", (m) => x(m * BEATS_PER_MEASURE + BEATS_PER_MEASURE / 2))
   .attr("y", 32)
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
@@ -210,14 +220,14 @@ d3.range(0, totalBeats + 1).forEach((beat) => {
   xAxisG.append("line")
     .attr("x1", x(beat)).attr("x2", x(beat))
     .attr("y1", 0)
-    .attr("y2", beat % 4 === 0 ? 10 : 5)
+    .attr("y2", beat % BEATS_PER_MEASURE === 0 ? 10 : 5)
     .attr("stroke", t.inkSoft)
-    .attr("stroke-width", beat % 4 === 0 ? 1.5 : 0.8);
+    .attr("stroke-width", beat % BEATS_PER_MEASURE === 0 ? 1.5 : 0.8);
 });
 
 // Beat numbers within measures (2, 3, 4)
 d3.range(0, totalBeats).forEach((beat) => {
-  const beatInMeasure = beat % 4;
+  const beatInMeasure = beat % BEATS_PER_MEASURE;
   if (beatInMeasure !== 0) {
     xAxisG.append("text")
       .attr("x", x(beat))
