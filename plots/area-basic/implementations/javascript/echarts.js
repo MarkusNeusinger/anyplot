@@ -7,28 +7,29 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic LCG) -----------------------------------
+// Columns: set these to your data's column names
+const DAY = "Date";  // role: x
+const VISITS = "Daily Visitors";  // role: y
+
+// Data: replace this block with your own records, one object per row
 // Daily website visitors across 30 days: gentle upward trend + weekly cycle
-// (weekdays peak, weekends dip) + small noise. Imprint palette position 1 is
-// the brand green for the filled trend.
+// (weekdays peak, weekends dip) + small noise (deterministic LCG).
 let seed = 42;
 const rng = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
 
-const days = 30;
-const start = new Date(2026, 4, 1); // 2026-05-01 (months are 0-indexed)
-const dates = [];
-const visitors = [];
-for (let i = 0; i < days; i++) {
-  const d = new Date(start.getTime() + i * 86400000);
-  dates.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`);
-  const trend = 8200 + i * 180;
-  const dow = d.getDay(); // 0 = Sun, 6 = Sat
+const data = Array.from({ length: 30 }, (_, i) => {
+  const d = new Date(Date.UTC(2026, 4, 1 + i)); // from 2026-05-01
+  const dow = d.getUTCDay(); // 0 = Sun, 6 = Sat
   const weekly = (dow === 0 || dow === 6) ? -1800 : 600;
   const noise = (rng() - 0.5) * 1400;
-  visitors.push(Math.round(trend + weekly + noise));
-}
+  return { [DAY]: d.toISOString().slice(0, 10), [VISITS]: Math.round(8200 + i * 180 + weekly + noise) };
+});
 
-// --- Init -------------------------------------------------------------------
+// Plot: reads only data and the constants above
+const rows = data.filter((d) => d[DAY] != null);
+const dates = rows.map((d) => d[DAY]);
+const visitors = rows.map((d) => d[VISITS]);
+const month = new Date(dates[0]).toLocaleString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
 const chart = echarts.init(document.getElementById("container"));
 
 // --- Option -----------------------------------------------------------------
@@ -54,7 +55,7 @@ chart.setOption({
     type: "category",
     data: dates,
     boundaryGap: false,
-    name: "Date (May 2026)",
+    name: `${DAY} (${month})`,
     nameLocation: "middle",
     nameGap: 58,
     nameTextStyle: { color: t.inkSoft, fontSize: 20, fontWeight: "normal" },
@@ -71,7 +72,7 @@ chart.setOption({
   yAxis: {
     type: "value",
     min: 0,
-    name: "Daily Visitors",
+    name: VISITS,
     nameLocation: "middle",
     nameRotate: 90,
     nameGap: 90,
