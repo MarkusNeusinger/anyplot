@@ -1,7 +1,7 @@
 // anyplot.ai
 // bar-3d-categorical: 3D Bar Chart for Categorical Comparison
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 83/100 | Updated: 2026-12-13
+// Quality: 86/100 | Updated: 2026-12-13
 
 //# anyplot-orientation: landscape
 
@@ -101,21 +101,25 @@ for (const rowEdge of [-PAD, productLines.length - 1 + PAD]) {
 cells.forEach(({ col, row, value }) => {
   rawPoints.push(projectRaw(col - PAD, row - PAD, barHeight(value)));
 });
-// Axis label lanes: a straight line below (x-axis) and to the left (y-axis)
-// of the grid's silhouette, not the skewed isometric edge.
-const frontTipYRaw = projectRaw(regions.length - 1 + PAD, productLines.length - 1 + PAD, 0)[1];
-const leftTipXRaw = projectRaw(-PAD, productLines.length - 1 + PAD, 0)[0];
-const xLabelYRaw = frontTipYRaw + LABEL_MARGIN;
-const yLabelXRaw = leftTipXRaw - LABEL_MARGIN - 70 - 40;
+// Axis labels sit beside their own row or column: regions along the
+// front-left edge of the floor, product lines along its front-right edge.
+const EDGE = 0.5; // floor edge, half a cell beyond the outermost bar centre
+const REGION_LABEL_ROW = productLines.length - 1 + EDGE + 0.5;
+const REGION_TITLE_ROW = productLines.length - 1 + EDGE + 1.2;
+const PRODUCT_LABEL_COL = regions.length - 1 + EDGE + 0.5;
+const PRODUCT_TITLE_COL = regions.length - 1 + EDGE + 1.7;
+const EDGE_ANGLE = Math.atan2(DEPTH_A, COS_A); // slope of a floor edge on screen
 // Value axis stands beside the right corner of the grid, clear of every bar
-const AXIS_COL = regions.length - 1 + PAD + 1.0;
+const AXIS_COL = regions.length + 2.2;
 const AXIS_ROW = -PAD;
 const axisBaseRaw = projectRaw(AXIS_COL, AXIS_ROW, 0);
 rawPoints.push([axisBaseRaw[0] + 60, axisBaseRaw[1]]);
 rawPoints.push([axisBaseRaw[0], axisBaseRaw[1] - MAX_BAR_H - 40]);
-rawPoints.push([projectRaw(midCol, midRow, 0)[0], xLabelYRaw + 40]);
-regions.forEach((_, col) => rawPoints.push([projectRaw(col, midRow, 0)[0], xLabelYRaw]));
-productLines.forEach((_, row) => rawPoints.push([yLabelXRaw, projectRaw(midCol, row, 0)[1]]));
+regions.forEach((_, col) => rawPoints.push(projectRaw(col, REGION_LABEL_ROW, 0)));
+productLines.forEach((_, row) => rawPoints.push(projectRaw(PRODUCT_LABEL_COL, row, 0)));
+rawPoints.push(projectRaw(PRODUCT_LABEL_COL, midRow, 0).map((v, k) => (k === 0 ? v + 110 : v)));
+rawPoints.push(projectRaw(midCol, REGION_TITLE_ROW, 0).map((v, k) => (k === 0 ? v - 60 : v + 20)));
+rawPoints.push(projectRaw(PRODUCT_TITLE_COL, midRow, 0));
 
 const rawXs = rawPoints.map((p) => p[0]);
 const rawYs = rawPoints.map((p) => p[1]);
@@ -152,42 +156,47 @@ function gridLine(p1, p2) {
 
 const chromeElements = [];
 for (let row = 0; row <= productLines.length; row++) {
-  chromeElements.push(gridLine(project(-PAD, row - PAD, 0), project(regions.length - 1 + PAD, row - PAD, 0)));
+  chromeElements.push(gridLine(project(-EDGE, row - EDGE, 0), project(regions.length - EDGE, row - EDGE, 0)));
 }
 for (let col = 0; col <= regions.length; col++) {
-  chromeElements.push(gridLine(project(col - PAD, -PAD, 0), project(col - PAD, productLines.length - 1 + PAD, 0)));
+  chromeElements.push(gridLine(project(col - EDGE, -EDGE, 0), project(col - EDGE, productLines.length - EDGE, 0)));
 }
 
-// Axis category labels — straight lanes outside the grid silhouette
+// Axis category labels, each at the outer end of its own column or row
 regions.forEach((label, col) => {
-  const x = project(col, midRow, 0)[0];
+  const [x, y] = project(col, REGION_LABEL_ROW, 0);
   chromeElements.push({
     type: "text",
-    style: { text: label, x, y: frontTipYRaw + originY + LABEL_MARGIN, fill: t.inkSoft, fontSize: 15, align: "center", verticalAlign: "top" },
+    style: { text: label, x, y, fill: t.inkSoft, fontSize: 15, align: "center", verticalAlign: "middle" },
     silent: true,
   });
 });
 productLines.forEach((label, row) => {
-  const y = project(midCol, row, 0)[1];
+  const [x, y] = project(PRODUCT_LABEL_COL, row, 0);
   chromeElements.push({
     type: "text",
-    style: { text: label, x: leftTipXRaw + originX - LABEL_MARGIN, y, fill: t.inkSoft, fontSize: 15, align: "right", verticalAlign: "middle" },
+    style: { text: label, x, y, fill: t.inkSoft, fontSize: 15, align: "left", verticalAlign: "middle" },
     silent: true,
   });
 });
 
 // Axis titles
 const axisBase = project(AXIS_COL, AXIS_ROW, 0);
+const regionTitle = project(midCol, REGION_TITLE_ROW, 0);
 chromeElements.push({
   type: "text",
-  style: { text: REGION, x: project(midCol, midRow, 0)[0], y: frontTipYRaw + originY + LABEL_MARGIN + 34, fill: t.ink, fontSize: 18, align: "center", verticalAlign: "top" },
+  x: regionTitle[0],
+  y: regionTitle[1],
+  rotation: -EDGE_ANGLE,
+  style: { text: REGION, x: 0, y: 0, fill: t.ink, fontSize: 18, align: "center", verticalAlign: "middle" },
   silent: true,
 });
+const productTitle = project(PRODUCT_TITLE_COL, midRow, 0);
 chromeElements.push({
   type: "text",
-  x: leftTipXRaw + originX - LABEL_MARGIN - 130,
-  y: project(midCol, midRow, 0)[1],
-  rotation: Math.PI / 2,
+  x: productTitle[0],
+  y: productTitle[1],
+  rotation: EDGE_ANGLE,
   style: { text: PRODUCT_LINE, x: 0, y: 0, fill: t.ink, fontSize: 18, align: "center", verticalAlign: "middle" },
   silent: true,
 });
