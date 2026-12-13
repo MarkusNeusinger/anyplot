@@ -4,52 +4,44 @@
 // Quality: 88/100 | Created: 2026-09-10
 
 //# anyplot-orientation: square
-const t = window.ANYPLOT_TOKENS;
-const size = window.ANYPLOT_SIZE;
+// Columns: one trajectory point per row, in sequence order
+const X = "X"; // role: x
+const Y = "Y"; // role: y
+const Z = "Z"; // role: z
 
-// --- Data: Lorenz attractor, integrated with RK4 ----------------------------
-// Classic chaotic system (sigma, rho, beta) — a canonical example of a 3D
-// trajectory whose spatial structure (the two "wings") only reads correctly
-// with real depth cues, which is exactly what interactive rotation gives a
-// viewer and a flat projection has to approximate.
+// Constants: Lorenz system (sigma, rho, beta) and RK4 step
 const SIGMA = 10;
 const RHO = 28;
 const BETA = 8 / 3;
 const DT = 0.008;
 const STEPS = 6000;
-
-function lorenzDerivative(x, y, z) {
-  return [SIGMA * (y - x), x * (RHO - z) - y, x * y - BETA * z];
-}
-
-function rk4Step(x, y, z) {
-  const [k1x, k1y, k1z] = lorenzDerivative(x, y, z);
-  const [k2x, k2y, k2z] = lorenzDerivative(
-    x + (DT / 2) * k1x,
-    y + (DT / 2) * k1y,
-    z + (DT / 2) * k1z
-  );
-  const [k3x, k3y, k3z] = lorenzDerivative(
-    x + (DT / 2) * k2x,
-    y + (DT / 2) * k2y,
-    z + (DT / 2) * k2z
-  );
-  const [k4x, k4y, k4z] = lorenzDerivative(x + DT * k3x, y + DT * k3y, z + DT * k3z);
-  return [
-    x + (DT / 6) * (k1x + 2 * k2x + 2 * k3x + k4x),
-    y + (DT / 6) * (k1y + 2 * k2y + 2 * k3y + k4y),
-    z + (DT / 6) * (k1z + 2 * k2z + 2 * k3z + k4z),
-  ];
-}
-
-const rawPoints = [[0.1, 0, 0]];
-for (let i = 1; i < STEPS; i += 1) {
-  const [px, py, pz] = rawPoints[i - 1];
-  rawPoints.push(rk4Step(px, py, pz));
-}
-// Downsample to a smooth-but-lighter point count (spec calls for 100-2000).
 const DOWNSAMPLE = 4;
-const points = rawPoints.filter((_, i) => i % DOWNSAMPLE === 0);
+
+// Data: Lorenz attractor integrated with RK4, one record per kept step
+const data = (() => {
+  const lorenz = (x, y, z) => [SIGMA * (y - x), x * (RHO - z) - y, x * y - BETA * z];
+  const step = (x, y, z) => {
+    const [k1x, k1y, k1z] = lorenz(x, y, z);
+    const [k2x, k2y, k2z] = lorenz(x + (DT / 2) * k1x, y + (DT / 2) * k1y, z + (DT / 2) * k1z);
+    const [k3x, k3y, k3z] = lorenz(x + (DT / 2) * k2x, y + (DT / 2) * k2y, z + (DT / 2) * k2z);
+    const [k4x, k4y, k4z] = lorenz(x + DT * k3x, y + DT * k3y, z + DT * k3z);
+    return [
+      x + (DT / 6) * (k1x + 2 * k2x + 2 * k3x + k4x),
+      y + (DT / 6) * (k1y + 2 * k2y + 2 * k3y + k4y),
+      z + (DT / 6) * (k1z + 2 * k2z + 2 * k3z + k4z),
+    ];
+  };
+  const raw = [[0.1, 0, 0]];
+  for (let i = 1; i < STEPS; i += 1) raw.push(step(...raw[i - 1]));
+  return raw
+    .filter((_, i) => i % DOWNSAMPLE === 0)
+    .map(([x, y, z]) => ({ [X]: x, [Y]: y, [Z]: z }));
+})();
+
+// Plot: reads only data and the constants above
+const t = window.ANYPLOT_TOKENS;
+const size = window.ANYPLOT_SIZE;
+const points = data.map((d) => [d[X], d[Y], d[Z]]);
 const N = points.length;
 
 // --- Camera: orthographic axonometric projection (elevation + azimuth) -----
@@ -145,7 +137,7 @@ const legendElements = [
   {
     type: "text",
     style: {
-      text: `t=${(STEPS * DT).toFixed(0)}`,
+      text: `t=${((N - 1) * DOWNSAMPLE * DT).toFixed(0)}`,
       x: KEY_X + KEY_W,
       y: KEY_Y + 24,
       fill: t.inkSoft,
@@ -159,7 +151,7 @@ const legendElements = [
 // --- Build the full scene (trajectory + axis frame) for a given camera -----
 // Rebuilt on every drag-rotate frame, not just once, so the fit and the
 // Z-axis tick placement both stay correct as the viewer rotates the scene.
-function buildOption(azimuth, elevation) {
+function buildOption(azimuth, elevation, zoom) {
   const sinAz = Math.sin(azimuth);
   const cosAz = Math.cos(azimuth);
   const sinEl = Math.sin(elevation);
@@ -257,7 +249,7 @@ function buildOption(azimuth, elevation) {
   // true proportions intact; INITIAL_AZIMUTH/INITIAL_ELEVATION above are
   // chosen so the projected box is already close to square, so this one
   // scale fills both canvas dimensions without needing to stretch either.
-  const scale = Math.min(drawW / (boxW * PAD), drawH / (boxH * PAD));
+  const scale = zoom * Math.min(drawW / (boxW * PAD), drawH / (boxH * PAD));
   const originX = size.width / 2 - boxCx * scale;
   const originY = TOP_MARGIN + drawH / 2 + boxCy * scale;
   const TICK_LABEL_OFFSET_PX = 50;
@@ -376,7 +368,7 @@ function buildOption(azimuth, elevation) {
   axisTitle(
     [(xMin + xMax) / 2, CORNER_X, zMin],
     [(xMin + xMax) / 2, CORNER_X + xTick, zMin],
-    "X"
+    X
   );
 
   axisLine([xMax, yMin, zMin], [xMax, yMax, zMin]);
@@ -386,7 +378,7 @@ function buildOption(azimuth, elevation) {
     tickMark(base, tip);
     tickLabel(base, tip, v.toFixed(0));
   });
-  axisTitle([xMax, (yMin + yMax) / 2, zMin], [xMax + yTick, (yMin + yMax) / 2, zMin], "Y");
+  axisTitle([xMax, (yMin + yMax) / 2, zMin], [xMax + yTick, (yMin + yMax) / 2, zMin], Y);
 
   axisLine([Z_CORNER_X, Z_CORNER_Y, zMin], [Z_CORNER_X, Z_CORNER_Y, zMax]);
   [zMin, (zMin + zMax) / 2, zMax].forEach((v) => {
@@ -398,7 +390,7 @@ function buildOption(azimuth, elevation) {
   axisTitle(
     [Z_CORNER_X, Z_CORNER_Y, zMax],
     [Z_CORNER_X, Z_CORNER_Y + zOutY * zTick, zMax],
-    "Z"
+    Z
   );
 
   return {
@@ -416,7 +408,7 @@ function buildOption(azimuth, elevation) {
 
 // --- Init + option -----------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
-chart.setOption(buildOption(INITIAL_AZIMUTH, INITIAL_ELEVATION));
+chart.setOption(buildOption(INITIAL_AZIMUTH, INITIAL_ELEVATION, 1));
 chart.on("finished", () => {
   window.__anyplotReady = true;
 });
@@ -429,6 +421,7 @@ chart.on("finished", () => {
 const container = document.getElementById("container");
 let azimuth = INITIAL_AZIMUTH;
 let elevation = INITIAL_ELEVATION;
+let zoomLevel = 1;
 let dragging = false;
 let lastX = 0;
 let lastY = 0;
@@ -440,7 +433,7 @@ function scheduleRender() {
   rafPending = true;
   requestAnimationFrame(() => {
     rafPending = false;
-    chart.setOption(buildOption(azimuth, elevation), { notMerge: true });
+    chart.setOption(buildOption(azimuth, elevation, zoomLevel), { notMerge: true });
   });
 }
 
@@ -460,6 +453,15 @@ window.addEventListener("mousemove", (e) => {
   elevation = Math.max(-1.45, Math.min(1.45, elevation - dy * 0.006));
   scheduleRender();
 });
+container.addEventListener(
+  "wheel",
+  (e) => {
+    e.preventDefault();
+    zoomLevel = Math.max(0.5, Math.min(4, zoomLevel * Math.exp(-e.deltaY * 0.001)));
+    scheduleRender();
+  },
+  { passive: false }
+);
 window.addEventListener("mouseup", () => {
   if (!dragging) return;
   dragging = false;
