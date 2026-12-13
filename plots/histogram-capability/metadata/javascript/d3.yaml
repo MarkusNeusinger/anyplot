@@ -2,9 +2,9 @@ library: d3
 language: javascript
 specification_id: histogram-capability
 created: '2026-06-20T15:26:50Z'
-updated: '2026-12-13T10:17:36Z'
+updated: '2026-12-13T10:24:38Z'
 generated_by: claude-sonnet
-workflow_run: 49096888063
+workflow_run: 49097496981
 issue: 4552
 language_version: 22.23.5
 library_version: 7.9.2
@@ -12,39 +12,34 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/histogram
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-capability/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/histogram-capability/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-capability/javascript/d3/plot-dark.html
-quality_score: 86
+quality_score: 87
 review:
   strengths:
   - 'Bars and the fitted normal curve share one density scale: each bin''s density
     uses its own width, so the curve follows the bar outline'
-  - Spec limits in dashed Imprint red and target in dashed ochre with bold coloured
-    labels at the line tops, plus a legend, in both themes
-  - Measurement axis spans both specification limits with padding, so the wide capable
-    margins are visible
+  - Spec limits in dashed Imprint red and the target in dashed ochre, each with a
+    bold colored label at the line top and a legend entry, readable in both themes
+  - The measurement axis spans both specification limits with padding, so the wide
+    capable margins are visible
   - Cp and Cpk computed from the data with d3.mean/d3.deviation and shown in an elevated
-    rounded card
-  - 'Idiomatic d3: d3.bin, selection.join on the bins, d3.line/d3.area with curveBasis,
-    axis generators with d3.format'
-  - Theme tokens thread through all chrome; no dark-on-dark text
+    rounded card in the empty band between the target and USL lines, clear of bars,
+    curve and limit lines
+  - 'Idiomatic d3: d3.bin, selection.join on the bins, d3.scaleLinear().nice(), axis
+    generators with tickFormat(d3.format(''.3f'')), d3.line/d3.area with curveBasis'
   weaknesses:
-  - 'SC-02 (both): the Cp/Cpk card (x≈1616–1860, y≈175–265 at display scale) sits
-    over the USL dashed line and hides about 90 px of it, so the annotation covers
-    a limit line (C4) → place the card where no limit line runs, e.g. in the empty
-    region between the target and USL lines at the top. Likely cause: boxX = iw -
-    boxW - 12 puts the card across x(USL).'
   - 'Suggestion: a slightly lower in-spec fill opacity in the dark theme would let
     the fitted curve stand out more against the bars.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title 'histogram-capability · javascript · d3 · anyplot.ai' bold dark ink, axis titles 'Shaft diameter (mm)' and 'Density', ticks 9.940–10.060 and 0–50 in ink-soft; subtle horizontal grid; legend top-left; Cp = 1.49 / Cpk = 1.44 card top-right. All readable.
-      Data: #009E73 bars (0.65 opacity) peaking ~39 at 10.000–10.005; #4467A3 fitted normal curve peaking ~35.5 near 10.002 and following the bar outline; faint green in-spec fill under the curve; red dashed LSL (9.95) and USL (10.05) with labels; ochre dashed Target (10.00) with label. The Cp/Cpk card sits over the USL line.
+      Chrome: title 'histogram-capability · javascript · d3 · anyplot.ai' in bold dark ink (~33% width), axis titles 'Shaft diameter (mm)' and 'Density', ticks 9.940–10.060 and 0–50 in ink-soft, subtle horizontal grid, legend top-left (Measurements / Normal fit / LSL / USL / Target). Cp = 1.49 / Cpk = 1.44 card on an elevated surface, centered between the target and USL lines near the top, clear of every line, bar and the curve. All readable.
+      Data: #009E73 bars (0.65 opacity) peaking ~39 at 10.000–10.005; #4467A3 fitted normal curve peaking ~35.5 near 10.002 following the bar outline; faint green fill under the curve between the limits; red dashed LSL (9.95) and USL (10.05) with bold labels; ochre dashed Target (10.00) with label.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and labels in light ink, ticks in light ink-soft, grid dim but visible, card on elevated dark bg with light text. No dark-on-dark text.
-      Data: identical categorical colours to the light render (green bars, blue curve, red limits, ochre target).
+      Chrome: title and labels in light ink, ticks in light ink-soft, grid dim but visible, the Cp/Cpk card on the elevated dark surface with light text. No dark-on-dark text.
+      Data: identical categorical colors to the light render (green bars, blue curve, red limits, ochre target); the in-spec fill reads as a dark green tint.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -56,8 +51,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22px, axis titles 16px, ticks 14px, Cp/Cpk 15px bold, matching
-          the d3 prompt's sizes; all readable in both themes
+        comment: Title 22px, axis titles 16px, ticks 14px, Cp/Cpk 15px bold, the d3
+          prompt's sizes; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -69,9 +64,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 200 measurements in 22 bins at 0.65 opacity with 2px gaps; curve
-          3px; dashed limit lines clearly visible; legend glyphs match the marks in
-          both themes
+        comment: 200 measurements in 22 bins at 0.65 opacity with 2px gaps; 3px curve;
+          dashed limit lines clear; legend glyphs match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -84,7 +78,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the 3200x1800 canvas; balanced margins; nothing clipped
+        comment: Plot fills the 3200x1800 canvas with balanced margins; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -97,8 +91,8 @@ review:
         max: 2
         passed: true
         comment: 'Bars #009E73, curve #4467A3, limits #AE3030, target #BD8233 from
-          Imprint; backgrounds #FAF8F1/#1A1A17; chrome via ink tokens, identical data
-          colours across themes'
+          Imprint; backgrounds #FAF8F1/#1A1A17; chrome via ink tokens; identical data
+          colors across themes'
     design_excellence:
       score: 11
       max: 20
@@ -107,25 +101,26 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Clear hierarchy: bold coloured limit labels at the line tops, an
-          elevated-bg rounded Cp/Cpk card, theme tokens; a step beyond baseline'
+        passed: false
+        comment: Bold colored limit labels at the line tops and an elevated rounded
+          Cp/Cpk card give a clear hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Domains removed, y-grid only, 2px bar gaps, limit labels set outside
-          their lines (LSL left, USL right) to keep them clear
+        passed: false
+        comment: Limit labels set outside their lines (LSL left, USL right), 2px bar
+          gaps, y-grid only, Cp/Cpk card placed in the empty band between target and
+          USL
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
+        passed: false
         comment: Faint in-spec fill under the fitted curve between LSL and USL draws
-          the eye to the capable region against the wide empty tolerance margins
+          the eye to the capable region against the wide tolerance margins
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -136,18 +131,18 @@ review:
         comment: Process capability histogram with normal fit and spec limits
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'C1-C3 met; C4 missed: the Cp/Cpk card sits on top of the USL line
-          (defect line)'
+        passed: true
+        comment: 'C1-C4 met: the Cp/Cpk card sits in the empty band between target
+          and USL, covering no bars, curve or limit line'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Each bar's density uses its own bin width, so bars and curve share
-          one density scale; x spans both limits
+        comment: Each bar's density uses its own bin width so bars and curve share
+          one scale; x spans both limits; y from zero
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -179,7 +174,8 @@ review:
         passed: true
         comment: N=200 within 50-500; LSL 9.95, USL 10.05, target 10.00 as the spec
           example; Cp=1.49 and Cpk=1.44 computed from d3.mean/d3.deviation, consistent
-          with sigma ~0.011 and mean ~10.002 read off the curve
+          with sigma ~0.0112 and mean ~10.002 read off the curve; no Check values
+          in the Notes
     code_quality:
       score: 10
       max: 10
@@ -208,7 +204,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: d3.bin, d3.mean, d3.deviation used; normal pdf has no d3 call
+        comment: d3.bin, d3.mean, d3.deviation used; d3 has no normal pdf call
       - id: CQ-05
         name: Output & API
         score: 1
@@ -224,31 +220,31 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: d3.bin, selection.join on the bins, d3.scaleLinear().nice(), d3.axis
+        passed: false
+        comment: d3.bin, selection.join on the bins, d3.scaleLinear().nice(), axis
           generators with tickFormat(d3.format('.3f')), d3.line/d3.area
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
+        passed: false
         comment: d3.area with curveBasis for the in-spec zone and the axisLeft tickSize(-iw)
           grid idiom
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  rendered_at: '2026-12-13T10:14:33Z'
+  rendered_at: '2026-12-13T10:21:35Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - reference-lines
   - custom-legend
   - layer-composition
+  - html-export
   patterns:
   - data-generation
   dataprep:
   - binning
-  - normalization
   styling:
   - alpha-blending
+  - publication-ready
