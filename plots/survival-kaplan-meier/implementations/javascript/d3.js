@@ -252,9 +252,9 @@ curves.forEach((c, i) => {
     .attr("stroke-width", 1.5)
     .attr("stroke-dasharray", "6,5");
   g.append("text")
-    .attr("x", mx)
-    .attr("y", y50 - 20)
-    .attr("text-anchor", "middle")
+    .attr("x", mx + 12)
+    .attr("y", y50 - 12)
+    .attr("text-anchor", "start")
     .attr("fill", t.palette[i])
     .style("font-size", "15px")
     .style("font-weight", "600")

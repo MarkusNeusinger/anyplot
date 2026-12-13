@@ -1,7 +1,7 @@
 // anyplot.ai
 // ternary-basic: Basic Ternary Plot
-// Library: d3 7.9.0 | JavaScript 22.23.1
-// Quality: 92/100 | Updated: 2026-08-05
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 83/100 | Updated: 2026-12-13
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
@@ -10,8 +10,12 @@ const margin = { top: 210, right: 110, bottom: 110, left: 110 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Soil samples: clay / sand / silt proportions (%), each triplet sums to 100.
+// Columns: set these to your data's column names
+const CLAY = "Clay (%)"; // role: component_a
+const SAND = "Sand (%)"; // role: component_b
+const SILT = "Silt (%)"; // role: component_c
+
+// Seeded generator (fixed seed, deterministic)
 function lcg(seed) {
   let s = seed;
   return () => {
@@ -20,19 +24,21 @@ function lcg(seed) {
   };
 }
 const rand = lcg(42123);
-const samples = [];
-for (let i = 0; i < 28; i++) {
+
+// Data: soil samples, each triplet sums to 100 (%); replace with your own records
+const data = Array.from({ length: 28 }, () => {
   const wClay = 0.02 + rand() * 0.98;
   const wSand = 0.02 + rand() * 0.98;
   const wSilt = 0.02 + rand() * 0.98;
   const total = wClay + wSand + wSilt;
-  samples.push({
-    clay: (wClay / total) * 100,
-    sand: (wSand / total) * 100,
-    silt: (wSilt / total) * 100,
-  });
-}
+  return {
+    [CLAY]: (wClay / total) * 100,
+    [SAND]: (wSand / total) * 100,
+    [SILT]: (wSilt / total) * 100,
+  };
+});
 
+// Plot: reads only data and the constants above
 // --- Triangle geometry --------------------------------------------------------
 // Apex = clay, bottom-left = sand, bottom-right = silt (classic soil-texture layout).
 const side = iw;
@@ -141,9 +147,9 @@ svg
 // anchors) instead of centering past the canvas edge - "Sand (%)" is wide
 // enough that a centered anchor pushed its leading "S" off the left border.
 const vertexLabels = [
-  { p: outward(apex, 78), text: "Clay (%)", anchor: "middle" },
-  { p: outward(left, 78), text: "Sand (%)", anchor: "start" },
-  { p: outward(right, 78), text: "Silt (%)", anchor: "end" },
+  { p: outward(apex, 78), text: CLAY, anchor: "middle" },
+  { p: outward(left, 78), text: SAND, anchor: "start" },
+  { p: outward(right, 78), text: SILT, anchor: "end" },
 ];
 svg
   .selectAll(".vertex-label")
@@ -161,13 +167,12 @@ svg
   .text((d) => d.text);
 
 // --- Data points --------------------------------------------------------------
-// Marker radius scales with compositional purity (the dominant component's
-// share) so the rarer near-vertex, high-purity samples read as a focal point
-// against the more common balanced mixtures clustered mid-triangle.
-const points = samples.map((s) => {
-  const purity = Math.max(s.clay, s.sand, s.silt) / 100;
-  return { ...toXY(s.clay / 100, s.sand / 100, s.silt / 100), r: 7 + purity * 7 };
-});
+const points = data
+  .filter((d) => d[CLAY] != null && d[SAND] != null && d[SILT] != null)
+  .map((d) => {
+    const total = d[CLAY] + d[SAND] + d[SILT];
+    return toXY(d[CLAY] / total, d[SAND] / total, d[SILT] / total);
+  });
 svg
   .selectAll(".sample")
   .data(points)
@@ -175,7 +180,7 @@ svg
   .attr("class", "sample")
   .attr("cx", (d) => d.x)
   .attr("cy", (d) => d.y)
-  .attr("r", (d) => d.r)
+  .attr("r", 10)
   .attr("fill", t.palette[0])
   .attr("fill-opacity", 0.85)
   .attr("stroke", t.pageBg)
