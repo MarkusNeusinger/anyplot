@@ -2,9 +2,9 @@ library: d3
 language: javascript
 specification_id: smith-chart-basic
 created: '2026-09-02T06:06:17Z'
-updated: '2026-12-13T14:03:54Z'
+updated: '2026-12-13T14:11:01Z'
 generated_by: claude-sonnet
-workflow_run: 49118377847
+workflow_run: 49119156454
 issue: 3792
 language_version: 22.23.5
 library_version: 7.9.2
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/smith-cha
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/smith-chart-basic/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/smith-chart-basic/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/smith-chart-basic/javascript/d3/plot-dark.html
-quality_score: 85
+quality_score: 88
 review:
   strengths:
   - 'Exact Smith-chart geometry: constant-resistance circles and both-sign reactance
@@ -29,56 +29,49 @@ review:
   - 'Idiomatic d3: selection.data().join() for grid, labels and markers; d3.line with
     a Catmull-Rom curve; SVG marker-end for the arrow'
   weaknesses:
-  - 'VQ-01 (both): grid value labels (0, 0.2 … 5, ±j0.2 … ±j5) at 13px and the VSWR
-    note at 12px sit below the d3 tick-label reference of 14px → 14px (+1 to +2px).
-    Likely cause: style(''font-size'', ''13px'') / ''12px'' on the resistance, reactance
-    and VSWR labels.'
-  - 'VQ-02 (both): the r=0 resistance label ''0'' is centered on the left end of the
-    real axis, so the 2.5px boundary circle stroke runs through the glyph → place
-    it left of the rim (text-anchor end, about -12px) clear of the stroke. Likely
-    cause: every resistance label uses the tangent point x with text-anchor middle,
-    including r=0.'
   - 'Suggestion: the italic ''(full VSWR loop)'' wording could be shortened to the
     |Gamma| value alone.'
+  - 'Suggestion: the arrowhead tip touches the 6.0 GHz end marker; ending the path
+    a few pixels short would separate the two.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title 'smith-chart-basic · javascript · d3 · anyplot.ai' and ink-soft subtitle 'Antenna feed impedance sweep · 1–6 GHz · Z0 = 50 Ω'; faint gray resistance circles (0.2, 0.5, 1, 2, 5) and reactance arcs (±0.2 … ±5) clipped to the disc, r=1/x=1 heavier; dark boundary circle; resistance values below the real axis and ±jX values outside the rim, '+j1' with clear space under the subtitle. The '0' label at the left end is crossed by the boundary stroke.
-      Data: #009E73 locus arc (about 250°) with an arrowhead ending at 6.0 GHz, four markers labelled 1.0, 2.7, 4.3, 6.0 GHz placed outside the loop, faint dashed green full |Γ| circle with italic note 'constant |Γ| ≈ 0.28 (full VSWR loop)', ink-soft center dot.
+      Chrome: bold dark title 'smith-chart-basic · javascript · d3 · anyplot.ai' and ink-soft subtitle 'Antenna feed impedance sweep · 1–6 GHz · Z0 = 50 Ω'; faint gray resistance circles (0.2, 0.5, 1, 2, 5) and reactance arcs (±0.2 … ±5) clipped to the disc, r=1/x=1 heavier; dark boundary circle; resistance values below the real axis, the '0' now left of the rim clear of the stroke, ±jX values outside the rim at 14px.
+      Data: #009E73 locus arc (about 250°) with an arrowhead ending at 6.0 GHz, four markers labelled 1.0, 2.7, 4.3, 6.0 GHz outside the loop, faint dashed green full |Γ| circle with italic note 'constant |Γ| ≈ 0.28 (full VSWR loop)', ink-soft center dot.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, subtitle, grid values and the boundary flip to light tokens; grid lines faint but traceable; no dark-on-dark text.
+      Chrome: title, subtitle, grid values and boundary flip to light tokens; grid lines faint but traceable; no dark-on-dark text.
       Data: locus, markers, arrowhead and dashed circle in the same #009E73 as the light render; frequency labels light; center dot light gray and visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title 24px, frequency labels 15px bold, readable in both themes;
-          grid value labels at 13px and the VSWR note at 12px sit below the 14px tick
-          reference (defect line)
+        comment: Title 24px, subtitle 16px, frequency labels 15px bold, grid values
+          and VSWR note 14px; all at or above the d3 reference and readable in both
+          themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Frequency labels clear of the locus; the r=0 label '0' is crossed
-          by the boundary circle stroke (defect line)
+        comment: Frequency labels clear of the locus; the r=0 label '0' now sits left
+          of the rim, clear of the boundary stroke
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 4px locus and 7px markers prominent; center mark in inkSoft visible
-          in both themes; grid traceable in both
+        comment: 4px locus and 7px markers prominent for 60 points; center mark visible;
+          grid traceable in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -108,30 +101,30 @@ review:
         comment: 'Locus #009E73, backgrounds #FAF8F1/#1A1A17, all chrome from theme
           tokens; both renders theme-correct'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: 'Above baseline: a typographic hierarchy of bold title, ink-soft
-          subtitle, bold frequency labels and quiet 13px grid values; the r=1 and
-          x=1 major curves drawn heavier than the minor grid'
+        passed: true
+        comment: 'Above baseline: bold title, ink-soft subtitle, bold 15px frequency
+          labels over quiet 14px grid values; r=1 and x=1 major curves drawn heavier
+          than the minor grid'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
-        passed: false
-        comment: Grid lines faint and clipped to the unit disc, boundary drawn crisp
-          on top, reactance values placed outside the rim at each arc's exit point
+        passed: true
+        comment: Grid faint and clipped to the unit disc, boundary drawn crisp on
+          top, reactance values placed just outside the rim at each arc's exit point
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: false
-        comment: The arrowhead plus the faint dashed full-|Gamma| loop let the 250-degree
+        passed: true
+        comment: Arrowhead plus the faint dashed full-|Gamma| loop let the 250-degree
           sweep read as one arc of a constant-VSWR circle around the matched center
     spec_compliance:
       score: 15
@@ -151,7 +144,8 @@ review:
         passed: true
         comment: Resistance circles and reactance arcs (C1), connected locus in frequency
           order (C2), four frequency labels with an arrowhead for direction (C3),
-          light grid with values on their curves (C4)
+          light grid with values on their curves (C4), center mark and VSWR circle
+          (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -190,8 +184,9 @@ review:
         max: 4
         passed: true
         comment: 'Checked: Z=75+j25 ohm at Z0=50 gives |Gamma| = |25+j25|/|125+j25|
-          = 0.277, rendered as ''constant |Gamma| ~ 0.28'' and the locus radius at
-          about 0.28 of the disc; band 1.0-6.0 GHz matches the labels'
+          = 0.277, shown as ''constant |Gamma| ~ 0.28'' and a locus radius of about
+          0.28 of the disc; labels 1.0/2.7/4.3/6.0 GHz match the 1-6 GHz band at indices
+          0, 20, 39, 59'
     code_quality:
       score: 10
       max: 10
@@ -202,7 +197,7 @@ review:
         max: 3
         passed: true
         comment: Reads top to bottom; only short complex-math and geometry helpers
-          above their first use
+          above their first use; data built in the Data block
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -238,24 +233,23 @@ review:
         max: 5
         passed: true
         comment: selection.data().join() for grid circles, labels and markers, d3.line
-          with curveCatmullRom, d3.range/mean/extent; library draws the data via a
-          data join and path datum
+          with curveCatmullRom, d3.range/mean/extent; the library draws the data via
+          a path datum
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: SVG marker-end arrowhead and clipPath to the unit circle used through
+        comment: SVG marker-end arrowhead and a clipPath to the unit circle used through
           d3's selection API
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  rendered_at: '2026-12-13T14:00:15Z'
+  rendered_at: '2026-12-13T14:07:47Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - patches
   - layer-composition
   - html-export
   patterns:
@@ -263,7 +257,6 @@ impl_tags:
   dataprep:
   - normalization
   styling:
-  - publication-ready
   - minimal-chrome
-  - alpha-blending
   - grid-styling
+  - edge-highlighting
