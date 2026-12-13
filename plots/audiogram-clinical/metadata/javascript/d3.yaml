@@ -2,9 +2,9 @@ library: d3
 language: javascript
 specification_id: audiogram-clinical
 created: '2026-06-15T00:10:48Z'
-updated: '2026-12-13T00:21:06Z'
+updated: '2026-12-13T00:28:21Z'
 generated_by: claude-sonnet
-workflow_run: 49044619819
+workflow_run: 49045260337
 issue: 8655
 language_version: 22.23.5
 library_version: 7.9.2
@@ -12,48 +12,42 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/audiogram
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/audiogram-clinical/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/audiogram-clinical/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/audiogram-clinical/javascript/d3/plot-dark.html
-quality_score: 84
+quality_score: 87
 review:
   strengths:
   - 'Textbook audiogram form: inverted dB HL axis, d3.scaleLog frequency axis with
-    octave ticks in kHz shorthand, clinical four-sided frame'
+    evenly spaced octave ticks in kHz shorthand, clinical four-sided frame'
   - 'Valid semantic exception for the ears: Imprint matte red #AE3030 right (O) and
     Imprint blue #4467A3 left (X), with redundant shape and solid/dashed line encoding'
-  - Open circles filled with the theme's page/elevated token so they stay legible
-    over every severity band in both themes
+  - Severity bands are ordered steps of the theme's imprint_seq marks ramp (t.seqMarks),
+    interpolated with d3.scaleLinear, with opacity rising with severity; neighbours
+    distinguishable in both themes
+  - Padded log domain (100-10000 Hz) keeps every marker clear of the frame and the
+    tick labels without moving any mark
+  - Open circles filled with the page/elevated token so they stay legible over every
+    band in both themes
   - 'Idiomatic d3: data joins for markers, d3.line per ear, d3.symbol(symbolCross)
     rotated 45 degrees for the X'
-  - All chrome threaded through ANYPLOT_TOKENS; fully readable in light and dark
   weaknesses:
-  - 'VQ-02 (both): the right ear''s 125 Hz circle (10 dB HL) sits exactly on the left
-    frame and its ring touches the ''10'' y tick label → keep the tick labels clear
-    of the markers by at least 4 px. Likely cause: x domain = d3.extent(frequencies)
-    puts the first marker on the frame while the y axis uses tickSize(6) with default
-    padding; raise tickPadding on axisLeft or pad the log domain (e.g. 100 to 10000
-    Hz), which leaves the marks at their values.'
-  - 'VQ-07 (both): the severity bands are ordered categories (Normal → Profound) but
-    are filled with mixed hues: green #009E73, lime #99B314, ochre #BD8233, an off-palette
-    #DDCC77, then #AE3030 twice; Mod. Severe (pale #DDCC77) reads lighter than Moderate,
-    breaking the order → discrete steps of one Imprint ramp in severity order (t.seqMarks,
-    or t.divMarks with green at Normal and red at Profound), kept light. Likely cause:
-    hand-picked rgba fills in the `bands` array.'
-  - 'Suggestion: draw the bands and gridlines with a data join and axis tickSizeInner(-iw)
+  - 'Suggestion: the band comment says ''green at Normal to purple at Profound'',
+    but the dark marks ramp runs olive to pale blue; describe it per theme.'
+  - 'Suggestion: draw the bands and gridlines with a data join (or axis tickSizeInner(-iw))
     instead of forEach appends, the more d3-native form.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 around a framed square-ish plot area — correct
-      Chrome: bold title 'audiogram-clinical · javascript · d3 · anyplot.ai' centred at top, legend row 'Right Ear (O)' / 'Left Ear (X)' under it, axis titles 'Frequency (Hz)' and 'Hearing Level (dB HL)', y ticks -10..120 every 10 dB (inverted, -10 at top), x ticks 125 250 500 1k 2k 4k 8k evenly spaced (log), band names Normal / Mild / Moderate / Mod. Severe / Severe / Profound in the right margin — all dark ink, readable. The '10' y tick label is touched by the 125 Hz red circle.
-      Data: right ear red #AE3030 open circles with solid line, left ear blue #4467A3 X crosses with dashed line, sloping from 10-15 dB at low frequencies to 70-75 dB at 8 kHz; six light full-width bands (pale green, pale lime, beige ochre, pale yellow, pale red, stronger red). Red as the first series is the spec's clinical semantic exception.
+      Background: warm off-white #FAF8F1 around a framed square plot area — correct
+      Chrome: bold title 'audiogram-clinical · javascript · d3 · anyplot.ai' centred at top, legend row 'Right Ear (O)' / 'Left Ear (X)' below it, axis titles 'Frequency (Hz)' and 'Hearing Level (dB HL)', y ticks -10..120 every 10 dB with -10 at the top (inverted), x ticks 125 250 500 1k 2k 4k 8k evenly spaced on a log axis padded slightly beyond 125 Hz and 8 kHz, band names Normal / Mild / Moderate / Mod. Severe / Severe / Profound in the right margin — all dark ink, all readable, nothing touching the markers.
+      Data: right ear red #AE3030 open circles (page-filled) on a solid line, left ear blue #4467A3 crosses on a dashed line, sloping from 10-15 dB HL at low frequencies to 70-75 dB HL at 8 kHz; six full-width bands stepping through the light imprint_seq marks ramp from pale green (Normal) through teal and blue-grey to a mauve-grey Profound, opacity rising with severity; markers and lines clearly visible over every band. Red as the first series is the spec's clinical semantic exception.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 — correct
-      Chrome: title, legend text, axis titles, ticks and band labels in light ink; frame and ticks light grey; no dark-on-dark text.
-      Data: ear colors and symbols identical to the light render; circles filled with the dark elevated token; bands lifted in opacity (deep green, olive, brown, khaki, dark red, brighter maroon) and still distinguishable; markers and lines clearly visible.
+      Chrome: title, legend text, axis titles, ticks and band labels in light ink; frame and tick marks light grey; grid subtle but visible; no dark-on-dark text.
+      Data: ear colors and symbols identical to the light render; circles filled with the dark elevated token; bands take the dark marks ramp stops (olive Normal, dark green Mild, teal-green Moderate, grey-teal Mod. Severe, slate Severe, lavender-grey Profound), each distinguishable from its neighbours; markers and lines clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -61,15 +55,16 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22px, axis titles 16px, ticks/band labels/legend 14px, all
-          explicit; readable in both themes
+        comment: Title 22px, axis titles 16px, ticks, band labels and legend 14px,
+          all set explicitly; every text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: The 125 Hz right-ear circle at 10 dB HL touches the '10' y tick label
-          (defect line); the O/X overlap at 250 Hz is permitted by the spec
+        passed: true
+        comment: No text collisions; the padded log domain keeps the 125 Hz circle
+          clear of the y tick labels; the O/X overlap at 250 Hz is permitted by the
+          spec
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -82,14 +77,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Red/blue plus redundant O/X shape and solid/dashed line
+        comment: Red/blue ears carry redundant O/X shape and solid/dashed line; no
+          color-only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas well used; band labels fit the right margin; nothing
-          cut off
+        comment: Square 2400x2400 canvas well used; band labels fit the right margin;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -99,14 +95,14 @@ review:
           spec asks'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Ear colors are the valid clinical semantic exception (#AE3030 right,
-          #4467A3 left) and backgrounds are correct, but the ordered severity bands
-          use mixed hues and an off-palette #DDCC77, out of order (defect line)'
+        passed: true
+        comment: 'Ears use the clinical semantic exception (#AE3030 right, #4467A3
+          left); severity bands are ordered steps of t.seqMarks with the theme''s
+          stops; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -114,22 +110,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond baseline: open circles filled with the page/elevated token
-          so they read over every band, a clinical four-sided frame, severity names
-          set in the right margin rather than over the data'
+        comment: 'Beyond the baseline: open circles filled with the page/elevated
+          token so they read over every band, a clinical four-sided frame, severity
+          names set in the right margin instead of over the data'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Vertical grid only at the test frequencies, axis domains removed
-          in favour of the frame, band labels centred on their ranges
+        comment: Vertical grid only at the test frequencies, axis domains replaced
+          by the frame, a padded log domain that keeps the end markers off the frame,
+          band opacity rising with severity
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
-        comment: The data and bands carry the story the spec prescribes; no own focal
+        passed: false
+        comment: Data and bands carry the story the spec prescribes; no own focal
           point beyond it
     spec_compliance:
       score: 15
@@ -140,22 +137,22 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Clinical audiogram
+        comment: Clinical audiogram, correct type
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'C1-C5 all present: inverted y, log x with octave ticks in kHz shorthand,
-          O red / X blue with legend, one line per ear (left dashed), labeled full-width
-          bands, square-ish plot with grid'
+        comment: 'C1-C5 all present: inverted y, log x with evenly spaced octave ticks
+          in kHz shorthand, red O / blue X with legend, one line per ear (left dashed),
+          labeled full-width bands, square plot with grid'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Every threshold at its frequency and dB; -10 to 120 dB HL with 10
-          dB ticks
+        comment: Every threshold at its frequency and dB level; -10 to 120 dB HL with
+          10 dB ticks; no displaced marks
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -173,20 +170,20 @@ review:
         max: 6
         passed: true
         comment: Sloping high-frequency loss crossing Normal to Severe, both ears,
-          shared threshold at 250 Hz
+          a shared threshold at 250 Hz
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Noise-induced sensorineural loss, neutral clinical context
+        comment: Noise-induced sensorineural hearing loss, neutral clinical context
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: 125-8000 Hz octaves, -10..120 dB HL, band edges 25/40/55/70/90
-          match the spec; 65-75 dB at 4-8 kHz plausible'
+        comment: 'Checked: 125-8000 Hz octaves, -10..120 dB HL axis, band edges 25/40/55/70/90
+          as the spec lists; 65-75 dB at 4-8 kHz plausible for noise-induced loss'
     code_quality:
       score: 10
       max: 10
@@ -196,8 +193,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat top-to-bottom: constants, data, scales, bands, grid, axes,
-          lines, markers, labels, legend, title'
+        comment: 'Flat top to bottom: constants, data, scales, bands, grid, axes,
+          lines, markers, labels, legend, title; only a one-line freqLabel helper'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -215,13 +212,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI
+        comment: Appropriate complexity, no fake UI, nothing a named call replaces
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Renders into #container; harness saves PNG + HTML; d3 v7 API'
+        comment: 'Renders into #container at ANYPLOT_SIZE; harness saves PNG + HTML;
+          current d3 v7 API'
     library_mastery:
       score: 6
       max: 10
@@ -231,31 +229,30 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: d3.scaleLog, axisBottom/axisLeft with tickValues/tickFormat, d3.line
-          with datum, selectAll().data().join() for markers
+        comment: d3.scaleLog, axisBottom/axisLeft with tickValues/tickFormat/tickPadding,
+          d3.line with datum, selectAll().data().join() for markers, d3.scaleLinear
+          interpolating the ramp stops
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: d3.symbol(symbolCross) rotated 45 degrees for the clinical X; d3.extent-driven
-          log domain
+        passed: false
+        comment: d3.symbol(symbolCross) rotated 45 degrees for the clinical X; d3.color
+          opacity to step the band ramp
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  rendered_at: '2026-12-13T00:18:01Z'
+  rendered_at: '2026-12-13T00:24:59Z'
 impl_tags:
   dependencies: []
   techniques:
   - manual-ticks
-  - annotations
   - custom-legend
   - layer-composition
   - html-export
   patterns:
-  - iteration-over-groups
+  - data-generation
   dataprep: []
   styling:
   - alpha-blending
-  - grid-styling
-  - edge-highlighting
+  - publication-ready

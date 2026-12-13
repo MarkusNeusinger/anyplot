@@ -1,7 +1,7 @@
 // anyplot.ai
 // bar-diverging-likert: Likert Scale Diverging Bar Chart
-// Library: d3 7.9.0 | JavaScript 22.23.2
-// Quality: 91/100 | Created: 2026-08-24
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-13
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
@@ -10,54 +10,56 @@ const margin = { top: 110, right: 70, bottom: 90, left: 460 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data (in-memory, deterministic; each row sums to 100%) -----------------
-// Employee engagement survey, 5-point Likert scale
-const questions = [
-  { question: "My manager provides clear expectations", strongly_disagree: 4, disagree: 9, neutral: 12, agree: 46, strongly_agree: 29 },
-  { question: "I have the tools I need to do my job well", strongly_disagree: 6, disagree: 11, neutral: 14, agree: 41, strongly_agree: 28 },
-  { question: "I'd recommend this company to a friend", strongly_disagree: 5, disagree: 13, neutral: 17, agree: 38, strongly_agree: 27 },
-  { question: "Leadership communicates our direction clearly", strongly_disagree: 8, disagree: 15, neutral: 18, agree: 37, strongly_agree: 22 },
-  { question: "I receive recognition for good work", strongly_disagree: 9, disagree: 16, neutral: 20, agree: 34, strongly_agree: 21 },
-  { question: "My workload is manageable", strongly_disagree: 11, disagree: 19, neutral: 16, agree: 33, strongly_agree: 21 },
-  { question: "I see a clear path for career growth here", strongly_disagree: 13, disagree: 21, neutral: 19, agree: 30, strongly_agree: 17 },
-  { question: "Cross-team collaboration works well", strongly_disagree: 15, disagree: 22, neutral: 21, agree: 28, strongly_agree: 14 },
+// Columns: set these to your data's column names
+const QUESTION = "Survey question";  // role: question
+const STRONGLY_DISAGREE = "Strongly Disagree";  // role: strongly_disagree
+const DISAGREE = "Disagree";  // role: disagree
+const NEUTRAL = "Neutral";  // role: neutral
+const AGREE = "Agree";  // role: agree
+const STRONGLY_AGREE = "Strongly Agree";  // role: strongly_agree
+const LEVELS = [STRONGLY_DISAGREE, DISAGREE, NEUTRAL, AGREE, STRONGLY_AGREE];
+
+// Data: employee engagement survey, 5-point Likert scale, each row sums to 100%
+const data = [
+  { [QUESTION]: "My manager provides clear expectations", [STRONGLY_DISAGREE]: 4, [DISAGREE]: 9, [NEUTRAL]: 12, [AGREE]: 46, [STRONGLY_AGREE]: 29 },
+  { [QUESTION]: "I have the tools I need to do my job well", [STRONGLY_DISAGREE]: 6, [DISAGREE]: 11, [NEUTRAL]: 14, [AGREE]: 41, [STRONGLY_AGREE]: 28 },
+  { [QUESTION]: "I'd recommend this company to a friend", [STRONGLY_DISAGREE]: 5, [DISAGREE]: 13, [NEUTRAL]: 17, [AGREE]: 38, [STRONGLY_AGREE]: 27 },
+  { [QUESTION]: "Leadership communicates our direction clearly", [STRONGLY_DISAGREE]: 8, [DISAGREE]: 15, [NEUTRAL]: 18, [AGREE]: 37, [STRONGLY_AGREE]: 22 },
+  { [QUESTION]: "I receive recognition for good work", [STRONGLY_DISAGREE]: 9, [DISAGREE]: 16, [NEUTRAL]: 20, [AGREE]: 34, [STRONGLY_AGREE]: 21 },
+  { [QUESTION]: "My workload is manageable", [STRONGLY_DISAGREE]: 11, [DISAGREE]: 19, [NEUTRAL]: 16, [AGREE]: 33, [STRONGLY_AGREE]: 21 },
+  { [QUESTION]: "I see a clear path for career growth here", [STRONGLY_DISAGREE]: 17, [DISAGREE]: 24, [NEUTRAL]: 19, [AGREE]: 25, [STRONGLY_AGREE]: 15 },
+  { [QUESTION]: "Cross-team collaboration works well", [STRONGLY_DISAGREE]: 22, [DISAGREE]: 26, [NEUTRAL]: 20, [AGREE]: 22, [STRONGLY_AGREE]: 10 },
 ];
 
-// Sort by net agreement (agree + strongly_agree − disagree − strongly_disagree), descending
-const netAgreement = (d) => d.agree + d.strongly_agree - d.disagree - d.strongly_disagree;
-questions.sort((a, b) => netAgreement(b) - netAgreement(a));
+// Plot: reads only data and the constants above
+// Sort by net agreement (agree + strongly agree - disagree - strongly disagree), descending
+const netAgreement = (d) => d[AGREE] + d[STRONGLY_AGREE] - d[DISAGREE] - d[STRONGLY_DISAGREE];
+const questions = data.filter((d) => LEVELS.every((l) => d[l] != null)).sort((a, b) => netAgreement(b) - netAgreement(a));
 
-// --- Categories & diverging colors (Imprint anchors: red <-> muted <-> blue) -
-const red = t.palette[4]; // #AE3030 — semantic anchor, negative pole
-const blue = t.palette[2]; // #4467A3 — Imprint blue, positive pole
-const muted = t.theme === "light" ? "#6B6A63" : "#A8A79F"; // muted semantic anchor (theme-adaptive)
-const categories = [
-  { key: "strongly_disagree", label: "Strongly Disagree", color: red },
-  { key: "disagree", label: "Disagree", color: d3.interpolateRgb(red, muted)(0.5) },
-  { key: "neutral", label: "Neutral", color: muted },
-  { key: "agree", label: "Agree", color: d3.interpolateRgb(blue, muted)(0.5) },
-  { key: "strongly_agree", label: "Strongly Agree", color: blue },
-];
-const colorOf = new Map(categories.map((c) => [c.key, c.color]));
+// Diverging colors: the Imprint marks ramp (red <-> grey midpoint <-> blue), sampled at the five level positions
+const ramp = d3.scaleLinear().domain(t.divMarks.map(([p]) => p)).range(t.divMarks.map(([, c]) => c));
+const colorOf = new Map(LEVELS.map((l, i) => [l, ramp(i / (LEVELS.length - 1))]));
 
-// --- Diverging segments: neutral splits evenly across the center baseline ---
+// Diverging segments: the middle level splits evenly across the center baseline
 const segmentsFor = (d) => {
-  const half = d.neutral / 2;
+  const half = d[NEUTRAL] / 2;
+  const [sd, dis, , ag, sa] = LEVELS;
   return [
-    { key: "strongly_disagree", x0: -(half + d.disagree + d.strongly_disagree), x1: -(half + d.disagree), value: d.strongly_disagree },
-    { key: "disagree", x0: -(half + d.disagree), x1: -half, value: d.disagree },
-    { key: "neutral", x0: -half, x1: half, value: d.neutral },
-    { key: "agree", x0: half, x1: half + d.agree, value: d.agree },
-    { key: "strongly_agree", x0: half + d.agree, x1: half + d.agree + d.strongly_agree, value: d.strongly_agree },
+    { key: sd, x0: -(half + d[dis] + d[sd]), x1: -(half + d[dis]), value: d[sd] },
+    { key: dis, x0: -(half + d[dis]), x1: -half, value: d[dis] },
+    { key: NEUTRAL, x0: -half, x1: half, value: d[NEUTRAL] },
+    { key: ag, x0: half, x1: half + d[ag], value: d[ag] },
+    { key: sa, x0: half + d[ag], x1: half + d[ag] + d[sa], value: d[sa] },
   ];
 };
-const rows = questions.map((d) => ({ question: d.question, segments: segmentsFor(d) }));
+const rows = questions.map((d) => ({ question: d[QUESTION], segments: segmentsFor(d) }));
 const maxExtent = d3.max(rows, (r) => d3.max(r.segments, (s) => Math.max(Math.abs(s.x0), Math.abs(s.x1))));
 const roundedMax = Math.ceil(maxExtent / 10) * 10;
+const categories = LEVELS.map((l) => ({ key: l, label: l, color: colorOf.get(l) }));
 
 // --- Scales -------------------------------------------------------------
 const x = d3.scaleLinear().domain([-roundedMax, roundedMax]).range([0, iw]);
-const y = d3.scaleBand().domain(questions.map((d) => d.question)).range([0, ih]).padding(0.35);
+const y = d3.scaleBand().domain(rows.map((d) => d.question)).range([0, ih]).padding(0.35);
 
 // --- SVG mount ----------------------------------------------------------
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
@@ -128,7 +130,7 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
   .style("font-size", "16px")
-  .text("Share of Respondents");
+  .text("Share of respondents (%)");
 
 // --- Legend (measured, then centered) ---------------------------------------
 const legend = svg.append("g").attr("transform", "translate(0,74)");

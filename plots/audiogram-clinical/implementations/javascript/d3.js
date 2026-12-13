@@ -1,7 +1,7 @@
 // anyplot.ai
 // audiogram-clinical: Clinical Audiogram
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-13
+// Quality: 87/100 | Updated: 2026-12-13
 
 //# anyplot-orientation: square
 
@@ -43,21 +43,24 @@ const freqLabel = f => (f >= 1000 ? `${f / 1000}k` : `${f}`);
 const rightEar = rows.filter(d => d[RIGHT] != null).map(d => ({ freq: d[FREQUENCY], db: d[RIGHT] }));
 const leftEar  = rows.filter(d => d[LEFT]  != null).map(d => ({ freq: d[FREQUENCY], db: d[LEFT]  }));
 
-// ISO 8253 severity bands — Imprint-derived fills, 1.5× opacity lift for dark theme
+// ISO 8253 severity bands: ordered categories, filled with steps of one Imprint ramp
+// (green at Normal to purple at Profound), opacity rising with severity
+const bandRamp = d3.scaleLinear()
+  .domain(t.seqMarks.map(([p]) => p))
+  .range(t.seqMarks.map(([, c]) => c));
 const bands = [
-  { label: "Normal",      lo: DB_MIN, hi: 25,
-    fill: isDark ? "rgba(0,158,115,0.15)"   : "rgba(0,158,115,0.10)"   },
-  { label: "Mild",        lo: 25,  hi: 40,
-    fill: isDark ? "rgba(153,179,20,0.18)"  : "rgba(153,179,20,0.12)"  },
-  { label: "Moderate",    lo: 40,  hi: 55,
-    fill: isDark ? "rgba(189,130,51,0.21)"  : "rgba(189,130,51,0.14)"  },
-  { label: "Mod. Severe", lo: 55,  hi: 70,
-    fill: isDark ? "rgba(221,204,119,0.27)" : "rgba(221,204,119,0.18)" },
-  { label: "Severe",      lo: 70,  hi: 90,
-    fill: isDark ? "rgba(174,48,48,0.21)"   : "rgba(174,48,48,0.14)"   },
-  { label: "Profound",    lo: 90,  hi: DB_MAX,
-    fill: isDark ? "rgba(174,48,48,0.39)"   : "rgba(174,48,48,0.26)"   },
-];
+  { label: "Normal",      lo: DB_MIN, hi: 25 },
+  { label: "Mild",        lo: 25,  hi: 40 },
+  { label: "Moderate",    lo: 40,  hi: 55 },
+  { label: "Mod. Severe", lo: 55,  hi: 70 },
+  { label: "Severe",      lo: 70,  hi: 90 },
+  { label: "Profound",    lo: 90,  hi: DB_MAX },
+].map((band, i, all) => {
+  const step = i / (all.length - 1);
+  const c = d3.color(bandRamp(step));
+  c.opacity = (isDark ? 0.16 : 0.12) + step * (isDark ? 0.26 : 0.20);
+  return { ...band, fill: c.formatRgb() };
+});
 
 // --- SVG mount --------------------------------------------------------------
 const svg = d3.select("#container")
@@ -70,7 +73,7 @@ const g = svg.append("g")
 
 // --- Scales -----------------------------------------------------------------
 const x = d3.scaleLog()
-  .domain(d3.extent(frequencies))
+  .domain(d3.extent(frequencies).map((f, i) => (i === 0 ? f / 1.25 : f * 1.25)))
   .range([0, iw]);
 
 // Inverted Y: DB_MIN at top (y = 0), DB_MAX at bottom (y = ih)
@@ -136,6 +139,7 @@ const yAxis = g.append("g")
       .tickValues(d3.range(DB_MIN, DB_MAX + 1, 10))
       .tickFormat(d3.format("d"))
       .tickSize(6)
+      .tickPadding(10)
   );
 yAxis.selectAll("text")
   .attr("fill", t.inkSoft)
