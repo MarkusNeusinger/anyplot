@@ -91,6 +91,9 @@ const eventLabel = (type) => eventLabels[type] ?? type;
 const arms = Array.from(new Set(data.map((d) => d[ARM])));
 const armColor = (arm) => t.palette[arms.indexOf(arm)];
 
+// Marker outline: page color in light, ink in dark so symbols clear the dimmed bars
+const markerStroke = window.ANYPLOT_THEME === "dark" ? t.ink : t.pageBg;
+
 // --- Layout ---
 const margin = { top: 88, right: 250, bottom: 78, left: 100 };
 const iw = width  - margin.left - margin.right;
@@ -171,7 +174,7 @@ patients.forEach(p => {
       .attr("transform", `translate(${x(ev[EVENT_TIME])},${y(p.id) + barH / 2})`)
       .attr("d", d3.symbol().type(eventSymbol(ev[EVENT_TYPE])).size(symSize)())
       .attr("fill", eventColor(ev[EVENT_TYPE]))
-      .attr("stroke", t.pageBg)
+      .attr("stroke", markerStroke)
       .attr("stroke-width", 1.5);
   });
 });
@@ -181,7 +184,7 @@ const xAxis = g.append("g")
   .attr("transform", `translate(0,${ih})`)
   .call(d3.axisBottom(x).ticks(8).tickSize(5));
 
-xAxis.selectAll("text").attr("fill", t.inkSoft).style("font-size", "13px");
+xAxis.selectAll("text").attr("fill", t.inkSoft).style("font-size", "14px");
 xAxis.selectAll(".tick line").attr("stroke", t.inkSoft);
 xAxis.select(".domain").attr("stroke", "none");
 
@@ -191,7 +194,7 @@ const yAxis = g.append("g")
 
 yAxis.selectAll("text")
   .attr("fill", t.inkSoft)
-  .style("font-size", "13px")
+  .style("font-size", "14px")
   .attr("dx", "-5px");
 yAxis.select(".domain").attr("stroke", "none");
 
@@ -201,7 +204,7 @@ svg.append("text")
   .attr("y", height - 20)
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
-  .style("font-size", "14px")
+  .style("font-size", "16px")
   .text(DURATION);
 
 // --- Legend (right side) ---
@@ -211,12 +214,12 @@ let ly = margin.top + 12;
 // helper: draw a filled callout pill behind a legend section header
 function legendHeader(svgEl, x, y, label) {
   svgEl.append("rect")
-    .attr("x", x - 4).attr("y", y - 13)
-    .attr("width", 110).attr("height", 18).attr("rx", 3)
+    .attr("x", x - 4).attr("y", y - 15)
+    .attr("width", 140).attr("height", 21).attr("rx", 3)
     .attr("fill", t.elevatedBg || (window.ANYPLOT_THEME === "dark" ? "#242420" : "#FFFDF6"))
     .attr("opacity", 0.9);
   svgEl.append("text").attr("x", x).attr("y", y)
-    .attr("fill", t.ink).style("font-size", "13px").style("font-weight", "600")
+    .attr("fill", t.ink).style("font-size", "14px").style("font-weight", "600")
     .text(label);
 }
 
@@ -230,7 +233,7 @@ arms.forEach(arm => {
     .attr("width", 22).attr("height", 13).attr("rx", 2)
     .attr("fill", armColor(arm)).attr("fill-opacity", 0.72);
   svg.append("text").attr("x", lx + 28).attr("y", ly + 3)
-    .attr("fill", t.inkSoft).style("font-size", "12px").text(arm);
+    .attr("fill", t.inkSoft).style("font-size", "14px").text(arm);
 });
 
 // Status (ongoing indicator)
@@ -243,7 +246,7 @@ svg.append("path")
   .attr("d", `M ${lx} ${ly - arH} L ${lx + 16} ${ly} L ${lx} ${ly + arH} Z`)
   .attr("fill", t.inkSoft);
 svg.append("text").attr("x", lx + 22).attr("y", ly + 4)
-  .attr("fill", t.inkSoft).style("font-size", "12px").text("Ongoing");
+  .attr("fill", t.inkSoft).style("font-size", "14px").text("Ongoing");
 
 // Events
 ly += 30;
@@ -255,10 +258,10 @@ eventTypes.forEach(type => {
     .attr("transform", `translate(${lx + 10},${ly})`)
     .attr("d", d3.symbol().type(eventSymbol(type)).size(70)())
     .attr("fill", eventColor(type))
-    .attr("stroke", t.pageBg)
+    .attr("stroke", markerStroke)
     .attr("stroke-width", 1.5);
   svg.append("text").attr("x", lx + 24).attr("y", ly + 4)
-    .attr("fill", t.inkSoft).style("font-size", "12px").text(eventLabel(type));
+    .attr("fill", t.inkSoft).style("font-size", "14px").text(eventLabel(type));
 });
 
 // --- Title ---
