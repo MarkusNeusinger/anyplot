@@ -1,7 +1,7 @@
 // anyplot.ai
 // heatmap-stripes-climate: Climate Warming Stripes
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 82/100 | Updated: 2026-12-13
+// Quality: 83/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -78,19 +78,6 @@ svg
   .attr("width", width)
   .attr("height", stripeHeight)
   .attr("fill", "url(#stripe-gradient)");
-
-// Record-warmest year: a theme-ink outline, no new data encoding.
-const recordYear = rows[d3.maxIndex(rows, (d) => d[ANOMALY])][YEAR];
-svg
-  .append("rect")
-  .attr("x", x(recordYear))
-  .attr("y", stripeTop)
-  .attr("width", x.bandwidth())
-  .attr("height", stripeHeight)
-  .attr("fill", "none")
-  .attr("stroke", t.ink)
-  .attr("stroke-opacity", 0.35)
-  .attr("stroke-width", 2);
 
 // Title
 svg
