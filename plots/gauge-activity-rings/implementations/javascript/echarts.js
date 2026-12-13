@@ -6,35 +6,32 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (daily fitness goals with spread completion levels) ---
-const metrics = [
-  { name: "Steps",      value: 4521, goal: 10000, display: "4,521 / 10,000 steps" },
-  { name: "Active Min", value: 57,   goal: 60,    display: "57 / 60 min"           },
-  { name: "Stand",      value: 12,   goal: 12,    display: "12 / 12 hr"            },
-];
-const colors = [t.palette[0], t.palette[1], t.palette[2]];
+// Columns: set these to your data's column names
+const METRIC = "Metric";  // role: metric
+const VALUE = "Value";  // role: value
+const GOAL = "Goal";  // role: goal
 
-// Track colors: ring hue at ~15% opacity
-const trackColors = [
-  "rgba(0,158,115,0.15)",
-  "rgba(196,117,253,0.15)",
-  "rgba(68,103,163,0.15)",
+// Data: replace this block with your own records, one object per row
+const data = [
+  { [METRIC]: "Steps",      [VALUE]: 4521, [GOAL]: 10000 },
+  { [METRIC]: "Active Min", [VALUE]: 57,   [GOAL]: 60 },
+  { [METRIC]: "Stand",      [VALUE]: 12,   [GOAL]: 12 },
 ];
 
-// Percentage completion (clamped to 100)
-const pcts = metrics.map(m =>
-  parseFloat(Math.min(m.value / m.goal * 100, 100).toFixed(1))
-);
+// Plot: reads only data and the constants above
+// Percentage completion, sweep clamped to one full turn
+const pcts = data.map((d) => parseFloat(Math.min(((d[VALUE] ?? 0) / d[GOAL]) * 100, 100).toFixed(1)));
+const fmt = (n) => (n == null ? "n/a" : n.toLocaleString("en-US"));
+const colors = data.map((_, i) => t.palette[i % t.palette.length]);
+// Faint track: the ring's own hex colour at ~15% opacity (alpha byte 0x26)
+const trackColors = colors.map((c) => c + "26");
 
-// Ring geometry: outer → inner, larger radii to fill canvas vertically
-// Outer ring bottom: 600 + 74%×600 = 1044px; gap to text row ~24px
-const radii = ["74%", "56%", "38%"];
-const ringW  = 34;  // CSS px (→ 68 physical px at DPR 2)
+// Rings run outer to inner, evenly spaced, filling the square canvas
+const radii = data.map((_, i) => `${74 - i * (36 / Math.max(data.length - 1, 1))}%`);
+const ringW = 34;  // CSS px (68 physical px at DPR 2)
 
-// --- Init ---
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option ---
 chart.setOption({
   animation: false,
   backgroundColor: "transparent",
@@ -46,49 +43,46 @@ chart.setOption({
     textStyle: { color: t.ink, fontSize: 22, fontWeight: "normal" },
   },
 
-  // Center labels + bottom values row (1200×1200 CSS mount, center at 600,600)
-  // Inner ring inner radius: 38%×600 − 34 = 194px → center space spans y 406–794
+  // Center headline and per-ring labels inside the innermost ring (mount 1200×1200 CSS px, centre 600,600),
+  // then the raw values just below the outer ring
   graphic: {
     elements: [
-      // "Daily Goals" header
       {
         type: "text",
         style: {
-          x: 600, y: 542,
+          x: 600, y: 536,
           text: "Daily Goals",
           fill: t.inkSoft,
-          fontSize: 16,
+          fontSize: 20,
           textAlign: "center",
           fontStyle: "italic",
         },
       },
-      // Per-ring: "Metric: XX.X%" in the ring's color
-      ...metrics.map((m, i) => ({
+      ...data.map((d, i) => ({
         type: "text",
         style: {
-          x: 600, y: 576 + i * 38,
-          text: `${m.name}: ${pcts[i]}%`,
+          x: 600, y: 574 + i * 38,
+          text: `${d[METRIC]}: ${pcts[i]}%`,
           fill: colors[i],
-          fontSize: 22,
+          fontSize: 24,
           fontWeight: "bold",
           textAlign: "center",
         },
       })),
-      // Bottom row: raw values for each metric, just below outer ring
       {
         type: "text",
         style: {
-          x: 600, y: 1068,
-          text: metrics.map(m => m.display).join("   ·   "),
+          x: 600, y: 1066,
+          text: data.map((d) => `${d[METRIC]} ${fmt(d[VALUE])} / ${fmt(d[GOAL])}`).join("   ·   "),
           fill: t.inkSoft,
-          fontSize: 16,
+          fontSize: 20,
           textAlign: "center",
         },
       },
     ],
   },
 
-  series: metrics.map((m, i) => ({
+  series: data.map((d, i) => ({
     type: "gauge",
     startAngle: 90,
     endAngle: -270,   // full circle clockwise from top
