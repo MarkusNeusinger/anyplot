@@ -1,7 +1,7 @@
 // anyplot.ai
 // histogram-epidemic: Epidemic Curve (Epi Curve)
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 81/100 | Updated: 2026-12-13
+// Quality: 82/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -119,9 +119,9 @@ chart.setOption({
       name: type,
       type: "bar",
       stack: "cases",
-      barCategoryGap: "10%",
+      barCategoryGap: "0%",
       data: dates.map((day) => data.find((d) => d[ONSET_DATE] === day && d[CASE_TYPE] === type)?.[CASES] ?? null),
-      itemStyle: { color: t.palette[i] },
+      itemStyle: { color: t.palette[i], borderColor: t.pageBg, borderWidth: 0.5 },
       ...(i === caseTypes.length - 1
         ? {
             markLine: {
