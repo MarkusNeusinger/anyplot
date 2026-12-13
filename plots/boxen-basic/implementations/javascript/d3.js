@@ -1,7 +1,7 @@
 // anyplot.ai
 // boxen-basic: Basic Boxen Plot (Letter-Value Plot)
 // Library: d3 7.9.0 | JavaScript 22.23.2
-// Quality: 92/100 | Updated: 2026-12-13
+// Quality: pending | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
