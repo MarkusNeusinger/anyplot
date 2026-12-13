@@ -2,50 +2,54 @@ library: d3
 language: javascript
 specification_id: spectrogram-basic
 created: '2026-09-09T18:15:41Z'
-updated: '2026-09-09T18:30:46Z'
+updated: '2026-12-13T14:12:24Z'
 generated_by: claude-sonnet
-workflow_run: 34387301082
+workflow_run: 49119291595
 issue: 2927
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/spectrogram-basic/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/spectrogram-basic/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/spectrogram-basic/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/spectrogram-basic/javascript/d3/plot-dark.html
-quality_score: 91
+quality_score: 83
 review:
   strengths:
-  - 'The attempt-1 fix (sub-pixel cell overlap + shape-rendering: crispEdges) fully
-    eliminated the hairline seam artifact - verified by pixel-level zoomed crops of
-    both renders at native 3200x1800 resolution; the heatmap now reads as a smooth,
-    continuous color field.'
-  - Real from-scratch STFT pipeline (Hann window, radix-2 FFT, dB conversion relative
-    to peak) rather than a canned/faked spectrogram.
-  - Y-axis correctly spans the full Nyquist range (0-2,000 Hz for a 4,000 Hz sample
-    rate); x-axis matches the actual analyzed duration.
-  - Colorbar is properly labeled with units (Power (dB)) and its scale direction matches
-    the data (0 dB at top, -70 dB floor at bottom).
-  - Deterministic LCG-seeded noise makes the signal fully reproducible with no external
-    dependencies.
-  - Correct theme-adaptive chrome and Imprint sequential palette in both themes -
-    no clipping at any canvas edge.
+  - Uses the Imprint sequential fields ramp with each theme's own stops (t.seqFields),
+    so the chirp stands out strongly on both pages
+  - Color bar gradient is built from the same stop list via a data join on SVG linearGradient
+    stops, so the bar matches the cells exactly
+  - Real Hann-windowed STFT with a radix-2 FFT and dB relative to peak, clamped at
+    a -70 dB floor
+  - Seam-free heatmap from a sub-pixel rect overlap plus crispEdges
+  - Adaptable data block (role constants, record array, null frames skipped) with
+    domains read from the data
   weaknesses:
-  - Chrome stays close to the library-skeleton defaults (standard D3 axis domain lines,
-    no extra visual-refinement flourishes) - a bit more restraint/polish on axis styling
-    could lift DE-02 further.
-  - Log-frequency axis (spec's "consider" suggestion, given the chirp spans ~3 octaves)
-    was not used - not a hard requirement, but would improve DQ-01/feature coverage.
+  - 'VQ-01 (both): the color bar title "Power (dB)" is set at 13 px in the soft ink,
+    below the 16 px of the other axis titles and the 14 px of its own tick labels,
+    and reads small and faint beside "Frequency (Hz)" → 16 px in the ink token (+3
+    px). Likely cause: bar title .style("font-size", "13px") with fill t.inkSoft.'
+  - 'SC-03 (both): frequency bin k is drawn from k·df up to (k+1)·df and frame f from
+    f·dt to (f+1)·dt, so every cell sits half a bin (≈8 Hz) above and half a hop (≈16
+    ms) before its true centre, the Nyquist row pokes about 8 px above the 2,000 Hz
+    axis end, and the last frame stops ≈0.03 s short of the x-axis end → centre each
+    cell on its bin frequency and frame centre and set both domains to the cells''
+    extent (−df/2 … nyquist+df/2, frame centres ± dt/2). Likely cause: .attr("y",
+    yScale((d.bin + 1) * df)), .attr("x", xScale(d.frame * dt)) and totalTime = (numFrames-1)*dt
+    + winSize/rate.'
+  - 'Suggestion: a logarithmic frequency axis (the Notes'' ''consider'') would spread
+    the 200-1500 Hz sweep''s lower octaves.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1.
-      Chrome: Title "spectrogram-basic · javascript · d3 · anyplot.ai" centered top in dark bold text; "Time (s)" and "Frequency (Hz)" axis labels and tick labels (0-2,000 Hz, 0.0-2.5+ s) in dark/soft-dark ink; colorbar labeled "Power (dB)" with ticks 0 dB to -70 dB. All readable, no clipping at any edge (checked via zoomed crops of title, colorbar, bottom axis, left axis).
-      Data: Diagonal band of blue-violet cells rising from ~200 Hz to ~1,500 Hz across the signal duration (the linear chirp) against a teal/green noise floor, using the Imprint seq (2-stop) sequential scale. Zoomed native-resolution crops confirm no hairline seams between adjacent heatmap cells (the attempt-1 defect is fixed) - color field reads as smooth and continuous.
+      Background: warm off-white #FAF8F1.
+      Chrome: title "spectrogram-basic · javascript · d3 · anyplot.ai" centered in dark bold ink; "Time (s)" and "Frequency (Hz)" axis titles and ticks (0.0-2.5 s, 0-2,000 Hz) in dark ink; color bar on the right with ticks 0 dB to -70 dB and a small soft-ink "Power (dB)" title. All readable, nothing clipped.
+      Data: heatmap of STFT cells; noise floor in pale mint to brand green, the linear chirp as a dark navy/violet diagonal track rising from about 200 Hz at 0 s to about 1,500 Hz at 2.95 s. Imprint seq fields ramp (light stops).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17.
-      Chrome: Same title, axis labels, tick labels, and colorbar now in light ink - all clearly legible. No dark-on-dark issues found.
-      Data: Same diagonal chirp trace, identical teal-to-blue-violet data colors as light render (only chrome flipped, as required). Zoomed crops confirm no seam artifact here either.
+      Background: warm near-black #1A1A17.
+      Chrome: same title, axis titles, ticks and color bar in light ink, all readable; no dark-on-dark text.
+      Data: same chirp, now a pale-blue track on a dark-olive to brand-green noise floor: the continuous ramp correctly switches to the dark fields stops (low values recede, high values bright).
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -54,76 +58,77 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 8
+        score: 7
         max: 8
-        passed: true
-        comment: All text readable in both themes
+        passed: false
+        comment: Title 22px, axis titles 16px, ticks 14px, all readable in both themes;
+          the 13px soft-ink color bar title reads small (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between text, data, or legend elements
+        comment: No text collisions; color bar ticks clear of its title
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Seam artifact from attempt 1 fully resolved; chirp reads as a smooth
-          continuous band. Slight blockiness remains from the inherent STFT bin/frame
-          resolution, an authentic trade-off not a defect
+        comment: Chirp track and noise-floor cells clearly visible; color bar gradient
+          visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Sequential palette, no red-green as sole signal
+        comment: 'Fields ramp spans a wide lightness range: dark-violet chirp on pale-mint
+          floor (light), pale-blue chirp on olive/green floor (dark)'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800), no clipping at any edge, seam artifact
-          gone
+        comment: Heatmap fills the canvas, color bar on the right, no clipping
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive labels with units (Time (s), Frequency (Hz), Power (dB))
+        comment: Time (s), Frequency (Hz), Power (dB) with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Imprint seq tokens used for continuous scale; correct theme backgrounds
-          in both renders
+        comment: 'Imprint seq with the fields stops of each theme (t.seqFields); backgrounds
+          #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 15
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 7
+        score: 4
         max: 8
-        passed: true
-        comment: Custom colorbar, well-chosen margins, real FFT-driven data; no longer
-          undercut by the seam artifact
+        passed: false
+        comment: 'Style-guide baseline: clear title/axis/tick hierarchy, nothing decided
+          beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Smooth unified color field now that the mesh artifact is fixed; chrome
-          stays close to D3 skeleton defaults
+        passed: false
+        comment: Seam-free heatmap via sub-pixel overlap + crispEdges; color bar exactly
+          as tall as the plot area and aligned to it
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Diagonal chirp trace gives a clear, easy-to-follow focal point
+        passed: false
+        comment: The chirp is the focal point by the data itself; no hierarchy chosen
+          beyond the Notes
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -131,108 +136,119 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct time-frequency heatmap spectrogram
+        comment: Single time-frequency heatmap with color bar; no added panels, lines
+          or callouts (C5)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Colorbar with dB units, clearly labeled axes, real STFT
+        comment: Perceptually ordered Imprint ramp, color bar with dB unit, time/frequency
+          axis labels, continuous sweep track (C1-C4)
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Time on x, frequency on y (full Nyquist range), correct
+        passed: false
+        comment: Time on x, frequency on y, but cells offset by half a bin/hop, top
+          row above the 2,000 Hz axis end and last frame short of the x end (defect
+          line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format; colorbar legend correct
+        comment: Title matches the mandated format; color bar is the key
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Log-frequency axis (spec's optional suggestion) not used
+        comment: Shows a continuous frequency sweep over a noise floor with a 70 dB
+          magnitude range
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Linear chirp signal is a realistic, neutral example
+        comment: Linear chirp test signal, the spec's own example; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Sample rate, duration, frequency range all sensible
+        comment: 4 kHz rate, 3 s (12,000 samples, within 1000-50000), sweep 200->1500
+          Hz read off the axis at t=0 and t≈2.95 s; 256-sample window, 50% overlap
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: fft/noise helpers justified for genuine from-scratch DSP
+        comment: Reads top to bottom; fft and noise are short math helpers above first
+          use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic seeded LCG
+        comment: Fixed-seed LCG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the d3 global
+        comment: Only the d3 global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI
+        comment: FFT written out is allowed (d3 has none); no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, no animation
+        comment: Mount-node contract, svg sized to ANYPLOT_SIZE, no animation
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Idiomatic D3 scales, axes, join, gradient defs
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
-        passed: true
-        comment: From-scratch radix-2 FFT + Hann windowing goes well beyond basic
-          D3 usage
+        passed: false
+        comment: Data join of cell rects, d3 scales/axes, piecewise scaleLinear with
+          one domain value per ramp stop
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: SVG linearGradient in defs with its stops bound by a data join to
+          the theme ramp
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T14:08:42Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
-  - manual-ticks
+  - html-export
   patterns:
   - data-generation
   - matrix-construction
-  dataprep:
-  - binning
+  dataprep: []
   styling:
   - custom-colormap
+  - gradient-fill
