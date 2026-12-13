@@ -134,7 +134,7 @@ chart.setOption({
     {
       name: "Bids",
       type: "line",
-      step: "end",
+      step: "start",
       data: bidData,
       symbol: "none",
       lineStyle: { color: t.palette[0], width: 2 },
@@ -164,7 +164,7 @@ chart.setOption({
     {
       name: "Asks",
       type: "line",
-      step: "start",
+      step: "end",
       data: askFromMid,
       symbol: "none",
       lineStyle: { color: t.palette[4], width: 2 },
