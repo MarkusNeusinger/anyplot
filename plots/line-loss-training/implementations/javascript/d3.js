@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-loss-training: Training Loss Curve
-// Library: d3 7.9.0 | JavaScript 22.23.2
-// Quality: 90/100 | Created: 2026-09-05
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 88/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -9,34 +9,44 @@ const margin = { top: 132, right: 70, bottom: 90, left: 110 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data: deterministic training run (fixed-seed LCG, no Math.random) ------
+// Columns: set these to your data's column names
+const EPOCH = "Epoch"; // role: epoch
+const TRAIN_LOSS = "Training loss"; // role: train_loss
+const VAL_LOSS = "Validation loss"; // role: val_loss
+
+// Data: replace this block with your own records, one object per row
 let seed = 42;
 const rand = () => {
   seed = (seed * 1664525 + 1013904223) % 4294967296;
   return seed / 4294967296;
 };
-
-const epochs = d3.range(1, 61);
-const overfitStart = 30;
-const history = epochs.map((epoch) => {
+const data = d3.range(1, 61).map((epoch) => {
   const smooth = 2.7 * Math.exp(-epoch / 17) + 0.06;
-  const trainLoss = Math.max(0.02, smooth + (rand() - 0.5) * 0.03);
-  const overfitTerm =
-    epoch > overfitStart ? 0.0011 * (epoch - overfitStart) ** 2 : 0;
-  const valLoss = Math.max(
-    0.02,
-    smooth + 0.1 + overfitTerm + (rand() - 0.5) * 0.05,
-  );
-  return { epoch, trainLoss, valLoss };
+  const overfitTerm = epoch > 30 ? 0.0011 * (epoch - 30) ** 2 : 0;
+  return {
+    [EPOCH]: epoch,
+    [TRAIN_LOSS]: Math.max(0.02, smooth + (rand() - 0.5) * 0.03),
+    [VAL_LOSS]: Math.max(
+      0.02,
+      smooth + 0.1 + overfitTerm + (rand() - 0.5) * 0.05,
+    ),
+  };
 });
 
-const minValPoint = history.reduce((best, d) =>
-  d.valLoss < best.valLoss ? d : best,
+// Plot: reads only data and the constants above
+const valid = data.filter(
+  (d) => d[EPOCH] != null && d[TRAIN_LOSS] != null && d[VAL_LOSS] != null,
+);
+const minValPoint = valid.reduce((best, d) =>
+  d[VAL_LOSS] < best[VAL_LOSS] ? d : best,
 );
 
 // --- Scales -------------------------------------------------------------------
-const x = d3.scaleLinear().domain(d3.extent(epochs)).range([0, iw]);
-const maxLoss = d3.max(history, (d) => Math.max(d.trainLoss, d.valLoss));
+const x = d3
+  .scaleLinear()
+  .domain(d3.extent(valid, (d) => d[EPOCH]))
+  .range([0, iw]);
+const maxLoss = d3.max(valid, (d) => Math.max(d[TRAIN_LOSS], d[VAL_LOSS]));
 const y = d3
   .scaleLinear()
   .domain([0, maxLoss * 1.08])
@@ -56,7 +66,7 @@ const g = svg
 // --- Gridlines (y-axis only) -----------------------------------------------------
 g.append("g")
   .attr("class", "grid")
-  .call(d3.axisLeft(y).tickSize(-iw).tickFormat(""))
+  .call(d3.axisLeft(y).ticks(6).tickSize(-iw).tickFormat(""))
   .call((sel) => sel.select(".domain").remove())
   .selectAll("line")
   .attr("stroke", t.grid);
@@ -82,7 +92,7 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "16px")
-  .text("Epoch");
+  .text(EPOCH);
 
 g.append("text")
   .attr("transform", "rotate(-90)")
@@ -95,8 +105,8 @@ g.append("text")
 
 // --- Reference marker: epoch of minimum validation loss ------------------------
 g.append("line")
-  .attr("x1", x(minValPoint.epoch))
-  .attr("x2", x(minValPoint.epoch))
+  .attr("x1", x(minValPoint[EPOCH]))
+  .attr("x2", x(minValPoint[EPOCH]))
   .attr("y1", 0)
   .attr("y2", ih)
   .attr("stroke", t.ink)
@@ -105,20 +115,20 @@ g.append("line")
   .attr("opacity", 0.5);
 
 g.append("text")
-  .attr("x", x(minValPoint.epoch))
+  .attr("x", x(minValPoint[EPOCH]))
   .attr("y", -32)
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
-  .style("font-size", "14px")
-  .text(`min val loss · epoch ${minValPoint.epoch}`);
+  .style("font-size", "16px")
+  .text(`min val loss · epoch ${minValPoint[EPOCH]}`);
 
-// --- Generalization-gap fill: d3.area() between train/val after the overfit point
-const gapData = history.filter((d) => d.epoch >= overfitStart);
+// --- Generalization-gap fill: d3.area() between train/val from the optimum on --
+const gapData = valid.filter((d) => d[EPOCH] >= minValPoint[EPOCH]);
 const gapArea = d3
   .area()
-  .x((d) => x(d.epoch))
-  .y0((d) => y(d.trainLoss))
-  .y1((d) => y(d.valLoss))
+  .x((d) => x(d[EPOCH]))
+  .y0((d) => y(d[TRAIN_LOSS]))
+  .y1((d) => y(d[VAL_LOSS]))
   .curve(d3.curveMonotoneX);
 
 g.append("path")
@@ -129,36 +139,30 @@ g.append("path")
   .attr("d", gapArea);
 
 // --- Loss curves ----------------------------------------------------------------
-const line = (accessor) =>
+const line = (column) =>
   d3
     .line()
-    .x((d) => x(d.epoch))
-    .y((d) => y(accessor(d)))
+    .x((d) => x(d[EPOCH]))
+    .y((d) => y(d[column]))
     .curve(d3.curveMonotoneX);
 
 g.append("path")
-  .datum(history)
+  .datum(valid)
   .attr("fill", "none")
   .attr("stroke", t.palette[0])
   .attr("stroke-width", 3.5)
-  .attr(
-    "d",
-    line((d) => d.trainLoss),
-  );
+  .attr("d", line(TRAIN_LOSS));
 
 g.append("path")
-  .datum(history)
+  .datum(valid)
   .attr("fill", "none")
   .attr("stroke", t.palette[1])
   .attr("stroke-width", 3.5)
-  .attr(
-    "d",
-    line((d) => d.valLoss),
-  );
+  .attr("d", line(VAL_LOSS));
 
 g.append("circle")
-  .attr("cx", x(minValPoint.epoch))
-  .attr("cy", y(minValPoint.valLoss))
+  .attr("cx", x(minValPoint[EPOCH]))
+  .attr("cy", y(minValPoint[VAL_LOSS]))
   .attr("r", 8)
   .attr("fill", t.pageBg)
   .attr("stroke", t.palette[1])
@@ -167,19 +171,31 @@ g.append("circle")
 // --- Legend -----------------------------------------------------------------------
 const legend = g.append("g").attr("transform", `translate(${iw - 210}, 10)`);
 const legendItems = [
-  { label: "Training loss", color: t.palette[0] },
-  { label: "Validation loss", color: t.palette[1] },
+  { label: TRAIN_LOSS, color: t.palette[0] },
+  { label: VAL_LOSS, color: t.palette[1] },
+  { label: "Generalization gap", color: t.palette[1], band: true },
 ];
 legendItems.forEach((item, i) => {
   const row = legend.append("g").attr("transform", `translate(0, ${i * 30})`);
-  row
-    .append("line")
-    .attr("x1", 0)
-    .attr("x2", 26)
-    .attr("y1", 0)
-    .attr("y2", 0)
-    .attr("stroke", item.color)
-    .attr("stroke-width", 3.5);
+  if (item.band) {
+    row
+      .append("rect")
+      .attr("x", 0)
+      .attr("y", -9)
+      .attr("width", 26)
+      .attr("height", 18)
+      .attr("fill", item.color)
+      .attr("fill-opacity", 0.12);
+  } else {
+    row
+      .append("line")
+      .attr("x1", 0)
+      .attr("x2", 26)
+      .attr("y1", 0)
+      .attr("y2", 0)
+      .attr("stroke", item.color)
+      .attr("stroke-width", 3.5);
+  }
   row
     .append("text")
     .attr("x", 36)
