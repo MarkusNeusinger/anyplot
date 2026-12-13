@@ -81,7 +81,13 @@ const maxSetSize = d3.max(setSizes, (d) => d.size);
 const xSetBar = d3.scaleLinear().domain([0, maxSetSize]).nice().range([0, setBarWidth]);
 
 const maxDegree = d3.max(intersections, (d) => d.members.length);
-const degreeColor = d3.scaleSequential(d3.interpolateRgbBasis(t.seq)).domain([1, maxDegree]);
+const degrees = Array.from(new Set(intersections.map((d) => d.members.length))).sort((a, b) => a - b);
+const degreeRamp = d3
+  .scaleLinear()
+  .domain(t.seqMarks.map(([p]) => 1 + p * (maxDegree - 1)))
+  .range(t.seqMarks.map(([, c]) => c))
+  .clamp(true);
+const degreeColor = (deg) => degreeRamp(deg);
 
 // --- SVG mount ----------------------------------------------------------
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
@@ -97,57 +103,37 @@ svg
   .style("font-weight", "600")
   .text("upset-basic · javascript · d3 · anyplot.ai");
 
-// Degree color legend (top right)
-const legendWidth = 140;
-const legendHeight = 12;
-const legendX = width - margin.right - legendWidth;
-const legendY = 34;
-const gradient = svg
-  .append("defs")
-  .append("linearGradient")
-  .attr("id", "upset-degree-gradient")
-  .attr("x1", "0%")
-  .attr("x2", "100%")
-  .attr("y1", "0%")
-  .attr("y2", "0%");
-d3.range(7).forEach((k) => {
-  const deg = 1 + (k / 6) * (maxDegree - 1);
-  gradient
-    .append("stop")
-    .attr("offset", `${(k / 6) * 100}%`)
-    .attr("stop-color", degreeColor(deg));
-});
-svg
-  .append("rect")
-  .attr("x", legendX)
-  .attr("y", legendY)
-  .attr("width", legendWidth)
-  .attr("height", legendHeight)
-  .attr("fill", "url(#upset-degree-gradient)");
+// Degree legend (top right): one swatch per intersection degree
+const legendSwatch = 16;
+const legendEntryWidth = 104;
+const legendX = width - margin.right - legendEntryWidth * degrees.length;
+const legendY = 38;
 svg
   .append("text")
   .attr("x", legendX)
-  .attr("y", legendY - 8)
-  .attr("text-anchor", "start")
+  .attr("y", legendY - 12)
   .attr("fill", t.inkSoft)
-  .style("font-size", "12px")
-  .text("1 set");
-svg
-  .append("text")
-  .attr("x", legendX + legendWidth)
-  .attr("y", legendY - 8)
-  .attr("text-anchor", "end")
-  .attr("fill", t.inkSoft)
-  .style("font-size", "12px")
-  .text(`${maxDegree} sets`);
-svg
-  .append("text")
-  .attr("x", legendX + legendWidth / 2)
-  .attr("y", legendY + legendHeight + 16)
-  .attr("text-anchor", "middle")
-  .attr("fill", t.inkSoft)
-  .style("font-size", "11px")
+  .style("font-size", "14px")
   .text("Intersection degree");
+const legendEntry = svg
+  .append("g")
+  .selectAll("g")
+  .data(degrees)
+  .join("g")
+  .attr("transform", (deg, i) => `translate(${legendX + i * legendEntryWidth},${legendY})`);
+legendEntry
+  .append("rect")
+  .attr("width", legendSwatch)
+  .attr("height", legendSwatch)
+  .attr("fill", (deg) => degreeColor(deg));
+legendEntry
+  .append("text")
+  .attr("x", legendSwatch + 8)
+  .attr("y", legendSwatch / 2)
+  .attr("dominant-baseline", "middle")
+  .attr("fill", t.inkSoft)
+  .style("font-size", "14px")
+  .text((deg) => `${deg} ${deg === 1 ? "set" : "sets"}`);
 
 // Alternating row stripes for matrix readability
 rowNames.forEach((name, i) => {
@@ -189,7 +175,7 @@ svg
 
 const setBarScale = d3.scaleLinear().domain([0, maxSetSize]).nice().range([matrixLeft, matrixLeft - setBarWidth]);
 const setBarAxis = svg.append("g").attr("transform", `translate(0,${matrixBottom})`).call(d3.axisBottom(setBarScale).ticks(3));
-setBarAxis.selectAll("text").attr("fill", t.inkSoft).style("font-size", "13px");
+setBarAxis.selectAll("text").attr("fill", t.inkSoft).style("font-size", "14px");
 setBarAxis.selectAll("line").attr("stroke", t.grid);
 setBarAxis.select(".domain").attr("stroke", t.inkSoft);
 svg
@@ -214,7 +200,7 @@ svg
   .attr("fill", (d) => degreeColor(d.members.length));
 
 const countAxis = svg.append("g").attr("transform", `translate(${matrixLeft},0)`).call(d3.axisLeft(yCount).ticks(5));
-countAxis.selectAll("text").attr("fill", t.inkSoft).style("font-size", "13px");
+countAxis.selectAll("text").attr("fill", t.inkSoft).style("font-size", "14px");
 countAxis.selectAll("line").attr("stroke", t.grid);
 countAxis.select(".domain").attr("stroke", t.inkSoft);
 svg
