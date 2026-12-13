@@ -9,9 +9,10 @@ const margin = { top: 100, right: 60, bottom: 90, left: 100 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data (in-memory, deterministic LCG) ------------------------------------
-// Bolt shear-strength measurements (N), quality-control sample with a slight
-// right skew from occasional over-torqued fasteners.
+// Columns: set these to your data's column names
+const STRENGTH = "Shear Strength (N)"; // role: values
+
+// Seeded generator: the browser has no seeded RNG
 let seed = 42;
 function lcg() {
   seed = (seed * 1664525 + 1013904223) % 4294967296;
@@ -23,34 +24,33 @@ function gaussian() {
   return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
 }
 
-const shearStrength = [];
-for (let i = 0; i < 420; i++) {
+// Data: bolt shear-strength measurements (N), quality-control sample with a
+// slight right skew from occasional over-torqued fasteners
+const data = Array.from({ length: 420 }, () => {
   const base = 820 + gaussian() * 45;
   const skewBump = lcg() < 0.12 ? lcg() * 90 : 0;
-  shearStrength.push(base + skewBump);
-}
+  return { [STRENGTH]: base + skewBump };
+});
 
-// Over-torque caution zone: mean + 1.5 standard deviations, derived from the
-// sample itself rather than a hard-coded spec number.
-const overTorqueThreshold = d3.mean(shearStrength) + 1.5 * d3.deviation(shearStrength);
+// Plot: reads only data and the constants above
+const values = data.map((d) => d[STRENGTH]).filter((v) => v != null);
+const bins = d3
+  .bin()
+  .domain(d3.extent(values))
+  .thresholds(Math.round(Math.sqrt(values.length)) + 3)(values);
 
-// --- Bins ---------------------------------------------------------------
-const binGenerator = d3.bin().domain(d3.extent(shearStrength)).thresholds(24);
-const bins = binGenerator(shearStrength);
-
-// --- SVG mount ----------------------------------------------------------
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
 const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
 
-// --- Scales ---------------------------------------------------------------
-const x = d3.scaleLinear().domain(d3.extent(shearStrength)).nice().range([0, iw]);
+// Scales
+const x = d3.scaleLinear().domain(d3.extent(values)).nice().range([0, iw]);
 const y = d3
   .scaleLinear()
   .domain([0, d3.max(bins, (d) => d.length)])
   .nice()
   .range([ih, 0]);
 
-// --- Gridlines (y-axis only) -----------------------------------------------
+// Gridlines (y-axis only)
 g.append("g")
   .selectAll("line")
   .data(y.ticks(6))
@@ -62,34 +62,21 @@ g.append("g")
   .attr("stroke", t.grid)
   .attr("stroke-width", 1);
 
-// --- Bars ---------------------------------------------------------------
-// Bins beyond the over-torque caution zone are flagged in amber (the Imprint
-// warning anchor) so the skewed tail the data already contains reads as a
-// deliberate QC signal instead of just "the rightmost bars".
+// Bars: contiguous bins, thin page-colored edges keep them distinguishable
 const bars = g
   .selectAll("rect.bar")
   .data(bins)
   .join("rect")
   .attr("class", "bar")
-  .attr("x", (d) => x(d.x0) + 1)
+  .attr("x", (d) => x(d.x0))
   .attr("y", (d) => y(d.length))
-  .attr("width", (d) => Math.max(0, x(d.x1) - x(d.x0) - 1))
+  .attr("width", (d) => Math.max(0, x(d.x1) - x(d.x0)))
   .attr("height", (d) => ih - y(d.length))
-  .attr("fill", (d) => ((d.x0 + d.x1) / 2 >= overTorqueThreshold ? t.amber : t.palette[0]))
+  .attr("fill", t.palette[0])
   .attr("stroke", t.pageBg)
-  .attr("stroke-width", 1);
+  .attr("stroke-width", 1.5);
 
-// --- Over-torque reference line ------------------------------------------
-g.append("line")
-  .attr("x1", x(overTorqueThreshold))
-  .attr("x2", x(overTorqueThreshold))
-  .attr("y1", 0)
-  .attr("y2", ih)
-  .attr("stroke", t.inkSoft)
-  .attr("stroke-width", 1.5)
-  .attr("stroke-dasharray", "5,4");
-
-// --- Axes -------------------------------------------------------------------
+// Axes
 const xAxis = g
   .append("g")
   .attr("transform", `translate(0,${ih})`)
@@ -98,20 +85,19 @@ const yAxis = g.append("g").call(d3.axisLeft(y).ticks(6).tickSizeOuter(0));
 
 for (const ax of [xAxis, yAxis]) {
   ax.selectAll("text").attr("fill", t.inkSoft).style("font-size", "14px");
-  ax.selectAll("line").attr("stroke", t.inkSoft);
   ax.select(".domain").attr("stroke", t.inkSoft);
 }
 xAxis.selectAll("line").remove();
 yAxis.selectAll("line").remove();
 
-// --- Axis labels --------------------------------------------------------
+// Axis labels
 g.append("text")
   .attr("x", iw / 2)
   .attr("y", ih + 60)
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "16px")
-  .text("Shear Strength (N)");
+  .text(STRENGTH);
 
 g.append("text")
   .attr("transform", "rotate(-90)")
@@ -122,17 +108,7 @@ g.append("text")
   .style("font-size", "16px")
   .text("Number of Fasteners");
 
-// --- Over-torque legend (explains the amber semantic, top-right of chart) --
-const legend = g.append("g").attr("transform", `translate(${iw - 230}, 6)`);
-legend.append("rect").attr("width", 14).attr("height", 14).attr("y", -11).attr("fill", t.amber);
-legend
-  .append("text")
-  .attr("x", 20)
-  .attr("fill", t.inkSoft)
-  .style("font-size", "13px")
-  .text(`Over-torque risk (>${Math.round(overTorqueThreshold)} N)`);
-
-// --- Title --------------------------------------------------------------
+// Title
 svg
   .append("text")
   .attr("x", width / 2)
@@ -143,13 +119,8 @@ svg
   .style("font-weight", "600")
   .text("histogram-basic · javascript · d3 · anyplot.ai");
 
-// --- Hover tooltips (interactive; opacity 0 by default, invisible in the ---
-// --- static PNG, revealed via d3 mouse events in the exported HTML) --------
-const tooltip = svg
-  .append("g")
-  .attr("class", "tooltip")
-  .style("opacity", 0)
-  .style("pointer-events", "none");
+// Hover tooltips (opacity 0 by default, revealed by mouse events in the HTML)
+const tooltip = svg.append("g").style("opacity", 0).style("pointer-events", "none");
 const tooltipRect = tooltip.append("rect").attr("fill", t.elevatedBg).attr("stroke", t.inkSoft).attr("rx", 4);
 const tooltipText = tooltip.append("text").attr("fill", t.ink).style("font-size", "13px");
 
