@@ -2,108 +2,101 @@ library: d3
 language: javascript
 specification_id: lift-curve
 created: '2026-09-05T06:21:34Z'
-updated: '2026-09-05T06:32:58Z'
+updated: '2026-12-13T10:53:49Z'
 generated_by: claude-sonnet
-workflow_run: 33949297727
+workflow_run: 49100198003
 issue: 2379
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/lift-curve/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/lift-curve/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/lift-curve/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/lift-curve/javascript/d3/plot-dark.html
-quality_score: 91
+quality_score: 86
 review:
   strengths:
-  - 'Complete feature set: cumulative lift curve, dashed y=1 random-selection reference
-    line with label, and decile markers at every 10% with value labels at 20/40/60/80/100
-    — matches spec''s ''consider showing decile markers or actual values at key percentiles''
-    guidance directly.'
-  - 'Realistic, reproducible synthetic data: logistic-based churn simulation with
-    a latent quality score driving both outcome and a noisy predicted score, seeded
-    via a fixed LCG (seed 42) for determinism.'
-  - 'Correct Imprint palette and theme handling: single #009E73 series identical across
-    light/dark, backgrounds match #FAF8F1/#1A1A17, all chrome (grid, ticks, reference
-    line, labels) correctly threaded through ANYPLOT_TOKENS.'
-  - Direct labeling ('Model', 'Random selection (lift = 1)') instead of a legend box
-    keeps the chart clean and readable in a static PNG while still being self-explanatory.
-  - 'Nice idiomatic D3 touches: d3.bisector for percentile lookup, decile markers
-    stroked with the page background for contrast/pop, y-axis-only gridlines for a
-    subtle, uncluttered look.'
+  - 'Direct labeling: ''Model'' in the series color at the curve start and ''Random
+    selection (lift = 1)'' at the end of the dashed reference line replace a legend
+    box'
+  - Decile markers located with d3.bisector sit exactly on the curve, haloed with
+    the page color; value labels on alternate deciles (2.3x ... 1.0x) match the curve
+  - Unsmoothed cumulative lift curve computed from 3000 ranked customers, ending exactly
+    at 1.0x at 100%
+  - 'All chrome threaded through ANYPLOT_TOKENS: readable in both themes with identical
+    #009E73 data color'
+  - Column constants (Y_TRUE, Y_SCORE) and a filtered ranking step make the data block
+    swappable
   weaknesses:
-  - Title occupies only ~35% of plot width at 22px — well under the 50-70% guideline;
-    a slightly larger/bolder title would strengthen the visual hierarchy (minor, non-blocking).
-  - Distinctive D3 usage is solid but modest (bisector-based lookup, join pattern)
-    — no library-unique technique (e.g. a custom curve interpolation or brush-free
-    annotation layer) beyond what the skeleton pattern already suggests.
-  - The raw per-customer curve is jagged/noisy near x=0-10%; while realistic, a very
-    light smoothing or slightly thicker stroke there could make the steep decline
-    read a touch more polished without losing authenticity.
+  - 'Suggestion: the running churn count (lines 48-52) could use d3.cumsum(ranked,
+    (d) => d[Y_TRUE]), which the d3 prompt names.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Title "Model Lift Chart · lift-curve · javascript · d3 · anyplot.ai" in dark bold text, centered top. X-axis "Population Targeted (%)" and Y-axis "Cumulative Lift" labels in dark ink, similarly sized. Tick labels ("0%"..."100%", "0.0×"..."4.0×") in soft gray, all clearly legible against the light background. Subtle horizontal gridlines only.
-      Data: Single green (#009E73) lift curve starting near 4.05× and descending to 1.0× at 100%, with 10 green decile-marker dots (white/page-background stroke for contrast) and bold black value labels at the 20/40/60/80/100 marks (2.3×, 1.8×, 1.5×, 1.2×, 1.0×). Dashed gray reference line at y=1.0× labeled "Random selection (lift = 1)". Green "Model" label near curve start.
-      Legibility verdict: PASS — all text is dark-on-light and clearly readable, no overlaps.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'Model Lift Chart · lift-curve · javascript · d3 · anyplot.ai' centered top (~36% width); axis titles 'Population Targeted (%)' and 'Cumulative Lift' in dark ink; ticks 0%-100% and 0.0x-4.0x in soft gray; subtle horizontal grid only. All readable.
+      Data: single #009E73 lift curve from ~4.05x at 0% falling to 1.0x at 100%, jagged in the first 10% then smooth; 10 green decile dots with page-colored halo, bold dark value labels 2.3x/1.8x/1.5x/1.2x/1.0x at 20/40/60/80/100%; dashed dark-gray y=1 reference line across the axis, labeled 'Random selection (lift = 1)' at the right; green 'Model' label at the curve start.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Same title, axis labels, and tick labels now rendered in light/off-white and soft light-gray tones, clearly visible against the dark background. Gridlines remain subtle and visible.
-      Data: Curve, decile markers, and decile value labels use the identical #009E73 green and layout as the light render — only chrome (text/gridline/background colors) flips. Decile value labels flip to white bold text for contrast on dark. Dashed reference line remains visible in light gray.
-      Legibility verdict: PASS — no dark-on-dark issues found; all text and data elements are clearly distinguishable from the near-black background.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title and axis titles in off-white, ticks in light gray, grid subtle but visible; no dark-on-dark text.
+      Data: curve, markers and 'Model' label in the identical #009E73; value labels flip to light ink; dashed reference line flips to light gray and stays visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes; title runs slightly small relative
-          to width but never a legibility issue
+        comment: Title 22px, axis titles 17px, ticks 14px, value labels 15px bold,
+          all at or above the d3 prompt's sizes and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between text, curve, markers, or reference line
+        comment: No text collides with text, curve, markers or the reference line;
+          the 1.0x label sits clear above the endpoint marker
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Line and decile markers clearly visible; marker size/stroke appropriate
-          for the density
+        comment: 3.5px curve and r=7 decile markers with a page-colored stroke stand
+          out clearly in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single-hue green with sufficient contrast on both backgrounds; no
-          red/green sole signal
+        comment: Single green series plus a gray dashed reference; no red-green signal,
+          good contrast on both surfaces
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; no clipping or overflow, well-proportioned margins
+        comment: Canvas gate passed (3200x1800); plot fills the canvas, 260px right
+          margin holds the reference label, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis labels with units (%, ×)
+        comment: '''Population Targeted (%)'' and ''Cumulative Lift'' with x-suffixed
+          ticks: descriptive, with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73, identical across themes; backgrounds match
-          Imprint spec'
+        comment: 'Curve and markers #009E73 identical in both themes; backgrounds
+          #FAF8F1 / #1A1A17; chrome from tokens'
     design_excellence:
-      score: 14
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -111,22 +104,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Custom decile annotations, direct labeling, contrasting marker strokes
-          — above generic defaults
+        comment: 'Beyond baseline: direct labeling (''Model'' in series color, reference-line
+          label at its right end) replaces a legend; x-suffixed lift ticks and bold
+          value labels set a clear type hierarchy'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Minimal chrome (no boxed frame), subtle y-only gridlines, generous
-          whitespace
+        comment: 'Beyond baseline: decile markers haloed with the page color so they
+          read on top of the line; value labels on alternate deciles only to keep
+          the curve uncluttered'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Clear focal curve with decile call-outs and a comparison baseline,
-          though hierarchy is fairly conventional
+        passed: false
+        comment: Decile markers and values are what the Notes suggest; no further
+          focal point chosen
     spec_compliance:
       score: 15
       max: 15
@@ -136,27 +131,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct lift curve
+        comment: Correct lift curve, no unasked encodings
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: x=% targeted, y=cumulative lift, y=1 reference line, decile markers
-          all present
+        comment: x = % population targeted, y = cumulative lift, dashed y=1 reference
+          across the full axis, decile markers with values (C1-C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X/Y mapping correct, full 0-100% range shown
+        comment: Curve drawn through computed values (linear, unsmoothed), markers
+          via bisector at their percentiles, y from 0 holds 1x and the 4.05x peak,
+          readable ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format with descriptive prefix; direct labels
-          substitute for legend clearly
+        comment: Title 'Model Lift Chart · lift-curve · javascript · d3 · anyplot.ai'
+          correct; direct labels key both lines (N/A for a legend box)
     data_quality:
       score: 15
       max: 15
@@ -166,20 +163,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Curve, deciles, and reference line together cover all plot-type aspects
+        comment: 'Steep erratic start, gradual descent, meets 1x at 100%: all aspects
+          of a lift curve shown'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible churn-prediction scenario
+        comment: Neutral, plausible churn-prediction scenario with 3000 customers
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: n=3000 within recommended range; lift values (1x-4x) realistic for
-          the domain
+        comment: 'Checked: lift ends at exactly 1.0x at 100% (falls out of the computation),
+          top-decile ~2.9x, peak ~4x: realistic; no Check values in Notes'
     code_quality:
       score: 10
       max: 10
@@ -189,56 +187,64 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Only minimal RNG helper functions, no unnecessary abstraction
+        comment: Top to bottom; only short helpers makeLcg (allowed seeded generator)
+          and randNormal
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG (42)
+        comment: Seeded LCG (42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only the global d3 is used, no unused imports
+        comment: Only the global d3 is used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, no fake UI/interactivity
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, no animations, standard join() pattern
+        comment: Mount-node contract respected, synchronous render, current d3 v7
+          API
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: Proper scales/axes/line generator/join() idioms
+        comment: Idiomatic scales with .nice(), axisBottom/axisLeft with tickFormat,
+          d3.line, selection.join, d3.range/d3.sum
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: d3.bisector-based percentile lookup is a nice touch, but overall
-          distinctiveness is modest
+        passed: false
+        comment: d3.bisector for the decile lookup on the curve is a d3-specific utility
+          beyond the mandated pattern
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T10:50:42Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - html-export
   patterns:
   - data-generation
   dataprep:
   - cumulative-sum
   styling:
-  - edge-highlighting
+  - minimal-chrome
+  - publication-ready
