@@ -2,12 +2,12 @@ library: d3
 language: javascript
 specification_id: bar-horizontal
 created: '2026-08-05T17:24:06Z'
-updated: '2026-08-05T17:53:14Z'
+updated: '2026-12-13T07:30:01Z'
 generated_by: claude-sonnet
-workflow_run: 31029478883
+workflow_run: 49081603545
 issue: 1946
-language_version: 22.23.1
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-horizontal/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-horizontal/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-horizontal/javascript/d3/plot-light.html
@@ -15,40 +15,31 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-horiz
 quality_score: 88
 review:
   strengths:
-  - 'Clean, idiomatic D3 usage: scaleBand/scaleLinear, selection.join(), d3.format("~s")
-    for SI-prefix ticks, .nice() domain'
-  - Value-driven opacity ramp (d3.scaleLinear on fill-opacity) creates a clear visual
-    hierarchy that draws the eye to the top-ranked bar without deviating from the
-    Imprint palette
-  - All font sizes explicitly set (16px ticks/labels, 18px axis label, 30px title)
-    and legible in both themes
-  - Bars sorted ascending so the largest value lands at the top of the reversed band
-    scale, matching the spec's ranking guidance
-  - Correct title format, single-series legend correctly omitted, subtle x-axis-only
-    gridlines, rounded bar corners, generous margins
+  - 'Idiomatic D3: scaleBand/scaleLinear with .nice(), selection.join(), axis generators
+    reused for x-only gridlines'
+  - d3-format SI-prefix formatting ('~s' ticks, '.3~s' value labels) derives the 'k'
+    units from raw values
+  - Value-driven opacity ramp plus bold leader label gives a clear focal point while
+    staying in the single Imprint hue
+  - Theme tokens threaded through every text and line element; both renders fully
+    legible
+  - Bars sorted by value with labels at bar ends, horizontal category labels shown
+    in full
   weaknesses:
-  - 'DQ-03: star counts for these specific, well-known named repos deviate substantially
-    from real-world GitHub star counts and even reverse the actual relative ranking
-    (e.g. Vue is shown as the lowest bar despite having far more real stars than Node.js,
-    Bootstrap, VS Code, TensorFlow, and Flutter). Since these are real, easily-verifiable
-    public projects, either scale the values to roughly match real proportions/ranking,
-    or rename the categories to fictional entities to avoid the factual mismatch.'
-  - 'DE-01/DE-03: the opacity ramp and bold top label are a nice touch but the plot
-    still relies on a single accent-color idea for storytelling — a small callout
-    or delta annotation on the leading bar would push this toward publication-grade
-    hierarchy.'
+  - 'Suggestion: a short subtitle naming the snapshot date would give the star counts
+    a time context.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Title "bar-horizontal · javascript · d3 · anyplot.ai" is bold dark ink, centered, fully visible, no clipping. Y-axis category labels (Vue, Bootstrap, TensorFlow, React, Flutter, VS Code, Node.js, freeCodeCamp) are dark, legible, left-aligned with generous left margin. X-axis SI-formatted tick labels (0, 20k...120k) and "GitHub Stars" axis label are soft dark gray, clearly readable. Subtle vertical gridlines aligned to x-ticks, low-opacity, not competing with data.
-      Data: 8 horizontal bars in brand green (#009E73) with a value-driven opacity ramp — the top bar (freeCodeCamp, 119k) is full-opacity and its value label is bold, lower-ranked bars fade slightly toward 62% opacity. Value labels ("119k", "108k", "98.7k", ...) sit just past each bar's end in dark ink.
-      Legibility verdict: PASS — all text reads clearly against the light background, no light-on-light issues.
+      Background: warm off-white, consistent with #FAF8F1.
+      Chrome: title 'bar-horizontal · javascript · d3 · anyplot.ai' bold dark ink, centered, ~37% of width; category labels (Campfire Learn, Nodegarden, Codeforge, Flutterby, Reactor Lite, Tensorleaf, Brightpath, Quillfish) soft dark gray, horizontal, in full; x ticks 0-120k and axis title 'GitHub Stars' readable; subtle vertical gridlines.
+      Data: 8 horizontal bars in #009E73 with an opacity ramp from ~62% (Quillfish, 46.9k) to full (Campfire Learn, 119k), sorted largest at top; value labels at bar ends in dark ink, leader's label bold.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Same title, now in light/near-white ink, fully visible and centered. Y-axis category labels and x-axis tick labels render in light gray, clearly legible against the dark background. Gridlines are subtle light-toned vertical lines at low opacity, matching the light render's density.
-      Data: Same 8 bars in identical brand green (#009E73) with the identical opacity ramp — data colors are unchanged from the light render, confirming only chrome flipped. Value labels are in light ink, fully readable against the dark bars/background, with the top bar's label bold.
-      Legibility verdict: PASS — no dark-on-dark failures; all title/axis/tick/value text is clearly visible against the near-black surface.
+      Background: warm near-black, consistent with #1A1A17.
+      Chrome: title in near-white ink; category and tick labels light gray; axis title light gray; gridlines subtle light lines. No dark-on-dark text.
+      Data: identical #009E73 bars and opacity ramp as the light render (lower bars read darker as the page shows through); value labels in light ink, leader bold.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -59,47 +50,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (16/18/30px); readable in both themes,
-          no overflow
+        comment: All font sizes explicitly set (16px ticks/value labels, 18px axis
+          title, 30px title at 2x device scale); readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text or data elements
+        comment: No text collisions; value labels clear of bars and each other
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 8 bars, well-sized bandwidth with padding, clearly visible
+        comment: 8 bars with comfortable band padding; all clearly visible in both
+          themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single hue with opacity variation, strong contrast against both surfaces
+        comment: Single hue, strong contrast on both surfaces; no color-only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot area ~58% of canvas, balanced margins, nothing cut off
+        comment: Plot fills the 3200x1800 canvas with balanced margins; nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '"GitHub Stars" is descriptive and self-units'
+        comment: '''GitHub Stars'' value axis title is descriptive and carries its
+          unit; category axis is self-explanatory'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73 in both renders; theme-correct backgrounds
-          and chrome'
+        comment: 'Bars in #009E73 (palette[0]) identical in both renders; #FAF8F1
+          / #1A1A17 backgrounds; theme-correct chrome'
     design_excellence:
-      score: 14
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -107,22 +101,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Opacity ramp, rounded bars, typographic hierarchy above library defaults
-          but not fully publication-grade
+        comment: 'Beyond baseline: value-driven opacity ramp within the single Imprint
+          hue, rounded bar corners, bold weight on the leader''s value label giving
+          a typographic hierarchy'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Subtle x-only gridlines, L-shaped frame, generous whitespace, y tick
-          marks removed
+        comment: Category tick marks removed so labels sit cleanly beside bars; value
+          labels at a consistent 14px offset from bar ends
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: Bold full-opacity top bar guides the reader to the leader; no explicit
-          annotation/callout
+        comment: 'Chosen focal point: the leader is full-strength with a bold label
+          while lower ranks recede via the opacity ramp'
     spec_compliance:
       score: 15
       max: 15
@@ -138,45 +133,47 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Consistent bar heights, sorted by value, single color, value labels
-          at bar ends, adequate spacing
+        comment: Consistent bar heights, even gaps, sorted by value, single hue, value
+          labels at bar ends, horizontal category labels in full (C1-C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Value on x, category on y, all data visible
+        comment: Value on x from zero with .nice() domain, category on y, all bars
+          at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format exactly; legend correctly omitted for
-          single series
+        comment: Title matches the mandated format; single series so no legend needed
+          (N/A)
     data_quality:
-      score: 12
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 8 categories, clear monotonic ranking with good spread
+        comment: 8 ranked categories with a clear monotonic spread
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, comprehensible tech/business scenario
+        comment: Comprehensible, neutral technology scenario (GitHub stars of open-source
+          projects)
       - id: DQ-03
         name: Appropriate Scale
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: Star counts for these real, named repos deviate substantially from
-          actual GitHub star counts and reverse the real relative ranking (e.g. Vue
-          shown lowest)
+        passed: true
+        comment: 'Checked: values 46.9k-118.5k are plausible star counts for popular
+          open-source projects; names are fictional so no real-world counts are contradicted;
+          axis 0-120k reads correctly'
     code_quality:
       score: 10
       max: 10
@@ -186,34 +183,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, linear flow
+        comment: Top to bottom; arrow callbacks only
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hardcoded deterministic data
+        comment: Hard-coded deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only the d3 global used, no unused imports
+        comment: Only the d3 global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, appropriate complexity, no fake UI
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Renders into #container per the mount-node contract, current D3
-          v7 API'
+        comment: Mount-node contract, svg sized from ANYPLOT_SIZE, current D3 7 API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -221,21 +217,26 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: scaleBand/scaleLinear, selection.join(), axis generators, .nice()
-          domain
+        comment: scaleBand/scaleLinear with .nice(), selection.join(), axis generators
+          reused for gridlines via tickSize(ih).tickFormat('')
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: d3-format SI-prefix formatting and a derived d3.scaleLinear opacity
-          ramp
+        passed: false
+        comment: d3-format SI-prefix formatters ('~s', '.3~s') and a d3.scaleLinear
+          driving fill-opacity
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T07:26:52Z'
 impl_tags:
   dependencies: []
-  techniques: []
+  techniques:
+  - annotations
   patterns:
   - data-generation
   dataprep: []
   styling:
   - alpha-blending
+  - minimal-chrome
