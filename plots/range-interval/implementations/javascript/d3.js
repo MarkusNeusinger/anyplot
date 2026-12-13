@@ -1,7 +1,7 @@
 // anyplot.ai
 // range-interval: Range Interval Chart
-// Library: d3 7.9.0 | JavaScript 22.23.2
-// Quality: 94/100 | Created: 2026-09-02
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 88/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -9,35 +9,42 @@ const margin = { top: 110, right: 70, bottom: 90, left: 110 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data: monthly temperature range for a temperate city (deg C) ----------
-// Range widths vary (4-11 deg) to show volatile shoulder-season swings (Mar/Apr)
-// against calmer winter and mid-summer stretches.
-const months = [
-  { label: "Jan", min: -2, max: 2, mean: 0.3 },
-  { label: "Feb", min: -1, max: 5, mean: 2.4 },
-  { label: "Mar", min: 2, max: 12, mean: 7.6 },
-  { label: "Apr", min: 6, max: 17, mean: 12.3 },
-  { label: "May", min: 11, max: 20, mean: 16.2 },
-  { label: "Jun", min: 15, max: 23, mean: 19.4 },
-  { label: "Jul", min: 18, max: 26, mean: 22.3 },
-  { label: "Aug", min: 18, max: 25, mean: 21.8 },
-  { label: "Sep", min: 13, max: 20, mean: 16.6 },
-  { label: "Oct", min: 7, max: 14, mean: 10.9 },
-  { label: "Nov", min: 2, max: 8, mean: 5.3 },
-  { label: "Dec", min: -1, max: 3, mean: 1.1 },
+// Columns: set these to your data's column names
+const MONTH = "Month"; // role: category
+const TMIN = "Min temperature (°C)"; // role: min_value
+const TMAX = "Max temperature (°C)"; // role: max_value
+
+// Data: monthly temperature range for a temperate city (deg C)
+const data = [
+  { [MONTH]: "Jan", [TMIN]: -2, [TMAX]: 2 },
+  { [MONTH]: "Feb", [TMIN]: -1, [TMAX]: 5 },
+  { [MONTH]: "Mar", [TMIN]: 2, [TMAX]: 12 },
+  { [MONTH]: "Apr", [TMIN]: 6, [TMAX]: 17 },
+  { [MONTH]: "May", [TMIN]: 11, [TMAX]: 20 },
+  { [MONTH]: "Jun", [TMIN]: 15, [TMAX]: 23 },
+  { [MONTH]: "Jul", [TMIN]: 18, [TMAX]: 26 },
+  { [MONTH]: "Aug", [TMIN]: 18, [TMAX]: 25 },
+  { [MONTH]: "Sep", [TMIN]: 13, [TMAX]: 20 },
+  { [MONTH]: "Oct", [TMIN]: 7, [TMAX]: 14 },
+  { [MONTH]: "Nov", [TMIN]: 2, [TMAX]: 8 },
+  { [MONTH]: "Dec", [TMIN]: -1, [TMAX]: 3 },
 ];
-const coldest = months.reduce((a, b) => (b.min < a.min ? b : a));
-const warmest = months.reduce((a, b) => (b.max > a.max ? b : a));
+
+// Plot: reads only data and the constants above
+const valid = data.filter((d) => d[TMIN] != null && d[TMAX] != null);
+const mid = (d) => (d[TMIN] + d[TMAX]) / 2;
+const coldest = valid.reduce((a, b) => (b[TMIN] < a[TMIN] ? b : a));
+const warmest = valid.reduce((a, b) => (b[TMAX] > a[TMAX] ? b : a));
 
 // --- SVG mount ---------------------------------------------------------------
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
 const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
 
 // --- Scales -------------------------------------------------------------------
-const x = d3.scaleBand().domain(months.map((d) => d.label)).range([0, iw]).padding(0.35);
+const x = d3.scaleBand().domain(data.map((d) => d[MONTH])).range([0, iw]).padding(0.35);
 const y = d3
   .scaleLinear()
-  .domain([d3.min(months, (d) => d.min), d3.max(months, (d) => d.max)])
+  .domain([d3.min(data, (d) => d[TMIN]) - 2, d3.max(data, (d) => d[TMAX]) + 2])
   .nice()
   .range([ih, 0]);
 
@@ -52,12 +59,12 @@ g.append("g")
 // --- Mean trend curve (smoothed d3-shape overlay linking monthly means) --------
 const meanLine = d3
   .line()
-  .x((d) => x(d.label) + x.bandwidth() / 2)
-  .y((d) => y(d.mean))
+  .x((d) => x(d[MONTH]) + x.bandwidth() / 2)
+  .y((d) => y(mid(d)))
   .curve(d3.curveCatmullRom.alpha(0.5));
 
 g.append("path")
-  .datum(months)
+  .datum(valid)
   .attr("fill", "none")
   .attr("stroke", t.ink)
   .attr("stroke-width", 2)
@@ -67,13 +74,13 @@ g.append("path")
 
 // --- Range bars -----------------------------------------------------------------
 g.selectAll("rect.range")
-  .data(months)
+  .data(valid)
   .join("rect")
   .attr("class", "range")
-  .attr("x", (d) => x(d.label))
+  .attr("x", (d) => x(d[MONTH]))
   .attr("width", x.bandwidth())
-  .attr("y", (d) => y(d.max))
-  .attr("height", (d) => y(d.min) - y(d.max))
+  .attr("y", (d) => y(d[TMAX]))
+  .attr("height", (d) => y(d[TMIN]) -y(d[TMAX]))
   .attr("rx", 4)
   .attr("fill", t.palette[0])
   .attr("fill-opacity", 0.55)
@@ -81,12 +88,12 @@ g.selectAll("rect.range")
   .attr("stroke-width", 1.5);
 
 // --- Endpoint markers (min / max emphasis) --------------------------------------
-for (const key of ["min", "max"]) {
-  g.selectAll(`circle.${key}`)
-    .data(months)
+for (const key of [TMIN, TMAX]) {
+  g.selectAll(`circle.${key === TMIN ? "min" : "max"}`)
+    .data(valid)
     .join("circle")
-    .attr("class", key)
-    .attr("cx", (d) => x(d.label) + x.bandwidth() / 2)
+    .attr("class", key === TMIN ? "min" : "max")
+    .attr("cx", (d) => x(d[MONTH]) + x.bandwidth() / 2)
     .attr("cy", (d) => y(d[key]))
     .attr("r", 7)
     .attr("fill", t.palette[0])
@@ -96,10 +103,10 @@ for (const key of ["min", "max"]) {
 
 // --- Extreme-month emphasis (coldest & warmest, sharpens the seasonal story) ----
 for (const [d, key, label] of [
-  [coldest, "min", "Coldest"],
-  [warmest, "max", "Warmest"],
+  [coldest, TMIN, "Coldest"],
+  [warmest, TMAX, "Warmest"],
 ]) {
-  const cx = x(d.label) + x.bandwidth() / 2;
+  const cx = x(d[MONTH]) + x.bandwidth() / 2;
   const cy = y(d[key]);
   g.append("circle")
     .attr("cx", cx)
@@ -111,7 +118,7 @@ for (const [d, key, label] of [
     .attr("stroke-opacity", 0.6);
   g.append("text")
     .attr("x", cx)
-    .attr("y", cy - 20)
+    .attr("y", key === TMIN ? cy + 30 : cy - 20)
     .attr("text-anchor", "middle")
     .attr("fill", t.inkSoft)
     .style("font-size", "13px")
@@ -121,13 +128,13 @@ for (const [d, key, label] of [
 
 // --- Midpoint reference tick -----------------------------------------------------
 g.selectAll("line.mean")
-  .data(months)
+  .data(valid)
   .join("line")
   .attr("class", "mean")
-  .attr("x1", (d) => x(d.label) + x.bandwidth() * 0.18)
-  .attr("x2", (d) => x(d.label) + x.bandwidth() * 0.82)
-  .attr("y1", (d) => y(d.mean))
-  .attr("y2", (d) => y(d.mean))
+  .attr("x1", (d) => x(d[MONTH]) + x.bandwidth() * 0.18)
+  .attr("x2", (d) => x(d[MONTH]) + x.bandwidth() * 0.82)
+  .attr("y1", (d) => y(mid(d)))
+  .attr("y2", (d) => y(mid(d)))
   .attr("stroke", t.ink)
   .attr("stroke-opacity", 0.55)
   .attr("stroke-width", 2);
@@ -148,7 +155,7 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "16px")
-  .text("Month");
+  .text(MONTH);
 
 g.append("text")
   .attr("transform", "rotate(-90)")
