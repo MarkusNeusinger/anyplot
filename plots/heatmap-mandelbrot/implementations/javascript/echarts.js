@@ -1,7 +1,7 @@
 // anyplot.ai
 // heatmap-mandelbrot: Mandelbrot Set Fractal Visualization
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 80/100 | Updated: 2026-12-13
+// Quality: 87/100 | Updated: 2026-12-13
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
@@ -14,7 +14,7 @@ const data = {
   yMin: -1.25,
   yMax: 1.25,
   maxIter: 100,
-  gridHeight: 800, // pixel rows of the raster (>= the spec's 800x600 minimum)
+  gridHeight: 600, // pixel rows of the grid (with the 1.4:1 window: 840x600, above the spec's 800x600 minimum)
 };
 
 // Plot: everything below derives from data
@@ -22,59 +22,57 @@ const { xMin: X_MIN, xMax: X_MAX, yMin: Y_MIN, yMax: Y_MAX, maxIter: MAX_ITER, g
 const DATA_ASPECT = (X_MAX - X_MIN) / (Y_MAX - Y_MIN);
 const GRID_W = Math.round(GRID_H * DATA_ASPECT);
 
-// Imprint sequential field ramp (theme stops) sampled to 256 steps for the exterior;
-// a fixed solid near-black for the bounded interior keeps that data color identical across themes
+// Imprint sequential field ramp (theme stops) sampled to 256 even steps for the visualMap
 const rampAt = (stops, v) => {
   const x = Math.min(1, Math.max(0, v));
   const i = Math.max(1, stops.findIndex(([p]) => p >= x));
   const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
   const f = (x - p0) / (p1 - p0);
   const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
-  return [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f));
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
 };
 const ramp = Array.from({ length: 256 }, (_, k) => rampAt(t.seqFields, k / 255));
-const insideRgb = [11, 11, 10];
+// a fixed solid near-black for the bounded interior keeps that data color identical across themes
+const INSIDE = "#0B0B0A";
 
-// z(n+1) = z(n)^2 + c, smooth-colored via the normalized (fractional) escape
-// count so bands don't appear at integer iteration boundaries.
-function escapeColor(cx, cy) {
+// z(n+1) = z(n)^2 + c. A large bailout radius makes the normalized (fractional) escape
+// count continuous, so no bands appear at integer iteration boundaries.
+const BAILOUT2 = 65536;
+function escapeValue(cx, cy) {
   let zx = 0;
   let zy = 0;
   let n = 0;
-  while (zx * zx + zy * zy <= 4 && n < MAX_ITER) {
+  while (zx * zx + zy * zy <= BAILOUT2 && n < MAX_ITER) {
     const zxNext = zx * zx - zy * zy + cx;
     zy = 2 * zx * zy + cy;
     zx = zxNext;
     n++;
   }
-  if (n === MAX_ITER) return insideRgb;
+  if (n === MAX_ITER) return null; // never escapes: drawn in the solid interior color
   const logZn = Math.log(zx * zx + zy * zy) / 2;
   const smoothN = n + 1 - Math.log(logZn / Math.LN2) / Math.LN2;
   // Gentle gamma so mid-range iteration counts don't crowd the dark end.
-  const frac = Math.pow(Math.max(0, Math.min(1, smoothN / MAX_ITER)), 0.42);
-  return ramp[Math.round(frac * 255)];
+  return Math.pow(Math.max(0, Math.min(1, smoothN / MAX_ITER)), 0.42);
 }
 
-// --- Render the raster once into an offscreen canvas -------------------------
-const raster = document.createElement("canvas");
-raster.width = GRID_W;
-raster.height = GRID_H;
-const rasterCtx = raster.getContext("2d");
-const imageData = rasterCtx.createImageData(GRID_W, GRID_H);
+// One heatmap cell per pixel: [column, row, value]; rows run bottom (Im min) to top
+const cells = [];
 for (let row = 0; row < GRID_H; row++) {
-  const cy = Y_MAX - (row / (GRID_H - 1)) * (Y_MAX - Y_MIN);
+  const cy = Y_MIN + (row / (GRID_H - 1)) * (Y_MAX - Y_MIN);
   for (let col = 0; col < GRID_W; col++) {
     const cx = X_MIN + (col / (GRID_W - 1)) * (X_MAX - X_MIN);
-    const [r, g, b] = escapeColor(cx, cy);
-    const idx = (row * GRID_W + col) * 4;
-    imageData.data[idx] = r;
-    imageData.data[idx + 1] = g;
-    imageData.data[idx + 2] = b;
-    imageData.data[idx + 3] = 255;
+    const v = escapeValue(cx, cy);
+    cells.push(v === null ? { value: [col, row, 0], itemStyle: { color: INSIDE } } : [col, row, v]);
   }
 }
-rasterCtx.putImageData(imageData, 0, 0);
-const fractalImage = raster.toDataURL("image/png");
+const clean = (v) => (Math.round(v * 100) / 100 || 0).toFixed(2);
+const reAt = (col) => X_MIN + (col / (GRID_W - 1)) * (X_MAX - X_MIN);
+const imAt = (row) => Y_MIN + (row / (GRID_H - 1)) * (Y_MAX - Y_MIN);
+// tick on the category nearest each multiple of 0.5 in plane coordinates
+const tickCols = new Set();
+for (let v = Math.ceil(X_MIN * 2) / 2; v <= X_MAX + 1e-9; v += 0.5) tickCols.add(Math.round(((v - X_MIN) / (X_MAX - X_MIN)) * (GRID_W - 1)));
+const tickRows = new Set();
+for (let v = Math.ceil(Y_MIN * 4) / 4; v <= Y_MAX + 1e-9; v += 0.25) tickRows.add(Math.round(((v - Y_MIN) / (Y_MAX - Y_MIN)) * (GRID_H - 1)));
 
 // --- Fit the plane's true aspect ratio inside the mount (letterboxed) --------
 const MARGIN = { top: 130, bottom: 100, left: 120, right: 50 };
@@ -109,51 +107,44 @@ chart.setOption({
     subtextStyle: { color: t.inkSoft, fontSize: 14 },
   },
   grid: { left: gridLeft, right: gridRight, top: gridTop, bottom: gridBottom },
+  visualMap: {
+    show: false,
+    min: 0,
+    max: 1,
+    dimension: 2,
+    inRange: { color: ramp },
+  },
   xAxis: {
-    type: "value",
-    min: X_MIN,
-    max: X_MAX,
+    type: "category",
+    data: Array.from({ length: GRID_W }, (_, c) => c),
     name: "Real axis (Re)",
     nameLocation: "middle",
     nameGap: 36,
     nameTextStyle: { color: t.ink, fontSize: 16 },
-    axisLabel: { color: t.inkSoft, fontSize: 14, formatter: (v) => v.toFixed(2) },
-    axisLine: { onZero: false, lineStyle: { color: t.inkSoft } },
-    axisTick: { onZero: false, lineStyle: { color: t.inkSoft } },
+    axisLabel: { color: t.inkSoft, fontSize: 14, interval: (c) => tickCols.has(c), formatter: (c) => clean(reAt(Number(c))) },
+    axisLine: { lineStyle: { color: t.inkSoft } },
+    axisTick: { alignWithLabel: true, interval: (c) => tickCols.has(c), lineStyle: { color: t.inkSoft } },
     splitLine: { show: false },
   },
   yAxis: {
-    type: "value",
-    min: Y_MIN,
-    max: Y_MAX,
+    type: "category",
+    data: Array.from({ length: GRID_H }, (_, r) => r),
     name: "Imaginary axis (Im)",
     nameLocation: "middle",
     nameGap: 46,
     nameTextStyle: { color: t.ink, fontSize: 16 },
-    axisLabel: { color: t.inkSoft, fontSize: 14, formatter: (v) => v.toFixed(2) },
-    axisLine: { onZero: false, lineStyle: { color: t.inkSoft } },
-    axisTick: { onZero: false, lineStyle: { color: t.inkSoft } },
+    axisLabel: { color: t.inkSoft, fontSize: 14, interval: (r) => tickRows.has(r), formatter: (r) => clean(imAt(Number(r))) },
+    axisLine: { lineStyle: { color: t.inkSoft } },
+    axisTick: { alignWithLabel: true, interval: (r) => tickRows.has(r), lineStyle: { color: t.inkSoft } },
     splitLine: { show: false },
   },
   series: [
     {
-      type: "custom",
-      coordinateSystem: "cartesian2d",
-      data: [[X_MIN, Y_MIN, 0]],
-      renderItem: (_params, api) => {
-        const corner1 = api.coord([X_MIN, Y_MIN]);
-        const corner2 = api.coord([X_MAX, Y_MAX]);
-        return {
-          type: "image",
-          style: {
-            image: fractalImage,
-            x: Math.min(corner1[0], corner2[0]),
-            y: Math.min(corner1[1], corner2[1]),
-            width: Math.abs(corner2[0] - corner1[0]),
-            height: Math.abs(corner1[1] - corner2[1]),
-          },
-        };
-      },
+      type: "heatmap",
+      name: "Escape count",
+      data: cells,
+      progressive: 0,
+      emphasis: { disabled: true },
     },
   ],
 });
