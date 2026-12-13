@@ -1,42 +1,45 @@
 // anyplot.ai
 // ternary-density: Ternary Density Plot
-// Library: d3 7.9.0 | JavaScript 22.23.2
-// Quality: 90/100 | Created: 2026-09-02
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-13
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 
-// --- RNG (fixed-seed LCG — the browser has no seeded Math.random) -----------
-function makeRng(seed) {
-  let state = seed;
-  return function () {
+// Columns: set these to your data's column names
+const SAND = "Sand (%)"; // role: component_a
+const SILT = "Silt (%)"; // role: component_b
+const CLAY = "Clay (%)"; // role: component_c
+
+// Data: synthetic soil-texture samples (sand / silt / clay), three modes
+const data = (() => {
+  // fixed-seed LCG: the browser has no seeded Math.random
+  let state = 42;
+  const rng = () => {
     state = (state * 16807) % 2147483647;
     return (state - 1) / 2147483646;
   };
-}
-const rng = makeRng(42);
+  const sampleCluster = (center, spread, count) => {
+    const rows = [];
+    for (let i = 0; i < count; i++) {
+      const jitter = () => spread * (rng() + rng() + rng() - 1.5);
+      const sand = Math.max(center[0] + jitter(), 1);
+      const silt = Math.max(center[1] + jitter(), 1);
+      const clay = Math.max(center[2] + jitter(), 1);
+      const total = sand + silt + clay;
+      rows.push({ [SAND]: (100 * sand) / total, [SILT]: (100 * silt) / total, [CLAY]: (100 * clay) / total });
+    }
+    return rows;
+  };
+  return [
+    ...sampleCluster([70, 20, 10], 14, 500), // sandy loam
+    ...sampleCluster([15, 55, 30], 12, 450), // silty clay loam
+    ...sampleCluster([30, 25, 45], 13, 350), // clay loam
+  ];
+})();
 
-// --- Data: synthetic soil-texture samples (sand / silt / clay), three modes -
-function sampleCluster(center, spread, count) {
-  const points = [];
-  for (let i = 0; i < count; i++) {
-    const jitter = () => spread * (rng() + rng() + rng() - 1.5);
-    const sand = Math.max(center[0] + jitter(), 1);
-    const silt = Math.max(center[1] + jitter(), 1);
-    const clay = Math.max(center[2] + jitter(), 1);
-    const total = sand + silt + clay;
-    points.push({ sand: (100 * sand) / total, silt: (100 * silt) / total, clay: (100 * clay) / total });
-  }
-  return points;
-}
-
-const samples = [
-  ...sampleCluster([70, 20, 10], 14, 500), // sandy loam
-  ...sampleCluster([15, 55, 30], 12, 450), // silty clay loam
-  ...sampleCluster([30, 25, 45], 13, 350), // clay loam
-];
-
+// Plot: reads only data and the constants above
 // --- Layout -------------------------------------------------------------------
 const margin = { top: 110, right: 170, bottom: 60, left: 60 };
 const iw = width - margin.left - margin.right;
@@ -61,9 +64,9 @@ function project(sand, silt, clay) {
   ];
 }
 
-const points = samples.map((d) => {
-  const [px, py] = project(d.sand, d.silt, d.clay);
-  return { ...d, px, py };
+const points = data.map((d) => {
+  const [px, py] = project(d[SAND], d[SILT], d[CLAY]);
+  return { px, py };
 });
 
 // --- SVG mount ------------------------------------------------------------
@@ -98,7 +101,10 @@ const densityContours = d3.contourDensity()
   .thresholds(14)(points);
 
 const maxDensity = d3.max(densityContours, (d) => d.value);
-const colorScale = d3.scaleSequential(d3.interpolateRgbBasis(t.seq)).domain([0, maxDensity]);
+const colorScale = d3.scaleLinear()
+  .domain(t.seqFields.map(([p]) => p * maxDensity))
+  .range(t.seqFields.map(([, c]) => c))
+  .clamp(true);
 const geoPath = d3.geoPath();
 
 const contourG = g.append("g").attr("clip-path", "url(#tri-clip)");
@@ -131,9 +137,9 @@ g.append("polygon").attr("points", trianglePoints)
   .attr("fill", "none").attr("stroke", t.inkSoft).attr("stroke-width", 2.5);
 
 const vertexLabels = [
-  { pos: apex, dx: 0, dy: -20, anchor: "middle", text: "Sand" },
-  { pos: bottomLeft, dx: -14, dy: 32, anchor: "end", text: "Silt" },
-  { pos: bottomRight, dx: 14, dy: 32, anchor: "start", text: "Clay" },
+  { pos: apex, dx: 0, dy: -20, anchor: "middle", text: SAND.split(" ")[0] },
+  { pos: bottomLeft, dx: -14, dy: 32, anchor: "end", text: SILT.split(" ")[0] },
+  { pos: bottomRight, dx: 14, dy: 32, anchor: "start", text: CLAY.split(" ")[0] },
 ];
 for (const v of vertexLabels) {
   g.append("text")
