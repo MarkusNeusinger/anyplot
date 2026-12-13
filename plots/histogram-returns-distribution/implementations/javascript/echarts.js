@@ -7,7 +7,11 @@
 const t = window.ANYPLOT_TOKENS;
 const { width: W, height: H } = window.ANYPLOT_SIZE;
 
-// --- Data (in-memory, deterministic fixed-seed LCG) -------------------------
+// Columns: set these to your data's column names
+const DATE = "Date"; // role: date
+const RETURNS = "Daily return (%)"; // role: returns
+
+// Data: replace this block with your own records, one object per row
 let seed = 42;
 function rand() {
   seed = (seed * 1103515245 + 12345) & 0x7fffffff;
@@ -18,18 +22,23 @@ function randNormal() {
   const u2 = rand();
   return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
 }
-
-const n = 252; // one trading year of daily returns
-const returns = [];
-for (let i = 0; i < n; i++) {
+// one trading year: weekdays from 2024-01-01, as ISO date strings
+const tradingDays = Array.from({ length: 400 }, (_, day) => new Date(Date.UTC(2024, 0, 1 + day)))
+  .filter((when) => when.getUTCDay() !== 0 && when.getUTCDay() !== 6)
+  .slice(0, 252);
+const data = tradingDays.map((when) => {
   let r = 0.0004 + 0.011 * randNormal(); // ~0.04% mean, 1.1% daily std
   if (rand() < 0.06) {
     // occasional volatility-cluster shock, skewed toward downside (crash risk)
     const sign = rand() < 0.65 ? -1 : 1;
     r += sign * (0.02 + 0.025 * rand());
   }
-  returns.push(r * 100); // percent
-}
+  return { [DATE]: when.toISOString().slice(0, 10), [RETURNS]: r * 100 };
+});
+
+// Plot: reads only data and the constants above
+const returns = data.map((d) => d[RETURNS]).filter((v) => v != null);
+const n = returns.length;
 
 // --- Statistics ---------------------------------------------------------------
 const mean = returns.reduce((a, r) => a + r, 0) / n;
@@ -115,7 +124,7 @@ chart.setOption({
   xAxis: {
     type: "category",
     data: categories,
-    name: "Daily return",
+    name: RETURNS,
     nameLocation: "middle",
     nameGap: 46,
     nameTextStyle: { color: t.ink, fontSize: 16 },
