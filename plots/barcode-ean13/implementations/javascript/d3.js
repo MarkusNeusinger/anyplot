@@ -14,9 +14,14 @@ const R_CODE = ["1110010", "1100110", "1101100", "1000010", "1011100", "1001110"
 // Parity pattern (L/G) for the 6 left digits, selected by the leading digit.
 const PARITY = ["LLLLLL", "LLGLGG", "LLGGLG", "LLGGGL", "LGLLGG", "LGGLLG", "LGGGLL", "LGLGLG", "LGLGGL", "LGGLGL"];
 
-// --- Data: a 12-digit product code, check digit auto-calculated -------------
-const productCode = "590123412345";
-const digits = productCode.split("").map(Number);
+// Columns: set these to your data's column names
+const CODE = "Product code";  // role: code
+
+// Data: a 12- or 13-digit product code (the check digit is calculated below)
+const data = [{ [CODE]: "590123412345" }];
+
+// Plot: reads only data and the constants above
+const digits = [...String(data[0][CODE]).replace(/\D/g, "")].slice(0, 12).map(Number);
 const checksum = (10 - digits.reduce((sum, d, i) => sum + d * (i % 2 === 0 ? 1 : 3), 0) % 10) % 10;
 const code = digits.concat(checksum);
 
@@ -72,8 +77,8 @@ svg.append("rect")
 const moduleX = d3.scaleLinear().domain([0, bits.length]).range([0, barcodeWidth]);
 const moduleW = moduleX(1) - moduleX(0);
 const barData = [...bits]
-  .map((bit, i) => ({ bit, i, guard: inGuard(i) }))
-  .filter((d) => d.bit === "1");
+  .map((bit, i) => ({ bar: Number(bit), i, guard: inGuard(i) }))
+  .filter((d) => d.bar);
 
 svg.append("g")
   .selectAll("rect")
