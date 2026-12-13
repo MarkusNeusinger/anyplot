@@ -1,41 +1,37 @@
 // anyplot.ai
 // line-filled: Filled Line Plot
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 90/100 | Created: 2026-09-05
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 87/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Monthly website traffic (thousands of sessions) over two years.
-const months = [
-  "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-  "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-];
+// Columns: set these to your data's column names
+const MONTH = "Month"; // role: x
+const SESSIONS = "Sessions (thousands)"; // role: y
 
-function lcg(seed) {
+// Data: monthly website traffic over two years (seeded, deterministic)
+const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const makeLcg = (seed) => {
   let state = seed;
   return () => {
     state = (state * 1664525 + 1013904223) % 4294967296;
     return state / 4294967296;
   };
-}
-const rand = lcg(42);
-
-let sessions = 40;
-const traffic = months.map((_, i) => {
+};
+const rand = makeLcg(42);
+const data = Array.from({ length: 24 }, (_, i) => {
   const seasonal = 12 * Math.sin((i / 12) * Math.PI * 2 - Math.PI / 2);
   const trend = i * 0.9;
   const noise = (rand() - 0.5) * 6;
-  sessions = 40 + trend + seasonal + noise;
-  return Math.round(Math.max(sessions, 5) * 10) / 10;
+  return {
+    [MONTH]: monthNames[i % 12],
+    [SESSIONS]: Math.round(Math.max(40 + trend + seasonal + noise, 5) * 10) / 10,
+  };
 });
 
-// --- Init --------------------------------------------------------------------
+// Plot
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option --------------------------------------------------------------------
 chart.setOption({
   animation: false,
   color: t.palette,
@@ -44,12 +40,12 @@ chart.setOption({
     text: "Website Traffic · line-filled · javascript · echarts · anyplot.ai",
     left: "center",
     top: 30,
-    textStyle: { color: t.ink, fontSize: 24, fontWeight: 500 },
+    textStyle: { color: t.ink, fontSize: 28, fontWeight: 500 },
   },
   grid: { left: 90, right: 60, top: 110, bottom: 80 },
   xAxis: {
     type: "category",
-    data: months,
+    data: data.map((d) => d[MONTH]),
     boundaryGap: false,
     axisLabel: { color: t.inkSoft, fontSize: 14 },
     axisLine: { lineStyle: { color: t.inkSoft } },
@@ -58,7 +54,7 @@ chart.setOption({
   },
   yAxis: {
     type: "value",
-    name: "Sessions (thousands)",
+    name: SESSIONS,
     nameLocation: "middle",
     nameGap: 60,
     nameTextStyle: { color: t.ink, fontSize: 16 },
@@ -70,9 +66,8 @@ chart.setOption({
   series: [
     {
       type: "line",
-      data: traffic,
+      data: data.map((d) => d[SESSIONS]),
       showSymbol: false,
-      smooth: 0.2,
       lineStyle: { width: 3.5, color: t.palette[0] },
       areaStyle: {
         color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
@@ -83,7 +78,7 @@ chart.setOption({
       markPoint: {
         symbolSize: 50,
         itemStyle: { color: t.palette[0] },
-        label: { color: "#FFFFFF", fontSize: 12, fontWeight: 600 },
+        label: { color: t.pageBg, fontSize: 12, fontWeight: 600 },
         data: [{ type: "max", name: "Peak" }],
       },
     },

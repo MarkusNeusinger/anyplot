@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-confidence: Line Plot with Confidence Interval
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-13
+// Quality: 87/100 | Updated: 2026-12-13
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
@@ -68,7 +68,7 @@ chart.setOption({
   },
   legend: {
     data: [
-      { name: PREDICTED, icon: "roundRect" },
+      { name: PREDICTED, icon: "path://M0,4 L40,4 L40,8 L0,8 Z" },
       { name: BAND, icon: "roundRect" },
     ],
     top: 56,

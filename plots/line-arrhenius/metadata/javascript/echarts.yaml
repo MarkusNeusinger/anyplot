@@ -2,9 +2,9 @@ library: echarts
 language: javascript
 specification_id: line-arrhenius
 created: '2026-06-24T09:58:52Z'
-updated: '2026-12-13T19:45:08Z'
+updated: '2026-12-13T19:52:30Z'
 generated_by: claude-sonnet
-workflow_run: 49154598896
+workflow_run: 49155294840
 issue: 4408
 language_version: 22.23.5
 library_version: 6.1.0
@@ -12,79 +12,67 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-arrh
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-arrhenius/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-arrhenius/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-arrhenius/javascript/echarts/plot-dark.html
-quality_score: 80
+quality_score: 86
 review:
   strengths:
   - 'Correct Arrhenius mapping: 11 measured points each at its own 1/T and ln(k),
-    with the fit falling as 1/T rises'
-  - Two-line x tick labels give each 1/T position its temperature in K, decreasing
-    left to right as the spec asks
+    with the regression line falling as 1/T rises'
+  - The slope annotation is a data-item label on the fit line series itself ('slope
+    = −Ea/R = −11388 K / Ea = 94.7 kJ/mol'), so it sits at the line and ties the slope
+    to −Ea/R with the sign
+  - Two-line x tick labels via an axisLabel formatter give each 1/T position its temperature
+    in K, decreasing left to right as the spec asks
   - Markers (z 10, page-colored ring) sit visibly on top of the lavender fit line
-    in both themes
-  - R² and Ea are computed from the regression, not typed in (94.7 kJ/mol from a generating
-    95 kJ/mol)
-  - ECharts graphic group used for the summary panel; HTML tooltip reports T, 1/T
-    and ln(k) per point
-  - Theme tokens threaded through all chrome; both renders pass the readability check
+    in both themes; the legend's fit entry uses a per-item path icon that matches
+    the plain line
+  - R², Ea and Ea/R are computed from the regression, not typed in (94.7 kJ/mol from
+    a generating 95 kJ/mol)
+  - Theme tokens threaded through all chrome; HTML tooltip reports T, 1/T and ln(k)
+    per point
   weaknesses:
-  - 'SC-02 (both): the extracted value sits in a ''Kinetics Summary'' box in the right
-    margin, away from the line, and reads ''Ea/R = 11388 K'' without tying it to the
-    slope or its negative sign → an annotation at the fit line such as ''slope = −Ea/R
-    = −11388 K, Ea = 94.7 kJ/mol''. Likely cause: the graphic group at x 1390 holds
-    the only slope text; no label is attached to the line series.'
-  - 'SC-03 (both): the x axis line and its tick marks are drawn at ln(k) = 0 across
-    the middle of the plot while the tick labels sit at the bottom at −12, so ticks
-    and labels are detached → axis line and ticks at the bottom edge with the labels.
-    Likely cause: ECharts'' default xAxis.axisLine.onZero = true; set onZero: false.'
-  - 'VQ-01 (both): axis titles at 14px and y tick labels at 13px are below the ECharts
-    reference (~16px axis titles, 14px ticks), so ''ln(k)'' reads small beside the
-    22px title → axis titles 16px (+2px), y ticks 14px (+1px). Likely cause: nameTextStyle
-    fontSize 14 and yAxis.axisLabel fontSize 13.'
-  - 'VQ-03 (both): the legend glyph for ''Arrhenius fit'' shows a line with a filled
-    circle, but the fit line has no markers → a plain line glyph. Likely cause: the
-    line series'' default legend icon; set legend icon per item (e.g. data: [{name:
-    ''Arrhenius fit'', icon: ''path://…''}] or itemStyle opacity 0 on the symbol).'
-  - 'Suggestion: a round first x tick (1.80 instead of the edge value 1.81 from x_lo)
-    would read cleaner.'
+  - 'Suggestion: the Kinetics Summary panel repeats Ea and Ea/R that the line annotation
+    already states; holding only R² (or moving R² next to the line label) would remove
+    the duplication and free the right margin.'
+  - 'Suggestion: a round first x tick (1.80 instead of the edge value 1.81 taken from
+    x_lo) would read cleaner.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title 'line-arrhenius · javascript · echarts · anyplot.ai' at top center; legend row 'Experimental data' (green dot) and 'Arrhenius fit' (lavender line with a dot glyph); y title 'ln(k)' and x title '1/T (×10⁻³ K⁻¹)' in soft ink, a little small; two-line x ticks '1.81 (553 K)' … '3.30 (303 K)'; y ticks −12 to 9; subtle horizontal grid; x axis line drawn at ln(k)=0 mid-plot. 'Kinetics Summary' box in the right margin: R² = 0.9996, Ea = 94.7 kJ/mol, Ea/R = 11388 K. All readable.
+      Chrome: bold dark title 'line-arrhenius · javascript · echarts · anyplot.ai' top center (~30% of width); legend row 'Experimental data' (green dot) and 'Arrhenius fit' (plain lavender line glyph); y title 'ln(k)' and x title '1/T (×10⁻³ K⁻¹)' in soft ink; two-line x ticks '1.81 (553 K)' … '3.30 (303 K)'; y ticks −12 to 9; subtle horizontal grid; x axis line at the bottom with its labels. Bold annotation 'slope = −Ea/R = −11388 K / Ea = 94.7 kJ/mol' just above-right of the fit line near 2.7×10⁻³. 'Kinetics Summary' box in the right margin: R² = 0.9996, Ea = 94.7 kJ/mol, Ea/R = 11388 K. All text readable.
       Data: 11 #009E73 markers with page-colored rings on a lavender #C475FD regression line falling from about 6.2 to −11.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, legend, axis titles, ticks and the summary box text all in light ink on dark; summary box on the elevated dark fill. No dark-on-dark text.
+      Chrome: title, legend, axis titles, ticks, the line annotation and the summary box all in light ink on dark; summary box on the elevated dark fill. No dark-on-dark text.
       Data: same #009E73 markers and lavender line as the light render; categorical colors identical.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: Title 22px and x ticks 14px meet the reference; axis titles at 14px
-          and y ticks at 13px sit below the ~16px / 14px reference (defect line).
-          All text readable in both themes
+        passed: true
+        comment: Title 22px, axis titles 16px, ticks 14px, legend 14px, annotation
+          15px bold all explicit and at their reference; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; summary box sits outside the plot area
+        comment: 'No collisions: the slope label sits clear above-right of the line,
+          the summary box in the right margin'
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: 11 markers at 14px with page-colored ring are clear on top of the
-          fit; the legend glyph for 'Arrhenius fit' shows a circle the line does not
-          have (defect line)
+        passed: true
+        comment: 11 markers at 14px with page-colored ring clear on top of the fit;
+          legend glyphs match (dot for points, plain line for the fit)
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -96,7 +84,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the canvas; summary box in the right margin, nothing cut
+        comment: Plot fills the canvas; summary box in the right margin; nothing cut
           off
       - id: VQ-06
         name: Axis Labels & Title
@@ -109,10 +97,10 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, fit palette[1]; #FAF8F1 / #1A1A17 backgrounds;
-          chrome theme-correct'
+        comment: 'First series #009E73, fit palette[1]; #FAF8F1 / #1A1A17 surfaces;
+          chrome theme-correct in both renders'
     design_excellence:
-      score: 9
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -120,23 +108,25 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: 'Style-guide baseline: bold title, token chrome; nothing beyond it'
+        comment: 'Style-guide baseline: bold title, token chrome, explicit sizes;
+          nothing decided beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: false
-        comment: Page-colored ring on the markers separates them from the fit line;
-          x grid suppressed for a chart whose x ticks are two-line labels
+        comment: 'Beyond baseline: page-colored ring separates markers from the fit,
+          x grid suppressed for the two-line dual-unit ticks, fit extended slightly
+          past the data, axis line moved to the bottom with its labels'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Summary box carries the spec-required R² and Ea; no hierarchy chosen
-          beyond the Notes
+        comment: Annotation and R² are spec-required; no hierarchy chosen beyond the
+          Notes
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -147,26 +137,25 @@ review:
         comment: 'Arrhenius plot: ln(k) vs 1/T with linear fit'
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Regression line, R², K tick labels and markers on top are present;
-          C3 missed: the Ea/R value sits in a box outside the plot, not at the line,
-          and never ties the slope to −Ea/R (defect line)'
+        passed: true
+        comment: 'All Notes and C1–C4 met: regression line with R², slope annotation
+          at the line tying it to −Ea/R with Ea, K values as secondary tick labels,
+          markers on top'
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Points at their own 1/T and ln(k); the x axis line and its ticks
-          sit at ln(k)=0 in mid-plot while the tick labels are at the bottom (defect
-          line)
+        passed: true
+        comment: Points at their own 1/T and ln(k); axis line and ticks at the bottom
+          with the labels; axes fitted to the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in mandated format; legend entries readable
+        comment: Title in mandated format; legend entries readable with matching glyphs
     data_quality:
       score: 15
       max: 15
@@ -190,8 +179,8 @@ review:
         max: 4
         passed: true
         comment: 'Ea computed from the fitted slope: 94.7 kJ/mol vs the generating
-          95 kJ/mol; 300–550 K, R² 0.9996 computed, not placed. No Check values in
-          the Notes'
+          95 kJ/mol; R² 0.9996 computed; 300–550 K plausible. No Check values in the
+          Notes'
     code_quality:
       score: 10
       max: 10
@@ -201,7 +190,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Constants → data → regression → setOption, top to bottom
+        comment: Constants → data → regression → setOption, top to bottom, no wrapper
+          functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -219,7 +209,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Short written-out regression, which ECharts does not provide
+        comment: Closed-form least squares, which ECharts does not provide; no dead
+          code
       - id: CQ-05
         name: Output & API
         score: 1
@@ -227,37 +218,37 @@ review:
         passed: true
         comment: 'animation:false, echarts.init on #container without size or DPR'
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: false
-        comment: 'Scatter + line series with z-ordering, value axes, formatter: standard
-          ECharts'
+        comment: Scatter + line series with z-ordering; annotation as a per-datum
+          label object inside the line series; legend data with a per-item path icon;
+          axisLabel formatter for dual-unit ticks
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: ECharts graphic group (rect + text children) for the summary panel
-          and a per-series tooltip formatter in the HTML
+        comment: Per-series tooltip formatter in the HTML and per-datum label objects;
+          the graphic summary panel is a small extra and earns nothing
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-13T19:41:56Z'
+  rendered_at: '2026-12-13T19:49:00Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - hover-tooltips
   - html-export
   patterns:
   - data-generation
-  - explicit-figure
   dataprep:
   - regression
   styling:
-  - publication-ready
   - edge-highlighting
