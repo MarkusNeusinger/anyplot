@@ -1,7 +1,7 @@
 // anyplot.ai
 // tree-phylogenetic: Phylogenetic Tree Diagram
-// Library: d3 7.9.0 | JavaScript 22.23.2
-// Quality: 93/100 | Created: 2026-09-09
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -9,11 +9,13 @@ const margin = { top: 100, right: 200, bottom: 150, left: 40 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data: primate phylogeny from mitochondrial-DNA divergence estimates ---
+// Data: primate phylogeny from mitochondrial-DNA divergence estimates.
 // Each `length` is the branch length in millions of years (Mya) since the
 // parent node split off — an ultrametric tree, so every tip lines up at the
 // same cumulative distance from the common ancestor (a molecular-clock read).
-const tree = {
+// Replace this block with your own tree (nested objects with name, length, clade).
+const CLADE_NAMES = ["Strepsirrhini", "New World monkeys", "Old World monkeys", "Apes"];
+const data = {
   name: "Common ancestor",
   children: [
     { name: "Ring-tailed Lemur", length: 65, clade: 0 },
@@ -70,11 +72,11 @@ const tree = {
   ],
 };
 
-const CLADE_NAMES = ["Strepsirrhini", "New World monkeys", "Old World monkeys", "Apes"];
-const cladeColor = d3.scaleOrdinal().domain([0, 1, 2, 3]).range(t.palette.slice(0, 4));
+// Plot: reads only data and the constants above
+const cladeColor = (i) => t.palette[i];
 
 // --- Hierarchy + phylogram layout -------------------------------------------
-const root = d3.hierarchy(tree, (d) => d.children);
+const root = d3.hierarchy(data, (d) => d.children);
 
 // cumulative branch length (Mya since the common ancestor); each.() visits
 // in breadth-first order, so a parent's len is always set before its children
@@ -157,7 +159,7 @@ xAxis.select(".domain").attr("stroke", t.inkSoft);
 
 g.append("text")
   .attr("x", iw / 2)
-  .attr("y", ih + 52)
+  .attr("y", ih + 64)
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
   .style("font-size", "15px")
@@ -166,7 +168,7 @@ g.append("text")
 // --- Clade legend --------------------------------------------------------------
 const legendSpacing = 240;
 const legendStartX = (iw - legendSpacing * (CLADE_NAMES.length - 1)) / 2 - 70;
-const legend = g.append("g").attr("transform", `translate(${legendStartX},${ih + 90})`);
+const legend = g.append("g").attr("transform", `translate(${legendStartX},${ih + 100})`);
 CLADE_NAMES.forEach((name, i) => {
   const item = legend.append("g").attr("transform", `translate(${i * legendSpacing},0)`);
   item.append("circle").attr("r", 6).attr("fill", cladeColor(i));
