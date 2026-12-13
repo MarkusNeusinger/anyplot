@@ -2,143 +2,131 @@ library: echarts
 language: javascript
 specification_id: histogram-epidemic
 created: '2026-08-26T06:20:10Z'
-updated: '2026-08-26T06:34:59Z'
+updated: '2026-12-13T19:08:22Z'
 generated_by: claude-sonnet
-workflow_run: 32937308976
+workflow_run: 49150474330
 issue: 4426
-language_version: 22.23.2
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/histogram-epidemic/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-epidemic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/histogram-epidemic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-epidemic/javascript/echarts/plot-dark.html
-quality_score: 89
+quality_score: 81
 review:
   strengths:
-  - 'Attempt-1 palette-order violation is fully fixed: Probable and Suspect bars now
-    use t.palette[1] and t.palette[2] (canonical order) instead of the previously
-    skipped-ahead t.palette[3]/[5], with Confirmed correctly on t.palette[0] (#009E73).'
-  - 'The ''Advisory issued'' markLine label no longer collides with the cumulative
-    line: the new cumulativeMax headroom (1.2x final total, rounded to 50) plus the
-    added label distance:6 keeps the annotation clear of the line''s inflection point
-    in both renders.'
-  - The post-intervention tail now tapers its noise term to zero over ~25 days (noiseScale),
-    so the resolved outbreak reads as genuinely over instead of showing sporadic near-zero
-    background noise indefinitely.
-  - 'Implements every spec-notes feature at once: daily bins for a <3-month outbreak,
-    case-type stacking (confirmed/probable/suspect) in distinct colors, an annotated
-    intervention markLine, appropriate x-axis tick spacing, and a secondary-axis cumulative-case
-    line overlay.'
-  - 'Both renders are fully theme-adaptive: data colors are pixel-identical between
-    light and dark, chrome (title, legend, ticks, grid, axis lines) flips correctly,
-    and the ink-toned cumulative line correctly turns white in dark mode as a semantic
-    (non-categorical) token.'
-  - 'Clean, idiomatic single-option echarts config: deterministic LCG-seeded data,
-    no imports, correct mount-node contract (no explicit size/devicePixelRatio, animation:
-    false).'
+  - 'Stacked bars by case type (Confirmed #009E73, Probable, Suspect) in Imprint order
+    with a legend, same stacking order in every bar'
+  - Advisory event drawn as a native ECharts markLine at its date with a rotated label,
+    amber dashed and visible in both themes
+  - 'Cumulative cases on its own labeled secondary y-axis (yAxisIndex: 1) in ink,
+    never falling and clearly distinct from the daily bars; the 1.2x axis headroom
+    keeps the event label clear of it'
+  - Data is held as tidy records with column-name constants and derived dates/case
+    types, so the plot block reads only from data
+  - Date ticks every 5 days as M/D keep the 60-day axis uncrowded
   weaknesses:
-  - 'Minor tick-label size inconsistency: x-axis ticks are fontSize 13 while y-axis
-    ticks are fontSize 14 — barely perceptible but not perfectly balanced.'
-  - Design is solid but stops short of a fully 'publication-ready' treatment — e.g.
-    no subtle shading to visually group the pre-/post-intervention periods, which
-    would sharpen the story beyond the single dashed marker line.
-  - The scenario shows a single clean point-source wave; DQ-01 feature coverage would
-    be even stronger with a secondary smaller wave or plateau segment to demonstrate
-    more of the epi-curve pattern vocabulary described in the spec (point-source vs.
-    propagated vs. continuous), though this is not a required feature.
-  - 'LM-02: markLine + dual-axis are used correctly but are fairly standard echarts
-    patterns — a more distinctive touch (e.g. a custom tooltip formatter, graphic/markArea
-    shading for the intervention window) would better showcase echarts-specific strengths.'
+  - 'SC-02 (both): the daily bars are separated by visible gaps (about 10 % of the
+    bin width, page-colored slivers between every bar), so the curve reads as a bar
+    chart, not a histogram with adjacent bars (spec C1) -> adjacent bars with no gap
+    (barCategoryGap 0 %, at most a hairline separator). Likely cause: barCategoryGap:
+    "10%" on the bar series.'
+  - 'Suggestion: the bars stop at 4/13 while the x axis runs to 4/29; a short shaded
+    post-advisory window or tighter date range could focus the eye on the outbreak
+    itself.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 (verified by pixel sample) - not pure white, not dark.
-      Chrome: Title "histogram-epidemic · javascript · echarts · anyplot.ai" is centered, dark ink text, fully legible. Legend (Confirmed / Probable / Suspect / Cumulative cases swatches) sits directly below the title in dark text. Left y-axis "New cases" and right y-axis "Cumulative cases" labels are dark/soft-ink and fully legible, not clipped at either edge. X-axis "Symptom onset date" label and date tick labels (3/1 ... 4/25) are legible and evenly spaced with no overlap. Horizontal gridlines are subtle. The dashed amber "Advisory issued" markLine with its rotated label sits clear of the cumulative line's inflection point (verified via close crop) — no overlap.
-      Data: Stacked bars - Confirmed = brand green #009E73 (first series, correct), Probable = lavender (palette[1]), Suspect = blue (palette[2]) - canonical Imprint order, all clearly distinguishable from the warm background and each other. Cumulative line renders in dark ink (theme-neutral, correct semantic choice for a non-categorical series).
+      Background: warm off-white, #FAF8F1; not pure white.
+      Chrome: centered title "histogram-epidemic · javascript · echarts · anyplot.ai" in dark ink; legend (Confirmed, Probable, Suspect, Cumulative cases) below it; left axis "New cases" 0-50, right axis "Cumulative cases" 0-700, x axis "Symptom onset date" with ticks 3/1 ... 4/25 every 5 days; subtle horizontal grid. All text readable.
+      Data: 60 daily stacked bars, Confirmed #009E73 at the base, Probable lavender, Suspect blue, peak about 44 on 3/15, decline after an amber dashed "Advisory issued" line at 3/25, a sparse tail to 4/13 and empty days to 4/29. Thin page-colored gaps separate every bar. A dark-ink cumulative line rises to about 580 and plateaus.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 - not pure black, not light.
-      Chrome: Title, legend, axis names, and tick labels all render in light/soft-white text, fully legible against the dark surface. No dark-on-dark failures anywhere. Gridlines remain subtle. The dashed amber markLine and "Advisory issued" label are legible and, as in light mode, do not overlap the cumulative line's inflection point.
-      Data: Confirmed/Probable/Suspect bar colors are pixel-identical to the light render (green/lavender/blue) - only chrome flipped as required. The cumulative line correctly switches from dark ink to white/light ink (a theme-adaptive chrome token, not a data color, so this is expected and correct).
+      Background: warm near-black, #1A1A17; not pure black.
+      Chrome: title, legend, axis names and tick labels in light ink, all readable; no dark-on-dark text; grid subtle.
+      Data: bar colors identical to the light render; the amber event line and its label stay visible; the cumulative line flips to light ink as a chrome token.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicit, readable in both themes; minor x/y tick
-          fontsize mismatch (13 vs 14)
+        comment: Explicit font sizes (title 22, legend/axis names 16, ticks 14, event
+          label 13); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: markLine label no longer overlaps cumulative line after the headroom
-          fix; no other overlaps
+        comment: No text collisions; the event label sits above the cumulative line
+          thanks to the secondary-axis headroom
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bar widths and line stroke well suited to 60 daily bins
+        comment: 60 daily stacked bars and a 2.5 px cumulative line clearly visible;
+          legend swatches match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/lavender/blue + amber + ink line, no red-green-only encoding
+        comment: Green/lavender/blue stack, amber event line, ink cumulative line;
+          no red-green-only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Balanced margins, nothing cut off, good canvas utilization
+        comment: Balanced margins, nothing cut off; the empty late tail is permitted
+          by the spec
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis names (New cases, Cumulative cases, Symptom onset
-          date)
+        comment: 'Symptom onset date, New cases, Cumulative cases: descriptive, units
+          are counts'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Fixed: canonical palette[0..2] order, theme-correct chrome in both
-          renders'
+        comment: 'Confirmed #009E73 first, Imprint order for Probable/Suspect; #FAF8F1
+          / #1A1A17 backgrounds, theme-correct chrome'
     design_excellence:
-      score: 14
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Thoughtful axis headroom tuning and annotation placement, clearly
-          above defaults
+        comment: 'Style-guide baseline: explicit type hierarchy and theme tokens,
+          nothing beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: Subtle horizontal gridlines only, y-axis lines removed; x-axis line
-          still present
+        comment: Spine and grid rules met (no y axis lines, subtle horizontal grid),
+          nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: Intervention marker plus cumulative overlay create clear hierarchy
-          and context
+        comment: Event line and cumulative overlay are what the Notes ask for; no
+          further hierarchy chosen
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -146,50 +134,53 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct stacked-bar epi curve
+        comment: Stacked epi-curve histogram of daily onset counts
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Daily bins, stacked case types, intervention line, secondary cumulative
-          axis all present
+        passed: false
+        comment: 'Daily bins, stacking, annotated event line, secondary cumulative
+          axis present; C1 missed: visible gaps between bars (barCategoryGap 10%)
+          (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Date on x, case counts on primary y, cumulative on secondary y
+        comment: Dates chronological on x, counts from zero on the left axis, cumulative
+          on the right axis
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exact match; legend labels match series
+        comment: Title in the mandated format; legend names the three case types and
+          the cumulative line
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Clean point-source wave with intervention effect and resolved tail;
-          a second wave/plateau would show more pattern vocabulary
+        comment: Rise, peak, intervention-driven decline and resolving tail; case-type
+          mix varies per bar
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible foodborne-outbreak scenario
+        comment: Neutral, plausible foodborne-illness outbreak with an advisory
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Peak ~44 cases/day, ~580 cumulative over 60 days - plausible magnitudes
-          and case-type ratios
+        comment: 'Peak about 44 cases/day, about 580 cumulative over 60 days, confirmed
+          ~60 %: plausible; no Check values in the Notes'
     code_quality:
       score: 10
       max: 10
@@ -199,56 +190,63 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear imports/data/init/option structure, only the required LCG
-          helper
+        comment: Reads Columns -> Data -> Plot top to bottom; the makeLcg generator
+          and a short monthDay formatter are allowed helpers
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG
+        comment: Seeded LCG (42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports needed or present
+        comment: No imports needed
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No over-engineering, no fake UI
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Correct mount-node contract, animation: false'
+        comment: 'Renders into #container, animation: false'
     library_mastery:
-      score: 7
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Solid high-level option API usage (stack, dual yAxis, markLine)
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: markLine + dual-axis are echarts-specific but fairly standard patterns
+        comment: 'Default: stack, dual yAxis with yAxisIndex, markLine via the option
+          API — the expected patterns'
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: true
+        comment: 'Default: nothing beyond the standard markLine/dual-axis features'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-13T19:05:37Z'
 impl_tags:
   dependencies: []
   techniques:
   - twin-axes
   - annotations
+  - layer-composition
+  - html-export
   patterns:
   - data-generation
+  - groupby-aggregation
   dataprep:
   - cumulative-sum
   - time-series

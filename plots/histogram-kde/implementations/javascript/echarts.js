@@ -1,11 +1,14 @@
 // anyplot.ai
 // histogram-kde: Histogram with KDE Overlay
-// Library: echarts 6.1.0 | JavaScript 22.23.1
-// Quality: 93/100 | Created: 2026-08-05
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 82/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic LCG + Box-Muller) -----------------------
+// Columns: set these to your data's column names
+const DURATION = "Session Duration (min)"; // role: values
+
+// Data: replace this block with your own records, one object per row
 function makeLcg(seed) {
   let state = seed >>> 0;
   return function () {
@@ -19,15 +22,14 @@ function randNormal() {
   const u2 = rand();
   return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
 }
-
 // Customer session durations (minutes) — right-skewed, lognormal-shaped.
-const n = 600;
-const mu = Math.log(8);
-const sigma = 0.55;
-const durations = [];
-for (let i = 0; i < n; i++) {
-  durations.push(Math.exp(mu + sigma * randNormal()));
-}
+const data = Array.from({ length: 600 }, () => ({
+  [DURATION]: Math.exp(Math.log(8) + 0.55 * randNormal()),
+}));
+
+// Plot: reads only data and the constants above
+const durations = data.map((d) => d[DURATION]).filter((v) => v != null);
+const n = durations.length;
 
 // --- Histogram (density-scaled) ---------------------------------------------
 const binCount = 26;
@@ -117,7 +119,7 @@ chart.setOption({
   grid: { left: 110, right: 70, top: 160, bottom: 110 },
   xAxis: {
     type: "value",
-    name: "Session Duration (min)",
+    name: DURATION,
     nameLocation: "middle",
     nameGap: 40,
     nameTextStyle: { color: t.ink, fontSize: 16 },
