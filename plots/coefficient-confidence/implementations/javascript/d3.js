@@ -1,7 +1,7 @@
 // anyplot.ai
 // coefficient-confidence: Coefficient Plot with Confidence Intervals
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 87/100 | Updated: 2026-12-13
+// Quality: 89/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const isLight = window.ANYPLOT_THEME !== "dark";
@@ -17,18 +17,18 @@ const SIGNIFICANT = "significant"; // role: significant
 
 // Data: standardized coefficients from a linear regression predicting house sale price
 const data = [
-  { [VARIABLE]: "square_footage", [COEFFICIENT]: 0.42, [CI_LOWER]: 0.35, [CI_UPPER]: 0.49, [SIGNIFICANT]: true },
-  { [VARIABLE]: "bathrooms", [COEFFICIENT]: 0.31, [CI_LOWER]: 0.18, [CI_UPPER]: 0.44, [SIGNIFICANT]: true },
-  { [VARIABLE]: "crime_rate_index", [COEFFICIENT]: -0.27, [CI_LOWER]: -0.4, [CI_UPPER]: -0.14, [SIGNIFICANT]: true },
-  { [VARIABLE]: "garage_spaces", [COEFFICIENT]: 0.24, [CI_LOWER]: 0.11, [CI_UPPER]: 0.37, [SIGNIFICANT]: true },
-  { [VARIABLE]: "walkability_score", [COEFFICIENT]: 0.19, [CI_LOWER]: 0.06, [CI_UPPER]: 0.32, [SIGNIFICANT]: true },
-  { [VARIABLE]: "age_years", [COEFFICIENT]: -0.18, [CI_LOWER]: -0.31, [CI_UPPER]: -0.05, [SIGNIFICANT]: true },
-  { [VARIABLE]: "lot_size_acres", [COEFFICIENT]: 0.15, [CI_LOWER]: 0.02, [CI_UPPER]: 0.28, [SIGNIFICANT]: true },
-  { [VARIABLE]: "renovated", [COEFFICIENT]: 0.12, [CI_LOWER]: -0.02, [CI_UPPER]: 0.26, [SIGNIFICANT]: false },
-  { [VARIABLE]: "bedrooms", [COEFFICIENT]: 0.09, [CI_LOWER]: -0.05, [CI_UPPER]: 0.23, [SIGNIFICANT]: false },
-  { [VARIABLE]: "distance_to_school", [COEFFICIENT]: -0.08, [CI_LOWER]: -0.22, [CI_UPPER]: 0.06, [SIGNIFICANT]: false },
-  { [VARIABLE]: "num_floors", [COEFFICIENT]: 0.06, [CI_LOWER]: -0.08, [CI_UPPER]: 0.2, [SIGNIFICANT]: false },
-  { [VARIABLE]: "has_pool", [COEFFICIENT]: 0.04, [CI_LOWER]: -0.1, [CI_UPPER]: 0.18, [SIGNIFICANT]: false },
+  { [VARIABLE]: "Square footage", [COEFFICIENT]: 0.42, [CI_LOWER]: 0.35, [CI_UPPER]: 0.49, [SIGNIFICANT]: true },
+  { [VARIABLE]: "Bathrooms", [COEFFICIENT]: 0.31, [CI_LOWER]: 0.18, [CI_UPPER]: 0.44, [SIGNIFICANT]: true },
+  { [VARIABLE]: "Crime rate index", [COEFFICIENT]: -0.27, [CI_LOWER]: -0.4, [CI_UPPER]: -0.14, [SIGNIFICANT]: true },
+  { [VARIABLE]: "Garage spaces", [COEFFICIENT]: 0.24, [CI_LOWER]: 0.11, [CI_UPPER]: 0.37, [SIGNIFICANT]: true },
+  { [VARIABLE]: "Walkability score", [COEFFICIENT]: 0.19, [CI_LOWER]: 0.06, [CI_UPPER]: 0.32, [SIGNIFICANT]: true },
+  { [VARIABLE]: "Age (years)", [COEFFICIENT]: -0.18, [CI_LOWER]: -0.31, [CI_UPPER]: -0.05, [SIGNIFICANT]: true },
+  { [VARIABLE]: "Lot size (acres)", [COEFFICIENT]: 0.15, [CI_LOWER]: 0.02, [CI_UPPER]: 0.28, [SIGNIFICANT]: true },
+  { [VARIABLE]: "Renovated", [COEFFICIENT]: 0.12, [CI_LOWER]: -0.02, [CI_UPPER]: 0.26, [SIGNIFICANT]: false },
+  { [VARIABLE]: "Bedrooms", [COEFFICIENT]: 0.09, [CI_LOWER]: -0.05, [CI_UPPER]: 0.23, [SIGNIFICANT]: false },
+  { [VARIABLE]: "Distance to school", [COEFFICIENT]: -0.08, [CI_LOWER]: -0.22, [CI_UPPER]: 0.06, [SIGNIFICANT]: false },
+  { [VARIABLE]: "Number of floors", [COEFFICIENT]: 0.06, [CI_LOWER]: -0.08, [CI_UPPER]: 0.2, [SIGNIFICANT]: false },
+  { [VARIABLE]: "Has pool", [COEFFICIENT]: 0.04, [CI_LOWER]: -0.1, [CI_UPPER]: 0.18, [SIGNIFICANT]: false },
 ];
 
 // Plot: reads only data and the constants above
@@ -127,14 +127,21 @@ svg.append("text")
   .text("coefficient-confidence · javascript · d3 · anyplot.ai");
 
 // Legend (significant vs. not significant)
-const legend = svg.append("g").attr("transform", `translate(${width - 660},100)`);
+const legend = svg.append("g").attr("transform", `translate(${width - 800},100)`);
 const legendItems = [
   { label: "Significant (95% CI excludes 0)", color: t.palette[0] },
   { label: "Not significant", color: muted },
+  { label: `Near-zero band (±${d3.format(".2f")(negligible)})`, color: muted, band: true },
 ];
+const legendX = [0, 290, 480];
 legendItems.forEach((item, i) => {
-  const row = legend.append("g").attr("transform", `translate(${i * 280},0)`);
-  row.append("circle").attr("r", 7).attr("cy", -5).attr("fill", item.color);
+  const row = legend.append("g").attr("transform", `translate(${legendX[i]},0)`);
+  if (item.band) {
+    row.append("rect").attr("x", -7).attr("y", -12).attr("width", 14).attr("height", 14)
+      .attr("fill", item.color).attr("opacity", isLight ? 0.25 : 0.35);
+  } else {
+    row.append("circle").attr("r", 7).attr("cy", -5).attr("fill", item.color);
+  }
   row.append("text")
     .attr("x", 16).attr("y", 0)
     .attr("fill", t.inkSoft).style("font-size", "14px")

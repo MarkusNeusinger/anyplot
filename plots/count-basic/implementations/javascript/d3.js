@@ -1,7 +1,7 @@
 // anyplot.ai
 // count-basic: Basic Count Plot
-// Library: d3 7.9.0 | JavaScript 22.23.2
-// Quality: 88/100 | Updated: 2026-09-30
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -9,8 +9,11 @@ const margin = { top: 170, right: 60, bottom: 120, left: 130 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data: raw per-respondent observations, counted (not pre-aggregated) ---
-// Small LCG so results are deterministic without a browser RNG.
+// Columns: set these to your data's column names
+const LANGUAGE = "Primary Programming Language"; // role: category
+
+// Data: replace this block with your own records, one object per respondent
+// (a small LCG keeps the sample deterministic without a browser RNG)
 const lcg = (seed) => {
   let state = seed;
   return () => {
@@ -19,34 +22,29 @@ const lcg = (seed) => {
   };
 };
 const random = lcg(42);
-
 const languageWeights = [
-  { language: "Python", weight: 28 },
-  { language: "JavaScript", weight: 24 },
-  { language: "TypeScript", weight: 16 },
-  { language: "Java", weight: 12 },
-  { language: "Go", weight: 9 },
-  { language: "Rust", weight: 7 },
-  { language: "C++", weight: 4 },
+  ["Python", 28],
+  ["JavaScript", 24],
+  ["TypeScript", 16],
+  ["Java", 12],
+  ["Go", 9],
+  ["Rust", 7],
+  ["C++", 4],
 ];
-let cumulative = 0;
-const cumulativeWeights = languageWeights.map((d) => {
-  cumulative += d.weight;
-  return { language: d.language, upTo: cumulative };
-});
-const totalWeight = cumulative;
-
-const RESPONDENTS = 640;
-const surveyResponses = Array.from({ length: RESPONDENTS }, () => {
-  const r = random() * totalWeight;
-  return cumulativeWeights.find((d) => r <= d.upTo).language;
+const totalWeight = d3.sum(languageWeights, (w) => w[1]);
+const data = Array.from({ length: 640 }, () => {
+  let r = random() * totalWeight;
+  const pick = languageWeights.find((w) => (r -= w[1]) <= 0) ?? languageWeights[languageWeights.length - 1];
+  return { [LANGUAGE]: pick[0] };
 });
 
+// Plot: reads only data and the constants above
+// Count the raw observations per category (missing values are not counted)
 const counts = Array.from(
   d3.rollup(
-    surveyResponses,
+    data.filter((d) => d[LANGUAGE] != null),
     (v) => v.length,
-    (d) => d,
+    (d) => d[LANGUAGE],
   ),
   ([language, count]) => ({ language, count }),
 ).sort((a, b) => d3.descending(a.count, b.count));
@@ -129,7 +127,7 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "18px")
-  .text("Primary Programming Language");
+  .text(LANGUAGE);
 
 g.append("text")
   .attr("transform", "rotate(-90)")
@@ -158,4 +156,4 @@ svg
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
   .style("font-size", "17px")
-  .text(`Developer survey · n = ${RESPONDENTS} respondents · sorted by frequency`);
+  .text(`Developer survey · n = ${d3.sum(counts, (d) => d.count)} respondents · sorted by frequency`);
