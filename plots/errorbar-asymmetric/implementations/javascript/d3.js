@@ -1,7 +1,7 @@
 // anyplot.ai
 // errorbar-asymmetric: Asymmetric Error Bars Plot
-// Library: d3 7.9.0 | JavaScript 22.23.2
-// Quality: 91/100 | Created: 2026-09-05
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -9,21 +9,32 @@ const margin = { top: 150, right: 60, bottom: 70, left: 110 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data: ozone readings per station, 10th-90th percentile bounds ---------
-// Right-skewed spread (pollution spikes push the upper tail out further
-// than the lower tail) — a canonical case for asymmetric error bars.
-// Sorted by total spread (upper + lower) descending so the eye moves from
+// Columns: set these to your data's column names
+const STATION = "Station";  // role: x
+const MEDIAN = "Ozone Concentration (ppb)";  // role: y
+const LOWER = "Lower error (ppb)";  // role: error_lower
+const UPPER = "Upper error (ppb)";  // role: error_upper
+
+// Data: replace this block with your own records, one object per row.
+// Right-skewed spread (pollution spikes push the upper tail further than the
+// lower tail): the 10th and 90th percentile bounds as error magnitudes.
+const data = [
+  { [STATION]: "Riverside", [MEDIAN]: 28, [LOWER]: 6, [UPPER]: 13 },
+  { [STATION]: "Uptown", [MEDIAN]: 42, [LOWER]: 8, [UPPER]: 18 },
+  { [STATION]: "Harbor", [MEDIAN]: 35, [LOWER]: 7, [UPPER]: 15 },
+  { [STATION]: "Industrial", [MEDIAN]: 51, [LOWER]: 10, [UPPER]: 22 },
+  { [STATION]: "Greenfield", [MEDIAN]: 22, [LOWER]: 4, [UPPER]: 9 },
+  { [STATION]: "Lakeside", [MEDIAN]: 31, [LOWER]: 6, [UPPER]: 12 },
+  { [STATION]: "Downtown", [MEDIAN]: 47, [LOWER]: 9, [UPPER]: 20 },
+  { [STATION]: "Hilltop", [MEDIAN]: 26, [LOWER]: 5, [UPPER]: 10 },
+];
+
+// Plot: reads only data and the constants above
+// Sorted by total spread (upper + lower) descending, so the eye moves from
 // the least-certain reading to the most-certain one, left to right.
-const stations = [
-  { station: "Riverside", median: 28, lower: 6, upper: 13 },
-  { station: "Uptown", median: 42, lower: 8, upper: 18 },
-  { station: "Harbor", median: 35, lower: 7, upper: 15 },
-  { station: "Industrial", median: 51, lower: 10, upper: 22 },
-  { station: "Greenfield", median: 22, lower: 4, upper: 9 },
-  { station: "Lakeside", median: 31, lower: 6, upper: 12 },
-  { station: "Downtown", median: 47, lower: 9, upper: 20 },
-  { station: "Hilltop", median: 26, lower: 5, upper: 10 },
-].sort((a, b) => b.upper + b.lower - (a.upper + a.lower));
+const stations = data
+  .filter((d) => d[MEDIAN] != null && d[LOWER] != null && d[UPPER] != null)
+  .sort((a, b) => b[UPPER] + b[LOWER] - (a[UPPER] + a[LOWER]));
 
 // Station with the widest asymmetric spread — the focal point of the chart.
 const focus = stations[0];
@@ -41,12 +52,12 @@ const g = svg
 // --- Scales --------------------------------------------------------------------
 const x = d3
   .scaleBand()
-  .domain(stations.map((d) => d.station))
+  .domain(stations.map((d) => d[STATION]))
   .range([0, iw])
   .padding(0.4);
 const y = d3
   .scaleLinear()
-  .domain([0, d3.max(stations, (d) => d.median + d.upper)])
+  .domain([0, d3.max(stations, (d) => d[MEDIAN] + d[UPPER])])
   .nice()
   .range([ih, 0]);
 
@@ -64,10 +75,10 @@ const xAxis = g
   .call(d3.axisBottom(x).tickSize(0));
 const yAxis = g.append("g").call(d3.axisLeft(y).ticks(6));
 for (const ax of [xAxis, yAxis]) {
+  ax.selectAll("line").attr("stroke", t.grid);
   ax.selectAll("text").attr("fill", t.inkSoft).style("font-size", "15px");
   ax.select(".domain").attr("stroke", t.inkSoft);
 }
-xAxis.select(".domain").attr("stroke", t.inkSoft);
 g.append("text")
   .attr("transform", "rotate(-90)")
   .attr("x", -ih / 2)
@@ -75,7 +86,7 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "16px")
-  .text("Ozone Concentration (ppb)");
+  .text(MEDIAN);
 
 // --- Asymmetric error bars ------------------------------------------------
 const capWidth = x.bandwidth() * 0.5;
@@ -84,12 +95,12 @@ const bar = g
   .data(stations)
   .join("g")
   .attr("class", "errorbar")
-  .attr("transform", (d) => `translate(${x(d.station) + x.bandwidth() / 2},0)`);
+  .attr("transform", (d) => `translate(${x(d[STATION]) + x.bandwidth() / 2},0)`);
 
 bar
   .append("line")
-  .attr("y1", (d) => y(d.median - d.lower))
-  .attr("y2", (d) => y(d.median + d.upper))
+  .attr("y1", (d) => y(d[MEDIAN] - d[LOWER]))
+  .attr("y2", (d) => y(d[MEDIAN] + d[UPPER]))
   .attr("stroke", t.palette[0])
   .attr("stroke-width", (d) => (d === focus ? 4 : 3));
 
@@ -97,8 +108,8 @@ bar
   .append("line")
   .attr("x1", -capWidth / 2)
   .attr("x2", capWidth / 2)
-  .attr("y1", (d) => y(d.median - d.lower))
-  .attr("y2", (d) => y(d.median - d.lower))
+  .attr("y1", (d) => y(d[MEDIAN] - d[LOWER]))
+  .attr("y2", (d) => y(d[MEDIAN] - d[LOWER]))
   .attr("stroke", t.palette[0])
   .attr("stroke-width", (d) => (d === focus ? 4 : 3));
 
@@ -106,8 +117,8 @@ bar
   .append("line")
   .attr("x1", -capWidth / 2)
   .attr("x2", capWidth / 2)
-  .attr("y1", (d) => y(d.median + d.upper))
-  .attr("y2", (d) => y(d.median + d.upper))
+  .attr("y1", (d) => y(d[MEDIAN] + d[UPPER]))
+  .attr("y2", (d) => y(d[MEDIAN] + d[UPPER]))
   .attr("stroke", t.palette[0])
   .attr("stroke-width", (d) => (d === focus ? 4 : 3));
 
@@ -115,14 +126,14 @@ bar
 bar
   .filter((d) => d === focus)
   .append("circle")
-  .attr("cy", (d) => y(d.median))
+  .attr("cy", (d) => y(d[MEDIAN]))
   .attr("r", 18)
   .attr("fill", t.palette[0])
   .attr("fill-opacity", 0.18);
 
 bar
   .append("circle")
-  .attr("cy", (d) => y(d.median))
+  .attr("cy", (d) => y(d[MEDIAN]))
   .attr("r", (d) => (d === focus ? 11 : 9))
   .attr("fill", t.palette[0])
   .attr("stroke", t.pageBg)
@@ -132,8 +143,8 @@ bar
 // Built with d3-shape's linkVertical() — the same connector generator used
 // for tree/hierarchy edges — repurposed here to draw a genuine D3-authored
 // annotation arrow rather than a static line.
-const focusX = x(focus.station) + x.bandwidth() / 2;
-const focusCapY = y(focus.median + focus.upper);
+const focusX = x(focus[STATION]) + x.bandwidth() / 2;
+const focusCapY = y(focus[MEDIAN] + focus[UPPER]);
 const calloutSide = focusX < iw / 2 ? 1 : -1;
 const labelX = focusX + calloutSide * 14;
 const labelY = Math.max(focusCapY - 34, 14);
@@ -176,7 +187,7 @@ g.append("text")
   .attr("fill", t.ink)
   .style("font-size", "14px")
   .style("font-weight", "600")
-  .text(`Widest spread: −${focus.lower}/+${focus.upper} ppb (${focus.station})`);
+  .text(`Widest spread: −${focus[LOWER]}/+${focus[UPPER]} ppb (${focus[STATION]})`);
 
 // --- Title + subtitle --------------------------------------------------------
 const title =
