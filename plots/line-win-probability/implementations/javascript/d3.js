@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-win-probability: Win Probability Chart
-// Library: d3 7.9.0 | JavaScript 22.22.3
-// Quality: 94/100 | Created: 2026-06-21
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 79/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -10,61 +10,67 @@ const margin = { top: 80, right: 160, bottom: 100, left: 90 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// Portland Trail Blazers (home) vs Houston Rockets — synthetic NBA play-by-play
-// win probability over 48 minutes; each row is a significant game event
-const gameData = [
-  { t: 0.0, p: 0.500 },
-  { t: 1.0, p: 0.520 },
-  { t: 2.0, p: 0.550 },
-  { t: 3.5, p: 0.540 },
-  { t: 5.0, p: 0.580 },
-  { t: 6.0, p: 0.600 },  // Portland opens up a 9-4 run
-  { t: 7.0, p: 0.580 },
-  { t: 8.5, p: 0.620 },
-  { t: 10.0, p: 0.650 },
-  { t: 11.5, p: 0.640 },
-  { t: 12.0, p: 0.630 },  // End Q1: Portland 28-22
-  { t: 13.0, p: 0.610 },
-  { t: 14.5, p: 0.570 },
-  { t: 16.0, p: 0.530 },
-  { t: 17.0, p: 0.480 },
-  { t: 18.0, p: 0.410 },  // Houston 10-2 run, takes lead
-  { t: 19.0, p: 0.430 },
-  { t: 20.0, p: 0.450 },
-  { t: 21.0, p: 0.460 },
-  { t: 22.0, p: 0.475 },
-  { t: 23.0, p: 0.460 },
-  { t: 24.0, p: 0.450 },  // Halftime: Portland 47-48
-  { t: 25.0, p: 0.470 },
-  { t: 26.5, p: 0.510 },
-  { t: 28.0, p: 0.540 },
-  { t: 29.0, p: 0.560 },
-  { t: 30.0, p: 0.575 },
-  { t: 31.5, p: 0.540 },
-  { t: 33.0, p: 0.530 },
-  { t: 34.5, p: 0.565 },
-  { t: 36.0, p: 0.570 },  // End Q3: Portland 83-78
-  { t: 37.0, p: 0.550 },
-  { t: 38.5, p: 0.520 },
-  { t: 39.5, p: 0.480 },
-  { t: 40.5, p: 0.440 },
-  { t: 41.0, p: 0.390 },  // Houston 3PT + foul, 4-point lead
-  { t: 42.0, p: 0.430 },
-  { t: 43.0, p: 0.500 },
-  { t: 44.0, p: 0.580 },  // Lillard 3-pointer with 4 min left
-  { t: 45.0, p: 0.680 },  // Houston star fouls out
-  { t: 46.0, p: 0.750 },
-  { t: 47.0, p: 0.820 },
-  { t: 48.0, p: 0.850 },  // Final: Portland 112 - Houston 108
+// Columns: set these to your data's column names
+const MINUTE = "Game Time (minutes)";  // role: game_time
+const WIN_PROB = "Win Probability (Home Team)";  // role: win_probability
+const EVENT = "Event";  // role: event
+
+// Teams and final score (home team first)
+// Synthetic NBA play-by-play win probability, one row per significant game event
+const HOME = "Portland";
+const AWAY = "Houston";
+const FINAL_SCORE = [112, 108];
+const QUARTERS = 4;
+const EVEN = 0.5;  // even odds: the reference line and the home/away split
+
+// Data
+const data = [
+  { [MINUTE]: 0.0, [WIN_PROB]: 0.500, [EVENT]: null },
+  { [MINUTE]: 1.0, [WIN_PROB]: 0.520, [EVENT]: null },
+  { [MINUTE]: 2.0, [WIN_PROB]: 0.550, [EVENT]: null },
+  { [MINUTE]: 3.5, [WIN_PROB]: 0.540, [EVENT]: null },
+  { [MINUTE]: 5.0, [WIN_PROB]: 0.580, [EVENT]: null },
+  { [MINUTE]: 6.0, [WIN_PROB]: 0.600, [EVENT]: "Portland 9-4 run" },
+  { [MINUTE]: 7.0, [WIN_PROB]: 0.580, [EVENT]: null },
+  { [MINUTE]: 8.5, [WIN_PROB]: 0.620, [EVENT]: null },
+  { [MINUTE]: 10.0, [WIN_PROB]: 0.650, [EVENT]: null },
+  { [MINUTE]: 11.5, [WIN_PROB]: 0.640, [EVENT]: null },
+  { [MINUTE]: 12.0, [WIN_PROB]: 0.630, [EVENT]: null },
+  { [MINUTE]: 13.0, [WIN_PROB]: 0.610, [EVENT]: null },
+  { [MINUTE]: 14.5, [WIN_PROB]: 0.570, [EVENT]: null },
+  { [MINUTE]: 16.0, [WIN_PROB]: 0.530, [EVENT]: null },
+  { [MINUTE]: 17.0, [WIN_PROB]: 0.480, [EVENT]: null },
+  { [MINUTE]: 18.0, [WIN_PROB]: 0.410, [EVENT]: "Houston 10-2 run" },
+  { [MINUTE]: 19.0, [WIN_PROB]: 0.430, [EVENT]: null },
+  { [MINUTE]: 20.0, [WIN_PROB]: 0.450, [EVENT]: null },
+  { [MINUTE]: 21.0, [WIN_PROB]: 0.460, [EVENT]: null },
+  { [MINUTE]: 22.0, [WIN_PROB]: 0.475, [EVENT]: null },
+  { [MINUTE]: 23.0, [WIN_PROB]: 0.460, [EVENT]: null },
+  { [MINUTE]: 24.0, [WIN_PROB]: 0.450, [EVENT]: null },
+  { [MINUTE]: 25.0, [WIN_PROB]: 0.470, [EVENT]: null },
+  { [MINUTE]: 26.5, [WIN_PROB]: 0.510, [EVENT]: null },
+  { [MINUTE]: 28.0, [WIN_PROB]: 0.540, [EVENT]: null },
+  { [MINUTE]: 29.0, [WIN_PROB]: 0.560, [EVENT]: null },
+  { [MINUTE]: 30.0, [WIN_PROB]: 0.575, [EVENT]: null },
+  { [MINUTE]: 31.5, [WIN_PROB]: 0.540, [EVENT]: null },
+  { [MINUTE]: 33.0, [WIN_PROB]: 0.530, [EVENT]: null },
+  { [MINUTE]: 34.5, [WIN_PROB]: 0.565, [EVENT]: null },
+  { [MINUTE]: 36.0, [WIN_PROB]: 0.570, [EVENT]: null },
+  { [MINUTE]: 37.0, [WIN_PROB]: 0.550, [EVENT]: null },
+  { [MINUTE]: 38.5, [WIN_PROB]: 0.520, [EVENT]: null },
+  { [MINUTE]: 39.5, [WIN_PROB]: 0.480, [EVENT]: null },
+  { [MINUTE]: 40.5, [WIN_PROB]: 0.440, [EVENT]: null },
+  { [MINUTE]: 41.0, [WIN_PROB]: 0.390, [EVENT]: "Houston 3PT+foul" },
+  { [MINUTE]: 42.0, [WIN_PROB]: 0.430, [EVENT]: null },
+  { [MINUTE]: 43.0, [WIN_PROB]: 0.500, [EVENT]: null },
+  { [MINUTE]: 44.0, [WIN_PROB]: 0.580, [EVENT]: "Lillard 3-PT" },
+  { [MINUTE]: 45.0, [WIN_PROB]: 0.680, [EVENT]: null },
+  { [MINUTE]: 46.0, [WIN_PROB]: 0.750, [EVENT]: null },
+  { [MINUTE]: 47.0, [WIN_PROB]: 0.820, [EVENT]: null },
+  { [MINUTE]: 48.0, [WIN_PROB]: 0.850, [EVENT]: null },
 ];
 
-// Key events to annotate (significant probability swings)
-const keyEvents = [
-  { t: 6.0,  p: 0.600, label: "Portland 9-4 run", above: true  },
-  { t: 18.0, p: 0.410, label: "Houston 10-2 run",  above: false },
-  { t: 41.0, p: 0.390, label: "Houston 3PT+foul",  above: false },
-  { t: 44.0, p: 0.580, label: "Lillard 3-PT",       above: true  },
-];
+// Plot
 
 const HOME_COLOR = t.palette[0];  // #009E73 — Portland home team (Imprint position 1)
 const AWAY_COLOR = t.palette[4];  // #AE3030 — Houston away team (semantic loss anchor)
@@ -79,35 +85,40 @@ const g = svg.append("g")
   .attr("transform", `translate(${margin.left},${margin.top})`);
 
 // Scales
-const x = d3.scaleLinear().domain([0, 48]).range([0, iw]);
+const gameEnd = d3.max(data, (d) => d[MINUTE]);
+const quarterLen = gameEnd / QUARTERS;
+const quarterEdges = d3.range(0, QUARTERS + 1).map((q) => q * quarterLen);
+const rows = data.filter((d) => d[MINUTE] != null && d[WIN_PROB] != null);
+const keyEvents = rows.filter((d) => d[EVENT] != null);
+const x = d3.scaleLinear().domain([0, gameEnd]).range([0, iw]);
 const y = d3.scaleLinear().domain([0, 1]).range([ih, 0]);
-const midY = y(0.5);
+const midY = y(EVEN);
 
 // Area fills (Math.min/max trick splits fill at the 50% baseline)
 const homeArea = d3.area()
-  .x(d => x(d.t))
+  .x(d => x(d[MINUTE]))
   .y0(midY)
-  .y1(d => Math.min(y(d.p), midY))  // fills above 50% only
+  .y1(d => Math.min(y(d[WIN_PROB]), midY))  // fills above 50% only
   .curve(d3.curveMonotoneX);
 
 const awayArea = d3.area()
-  .x(d => x(d.t))
+  .x(d => x(d[MINUTE]))
   .y0(midY)
-  .y1(d => Math.max(y(d.p), midY))  // fills below 50% only
+  .y1(d => Math.max(y(d[WIN_PROB]), midY))  // fills below 50% only
   .curve(d3.curveMonotoneX);
 
 // Win probability line
 const lineGen = d3.line()
-  .x(d => x(d.t))
-  .y(d => y(d.p))
+  .x(d => x(d[MINUTE]))
+  .y(d => y(d[WIN_PROB]))
   .curve(d3.curveMonotoneX);
 
 // Draw areas first (behind line)
-g.append("path").datum(gameData)
+g.append("path").datum(rows)
   .attr("fill", HOME_COLOR).attr("fill-opacity", 0.22)
   .attr("d", homeArea);
 
-g.append("path").datum(gameData)
+g.append("path").datum(rows)
   .attr("fill", AWAY_COLOR).attr("fill-opacity", 0.22)
   .attr("d", awayArea);
 
@@ -120,7 +131,7 @@ g.append("path").datum(gameData)
 });
 
 // Quarter boundary vertical lines (dashed)
-[12, 24, 36].forEach(qt => {
+quarterEdges.slice(1, -1).forEach(qt => {
   g.append("line")
     .attr("x1", x(qt)).attr("x2", x(qt))
     .attr("y1", 0).attr("y2", ih)
@@ -138,20 +149,18 @@ g.append("line")
   .attr("stroke-dasharray", "8,4");
 
 // Quarter period labels near top of chart area
-const quarterCenters = [6, 18, 30, 42];
-const quarterNames   = ["Q1", "Q2", "Q3", "Q4"];
-quarterCenters.forEach((mid, i) => {
+d3.range(QUARTERS).forEach((i) => {
   g.append("text")
-    .attr("x", x(mid)).attr("y", 18)
+    .attr("x", x((quarterEdges[i] + quarterEdges[i + 1]) / 2)).attr("y", 18)
     .attr("text-anchor", "middle")
     .attr("fill", t.inkSoft)
     .style("font-size", "13px")
     .style("font-weight", "500")
-    .text(quarterNames[i]);
+    .text(`Q${i + 1}`);
 });
 
 // Win probability line (drawn on top of area fills)
-g.append("path").datum(gameData)
+g.append("path").datum(rows)
   .attr("fill", "none")
   .attr("stroke", t.ink)
   .attr("stroke-width", 2.5)
@@ -161,13 +170,13 @@ g.append("path").datum(gameData)
 const xAxis = g.append("g")
   .attr("transform", `translate(0,${ih})`)
   .call(d3.axisBottom(x)
-    .tickValues([0, 12, 24, 36, 48])
+    .tickValues(quarterEdges)
     .tickFormat(d => `${d}m`));
 
 // Y-axis
 const yAxis = g.append("g")
   .call(d3.axisLeft(y)
-    .tickValues([0, 0.25, 0.5, 0.75, 1.0])
+    .tickValues([0, 0.25, EVEN, 0.75, 1.0])
     .tickFormat(d => `${Math.round(d * 100)}%`));
 
 // Style both axes
@@ -191,7 +200,7 @@ svg.append("text")
   .attr("fill", HOME_COLOR)
   .style("font-size", "14px")
   .style("font-weight", "600")
-  .text("Portland");
+  .text(HOME);
 
 svg.append("text")
   .attr("x", margin.left + iw + 10)
@@ -199,13 +208,14 @@ svg.append("text")
   .attr("fill", AWAY_COLOR)
   .style("font-size", "14px")
   .style("font-weight", "600")
-  .text("Houston");
+  .text(AWAY);
 
 // Key event annotation markers and labels
 keyEvents.forEach(ev => {
-  const cx = x(ev.t);
-  const cy = y(ev.p);
-  const color = ev.above ? HOME_COLOR : AWAY_COLOR;
+  const cx = x(ev[MINUTE]);
+  const cy = y(ev[WIN_PROB]);
+  const above = ev[WIN_PROB] >= EVEN;
+  const color = above ? HOME_COLOR : AWAY_COLOR;
 
   g.append("circle")
     .attr("cx", cx).attr("cy", cy).attr("r", 6)
@@ -215,11 +225,11 @@ keyEvents.forEach(ev => {
 
   g.append("text")
     .attr("x", cx)
-    .attr("y", ev.above ? cy - 13 : cy + 24)
+    .attr("y", above ? cy - 13 : cy + 24)
     .attr("text-anchor", "middle")
     .attr("fill", t.inkSoft)
     .style("font-size", "12px")
-    .text(ev.label);
+    .text(ev[EVENT]);
 });
 
 // Final score annotation (upper-right corner)
@@ -230,7 +240,7 @@ svg.append("text")
   .attr("fill", t.ink)
   .style("font-size", "14px")
   .style("font-weight", "600")
-  .text("Final: Portland 112 – Houston 108");
+  .text(`Final: ${HOME} ${FINAL_SCORE[0]} – ${AWAY} ${FINAL_SCORE[1]}`);
 
 // Axis labels
 svg.append("text")
@@ -239,7 +249,7 @@ svg.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
   .style("font-size", "14px")
-  .text("Game Time (minutes)");
+  .text(MINUTE);
 
 svg.append("text")
   .attr("transform", "rotate(-90)")
@@ -248,7 +258,7 @@ svg.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
   .style("font-size", "14px")
-  .text("Win Probability (Home Team)");
+  .text(WIN_PROB);
 
 // Title
 const title = "line-win-probability · javascript · d3 · anyplot.ai";
