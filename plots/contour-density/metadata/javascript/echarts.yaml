@@ -2,62 +2,55 @@ library: echarts
 language: javascript
 specification_id: contour-density
 created: '2026-09-04T23:12:26Z'
-updated: '2026-09-04T23:17:38Z'
+updated: '2026-12-13T17:25:09Z'
 generated_by: claude-sonnet
-workflow_run: 33928004259
+workflow_run: 49139593603
 issue: 2552
-language_version: 22.23.2
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/contour-density/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/contour-density/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/contour-density/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/contour-density/javascript/echarts/plot-dark.html
-quality_score: 90
+quality_score: 86
 review:
   strengths:
-  - Custom marching-triangles contour extraction correctly implements density contours
-    natively unavailable in ECharts, showing genuine library creativity to overcome
-    the missing built-in contour chart type
-  - Density-based line-width scaling (thicker at higher density levels) combined with
-    the imprint_seq colormap on the contour visualMap communicates density gradients
-    clearly and correctly
-  - 'Clear comparative storytelling: the tight, high-density ''morning rush'' cluster
-    and the broader, lower-density ''afternoon work'' cluster are immediately distinguishable
-    via the shared color/width mapping'
-  - Both light and dark renders are fully readable with no dark-on-dark or light-on-light
-    failures; data colors (scatter muted underlay + imprint_seq contour gradient)
-    are identical across themes; background and chrome are theme-correct
-  - Deterministic fixed-seed LCG data generation ensures reproducibility
+  - 'Contours are drawn by ECharts itself: a cartesian2d `lines` series holds the
+    marching-triangles segments, and a continuous visualMap bound to that series (seriesIndex:
+    1) colors each segment by its density level and doubles as the density key'
+  - 'Contour color uses the Imprint marks ramp t.seqMarks sampled at 256 steps with
+    rampAt, so the rings flip to the dark theme''s stops and stay readable on #1A1A17
+    (olive → green → pale blue) as on #FAF8F1 (green → blue → plum)'
+  - Line width grows with the density level (1.5 + 2·level), so the inner rings of
+    the dense morning cluster carry visual weight beyond color alone
+  - 'Scatter overlay is a neutral inkSoft underlay at 0.35 opacity and z below the
+    contours: points stay checkable at their exact values while the rings remain the
+    main signal'
+  - 'Data block follows the adaptable-code zones: role constants, records keyed by
+    them, axis names read from the constants, fixed-seed LCG for reproducibility'
   weaknesses:
-  - Scatter underlay markers (symbolSize=5, opacity=0.35) blend into solid patches
-    at the dense cluster cores, losing individual-point visibility where the contour
-    lines already carry the density signal — a touch larger or a slightly higher opacity
-    at the low-density fringe would help without competing with the contours
-  - The KDE/RNG/marching-triangles helper functions move away from a strict flat KISS
-    script, though this is justified since ECharts has no native contour chart type
-    and the algorithm has to be implemented by hand
-  - The contour-drawing approach (lines series + visualMap) is a workable generic
-    technique rather than one of ECharts' hallmark distinctive features (e.g. a custom
-    series renderer) — a `custom` series with a render function would showcase more
-    ECharts-specific capability
-  - Only two clusters are shown; a third overlapping or skewed cluster would exercise
-    more edge-case contour behavior (e.g. merging contours, saddle points) for fuller
-    feature coverage
+  - 'SC-03 (both): the density color bar carries only the words ''High density'' /
+    ''Low density'' and no labelled ticks, so no level can be read off a ring color
+    → label the bar''s range with round values (for example 0.1 … 0.9 of peak density,
+    or relative density). Likely cause: visualMap text set to words only, with no
+    numeric min/max labels or formatter.'
+  - 'Suggestion: label one ring per level directly (for example the share of peak
+    density) so the six levels can be told apart without the color bar.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white, not dark.
-      Chrome: Title "contour-density · javascript · echarts · anyplot.ai" centered at top in dark ink, fully visible and not clipped. Axis titles "Arrival Time (hour of day)" and "Dwell Time (minutes)" in dark ink, tick labels in a softer grey — all clearly legible against the light background. Continuous legend on the right reads "High density" (top) / "Low density" (bottom) in soft grey text, positioned close to the plot with no isolation.
-      Data: Two clusters of raw scatter points rendered in a muted grey underlay (context layer), overlaid with KDE contour rings colored via the imprint_seq gradient (brand green → blue), line width increasing with density level. The tight bottom-left cluster ("morning rush") reaches the darkest blue/densest rings; the broader top-right cluster ("afternoon work") stays mostly in the green/teal range, correctly showing it is comparatively less dense. No red-green-only encoding, colors are the Imprint sequential colormap.
-      Legibility verdict: PASS — all text is dark-on-light and clearly readable, no overlap.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title "contour-density · javascript · echarts · anyplot.ai" centered at top in dark ink; axis titles "Arrival Time (hour of day)" and "Dwell Time (minutes)" in dark ink; tick labels 3–21 and 0–100 in soft ink; no grid lines; vertical color bar on the right with "High density" above and "Low density" below. All readable, nothing clipped.
+      Data: ~650 grey points (inkSoft, 0.35 opacity) in two clusters — a tight one near 8 h / 14 min and a broad one near 14.6 h / 55 min. KDE contour rings in the Imprint seqMarks ramp: brand green #009E73 outer rings, teal/blue middle, dark plum innermost; six nested rings around the morning cluster, two around the afternoon cluster; line width grows inward. Outer rings of the morning cluster are cut at the y = 0 axis (permitted).
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black, not light.
-      Chrome: Title, axis titles and tick labels have flipped to light-colored text (light ink / soft light grey), fully readable against the dark background — no dark-on-dark failures observed. Legend text is light grey and legible. Axis lines are a muted grey, subtle but visible.
-      Data: Identical scatter and contour colors to the light render (muted grey underlay points, imprint_seq green→blue contour gradient with matching line-width scaling) — confirming only the chrome flipped between themes, not the data-ink.
-      Legibility verdict: PASS — all text is light-on-dark and clearly readable, no overlap, no clipping at canvas edges.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles in light ink, tick labels and color-bar words in light soft ink — no dark-on-dark text. Axis lines light grey.
+      Data: same point positions in light grey underlay; contour colors switch to the dark-theme seqMarks stops (olive outer ring → green → pale blue innermost), the color bar matching. The olive outer rings are the dimmest marks but visible; inner rings stand out. No categorical palette in use, so nothing to compare there; the continuous ramp correctly takes the dark stops.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -65,176 +58,195 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 22px, axis names 16px, ticks/legend
-          13-14px); fully readable in both themes, no overflow or clipping
+        comment: Title 22, axis titles 16, ticks 14, color-bar text 13 px, all explicit;
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text or label collisions in either render
+        comment: No text collisions; points under rings are an underlay by design
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Contour line widths scale correctly with density; scatter underlay
-          markers blend into solid patches in the densest cores
+        comment: Contours visible in both themes (dark stops in dark); 5 px faint
+          points suit ~650 points
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Sequential green-to-blue gradient plus neutral muted underlay, no
-          red-green-only signal
+        comment: Sequential ramp varies in lightness; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the majority of the canvas, legend sits close to plot
-          area, balanced margins
+        comment: Plot fills the canvas, color bar close at right, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Descriptive labels with units: ''Arrival Time (hour of day)'', ''Dwell
-          Time (minutes)'''
+        comment: Descriptive axis titles with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Contour gradient uses imprint_seq correctly (single-polarity density);
-          backgrounds and chrome are theme-correct in both renders
+        comment: Contours use t.seqMarks (Imprint marks ramp, theme stops) via rampAt;
+          neutral inkSoft underlay; theme-correct backgrounds
     design_excellence:
-      score: 16
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        comment: Custom-built contour rendering with density-linked line width and
-          color, clearly above library defaults
+        passed: false
+        comment: 'Raised one: line width tied to density level adds a second weight
+          hierarchy beyond the style-guide baseline'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        comment: No grid lines, generous whitespace, subtle muted underlay behind
-          the contours
+        passed: false
+        comment: 'Raised one: neutral 0.35-opacity underlay layered below the rings
+          (z order) keeps the points as quiet context'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
-        comment: Comparative density mapping across both clusters immediately reveals
-          the 'brief morning visit vs. long afternoon session' pattern
+        passed: false
+        comment: 'Raised one: width + color make the dense morning core the focal
+          point against the diffuse afternoon cluster'
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
         name: Plot Type
         score: 5
         max: 5
-        comment: Correct density contour plot with proper contour-line extraction
+        passed: true
+        comment: Density contour plot with scatter overlay, as the Notes allow
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
-        comment: KDE, multiple contour levels, and scatter overlay for context all
-          present
+        passed: true
+        comment: KDE, several nested levels (C1, C2), clusters each in their own rings,
+          smoothing that neither islands nor merges (C3), faint exact-value overlay
+          (C4)
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        comment: X = arrival time, Y = dwell time, axes cover full data extent
+        passed: false
+        comment: Axes correct and cover the data; the color bar has no labelled ticks
+          (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
-        comment: Title matches the mandated format exactly; continuous legend labels
-          are correct
+        passed: true
+        comment: Mandated title exact; color bar says which way density rises
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
-        comment: Two clusters with different shapes/variances shown; a third overlapping
-          cluster would exercise more edge cases
+        passed: true
+        comment: Two clusters of different spread and density show nesting, multiple
+          peaks and tail points
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
-        comment: Coffee-shop arrival vs. dwell time is a real, neutral, comprehensible
-          scenario
+        passed: true
+        comment: 'Coffee-shop arrival vs. dwell time: plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
-        comment: Arrival hours and dwell minutes are physically plausible for the
-          scenario
+        passed: true
+        comment: Arrival hours 4–20 and dwell 0–90 min are sensible; spec has no Check
+          values
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        comment: Several helper functions (RNG, KDE, marching-triangles) needed since
-          ECharts lacks a native contour type
+        passed: true
+        comment: Top to bottom; only short helpers (LCG, gaussianPair, cluster in
+          the Data block, edgeCrossing, triangleSegment, the prompt's rampAt); KDE
+          and contour loops at top level
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
-        comment: Fixed-seed LCG, fully deterministic
+        passed: true
+        comment: Fixed-seed LCG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
+        passed: true
         comment: No imports beyond the echarts global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
-        comment: Appropriately complex for the algorithmic constraint, no fake functionality
+        passed: true
+        comment: KDE and contour extraction written out, which ECharts has no call
+          for (library prompt allows it)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
-        comment: Correct chart.setOption usage, animation disabled, mount-node contract
-          respected
+        passed: true
+        comment: 'echarts.init on #container, animation false, current API'
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        comment: Correct use of lines series, visualMap continuous, and z-layering
+        passed: false
+        comment: 'Raised one: lines series on cartesian2d with per-item coords and
+          lineStyle, z layering — the library draws all data marks'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        comment: visualMap-driven per-segment coloring is a genuine ECharts-specific
-          technique, though the underlying contour math is generic
+        passed: false
+        comment: 'Raised one: continuous visualMap bound to one series by seriesIndex
+          maps each segment''s value to the ramp and serves as the key'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-13T17:21:47Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
-  - marching-squares
+  - layer-composition
   patterns:
   - data-generation
-  - matrix-construction
   dataprep:
   - kde
+  - contour-extraction
   styling:
   - alpha-blending
-  - custom-colormap
+  - minimal-chrome
