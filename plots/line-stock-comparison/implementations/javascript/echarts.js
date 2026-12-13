@@ -5,46 +5,57 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Tiny LCG — the browser has no seeded Math.random, so this stands in for it.
+// Constants
+const BASE = 100; // every series is rebased to this value on its first date
+
+// Columns: set these to your data's column names
+const DATE = "Date"; // role: date
+const SYMBOL = "Symbol"; // role: symbol
+const PRICE = "Price (USD)"; // role: price
+
+// Data: replace this block with your own records, one object per row
+const symbols = ["AAPL", "GOOGL", "MSFT", "SPY"];
+const dailyDrifts = [0.00055, 0.00035, 0.0004, 0.00025];
+const dailyVolatilities = [0.016, 0.019, 0.014, 0.009];
+// Tiny LCG: the browser has no seeded Math.random, so this stands in for it.
 let seed = 42;
 function lcg() {
   seed = (seed * 1103515245 + 12345) & 0x7fffffff;
   return seed / 0x7fffffff;
 }
-
-const symbols = ["AAPL", "GOOGL", "MSFT", "SPY"];
-const dailyDrifts = [0.00055, 0.00035, 0.0004, 0.00025];
-const dailyVolatilities = [0.016, 0.019, 0.014, 0.009];
-
 const startDate = new Date("2024-01-02T00:00:00Z");
-const tradingDays = 252;
 const dates = [];
-for (let offset = 0, count = 0; count < tradingDays; offset++) {
+for (let offset = 0; dates.length < 252; offset++) {
   const date = new Date(startDate.getTime() + offset * 86400000);
   const weekday = date.getUTCDay();
-  if (weekday !== 0 && weekday !== 6) {
-    dates.push(date);
-    count++;
-  }
+  if (weekday !== 0 && weekday !== 6) dates.push(date.toISOString());
 }
-
-// Each series is its own random walk in log-returns, rebased so day 0 = 100.
-const stockSeries = symbols.map((symbol, s) => {
-  let rebasedPrice = 100;
-  const points = dates.map((date, i) => {
-    if (i > 0) {
-      const dailyReturn = dailyDrifts[s] + (lcg() - 0.5) * 2 * dailyVolatilities[s];
-      rebasedPrice *= 1 + dailyReturn;
-    }
-    return [date.getTime(), rebasedPrice];
+const data = symbols.flatMap((symbol, s) => {
+  let price = 100;
+  return dates.map((date, i) => {
+    if (i > 0) price *= 1 + dailyDrifts[s] + (lcg() - 0.5) * 2 * dailyVolatilities[s];
+    return { [DATE]: date, [SYMBOL]: symbol, [PRICE]: price };
   });
-  return { symbol, points };
 });
 
-// Tight y-axis bounds so the rebased band (clustered near 100) fills the
+// Plot: reads only data and the constants above
+const groups = [...new Set(data.map((d) => d[SYMBOL]))];
+
+// Rebase each series to BASE at its first date: price / first_price * BASE.
+const stockSeries = groups.map((symbol) => {
+  const rows = data
+    .filter((d) => d[SYMBOL] === symbol && d[DATE] != null && d[PRICE] != null)
+    .sort((a, b) => new Date(a[DATE]) - new Date(b[DATE]));
+  const firstPrice = rows[0][PRICE];
+  return {
+    symbol,
+    points: rows.map((d) => [new Date(d[DATE]).getTime(), (d[PRICE] / firstPrice) * BASE]),
+  };
+});
+
+// Tight y-axis bounds so the rebased band (clustered near BASE) fills the
 // canvas instead of an echarts value axis forcing a 0 baseline.
-const allValues = stockSeries.flatMap((s) => s.points.map(([, price]) => price));
+const allValues = stockSeries.flatMap((s) => s.points.map(([, value]) => value));
 const valueRange = Math.max(...allValues) - Math.min(...allValues);
 const yPadding = valueRange * 0.12;
 const yMin = Math.floor((Math.min(...allValues) - yPadding) / 5) * 5;
@@ -56,12 +67,11 @@ const finalValues = stockSeries.map((s) => s.points[s.points.length - 1][1]);
 const bestIndex = finalValues.indexOf(Math.max(...finalValues));
 const worstIndex = finalValues.indexOf(Math.min(...finalValues));
 
-// --- Init --------------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option --------------------------------------------------------------------
 chart.setOption({
   animation: false,
+  useUTC: true,
   color: t.palette,
   backgroundColor: "transparent",
   title: {
@@ -72,14 +82,14 @@ chart.setOption({
   },
   legend: {
     top: 66,
-    data: symbols,
+    data: groups,
     textStyle: { color: t.inkSoft, fontSize: 14 },
   },
   tooltip: { trigger: "axis" },
   grid: { left: 110, right: 130, top: 140, bottom: 80 },
   xAxis: {
     type: "time",
-    name: "Date",
+    name: DATE,
     nameLocation: "middle",
     nameGap: 32,
     nameTextStyle: { color: t.inkSoft, fontSize: 14 },
@@ -91,7 +101,7 @@ chart.setOption({
     type: "value",
     min: yMin,
     max: yMax,
-    name: "Rebased Price (Start = 100)",
+    name: `Rebased Price (Start = ${BASE})`,
     nameLocation: "middle",
     nameGap: 60,
     nameRotate: 90,
@@ -102,7 +112,7 @@ chart.setOption({
   },
   series: stockSeries.map((s, i) => {
     const isEmphasis = i === bestIndex || i === worstIndex;
-    const pctChange = s.points[s.points.length - 1][1] - 100;
+    const pctChange = s.points[s.points.length - 1][1] - BASE;
     const sign = pctChange >= 0 ? "+" : "";
     return {
       name: s.symbol,
@@ -126,7 +136,7 @@ chart.setOption({
               silent: true,
               lineStyle: { color: t.ink, type: "dashed", width: 1.5 },
               label: { show: false },
-              data: [{ yAxis: 100 }],
+              data: [{ yAxis: BASE }],
             },
           }
         : {}),
