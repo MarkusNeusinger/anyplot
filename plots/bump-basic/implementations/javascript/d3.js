@@ -9,7 +9,12 @@ const margin = { top: 90, right: 190, bottom: 70, left: 70 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data: streaming platform rank by share of watch time, quarterly -------
+// Columns: set these to your data's column names
+const ENTITY = "Platform"; // role: entity
+const PERIOD = "Quarter"; // role: period
+const RANK = "Streaming Watch-Time Rank"; // role: rank
+
+// Data: streaming platform rank by share of watch time, quarterly
 const quarters = ["Q1 '24", "Q2 '24", "Q3 '24", "Q4 '24", "Q1 '25", "Q2 '25"];
 const rankings = [
   { entity: "Netflix", ranks: [1, 1, 1, 1, 2, 1] },
@@ -19,20 +24,28 @@ const rankings = [
   { entity: "Hulu", ranks: [5, 5, 6, 6, 6, 5] },
   { entity: "Apple TV+", ranks: [6, 6, 5, 5, 5, 6] },
 ];
-const numEntities = rankings.length;
+const data = rankings.flatMap((d) =>
+  d.ranks.map((rank, i) => ({ [ENTITY]: d.entity, [PERIOD]: quarters[i], [RANK]: rank }))
+);
 
-// --- SVG mount ---------------------------------------------------------------
+// Plot: reads only data and the constants above
+const ranked = data.filter((d) => d[RANK] != null);
+const periods = Array.from(new Set(data.map((d) => d[PERIOD])));
+const entities = Array.from(new Set(data.map((d) => d[ENTITY])));
+const [minRank, maxRank] = d3.extent(ranked, (d) => d[RANK]);
+const rankTicks = d3.range(minRank, maxRank + 1);
+
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
 const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
 
-// --- Scales -------------------------------------------------------------------
-const x = d3.scalePoint().domain(quarters).range([0, iw]).padding(0.5);
-const y = d3.scaleLinear().domain([1, numEntities]).range([0, ih]);
-const color = d3.scaleOrdinal().domain(rankings.map((d) => d.entity)).range(t.palette);
+// Scales
+const x = d3.scalePoint().domain(periods).range([0, iw]).padding(0.5);
+const y = d3.scaleLinear().domain([minRank, maxRank]).range([0, ih]);
+const color = d3.scaleOrdinal().domain(entities).range(t.palette);
 
-// --- Horizontal rank gridlines -------------------------------------------------
+// Horizontal rank gridlines
 g.selectAll(".rank-grid")
-  .data(d3.range(1, numEntities + 1))
+  .data(rankTicks)
   .join("line")
   .attr("x1", 0)
   .attr("x2", iw)
@@ -41,75 +54,56 @@ g.selectAll(".rank-grid")
   .attr("stroke", t.grid)
   .attr("stroke-width", 1);
 
-// --- Axes -----------------------------------------------------------------------
+// Axes
 const xAxis = g.append("g").attr("transform", `translate(0,${ih})`).call(d3.axisBottom(x));
-const yAxis = g
-  .append("g")
-  .call(d3.axisLeft(y).tickValues(d3.range(1, numEntities + 1)).tickFormat((r) => `#${r}`));
+const yAxis = g.append("g").call(d3.axisLeft(y).tickValues(rankTicks).tickFormat((r) => `#${r}`));
 for (const ax of [xAxis, yAxis]) {
   ax.selectAll("text").attr("fill", t.inkSoft).style("font-size", "14px");
   ax.selectAll("line").attr("stroke", t.grid);
   ax.select(".domain").attr("stroke", t.inkSoft);
 }
 
-// --- Bump lines -------------------------------------------------------------
+// Bump lines: one smooth line per entity through its rank at every period
 const line = d3
   .line()
-  .x((d, i) => x(quarters[i]))
-  .y((d) => y(d))
+  .x((d) => x(d[PERIOD]))
+  .y((d) => y(d[RANK]))
   .curve(d3.curveCatmullRom.alpha(0.8));
 
 g.selectAll(".bump-line")
-  .data(rankings)
+  .data(d3.group(ranked, (d) => d[ENTITY]))
   .join("path")
   .attr("fill", "none")
-  .attr("stroke", (d) => color(d.entity))
+  .attr("stroke", ([entity]) => color(entity))
   .attr("stroke-width", 3)
   .attr("stroke-linecap", "round")
-  .attr("d", (d) => line(d.ranks));
+  .attr("d", ([, rows]) => line(rows));
 
-// --- Flattened {entity, period, rank} join, used by both the crossover
-// halo and the markers below ---------------------------------------------------
-const flat = rankings.flatMap((d) => d.ranks.map((rank, i) => ({ entity: d.entity, period: quarters[i], rank })));
-
-// --- Crossover emphasis — subtle halo on the Netflix/Disney+ #1 swap ---------
-const crossoverPeriod = "Q1 '25";
-const crossoverEntities = ["Netflix", "Disney+"];
-g.selectAll(".crossover-ring")
-  .data(flat.filter((d) => d.period === crossoverPeriod && crossoverEntities.includes(d.entity)))
-  .join("circle")
-  .attr("cx", (d) => x(d.period))
-  .attr("cy", (d) => y(d.rank))
-  .attr("r", (d) => 12 - (d.rank - 1) * 1.1 + 7)
-  .attr("fill", "none")
-  .attr("stroke", (d) => color(d.entity))
-  .attr("stroke-width", 1.5)
-  .attr("stroke-opacity", 0.4);
-
-// --- Markers — radius encodes rank prominence (rank 1 largest) ---------------
+// Dot markers centered on the rank at each period
 g.selectAll(".dot")
-  .data(flat)
+  .data(ranked)
   .join("circle")
-  .attr("cx", (d) => x(d.period))
-  .attr("cy", (d) => y(d.rank))
-  .attr("r", (d) => 12 - (d.rank - 1) * 1.1)
-  .attr("fill", (d) => color(d.entity))
+  .attr("cx", (d) => x(d[PERIOD]))
+  .attr("cy", (d) => y(d[RANK]))
+  .attr("r", 9)
+  .attr("fill", (d) => color(d[ENTITY]))
   .attr("stroke", t.pageBg)
   .attr("stroke-width", 2);
 
-// --- End-of-line entity labels (redundant encoding alongside color) ----------
+// End-of-line entity labels (direct labels alongside color)
+const lastPeriod = periods[periods.length - 1];
 g.selectAll(".end-label")
-  .data(rankings)
+  .data(ranked.filter((d) => d[PERIOD] === lastPeriod))
   .join("text")
   .attr("x", iw + 16)
-  .attr("y", (d) => y(d.ranks[d.ranks.length - 1]))
+  .attr("y", (d) => y(d[RANK]))
   .attr("dy", "0.35em")
-  .attr("fill", (d) => color(d.entity))
+  .attr("fill", (d) => color(d[ENTITY]))
   .style("font-size", "16px")
   .style("font-weight", "600")
-  .text((d) => d.entity);
+  .text((d) => d[ENTITY]);
 
-// --- Title --------------------------------------------------------------------
+// Title
 svg
   .append("text")
   .attr("x", width / 2)
@@ -120,7 +114,7 @@ svg
   .style("font-weight", "600")
   .text("bump-basic · javascript · d3 · anyplot.ai");
 
-// --- Axis titles ----------------------------------------------------------------
+// Axis titles
 svg
   .append("text")
   .attr("x", margin.left + iw / 2)
@@ -128,7 +122,7 @@ svg
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "16px")
-  .text("Quarter");
+  .text(PERIOD);
 
 svg
   .append("text")
@@ -136,4 +130,4 @@ svg
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "16px")
-  .text("Streaming Watch-Time Rank");
+  .text(RANK);
