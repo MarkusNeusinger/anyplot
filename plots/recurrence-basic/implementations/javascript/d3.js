@@ -46,7 +46,7 @@ for (let i = 0; i < M; i++) {
   }
 }
 upperD.sort((a, b) => a - b);
-const eps = upperD[Math.floor(upperD.length * RECURRENCE_RATE)];  // distance threshold (THRESHOLD role)
+const eps = d3.quantileSorted(upperD, RECURRENCE_RATE);  // distance threshold (THRESHOLD role)
 
 // Recurrent pairs (i, j): one record per cell closer than the threshold
 const cells = [];
