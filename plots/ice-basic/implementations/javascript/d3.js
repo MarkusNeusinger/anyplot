@@ -170,7 +170,7 @@ svg
 const legend = g.append("g").attr("transform", "translate(16, 14)");
 const legendItems = [
   {
-    label: `Individual patients (by ${SENSITIVITY.toLowerCase()})`,
+    label: `Individual patients, ${SENSITIVITY.toLowerCase()} low ${d3.format(".1f")(sensitivityExtent[0])} → high ${d3.format(".1f")(sensitivityExtent[1])}`,
     color: `url(#${gradientId})`,
     opacity: 0.8,
     width: 3,
