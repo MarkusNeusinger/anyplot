@@ -8,8 +8,8 @@ const t = window.ANYPLOT_TOKENS;
 // Columns: set these to your data's column names
 const QUARTER = "Quarter"; // role: x
 const SERIES = ["Solar", "Wind", "Natural Gas"]; // role: y
-const LOWER_SUFFIX = " lower bound"; // role: extra
-const UPPER_SUFFIX = " upper bound"; // role: extra
+const LOWER = ["Solar lower bound", "Wind lower bound", "Natural Gas lower bound"]; // role: y_lower
+const UPPER = ["Solar upper bound", "Wind upper bound", "Natural Gas upper bound"]; // role: y_upper
 const Y_LABEL = "Energy Consumption (TWh)"; // role: extra
 
 // Data: replace this block with your own records, one object per row
@@ -28,8 +28,8 @@ const data = Array.from({ length: QUARTER_COUNT }, (_, i) => {
   SERIES.forEach((name, k) => {
     const value = centers[k](i);
     row[name] = value;
-    row[name + LOWER_SUFFIX] = value * (1 - pct);
-    row[name + UPPER_SUFFIX] = value * (1 + pct);
+    row[LOWER[k]] = value * (1 - pct);
+    row[UPPER[k]] = value * (1 + pct);
   });
   return row;
 });
@@ -45,14 +45,25 @@ const BAND_NAME = "Uncertainty band";
 // own series, so the bands follow the stack order of the central areas.
 // ECharts paints all z:2 elements above all z:1 elements regardless of series
 // order, so every band (z:2) outranks every opaque area (z:1).
+// A lighter shade of a series colour (mixed toward white), so a band stays
+// visible on its own opaque layer as well as on the layer above it
+const lighten = (hex, share) =>
+  "#" +
+  [0, 1, 2]
+    .map((k) => {
+      const c = parseInt(hex.slice(1 + 2 * k, 3 + 2 * k), 16);
+      return Math.round(c + (255 - c) * share).toString(16).padStart(2, "0");
+    })
+    .join("");
 const series = [];
 SERIES.forEach((group, gi) => {
   const below = data.map((d) => SERIES.slice(0, gi).reduce((sum, g) => sum + (d[g] ?? 0), 0));
   const color = t.palette[gi];
+  const bandColor = lighten(color, 0.6);
   series.push({
     type: "line",
     stack: `band${gi}`,
-    data: data.map((d, i) => (d[group + LOWER_SUFFIX] == null ? null : below[i] + d[group + LOWER_SUFFIX])),
+    data: data.map((d, i) => (d[LOWER[gi]] == null ? null : below[i] + d[LOWER[gi]])),
     lineStyle: { opacity: 0 },
     symbol: "none",
     silent: true,
@@ -63,11 +74,11 @@ SERIES.forEach((group, gi) => {
     type: "line",
     stack: `band${gi}`,
     data: data.map((d) =>
-      d[group + LOWER_SUFFIX] == null || d[group + UPPER_SUFFIX] == null ? null : d[group + UPPER_SUFFIX] - d[group + LOWER_SUFFIX]
+      d[LOWER[gi]] == null || d[UPPER[gi]] == null ? null : d[UPPER[gi]] - d[LOWER[gi]]
     ),
     lineStyle: { opacity: 0 },
     symbol: "none",
-    areaStyle: { color, opacity: 0.28 },
+    areaStyle: { color: bandColor, opacity: 0.4 },
     silent: true,
     tooltip: { show: false },
     z: 2,
