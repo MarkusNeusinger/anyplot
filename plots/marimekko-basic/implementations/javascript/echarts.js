@@ -1,28 +1,54 @@
 // anyplot.ai
 // marimekko-basic: Basic Marimekko Chart
-// Library: echarts 6.1.0 | JavaScript 22.23.1
-// Quality: 91/100 | Created: 2026-07-24
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-13
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
 const size = window.ANYPLOT_SIZE;
 
-// --- Data: quarterly revenue ($M) by region (column width) and product line
-// (stacked segment height) ---------------------------------------------------
-const regions = [
-  { name: "North America", values: [420, 180, 260, 90] },
-  { name: "Europe", values: [310, 140, 200, 70] },
-  { name: "Asia Pacific", values: [260, 310, 150, 40] },
-  { name: "Latin America", values: [90, 60, 70, 20] },
-  { name: "Middle East & Africa", values: [60, 40, 50, 15] },
+// Columns: set these to your data's column names
+const REGION = "Region"; // role: x_category
+const PRODUCT = "Product line"; // role: y_category
+const REVENUE = "Revenue ($M)"; // role: value
+
+// Data: quarterly revenue ($M) by region (column width) and product line
+// (stacked segment height)
+const data = [
+  { [REGION]: "North America", [PRODUCT]: "Software", [REVENUE]: 420 },
+  { [REGION]: "North America", [PRODUCT]: "Hardware", [REVENUE]: 180 },
+  { [REGION]: "North America", [PRODUCT]: "Services", [REVENUE]: 260 },
+  { [REGION]: "North America", [PRODUCT]: "Consulting", [REVENUE]: 90 },
+  { [REGION]: "Europe", [PRODUCT]: "Software", [REVENUE]: 310 },
+  { [REGION]: "Europe", [PRODUCT]: "Hardware", [REVENUE]: 140 },
+  { [REGION]: "Europe", [PRODUCT]: "Services", [REVENUE]: 200 },
+  { [REGION]: "Europe", [PRODUCT]: "Consulting", [REVENUE]: 70 },
+  { [REGION]: "Asia Pacific", [PRODUCT]: "Software", [REVENUE]: 260 },
+  { [REGION]: "Asia Pacific", [PRODUCT]: "Hardware", [REVENUE]: 310 },
+  { [REGION]: "Asia Pacific", [PRODUCT]: "Services", [REVENUE]: 150 },
+  { [REGION]: "Asia Pacific", [PRODUCT]: "Consulting", [REVENUE]: 40 },
+  { [REGION]: "Latin America", [PRODUCT]: "Software", [REVENUE]: 90 },
+  { [REGION]: "Latin America", [PRODUCT]: "Hardware", [REVENUE]: 60 },
+  { [REGION]: "Latin America", [PRODUCT]: "Services", [REVENUE]: 70 },
+  { [REGION]: "Latin America", [PRODUCT]: "Consulting", [REVENUE]: 20 },
+  { [REGION]: "Middle East & Africa", [PRODUCT]: "Software", [REVENUE]: 60 },
+  { [REGION]: "Middle East & Africa", [PRODUCT]: "Hardware", [REVENUE]: 40 },
+  { [REGION]: "Middle East & Africa", [PRODUCT]: "Services", [REVENUE]: 50 },
+  { [REGION]: "Middle East & Africa", [PRODUCT]: "Consulting", [REVENUE]: 15 },
 ];
-const products = ["Software", "Hardware", "Services", "Consulting"];
+
+// Plot: reads only data and the constants above
+const regionNames = [...new Set(data.map((d) => d[REGION]))];
+const products = [...new Set(data.map((d) => d[PRODUCT]))];
+const regions = regionNames.map((name) => ({
+  name,
+  values: products.map((p) => data.find((d) => d[REGION] === name && d[PRODUCT] === p)?.[REVENUE] ?? 0),
+}));
 // Segment label text color: white reads well on the brand green and blue
 // slots, but the lighter lavender and ochre slots fall below the WCAG AA
-// large-text 3:1 minimum against white — those two get a fixed dark ink
-// label instead (the fill colors are identical across themes, so the fix
-// stays fixed rather than following t.ink).
-const labelTextColor = ["#FFFFFF", "#1A1A17", "#FFFFFF", "#1A1A17"];
+// large-text 3:1 minimum against white — those get a fixed dark ink label
+// (the fill colors are identical across themes, so it does not follow t.ink).
+const labelTextColor = products.map((_, i) => (i % 2 === 0 ? "#FFFFFF" : "#1A1A17"));
 
 const regionTotals = regions.map((r) => r.values.reduce((a, b) => a + b, 0));
 const grandTotal = regionTotals.reduce((a, b) => a + b, 0);

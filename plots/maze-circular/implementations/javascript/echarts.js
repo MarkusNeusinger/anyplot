@@ -1,7 +1,7 @@
 // anyplot.ai
 // maze-circular: Circular Maze Puzzle
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 92/100 | Created: 2026-09-02
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 79/100 | Updated: 2026-12-13
 //# anyplot-orientation: square
 //
 // ECharts has no native maze primitive, so the maze is built by hand: a graph
@@ -26,6 +26,8 @@ const RING_WIDTH = (OUTER_RADIUS - HUB_RADIUS) / RINGS;
 const ANGLE_STEP = (2 * Math.PI) / SECTORS;
 const ANGLE_OFFSET = Math.PI / 2; // sector 0 starts at 12 o'clock
 
+// Data: the maze is generated from the parameters above; replace this block
+// with your own { passages, entrySector } to draw another maze
 // --- Deterministic RNG (mulberry32) -----------------------------------------
 let seedState = SEED >>> 0;
 function rand() {
@@ -107,7 +109,10 @@ while (stack.length > 0) {
   visited.add(next);
   stack.push(next);
 }
-const entrySector = Math.floor(rand() * SECTORS);
+const data = { passages, entrySector: Math.floor(rand() * SECTORS) };
+
+// Plot: reads only data and the parameters above
+const entrySector = data.entrySector;
 
 // --- Geometry helpers --------------------------------------------------------
 function angleOf(sector) {
@@ -134,11 +139,11 @@ for (let ringBoundary = 0; ringBoundary <= RINGS; ringBoundary++) {
   for (let sector = 0; sector < SECTORS; sector++) {
     let present;
     if (ringBoundary === 0) {
-      present = !passages.has(edgeKey("C", cellId(0, sector)));
+      present = !data.passages.has(edgeKey("C", cellId(0, sector)));
     } else if (ringBoundary === RINGS) {
       present = sector !== entrySector; // outer boundary, minus the entry gap
     } else {
-      present = !passages.has(
+      present = !data.passages.has(
         edgeKey(cellId(ringBoundary - 1, sector), cellId(ringBoundary, sector)),
       );
     }
@@ -152,7 +157,7 @@ for (let ring = 0; ring < RINGS; ring++) {
   const outerRadius = ringRadius(ring + 1);
   for (let sector = 0; sector < SECTORS; sector++) {
     const prevSector = (sector - 1 + SECTORS) % SECTORS;
-    const present = !passages.has(edgeKey(cellId(ring, prevSector), cellId(ring, sector)));
+    const present = !data.passages.has(edgeKey(cellId(ring, prevSector), cellId(ring, sector)));
     if (present) {
       const angle = angleOf(sector);
       radialWalls.push([
@@ -169,7 +174,9 @@ const entryCos = Math.cos(entryAngle);
 const entrySin = Math.sin(entryAngle);
 const entryArrowOuter = [(OUTER_RADIUS + 0.09) * entryCos, (OUTER_RADIUS + 0.09) * entrySin];
 const entryArrowInner = [(OUTER_RADIUS + 0.015) * entryCos, (OUTER_RADIUS + 0.015) * entrySin];
-const entryLabelAt = [(OUTER_RADIUS + 0.14) * entryCos, (OUTER_RADIUS + 0.14) * entrySin];
+const entryLabelAt = [(OUTER_RADIUS + 0.125) * entryCos, (OUTER_RADIUS + 0.125) * entrySin];
+// anchor the text on the side facing away from the arrow so it never runs into it
+const entryLabelAlign = entryCos < -0.3 ? "right" : entryCos > 0.3 ? "left" : "center";
 
 // --- Init & render ------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
@@ -270,7 +277,7 @@ const option = {
             fill: t.palette[0],
             fontSize: 15,
             fontWeight: "bold",
-            align: "center",
+            align: entryLabelAlign,
             verticalAlign: "middle",
           },
         });

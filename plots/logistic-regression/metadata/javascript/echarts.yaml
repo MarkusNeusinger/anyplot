@@ -2,9 +2,9 @@ library: echarts
 language: javascript
 specification_id: logistic-regression
 created: '2026-09-02T02:08:28Z'
-updated: '2026-12-13T20:28:09Z'
+updated: '2026-12-13T20:34:59Z'
 generated_by: claude-sonnet
-workflow_run: 49159054936
+workflow_run: 49159871805
 issue: 3550
 language_version: 22.23.5
 library_version: 6.1.0
@@ -12,29 +12,22 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/logistic-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/logistic-regression/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/logistic-regression/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/logistic-regression/javascript/echarts/plot-dark.html
-quality_score: 86
+quality_score: 89
 review:
   strengths:
   - Real logistic fit in the browser with a 95% band from the inverted Fisher information
-    on the logit scale, so the band widens toward the sparse ends as it should
+    on the logit scale, so the band widens toward the sparse ends
   - Confidence band built with ECharts' stacked line areas (invisible lower bound
-    + band-height series) and the threshold drawn as a dashed markLine on the curve
-    series
+    + band-height series), with its own '95% CI' rect legend entry
+  - Threshold drawn as a dashed markLine and the crossing marked with a markPoint
+    on the curve series
   - Points jittered on y only with alpha 0.6 and page-colored outlines; dense stretches
     read darker in both themes
-  - 'x axis line pinned to the grid bottom (onZero: false), keeping chrome off the
-    Not Converted row'
+  - Probability axis padded for the jitter while its labels stay within 0–1 through
+    an axisLabel formatter
   - Theme-correct chrome in both renders with identical Imprint class colors (#009E73
     first)
   weaknesses:
-  - 'SC-03 (both): the probability axis is set to min -0.1 / max 1.1, so its end ticks
-    read ''-0.1'' and ''1.1'', values a probability cannot take → keep the padding
-    for the jitter but label only 0 to 1 (e.g. axisLabel formatter returning ''''
-    outside [0, 1]). Likely cause: yAxis min: -0.1, max: 1.1 with default labels.'
-  - 'SC-04 (both): the 95% confidence band is shaded but has no legend entry or label,
-    so the reader cannot tell what the grey-blue band means → give it a key such as
-    ''95% CI'' in the legend. Likely cause: the ''ci-band'' series is left out of
-    legend.data.'
   - 'Suggestion: tighten the empty band between the legend and the plot top (grid.top
     190) so the drawing gains height.'
   - 'Suggestion: a second symbol shape for Converted would add a non-color channel
@@ -42,14 +35,14 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title 'Marketing Conversion · logistic-regression · javascript · echarts · anyplot.ai' in dark ink, subtitle 'Fitted: p = σ(-3.92 + 0.38·x) · Accuracy: 88%' in soft ink, centered legend (Not Converted, Converted, Fitted Probability), axis names 'Ad Exposures per Week' and 'Probability', ticks 0–30 and -0.1–1.1; subtle grid; x axis line at the grid bottom.
-      Data: green #009E73 Not Converted points jittered around 0, lavender Converted points around 1, both semi-transparent; blue S-curve with a grey-blue 95% band widening at the ends; dark dashed line at p = 0.5 labelled 'p = 0.5'; marker with 'x ≈ 10.4' at the crossing.
+      Chrome: title 'Marketing Conversion · logistic-regression · javascript · echarts · anyplot.ai' in dark ink, subtitle 'Fitted: p = σ(-3.92 + 0.38·x) · Accuracy: 88%' in soft ink, centered legend (Not Converted, Converted, Fitted Probability, 95% CI), axis names 'Ad Exposures per Week' and 'Probability', x ticks 0–30, y ticks 0–1 only (padding past 0 and 1 unlabelled); subtle grid.
+      Data: green #009E73 Not Converted points jittered around 0, lavender Converted points around 1, semi-transparent with page-colored outlines; blue S-curve with a grey-blue 95% band widening at the ends; dark dashed line at p = 0.5 labelled 'p = 0.5'; marker labelled 'x ≈ 10.4' at the crossing.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: same title, subtitle, legend and axis text in light ink; ticks in light soft ink; grid subtle but visible. No dark-on-dark text.
-      Data: class and curve colors identical to the light render; band a darker navy tint, dashed threshold line light grey.
+      Data: class and curve colors identical to the light render; band a dark navy tint of the curve color, dashed threshold line light grey; legend '95% CI' swatch matches the band.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -61,35 +54,34 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title (scaled for the long prefix), subtitle, legend 16, axis names
-          18 and ticks 14 all readable in both themes
+        comment: Title (scaled for the long prefix), subtitle 16, legend 16, axis
+          names 18 and ticks 14 all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the p = 0.5 and x ≈ 10.4 labels sit clear of
-          the data
+        comment: No text collisions; 'p = 0.5' and 'x ≈ 10.4' labels sit clear of
+          the points
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 180 points at size 10, alpha 0.6 with page-colored outlines; curve
-          3 px and band clearly visible in both themes
+        comment: 180 points at size 10, alpha 0.6 with page-colored outlines; 3 px
+          curve and band clearly visible in both themes; legend glyphs match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs purple classes separate well for CVD; no red-green signal
+        comment: Green vs purple classes separate for CVD; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the canvas, x axis line now pinned to the grid bottom,
-          nothing clipped
+        comment: Plot fills the canvas, nothing clipped, canvas 3200x1800
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -112,24 +104,24 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Title/subtitle hierarchy with the softer-ink equation line, band
-          tinted in the curve color
+        comment: Title/subtitle hierarchy with the softer-ink equation line; band
+          tinted in the curve's own color
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Page-colored point outlines and a subordinate inkSoft dashed threshold;
-          generous but slightly loose gap under the legend
+        comment: Page-colored point outlines and an inkSoft dashed threshold kept
+          subordinate to the curve
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: false
-        comment: 'Chose the threshold crossing as focal point: markPoint with ''x
-          ≈ 10.4'' where the curve meets p = 0.5'
+        comment: 'Chose the threshold crossing as focal point: markPoint labelled
+          ''x ≈ 10.4'' where the curve meets p = 0.5'
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -147,18 +139,18 @@ review:
           95% band, dashed 0.5 line, coefficients and accuracy shown; C1–C5 met
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Y axis runs from -0.1 to 1.1 so its end ticks read -0.1 and 1.1,
-          values a probability cannot take (defect line)
+        passed: true
+        comment: Points at their exact x, jitter on y only (asked for); y axis padded
+          for the jitter but labelled only 0–1
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title in mandated format with prefix; class and curve legend correct,
-          but the 95% confidence band has no legend entry or label (defect line)
+        passed: true
+        comment: Title in mandated format with descriptive prefix; legend keys both
+          classes, the curve and the 95% CI band
     data_quality:
       score: 15
       max: 15
@@ -181,9 +173,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: fitted -3.92 + 0.38x near the generating -3.5 + 0.35x,
-          crossing x ≈ 10.4 = 3.92/0.38, accuracy 88% plausible; no Check values in
-          the spec'
+        comment: 'Checked: fitted -3.92 + 0.38x close to the generating -3.5 + 0.35x;
+          crossing 3.92/0.38 ≈ 10.3 matches the ''x ≈ 10.4'' label; accuracy 88% plausible;
+          no Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -220,7 +212,7 @@ review:
         passed: true
         comment: Mount-node contract, animation off, current API
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -228,26 +220,28 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Value/value grid, stacked line areas for the band, markLine for the
-          threshold, onZero handled
+        comment: 'Value/value grid, stacked line areas for the band, markLine for
+          the threshold, onZero: false for the x axis line'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: false
         comment: Stacked invisible-lower + band-height areas and markLine/markPoint
-          on the curve series
+          attached to the curve series
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-13T20:24:44Z'
+  rendered_at: '2026-12-13T20:32:00Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - layer-composition
+  - html-export
   patterns:
   - data-generation
+  - explicit-figure
   dataprep:
   - regression
   styling:
