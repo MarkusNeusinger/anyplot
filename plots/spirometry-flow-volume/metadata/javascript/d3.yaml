@@ -2,9 +2,9 @@ library: d3
 language: javascript
 specification_id: spirometry-flow-volume
 created: '2026-06-17T04:19:05Z'
-updated: '2026-12-13T14:23:17Z'
+updated: '2026-12-13T14:30:23Z'
 generated_by: claude-sonnet
-workflow_run: 49120212315
+workflow_run: 49121183083
 issue: 4557
 language_version: 22.23.5
 library_version: 7.9.2
@@ -12,44 +12,40 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/spirometr
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/spirometry-flow-volume/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/spirometry-flow-volume/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/spirometry-flow-volume/javascript/d3/plot-dark.html
-quality_score: 86
+quality_score: 88
 review:
   strengths:
   - 'Correct loop morphology: sharp expiratory rise to PEF, near-linear decline, symmetric
     U-shaped inspiratory limb, joined into one closed loop'
   - 'Clinical values agree with the loop: PEF and FVC are computed from the plotted
     data and match the peak and the loop''s width'
-  - 'Measured loop in #009E73 solid with a faint fill, predicted loop dashed in Imprint
+  - 'Measured loop solid #009E73 with a faint fill, predicted loop dashed Imprint
     blue: told apart at once, measured stays prominent, identical in both themes'
   - Tabular callout on an elevated rounded surface with bold right-aligned values,
     placed in the empty upper-right corner
   - 'Idiomatic d3: one data join over both loops with per-datum styling, d3.line with
     the centripetal Catmull-Rom curve factory, axis generators with theme-tokened
     ticks'
+  - PEF label placed below the marker inside the loop on a short leader line, clear
+    of both curves
   weaknesses:
-  - 'VQ-02 (both): the dashed predicted expiratory line runs through the ''PEF 9.4
-    L/s'' label, crossing the ''9.4 L'' glyphs → a label clear of both the measured
-    and the predicted curve (at least ~6 px gap), e.g. anchored right of the marker
-    below the predicted line or end-anchored to the left of the marker. Likely cause:
-    the label offset x+18 / y−6 at lines 186-188 puts the text box on the predicted
-    line''s path.'
   - 'Suggestion: the per-sample jitter (0.22 L/s) makes the measured limbs visibly
-    wavy; a smaller noise amplitude would read closer to a real spirometer trace.'
+    ripple; a smaller noise amplitude would read closer to a real spirometer trace.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, no white panel over it.
-      Chrome: centered bold title 'spirometry-flow-volume · javascript · d3 · anyplot.ai'; 'Volume (L)' and 'Flow (L/s)' axis titles in ink; tick labels in soft ink; subtle grid; dotted zero-flow line; italic 'Expiration ↑' / 'Inspiration ↓' hints at top-left and bottom-left; all readable.
-      Data: measured loop solid #009E73 with a faint green fill, predicted normal loop dashed Imprint blue; green PEF marker at (0.42 L, 9.4 L/s) labeled 'PEF 9.4 L/s' in bold, the dashed predicted line passing through the label; upper-right elevated callout box with legend (Measured / Predicted normal) and PEF 9.4 L/s, FVC 4.8 L, FEV1 3.9 L, FEV1/FVC 81%.
+      Background: warm off-white #FAF8F1.
+      Chrome: centered bold title 'spirometry-flow-volume · javascript · d3 · anyplot.ai'; 'Volume (L)' and 'Flow (L/s)' axis titles in ink; tick labels in soft ink (x 0.0-5.5, y -10 to 12); subtle grid; dotted zero-flow line; italic 'Expiration ↑' / 'Inspiration ↓' hints at top-left and bottom-left; all readable.
+      Data: measured loop solid #009E73 with a faint green fill, predicted normal loop dashed Imprint blue; green PEF marker at (0.42 L, 9.4 L/s) with a short vertical leader down to a bold 'PEF 9.4 L/s' label inside the loop, clear of both curves; upper-right elevated box with legend (Measured / Predicted normal) and PEF 9.4 L/s, FVC 4.8 L, FEV1 3.9 L, FEV1/FVC 81%.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles and ticks in light ink, clearly readable; grid subtle; callout box on a dark elevated surface; no dark-on-dark text.
-      Data: same #009E73 measured loop and same blue dashed predicted loop as the light render; brand green clearly visible; only chrome flipped. Same PEF label crossing by the dashed line.
+      Chrome: title, axis titles, ticks and hints in light ink, clearly readable; grid subtle; callout on a dark elevated surface; no dark-on-dark text.
+      Data: the same #009E73 measured loop and blue dashed predicted loop as the light render; only chrome flipped; PEF label in light ink below the marker, clear of the curves.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -57,51 +53,54 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 22px, axis titles 18px, ticks 15px, callout
-          15-16px); all text readable in both themes
+        comment: Explicit px sizes (title 22, axis titles 18, ticks 15, callout 15-16,
+          hints 14) within the d3 prompt's 14-22 px range; all text readable in both
+          themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: The dashed predicted line crosses through the 'PEF 9.4 L/s' label
-          glyphs (defect line)
+        passed: true
+        comment: 'No collisions: the PEF label sits below the marker inside the loop
+          on a short leader, clear of the measured and the dashed predicted curve;
+          callout box in the empty upper-right corner'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 3.6px measured stroke and 2.6px dashed predicted stroke suit two
-          dense curves; PEF marker with page-colored ring stands out; legend line
-          samples match the marks
+        comment: 3.6 px solid measured stroke and 2.6 px dashed predicted stroke suit
+          two dense curves; PEF marker with a page-colored ring stands out; legend
+          line samples match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Green against blue, solid against dashed: CVD-safe and not color-only'
+        comment: 'Green against blue plus solid against dashed: CVD-safe, not color
+          alone'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
         comment: Canvas gate passed (3200x1800); loop fills the plot area, callout
-          box in the empty upper-right corner, nothing clipped
+          in the empty corner, nothing clipped or overflowing
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Volume (L) and Flow (L/s), units given
+        comment: '''Volume (L)'' and ''Flow (L/s)'' with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Measured loop #009E73 (Imprint 1), predicted Imprint 3 blue in both
-          themes; backgrounds #FAF8F1 / #1A1A17; chrome flips correctly'
+        comment: 'Measured loop #009E73 (Imprint 1), predicted Imprint blue, identical
+          in both themes; backgrounds #FAF8F1 / #1A1A17; chrome flips correctly'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -110,23 +109,23 @@ review:
         max: 8
         passed: true
         comment: 'Beyond baseline: tabular callout with soft-ink labels and bold right-aligned
-          values on an elevated rounded surface, separated from the legend by a hairline'
+          values on an elevated rounded surface, hairline between legend and clinical
+          values'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: 'Beyond baseline: callout tucked into the empty upper-right corner,
-          dotted zero-flow line kept quiet at 0.7 opacity, faint 8% fill grounds the
-          measured loop'
+        comment: 'Beyond baseline: callout tucked into the empty corner, dotted zero-flow
+          line kept quiet at 0.7 opacity, faint 8% fill grounds the measured loop'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
         comment: Italic 'Expiration ↑ / Inspiration ↓' hints orient the reader to
-          the two limbs; faint fill makes the measured loop the focal shape against
-          the hollow predicted one
+          the limbs; the filled measured loop is the focal shape against the hollow
+          predicted one
     spec_compliance:
       score: 15
       max: 15
@@ -143,15 +142,15 @@ review:
         max: 4
         passed: true
         comment: 'All Notes met: sharp rise to PEF then near-linear decline, U-shaped
-          inspiratory limb, labeled PEF point, FEV1/FVC/PEF text box, dashed predicted
-          loop, solid vs dashed styling, required axis labels; C1-C5 all shown'
+          inspiratory limb, labeled PEF point, PEF/FVC/FEV1 text box, dashed predicted
+          loop, solid vs dashed, required axis labels; C1-C5 shown'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Volume on x, flow on y; both axes cover both loops (0-5.6 L, -10
-          to 12 L/s); centripetal Catmull-Rom passes through the points without overshoot;
+        comment: Volume on x, flow on y; axes cover both loops (0-5.6 L, -10 to 12
+          L/s); centripetal Catmull-Rom passes through the samples without overshoot;
           PEF marker at the computed maximum
       - id: SC-04
         name: Title & Legend
@@ -169,8 +168,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Both limbs, peak, predicted comparison and the clinical values shown;
-          measured loop inside the predicted one as in a mildly reduced test
+        comment: Both limbs, the peak, the predicted comparison and the clinical values
+          shown; measured loop inside the predicted one as a mildly reduced test
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -183,9 +182,10 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: PEF 9.4 L/s equals the plotted peak; FVC 4.8 L equals the
-          loop''s width; FEV1/FVC 81% is a normal ratio for a near-linear (non-obstructed)
-          loop; predicted FVC 5.3 L / PEF 10.4 L/s sensible for an adult'
+        comment: 'Checked: PEF 9.4 L/s equals the plotted peak (computed from data);
+          FVC 4.8 L equals the loop''s width (computed); FEV1 3.9 L gives FEV1/FVC
+          81%, a normal ratio fitting the near-linear loop; predicted FVC 5.3 L /
+          PEF 10.4 L/s sensible for an adult'
     code_quality:
       score: 10
       max: 10
@@ -195,8 +195,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Reads top to bottom: constants, seeded generator, Data block, Plot;
-          short loopOf helper and the data generator are allowed'
+        comment: 'Reads top to bottom: seeded generator, columns, Data block, Plot;
+          the limb generator and the short loopOf helper are allowed'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -214,14 +214,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; d3.max/d3.line/scale.nice used rather than
-          hand-rolled; no fake UI
+        comment: Appropriate complexity; d3.max, d3.line, scale.nice used; no fake
+          UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Renders into #container, harness saves plot-{theme}.png/.html; current
+        comment: 'Renders into #container; harness saves plot-{theme}.png/.html; current
           d3 v7 API'
     library_mastery:
       score: 6
@@ -233,29 +233,29 @@ review:
         max: 5
         passed: true
         comment: 'Above default: one data join (selectAll(''path.loop'').data(loops).join(''path''))
-          with per-datum accessor styling, d3.line generator, axisBottom/axisLeft
-          with ticks, scale.nice()'
+          with per-datum accessor styling, d3.line generator, axisBottom/axisLeft,
+          scale.nice()'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: true
-        comment: 'Above default: d3-shape centripetal Catmull-Rom curve factory (curveCatmullRom.alpha(0.5)),
-          which passes through every sample without overshoot'
+        comment: 'Above default: d3-shape centripetal Catmull-Rom curve factory (curveCatmullRom.alpha(0.5))
+          that passes through every sample without overshoot'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  rendered_at: '2026-12-13T14:19:48Z'
+  rendered_at: '2026-12-13T14:27:29Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - custom-legend
   - layer-composition
-  - html-export
   patterns:
   - data-generation
+  - iteration-over-groups
   dataprep: []
   styling:
   - alpha-blending
-  - publication-ready
+  - grid-styling
