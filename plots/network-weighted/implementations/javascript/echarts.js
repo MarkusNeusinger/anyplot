@@ -124,6 +124,8 @@ chart.setOption({
         position: "bottom",
         color: t.inkSoft,
         fontSize: 17,
+        textBorderColor: t.pageBg,
+        textBorderWidth: 5,
       },
       labelLayout: { moveOverlap: "shiftX" },
       lineStyle: {
