@@ -81,6 +81,8 @@ g.append("g")
 
 // Letter stacks: glyphs stretched to fill their allocated cell
 const colWidth = x.bandwidth();
+const measure = document.createElement("canvas").getContext("2d");
+measure.font = `900 100px ${CHROME_FONT}`;
 for (const stack of stacks) {
   let cumulative = 0;
   const colX = x(stack.position);
@@ -97,14 +99,18 @@ for (const stack of stacks) {
       .attr("y", 0)
       .style("font-family", CHROME_FONT)
       .style("font-weight", "900")
+      .style("font-size", "100px")
       .style("fill", LETTER_COLOR[item.letter] ?? t.palette[1])
       .text(item.letter);
 
-    const bbox = glyph.node().getBBox();
-    const scaleX = colWidth / bbox.width;
-    const scaleY = pixelHeight / bbox.height;
-    const tx = colX - bbox.x * scaleX;
-    const ty = yTop - bbox.y * scaleY;
+    // Ink bounds of the glyph at the measuring size, relative to its baseline origin
+    const ink = measure.measureText(item.letter);
+    const inkWidth = ink.actualBoundingBoxLeft + ink.actualBoundingBoxRight;
+    const inkHeight = ink.actualBoundingBoxAscent + ink.actualBoundingBoxDescent;
+    const scaleX = colWidth / inkWidth;
+    const scaleY = pixelHeight / inkHeight;
+    const tx = colX + ink.actualBoundingBoxLeft * scaleX;
+    const ty = yTop + ink.actualBoundingBoxAscent * scaleY;
     glyph.attr("transform", `translate(${tx},${ty}) scale(${scaleX},${scaleY})`);
   }
 }
