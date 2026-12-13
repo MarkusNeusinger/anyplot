@@ -95,7 +95,7 @@ const yScale = d3.scaleBand().domain(d3.range(8)).range([boardSize, 0]);
 // is always the higher-luminance one in both themes: `t.ink` flips between
 // themes, which would flip a blend's direction with it.
 const boardTones =
-  t.theme === "dark" ? { light: "#403F38", dark: t.elevatedBg } : { light: t.elevatedBg, dark: "#C9C7C1" };
+  t.theme === "dark" ? { light: "#7A766B", dark: "#5A574E" } : { light: t.elevatedBg, dark: "#C9C7C1" };
 const squares = [];
 for (let row = 0; row < 8; row++) {
   for (let col = 0; col < 8; col++) {
