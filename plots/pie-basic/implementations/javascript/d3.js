@@ -1,7 +1,7 @@
 // anyplot.ai
 // pie-basic: Basic Pie Chart
-// Library: d3 7.9.0 | JavaScript 22.22.3
-// Quality: pending | Created: 2026-06-02
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 83/100 | Updated: 2026-12-13
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
