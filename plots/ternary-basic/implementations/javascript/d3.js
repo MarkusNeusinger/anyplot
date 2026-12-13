@@ -106,7 +106,6 @@ for (const lv of tickLevels) {
 }
 for (const p of ticks) {
   const tickEnd = outward(p, 14);
-  const labelPos = outward(p, 34);
   svg
     .append("line")
     .attr("x1", p.x)
