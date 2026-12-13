@@ -6,7 +6,6 @@
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
 // A tiny fixed-seed LCG — the browser has no seeded RNG.
 const lcg = (seed) => {
   let s = seed;
@@ -16,39 +15,28 @@ const lcg = (seed) => {
   };
 };
 
-const buildSeries = (start, drift, volatility, seed, n = 40) => {
-  const rng = lcg(seed);
-  const values = [start];
-  for (let i = 1; i < n; i += 1) {
-    const step = drift + (rng() - 0.5) * volatility * 2;
-    values.push(Math.max(1, values[i - 1] + step));
-  }
-  return values;
-};
+// Columns: set these to your data's column names
+const STOCK = "Company";
+const TICKER = "Ticker";
+const DAY = "Trading day";
+const PRICE = "Closing price (USD)"; // role: values
 
-const stocks = [
-  {
-    name: "Nova Robotics",
-    ticker: "NVRO",
-    values: buildSeries(82, 0.55, 2.4, 11),
-  },
-  {
-    name: "Bluewave Foods",
-    ticker: "BLUW",
-    values: buildSeries(54, -0.35, 1.6, 23),
-  },
-  {
-    name: "Crestline Energy",
-    ticker: "CRST",
-    values: buildSeries(130, 0.9, 3.1, 37),
-  },
-  {
-    name: "Halcyon Health",
-    ticker: "HLCN",
-    values: buildSeries(38, -0.5, 1.1, 53),
-  },
-];
+// Data: replace this block with your own records, one row per stock and day
+const data = [
+  { name: "Nova Robotics", ticker: "NVRO", start: 82, drift: 0.55, vol: 2.4, seed: 11 },
+  { name: "Bluewave Foods", ticker: "BLUW", start: 54, drift: -0.35, vol: 1.6, seed: 23 },
+  { name: "Crestline Energy", ticker: "CRST", start: 130, drift: 0.9, vol: 3.1, seed: 37 },
+  { name: "Halcyon Health", ticker: "HLCN", start: 38, drift: -0.5, vol: 1.1, seed: 53 },
+].flatMap((sp) => {
+  const rng = lcg(sp.seed);
+  let price = sp.start;
+  return Array.from({ length: 40 }, (_, day) => {
+    if (day > 0) price = Math.max(1, price + sp.drift + (rng() - 0.5) * sp.vol * 2);
+    return { [STOCK]: sp.name, [TICKER]: sp.ticker, [DAY]: day, [PRICE]: price };
+  });
+});
 
+// Plot: reads only data and the constants above
 // --- SVG mount ----------------------------------------------------------------
 const svg = d3
   .select("#container")
@@ -74,6 +62,13 @@ const labelX = 60;
 const sparkX0 = 420;
 const sparkX1 = width - 60;
 const sparkHeight = 140;
+
+const stocks = d3
+  .groups(data.filter((d) => d[PRICE] != null), (d) => d[STOCK])
+  .map(([name, rowsOf]) => {
+    const sorted = rowsOf.slice().sort((p, q) => p[DAY] - q[DAY]);
+    return { name, ticker: sorted[0][TICKER], values: sorted.map((d) => d[PRICE]) };
+  });
 
 // Pre-compute per-stock change so the standout mover can be highlighted.
 const changes = stocks.map((stock) => {
@@ -181,12 +176,12 @@ rows.each(function (stock, i) {
     .x((d, i2) => x(i2))
     .y0(sparkY1)
     .y1((d) => y(d))
-    .curve(d3.curveMonotoneX);
+    .curve(d3.curveLinear);
   const line = d3
     .line()
     .x((d, i2) => x(i2))
     .y((d) => y(d))
-    .curve(d3.curveMonotoneX);
+    .curve(d3.curveLinear);
 
   row
     .append("path")
@@ -234,8 +229,9 @@ rows.each(function (stock, i) {
       .append("circle")
       .attr("cx", x(idx))
       .attr("cy", y(values[idx]))
-      .attr("r", 2.5)
+      .attr("r", 4)
       .attr("fill", color)
-      .attr("opacity", 0.55);
+      .attr("stroke", t.pageBg)
+      .attr("stroke-width", 1.5);
   }
 });
