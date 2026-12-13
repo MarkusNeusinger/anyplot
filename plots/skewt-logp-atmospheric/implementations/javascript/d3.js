@@ -1,7 +1,7 @@
 // anyplot.ai
 // skewt-logp-atmospheric: Skew-T Log-P Atmospheric Diagram
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-13
+// Quality: 87/100 | Updated: 2026-12-13
 
 //# anyplot-orientation: square
 
@@ -169,6 +169,10 @@ clipped
   .attr("x", (tempC) => toX(tempC, pMax) + 6)
   .attr("y", ih - 8)
   .attr("fill", t.inkSoft)
+  .attr("stroke", t.pageBg)
+  .attr("stroke-width", 5)
+  .attr("stroke-linejoin", "round")
+  .style("paint-order", "stroke")
   .style("font-size", "13px")
   .text((tempC) => `${tempC}`);
 
@@ -221,6 +225,10 @@ clipped
   .attr("y", toY(P_MIXING_TOP) - 6)
   .attr("text-anchor", "middle")
   .attr("fill", t.palette[5])
+  .attr("stroke", t.pageBg)
+  .attr("stroke-width", 5)
+  .attr("stroke-linejoin", "round")
+  .style("paint-order", "stroke")
   .style("font-size", "13px")
   .text((w) => `${w}`);
 
