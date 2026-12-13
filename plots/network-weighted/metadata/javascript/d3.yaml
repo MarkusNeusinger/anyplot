@@ -2,148 +2,129 @@ library: d3
 language: javascript
 specification_id: network-weighted
 created: '2026-09-02T04:24:55Z'
-updated: '2026-09-02T04:40:21Z'
+updated: '2026-12-13T12:12:12Z'
 generated_by: claude-sonnet
-workflow_run: 33590173594
+workflow_run: 49107360817
 issue: 3290
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-weighted/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-weighted/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/network-weighted/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/network-weighted/javascript/d3/plot-dark.html
-quality_score: 89
+quality_score: 88
 review:
   strengths:
-  - 'Correct Imprint palette usage: North America green (#009E73, always-first brand
-    color), Europe lavender, Asia blue, applied identically across both themes with
-    theme-correct chrome (warm off-white / warm near-black backgrounds, readable text
-    in both renders)'
-  - Idiomatic, well-tuned d3-force simulation (forceLink with per-edge distance keyed
-    to weight, forceManyBody, forceCollide, forceCenter) converged over 600 synchronous
-    ticks with clamping to keep every node inside the graph band — a genuinely distinctive
-    D3 capability not easily replicated in other charting libraries
-  - Thoughtful dual-encoding of edge weight (both stroke-width via scaleLinear and
-    stroke-opacity) plus weighted-degree-driven node radius (scaleSqrt) and hub emphasis
-    (top-2 nodes by weighted degree get a bolder ring stroke and are drawn last/on
-    top) — creates real visual hierarchy and a clear focal point
-  - Legend explicitly explains both the region color coding and the edge-weight-to-thickness
-    scale (min/max reference lines with 'X papers' labels), exactly as the specification
-    suggests
-  - 'Realistic, neutral research-collaboration dataset (real named universities, 3
-    continents, plausible co-authorship counts) with good structural variety: hub
-    universities, bridge nodes between continents, and light peripheral connections'
+  - Idiomatic d3-force simulation (forceLink with weight-keyed distance, forceManyBody,
+    forceCollide, forceCenter) advanced synchronously for a static render
+  - Edge weight encoded by both stroke-width and stroke-opacity, node radius by weighted
+    degree via scaleSqrt, with a min/max weight legend labeled in papers
+  - Labels on a page-colored halo, placed above or below each node depending on where
+    its heavy edges leave
+  - Imprint palette in canonical order with theme-correct chrome; both renders fully
+    readable
+  - Realistic, neutral research-collaboration dataset with hubs, bridges and light
+    peripheral links
   weaknesses:
-  - Node labels are placed at a fixed offset directly below each node (radius + 18),
-    but several of the highest-weighted-degree hub nodes also have an edge leaving
-    from their lower side, so that edge visually crosses straight through the node's
-    own label text. Confirmed on MIT ('MIT' label sliced by the thick MIT–Stanford
-    edge), Oxford ('Oxford' crossed by the Oxford–Cambridge edge), and ETH Zurich
-    ('ETH Zurich' crossed by the ETH Zurich–EPFL edge) in both renders. Text stays
-    technically legible but looks visually cluttered on exactly the three most important
-    (highest-degree) nodes. Fix by either offsetting each label away from the node's
-    dominant downward edge direction, adding a small text-halo/pill background behind
-    the label so crossing edges disappear behind it, or nudging the label angle per-node
-    based on local edge directions instead of a fixed south offset.
-  - 'Design Excellence is solid but not yet publication-tier: the hub-highlighting
-    and dual edge-weight encoding show real thought, but nothing pushes past ''strong,
-    above-default'' into standout territory (e.g. no data callout on the two hub universities,
-    no subtle depth/shadow treatment distinguishing hub vs. peripheral nodes beyond
-    stroke width).'
+  - 'SC-02 (both): the thin Cambridge-Max Planck edge (8 papers) runs straight through
+    the Oxford node, so it reads as two edges Cambridge-Oxford and Oxford-Max Planck
+    (C5) → no edge passing through a non-incident node. Likely cause: the forceLink/forceCollide
+    balance (link distance 170-380, collide radius r+22) lets Oxford settle on that
+    edge''s line; a stronger collide padding or charge separates it.'
+  - 'Suggestion: a direct label on the two hub nodes stating their weighted degree
+    would make the focal point quantitative.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Title "network-weighted · javascript · d3 · anyplot.ai" in bold dark ink, clearly visible top-center. 15 university node labels in dark ink below each node. Bottom region-color legend (North America/Europe/Asia) and edge-weight legend (thin "6 papers" line to thick "35 papers" line, plus "Co-authored papers (edge weight)" caption) all in soft dark gray — all comfortably within the canvas with no clipping.
-      Data: 15 nodes colored by continent — green (#009E73) for North America, lavender/purple for Europe, blue for Asia — sized by weighted degree (Oxford, ETH Zurich, and MIT are visibly the largest). 25 edges rendered as gray lines with width and opacity both scaled to edge weight (co-authored paper count), giving a clear strong/weak connection read. Two hub nodes (Oxford, ETH Zurich by weighted degree) have a visibly bolder ring stroke and sit on top of crossing edges.
-      Legibility verdict: PASS overall, with one specific defect — the downward edges leaving MIT, Oxford, and ETH Zurich visually cross directly through those nodes' own labels ("MIT", "Oxford", "ETH Zurich"), confirmed by close-up crop inspection. Text remains readable (letters are not obscured/removed) but the crossing line reduces cleanliness on exactly the three most prominent hub labels.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'network-weighted · javascript · d3 · anyplot.ai' bold dark ink at top center; 15 university labels in dark ink with page-colored halos, placed above or below their nodes; region legend (North America / Europe / Asia) and weight legend (6 papers thin line, 35 papers thick line, 'Co-authored papers (edge weight)') in soft ink below the graph. All readable, nothing clipped.
+      Data: 15 nodes colored by region (North America #009E73 green, Europe lavender, Asia blue), sized by weighted degree (MIT, Oxford, ETH Zurich, Stanford largest); 25 gray edges with width and opacity growing with weight (Oxford-Cambridge, ETH-EPFL, Stanford-Berkeley heaviest). Hubs have bolder rings. The thin Cambridge-Max Planck edge passes straight through the Oxford node.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Same title and legends now in light ink (#F0EFE8 / lighter gray for secondary text) — fully readable against the dark surface, no dark-on-dark failures anywhere (title, node labels, legend text all confirmed legible).
-      Data: Identical node colors and edge weight encoding to the light render — same green/lavender/blue hues, same edge widths and relative opacities, confirming the data-color-identity rule (only chrome flipped, palette positions unchanged).
-      Legibility verdict: PASS, with the same MIT/Oxford/ETH Zurich edge-through-label crossing defect reproduced identically (it's a structural/layout issue independent of theme, not a theme-adaptation bug).
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, node labels and legends in light ink; halos in the dark page color; no dark-on-dark text anywhere.
+      Data: node colors identical to the light render; edges flip to light gray with the same width/opacity ramp, thinnest edges still visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes throughout, title scales for length, readable
-          in both themes; minor legibility hit where edges cross hub labels
+        comment: Explicit px font sizes (22 px title, 15 px labels/legend); all text
+          readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 3
+        score: 6
         max: 6
-        passed: false
-        comment: Downward edges from MIT, Oxford, and ETH Zurich visually cross straight
-          through those nodes' own labels; text stays readable but looks cluttered
-          on the 3 most important hub nodes
+        passed: true
+        comment: Labels sit on a page-colored halo on the side away from their heavy
+          edges; no text collision
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Edge width (1.5-9px) and node radius (16-42px) well scaled for 15
-          nodes / 25 edges, no overplotting
+        comment: Edge widths 1.5-9 px with weight-scaled opacity and node radii 16-42
+          px suit 15 nodes / 25 edges; thinnest edge visible on both surfaces; legend
+          glyphs visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 3 clearly distinct hues (green/lavender/blue) from Imprint palette,
-          size + label give redundant encoding beyond hue
+        comment: Three well-separated Imprint hues; region also readable from labels
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Graph fills the square canvas well, legend sits close to the graph,
-          balanced margins, nothing clipped
+        comment: Network fills the square canvas with legends in a band below; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No traditional axes for a network graph; edge-weight legend explicitly
-          labeled in units ('papers')
+        comment: N/A for axes (network); weight legend states its unit (papers)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73 (North America), canonical Imprint order for
-          Europe/Asia, identical data colors across themes, theme-correct backgrounds/text'
+        comment: 'North America #009E73 first, Europe and Asia in canonical Imprint
+          order, identical across themes; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 15
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Thoughtful dual encoding (edge width + opacity) and hub-node emphasis
-          clearly above library defaults
+        comment: Dual width+opacity edge encoding and bolder hub rings give typographic/visual
+          hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Clean, generous whitespace and no unnecessary chrome, but the label/edge
-          overlap on hub nodes keeps it from 'every detail polished'
+        comment: Per-node label side chosen from edge direction plus a page-colored
+          text halo, beyond the style baseline
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Node size by weighted degree plus bolder hub-node strokes and top
-          z-order give a clear visual hierarchy pointing to the most central collaborators
+        comment: Top-2 hubs by weighted degree get a bolder ring and are drawn last,
+          a focal point the implementation chose
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -151,50 +132,53 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct weighted network graph with force-directed layout
+        comment: Weighted force-directed network graph
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Edge-thickness-by-weight, weight legend, node sizing by weighted
-          degree, and force-directed layout all present
+        passed: false
+        comment: 'Weight legend, weighted-degree node size and force layout present;
+          C5 partly missed: the Cambridge-Max Planck edge runs straight through the
+          Oxford node (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Nodes/edges/weights correctly mapped to visual encodings
+        comment: Edges map to weight, nodes to weighted degree and region; layout-positioned
+          type
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; both legends match the underlying data
+        comment: Title in the mandated format; region and weight legends match the
+          marks
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Good range of edge weights (6-35) and node degrees, multi-continent
-          clustering with bridge edges
+        comment: Weights 6-35, hubs, bridges across continents and light peripheral
+          links
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real named universities, neutral academic-collaboration scenario
+        comment: Real universities, neutral research-collaboration scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Co-authorship counts and weighted-degree sums are plausible and internally
-          consistent
+        comment: Co-authorship counts 6-35 over 2023-2025 are plausible; no Check
+          values in the spec
     code_quality:
       score: 10
       max: 10
@@ -204,60 +188,63 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions/classes
+        comment: Flat top-to-bottom script, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic in-memory data and simulation
+        comment: Deterministic data and synchronous 600-tick simulation
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only the global d3, no unused imports
+        comment: Only the global d3 and harness tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for a weighted force-directed graph, no fake
-          UI
+        comment: Appropriate complexity; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, no animation, current d3 v7 API
+        comment: 'Renders into #container, no animation, d3 v7 API'
     library_mastery:
-      score: 9
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Proper data-join pattern, d3-scale usage, idiomatic force simulation
-          setup
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: d3-force (forceLink/forceManyBody/forceCollide/forceCenter) tuned
-          per-edge by weight is a genuinely distinctive D3 capability
+        comment: Data joins, d3-scale (scaleSqrt/scaleLinear/scaleOrdinal), d3.extent/d3.sum
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: d3-force tuned per link (weight-keyed distance) with forceCollide
+          sized by node radius
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T12:08:57Z'
 impl_tags:
   dependencies: []
   techniques:
-  - force-directed-layout
   - custom-legend
+  - layer-composition
+  - html-export
   patterns:
   - data-generation
-  dataprep:
-  - weighted-degree-computation
+  - iteration-over-groups
+  dataprep: []
   styling:
+  - minimal-chrome
   - alpha-blending
   - edge-highlighting
