@@ -29,8 +29,8 @@ const data = (() => {
   // small, widely scattered cycles and a tapering tail of rare large cycles
   // near zero mean stress — the classic "teardrop" of measured load spectra.
   const ampMax = 300; // MPa, half-range
-  const meanMin = -150;
-  const meanMax = 150; // MPa
+  const meanMin = -200;
+  const meanMax = 200; // MPa
   const ampBins = 20;
   const meanBins = 20;
   const ampStep = ampMax / ampBins;
@@ -39,9 +39,11 @@ const data = (() => {
   for (let i = 0; i < 15000; i++) {
     const amplitude = Math.min(ampMax - 1e-6, Math.abs(normal()) * 55);
     const meanSigma = 20 + 70 * Math.exp(-amplitude / 90);
-    const mean = Math.min(meanMax - 1e-6, Math.max(meanMin, normal() * meanSigma));
+    const mean = normal() * meanSigma;
+    // A cycle beyond the counted mean range is dropped, never clamped into an edge bin.
+    if (mean < meanMin || mean >= meanMax) continue;
     const ai = Math.min(ampBins - 1, Math.floor(amplitude / ampStep));
-    const mi = Math.min(meanBins - 1, Math.max(0, Math.floor((mean - meanMin) / meanStep)));
+    const mi = Math.floor((mean - meanMin) / meanStep);
     counts[ai][mi]++;
   }
   for (let ai = 0; ai < ampBins; ai++) {
