@@ -1,31 +1,53 @@
 // anyplot.ai
 // elbow-curve: Elbow Curve for K-Means Clustering
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 89/100 | Created: 2026-09-05
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Customer segmentation: within-cluster sum of squares (inertia) for k-means
-// run on RFM (recency, frequency, monetary) features across 500 customers.
-const kValues = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
-const inertia = [18200, 9800, 6200, 4100, 3400, 2950, 2650, 2420, 2250, 2120];
-const elbowK = 4;
-const elbowIndex = kValues.indexOf(elbowK);
+// Columns: set these to your data's column names
+const K = "Number of Clusters (k)"; // role: k_values
+const INERTIA = "Inertia (within-cluster sum of squares)"; // role: inertia
 
-const seriesData = kValues.map((k, i) => ({
-  value: [k, inertia[i]],
-  itemStyle:
-    k === elbowK
-      ? { color: t.palette[2], borderColor: t.pageBg, borderWidth: 2 }
-      : { color: t.palette[0], borderColor: t.pageBg, borderWidth: 2 },
-  symbolSize: k === elbowK ? 22 : 14,
+// Data: customer segmentation, k-means on RFM (recency, frequency, monetary)
+// features across 500 customers; replace this block with your own records
+const data = [
+  { [K]: 1, [INERTIA]: 18200 },
+  { [K]: 2, [INERTIA]: 9800 },
+  { [K]: 3, [INERTIA]: 6200 },
+  { [K]: 4, [INERTIA]: 4100 },
+  { [K]: 5, [INERTIA]: 3400 },
+  { [K]: 6, [INERTIA]: 2950 },
+  { [K]: 7, [INERTIA]: 2650 },
+  { [K]: 8, [INERTIA]: 2420 },
+  { [K]: 9, [INERTIA]: 2250 },
+  { [K]: 10, [INERTIA]: 2120 },
+];
+
+// Plot: reads only data and the constants above
+// Elbow = the point farthest from the chord joining the first and last points
+const valid = data.filter((d) => d[INERTIA] != null);
+const first = valid[0];
+const last = valid[valid.length - 1];
+const spanK = last[K] - first[K];
+const spanY = first[INERTIA] - last[INERTIA];
+const elbowDist = valid.map((d) =>
+  Math.abs((d[K] - first[K]) / spanK - (first[INERTIA] - d[INERTIA]) / spanY),
+);
+const elbowK = valid[elbowDist.indexOf(Math.max(...elbowDist))][K];
+
+const seriesData = data.map((d) => ({
+  value: [d[K], d[INERTIA]],
+  itemStyle: {
+    color: d[K] === elbowK ? t.palette[2] : t.palette[0],
+    borderColor: t.pageBg,
+    borderWidth: 2,
+  },
+  symbolSize: d[K] === elbowK ? 22 : 14,
 }));
 
-// --- Init --------------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option --------------------------------------------------------------------
 chart.setOption({
   animation: false,
   backgroundColor: "transparent",
@@ -45,10 +67,10 @@ chart.setOption({
   },
   xAxis: {
     type: "value",
-    min: 1,
-    max: 10,
+    min: data[0][K],
+    max: data[data.length - 1][K],
     interval: 1,
-    name: "Number of Clusters (k)",
+    name: K,
     nameLocation: "middle",
     nameGap: 46,
     nameTextStyle: { color: t.ink, fontSize: 18 },
@@ -59,7 +81,7 @@ chart.setOption({
   },
   yAxis: {
     type: "value",
-    name: "Inertia (within-cluster sum of squares)",
+    name: INERTIA,
     nameLocation: "middle",
     nameGap: 90,
     nameTextStyle: { color: t.ink, fontSize: 18 },
@@ -93,7 +115,7 @@ chart.setOption({
           color: t.ink,
           fontSize: 16,
         },
-        data: [{ xAxis: elbowK }],
+        data: [[{ coord: [elbowK, "min"] }, { coord: [elbowK, "max"] }]],
       },
     },
   ],
