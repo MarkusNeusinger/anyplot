@@ -70,7 +70,7 @@ const barcodeX = (width - barcodeWidth) / 2;
 
 // Shifted down from the top so the whitespace above the barcode block
 // balances the whitespace below the caption (see review feedback).
-const barTop = 242;
+const barTop = 222;
 const barHeight = 380;
 
 // --- SVG mount ----------------------------------------------------------------
@@ -97,18 +97,30 @@ for (const el of data) {
   modulePos += el.moduleWidth;
 }
 
+// Scanners need dark bars on a light ground in both themes: a light tile
+// (the quiet zones included) sits behind the symbol, and the bars stay dark.
+const TILE = "#FAF8F1";
+const BAR = "#1A1A17";
+const tilePad = 30;
+svg.append("rect")
+  .attr("x", barcodeX)
+  .attr("y", barTop - tilePad)
+  .attr("width", barcodeWidth)
+  .attr("height", barHeight + tilePad * 2)
+  .attr("fill", TILE);
+
 svg.selectAll("rect.bar").data(bars).join("rect")
   .attr("class", "bar")
   .attr("x", (d) => d.x)
   .attr("y", barTop)
   .attr("width", (d) => d.w)
   .attr("height", barHeight)
-  .attr("fill", t.ink);
+  .attr("fill", BAR);
 
 // --- Human-readable text below the barcode -------------------------------
 svg.append("text")
   .attr("x", width / 2)
-  .attr("y", barTop + barHeight + 56)
+  .attr("y", barTop + barHeight + tilePad + 56)
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-family", "monospace")
@@ -120,7 +132,7 @@ svg.append("text")
 // --- Caption: encoding metadata ------------------------------------------
 svg.append("text")
   .attr("x", width / 2)
-  .attr("y", barTop + barHeight + 96)
+  .attr("y", barTop + barHeight + tilePad + 96)
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
   .style("font-size", "20px")
