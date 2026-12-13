@@ -2,67 +2,47 @@ library: d3
 language: javascript
 specification_id: manhattan-gwas
 created: '2026-09-05T08:57:16Z'
-updated: '2026-09-05T09:22:55Z'
+updated: '2026-12-13T11:52:03Z'
 generated_by: claude-sonnet
-workflow_run: 33956416633
+workflow_run: 49105436474
 issue: 2925
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/manhattan-gwas/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/manhattan-gwas/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/manhattan-gwas/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/manhattan-gwas/javascript/d3/plot-dark.html
-quality_score: 93
+quality_score: 87
 review:
   strengths:
-  - 'Critical fix confirmed: the prior attempt''s ''t.muted'' (a token that does not
-    exist on window.ANYPLOT_TOKENS) has been replaced with ''t.inkSoft''. Pixel-checked
-    in both renders: the ''Suggestive (p = 1×10⁻⁵)'' threshold line and label are
-    now clearly light-colored and legible on the #1A1A17 dark background, fixing the
-    prior dark-on-dark failure.'
-  - Significant-SNP highlighting (larger r=3.2, stroked, fully-opaque markers for
-    variants crossing the genome-wide threshold) and the d3-quadtree nearest-neighbor-anchored
-    'chr6 lead signal' callout give the plot real visual hierarchy and a clear focal
-    point.
-  - Chromosome lengths approximate real GRCh38 Mb values, cumulative genomic position
-    is computed correctly, and chromosome tick labels are centered on each region.
-  - Both threshold lines (genome-wide significant and suggestive) are now fully legible
-    in both themes, with correct theme-adaptive chrome throughout (title, axis labels,
-    ticks, grid).
-  - Deterministic seeded LCG (seed=42); idiomatic D3 usage throughout (data joins
-    with .join('circle'), scaleLinear/scaleOrdinal, axisBottom with custom tickValues/tickFormat
-    mapped to chromosome midpoints).
-  - 'First categorical color (chromosome 1) is brand green #009E73 per the Imprint
-    hard rule; data colors are pixel-identical between light and dark renders.'
+  - Cumulative genomic layout with chromosome labels centered on each region via axisBottom
+    tickValues/tickFormat at region midpoints, all derived from the records
+  - 'Alternating #009E73 / Imprint blue chromosome banding via a two-color scaleOrdinal,
+    identical in both themes, with theme-token chrome throughout'
+  - Genome-wide significant variants drawn as larger, outlined, opaque markers and
+    the top hit labelled 'chr6 lead signal' (found with d3.greatest), giving the plot
+    a clear focal point
+  - Both threshold lines are dashed, distinguishable by color, and labelled directly
+    with p-values formatted from the constants
+  - Realistic simulated scan with approximate GRCh38 chromosome lengths and LD-like
+    peaks in a clean records-based Data block, seeded LCG for reproducibility
   weaknesses:
-  - Design is solid but still a fairly conventional Manhattan-plot layout; only one
-    peak (chr6) gets a callout even though four other loci cross the genome-wide threshold.
-    Further distinctive polish (e.g. density-aware shading of the null band, or a
-    second annotation on the strongest suggestive-only peak) would push Aesthetic
-    Sophistication and Data Storytelling higher.
-  - Point density (~30,000 variants across 22 autosomes + X) is below the spec's stated
-    typical range of 100,000-1,000,000+ variants for a GWAS scan. It reads as a plausible
-    reduced-density array, but a higher point count would better match the spec's
-    suggested scale and make the null-distribution band even more realistic.
-  - Chromosome banding alternates palette[0] (green) and palette[2] (blue), skipping
-    palette[1] (lavender). This is a defensible legibility choice that echoes the
-    spec's own 'blue/gray' suggestion, but technically departs from the default canonical
-    1→N ordering — worth a comment for consistency, not a hard violation.
-  - Two small helper functions (makeLcg, thresholdLine) deviate slightly from the
-    strict KISS 'imports → data → plot → save' structure; acceptable here since they
-    reduce duplication rather than over-engineer.
+  - 'Suggestion: a denser scan (closer to the 100k+ variants the spec calls typical)
+    would make the null band read more like a real array.'
+  - 'Suggestion: building the per-chromosome lengths with d3.rollup instead of a filter
+    per chromosome would read more directly.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1, not pure white.
-      Chrome: Title "manhattan-gwas · javascript · d3 · anyplot.ai" in bold dark ink, centered near top, comfortably within canvas bounds (~35% width). Y-axis label "−log₁₀(p-value)" rotated at left, "Chromosome" label centered below tick labels 1-22 and X. Subtle horizontal gridlines. All axis text, tick labels, and both threshold-line labels (red "Genome-wide significant" and dark-gray "Suggestive") are dark-toned and clearly readable against the light background.
-      Data: ~30,000 points span 22 autosomes + chromosome X, alternating brand green (#009E73) and blue (#4467A3) by chromosome, starting green on chromosome 1. Five peaks rise above background noise on chromosomes 2, 6, 9, 11, and 17; genome-wide-significant points (crossing the red dashed line at ~7.3) get larger, dark-outlined, fully-opaque markers. A "chr6 lead signal" callout with a leader line points to the tallest peak's top point.
-      Legibility verdict: PASS — every text element, including the previously-broken suggestive-threshold label, is clearly readable.
+      Background: Warm off-white #FAF8F1.
+      Chrome: Bold dark title 'manhattan-gwas · javascript · d3 · anyplot.ai' centered at top; y-axis title '−log₁₀(p-value)' rotated at left with ticks 0-16; chromosome labels 1-22 and X centered under their regions with 'Chromosome' below; subtle horizontal grid. Red dashed genome-wide line at 7.3 labelled 'Genome-wide significant (p = 5×10⁻⁸)' and dark-grey dashed suggestive line at 5 labelled 'Suggestive (p = 1×10⁻⁵)', both labels right-aligned above their lines. All text readable.
+      Data: ~30k small translucent points alternating #009E73 green (chr1 first) and Imprint blue; peaks on chr2, 6, 11 and 17 cross the genome-wide line with larger dark-outlined opaque markers; chr9 peaks at ~6.3 (suggestive only). A bold 'chr6 lead signal' label with a short leader line sits at the top of the chr6 column (~14.1).
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17, not pure black.
-      Chrome: Title, axis labels, and tick labels correctly flip to light tones and are fully legible. Grid lines flip to a faint light overlay. The genome-wide-significant threshold line/label remain a clearly visible red. The suggestive-threshold dashed line and its label now render in a light gray (t.inkSoft, #B8B7B0 in dark theme) — clearly distinguishable from the #1A1A17 background, resolving the prior attempt's dark-on-dark bug.
-      Data: Same green/blue alternating chromosome coloring and significant-SNP highlighting, pixel-identical in hue to the light render — data colors are correctly theme-invariant. The lead-signal callout line/text correctly flips to light ink and is legible.
-      Legibility verdict: PASS — all chrome and data elements, including the suggestive threshold line/label, are legible against the dark background.
+      Background: Warm near-black #1A1A17.
+      Chrome: Title, axis titles and ticks flip to light ink; grid faint; suggestive line and label in light grey, genome-wide line and label stay red and readable; no dark-on-dark text.
+      Data: Same green/blue chromosome colors as the light render; significant markers carry light outlines; the lead-signal label and leader flip to light ink.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -73,80 +53,82 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set; the fix (t.muted -> t.inkSoft) resolves
-          the only remaining unreadable element. Every text element is legible in
-          both themes, well-proportioned, no overflow.
+        comment: All font sizes set explicitly (title 26 px, axis titles 17 px, ticks
+          13-14 px, threshold labels 13 px); every text element reads cleanly in both
+          themes, no dark-on-dark.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between title, axis labels, tick labels, threshold
-          labels, the lead-signal callout, or data.
+        comment: Threshold labels sit right-aligned just above their lines and clear
+          of the chr17 column; the lead-signal label clears the chr6 peak; no text
+          collisions.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Marker size/opacity well-tuned for the ~30k-point density; significant
-          SNPs get a distinct larger/outlined marker; both threshold lines now fully
-          visible in both themes.
+        comment: ~30k background points at r=1.7 with opacity 0.55 keep the null band
+          from clotting; significant variants at r=3.2 with an ink outline stand out
+          in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/blue chromosome banding plus semantic red threshold avoids
-          red-green-only encoding; good contrast throughout.
+        comment: Green/blue banding is CVD-safe; the red threshold line is also distinguished
+          by position and label.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot area occupies ~70% of the canvas; title ~35% width with comfortable
-          margins; no overflow or clipping in either render.
+        comment: Plot area fills the 3200x1800 canvas with balanced margins; nothing
+          cut off; canvas gate passed.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''−log₁₀(p-value)'' and ''Chromosome'' are descriptive and standard
-          for this plot type.'
+        comment: '''−log₁₀(p-value)'' and ''Chromosome'' are the field''s standard
+          labels.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73 as required, data colors are theme-invariant,
-          and the fixed suggestive-threshold chrome now uses a valid theme-adaptive
-          token in both renders.'
+        comment: 'Chromosome 1 is #009E73, alternating with Imprint blue; data colors
+          identical across themes; backgrounds #FAF8F1 / #1A1A17; chrome from theme
+          tokens.'
     design_excellence:
-      score: 15
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Thoughtful color system (chromosome banding, semantic threshold colors,
-          distinct significant-SNP markers) now renders correctly in both themes;
-          not yet at fully bespoke publication-level polish.
+        comment: Semantic threshold colors (red genome-wide, ink-soft suggestive)
+          with in-line formatted p-value labels and a bold lead label give a clear
+          typographic hierarchy beyond the baseline.
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: L-shaped spines, subtle Y-only gridlines, generous margins; the prior
-          refinement failure (invisible dark-mode line) is resolved.
+        comment: Tickless x axis with chromosome labels centered on their regions,
+          threshold labels right-aligned on their lines, y-only grid chosen for this
+          chart.
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: The lead-signal callout and highlighted significant SNPs create a
-          real focal point and guide the reader; only one of five significant peaks
-          is individually called out.
+        comment: 'Chose a focal point: the lead chr6 signal is labelled, and genome-wide
+          hits get larger outlined opaque markers, separating the five loci from the
+          null band.'
     spec_compliance:
       score: 15
       max: 15
@@ -156,30 +138,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct Manhattan plot: scatter over cumulative genomic position,
-          -log10(p) on Y.'
+        comment: Correct Manhattan plot on cumulative genomic position.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Cumulative position axis with centered chromosome labels, alternating
-          colors, genome-wide threshold, suggestive threshold, reduced marker size,
-          and significant-SNP highlighting are all present and now correctly visible
-          in both renders.
+        comment: 'C1 cumulative layout, C2 centered chromosome labels, C3 alternating
+          colors visible in both themes, C4 dashed genome-wide line with suggestive
+          line below it, C5 significant variants highlighted at their peaks: all met.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = cumulative position, Y = -log10(p-value), all data visible.
+        comment: Each point at its base-pair position and -log10(p); y axis from 0
+          with readable ticks; no displacement.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exact match; no legend needed since chromosome identity
-          is shown via x-axis labels.
+        comment: Title exact; no legend needed, chromosome identity is labelled on
+          the x axis and thresholds are labelled directly.
     data_quality:
       score: 15
       max: 15
@@ -189,85 +170,89 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows dense background null distribution, a suggestive-only peak
-          (chr9), and multiple genome-wide-significant peaks of varying heights.
+        comment: Null band, four genome-wide loci of varying heights, a suggestive-only
+          locus (chr9), chromosomes of unequal width.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible simulated GWAS scan scenario.
+        comment: Neutral simulated GWAS scan with approximate GRCh38 chromosome lengths
+          and LD-like peaks.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Chromosome lengths match real GRCh38 approximations; density (~30k
-          points) is a plausible stand-in for a reduced-density GWAS array.
+        comment: 'Checked: genome-wide line at -log10(5e-8) ≈ 7.3 and suggestive line
+          at 5.0 on the axis, both computed from the constants; peak heights 6-14
+          plausible.'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: makeLcg and thresholdLine helpers are reasonable and DRY, not over-engineered.
+        comment: Constants → Data block → Plot, top to bottom; the seeded LCG lives
+          inside the Data block; sciLabel and thresholdLine are short helpers above
+          first use.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seeded LCG (seed=42).
+        comment: Seeded LCG (42).
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only the global d3 is used, no extraneous imports.
+        comment: Only the d3 global.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: The prior correctness bug (undefined t.muted token) is fixed; code
-          is clean and appropriately complex.
+        comment: Lead SNP via d3.greatest; no hand-written algorithm a d3 call replaces.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Correctly mounts into #container per the D3 harness contract; sizes
-          svg from window.ANYPLOT_SIZE.'
+        comment: Mount-node contract followed, svg sized from ANYPLOT_SIZE, no animation,
+          D3 7 API.
     library_mastery:
-      score: 9
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Correct data-join, scale usage, and axis customization; the prior
-          undefined-token gap is fixed.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: d3.quadtree nearest-neighbor lookup to anchor the lead-signal annotation
-          to a real datum is a genuine D3-specific technique.
+        comment: Data joins via .join('circle'), scaleOrdinal cycling two colors over
+          the chromosome domain, axisBottom with tickValues/tickFormat at region midpoints,
+          d3.greatest.
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Nothing beyond what the library prompt mandates.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T11:48:19Z'
 impl_tags:
   dependencies: []
   techniques:
-  - manual-ticks
   - annotations
   patterns:
   - data-generation
   - iteration-over-groups
-  - cumulative-sum
   dataprep:
   - cumulative-sum
   styling:
