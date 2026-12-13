@@ -12,42 +12,46 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/root-locu
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/root-locus-basic/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/root-locus-basic/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/root-locus-basic/javascript/d3/plot-dark.html
-quality_score: 88
+quality_score: 78
 review:
   strengths:
-  - Analytically correct root locus computation using Newton's method + polynomial
-    deflation — the physics is exact, not approximated
-  - 'All spec requirements satisfied: poles with × markers, direction arrows, real
-    axis segments, jω crossings labeled with K=48, ζ/ωn reference grid, equal aspect
-    ratio, stability boundary'
-  - 'Exceptional semantic color choices: matte red (palette[4]) for open-loop poles,
-    amber for stability boundary — strongly aligned with Imprint palette semantics'
-  - Full theme adaptation with all chrome tokens correctly applied (ink, inkSoft,
-    grid, elevatedBg, amber); data colors identical across light and dark renders
-  - 'Rich data storytelling: directional arrows indicate increasing K, annotated breakaway
-    point (K≈3.1), labeled jω crossings (K=48), and prominent amber stability boundary
-    together tell the complete root locus narrative'
+  - The locus is computed exactly with Newton tracking plus quadratic deflation; the
+    jω crossing sits at ±j2.83 for K=48
+  - Equal axis scaling (9 units on each axis) keeps the ωn circles circular
+  - Direction arrows on all three branches, including the real-axis branch to −∞
+  - 'Idiomatic D3: scales, axes, d3.line with datum, clipPath via defs'
+  - Full theme threading with identical data colors in both renders
   weaknesses:
-  - Breakaway point annotation 'K≈3.1' uses 11px font — below safe threshold for mobile
-    readability; increase to 13px minimum
-  - Damping ratio (ζ) and natural frequency (ωn) reference annotations at 13px are
-    borderline at mobile scale (~400px width); increase to 14px to match tick label
-    size
-  - Three helper functions (findRealRoot, solveDeflated, addArrow) technically violate
-    KISS structure; addArrow() especially could be simplified or inlined as it is
-    a simple polygon construction
+  - 'VQ-02 (both): the legend panel in the top right covers the end of Branch 1 above
+    j3.2 → place the legend over an empty region such as the lower left. Likely cause:
+    lx = iw − 252, ly0 = 22.'
+  - 'VQ-01 (both): legend entries and K=48 labels at 13 px and the breakaway label
+    at 11 px, below the library prompt''s 14 px reference → 14 px (+1 px, +3 px).
+    Likely cause: font-size 13px/11px on those texts.'
+  - 'SC-01 (both): the breakaway marker and its ''K≈3.1'' callout are a callout on
+    a point the basic variant excludes (C5) → remove them. Likely cause: the ''Breakaway
+    point marker'' block, lines 233–240.'
+  - 'SC-03 (both): branches leave the real axis with straight diagonals (branch 1
+    from σ≈−0.69, branch 2 from σ≈−1.0, to about (−0.84, ±0.19)) instead of meeting
+    at the breakaway −0.845 → curves through the breakaway point. Likely cause: the
+    uniform K step of 0.2 skips the double root at K≈3.08.'
+  - 'CQ-04 (code): the ζ labels are placed above the clipped plot area and the ωn
+    labels at σ=2 and σ=4, on or beyond its right edge, so none appears in either
+    render → delete that code or place the labels inside the domain. Likely cause:
+    lines 104–107 and 117–122.'
+  - 'Suggestion: the helper functions could be written inline.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct page surface for light theme
-      Chrome: Title "root-locus-basic · javascript · d3 · anyplot.ai" in bold dark ink (#1A1A17), readable. Axis labels "Real Axis σ" and "Imaginary Axis jω" at 16px in soft ink (#4A4A44), clear. Tick labels at 14px readable. Legend text at 13px readable.
-      Data: Three branch curves — brand green #009E73 (Branch 1, from s=0), lavender #C475FD (Branch 2, from s=−2), blue #4467A3 (Branch 3, from s=−4). Open-loop pole markers in matte red #AE3030 at s=0, s=−2, s=−4. Amber stability boundary dashed vertical line at jω axis. Amber circles at ±j·2.828 labeled K=48. Green breakaway marker at s≈−0.845 labeled K≈3.1. Constant ζ dashed lines (0.3, 0.5, 0.707) and ωn circle arcs (1, 2, 3, 4) as subtle reference grid.
-      Legibility verdict: PASS — all text readable. Smallest font (11px for K≈3.1) is borderline at mobile scale but readable at full resolution.
+      Background: warm off-white #FAF8F1, square canvas.
+      Chrome: bold dark title, 'Real Axis σ' / 'Imaginary Axis jω' titles and ticks (−7…2, −4…4) in soft ink, readable; legend panel in the top right; dashed ζ rays and ωn circles without visible labels.
+      Data: green branch from 0, lavender from −2, blue from −4 to about −6.6 with a left-pointing arrow; red × poles at 0, −2, −4; amber circles labelled K=48 at ±j2.83 on the amber dashed jω axis; small breakaway dot with an 11 px 'K≈3.1' label; straight kinks where branches leave the real axis; the legend panel covers the green branch above j3.2.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct page surface for dark theme
-      Chrome: Title in light text (#F0EFE8) clearly visible against dark background. Axis labels, tick labels, legend text all in light soft ink (#B8B7B0). No dark-on-dark failures observed. Legend box uses dark elevated background (#242420) — properly contrasts with chart area.
-      Data: Branch colors IDENTICAL to light render — brand green, lavender, and blue unchanged. Amber stability boundary and jω crossing circles remain prominent. Matte red pole markers clearly visible. Reference grid lines (ζ and ωn) visible as subtle dashed elements.
-      Legibility verdict: PASS — all text is light-colored against dark background. No dark-on-dark issues detected.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles, ticks and legend text in light ink, readable; no dark-on-dark text.
+      Data: branch, pole and marker colors identical to the light render; same legend overlap on the green branch.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 26
@@ -58,113 +62,99 @@ review:
         score: 6
         max: 8
         passed: true
-        comment: Title, axis labels, tick labels readable in both themes. Breakaway
-          annotation at 11px is borderline at mobile scale; ζ/ωn labels at 13px also
-          marginal.
+        comment: Legend and K=48 labels at 13 px and the breakaway label at 11 px,
+          below the 14 px reference (defect line)
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 4
         max: 6
         passed: true
-        comment: No significant overlaps. Minor crowding near origin area (poles,
-          breakaway, branch convergence) but annotations avoid collision.
+        comment: Legend panel covers the end of Branch 1 above j3.2 (defect line)
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Branches clearly visible at 3px stroke. Directional arrows present.
-          Real-axis segment before breakaway is short and visually subtle.
+        comment: Branches, pole crosses, crossing circles and all three arrows clearly
+          visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette positions 0-2 for branches, palette[4] matte red
-          for poles (semantic), amber for stability boundary. CVD-safe.
+        comment: Distinct branch, pole and marker colors; no red-green sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square format (2400x2400). Canvas gate passed. Equal aspect preserved.
-          Generous margins. No clipping.
+        comment: Square canvas well used, equal scaling, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Real Axis σ and Imaginary Axis jω are descriptive with correct symbols.
-          Title follows exact spec-id · javascript · d3 · anyplot.ai format.
+        comment: Real Axis σ / Imaginary Axis jω descriptive
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First branch = #009E73 (palette[0]). Branches use Imprint positions
-          0-2. Poles use palette[4] semantic red. Backgrounds: #FAF8F1 light / #1A1A17
-          dark. Both themes correct.'
+        comment: 'Branch 1 #009E73, Imprint order, correct backgrounds'
     design_excellence:
-      score: 16
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Domain-specific ζ damping lines and ωn circles as reference grid.
-          Excellent semantic color choices (matte red for poles, amber for stability
-          boundary). Multiple thoughtful annotations. Elevated legend box.
+        comment: 'Semantic roles: red poles, amber stability boundary, elevated legend'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: L-shaped frame from D3 axis generators. Integer grid at opacity 0.12
-          extremely subtle. Real axis at 0.3, domain lines at 0.35. Clip-path for
-          bounds. Reference lines dashed at grid color.
+        comment: Layered grid opacities and dashed damping grid, but the legend is
+          placed over data
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Direction arrows narrate increasing K. Breakaway and jω crossings
-          annotated with K values. Amber stability boundary creates visual emphasis.
-          Chart tells clear story about pole migration and instability onset at K=48.
+        comment: Amber jω axis and crossing markers focus on instability onset
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: Correct root locus plot tracing closed-loop poles through complex
-          plane as K varies.
+        comment: Breakaway marker and K≈3.1 callout are excluded by the basic variant
+          (defect line)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All features: × markers for poles, continuous curves with direction
-          arrows, real axis segments, jω crossings with amber circles and K=48 labels,
-          ζ/ωn reference grid, centered origin with equal aspect.'
+        comment: Poles, arrows on all branches, real-axis segments, jω crossings,
+          ζ/ωn grid, equal scaling
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
         passed: true
-        comment: 'Real part on X, imaginary on Y. Domain [-7,2]×[-4.5,4.5] shows all
-          key features. K: 0→80 covers stability crossing at K=48.'
+        comment: Branches leave the real axis with straight diagonal kinks and miss
+          the breakaway point (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: root-locus-basic · javascript · d3 · anyplot.ai — correct.
-          Legend labels branch origins, pole type, stability boundary.'
+        comment: Correct title; legend complete
     data_quality:
       score: 15
       max: 15
@@ -174,85 +164,79 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 3 branches from 3 poles, complex conjugate pair formation after breakaway,
-          real-axis branch to -∞, asymptote behavior, stability boundary crossing
-          — all covered.
+        comment: Real-axis branch, breakaway, complex pair, jω crossing shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: G(s) = K/[s(s+2)(s+4)] is a canonical control systems textbook transfer
-          function. Analytically correct. Neutral domain.
+        comment: Canonical textbook plant K/[s(s+2)(s+4)]
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Domain captures all key features: breakaway at s≈-0.845, jω crossing
-          at ±j2.828, real axis branch. K range 0→80 adequate margin beyond K=48 stability
-          crossing.'
+        comment: 'Checked: crossing ±j2.83 at K=48, breakaway at −0.845 with K≈3.08'
     code_quality:
       score: 9
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Three helper functions (findRealRoot, solveDeflated, addArrow). Domain-justified
-          for Newton's method and deflation, but technically violates no-functions
-          guideline.
+        comment: Small math helpers and one short drawing helper above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic. Analytical computation from fixed transfer function
-          coefficients. No RNG.
+        comment: Deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports. Only d3 global and window globals (ANYPLOT_TOKENS, ANYPLOT_SIZE)
-          used, all accessed.
+        comment: Only d3 and harness globals
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
         passed: true
-        comment: Clean organization with clear section comments. No fake UI. Math
-          comments explain control systems. Appropriate complexity.
+        comment: ζ and ωn label code draws nothing visible (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Square orientation directive present. SVG sized from window.ANYPLOT_SIZE.
-          Harness generates plot-{theme}.png and .html.
+        comment: SVG sized from ANYPLOT_SIZE, D3 7 API
     library_mastery:
-      score: 7
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: 'Proper D3 patterns: selections, attr() chaining, scaleLinear with
-          domain/range, axisBottom/Left on selections, d3.line() with datum() binding,
-          clipPath via defs, d3.format for tick formatting.'
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: d3.line() with .defined() predicate for domain-clipping — proper
-          D3 idiom. clipPath/defs for bounded rendering. Multiple SVG primitive types
-          (path, polygon, line, circle, text, rect) via D3 selections.
+        comment: Standard D3 scales, axes, d3.line with datum, clipPath
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  last_kept:
+    pr: 20637
+    code: regression
+    note: '#20637 was kept because the review found it worse than the live version
+      here: Branch 3 (from s=−4) lost its direction arrow: the narrower x-domain [−6,
+      2] clips the arrow at σ≈−6.2 (C2 property lost) (blue real-axis branch left
+      of −4, both renders). Keep these as the live version has them.'
 impl_tags:
   dependencies: []
   techniques:
