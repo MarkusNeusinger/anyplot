@@ -1,57 +1,67 @@
 // anyplot.ai
 // ohlc-bar: OHLC Bar Chart
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 93/100 | Created: 2026-09-02
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 88/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
-const UP_COLOR = t.palette[0]; // #009E73 brand green — profit/up semantic
+const UP_COLOR = t.palette[0]; // #009E73 Imprint position 1 — profit/up semantic
 const DOWN_COLOR = t.palette[4]; // #AE3030 matte red — loss/down semantic
 
-// --- Data: 45 trading days of a fictional stock's OHLC prices --------------
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun"];
-const NUM_DAYS = 45;
+// Columns: set these to your data's column names
+const DATE = "Date"; // role: date
+const OPEN = "Open"; // role: open
+const HIGH = "High"; // role: high
+const LOW = "Low"; // role: low
+const CLOSE = "Close"; // role: close
 
-function seededRandom(seed) {
-  let s = seed;
-  return function () {
+// Data: replace this block with your own records, one object per row
+// (for example 45 trading days of a fictional stock, dates as ISO strings)
+const data = (() => {
+  let s = 42;
+  const rand = () => {
     s = (s * 1103515245 + 12345) & 0x7fffffff;
     return s / 0x7fffffff;
   };
-}
-const rand = seededRandom(42);
-
-const dateLabels = [];
-const cursor = new Date(2024, 0, 2); // Tue Jan 2 2024
-while (dateLabels.length < NUM_DAYS) {
-  const weekday = cursor.getDay();
-  if (weekday !== 0 && weekday !== 6) {
-    dateLabels.push(`${MONTHS[cursor.getMonth()]} ${cursor.getDate()}`);
+  const rows = [];
+  const day = new Date(Date.UTC(2024, 0, 2)); // Tue Jan 2 2024
+  let lastClose = 182;
+  while (rows.length < 45) {
+    const weekday = day.getUTCDay();
+    if (weekday !== 0 && weekday !== 6) {
+      const open = lastClose + (rand() - 0.5) * 3;
+      const close = open + (rand() - 0.47) * 6; // slight upward drift
+      const high = Math.max(open, close) + rand() * 2.6;
+      const low = Math.min(open, close) - rand() * 2.6;
+      rows.push({
+        [DATE]: day.toISOString().slice(0, 10),
+        [OPEN]: +open.toFixed(2),
+        [HIGH]: +high.toFixed(2),
+        [LOW]: +low.toFixed(2),
+        [CLOSE]: +close.toFixed(2),
+      });
+      lastClose = close;
+    }
+    day.setUTCDate(day.getUTCDate() + 1);
   }
-  cursor.setDate(cursor.getDate() + 1);
-}
+  return rows;
+})();
 
-const ohlcRows = [];
-let lastClose = 182;
-for (let i = 0; i < NUM_DAYS; i++) {
-  const open = lastClose + (rand() - 0.5) * 3;
-  const drift = (rand() - 0.47) * 6; // slight upward drift over the period
-  const close = open + drift;
-  const high = Math.max(open, close) + rand() * 2.6;
-  const low = Math.min(open, close) - rand() * 2.6;
-  ohlcRows.push([i, +open.toFixed(2), +high.toFixed(2), +low.toFixed(2), +close.toFixed(2)]);
-  lastClose = close;
-}
+// Plot: reads only data and the constants above
+const dateLabels = data.map((d) =>
+  new Date(d[DATE]).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }),
+);
+const ohlcRows = data.map((d, i) => [i, d[OPEN], d[HIGH], d[LOW], d[CLOSE]]);
 
-// --- Find the steepest single-day move for the storytelling callout --------
+// Steepest single-day move for the storytelling callout
 let extremeIndex = 0;
-let extremeMove = ohlcRows[0][4] - ohlcRows[0][1];
-for (const [xIndex, open, , , close] of ohlcRows) {
-  const move = close - open;
+let extremeMove = 0;
+data.forEach((d, i) => {
+  const move = d[CLOSE] - d[OPEN];
   if (Math.abs(move) > Math.abs(extremeMove)) {
     extremeMove = move;
-    extremeIndex = xIndex;
+    extremeIndex = i;
   }
-}
+});
 
 // --- Custom render: I-beam OHLC bars ----------------------------------------
 // Bearish bars use a dashed stroke in addition to red, so the up/down signal
@@ -64,9 +74,9 @@ function renderOhlcBar(params, api) {
   const closePoint = api.coord([xIndex, api.value(4)]);
   const tickLength = api.size([1, 0])[0] * 0.32;
   const isUp = api.value(4) >= api.value(1);
-  const lineStyle = isUp
-    ? { stroke: UP_COLOR, lineWidth: 2.6 }
-    : { stroke: DOWN_COLOR, lineWidth: 2.6, lineDash: [6, 3] };
+  // Ticks stay solid (they are short); only the high-low line carries the dash
+  const tickStyle = { stroke: isUp ? UP_COLOR : DOWN_COLOR, lineWidth: 2.6 };
+  const lineStyle = isUp ? tickStyle : { ...tickStyle, lineDash: [6, 3] };
 
   return {
     type: "group",
@@ -79,12 +89,12 @@ function renderOhlcBar(params, api) {
       {
         type: "line",
         shape: { x1: openPoint[0] - tickLength, y1: openPoint[1], x2: openPoint[0], y2: openPoint[1] },
-        style: lineStyle,
+        style: tickStyle,
       },
       {
         type: "line",
         shape: { x1: closePoint[0], y1: closePoint[1], x2: closePoint[0] + tickLength, y2: closePoint[1] },
-        style: lineStyle,
+        style: tickStyle,
       },
     ],
   };
@@ -169,7 +179,7 @@ const calloutLabel =
   extremeMove >= 0
     ? `Steepest rally: +$${extremeMove.toFixed(2)}`
     : `Steepest drawdown: -$${Math.abs(extremeMove).toFixed(2)}`;
-const labelOffset = extremeMove >= 0 ? -38 : 38;
+const labelOffset = extremeMove >= 0 ? -72 : 72;
 const labelY = anchorPixel[1] + labelOffset;
 
 chart.setOption({

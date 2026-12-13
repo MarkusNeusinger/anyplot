@@ -1,11 +1,19 @@
 // anyplot.ai
 // parallel-basic: Basic Parallel Coordinates Plot
-// Library: echarts 6.1.0 | JavaScript 22.23.1
-// Quality: 89/100 | Created: 2026-07-24
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 82/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: ML hyperparameter search runs, grouped by optimizer -------------
+// Columns: set these to your data's column names
+const OPTIMIZER = "Optimizer"; // role: category
+const LEARNING_RATE = "Learning Rate"; // role: dimension_
+const BATCH_SIZE = "Batch Size"; // role: dimension_
+const DROPOUT = "Dropout Rate"; // role: dimension_
+const HIDDEN = "Hidden Units"; // role: dimension_
+const ACCURACY = "Val Accuracy (%)"; // role: dimension_
+const DIMENSIONS = [LEARNING_RATE, BATCH_SIZE, DROPOUT, HIDDEN, ACCURACY];
+
 // Tiny fixed-seed LCG — the browser has no seeded RNG.
 function lcg(seed) {
   let state = seed >>> 0;
@@ -14,47 +22,38 @@ function lcg(seed) {
     return state / 4294967296;
   };
 }
+
+// Data: ML hyperparameter search runs, grouped by optimizer
 const rand = lcg(42);
+const data = [["Adam", 4.5], ["RMSprop", 2], ["SGD", 0]].flatMap(([optimizer, bonus]) =>
+  Array.from({ length: 16 }, () => {
+    const learningRate = Math.pow(10, -4 + rand() * 3);
+    const batchSize = [16, 32, 64, 128, 256][Math.floor(rand() * 5)];
+    const dropout = rand() * 0.5;
+    const hiddenUnits = 32 + rand() * 468;
+    const accuracy =
+      75 + bonus -
+      Math.abs(Math.log10(learningRate) + 2.5) * 5 -
+      Math.abs(dropout - 0.25) * 8 +
+      (hiddenUnits / 500) * 5 -
+      (Math.abs(batchSize - 64) / 256) * 3 +
+      (rand() - 0.5) * 6;
+    return {
+      [OPTIMIZER]: optimizer,
+      [LEARNING_RATE]: learningRate,
+      [BATCH_SIZE]: batchSize,
+      [DROPOUT]: dropout,
+      [HIDDEN]: hiddenUnits,
+      [ACCURACY]: Math.max(55, Math.min(99, accuracy)),
+    };
+  }),
+);
 
-const OPTIMIZERS = ["Adam", "RMSprop", "SGD"];
-const OPT_BONUS = { Adam: 4.5, RMSprop: 2, SGD: 0 };
-const BATCH_SIZES = [16, 32, 64, 128, 256];
-const RUNS_PER_OPTIMIZER = 16;
-
-function clamp(v, lo, hi) {
-  return Math.max(lo, Math.min(hi, v));
-}
-
-const runsByOptimizer = OPTIMIZERS.map((optimizer) => {
-  const rows = [];
-  for (let i = 0; i < RUNS_PER_OPTIMIZER; i++) {
-    const learningRate = Math.pow(10, -4 + rand() * 3); // 1e-4 .. 1e-1, log-uniform
-    const batchSize = BATCH_SIZES[Math.floor(rand() * BATCH_SIZES.length)];
-    const dropout = rand() * 0.5; // 0 .. 0.5
-    const hiddenUnits = 32 + rand() * 468; // 32 .. 500
-
-    const lrPenalty = Math.abs(Math.log10(learningRate) - -2.5) * 5;
-    const dropoutPenalty = Math.abs(dropout - 0.25) * 8;
-    const hiddenBonus = (hiddenUnits / 500) * 5;
-    const batchPenalty = (Math.abs(batchSize - 64) / 256) * 3;
-    const noise = (rand() - 0.5) * 6;
-
-    const valAccuracy = clamp(
-      75 +
-        OPT_BONUS[optimizer] -
-        lrPenalty -
-        dropoutPenalty +
-        hiddenBonus -
-        batchPenalty +
-        noise,
-      55,
-      99,
-    );
-
-    rows.push([learningRate, batchSize, dropout, hiddenUnits, valAccuracy]);
-  }
-  return rows;
-});
+// Plot: reads only data and the constants above
+const optimizers = [...new Set(data.map((d) => d[OPTIMIZER]))];
+const column = (name) => data.map((d) => d[name]).filter((v) => v != null);
+const lrLo = Math.pow(10, Math.floor(Math.log10(Math.min(...column(LEARNING_RATE)))));
+const lrHi = Math.pow(10, Math.ceil(Math.log10(Math.max(...column(LEARNING_RATE)))));
 
 // --- Chart -------------------------------------------------------------------
 const axisNameStyle = { color: t.ink, fontSize: 15 };
@@ -74,65 +73,27 @@ chart.setOption({
   },
   legend: {
     top: 92,
-    data: OPTIMIZERS,
+    data: optimizers,
     textStyle: { color: t.ink, fontSize: 16 },
     itemGap: 28,
     itemWidth: 26,
     itemHeight: 4,
   },
-  parallelAxis: [
-    {
-      dim: 0,
-      name: "Learning Rate",
-      type: "log",
-      min: 1e-4,
-      max: 1e-1,
-      nameTextStyle: axisNameStyle,
-      axisLabel: { ...axisLabelStyle, formatter: (v) => v.toExponential(0) },
-      axisLine: axisLineStyle,
-    },
-    {
-      dim: 1,
-      name: "Batch Size",
-      min: 0,
-      max: 280,
-      nameTextStyle: axisNameStyle,
-      axisLabel: axisLabelStyle,
-      axisLine: axisLineStyle,
-    },
-    {
-      dim: 2,
-      name: "Dropout Rate",
-      min: 0,
-      max: 0.5,
-      nameTextStyle: axisNameStyle,
-      axisLabel: axisLabelStyle,
-      axisLine: axisLineStyle,
-    },
-    {
-      dim: 3,
-      name: "Hidden Units",
-      min: 0,
-      max: 500,
-      nameTextStyle: axisNameStyle,
-      axisLabel: axisLabelStyle,
-      axisLine: axisLineStyle,
-    },
-    {
-      dim: 4,
-      name: "Val Accuracy (%)",
-      min: 55,
-      max: 100,
-      nameTextStyle: axisNameStyle,
-      axisLabel: axisLabelStyle,
-      axisLine: axisLineStyle,
-    },
-  ],
+  parallelAxis: DIMENSIONS.map((name, dim) => ({
+    dim,
+    name,
+    nameTextStyle: axisNameStyle,
+    axisLabel: { ...axisLabelStyle, ...(name === LEARNING_RATE && { formatter: (v) => v.toExponential(0) }) },
+    axisLine: axisLineStyle,
+    ...(name === LEARNING_RATE && { type: "log", min: lrLo, max: lrHi }),
+    ...(name === ACCURACY && { min: Math.floor(Math.min(...column(ACCURACY)) / 10) * 10, max: Math.ceil(Math.max(...column(ACCURACY)) / 10) * 10 }),
+    ...(name === HIDDEN && { min: 0, max: Math.ceil(Math.max(...column(HIDDEN)) / 100) * 100 }),
+  })),
   parallel: {
     left: 110,
     right: 110,
-    top: 190,
-    bottom: 120,
+    top: 200,
+    bottom: 70,
     parallelAxisDefault: {
       axisLine: axisLineStyle,
       axisTick: { lineStyle: { color: t.inkSoft } },
@@ -144,24 +105,13 @@ chart.setOption({
     borderColor: t.grid,
     textStyle: { color: t.ink, fontSize: 14 },
   },
-  // Draw back-to-front (SGD, RMSprop, Adam) so Adam's accuracy edge renders on
-  // top of the crossing mesh instead of being buried by later series; colors
-  // stay pinned to each optimizer's canonical Imprint slot regardless of draw order.
-  series: ["SGD", "RMSprop", "Adam"].map((optimizer) => {
-    const idx = OPTIMIZERS.indexOf(optimizer);
-    const isAdam = optimizer === "Adam";
-    return {
-      name: optimizer,
-      type: "parallel",
-      smooth: false,
-      itemStyle: { color: t.palette[idx] },
-      lineStyle: {
-        color: t.palette[idx],
-        width: isAdam ? 2.2 : 1.5,
-        opacity: isAdam ? 0.6 : 0.32,
-      },
-      emphasis: { lineStyle: { opacity: 0.9, width: 2.8 } },
-      data: runsByOptimizer[idx],
-    };
-  }),
+  series: optimizers.map((optimizer, idx) => ({
+    name: optimizer,
+    type: "parallel",
+    smooth: false,
+    itemStyle: { color: t.palette[idx] },
+    lineStyle: { color: t.palette[idx], width: 1.8, opacity: 0.4 },
+    emphasis: { lineStyle: { opacity: 0.9, width: 2.8 } },
+    data: data.filter((d) => d[OPTIMIZER] === optimizer).map((d) => DIMENSIONS.map((k) => d[k])),
+  })),
 });
