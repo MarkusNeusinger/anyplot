@@ -2,63 +2,51 @@ library: echarts
 language: javascript
 specification_id: circlepacking-basic
 created: '2026-09-02T15:56:21Z'
-updated: '2026-09-02T16:25:44Z'
+updated: '2026-12-13T17:10:36Z'
 generated_by: claude-sonnet
-workflow_run: 33649581531
+workflow_run: 49137958155
 issue: 2498
-language_version: 22.23.2
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/circlepacking-basic/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/circlepacking-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/circlepacking-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/circlepacking-basic/javascript/echarts/plot-dark.html
-quality_score: 90
+quality_score: 85
 review:
   strengths:
-  - 'All three weaknesses from the Attempt 1 review are genuinely fixed and independently
-    verifiable: the local-monotonicity label repair now guarantees a larger leaf never
-    loses its label to a smaller sibling within the same division (spot-checked across
-    all four divisions in both renders — only the single smallest leaf per division
-    is unlabeled), a tooltip.formatter was added to recover any dropped label/value
-    on hover, and leaf (depth-2) fills switched from theme-dependent opacity blending
-    to a literal solid color mix.'
-  - 'Every division shows a value-consistent label cutoff (only the smallest leaf
-    per group is dropped: cloud-devops $7M, hw-qa $5M, mob-push $4M; AI Research''s
-    6 leaves all fit), which reads as intentional and trustworthy rather than arbitrary.'
-  - Genuinely idiomatic use of ECharts' custom-series renderItem extensibility (api.coord/api.size)
-    to implement a chart type ECharts has no native support for, via a from-scratch
-    spiral-seed + iterative-repulsion packing algorithm — no d3/library shortcut,
-    matching the library's 'no workarounds' rule.
-  - 'Correct canonical Imprint palette order for the four divisions (cloud=brand green
-    #009E73, ai=lavender, hardware=blue, mobile=ochre), theme-adaptive label chips
-    (t.elevatedBg/t.ink) that stay legible in both themes, and a subtle bordered root
-    circle that encompasses all children with padding per the spec.'
+  - Custom series renderItem with api.coord/api.size draws the packed circles, ECharts'
+    own route for a layout it has no series for
+  - 'Divisions take Imprint positions 1-4 in order with #009E73 first, and every fill
+    is a literal color mix, so the data colors are identical in light and dark'
+  - Leaf radius = sqrt(value), so area encodes value; larger leaves are guaranteed
+    their labels before smaller siblings
+  - Item tooltip with rolled-up $ totals recovers unlabeled small leaves on hover
+    in the HTML
+  - Labels on theme-adaptive chips (elevatedBg/ink) read clearly over every fill in
+    both themes
   weaknesses:
-  - 'Depth-1 (division) circle fills still use itemStyle.opacity: 0.85, which blends
-    against the transparent mount background — the same mechanism explicitly flagged
-    as a VQ-07 issue in Attempt 1 (''solid Imprint fill at every depth''). That fix
-    was applied only to depth-2 leaves via mixColor(); divisions were left on alpha
-    blending, so their composited color still drifts a few percent between the #FAF8F1
-    light and #1A1A17 dark backgrounds. Fix: give the depth-1 itemStyle a literal
-    color mix (or opacity: 1) the same way depth-2 was fixed, so every data color
-    is pixel-identical across themes.'
-  - Leaf label font sizes (12-17px on the 2400px canvas) remain at the lower edge
-    of comfortable legibility once scaled down to the ~400px mobile thumbnail — a
-    carried-over minor concern from Attempt 1, unchanged in this attempt.
+  - 'VQ-02 (both): the division label chips sit on leaf circles and hide parts of
+    them (Hardware Engineering over Prototyping Lab and Quality Testing, AI Research
+    over MLOps, Mobile Apps over Push Notifications, Cloud Platform over DevOps Tooling)
+    → place each division label in empty space inside its division, clear of every
+    leaf (0 px overlap). Likely cause: division label offset dy = -r*0.62 lands on
+    the packed leaves; the collision check only compares label boxes with each other,
+    not with circles.'
+  - 'Suggestion: ECharts'' labelLayout with hideOverlap on the label series could
+    replace part of the hand-written label collision pass.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white, consistent with #FAF8F1 (not pure white, not dark).
-      Chrome: title "circlepacking-basic · javascript · echarts · anyplot.ai" in bold dark ink, centered top, clearly legible. Division labels (bold) and leaf labels (regular) sit in rounded cream/white chips with dark text on top of the circles; all crisp and readable. A thin, low-opacity ink-soft ring outlines the root circle.
-      Data: four division circles in canonical Imprint order — Cloud Platform (brand green #009E73), AI Research (lavender), Hardware Engineering (blue), Mobile Apps (ochre) — each containing smaller leaf circles in a darkened tint of the parent hue, separated by a light page-colored halo border. First series is confirmed #009E73.
-      Legibility verdict: PASS — no text is light-on-light; all title/division/leaf labels read clearly against both the off-white canvas and their own white label chips.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'circlepacking-basic · javascript · echarts · anyplot.ai' bold dark ink, centered; thin ink-soft root ring. Division labels bold dark on light chips, leaf labels regular; all readable.
+      Data: four division circles - Cloud Platform #009E73-based green, AI Research lavender, Hardware Engineering blue, Mobile Apps ochre (Imprint 1-4) as light tints, with leaves in a clearly darker shade of the same hue and page-colored halo borders. Division chips overlap parts of some leaf circles.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black, consistent with #1A1A17 (not pure black, not light).
-      Chrome: title and all label chips flip to light text on dark charcoal chips, fully legible. The root-circle outline ring remains visible at low opacity against the dark background.
-      Data: division and leaf hues read as visually identical to the light render (green/lavender/blue/ochre family, darker leaf tints) — the leaf (depth-2) fills use a literal solid color mix so they are confirmed pixel-identical between themes. Note: division (depth-1) fills still use itemStyle.opacity 0.85 over the transparent canvas, so their composited color drifts a few percent between the two theme backgrounds (visually subtle, not eye-catching, but not bit-identical) — flagged as a residual weakness, not a legibility failure.
-      Legibility verdict: PASS — no dark-on-dark failures anywhere; every title, division label, and leaf label is clearly readable against the near-black surface.
-
-    Both renders confirmed viewed and theme-readability checked (5c checklist passed for both).
+      Background: warm near-black #1A1A17.
+      Chrome: title and chip labels flip to light text on dark charcoal chips; root ring visible. No dark-on-dark text.
+      Data: division and leaf fills identical to the light render (literal color mixes); leaves clearly darker than their division in both themes.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 28
@@ -66,84 +54,79 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicit, readable in both themes; smallest leaf labels
-          (12px) remain marginal at ~400px mobile thumbnail scale (carried over from
-          Attempt 1).
+        comment: Title 22px, division labels 22px bold, leaf labels 12-17px on theme-adaptive
+          chips; all readable in both themes at full size
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 4
         max: 6
-        passed: true
-        comment: Custom collision-avoidance label placement (now with local-monotonicity
-          repair) leaves zero text-on-text or text-on-data collisions.
+        passed: false
+        comment: Division label chips (Hardware Engineering, AI Research, Mobile Apps,
+          Cloud Platform) sit on top of leaf circles and hide parts of them (defect
+          line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 'Fixed from Attempt 1: label priority is now value-aware, so no large-value
-          leaf loses its label to a smaller sibling; every division drops only its
-          single smallest leaf.'
+        comment: Leaves are a clearly darker shade than their division in both themes;
+          page-colored halo borders separate siblings
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Four distinct hues plus halo separators and depth-based tint; no
-          red-green-only signal, labels sit on their own contrast-safe chips.
+        comment: Four well-separated hues plus lightness step between depths; no red-green-only
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
         comment: Root circle fills the square canvas with balanced margins; nothing
-          clipped or overflowing.
+          clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A axes for circle packing; title format matches the mandated pattern
-          exactly.
+        comment: 'N/A: no axes for a packing layout; title correct'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73, canonical Imprint order 1-4 for divisions,
-          theme-correct backgrounds. Note: depth-1 opacity 0.85 still blends with
-          the theme background (residual few-percent drift), tracked as a weakness
-          but not scored down given the fix was already applied to the more visible
-          depth-2 leaves.'
+        comment: 'Divisions use Imprint positions 1-4 in order with #009E73 first;
+          fills are literal color mixes so data colors are identical in both themes;
+          backgrounds theme-correct'
     design_excellence:
-      score: 16
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: false
-        comment: Custom halo rings, adaptive label chips, depth-based tinting — clearly
-          above default, not fully publication-level.
+        comment: 'Typographic hierarchy decided beyond baseline: bold 22px division
+          labels vs size-scaled leaf labels on rounded chips'
       - id: DE-02
         name: Visual Refinement
-        score: 6
-        max: 6
-        passed: true
-        comment: 'Fixed from Attempt 1: the inconsistent leaf-label coverage that
-          docked this category is resolved; whitespace, strokes, and chrome remain
-          subtle and consistent.'
-      - id: DE-03
-        name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: false
-        comment: Bold division labels plus size/color variation create clear hierarchy,
-          but there's no explicit single-insight callout.
+        comment: Page-colored halo borders between nested circles and a faint ink-soft
+          root ring; chips keep labels readable over any fill
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: false
+        comment: 'Label priority by value: larger leaves always keep their labels,
+          so the biggest budgets read first'
     spec_compliance:
       score: 15
       max: 15
@@ -153,31 +136,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Genuine hierarchical circle-packing, nested and non-overlapping.
+        comment: Genuine nested circle packing, no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Efficient packing, depth-based coloring, labels on larger circles,
-          root circle with padding, and now a working hover tooltip fulfilling the
-          spec's 'smaller circles may show labels on hover' note.
+        comment: Packing, depth coloring, labels on larger circles, root with padding,
+          hover for small circles; C1-C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Circle position/size correctly derived from the packed layout; area
-          (not radius) encodes value via sqrt(value).
+        comment: Leaf radius = sqrt(value), so area encodes value; positions come
+          from the packing (layout-positioned type)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format exactly; no legend needed given
-          direct labeling.
+        comment: Title matches the mandated format; direct labels, no legend needed
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -185,86 +166,87 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 3-level hierarchy, 29 nodes, varied values; label coverage is now
-          value-consistent per division.
+        comment: 3 levels, 29 nodes, varied leaf values 4-26
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral corporate R&D budget scenario.
+        comment: Neutral R&D budget hierarchy with plausible team names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Budget values and relative division sizes are realistic ($4M-$26M
-          range).
+        comment: Budgets $4M-$26M per team are plausible; no Check values in the spec
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: ~15 helper functions / ~420 lines for packing physics, label layout,
-          and the new local-monotonicity repair; largely justified by the lack of
-          a native ECharts circle-packing series and the no-d3-import rule, but well
-          beyond typical KISS shape.
+        passed: true
+        comment: Top to bottom; packing and label-layout helpers are layout computation,
+          renderItem callbacks are library-asked
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic, no RNG.
+        comment: Deterministic spiral seed, no RNG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the provided globals.
+        comment: Only harness globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI/interactivity; appropriate complexity for the constraint.
+        comment: ECharts has no packing layout, so writing it out is allowed; no fake
+          UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Correct mount-node contract: no explicit size/devicePixelRatio,
-          animation: false.'
+        comment: Mount-node contract, animation false, no devicePixelRatio
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Correctly reaches for ECharts' custom-series renderItem extensibility
-          instead of shelling out to another library.
+        passed: false
+        comment: Custom series renderItem with api.coord/api.size on a hidden cartesian2d,
+          ECharts' documented route for circle packing
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
         passed: false
-        comment: The api.coord/api.size custom renderItem pattern plus tooltip.formatter
-          is genuinely ECharts-specific.
+        comment: Two stacked custom series (circles then label groups) and an item
+          tooltip formatter with rolled-up totals
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-13T17:06:55Z'
 impl_tags:
   dependencies: []
   techniques:
+  - layer-composition
+  - patches
   - hover-tooltips
+  - html-export
   patterns:
   - data-generation
-  - iteration-over-groups
   dataprep: []
   styling:
-  - publication-ready
-  - alpha-blending
+  - minimal-chrome
+  - edge-highlighting
