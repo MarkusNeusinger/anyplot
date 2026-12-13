@@ -1,7 +1,7 @@
 // anyplot.ai
 // pyramid-basic: Basic Pyramid Chart
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-13
+// Quality: 85/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -114,6 +114,17 @@ svg
   .attr("fill", t.ink)
   .style("font-size", "16px")
   .text((d) => d[AGE]);
+
+// Category axis title above the central label column
+svg
+  .append("text")
+  .attr("x", centerX)
+  .attr("y", margin.top - 14)
+  .attr("text-anchor", "middle")
+  .attr("fill", t.inkSoft)
+  .style("font-size", "16px")
+  .style("font-weight", "600")
+  .text(AGE);
 
 // Value axes (bottom, mirrored: magnitudes on both sides)
 const leftAxis = svg
