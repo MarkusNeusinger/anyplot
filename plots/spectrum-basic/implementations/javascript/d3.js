@@ -9,9 +9,7 @@ const margin = { top: 90, right: 60, bottom: 90, left: 110 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Synthetic audio spectrum: a 440 Hz fundamental (A4) with decaying harmonics
-// riding on a pink-noise-shaped floor, spanning the audible range 20 Hz-20 kHz.
+// Seeded generator (the browser has none built in)
 function mulberry32(seed) {
   let a = seed;
   return function () {
@@ -22,55 +20,60 @@ function mulberry32(seed) {
     return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
   };
 }
-const rand = mulberry32(42);
 
-const FUNDAMENTAL = 440;
+// Columns: set these to your data's column names
+const FREQUENCY = "Frequency (Hz)"; // role: frequency
+const AMPLITUDE = "Amplitude (dB)"; // role: amplitude
+
+// Data: replace this block with your own records, one object per row
+// Synthetic audio spectrum: a 440 Hz fundamental (A4) with decaying harmonics
+// riding on a pink-noise-shaped floor, spanning the audible range 20 Hz-20 kHz.
+const rand = mulberry32(42);
 const harmonics = d3.range(1, 7).map((n) => ({
-  freq: FUNDAMENTAL * n,
+  freq: 440 * n,
   db: -5 - 7 * (n - 1),
   widthOct: 0.02,
 }));
-
-const N = 1024;
-const fMin = 20;
-const fMax = 20000;
-const spectrum = d3.range(N).map((i) => {
-  const freq = fMin * Math.pow(fMax / fMin, i / (N - 1));
-
-  // Pink-noise-shaped floor: -70 dB at 20 Hz sloping to -95 dB at 20 kHz.
-  const octaveFrac =
-    (Math.log10(freq) - Math.log10(fMin)) /
-    (Math.log10(fMax) - Math.log10(fMin));
-  const floorDb = -70 - 25 * octaveFrac;
-  let linear = Math.pow(10, floorDb / 20);
-
+const data = d3.range(1024).map((i) => {
+  const freq = 20 * Math.pow(20000 / 20, i / 1023);
+  const octaveFrac = Math.log10(freq / 20) / Math.log10(20000 / 20);
+  let linear = Math.pow(10, (-70 - 25 * octaveFrac) / 20);
   for (const h of harmonics) {
     const distOct = Math.log2(freq / h.freq);
     linear +=
       Math.pow(10, h.db / 20) *
       Math.exp(-0.5 * Math.pow(distOct / h.widthOct, 2));
   }
-
-  const ripple = 1 + (rand() - 0.5) * 0.35;
-  linear *= ripple;
-
-  return { freq, db: 20 * Math.log10(linear) };
+  linear *= 1 + (rand() - 0.5) * 0.35;
+  return { [FREQUENCY]: freq, [AMPLITUDE]: 20 * Math.log10(linear) };
 });
 
-const peaks = harmonics.map((h) => {
-  const nearest = spectrum.reduce((best, d) =>
-    Math.abs(Math.log2(d.freq / h.freq)) <
-    Math.abs(Math.log2(best.freq / h.freq))
-      ? d
-      : best,
-  );
-  return nearest;
-});
+// Plot: reads only data and the constants above
+const spectrum = data.filter((d) => d[FREQUENCY] != null && d[AMPLITUDE] != null);
+const [fMin, fMax] = d3.extent(spectrum, (d) => d[FREQUENCY]);
+const yMin = Math.floor(d3.min(spectrum, (d) => d[AMPLITUDE]) / 20) * 20;
+const yMax = Math.ceil(d3.max(spectrum, (d) => d[AMPLITUDE]) / 20) * 20;
 
-// Peak markers scale with harmonic prominence (linear amplitude, not dB) via a
-// sqrt scale, so marker *area* — not radius — tracks acoustic power. The
-// fundamental reads as the visually dominant peak; higher harmonics taper off.
-const peakAmpLinear = harmonics.map((h) => Math.pow(10, h.db / 20));
+// Dominant components: the highest bin of each run of bins standing well above
+// the noise floor (a share of the way from the median to the maximum).
+const floorDb = d3.median(spectrum, (d) => d[AMPLITUDE]);
+const peakThreshold = floorDb + 0.4 * (d3.max(spectrum, (d) => d[AMPLITUDE]) - floorDb);
+const peaks = [];
+let run = [];
+for (const d of spectrum) {
+  if (d[AMPLITUDE] > peakThreshold) run.push(d);
+  else if (run.length) {
+    peaks.push(d3.greatest(run, (r) => r[AMPLITUDE]));
+    run = [];
+  }
+}
+if (run.length) peaks.push(d3.greatest(run, (r) => r[AMPLITUDE]));
+
+// Peak markers scale with prominence (linear amplitude, not dB) via a sqrt
+// scale, so marker *area* tracks acoustic power.
+// Relative to the strongest peak, so extreme dB values cannot overflow.
+const peakTopDb = d3.max(peaks, (d) => d[AMPLITUDE]);
+const peakAmpLinear = peaks.map((d) => Math.pow(10, (d[AMPLITUDE] - peakTopDb) / 20));
 const rScale = d3
   .scaleSqrt()
   .domain(d3.extent(peakAmpLinear))
@@ -88,14 +91,12 @@ const g = svg
 
 // --- Scales ---------------------------------------------------------------
 const x = d3.scaleLog().base(10).domain([fMin, fMax]).range([0, iw]);
-const yMin = -100;
-const yMax = 0;
 const y = d3.scaleLinear().domain([yMin, yMax]).range([ih, 0]);
 
 // --- Gridlines (y-axis only, subtle) ---------------------------------------
 g.append("g")
   .selectAll("line")
-  .data(y.ticks(6))
+  .data(d3.range(yMin, yMax + 1, 20))
   .join("line")
   .attr("x1", 0)
   .attr("x2", iw)
@@ -107,15 +108,15 @@ g.append("g")
 // --- Area + line -------------------------------------------------------------
 const area = d3
   .area()
-  .x((d) => x(d.freq))
+  .x((d) => x(d[FREQUENCY]))
   .y0(y(yMin))
-  .y1((d) => y(d.db))
+  .y1((d) => y(d[AMPLITUDE]))
   .curve(d3.curveMonotoneX);
 
 const line = d3
   .line()
-  .x((d) => x(d.freq))
-  .y((d) => y(d.db))
+  .x((d) => x(d[FREQUENCY]))
+  .y((d) => y(d[AMPLITUDE]))
   .curve(d3.curveMonotoneX);
 
 g.append("path")
@@ -135,30 +136,28 @@ g.append("path")
 g.selectAll("circle")
   .data(peaks)
   .join("circle")
-  .attr("cx", (d) => x(d.freq))
-  .attr("cy", (d) => y(d.db))
+  .attr("cx", (d) => x(d[FREQUENCY]))
+  .attr("cy", (d) => y(d[AMPLITUDE]))
   .attr("r", (d, i) => rScale(peakAmpLinear[i]))
   .attr("fill", t.palette[0])
   .attr("stroke", t.pageBg)
   .attr("stroke-width", 2.5);
 
 // --- Harmonic peak labels ----------------------------------------------------
-// Direct numeric labels ("440 Hz") on each harmonic, positioned above its
-// marker and then corrected with getBBox — real measured layout from the
-// browser's text engine, not an estimate — so labels never clip the plot
-// edges or collide with a neighbor even as marker radius/label width vary.
+// Labels sit above their markers and are corrected with getBBox, the browser's
+// measured text layout, so they never clip the plot edges or collide.
 const peakLabels = g
   .selectAll(".peak-label")
   .data(peaks)
   .join("text")
   .attr("class", "peak-label")
-  .attr("x", (d) => x(d.freq))
-  .attr("y", (d, i) => y(d.db) - rScale(peakAmpLinear[i]) - 10)
+  .attr("x", (d) => x(d[FREQUENCY]))
+  .attr("y", (d, i) => y(d[AMPLITUDE]) - rScale(peakAmpLinear[i]) - 10)
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "13px")
   .style("font-weight", "600")
-  .text((d, i) => `${harmonics[i].freq} Hz`);
+  .text((d) => `${Math.round(d[FREQUENCY])} Hz`);
 
 const labelNodes = peakLabels.nodes();
 labelNodes.forEach((node) => {
@@ -179,7 +178,9 @@ for (let i = 1; i < labelNodes.length; i++) {
 }
 
 // --- Axes --------------------------------------------------------------------
-const xTickValues = [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000];
+const xTickValues = [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000].filter(
+  (v) => v >= fMin && v <= fMax,
+);
 const xAxis = g
   .append("g")
   .attr("transform", `translate(0,${ih})`)
@@ -207,14 +208,14 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "17px")
-  .text("Frequency (Hz)");
+  .text(FREQUENCY);
 
 g.append("text")
   .attr("transform", `translate(${-78},${ih / 2}) rotate(-90)`)
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "17px")
-  .text("Amplitude (dB)");
+  .text(AMPLITUDE);
 
 // --- Title ---------------------------------------------------------------------
 svg
