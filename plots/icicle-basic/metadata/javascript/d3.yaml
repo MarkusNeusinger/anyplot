@@ -2,126 +2,126 @@ library: d3
 language: javascript
 specification_id: icicle-basic
 created: '2026-09-05T05:21:07Z'
-updated: '2026-09-05T05:36:36Z'
+updated: '2026-12-13T10:39:42Z'
 generated_by: claude-sonnet
-workflow_run: 33946656928
+workflow_run: 49098791395
 issue: 2497
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/icicle-basic/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/icicle-basic/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/icicle-basic/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/icicle-basic/javascript/d3/plot-dark.html
-quality_score: 92
+quality_score: 85
 review:
   strengths:
-  - Correct, idiomatic icicle layout via d3.stratify + d3.partition (padding, .sum/.sort)
-    with x-extent = value and y-extent = depth, matching the spec's top-to-bottom
-    orientation
-  - 'Dynamic per-cell text contrast: relative-luminance calculation picks dark or
-    light label ink from each cell''s own fill, so every label stays readable across
-    all 8 palette hues in both themes'
-  - Highlight ring around the largest top-level branch gives the chart a clear focal
-    point and data-storytelling hook
-  - Categories colored by descending value with the largest branch getting Imprint
-    position 1 (#009E73), consistent with the canonical-order rule; data colors identical
-    between light/dark, only chrome (root fill, stroke, title) adapts
-  - Labels are hidden for cells too small to hold them, avoiding overlap/clutter while
-    still labeling every cell with sufficient room
-  - Root node uses a muted inkSoft fill instead of stark black/white, avoiding a jarring
-    full-black/full-white block on either theme
+  - 'Idiomatic hierarchy pipeline: d3.stratify over a flat name/parent table, .sum().sort(),
+    d3.partition().padding() and data-joined rects and labels'
+  - Label ink follows each cell's fill luminance, so every label is readable on its
+    fill in both themes (dark on green, lavender, ochre; light on blue)
+  - Muted neutral root that adapts per theme keeps the first row from becoming a stark
+    black or white block
+  - Labels only on cells with room, truncated with an ellipsis so each stays inside
+    its rectangle
   weaknesses:
-  - Node count (25) sits at the low end of the spec's 10-100 recommended range; a
-    bit more breadth or an extra nesting level would better showcase the layout's
-    hierarchy-scaling story
-  - A few deep-leaf labels truncate with an ellipsis at this data density (e.g. 'format…',
-    'button.te…') — consider a slightly smaller font size or wider truncation allowance
-    for depth >= 2 cells
+  - 'Suggestion: a slightly wider truncation allowance would show full names such
+    as format.js and button.test.js where the cell nearly fits them.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white.
-      Chrome: Title "icicle-basic · javascript · d3 · anyplot.ai" in bold dark ink, clearly legible. No axes/legend (not needed — categories are labeled directly in cells). Root cell "project" uses a muted dark-taupe fill with white label text, clearly legible. White strokes (matching page background) separate all cells cleanly.
-      Data: Four top-level branches colored by descending value in Imprint canonical order — assets=green #009E73 (largest, ringed in green as the highlighted branch), src=lavender, tests=blue, docs=ochre. Each cell's label uses dark or light ink chosen for contrast against its own fill (verified: white text sits correctly on green/lavender/blue/ochre/dark-root; all pass). Row 1 = root, row 2 = top-level categories, row 3 = subfolders/files, row 4 = deepest leaf files — depth reads top-to-bottom, value reads via width, exactly as an icicle chart should.
-      Legibility verdict: PASS — all title, root label, and cell labels are readable against the light background; no light-on-light text found.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title "icicle-basic · javascript · d3 · anyplot.ai" centered at the top, readable; no axes or legend (not needed, cells are labeled directly).
+      Data: four-row top-to-bottom icicle. Row 1 root "project" spans the width in a dark neutral (inkSoft) with a bold light label. Row 2: assets #009E73, src lavender, tests blue, docs ochre, widths proportional to summed size. Rows 3-4 hold subfolders and files inside their parents' extents, with page-colored seams; thin unlabeled slivers (index.js, Footer.js, CHANGELOG.md, utils.test.js) and empty space under shallow branches. Labels are dark on green, lavender and ochre and light on blue, all readable.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black.
-      Chrome: Title in light ink (#F0EFE8-ish), clearly legible against the dark background. Root cell "project" fill flips to a light warm-gray (theme-adaptive inkSoft), and its label correctly flips to dark ink since the luminance calculation is per-cell dynamic — no dark-on-dark or light-on-light failure here. Cell borders (stroke = page background) read as thin dark seams between the colored cells, still distinguishable.
-      Data: Identical hex values to the light render for all four category colors (green/lavender/blue/ochre) and the same highlight ring around the "assets" branch — confirms the Imprint data-color-constancy rule (only chrome flips, not data colors).
-      Legibility verdict: PASS — all title, root label, and cell labels remain readable; no dark-on-dark or light-on-light failures spotted in either theme.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: light title readable; root block flips to light grey with a dark bold "project" label; seams read as dark lines.
+      Data: category colors identical to the light render (green, lavender, blue, ochre); same layout. Labels dark on green, lavender, ochre and light on blue, all readable; no dark-on-dark text.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes, readable in both themes via per-cell luminance
-          contrast; a few deep-leaf labels truncate with ellipsis at this density
+        comment: 'Title 22px, cell labels 14px set explicitly; label ink follows each
+          fill (dark #1A1A17 on green, lavender, ochre and the light dark-theme root;
+          light #F0EFE8 on blue and the dark light-theme root), every label readable
+          in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text/data collisions; small cells simply omit labels
+        comment: Labels stay inside their own cells, truncated with an ellipsis where
+          narrow; no collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Cell sizing follows the value/depth encoding cleanly, nothing invisible
+        comment: All cells visible with page-colored seams; thin unlabeled slivers
+          (index.js, Footer.js, CHANGELOG.md, utils.test.js) are permitted by the
+          spec
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette, dynamic contrast label ink, no red-green-only signaling
+        comment: Four distinct Imprint hues, no red-green signal; neighbors separated
+          by seams and hue
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Good proportions, nothing clipped, canvas correctly 3200x1800
+        comment: 3200x1800, partition fills the canvas under the title; empty space
+          beneath shallow branches is expected
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes needed for icicle; title descriptive and correctly formatted
+        comment: N/A for axes (hierarchy layout has no value axis); node names are
+          readable file and folder names
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Largest branch gets #009E73 first; canonical order for remaining
-          categories; backgrounds correct in both themes; data colors identical across
-          themes'
+        comment: 'First category #009E73, then lavender, blue, ochre in canonical
+          order; root uses neutral inkSoft; backgrounds #FAF8F1/#1A1A17; data colors
+          identical across themes'
     design_excellence:
-      score: 16
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Dynamic luminance-based label contrast and muted root fill show real
-          design thought beyond defaults
+        comment: Muted neutral root with a bold label sets it apart from the colored
+          categories; a step beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Clean chrome, subtle theme-matched cell strokes, generous margins
+        comment: Partition padding with page-colored seams, consistent left inset
+          and vertical centering of labels, ellipsis truncation that keeps labels
+          inside cells
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Highlight ring around the largest branch creates a clear focal point
+        passed: false
+        comment: Data displayed by value order; no hierarchy or focal point chosen
+          beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -131,30 +131,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Genuine icicle layout (adjacent rows, not nested rectangles like
-          a treemap)
+        comment: Genuine top-to-bottom icicle via d3.partition; no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Horizontal top-to-bottom orientation, color by category, labels hidden
-          for small nodes, root at top
+        comment: C1 rows per level, root on top; C2 widths proportional, children
+          within parent; C3 color by top-level category; C4 labels only where room,
+          readable on fill; C5 no axis, highlight or callout
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = value (width), y = depth, correctly encoded via d3.partition
+        comment: Width = summed size_kb, row = depth; layout-positioned type
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exact; no separate legend needed since categories are
-          labeled in-place
+        comment: Exact mandated title; categories directly labeled in cells, no legend
+          needed
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -162,20 +162,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 4-level hierarchy exercises width-by-value and depth-by-row fully
+        comment: 25 nodes over 4 levels with branches ending at different depths and
+          uneven sibling sizes
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral project-file-tree with believable KB sizes
+        comment: Neutral project file tree with real-looking file names
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Values (6-41KB) are internally consistent though narrower than a
-          real file tree's byte-to-MB range
+        comment: File sizes 6-41 KB plausible for source files and font subsets; no
+          Check values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -185,56 +186,63 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Small one-line arrow-function helpers only, no classes
+        comment: Top to bottom; only short helpers (isTop, parentOf, categoryOf, relLuminance,
+          labelColorOf, truncate) above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hardcoded deterministic data array
+        comment: Hard-coded records
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only the global d3, no unused imports
+        comment: Only the d3 global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake interactivity, appropriate complexity for the technique
+        comment: Layout from d3.stratify/d3.partition, no hand-rolled hierarchy, no
+          dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, single svg, no animation
+        comment: 'Single svg in #container sized from ANYPLOT_SIZE, no animation,
+          D3 7 API'
     library_mastery:
-      score: 9
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: d3.stratify/d3.partition/hierarchy sum+sort used exactly as intended
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: Relative-luminance label contrast and highlight-ring emphasis go
-          beyond a generic layout
+        comment: Flat table to tree with d3.stratify().id().parentId(), .sum().sort(),
+          d3.partition().padding(), then data joins with .join('rect')/.join('text')
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Nothing beyond what the library prompt names
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T10:36:21Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - html-export
   patterns:
   - data-generation
   dataprep: []
   styling:
+  - minimal-chrome
   - edge-highlighting
-  - publication-ready
