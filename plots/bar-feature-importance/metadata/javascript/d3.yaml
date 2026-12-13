@@ -2,56 +2,45 @@ library: d3
 language: javascript
 specification_id: bar-feature-importance
 created: '2026-09-02T12:37:11Z'
-updated: '2026-09-02T12:43:16Z'
+updated: '2026-12-13T00:33:23Z'
 generated_by: claude-sonnet
-workflow_run: 33630459737
+workflow_run: 49045673890
 issue: 2276
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-feature-importance/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-feature-importance/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-feature-importance/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-feature-importance/javascript/d3/plot-dark.html
-quality_score: 92
+quality_score: 87
 review:
   strengths:
-  - 'Correctly uses the Imprint sequential colormap (t.seq = #009E73 → #4467A3) mapped
-    to importance value via d3.scaleSequential/interpolateRgbBasis, exactly satisfying
-    the spec''s required ''sequential color gradient mapped to importance values''
-    feature'
-  - 'Full feature set from the spec: bars sorted descending by importance (highest
-    at top), std-based error bars with end caps, and precise value-label text annotations
-    at the end of each bar'
-  - Explicit, well-balanced typography hierarchy (title 22px, axis label 16px, ticks
-    14px, value labels 15px with tabular-nums) that stays legible in both themes and
-    at the 400px mobile preview size
-  - 'Realistic, factually coherent data: telecom-churn-model feature names with importances
-    that sum to exactly 1.0 and decrease monotonically, matching real RandomForest/GBM
-    feature_importances_ output'
-  - 'Idiomatic modern D3 v7: selection.join() data binds for bars/error-bars/labels,
-    scaleBand/scaleLinear/scaleSequential, no fake interactivity, no animations'
+  - Continuous color uses the Imprint imprint_seq marks stops (t.seqMarks) through
+    a d3.scaleLinear with one domain value per stop, so the ramp takes each theme's
+    stops and color and length tell the same ranking
+  - Error bars sit on top of the bars with a page-colored under-stroke, so the full
+    ±std whisker reads on every step of the gradient in both themes
+  - Value labels with tabular-nums sit clear of the error caps and align their decimals
+  - 'Idiomatic D3 7: selection.join data binds, records keyed by role constants, axis-generated
+    gridlines via tickSize(-ih) aligned to the labelled ticks'
+  - Realistic churn-model importances that sum to 1.000 with plausible CV-fold std
   weaknesses:
-  - 'Spine treatment is inconsistent: the y-axis domain line is removed but the x-axis
-    domain line is kept, rather than committing to a clean L-shape or a fully spine-free
-    look'
-  - The color gradient is redundant with bar length/position but nothing calls special
-    attention to the top feature (e.g. a subtle callout or emphasis on 'Monthly Charges')
-    — solid but not exceptional data storytelling
-  - The sequential coloring and hand-built error-bar caps are competent D3 usage but
-    not deeply distinctive to D3 specifically (a colorAxis-driven bar chart could
-    be approximated in other charting libraries too)
+  - 'Suggestion: a short note on the axis title or a subtitle could say the whiskers
+    are ±1 std across CV folds, since the STD column name is not shown anywhere'
+  - 'Suggestion: a slightly larger value-label size (16–17 px) would give the precise
+    numbers more presence next to the long bars'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (~#FAF8F1), not pure white.
-      Chrome: Title "bar-feature-importance · javascript · d3 · anyplot.ai" in bold dark ink, centered near the top. X-axis "Feature Importance (Gini)" label below the axis in soft ink. Y-axis shows 10 feature names (Monthly Charges down to Senior Citizen) in dark tick text, right-aligned against the bars. Subtle vertical gridlines tied to the x-axis ticks. All text is clearly readable against the light background.
-      Data: 10 horizontal bars sorted descending by importance, colored with a continuous gradient from blue (highest importance, "Monthly Charges") through teal to green (lowest importance, "Senior Citizen") — this is the Imprint imprint_seq gradient (#009E73 → #4467A3) applied by value, not a categorical multi-series palette. Each bar has a horizontal error-bar line with end caps (std) in soft ink, followed by a tabular-nums value label (e.g. "0.243").
-      Legibility verdict: PASS.
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'bar-feature-importance · javascript · d3 · anyplot.ai' bold dark ink, centered; ten feature names in soft ink on the left; x ticks 0.00–0.25 and the axis title 'Feature Importance (Gini)' below; subtle vertical grid at the labelled ticks, no domain lines. All readable.
+      Data: ten horizontal bars sorted highest at top, imprint_seq marks ramp from brand green #009E73 (Senior Citizen, 0.018) through teal and navy to aubergine (Monthly Charges, 0.243). Gray ±std whiskers with caps drawn over the bar ends with a page-colored halo, visible on the darkest bar; dark value labels (0.243 … 0.018) right of each cap.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (~#1A1A17), not pure black.
-      Chrome: Same title, axis label, and tick labels, now rendered in light ink (near-white/soft-gray) against the dark background. Gridlines remain subtle. No dark-on-dark text observed.
-      Data: Same 10 bars with the identical blue→teal→green gradient and identical bar lengths/values as the light render — only the chrome (background, text, grid) flipped, exactly as required. Error-bar strokes and caps remain visible and legible against dark bg.
-      Legibility verdict: PASS.
+      Background: warm near-black #1A1A17.
+      Chrome: title in light ink, tick and feature labels in light soft ink, faint grid; no dark-on-dark text.
+      Data: same bars and lengths; the continuous ramp takes the dark stops, olive (lowest) through brand green #009E73 and teal to lavender (highest), so high values stand out from the dark page. Whiskers in light gray with a dark halo, visible on the lavender bar; value labels in light ink.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -62,74 +51,76 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (22/16/15/14px), legible in both themes
-          and at 400px mobile preview, no overflow
+        comment: Explicit px sizes (title 22, axis title 16, value labels 15, ticks
+          14) at the library prompt's reference; all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between value labels, error caps, ticks, or bars
+        comment: Value labels sit 14 px right of each error cap; no text collides
+          with marks or other text
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 10 bars (sparse), bar thickness and error-bar caps sized prominently
-          and appropriately
+        comment: 10 thick bars; error bars drawn on top of the bars with a page-colored
+          under-stroke, visible on every gradient step in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green-blue sequential gradient, no red-green reliance, redundant
-          length/position encoding
+        comment: Lightness ramp with hue change, no red-green signal; length carries
+          the same ranking
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot area ~75%x79% of canvas, balanced margins, nothing cut off
+        comment: Plot area fills the landscape canvas with balanced margins; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '"Feature Importance (Gini)" is descriptive with the underlying metric
-          named'
+        comment: '''Feature Importance (Gini)'' names the metric; feature names written
+          out in full'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Uses t.seq (#009E73 -> #4467A3, the Imprint imprint_seq gradient)
-          correctly for single-polarity continuous data; backgrounds and chrome theme-correct
-          in both renders'
+        comment: 'imprint_seq marks stops (t.seqMarks) per theme: green→navy→aubergine
+          on light, olive→green→lavender on dark; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Data-driven gradient coloring, tabular-nums value labels, clearly
-          above library defaults
+        comment: Deliberate four-level type hierarchy with tabular-nums value labels
+          so the decimals align
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Y-axis spine removed, subtle grid, generous whitespace, but x-axis
-          domain line kept (inconsistent minimalism)
+        comment: Page-colored halo under the whiskers so they read over the darkest
+          bar; both domain lines dropped with a 6-tick grid aligned to the labelled
+          ticks; page-colored bar separators
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Color + length + position redundantly reinforce ranking, creating
-          a natural focal point on the top bar, but no explicit callout/annotation
+        passed: false
+        comment: Sorting and gradient are what the Notes prescribe; no hierarchy chosen
+          beyond them
     spec_compliance:
       score: 15
       max: 15
@@ -139,27 +130,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct horizontal bar chart
+        comment: Horizontal feature-importance bar chart
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Sort by importance, gradient color, error bars, value annotations
-          all present
+        comment: Sorted highest at top (C2), sequential gradient on importance (C3),
+          value labels clear of the error bars (C4), ±std error bars centered on bar
+          ends and visible on every step (C5), full names from zero baseline (C1)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = importance value, Y = feature name, all 10 features shown
+        comment: Bars from zero, x domain covers importance + std, readable 0.05 ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly matches mandated format; no legend needed for single
-          continuous series
+        comment: Mandated title format; no legend needed (single series, color redundant
+          with length)
     data_quality:
       score: 15
       max: 15
@@ -169,21 +161,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Exercises sort, gradient, error bars (optional std), and value labels
-          together
+        comment: Dominant features plus a long tail, std error bars, labels and gradient
+          all exercised
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Realistic, neutral telecom-churn-model feature set
+        comment: Telecom churn model features (Monthly Charges, Tenure, Contract Type
+          …), neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Importances sum to 1.0 and decrease monotonically, matching real
-          ensemble feature_importances_ output
+        comment: Gini importances sum to 1.000 and decrease monotonically; std 0.005–0.021
+          plausible for CV folds; no Check values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -193,56 +186,64 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-to-bottom script, no functions/classes
+        comment: Top-to-bottom zones; only a one-line err() helper
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hardcoded data array
+        comment: Hard-coded records
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; uses only the global d3 bundle
+        comment: No imports; global d3
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, no over-engineering, no fake UI
+        comment: Error bars built in one loop over the two stroke passes; no dead
+          code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Mounts exactly one svg to #container per the harness contract, modern
-          D3 v7 API'
+        comment: 'One svg in #container sized from ANYPLOT_SIZE; D3 7 API'
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: Idiomatic scaleBand/scaleLinear/scaleSequential + selection.join()
-          data joins throughout
+        comment: selection.join data binds, scaleBand/scaleLinear with stop domains,
+          records keyed by role constants, grouped error-bar joins positioned by transform
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Uses scaleSequential/interpolateRgbBasis and hand-composed error-bar
-          marks; competent but not uniquely D3-only
+        passed: false
+        comment: Gridlines generated by d3.axisBottom with tickSize(-ih) and empty
+          tickFormat — a D3 axis idiom
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T00:29:46Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - layer-composition
+  - html-export
   patterns: []
   dataprep: []
   styling:
+  - custom-colormap
   - gradient-fill
+  - edge-highlighting
+  - grid-styling
