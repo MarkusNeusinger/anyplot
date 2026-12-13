@@ -1,7 +1,7 @@
 // anyplot.ai
 // scatter-regression-linear: Scatter Plot with Linear Regression
-// Library: d3 7.9.0 | JavaScript 22.23.1
-// Quality: 90/100 | Created: 2026-08-05
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -9,7 +9,11 @@ const margin = { top: 90, right: 60, bottom: 90, left: 110 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data (in-memory, deterministic, seeded LCG) ----------------------------
+// Columns: set these to your data's column names
+const AD_SPEND = "Advertising Spend"; // role: x
+const SALES = "Monthly Sales Revenue"; // role: y
+
+// Data: replace this block with your own records, one object per row ($ thousands)
 // mulberry32: small fixed-seed PRNG (the browser has no seeded Math.random)
 const rand = (() => {
   let a = 42;
@@ -21,37 +25,34 @@ const rand = (() => {
     return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
   };
 })();
-
-const n = 70;
-const trueSlope = 12;
-const trueIntercept = 250;
-const noiseStd = 150;
-const data = [];
-for (let i = 0; i < n; i++) {
-  const adSpend = 5 + rand() * 95; // $ thousands
+const data = d3.range(70).map(() => {
+  const adSpend = 5 + rand() * 95;
   const u1 = rand();
   const u2 = rand();
   const gaussian = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-  const salesRevenue = trueSlope * adSpend + trueIntercept + gaussian * noiseStd;
-  data.push({ x: adSpend, y: salesRevenue });
-}
+  return { [AD_SPEND]: adSpend, [SALES]: 12 * adSpend + 250 + gaussian * 150 };
+});
+
+// Plot: reads only data and the constants above
+const n = data.length;
 
 // --- Linear regression (ordinary least squares) -----------------------------
-const xBar = d3.mean(data, (d) => d.x);
-const yBar = d3.mean(data, (d) => d.y);
-const sXX = d3.sum(data, (d) => (d.x - xBar) ** 2);
-const sYY = d3.sum(data, (d) => (d.y - yBar) ** 2);
-const sXY = d3.sum(data, (d) => (d.x - xBar) * (d.y - yBar));
+const xBar = d3.mean(data, (d) => d[AD_SPEND]);
+const yBar = d3.mean(data, (d) => d[SALES]);
+const sXX = d3.sum(data, (d) => (d[AD_SPEND] - xBar) ** 2);
+const sYY = d3.sum(data, (d) => (d[SALES] - yBar) ** 2);
+const sXY = d3.sum(data, (d) => (d[AD_SPEND] - xBar) * (d[SALES] - yBar));
 const slope = sXY / sXX;
 const intercept = yBar - slope * xBar;
 const r = sXY / Math.sqrt(sXX * sYY);
 const rSquared = r * r;
 const dof = n - 2;
-const sse = d3.sum(data, (d) => (d.y - (slope * d.x + intercept)) ** 2);
+const sse = d3.sum(data, (d) => (d[SALES] - (slope * d[AD_SPEND] + intercept)) ** 2);
 const stdError = Math.sqrt(sse / dof);
 const tValue = 2.0; // two-tailed 95% CI, df ~68 (t-table converges near 2.0)
 
-const xExtent = d3.extent(data, (d) => d.x);
+const xExtent = d3.extent(data, (d) => d[AD_SPEND]);
+const xPad = 5; // data-unit margin around the points
 const fitLine = d3.range(0, 101).map((i) => {
   const x = xExtent[0] + ((xExtent[1] - xExtent[0]) * i) / 100;
   const yHat = slope * x + intercept;
@@ -62,10 +63,10 @@ const fitLine = d3.range(0, 101).map((i) => {
 // --- Scales -------------------------------------------------------------------
 const x = d3
   .scaleLinear()
-  .domain([xExtent[0] - 5, xExtent[1] + 5])
+  .domain([xExtent[0] - xPad, xExtent[1] + xPad])
   .range([0, iw]);
-const yDomainMin = Math.min(d3.min(fitLine, (d) => d.yLow), d3.min(data, (d) => d.y));
-const yDomainMax = Math.max(d3.max(fitLine, (d) => d.yHigh), d3.max(data, (d) => d.y));
+const yDomainMin = Math.min(d3.min(fitLine, (d) => d.yLow), d3.min(data, (d) => d[SALES]));
+const yDomainMax = Math.max(d3.max(fitLine, (d) => d.yHigh), d3.max(data, (d) => d[SALES]));
 const y = d3
   .scaleLinear()
   .domain([yDomainMin, yDomainMax])
@@ -119,8 +120,8 @@ g.append("path").datum(fitLine).attr("d", area).attr("fill", t.palette[2]).attr(
 g.selectAll("circle")
   .data(data)
   .join("circle")
-  .attr("cx", (d) => x(d.x))
-  .attr("cy", (d) => y(d.y))
+  .attr("cx", (d) => x(d[AD_SPEND]))
+  .attr("cy", (d) => y(d[SALES]))
   .attr("r", 9)
   .attr("fill", t.palette[0])
   .attr("fill-opacity", 0.65)
@@ -142,16 +143,16 @@ g.append("path")
 // --- Residual callouts (d3-specific: sort + join to surface the largest
 // deviations from the fit, giving the trend a concrete storytelling anchor) --
 const topResiduals = data
-  .map((d) => ({ ...d, yHat: slope * d.x + intercept }))
-  .sort((a, b) => Math.abs(b.y - b.yHat) - Math.abs(a.y - a.yHat))
+  .map((d) => ({ px: d[AD_SPEND], py: d[SALES], yHat: slope * d[AD_SPEND] + intercept }))
+  .sort((a, b) => Math.abs(b.py - b.yHat) - Math.abs(a.py - a.yHat))
   .slice(0, 3);
 g.selectAll(".residual-line")
   .data(topResiduals)
   .join("line")
   .attr("class", "residual-line")
-  .attr("x1", (d) => x(d.x))
-  .attr("y1", (d) => y(d.y))
-  .attr("x2", (d) => x(d.x))
+  .attr("x1", (d) => x(d.px))
+  .attr("y1", (d) => y(d.py))
+  .attr("x2", (d) => x(d.px))
   .attr("y2", (d) => y(d.yHat))
   .attr("stroke", t.inkSoft)
   .attr("stroke-width", 1.25)
@@ -177,7 +178,7 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "17px")
-  .text("Advertising Spend");
+  .text(AD_SPEND);
 g.append("text")
   .attr("transform", "rotate(-90)")
   .attr("x", -ih / 2)
@@ -185,7 +186,7 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "17px")
-  .text("Monthly Sales Revenue");
+  .text(SALES);
 
 // --- Fit statistics annotation (spec asks R²/r to be shown prominently) -------
 const statsBox = g.append("g").attr("transform", "translate(16, 16)");
