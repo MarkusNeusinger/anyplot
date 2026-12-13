@@ -1,7 +1,7 @@
 // anyplot.ai
 // mohr-circle: Mohr's Circle for Stress Analysis
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-13
+// Quality: 88/100 | Updated: 2026-12-13
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
@@ -10,12 +10,18 @@ const margin = { top: 100, right: 90, bottom: 120, left: 130 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// Data: a steel plate element under combined loading (in-memory, fixed); replace with your own stress state
-const sigmaX = 90; // normal stress, x-face (MPa)
-const sigmaY = 20; // normal stress, y-face (MPa)
-const tauXY = 30; // shear stress, xy-plane (MPa)
+// Columns: set these to your data's column names (stresses in MPa: normal x, normal y, shear xy)
+const SIGMA_X = "sigma_x"; // role: sigma_x
+const SIGMA_Y = "sigma_y"; // role: sigma_y
+const TAU_XY = "tau_xy"; // role: tau_xy
+
+// Data: a steel plate element under combined loading; replace with your own stress state
+const data = [{ [SIGMA_X]: 90, [SIGMA_Y]: 20, [TAU_XY]: 30 }];
 
 // Plot: everything below derives from the stress state above
+const sigmaX = data[0][SIGMA_X];
+const sigmaY = data[0][SIGMA_Y];
+const tauXY = data[0][TAU_XY];
 const center = (sigmaX + sigmaY) / 2;
 const radius = Math.sqrt(((sigmaX - sigmaY) / 2) ** 2 + tauXY ** 2);
 const sigma1 = center + radius; // major principal stress
@@ -123,8 +129,8 @@ g.append("text")
 
 // --- Stress points A and B (construction points, data-bound) ----------------------
 const stressPoints = [
-  { p: A, label: `A(σx, τxy) = (${A.sigma}, ${A.tau})`, color: t.palette[1], dx: 16, dy: -14 },
-  { p: B, label: `B(σy, −τxy) = (${B.sigma}, ${B.tau})`, color: t.palette[2], dx: 16, dy: 24 },
+  { p: A, label: `A(σx, τxy) = (${A.sigma}, ${A.tau})`, color: t.palette[1], dx: 16, dy: -14, anchor: "start" },
+  { p: B, label: `B(σy, −τxy) = (${B.sigma}, ${B.tau})`, color: t.palette[2], dx: -16, dy: 26, anchor: "end" },
 ];
 const stressG = g.selectAll(null).data(stressPoints).join("g").attr("class", "stress-point");
 stressG.append("circle")
@@ -132,14 +138,14 @@ stressG.append("circle")
   .attr("fill", (d) => d.color).attr("stroke", t.pageBg).attr("stroke-width", 1.5);
 stressG.append("text")
   .attr("x", (d) => x(d.p.sigma) + d.dx).attr("y", (d) => y(d.p.tau) + d.dy)
-  .attr("fill", t.ink).style("font-size", "16px").style("font-weight", "600")
+  .attr("text-anchor", (d) => d.anchor).attr("fill", t.ink).style("font-size", "16px").style("font-weight", "600")
   .text((d) => d.label);
 
 // --- Principal stresses (sigma1, sigma2) and maximum shear stress: the focal point,
 // bolder than the A/B construction points above, drawn last so they read on top ---
 const extremes = [
-  { px: x(sigma1), py: y(0), label: `σ1 = ${sigma1.toFixed(1)} MPa`, dx: 0, dy: 36, anchor: "middle" },
-  { px: x(sigma2), py: y(0), label: `σ2 = ${sigma2.toFixed(1)} MPa`, dx: 0, dy: -24, anchor: "middle" },
+  { px: x(sigma1), py: y(0), label: `σ1 = ${sigma1.toFixed(1)} MPa`, dx: 20, dy: -16, anchor: "start" },
+  { px: x(sigma2), py: y(0), label: `σ2 = ${sigma2.toFixed(1)} MPa`, dx: -20, dy: -16, anchor: "end" },
   { px: cx, py: y(tauMax), label: `τmax = ${tauMax.toFixed(1)} MPa`, dx: -18, dy: -14, anchor: "end" },
   { px: cx, py: y(-tauMax), label: `τmax = ${tauMax.toFixed(1)} MPa`, dx: -18, dy: 26, anchor: "end" },
 ];
