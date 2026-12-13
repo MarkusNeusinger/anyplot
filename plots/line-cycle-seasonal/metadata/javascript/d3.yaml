@@ -2,9 +2,9 @@ library: d3
 language: javascript
 specification_id: line-cycle-seasonal
 created: '2026-06-15T04:02:34Z'
-updated: '2026-12-13T11:07:01Z'
+updated: '2026-12-13T11:13:17Z'
 generated_by: claude-sonnet
-workflow_run: 49101254928
+workflow_run: 49102010886
 issue: 8658
 language_version: 22.23.5
 library_version: 7.9.2
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-cycl
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-cycle-seasonal/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-cycle-seasonal/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-cycle-seasonal/javascript/d3/plot-dark.html
-quality_score: 86
+quality_score: 88
 review:
   strengths:
   - 'Correct cycle plot in one shared panel: 12 month groups in calendar order, each
@@ -25,38 +25,32 @@ review:
   - Adaptable data block with role constants; groups, order and domains come from
     the records
   weaknesses:
-  - 'VQ-01 (both): the y-axis title ''Temperature Anomaly (°C)'' is 14px, below the
-    d3 axis-title reference of 16px, and reads no larger than the tick labels; the
-    year captions ''2004''/''2023'' are 13px italic, below the 14px tick reference
-    → axis title 16px (+2px), year captions 14px (+1px). Likely cause: style(''font-size'',
-    ''14px'') on the y-axis label and ''13px'' on the year-range texts.'
   - 'Suggestion: draw the y-axis title in t.ink rather than t.inkSoft so it separates
-    from the tick labels.'
+    further from the tick labels.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title 'Temperature Anomaly by Month · line-cycle-seasonal · javascript · d3 · anyplot.ai' about 43% of width; rotated y-axis title 'Temperature Anomaly (°C)'; signed ticks -0.2°C to +0.8°C with dashed subtle gridlines; month labels Jan–Dec under each group; italic year captions 2004 / 2023 at the lower corners; legend 'Annual value' / 'Seasonal mean' top right. All readable.
-      Data: 12 groups with green #009E73 subseries lines and r=3 dots (20 years each), lavender mean line per group, light vertical dividers, dashed zero line. Mean rises from ~0.20 (Jan) to ~0.42 (Jul/Aug) and drops to ~0.29 (Dec); every month slopes upward.
+      Chrome: bold dark title 'Temperature Anomaly by Month · line-cycle-seasonal · javascript · d3 · anyplot.ai' about 43% of width; rotated y-axis title 'Temperature Anomaly (°C)' at 16px, a step above the 14px ticks; signed ticks -0.2°C to +0.8°C with dashed subtle gridlines; month labels Jan–Dec under each group; italic 14px year captions 2004 / 2023 at the lower corners; legend 'Annual value' / 'Seasonal mean' top right. All readable.
+      Data: 12 groups with green #009E73 subseries lines and r=3 dots (20 years each), lavender mean line per group, light vertical dividers, dashed zero line. Means rise from ~0.20 (Jan) to ~0.42 (Jul/Aug) and fall to ~0.29 (Dec); every month slopes upward.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title in light ink, ticks, month labels, year captions, y-axis title and legend in light soft ink; gridlines and dividers subtle but visible. No dark-on-dark text.
+      Chrome: title in light ink; ticks, month labels, year captions, y-axis title and legend in light soft ink; gridlines and dividers subtle but visible. No dark-on-dark text.
       Data: green subseries and lavender mean lines identical to the light render; brand green reads well.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: Ticks, month labels and legend at 14px meet the reference; y-axis
-          title at 14px sits below the 16px axis-title reference and year captions
-          at 13px (defect line). All text readable in both themes.
+        passed: true
+        comment: Ticks, month labels, legend and year captions at 14px, y-axis title
+          at 16px, title 18px bold (length-scaled); all readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -69,7 +63,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: '240 points in 12 groups: 2 px lines and r=3 dots are clearly visible;
+        comment: '240 points in 12 groups: 2 px lines and r=3 dots clearly visible;
           legend line samples match the marks in both themes.'
       - id: VQ-04
         name: Color Accessibility
@@ -83,8 +77,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the 3200x1800 canvas with balanced margins; nothing overflows
-          or is cut off.
+        comment: 3200x1800 canvas used with balanced margins; nothing overflows or
+          is cut off; title scaled by the 67/len formula.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -97,34 +91,33 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Subseries in Imprint #009E73, means in Imprint lavender (palette[1]);
-          backgrounds #FAF8F1 / #1A1A17; data colors identical across themes.'
+        comment: 'Subseries in Imprint #009E73, means in Imprint palette[1]; backgrounds
+          #FAF8F1 / #1A1A17; data colors identical across themes.'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Above baseline: deliberate two-layer color contrast (green data
-          vs lavender means), descriptive title prefix, signed °C tick format.'
+        passed: false
+        comment: 'Above baseline: deliberate two-layer contrast (green data vs lavender
+          means), signed °C tick format, descriptive title prefix.'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
-        passed: true
-        comment: 'Refinement beyond the spine rules: y domain removed, dashed subtle
-          grid, separators at half-gap via step()-bandwidth(), compact year-range
-          captions in place of a crowded cycle axis.'
+        passed: false
+        comment: Y domain removed, dashed subtle grid, dividers at half-gap via step()-bandwidth(),
+          compact year-range captions instead of a crowded cycle axis.
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: Zero-anomaly reference line gives the above/below-normal anchor,
-          making the within-month warming read at once.
+        passed: false
+        comment: Dashed zero-anomaly reference anchors above/below normal so the within-month
+          warming reads at once.
     spec_compliance:
       score: 15
       max: 15
@@ -142,22 +135,22 @@ review:
         max: 4
         passed: true
         comment: 'All Notes bullets and C1–C5 met: calendar order, thin connected
-          subseries, per-group mean spanning the group, shared y axis, light vertical
-          dividers, mean lines in one consistent distinct style.'
+          subseries, full-width group means, shared y axis, light dividers, consistent
+          distinct mean style.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Month to band, year to within-band x, anomaly to y; y domain fitted
-          to data with padding; marks at their values.
+          with padding; marks at their values.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'Temperature Anomaly by Month · line-cycle-seasonal · javascript
-          · d3 · anyplot.ai' is correct; legend 'Annual value' / 'Seasonal mean' matches
+          · d3 · anyplot.ai' correct; legend 'Annual value' / 'Seasonal mean' matches
           the marks.
     data_quality:
       score: 15
@@ -168,22 +161,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows both aspects: different mean levels across months and within-month
+        comment: 'Shows both aspects: differing mean levels across months and within-month
           trends with differing slopes.'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Monthly temperature anomaly 2004–2023 is a neutral, plausible climate
-          scenario named in the spec.
+        comment: 'Monthly temperature anomaly 2004–2023: neutral, plausible climate
+          scenario named in the spec.'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Anomalies of about -0.17 to +0.67 °C and 0.2–0.6 °C warming over
-          20 years are plausible; no Check values in the Notes.
+        comment: Anomalies about -0.17 to +0.67 °C and 0.2–0.6 °C warming over 20
+          years are plausible; no Check values in the Notes.
     code_quality:
       score: 10
       max: 10
@@ -193,8 +186,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Reads top to bottom in the six zones; data built in one IIFE inside
-          the Data block; no plot function.
+        comment: Reads top to bottom; data built in one IIFE inside the Data block;
+          no plot function.
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -212,15 +205,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; d3.mean and d3.extent compute the statistics;
-          no fake UI.
+        comment: Appropriate complexity; d3.group, d3.mean, d3.extent compute the
+          statistics; no fake UI.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
         comment: 'Mounts into #container, sizes the svg from ANYPLOT_SIZE, current
-          D3 7 API.'
+          D3 7 API, no animation.'
     library_mastery:
       score: 6
       max: 10
@@ -229,26 +222,25 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: 'Idiomatic D3: d3.line generator bound with datum, selectAll().data().join()
-          for dots, axisLeft with tickSize(-iw) gridlines, d3.extent/d3.mean.'
+        passed: false
+        comment: 'Idiomatic D3: d3.line generator with datum, selectAll().data().join()
+          for dots, axisLeft with tickSize(-iw) gridlines, d3.group/mean/extent.'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
         comment: Nested scale composition (scaleBand for months with an inner scaleLinear
-          per band) and band step/bandwidth arithmetic for dividers.
+          per band) and step/bandwidth arithmetic for dividers.
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  rendered_at: '2026-12-13T11:03:55Z'
+  rendered_at: '2026-12-13T11:10:42Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
-  - custom-legend
   - annotations
+  - custom-legend
   patterns:
   - data-generation
   - iteration-over-groups
