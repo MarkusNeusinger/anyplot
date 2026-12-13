@@ -12,48 +12,41 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ks-test-c
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ks-test-comparison/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/ks-test-comparison/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/ks-test-comparison/javascript/echarts/plot-dark.html
-quality_score: 95
+quality_score: 86
 review:
   strengths:
-  - 'Repair fully addressed all three attempt-1 weaknesses: added a shaded markArea
-    over the max-divergence band, upgraded the D/p-value label into a bordered callout
-    box, and increased the title font size from 22px to 27px.'
-  - The shaded divergence band plus dashed connector and callout box now create a
-    strong, immediate visual focal point on the K-S statistic — a clear improvement
-    in data storytelling over attempt 1.
-  - 'Correct two-sample K-S computation: binary-search ECDF evaluation and a proper
-    asymptotic Kolmogorov-distribution p-value series, not a hardcoded or fake statistic.'
-  - 'Thoughtful semantic color mapping: Good customers use brand green (#009E73),
-    Bad customers use the Imprint matte-red semantic anchor (#AE3030) — matching the
-    widely understood good/bad convention while staying inside the Imprint palette.'
-  - 'Implements every required spec feature: both ECDF step curves, K-S statistic
-    D and p-value displayed prominently, max-divergence point highlighted with a dashed
-    vertical line, dual markers, and a shaded band.'
-  - 'Both renders are fully theme-correct: background, text, grid, and callout-box
-    fill all flip correctly between light and dark while the two data series colors
-    stay pixel-identical.'
-  - Clean, deterministic data generation via a seeded LCG + Box-Muller normal sampler,
-    with realistic FICO-like credit-score domain clamping (300-850).
+  - Native ECharts step:'end' line series draw both ECDFs as true step functions on
+    a 0-1 y axis
+  - 'Real two-sample K-S computation: binary-search ECDF evaluation and the asymptotic
+    Kolmogorov series for the p-value, both shown in a bold callout'
+  - Max divergence located by a dashed ink connector with endpoint markers on both
+    curves plus a markArea band in data coordinates
+  - Theme tokens threaded through every chrome element; both renders read cleanly,
+    data colors identical
+  - Neutral credit-scoring scenario taken from the spec's own application, seeded
+    and deterministic
   weaknesses:
-  - Title still fills only ~38-40% of the canvas width even after the 22px -> 27px
-    bump, noticeably under the ~50-70% guideline; a further increase (e.g. to ~30-32px)
-    would balance the composition better without risking overflow.
-  - The amber highlight band is semantically reserved for warning/caution in the style
-    guide; here it is used purely for visual emphasis of the divergence region. It
-    reads fine and isn't a violation, but a theme-adaptive neutral/muted fill would
-    be a more literal semantic fit if revisited.
+  - 'VQ-07 (both): the max-divergence band is filled with the amber warning/caution
+    anchor (#DDCC77) as plain emphasis, a role the style guide reserves → a theme-adaptive
+    neutral fill such as the ink or grid token at low opacity. Likely cause: markArea
+    itemStyle color t.amber.'
+  - 'SC-03 (both): the x axis starts at 300 while both samples start near 435, leaving
+    about a quarter of the plot width empty → fit the x range to the data (about 420-850).
+    Likely cause: xAxis min: 300.'
+  - 'Suggestion: a dashed or dotted style on one ECDF would keep the two curves apart
+    where they merge near 1.0.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Title "ks-test-comparison · javascript · echarts · anyplot.ai" is centered in dark ink and fully readable. Legend ("Good customers (n=400)" / "Bad customers (n=400)") sits below the title with hollow-circle line swatches. Axis titles ("Credit score", "Cumulative probability") and tick labels are dark/soft-dark and legible. Gridlines are thin, light grey, and subtle. A bordered callout box reading "D = 0.525 / p < 0.001" sits to the left of a black dashed vertical connector line with two hollow circle markers at the point of maximum divergence; a pale amber-tinted band shades the vertical divergence region behind the connector.
-      Data: Good customers ECDF is brand green (#009E73); Bad customers ECDF is Imprint matte red (#AE3030) — first series correctly matches the mandated brand green.
-      Legibility verdict: PASS — no light-on-light text observed anywhere.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: centered title "ks-test-comparison · javascript · echarts · anyplot.ai" in dark ink; legend "Good customers (n=400)" / "Bad customers (n=400)" below it; axis titles "Credit score" and "Cumulative probability", ticks 300-850 and 0-1 in soft ink; subtle grey grid. Bordered rounded callout "D = 0.525 / p < 0.001" left of the dashed black connector at x≈635, which joins the green curve (≈0.15) and the red curve (≈0.68) with hollow markers over a pale amber band.
+      Data: Good customers ECDF in brand green #009E73, Bad customers in matte red #AE3030, both 3 px step lines; the x range 300-435 is empty.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Title, legend, axis titles, and tick labels all flip to light/off-white text, clearly visible against the dark surface. Gridlines remain subtle light lines on dark. The callout box now uses a dark elevated fill with light border/text, and the dashed connector flips to white. The amber-tinted divergence band renders as a translucent olive/tan overlay against the dark background (expected alpha-compositing behavior, not a defect).
-      Data: Good customers ECDF is the identical brand green (#009E73); Bad customers ECDF is the identical matte red (#AE3030) — confirmed pixel-identical to the light render; only chrome elements changed.
-      Legibility verdict: PASS — no dark-on-dark failures observed anywhere.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, legend, axis titles and ticks flip to light ink and are clearly readable; grid subtle; callout on the dark elevated fill with light border and text; connector and markers turn white; amber band reads as a translucent olive overlay. No dark-on-dark text.
+      Data: green and matte red identical to the light render; only chrome flipped.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 29
@@ -61,79 +54,78 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicit and readable in both themes; title bumped
-          22px->27px per repair feedback but still fills only ~38-40% of canvas width,
-          under the 50-70% guideline
+        comment: All font sizes explicit (title 27, legend/axis titles 16, ticks 14,
+          callout 18 bold); readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between title, legend, axes, callout box, or data
+        comment: Callout box sits left of the red curve without covering it; no text
+          collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: showSymbol:false on the 400-point ECDF lines avoids clutter; markPoint
-          symbols and dashed connector are clearly visible
+        comment: 400-point ECDFs drawn as 3 px lines without symbols; divergence markers
+          and dashed connector clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/red pair is the Imprint CVD-optimized semantic anchor pair,
-          plus fully redundant spatial and legend-label encoding
+        comment: Green/matte-red Imprint pair, curves spatially separated and legend-labelled
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot area fills a large majority of the canvas with balanced margins;
-          legend sits near the plot
+        comment: Plot area fills the canvas with balanced margins; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Descriptive axis titles: Credit score, Cumulative probability'
+        comment: Credit score / Cumulative probability, reader text
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'First series #009E73; Bad customers uses matte-red semantic anchor
-          (#AE3030), a valid semantic exception; both renders theme-correct'
+        passed: false
+        comment: 'First series #009E73, Bad customers on the matte-red bad anchor
+          (valid semantic exception); the divergence band uses the amber warning anchor
+          as plain emphasis (defect line)'
     design_excellence:
-      score: 17
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Repair added a shaded markArea band and a bordered callout box, moving
-          clearly above default styling
+        passed: false
+        comment: Rounded, bordered callout on the elevated-bg token with bold statistic
+          text sets a clear type hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Subtle grid, rounded-corner callout box with theme-adaptive fill/border,
-          translucent divergence band; near-perfect polish
+        passed: false
+        comment: Callout side chosen from ksX so it opens away from the curves; translucent
+          band behind the connector
       - id: DE-03
         name: Data Storytelling
-        score: 6
+        score: 3
         max: 6
-        passed: true
-        comment: Shaded band + dashed connector + callout box create an immediate,
-          unmistakable focal point on the K-S divergence
+        passed: false
+        comment: Band + dashed connector + callout make the max gap the focal point,
+          slightly beyond the Notes' line-or-annotation
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -141,27 +133,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct K-S / dual-ECDF step-function plot
+        comment: Two-sample ECDF K-S plot
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Both ECDFs, K-S statistic, p-value, max-divergence highlight, and
-          legend all present
+        comment: Both step ECDFs, legend, D and p-value, max-distance vertical line
+          (C1-C4 all met)
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: X = credit score, Y = cumulative probability 0-1, correctly mapped
+        passed: false
+        comment: Y 0-1 correct; x axis fixed at 300 while the data starts near 435,
+          leaving about a quarter of the plot empty (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format exactly; legend labels match series
-          names with sample sizes
+        comment: Mandated title; legend names both samples with n
     data_quality:
       score: 15
       max: 15
@@ -171,22 +163,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Two clearly separated distributions with a large, realistic K-S divergence
-          (D=0.525)
+        comment: Clear separation, a located max gap, curves converge at 1
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Credit-scoring good/bad customer scenario, neutral and directly matches
-          the spec's suggested application
+        comment: Credit-scoring good/bad customers, the spec's own application, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Scores clamped to a realistic FICO-like 300-850 range with plausible
-          mean/std per group
+        comment: FICO-like 300-850 scores, means 680/605; D=0.525 computed from the
+          ECDFs and p<0.001 from the Kolmogorov series (no Check values in Notes)
     code_quality:
       score: 10
       max: 10
@@ -196,53 +186,58 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Helper functions are justified (LCG RNG, ECDF, binary search) since
-          JS has no numpy-equivalent; option construction is a single flat call
+        comment: Top to bottom; makeLcg and short ECDF helpers above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG (seed=42)
+        comment: Seeded LCG (42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports; uses only the mount-node globals
+        comment: Uses only the mount-node globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake functionality; appropriate complexity for a real K-S computation
+        comment: Appropriate complexity; real K-S computation, no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: animation:false set, no explicit size/devicePixelRatio passed to
-          echarts.init, current setOption API
+        comment: '#container mount, animation:false, current setOption API'
     library_mastery:
-      score: 9
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Idiomatic use of step line series, legend, grid, markArea, and markPoint
-          through the declarative option API
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
-        passed: true
-        comment: Repair added markArea shading tied to data coordinates alongside
-          a custom markPoint formatter/callout — a combination distinctive to ECharts'
-          declarative annotation system
+        passed: false
+        comment: Native step:'end' line series for the ECDFs, declarative option with
+          legend/grid
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: false
+        comment: markArea in data coordinates plus a markPoint label styled as a callout
+          box
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  last_kept:
+    pr: 21004
+    code: criterion_below
+    note: '#21004 was kept because it scored below the live version''s re-score on
+      these criteria: CQ-04 1 < 2: const xMax (line 56) is computed and never used
+      (defect line). Do not score lower than the live version on them.'
 impl_tags:
   dependencies: []
   techniques:
