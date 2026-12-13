@@ -1,7 +1,7 @@
 // anyplot.ai
 // frontier-efficient: Efficient Frontier for Portfolio Optimization
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 83/100 | Updated: 2026-12-13
+// Quality: 85/100 | Updated: 2026-12-13
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
@@ -128,7 +128,7 @@ const scalarC = dot(muEst, invCovMu);
 const scalarD = scalarA * scalarC - scalarB * scalarB;
 const minVarReturn = scalarB / scalarA;
 const minVarRisk = Math.sqrt(1 / scalarA);
-const frontierReturnMax = Math.max(...muEst) * 1.4;
+const frontierReturnMax = Math.max(...rows.map((d) => d[RETURN])) * 1.12;
 const frontierSteps = 80;
 const frontierPoints = Array.from({ length: frontierSteps + 1 }, (_, i) => {
   const r = minVarReturn + ((frontierReturnMax - minVarReturn) * i) / frontierSteps;
@@ -143,7 +143,7 @@ const tangencyWeights = excessInvCov.map((x) => x / excessSum);
 const tangencyReturn = dot(tangencyWeights, muEst);
 const tangencyRisk = Math.sqrt(dot(tangencyWeights, matVec(covEst, tangencyWeights)));
 const cmlSlope = (tangencyReturn - RISK_FREE_RATE) / tangencyRisk;
-const cmlMaxRisk = frontierPoints[frontierPoints.length - 1][0] / 100;
+const cmlMaxRisk = Math.min(Math.max(...rows.map((d) => d[RISK])), (frontierReturnMax - RISK_FREE_RATE) / cmlSlope);
 const capitalMarketLine = [
   [0, RISK_FREE_RATE * 100],
   [cmlMaxRisk * 100, (RISK_FREE_RATE + cmlSlope * cmlMaxRisk) * 100],
@@ -173,7 +173,13 @@ chart.setOption({
     textStyle: { color: t.ink, fontSize: 22, fontWeight: 500 },
   },
   legend: {
-    data: ["Efficient Frontier", "Capital Market Line", "Min-Variance Portfolio", "Max-Sharpe Portfolio"],
+    // Line-only glyphs copy each line's weight and dash; the zero-length "M0,0M22,12" pins the box to 22 x 12
+    data: [
+      { name: "Efficient Frontier", icon: "path://M0,4h22v4h-22zM0,0M22,12", itemStyle: { color: t.ink } },
+      { name: "Capital Market Line", icon: "path://M0,5h6v2h-6zM8,5h6v2h-6zM16,5h6v2h-6zM0,0M22,12", itemStyle: { color: t.ink } },
+      { name: "Min-Variance Portfolio", icon: "diamond", itemStyle: { color: t.ink } },
+      { name: "Max-Sharpe Portfolio", icon: "pin", itemStyle: { color: t.ink } },
+    ],
     top: 64,
     textStyle: { color: t.inkSoft, fontSize: 15 },
     itemWidth: 22,
