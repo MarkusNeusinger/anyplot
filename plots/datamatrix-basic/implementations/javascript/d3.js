@@ -1,13 +1,13 @@
 // anyplot.ai
 // datamatrix-basic: Basic Data Matrix 2D Barcode
-// Library: d3 7.9.0 | JavaScript 22.23.2
-// Quality: 90/100 | Created: 2026-09-02
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 82/100 | Updated: 2026-12-13
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 
-// --- Data --------------------------------------------------------------
+// Data: a Data Matrix symbol for the content below; replace content and MODULES to encode your own
 // A Data Matrix encodes text into a square grid of modules bounded by an
 // L-shaped solid finder (left + bottom) and an alternating timing pattern
 // (top + right). MODULES=24 is a valid ISO/IEC 16022 symbol size, leaving a
@@ -52,6 +52,7 @@ for (let r = 0; r < MODULES; r++) grid[r][MODULES - 1] = r % 2 === 0;
 for (let r = 0; r < MODULES; r++) grid[r][0] = true;
 for (let c = 0; c < MODULES; c++) grid[MODULES - 1][c] = true;
 
+// Plot
 // --- SVG mount ---------------------------------------------------------
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
 
