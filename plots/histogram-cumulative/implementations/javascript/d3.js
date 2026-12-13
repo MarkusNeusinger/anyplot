@@ -1,7 +1,7 @@
 // anyplot.ai
 // histogram-cumulative: Cumulative Histogram
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-13
+// Quality: 86/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const theme = window.ANYPLOT_THEME;
@@ -43,12 +43,14 @@ const bins = d3.bin().domain([0, maxWait]).thresholds(binCount)(clampedWaitTimes
 
 let running = 0;
 const total = waits.length;
-const steps = [{ x: bins[0].x0, y: 0 }];
+// Each bin's level is the running total through that bin's upper edge, held
+// across the bin (step-after from x0), so the last bin reaches 100%.
+const steps = [];
 for (const bin of bins) {
   running += bin.length;
-  steps.push({ x: bin.x1, y: (running / total) * 100 });
+  steps.push({ x: bin.x0, y: (running / total) * 100 });
 }
-const maxBinCount = d3.max(bins, (b) => b.length);
+steps.push({ x: bins[bins.length - 1].x1, y: 100 });
 
 // --- SVG mount ---------------------------------------------------------------
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
@@ -57,7 +59,9 @@ const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.t
 // --- Scales --------------------------------------------------------------
 const x = d3.scaleLinear().domain([0, maxWait]).range([0, iw]);
 const y = d3.scaleLinear().domain([0, 100]).range([ih, 0]);
-const barHeight = d3.scaleLinear().domain([0, maxBinCount]).range([0, ih * 0.4]);
+// Per-bin bars share the 0-100% axis: each bar is that bin's share of all calls.
+const barHeight = d3.scaleLinear().domain([0, 100]).range([0, ih]);
+const binShare = (b) => (b.length / total) * 100;
 
 // --- Gridlines (y-axis only, subtle) -----------------------------------------
 g.append("g")
@@ -78,8 +82,8 @@ g.selectAll("rect.freq")
   .attr("class", "freq")
   .attr("x", (d) => x(d.x0) + 1)
   .attr("width", (d) => Math.max(0, x(d.x1) - x(d.x0) - 2))
-  .attr("y", (d) => ih - barHeight(d.length))
-  .attr("height", (d) => barHeight(d.length))
+  .attr("y", (d) => ih - barHeight(binShare(d)))
+  .attr("height", (d) => barHeight(binShare(d)))
   .attr("fill", muted)
   .attr("opacity", mutedOpacity);
 
@@ -138,13 +142,13 @@ g.append("text")
   .text("Cumulative Share of Calls");
 
 // --- Legend ------------------------------------------------------------------
-const legend = svg.append("g").attr("transform", `translate(${width - margin.right - 260}, ${margin.top - 56})`);
+const legend = svg.append("g").attr("transform", `translate(${width - margin.right - 360}, ${margin.top - 56})`);
 const legendItems = [
   { label: "Cumulative %", color: t.palette[0], opacity: 1 },
-  { label: "Calls per bin", color: muted, opacity: mutedOpacity },
+  { label: "Share of calls per bin", color: muted, opacity: mutedOpacity },
 ];
 legendItems.forEach((item, i) => {
-  const row = legend.append("g").attr("transform", `translate(${i * 150}, 0)`);
+  const row = legend.append("g").attr("transform", `translate(${i * 160}, 0)`);
   row.append("rect").attr("width", 16).attr("height", 16).attr("fill", item.color).attr("opacity", item.opacity);
   row
     .append("text")
