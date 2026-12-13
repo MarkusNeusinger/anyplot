@@ -9,161 +9,158 @@ const margin = { top: 72, right: 185, bottom: 60, left: 60 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data: Tech Ecosystem Dependency Network (35 nodes, 51 edges) ---
-const GROUPS = ["Languages", "Frameworks", "Databases", "DevOps", "ML / Data"];
+// Columns: set these to your data's column names
+const SOURCE = "source";  // role: source
+const TARGET = "target";  // role: target
+const SOURCE_GROUP = "source_group";  // role: source_group
+const TARGET_GROUP = "target_group";  // role: target_group
 
-const rawNodes = [
-  { id: "Python",        group: 0 }, { id: "JavaScript",    group: 0 },
-  { id: "TypeScript",    group: 0 }, { id: "Java",          group: 0 },
-  { id: "Go",            group: 0 }, { id: "Scala",         group: 0 },
-  { id: "Ruby",          group: 0 },
-  { id: "React",         group: 1 }, { id: "Angular",       group: 1 },
-  { id: "Vue",           group: 1 }, { id: "Django",        group: 1 },
-  { id: "FastAPI",       group: 1 }, { id: "Spring",        group: 1 },
-  { id: "Express",       group: 1 }, { id: "Rails",         group: 1 },
-  { id: "Next.js",       group: 1 }, { id: "Svelte",        group: 1 },
-  { id: "PostgreSQL",    group: 2 }, { id: "MySQL",         group: 2 },
-  { id: "MongoDB",       group: 2 }, { id: "Redis",         group: 2 },
-  { id: "SQLite",        group: 2 }, { id: "Elasticsearch", group: 2 },
-  { id: "Docker",        group: 3 }, { id: "Kubernetes",    group: 3 },
-  { id: "AWS",           group: 3 }, { id: "GitHub",        group: 3 },
-  { id: "Terraform",     group: 3 }, { id: "Nginx",         group: 3 },
-  { id: "TensorFlow",    group: 4 }, { id: "PyTorch",       group: 4 },
-  { id: "NumPy",         group: 4 }, { id: "Pandas",        group: 4 },
-  { id: "Spark",         group: 4 }, { id: "Keras",         group: 4 },
+// Data: Tech ecosystem dependency network, one row per edge (51 edges, 35 nodes)
+const data = [
+  { [SOURCE]: "Python", [TARGET]: "Django", [SOURCE_GROUP]: "Languages", [TARGET_GROUP]: "Frameworks" },
+  { [SOURCE]: "Django", [TARGET]: "PostgreSQL", [SOURCE_GROUP]: "Frameworks", [TARGET_GROUP]: "Databases" },
+  { [SOURCE]: "Go", [TARGET]: "Docker", [SOURCE_GROUP]: "Languages", [TARGET_GROUP]: "DevOps" },
+  { [SOURCE]: "Python", [TARGET]: "TensorFlow", [SOURCE_GROUP]: "Languages", [TARGET_GROUP]: "ML / Data" },
+  { [SOURCE]: "Python", [TARGET]: "FastAPI", [SOURCE_GROUP]: "Languages", [TARGET_GROUP]: "Frameworks" },
+  { [SOURCE]: "Python", [TARGET]: "PyTorch", [SOURCE_GROUP]: "Languages", [TARGET_GROUP]: "ML / Data" },
+  { [SOURCE]: "Python", [TARGET]: "NumPy", [SOURCE_GROUP]: "Languages", [TARGET_GROUP]: "ML / Data" },
+  { [SOURCE]: "Python", [TARGET]: "Pandas", [SOURCE_GROUP]: "Languages", [TARGET_GROUP]: "ML / Data" },
+  { [SOURCE]: "Python", [TARGET]: "Keras", [SOURCE_GROUP]: "Languages", [TARGET_GROUP]: "ML / Data" },
+  { [SOURCE]: "JavaScript", [TARGET]: "React", [SOURCE_GROUP]: "Languages", [TARGET_GROUP]: "Frameworks" },
+  { [SOURCE]: "JavaScript", [TARGET]: "Angular", [SOURCE_GROUP]: "Languages", [TARGET_GROUP]: "Frameworks" },
+  { [SOURCE]: "JavaScript", [TARGET]: "Vue", [SOURCE_GROUP]: "Languages", [TARGET_GROUP]: "Frameworks" },
+  { [SOURCE]: "JavaScript", [TARGET]: "Express", [SOURCE_GROUP]: "Languages", [TARGET_GROUP]: "Frameworks" },
+  { [SOURCE]: "JavaScript", [TARGET]: "Svelte", [SOURCE_GROUP]: "Languages", [TARGET_GROUP]: "Frameworks" },
+  { [SOURCE]: "JavaScript", [TARGET]: "TypeScript", [SOURCE_GROUP]: "Languages", [TARGET_GROUP]: "Languages" },
+  { [SOURCE]: "TypeScript", [TARGET]: "React", [SOURCE_GROUP]: "Languages", [TARGET_GROUP]: "Frameworks" },
+  { [SOURCE]: "TypeScript", [TARGET]: "Angular", [SOURCE_GROUP]: "Languages", [TARGET_GROUP]: "Frameworks" },
+  { [SOURCE]: "TypeScript", [TARGET]: "Next.js", [SOURCE_GROUP]: "Languages", [TARGET_GROUP]: "Frameworks" },
+  { [SOURCE]: "React", [TARGET]: "Next.js", [SOURCE_GROUP]: "Frameworks", [TARGET_GROUP]: "Frameworks" },
+  { [SOURCE]: "Java", [TARGET]: "Spring", [SOURCE_GROUP]: "Languages", [TARGET_GROUP]: "Frameworks" },
+  { [SOURCE]: "Java", [TARGET]: "Elasticsearch", [SOURCE_GROUP]: "Languages", [TARGET_GROUP]: "Databases" },
+  { [SOURCE]: "Scala", [TARGET]: "Spark", [SOURCE_GROUP]: "Languages", [TARGET_GROUP]: "ML / Data" },
+  { [SOURCE]: "Scala", [TARGET]: "Java", [SOURCE_GROUP]: "Languages", [TARGET_GROUP]: "Languages" },
+  { [SOURCE]: "Go", [TARGET]: "Kubernetes", [SOURCE_GROUP]: "Languages", [TARGET_GROUP]: "DevOps" },
+  { [SOURCE]: "Ruby", [TARGET]: "Rails", [SOURCE_GROUP]: "Languages", [TARGET_GROUP]: "Frameworks" },
+  { [SOURCE]: "Django", [TARGET]: "MySQL", [SOURCE_GROUP]: "Frameworks", [TARGET_GROUP]: "Databases" },
+  { [SOURCE]: "Django", [TARGET]: "SQLite", [SOURCE_GROUP]: "Frameworks", [TARGET_GROUP]: "Databases" },
+  { [SOURCE]: "Django", [TARGET]: "Redis", [SOURCE_GROUP]: "Frameworks", [TARGET_GROUP]: "Databases" },
+  { [SOURCE]: "FastAPI", [TARGET]: "PostgreSQL", [SOURCE_GROUP]: "Frameworks", [TARGET_GROUP]: "Databases" },
+  { [SOURCE]: "FastAPI", [TARGET]: "MongoDB", [SOURCE_GROUP]: "Frameworks", [TARGET_GROUP]: "Databases" },
+  { [SOURCE]: "FastAPI", [TARGET]: "Redis", [SOURCE_GROUP]: "Frameworks", [TARGET_GROUP]: "Databases" },
+  { [SOURCE]: "Spring", [TARGET]: "PostgreSQL", [SOURCE_GROUP]: "Frameworks", [TARGET_GROUP]: "Databases" },
+  { [SOURCE]: "Spring", [TARGET]: "MySQL", [SOURCE_GROUP]: "Frameworks", [TARGET_GROUP]: "Databases" },
+  { [SOURCE]: "Express", [TARGET]: "MongoDB", [SOURCE_GROUP]: "Frameworks", [TARGET_GROUP]: "Databases" },
+  { [SOURCE]: "Express", [TARGET]: "PostgreSQL", [SOURCE_GROUP]: "Frameworks", [TARGET_GROUP]: "Databases" },
+  { [SOURCE]: "Rails", [TARGET]: "PostgreSQL", [SOURCE_GROUP]: "Frameworks", [TARGET_GROUP]: "Databases" },
+  { [SOURCE]: "Rails", [TARGET]: "MySQL", [SOURCE_GROUP]: "Frameworks", [TARGET_GROUP]: "Databases" },
+  { [SOURCE]: "Rails", [TARGET]: "SQLite", [SOURCE_GROUP]: "Frameworks", [TARGET_GROUP]: "Databases" },
+  { [SOURCE]: "Docker", [TARGET]: "Kubernetes", [SOURCE_GROUP]: "DevOps", [TARGET_GROUP]: "DevOps" },
+  { [SOURCE]: "Kubernetes", [TARGET]: "AWS", [SOURCE_GROUP]: "DevOps", [TARGET_GROUP]: "DevOps" },
+  { [SOURCE]: "Terraform", [TARGET]: "AWS", [SOURCE_GROUP]: "DevOps", [TARGET_GROUP]: "DevOps" },
+  { [SOURCE]: "Nginx", [TARGET]: "Docker", [SOURCE_GROUP]: "DevOps", [TARGET_GROUP]: "DevOps" },
+  { [SOURCE]: "Nginx", [TARGET]: "Kubernetes", [SOURCE_GROUP]: "DevOps", [TARGET_GROUP]: "DevOps" },
+  { [SOURCE]: "GitHub", [TARGET]: "Docker", [SOURCE_GROUP]: "DevOps", [TARGET_GROUP]: "DevOps" },
+  { [SOURCE]: "GitHub", [TARGET]: "Kubernetes", [SOURCE_GROUP]: "DevOps", [TARGET_GROUP]: "DevOps" },
+  { [SOURCE]: "TensorFlow", [TARGET]: "Keras", [SOURCE_GROUP]: "ML / Data", [TARGET_GROUP]: "ML / Data" },
+  { [SOURCE]: "TensorFlow", [TARGET]: "NumPy", [SOURCE_GROUP]: "ML / Data", [TARGET_GROUP]: "ML / Data" },
+  { [SOURCE]: "PyTorch", [TARGET]: "NumPy", [SOURCE_GROUP]: "ML / Data", [TARGET_GROUP]: "ML / Data" },
+  { [SOURCE]: "Pandas", [TARGET]: "NumPy", [SOURCE_GROUP]: "ML / Data", [TARGET_GROUP]: "ML / Data" },
+  { [SOURCE]: "Pandas", [TARGET]: "PostgreSQL", [SOURCE_GROUP]: "ML / Data", [TARGET_GROUP]: "Databases" },
+  { [SOURCE]: "Spark", [TARGET]: "Elasticsearch", [SOURCE_GROUP]: "ML / Data", [TARGET_GROUP]: "Databases" },
 ];
 
-const rawLinks = [
-  { source: "Python",     target: "Django"         },
-  { source: "Python",     target: "FastAPI"        },
-  { source: "Python",     target: "TensorFlow"     },
-  { source: "Python",     target: "PyTorch"        },
-  { source: "Python",     target: "NumPy"          },
-  { source: "Python",     target: "Pandas"         },
-  { source: "Python",     target: "Keras"          },
-  { source: "JavaScript", target: "React"          },
-  { source: "JavaScript", target: "Angular"        },
-  { source: "JavaScript", target: "Vue"            },
-  { source: "JavaScript", target: "Express"        },
-  { source: "JavaScript", target: "Svelte"         },
-  { source: "JavaScript", target: "TypeScript"     },
-  { source: "TypeScript", target: "React"          },
-  { source: "TypeScript", target: "Angular"        },
-  { source: "TypeScript", target: "Next.js"        },
-  { source: "React",      target: "Next.js"        },
-  { source: "Java",       target: "Spring"         },
-  { source: "Java",       target: "Elasticsearch"  },
-  { source: "Scala",      target: "Spark"          },
-  { source: "Scala",      target: "Java"           },
-  { source: "Go",         target: "Docker"         },
-  { source: "Go",         target: "Kubernetes"     },
-  { source: "Ruby",       target: "Rails"          },
-  { source: "Django",     target: "PostgreSQL"     },
-  { source: "Django",     target: "MySQL"          },
-  { source: "Django",     target: "SQLite"         },
-  { source: "Django",     target: "Redis"          },
-  { source: "FastAPI",    target: "PostgreSQL"     },
-  { source: "FastAPI",    target: "MongoDB"        },
-  { source: "FastAPI",    target: "Redis"          },
-  { source: "Spring",     target: "PostgreSQL"     },
-  { source: "Spring",     target: "MySQL"          },
-  { source: "Express",    target: "MongoDB"        },
-  { source: "Express",    target: "PostgreSQL"     },
-  { source: "Rails",      target: "PostgreSQL"     },
-  { source: "Rails",      target: "MySQL"          },
-  { source: "Rails",      target: "SQLite"         },
-  { source: "Docker",     target: "Kubernetes"     },
-  { source: "Kubernetes", target: "AWS"            },
-  { source: "Terraform",  target: "AWS"            },
-  { source: "Nginx",      target: "Docker"         },
-  { source: "Nginx",      target: "Kubernetes"     },
-  { source: "GitHub",     target: "Docker"         },
-  { source: "GitHub",     target: "Kubernetes"     },
-  { source: "TensorFlow", target: "Keras"          },
-  { source: "TensorFlow", target: "NumPy"          },
-  { source: "PyTorch",    target: "NumPy"          },
-  { source: "Pandas",     target: "NumPy"          },
-  { source: "Pandas",     target: "PostgreSQL"     },
-  { source: "Spark",      target: "Elasticsearch"  },
-];
-
-// --- Degree computation (before simulation mutates links) ---
-const degMap = new Map(rawNodes.map(n => [n.id, 0]));
-rawLinks.forEach(({ source, target }) => {
-  degMap.set(source, degMap.get(source) + 1);
-  degMap.set(target, degMap.get(target) + 1);
+// Plot: reads only data and the constants above
+// Nodes and groups come from the edge rows, in order of appearance
+const groupOf = new Map();
+data.filter((d) => d[SOURCE] != null && d[TARGET] != null).forEach((d) => {
+  groupOf.set(d[SOURCE], d[SOURCE_GROUP]);
+  groupOf.set(d[TARGET], d[TARGET_GROUP]);
 });
-const nodes = rawNodes.map(n => ({ ...n, degree: degMap.get(n.id) }));
-const links = rawLinks.map(l => ({ ...l }));
+const groups = [...new Set(groupOf.values())];
+const degMap = d3.rollup(
+  data.filter((d) => d[SOURCE] != null && d[TARGET] != null).flatMap((d) => [d[SOURCE], d[TARGET]]),
+  (v) => v.length,
+  (id) => id
+);
+const nodes = [...groupOf].map(([id, group]) => ({ id, group, degree: degMap.get(id) }));
+const links = data.filter((d) => d[SOURCE] != null && d[TARGET] != null).map((d) => ({ source: d[SOURCE], target: d[TARGET] }));
 
-const maxDeg = d3.max(nodes, d => d.degree);
-const nodeRadius = d => 6 + (d.degree / maxDeg) * 13;
+const maxDeg = d3.max(nodes, (d) => d.degree);
+const nodeRadius = (d) => 6 + (d.degree / maxDeg) * 13;
 
-// --- Force simulation (run synchronously for static render) ---
+// Fixed-seed LCG for reproducible starting positions
+let seed = 42;
+const lcg = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32;
+nodes.forEach((n) => {
+  n.x = lcg() * iw;
+  n.y = lcg() * ih;
+});
+
+// Force simulation, run synchronously for a static render
 const sim = d3.forceSimulation(nodes)
-  .force("link", d3.forceLink(links).id(d => d.id).distance(80).strength(0.7))
-  .force("charge", d3.forceManyBody().strength(-280))
+  .force("link", d3.forceLink(links).id((d) => d.id).distance(95).strength(0.6))
+  .force("charge", d3.forceManyBody().strength(-560))
   .force("center", d3.forceCenter(iw / 2, ih / 2))
-  .force("x", d3.forceX(iw / 2).strength(0.10))
-  .force("y", d3.forceY(ih / 2).strength(0.10))
-  .force("collide", d3.forceCollide().radius(d => nodeRadius(d) + 5).iterations(2))
+  .force("x", d3.forceX(iw / 2).strength(0.06))
+  .force("y", d3.forceY(ih / 2).strength(0.14))
+  .force("collide", d3.forceCollide().radius((d) => nodeRadius(d) + 10).iterations(2))
   .stop();
 
-for (let i = 0; i < 300; i++) sim.tick();
+for (let i = 0; i < 400; i++) sim.tick();
 
-nodes.forEach(n => {
+nodes.forEach((n) => {
   const r = nodeRadius(n);
   n.x = Math.max(r + 2, Math.min(iw - r - 2, n.x));
   n.y = Math.max(r + 2, Math.min(ih - r - 2, n.y));
 });
 
-// --- SVG mount ---
+const color = d3.scaleOrdinal().domain(groups).range(t.palette);
+
 const svg = d3.select("#container").append("svg")
   .attr("width", width).attr("height", height);
 
 const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
 
-// --- Edges ---
+// Edges
 g.append("g")
   .selectAll("line")
   .data(links)
   .join("line")
-  .attr("x1", d => d.source.x).attr("y1", d => d.source.y)
-  .attr("x2", d => d.target.x).attr("y2", d => d.target.y)
+  .attr("x1", (d) => d.source.x).attr("y1", (d) => d.source.y)
+  .attr("x2", (d) => d.target.x).attr("y2", (d) => d.target.y)
   .attr("stroke", t.inkSoft)
   .attr("stroke-width", 1)
   .attr("stroke-opacity", 0.35);
 
-// --- Nodes (hub nodes get thicker stroke for visual emphasis) ---
+// Nodes (hubs get a thicker outline)
 g.append("g")
   .selectAll("circle")
   .data(nodes)
   .join("circle")
-  .attr("cx", d => d.x)
-  .attr("cy", d => d.y)
-  .attr("r", d => nodeRadius(d))
-  .attr("fill", d => t.palette[d.group])
+  .attr("cx", (d) => d.x)
+  .attr("cy", (d) => d.y)
+  .attr("r", (d) => nodeRadius(d))
+  .attr("fill", (d) => color(d.group))
   .attr("stroke", t.pageBg)
-  .attr("stroke-width", d => d.degree >= 4 ? 2.5 : 1.5)
+  .attr("stroke-width", (d) => (d.degree >= 4 ? 2.5 : 1.5))
   .attr("fill-opacity", 0.9);
 
-// --- Labels for hub nodes (degree >= 4) ---
+// Labels for hub nodes (degree >= 4)
 g.append("g")
   .selectAll("text")
-  .data(nodes.filter(d => d.degree >= 4))
+  .data(nodes.filter((d) => d.degree >= 4))
   .join("text")
-  .attr("x", d => d.x)
-  .attr("y", d => d.y - nodeRadius(d) - 5)
+  .attr("x", (d) => d.x)
+  .attr("y", (d) => d.y - nodeRadius(d) - 5)
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
   .style("font-size", "14px")
   .style("font-weight", "600")
-  .text(d => d.id);
+  .text((d) => d.id);
 
-// --- Legend ---
-const lgX = margin.left + iw + 24;
-const lgY = margin.top + 20;
-const lgG = svg.append("g").attr("transform", `translate(${lgX},${lgY})`);
+// Legend
+const lgG = svg.append("g").attr("transform", `translate(${margin.left + iw + 24},${margin.top + 20})`);
 
 lgG.append("text")
   .attr("x", 0).attr("y", 0)
@@ -172,11 +169,11 @@ lgG.append("text")
   .style("font-weight", "600")
   .text("Community");
 
-GROUPS.forEach((name, i) => {
+groups.forEach((name, i) => {
   const row = lgG.append("g").attr("transform", `translate(0,${24 + i * 28})`);
   row.append("circle")
     .attr("cx", 8).attr("cy", 0).attr("r", 7)
-    .attr("fill", t.palette[i]).attr("fill-opacity", 0.9)
+    .attr("fill", color(name)).attr("fill-opacity", 0.9)
     .attr("stroke", t.pageBg).attr("stroke-width", 1.5);
   row.append("text")
     .attr("x", 22).attr("y", 5)
@@ -187,12 +184,12 @@ GROUPS.forEach((name, i) => {
 
 lgG.append("text")
   .attr("x", 0)
-  .attr("y", 24 + GROUPS.length * 28 + 24)
+  .attr("y", 24 + groups.length * 28 + 24)
   .attr("fill", t.inkSoft)
   .style("font-size", "14px")
   .text("Node size ∝ degree");
 
-// --- Title ---
+// Title
 svg.append("text")
   .attr("x", width / 2).attr("y", 46)
   .attr("text-anchor", "middle")
