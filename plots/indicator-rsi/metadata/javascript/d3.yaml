@@ -2,55 +2,44 @@ library: d3
 language: javascript
 specification_id: indicator-rsi
 created: '2026-09-05T05:57:34Z'
-updated: '2026-09-05T06:10:45Z'
+updated: '2026-12-13T10:46:31Z'
 generated_by: claude-sonnet
-workflow_run: 33948371041
+workflow_run: 49099587174
 issue: 3229
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/indicator-rsi/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/indicator-rsi/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/indicator-rsi/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/indicator-rsi/javascript/d3/plot-dark.html
-quality_score: 88
+quality_score: 86
 review:
   strengths:
-  - 'Both attempt-1 weaknesses are fully resolved: the ''Centerline (50)'' label now
-    uses t.inkSoft (clearly readable, ~sufficient contrast in both themes) instead
-    of the near-invisible grid rgba token, and all three threshold labels were moved
-    to the left edge (x=4) where the series has headroom, eliminating the prior right-edge
-    collision between the RSI line and the ''Oversold (30)'' label.'
-  - Correct 14-period Wilder RSI calculation from a synthetic 120-day price series,
-    fully deterministic via a fixed-seed LCG (no library RNG needed in the browser).
-  - Overbought (70-100) and oversold (0-30) zones are shaded with distinct Imprint
-    palette tints in addition to labeled dashed threshold lines at 30/70 and a dotted
-    centerline at 50 -- covers every 'Notes' requirement from the spec (fixed 0-100
-    y-axis, thresholds, optional centerline, lookback period noted in the subtitle).
-  - 'First (and only) data series correctly renders in brand green #009E73, identical
-    between light and dark renders; background, axis text, and tick chrome are correctly
-    theme-adapted.'
-  - 'Clean, idiomatic d3 usage: scaleTime/scaleLinear, a line generator with curveMonotoneX,
-    tick-line removal, and the correct mount-node contract with no animation.'
+  - Wilder RSI(14) computed from a seeded synthetic close series, so the line sits
+    at its computed values and starts once the lookback is filled
+  - Threshold labels color-matched to their dashed lines and placed at the left edge,
+    clear of the RSI line, in both themes
+  - Y-axis ticks placed exactly at 0/30/50/70/100 with tick lines removed, so the
+    fixed 0-100 axis doubles as the threshold key
+  - 'Idiomatic d3: scaleUtc with utcFormat, d3.line with curveMonotoneX (no overshoot),
+    axis tickValues, correct mount-node contract with no animation'
   weaknesses:
-  - The overall visual approach (shaded rects for zones, dashed/dotted lines for thresholds)
-    is competent but generic -- easily replicated in any charting library, so library-distinctive
-    d3 features (e.g. a gradient-filled area under the line, a clip-path reveal, or
-    data-driven zone boundaries) are not on display.
-  - The sine-driven drift term (Math.sin(i/9)*0.9) makes the RSI's overbought/oversold
-    cycles visually regular/periodic rather than organically irregular -- a minor
-    realism nit, not a functional issue.
+  - 'Suggestion: the sine drift term makes the overbought/oversold cycles look regular;
+    a less periodic drift would read more organically.'
+  - 'Suggestion: the 50 centerline is very faint on the light background; a slightly
+    stronger stroke would keep it readable while staying subordinate.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1.
-      Chrome: Title "indicator-rsi · javascript · d3 · anyplot.ai" in bold dark ink, clearly visible. Subtitle "14-period RSI on a synthetic 120-day daily close series" in soft gray, readable. X-axis "Trading Date" and Y-axis "RSI" labels dark ink, readable; tick labels (0/30/50/70/100, Jul 01/Aug 01/Sep 01) soft gray, readable. "Overbought (70)" (red) and "Oversold (30)" (blue) threshold labels are high-contrast and readable. FIXED from attempt 1: "Centerline (50)" label now renders in a proper dark soft-ink tone, clearly legible against the cream background (previously used the near-invisible grid rgba token).
-      Data: Single RSI line in brand green #009E73, 3px stroke, clearly distinguishable from the shaded overbought (light red-pink tint) and oversold (light blue-gray tint) zone backgrounds. FIXED from attempt 1: all three threshold labels were relocated to the left edge (x=4), where the series' opening values have headroom from each threshold, so the line no longer crosses through any label text (checked closely via crops at both the "Overbought" label near the series' start and the "Oversold"/"Centerline" labels lower on the axis -- no overlap in either case).
-      Legibility verdict: PASS -- all text is readable, no dark-on-dark or light-on-light failures, no text/line collisions.
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'indicator-rsi · javascript · d3 · anyplot.ai' bold dark ink, subtitle '14-period RSI on a synthetic 121-day daily close series' soft ink; axis titles 'Trading Date' and 'RSI', ticks 0/30/50/70/100 and Jul 01/Aug 01/Sep 01 all readable. Threshold labels 'Overbought (70)' red, 'Centerline (50)' soft ink, 'Oversold (30)' blue at the left edge.
+      Data: one #009E73 RSI line (3 px) over a light red tint 70-100 and a light gray-blue tint 0-30, dashed red 70 and blue 30 lines, faint dotted 50 line. Line visits both zones twice.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17, no pure black.
-      Chrome: Title, subtitle, axis labels, and tick labels all correctly flipped to light ink tones and remain fully readable. "Overbought (70)" and "Oversold (30)" threshold labels remain high-contrast (red/blue against dark bg). "Centerline (50)" label now uses a properly visible light-gray ink tone, matching the light render's fix -- no longer invisible.
-      Data: RSI line color is identical #009E73 green, confirming data-color parity between themes. Same left-edge label placement avoids any line/label overlap, consistent with the light render.
-      Legibility verdict: PASS -- both previously-flagged issues (centerline contrast, line/label overlap) are resolved; all chrome and data elements are theme-correct and collision-free.
+      Background: warm near-black #1A1A17.
+      Chrome: title, subtitle, axis titles and ticks flip to light ink and are readable; no dark-on-dark text. Threshold labels remain readable.
+      Data: RSI line is the same #009E73 as in the light render; zone tints are darker, line stays visible inside them; threshold lines visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -61,55 +50,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Centerline (50) label fixed to use t.inkSoft -- now clearly readable
-          in both themes. All other text (title, subtitle, axis labels, ticks, Overbought/Oversold
-          labels) is readable and explicitly sized.
+        comment: All text explicitly sized (22/16/14/13 px) and readable in both themes;
+          threshold labels colored to their lines
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Threshold labels moved to the left edge (x=4); verified via close
-          crops that the RSI line no longer crosses any label text in either render.
+        comment: Threshold labels sit at the left edge clear of the RSI line; no collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 3px line stroke is well-sized for a single ~106-point series; clearly
-          visible against both zone tints.
+        comment: 3 px line well sized for ~107 points, visible inside both zone tints
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Good contrast throughout; no red-green-only signal (zones use position/label
-          + color).
+        comment: Zones distinguished by position and labels, not color alone
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills a large, balanced portion of the canvas; margins even;
-          no clipping or overflow; canvas gate passed.
+        comment: Plot fills the canvas, balanced margins, no clipping; canvas gate
+          passed
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
         comment: '''Trading Date'' and ''RSI'' are descriptive; RSI is a unitless
-          0-100 index so no unit suffix is expected.'
+          index'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73 (identical across themes); zone tints use
-          Imprint palette members (matte red for overbought, blue for oversold --
-          a sensible semantic-exception use for accent zones, not competing categorical
-          series); background/chrome theme-correct in both renders.'
+        comment: 'Line in #009E73 in both themes; zone tints from Imprint; backgrounds
+          theme-correct'
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -117,24 +100,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Thoughtful zone shading and color-coded, labeled threshold lines
-          go beyond a bare line chart; not yet publication-tier.
+        comment: Threshold labels color-matched to their lines and zones, bold weight,
+          and a soft-ink subtitle carrying the lookback create a typographic hierarchy
+          beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Tick marks removed, generous whitespace, subtle dashed/dotted threshold
-          styling with varied opacity; now fully consistent since the centerline label
-          is legible.
+        comment: Y ticks placed only at 0/30/50/70/100 so the axis doubles as the
+          threshold key, tick lines removed, centerline dotted and lighter than the
+          dashed thresholds
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: Shaded overbought/oversold zones plus labeled thresholds create a
-          clear visual hierarchy -- the viewer immediately sees where the series crosses
-          into extreme territory.
+        comment: Data displayed with the zones the Notes ask for; no hierarchy chosen
+          beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -144,52 +127,50 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct RSI momentum-oscillator line chart with threshold zones.
+        comment: RSI oscillator line chart
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Fixed 0-100 y-axis, 30/70 threshold lines, optional 50 centerline,
-          shaded overbought/oversold zones, lookback period noted in subtitle -- all
-          present.
+        comment: Fixed 0-100 axis, 30/70 lines, optional 50 centerline, shaded zones,
+          lookback noted in subtitle (C1-C4 met; C5 optional, not drawn)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=trading date, Y=RSI value; full 120-day series visible.
+        comment: Date on x, RSI on y; monotone curve does not overshoot; line starts
+          once lookback is filled
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format exactly; inline threshold labels
-          substitute for a legend appropriately for a single-series chart.
+        comment: Mandated title; single series, threshold lines labelled directly
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Series visits overbought and oversold extremes multiple times plus
-          mid-range chop; a sine-driven drift makes the cycles slightly repetitive.
+        comment: Visits overbought and oversold zones and crosses the centerline repeatedly
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible finance/technical-analysis scenario.
+        comment: Neutral technical-analysis scenario on a daily close series
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: RSI values correctly bounded 0-100 via standard Wilder smoothing;
-          price walk magnitude is plausible.
+        comment: Wilder RSI(14) computed from the price walk, values within 0-100;
+          no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -199,35 +180,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear imports/data/plot structure; the two small helper functions
-          (lcg, computeRsi) are necessary math, not over-engineering.
+        comment: Top to bottom; lcg and computeRsi helpers live in the Data block
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG(42) makes the browser-generated series fully deterministic.
+        comment: Seeded LCG(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only the global d3 is used; no unused imports.
+        comment: Global d3 only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriately complex for an RSI indicator; no fake interactivity.
+        comment: No d3 call computes RSI; the Wilder loop is appropriate
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract (#container, ANYPLOT_SIZE, no animation,
-          no fetch/import).
+        comment: Mount-node contract, no animation, current d3 7 API
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -235,26 +214,25 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Correct scaleTime/scaleLinear, line generator, axisBottom/axisLeft
-          with tickValues -- idiomatic d3.
+        comment: scaleUtc + utcFormat, d3.line with curveMonotoneX bound via datum,
+          axisLeft tickValues aligned to the thresholds
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
-        passed: false
-        comment: curveMonotoneX and manual tickValues are nice touches but the overall
-          approach (rects for zones, lines for thresholds) is generic and easily replicated
-          in other libraries.
+        passed: true
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T10:43:51Z'
 impl_tags:
   dependencies: []
   techniques:
-  - manual-ticks
   - annotations
   patterns:
   - data-generation
   dataprep:
-  - time-series
   - rolling-window
   styling:
   - alpha-blending

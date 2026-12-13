@@ -2,128 +2,129 @@ library: d3
 language: javascript
 specification_id: indicator-sma
 created: '2026-09-02T01:54:08Z'
-updated: '2026-09-02T02:07:18Z'
+updated: '2026-12-13T10:49:00Z'
 generated_by: claude-sonnet
-workflow_run: 33580818257
+workflow_run: 49099737477
 issue: 3651
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/indicator-sma/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/indicator-sma/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/indicator-sma/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/indicator-sma/javascript/d3/plot-dark.html
-quality_score: 90
+quality_score: 87
 review:
   strengths:
-  - The Close line is now the clear visual anchor (stroke-width 3.5, full opacity)
-    versus the thinner, slightly-transparent SMA overlays (2.5, 0.9) - directly fixes
-    the prior review's prominence weakness
-  - New crossover annotation (dashed vertical rule + ringed marker + adaptively-placed
-    label) directly supports the spec's 'detecting golden cross / death cross signals'
-    application and adds genuine data storytelling
-  - Correct Imprint palette (brand green first, canonical order for the 3 SMAs) with
-    fully correct theme-adaptive chrome in both renders - no dark-on-dark or light-on-light
-    issues
-  - Deterministic, seeded data generation with a correctly implemented rolling SMA
-    (proper null-padding per period's warm-up window), including SMA 200's late appearance
-  - Clean, KISS-structured code - no imports beyond the global d3, no fake interactivity
+  - The close line is the dominant series (stroke-width 3.5, full opacity) with the
+    three SMAs as thinner 2.5 px overlays at 0.9 opacity, so the price stays the visual
+    anchor in both themes
+  - 'Each SMA starts exactly where its window fills: d3.line().defined() leaves the
+    null warm-up rows undrawn, so SMA 50 begins in mid-March and SMA 200 only in October,
+    never back-filled or joined to the axis'
+  - 'Idiomatic D3 time handling: d3.scaleUtc with d3.utcMonth.every(1) ticks and d3.utcFormat,
+    ISO-string dates parsed once in the plot code'
+  - Grid drawn with the axis-generator idiom (axisLeft with tickSize(-iw) and an empty
+    tickFormat), y-only as the Notes ask, with theme tokens for every chrome element
+  - The Death Cross marker (dashed rule, ringed point, label) is computed from the
+    SMA 20 and SMA 50 series and gives the chart a focal point that ties to the spec's
+    crossover application
+  - Clean data block with role constants, a seeded LCG random walk and a rolling-window
+    SMA; deterministic and readable top to bottom
   weaknesses:
-  - Only the first crossover in the series is annotated (Death Cross); the more narratively
-    relevant Golden Cross later in the year (SMA 20 crossing back above SMA 50 ahead
-    of the H2 rally) is not surfaced - consider annotating both crossovers, or the
-    most recent one, for a more complete golden/death cross story per the spec's Applications
-    section
-  - Crossover-finding and curve techniques are competent but still fairly generic
-    for a D3-only review - a more distinctive D3-specific technique (e.g. d3.bisector
-    for the crossover lookup, a clip-path reveal, or interactive-ready scales) would
-    strengthen Library Mastery further
+  - 'Suggestion: compute each SMA value with d3.mean(closes.slice(i - period + 1,
+    i + 1)) instead of the inner summing loop, to lean on d3-array.'
+  - 'Suggestion: measure the legend labels with getComputedTextLength() instead of
+    the key.length * 11 width estimate, so the centered legend stays centered for
+    any column names.'
+  - 'Suggestion: a short x-axis title such as "Date" would complete the axis labelling,
+    although the month ticks already make the axis self-explanatory.'
   image_description: |-
     Light render (plot-light.png):
       Background: Warm off-white, consistent with #FAF8F1 (not pure white, not dark).
-      Chrome: Bold dark title "indicator-sma · javascript · d3 · anyplot.ai" centered at top; centered horizontal legend below (Close, SMA 20, SMA 50, SMA 200); "Price (USD)" label top-left; currency-formatted y-axis ticks; monthly x-axis ticks rotated -30deg; subtle horizontal y-axis-only gridlines. A "Death Cross" annotation (dashed vertical rule, ringed marker, text label) sits near April 2024. All readable against the light background.
-      Data: Close is a thick, fully-opaque brand-green (#009E73) line reading as the visual anchor; SMA 20 lavender (#C475FD), SMA 50 blue (#4467A3), SMA 200 ochre (#BD8233) are thinner and slightly transparent overlays. SMA 200 correctly appears only from ~September onward (200-period warm-up).
+      Chrome: Bold dark title "indicator-sma · javascript · d3 · anyplot.ai" centered at the top; centered horizontal legend below it (Close, SMA 20, SMA 50, SMA 200) with line swatches; horizontal axis title "Price (USD)" at the top left; y ticks $140–$220 in $20 steps; monthly x ticks Feb 2024–Dec 2024 rotated −30°; subtle y-only gridlines. A "Death Cross" annotation (dashed vertical rule, ringed marker, bold label) sits at early April where SMA 20 drops below SMA 50. All text dark and readable.
+      Data: Close is a thick, fully opaque #009E73 green line and reads as the dominant series; SMA 20 lavender, SMA 50 blue, SMA 200 ochre (Imprint positions 2–4) as thinner overlays. SMA 20 starts late January, SMA 50 mid-March, SMA 200 only in October. SMA 20 hugs the price, SMA 200 is the smoothest.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: Warm near-black, consistent with #1A1A17 (not pure black, not light).
-      Chrome: Title and "Price (USD)" label in light ink; tick/legend text in softer light grey; gridlines faint but visible; Death Cross annotation legible in light ink.
-      Data: Same four colors as light render (green, lavender, blue, ochre) - confirmed identical; only chrome flipped. No dark-on-dark issues - all text clearly legible; brand green remains vivid.
+      Chrome: Title, "Price (USD)" and Death Cross label in light ink; tick and legend text in the softer light grey; gridlines faint but visible; the ring marker flips to light ink. No dark-on-dark text anywhere.
+      Data: Same four colors as the light render (green, lavender, blue, ochre), identical positions; only chrome flipped. Brand green stays vivid.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set, readable in both themes at full and
-          mobile scale; title fits without overflow
+        comment: All font sizes set in px (title 26, axis title 16, legend 15, ticks
+          14) and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between the crossover label, legend, and data lines
+        comment: No text collisions; the Death Cross label sits clear above the lines
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Close line (width 3.5, opacity 1) now reads as the visual anchor;
-          SMA overlays (width 2.5, opacity 0.9) clearly visible but secondary
+        comment: Close at 3.5 px opaque, SMAs at 2.5 px; legend swatches match the
+          line colors and widths in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette is CVD-safe for 4 series
+        comment: Imprint positions 1-4 are CVD-safe; lines also differ in width
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Generous margins, nothing clipped, legend near plot
+        comment: Plot fills the 3200x1800 canvas with balanced margins; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Price (USD) descriptive with units
+        comment: '"Price (USD)" with unit; the month ticks make the date axis self-explanatory'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series brand green #009E73, canonical order for SMAs, correct
-          theme backgrounds in both renders'
+        comment: 'Close in #009E73, SMAs in canonical Imprint order, correct theme
+          backgrounds and chrome'
     design_excellence:
-      score: 14
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Correct Imprint palette, intentional line-weight/opacity hierarchy,
-          and the new crossover annotation lift this above a generic default
+        comment: Deliberate line-weight and opacity hierarchy between price and SMAs,
+          horizontal axis title at the top left and legend tucked under the title
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Implicit L-shaped frame, subtle y-only grid, generous whitespace
+        comment: Centered legend row under the title and a top-left horizontal axis
+          title free the plot area; otherwise the spine and grid baseline
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
-        passed: false
-        comment: Death Cross annotation is a real storytelling win, but only the first
-          crossover is surfaced - the later Golden Cross ahead of the H2 rally isn't
-          called out
+        passed: true
+        comment: The computed Death Cross marker gives a focal point beyond the Notes;
+          price dominance guides the eye
     spec_compliance:
       score: 15
       max: 15
@@ -133,26 +134,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct multi-line SMA overlay chart
+        comment: Price line with SMA 20/50/200 overlays on one axis
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Close + SMA 20/50/200, legend, y-axis grid all present
+        comment: Prominent close, distinct SMA colors, legend with periods, late-starting
+          SMAs, y grid; C1-C5 all shown
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=date, Y=price, full range shown
+        comment: Dates on x, price on y, monotone curve without overshoot, every SMA
+          at its computed value
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Exact mandated title format; legend labels match spec's suggested
-          format exactly
+        comment: Mandated title format; legend entries Close, SMA 20, SMA 50, SMA
+          200
     data_quality:
       score: 15
       max: 15
@@ -162,20 +165,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All 5 spec fields present; SMA 200's late appearance correctly reflects
-          its longer warm-up window
+        comment: Shows the warm-up gaps, a crossover, SMAs tracking and lagging a
+          trending and a sideways stretch
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral random-walk stock-price scenario
+        comment: One trading year (252 weekdays) of a plausible, neutral stock price
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Sensible price range and one-year trading span
+        comment: Prices $150-$220 with daily volatility around 1.4 %; SMA 200 starts
+          at row 200 as computed (no Check values in the spec)
     code_quality:
       score: 10
       max: 10
@@ -185,19 +189,20 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No classes; small, purposeful helper functions only
+        comment: Top to bottom; the RNG and SMA helpers live in the Data block, findCrossover
+          is a short top-level helper
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG random walk
+        comment: Fixed-seed LCG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports, only the global d3
+        comment: Only the d3 global
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -209,9 +214,9 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, no animation
+        comment: Mount-node contract, svg sized to ANYPLOT_SIZE, no animation
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -219,21 +224,25 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Proper scales, axes, line generator with curveMonotoneX, idiomatic
-          .datum() binding
+        comment: line generator with .defined() for the null warm-up rows, axis-generator
+          grid via tickSize(-iw), d3.scaleUtc with utcMonth ticks
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
         passed: false
-        comment: Genuine D3-specific idioms used, but nothing that couldn't be replicated
-          in another library with more effort
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T10:45:45Z'
 impl_tags:
   dependencies: []
   techniques:
-  - custom-legend
   - annotations
+  - custom-legend
+  - layer-composition
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
@@ -242,4 +251,3 @@ impl_tags:
   - time-series
   styling:
   - alpha-blending
-  - grid-styling
