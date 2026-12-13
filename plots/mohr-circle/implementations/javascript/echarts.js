@@ -1,7 +1,7 @@
 // anyplot.ai
 // mohr-circle: Mohr's Circle for Stress Analysis
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-13
+// Quality: 87/100 | Updated: 2026-12-13
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -49,7 +49,10 @@ const arcLabelPos = [center + arcRadius * 3.1 * Math.cos(arcMidRad), arcRadius *
 // Equal padding on both axes keeps the circle a true circle: the σ-span
 // (2×radius) and τ-span (2×radius) are identical by construction, and the
 // grid box below is forced square, so equal source-unit spans map 1:1.
-const pad = radius * 0.65;
+// Round half-span (multiple of 20) so the end ticks are round numbers.
+const half = Math.ceil((radius * 1.65) / 20) * 20;
+const xMin = Math.round(center / 20) * 20 - half;
+const xMax = Math.round(center / 20) * 20 + half;
 
 // Imprint palette — canonical ordinal assignment for Mohr's circle
 const CLR_GEOM = t.palette[0]; // brand green — circle geometry, center, angle arc
@@ -57,9 +60,9 @@ const CLR_INPUT = t.palette[1]; // lavender — applied stress points A, B
 const CLR_DERIVED = t.palette[2]; // blue — derived principal stresses / tau_max
 
 // Square grid box centered in the mount so xAxis/yAxis spans render 1:1
-const gridSide = Math.min(W, H) - 260;
-const gridLeft = (W - gridSide) / 2 + 10;
-const gridTop = (H - gridSide) / 2 + 20;
+const gridSide = Math.min(W, H) - 190;
+const gridLeft = 100;
+const gridTop = 70;
 
 const chart = echarts.init(document.getElementById("container"));
 
@@ -79,8 +82,9 @@ chart.setOption({
     nameLocation: "middle",
     nameGap: 42,
     nameTextStyle: { color: t.ink, fontSize: 16 },
-    min: sigma2 - pad,
-    max: sigma1 + pad,
+    min: xMin,
+    max: xMax,
+    interval: 20,
     axisLabel: { color: t.inkSoft, fontSize: 14, formatter: (v) => Math.round(v) },
     axisLine: { lineStyle: { color: t.inkSoft } },
     splitLine: { show: true, lineStyle: { color: t.grid } },
@@ -91,8 +95,9 @@ chart.setOption({
     nameLocation: "middle",
     nameGap: 56,
     nameTextStyle: { color: t.ink, fontSize: 16 },
-    min: -tauMax - pad,
-    max: tauMax + pad,
+    min: -half,
+    max: half,
+    interval: 20,
     axisLabel: { color: t.inkSoft, fontSize: 14, formatter: (v) => Math.round(v) },
     axisLine: { lineStyle: { color: t.inkSoft } },
     splitLine: { show: true, lineStyle: { color: t.grid } },
@@ -140,7 +145,7 @@ chart.setOption({
       type: "scatter",
       symbol: "circle",
       symbolSize: 2,
-      itemStyle: { color: CLR_GEOM },
+      itemStyle: { color: "transparent" },
       data: [
         {
           value: arcLabelPos,
@@ -203,7 +208,7 @@ chart.setOption({
             position: "left",
             distance: 28,
             offset: [0, -18],
-            color: CLR_DERIVED,
+            color: t.ink,
             fontSize: 14,
             fontWeight: "bold",
           },
@@ -217,7 +222,7 @@ chart.setOption({
             formatter: `σ₁ = ${sigma1.toFixed(1)} MPa`,
             position: "right",
             distance: 32,
-            color: CLR_DERIVED,
+            color: t.ink,
             fontSize: 15,
             fontWeight: "bold",
             backgroundColor: t.elevatedBg,
@@ -245,7 +250,7 @@ chart.setOption({
             position: "top",
             distance: 20,
             offset: [75, 0],
-            color: CLR_DERIVED,
+            color: t.ink,
             fontSize: 14,
             fontWeight: "bold",
           },
@@ -258,7 +263,7 @@ chart.setOption({
             position: "bottom",
             distance: 20,
             offset: [85, 0],
-            color: CLR_DERIVED,
+            color: t.ink,
             fontSize: 14,
             fontWeight: "bold",
           },
