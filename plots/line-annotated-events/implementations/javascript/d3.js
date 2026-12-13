@@ -9,42 +9,52 @@ const margin = { top: 130, right: 50, bottom: 70, left: 100 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Fixed-seed LCG — the browser has no seeded Math.random().
-let seed = 42;
-function rand() {
-  seed = (seed * 1664525 + 1013904223) % 4294967296;
-  return seed / 4294967296;
-}
+// Columns: set these to your data's column names
+const DAY = "Date"; // role: date
+const USERS = "Daily Active Users (thousands)"; // role: value
+const EVENT_DAY = "Event date"; // role: event_date
+const EVENT = "Event"; // role: event_label
 
-const NUM_DAYS = 220;
-const START_DATE = new Date(2024, 0, 8);
-const EVENTS = [
-  { day: 18, label: "v3.2 launch" },
-  { day: 52, label: "Mobile app release" },
-  { day: 90, label: "Referral program" },
-  { day: 128, label: "Pricing change" },
-  { day: 160, label: "API partnership" },
-  { day: 198, label: "Enterprise tier" },
-];
+// Data: replace this block with your own records, one object per row;
+// a row that marks an event also carries its event date and label (null otherwise)
+const data = (() => {
+  // Fixed-seed LCG: the browser has no seeded Math.random()
+  let seed = 42;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) % 4294967296;
+    return seed / 4294967296;
+  };
+  const eventLabels = new Map([
+    [18, "v3.2 launch"],
+    [52, "Mobile app release"],
+    [90, "Referral program"],
+    [128, "Pricing change"],
+    [160, "API partnership"],
+    [198, "Enterprise tier"],
+  ]);
+  let level = 24; // thousands
+  return Array.from({ length: 220 }, (_, day) => {
+    const iso = new Date(Date.UTC(2024, 0, 8 + day)).toISOString().slice(0, 10);
+    const seasonal = 0.95 * Math.sin((day / 7) * Math.PI * 2);
+    const noise = (rand() - 0.5) * 1.1;
+    const boost = [...eventLabels.keys()].some((e) => day >= e && day < e + 4) ? 0.55 : 0;
+    level += 0.045 + boost + noise * 0.3;
+    return {
+      [DAY]: iso,
+      [USERS]: Math.max(level + seasonal, 1),
+      [EVENT_DAY]: eventLabels.has(day) ? iso : null,
+      [EVENT]: eventLabels.get(day) ?? null,
+    };
+  });
+})();
 
-let dailyActiveUsers = 24; // thousands
-const series = [];
-for (let day = 0; day < NUM_DAYS; day++) {
-  const date = new Date(START_DATE);
-  date.setDate(date.getDate() + day);
-  const seasonal = 0.95 * Math.sin((day / 7) * Math.PI * 2);
-  const noise = (rand() - 0.5) * 1.1;
-  const launchBoost = EVENTS.some((e) => day >= e.day && day < e.day + 4) ? 0.55 : 0;
-  dailyActiveUsers += 0.045 + launchBoost + noise * 0.3;
-  series.push({ date, value: Math.max(dailyActiveUsers + seasonal, 1) });
-}
-
-const eventPoints = EVENTS.map((e) => {
-  const date = new Date(START_DATE);
-  date.setDate(date.getDate() + e.day);
-  return { date, label: e.label, value: series[e.day].value };
-});
+// Plot: reads only data and the constants above
+const series = data
+  .filter((d) => d[DAY] != null && d[USERS] != null)
+  .map((d) => ({ date: new Date(d[DAY]), value: d[USERS], eventDate: d[EVENT_DAY], label: d[EVENT] }));
+const eventPoints = series
+  .filter((d) => d.eventDate != null && d.label != null)
+  .map((d) => ({ date: new Date(d.eventDate), label: d.label, value: d.value }));
 
 // --- SVG mount ---------------------------------------------------------------
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
@@ -71,14 +81,14 @@ g.append("g")
 // --- Axes ----------------------------------------------------------------------
 // Multi-scale date format: spell out the year only when a tick crosses into a
 // new year, otherwise show the month abbreviation.
-const formatMonth = d3.timeFormat("%b");
-const formatMonthYear = d3.timeFormat("%b %Y");
-const monthTickFormat = (date) => (d3.timeYear(date) < date ? formatMonth(date) : formatMonthYear(date));
+const formatMonth = d3.utcFormat("%b");
+const formatMonthYear = d3.utcFormat("%b %Y");
+const monthTickFormat = (date) => (d3.utcYear(date) < date ? formatMonth(date) : formatMonthYear(date));
 
 const xAxis = g
   .append("g")
   .attr("transform", `translate(0,${ih})`)
-  .call(d3.axisBottom(x).ticks(d3.timeMonth.every(1)).tickFormat(monthTickFormat));
+  .call(d3.axisBottom(x).ticks(d3.utcMonth.every(1)).tickFormat(monthTickFormat));
 const yAxis = g.append("g").call(d3.axisLeft(y).ticks(6).tickFormat((d) => `${d}k`));
 for (const ax of [xAxis, yAxis]) {
   ax.selectAll("text").attr("fill", t.inkSoft).style("font-size", "14px");
@@ -94,7 +104,7 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "16px")
-  .text("Daily Active Users (thousands)");
+  .text(USERS);
 
 // --- Area fill: subtle wash under the trend line for extra polish -----------
 const area = d3
