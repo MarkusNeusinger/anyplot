@@ -8,34 +8,37 @@
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// mulberry32 PRNG + Box-Muller — the browser has no seeded RNG.
-function mulberry32(seed) {
-  return function () {
-    seed |= 0;
+// Columns: set these to your data's column names
+const SUNLIGHT = "Daily Sunlight Exposure (hours)"; // role: x
+const GROWTH = "Seedling Height after 30 Days (cm)"; // role: y
+
+// Data: replace this block with your own records, one object per row
+const data = (() => {
+  // mulberry32 PRNG + Box-Muller: the browser has no seeded RNG.
+  let seed = 42;
+  const rng = () => {
     seed = (seed + 0x6d2b79f5) | 0;
     let v = Math.imul(seed ^ (seed >>> 15), 1 | seed);
     v = (v + Math.imul(v ^ (v >>> 7), 61 | v)) ^ v;
     return ((v ^ (v >>> 14)) >>> 0) / 4294967296;
   };
-}
-function randNormal(rng, mean, std) {
-  const u1 = Math.max(rng(), 1e-9);
-  const u2 = rng();
-  const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-  return mean + std * z;
-}
+  const randNormal = (mean, std) => {
+    const u1 = Math.max(rng(), 1e-9);
+    const u2 = rng();
+    return mean + std * Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+  };
+  return Array.from({ length: 320 }, () => {
+    const sunlight = Math.min(Math.max(randNormal(6, 1.5), 1), 11);
+    return { [SUNLIGHT]: sunlight, [GROWTH]: Math.max(14 + 9 * sunlight + randNormal(0, 7.5), 4) };
+  });
+})();
 
-const rng = mulberry32(42);
-const n = 320;
-const points = [];
-for (let i = 0; i < n; i++) {
-  const sunlight = Math.min(Math.max(randNormal(rng, 6, 1.5), 1), 11);
-  const height_cm = Math.max(14 + 9 * sunlight + randNormal(rng, 0, 7.5), 4);
-  points.push({ sunlight, height_cm });
-}
+// Plot: reads only data and the constants above
+const points = data.filter((d) => d[SUNLIGHT] != null && d[GROWTH] != null);
+const sunlightValues = points.map((d) => d[SUNLIGHT]);
+const growthValues = points.map((d) => d[GROWTH]);
 
-// --- Layout -------------------------------------------------------------
+// Layout
 const outerLeft = 100;
 const outerRight = 40;
 const outerTop = 90;
@@ -44,16 +47,14 @@ const gap = 20;
 const topPanelH = 190;
 const rightPanelW = 190;
 
-const availW = width - outerLeft - outerRight;
-const availH = height - outerTop - outerBottom;
-const mainW = availW - rightPanelW - gap;
-const mainH = availH - topPanelH - gap;
+const mainW = width - outerLeft - outerRight - rightPanelW - gap;
+const mainH = height - outerTop - outerBottom - topPanelH - gap;
 const mainX = outerLeft;
 const mainY = outerTop + topPanelH + gap;
 
-// --- Scales -------------------------------------------------------------
-const xExtent = d3.extent(points, (d) => d.sunlight);
-const yExtent = d3.extent(points, (d) => d.height_cm);
+// Scales
+const xExtent = d3.extent(sunlightValues);
+const yExtent = d3.extent(growthValues);
 const xPad = (xExtent[1] - xExtent[0]) * 0.08;
 const yPad = (yExtent[1] - yExtent[0]) * 0.08;
 
@@ -68,37 +69,23 @@ const y = d3
   .range([mainH, 0])
   .nice();
 
-// --- Marginal histograms + KDE curves ------------------------------------
-const xBins = d3.bin().domain(x.domain()).thresholds(24)(points.map((d) => d.sunlight));
-const yBins = d3.bin().domain(y.domain()).thresholds(24)(points.map((d) => d.height_cm));
-const xCountMax = d3.max(xBins, (d) => d.length) || 1;
-const yCountMax = d3.max(yBins, (d) => d.length) || 1;
+// Marginal histograms + KDE curves
+const xBins = d3.bin().domain(x.domain()).thresholds(24)(sunlightValues);
+const yBins = d3.bin().domain(y.domain()).thresholds(24)(growthValues);
+const xCountMax = d3.max(xBins, (b) => b.length) || 1;
+const yCountMax = d3.max(yBins, (b) => b.length) || 1;
 
 const topCountScale = d3.scaleLinear().domain([0, xCountMax * 1.15]).range([topPanelH, 0]);
 const rightCountScale = d3.scaleLinear().domain([0, yCountMax * 1.15]).range([0, rightPanelW]);
 
-function kernelEpanechnikov(bandwidth) {
-  return (v) => {
-    v /= bandwidth;
-    return Math.abs(v) <= 1 ? (0.75 * (1 - v * v)) / bandwidth : 0;
-  };
-}
-function kernelDensityEstimator(kernel, thresholds) {
-  return (values) => thresholds.map((tv) => [tv, d3.mean(values, (v) => kernel(tv - v))]);
-}
-
-// Silverman's rule of thumb: bw = 1.06 * std * n^(-1/5) — a principled
-// bandwidth selector rather than a fixed fraction of the domain.
-function silvermanBandwidth(values) {
-  const std = d3.deviation(values);
-  return 1.06 * std * Math.pow(values.length, -1 / 5);
-}
-const sunlightValues = points.map((d) => d.sunlight);
-const heightValues = points.map((d) => d.height_cm);
-const bwX = silvermanBandwidth(sunlightValues);
-const bwY = silvermanBandwidth(heightValues);
-const densityX = kernelDensityEstimator(kernelEpanechnikov(bwX), x.ticks(80))(sunlightValues);
-const densityY = kernelDensityEstimator(kernelEpanechnikov(bwY), y.ticks(80))(heightValues);
+// d3 has no 1-D KDE: Epanechnikov kernel with Silverman's rule-of-thumb bandwidth.
+const kde = (values, thresholds) => {
+  const bw = 1.06 * d3.deviation(values) * Math.pow(values.length, -1 / 5);
+  const kernel = (v) => (Math.abs(v / bw) <= 1 ? (0.75 * (1 - (v / bw) ** 2)) / bw : 0);
+  return thresholds.map((tv) => [tv, d3.mean(values, (v) => kernel(tv - v))]);
+};
+const densityX = kde(sunlightValues, x.ticks(80));
+const densityY = kde(growthValues, y.ticks(80));
 
 const topDensityScale = d3
   .scaleLinear()
@@ -120,10 +107,9 @@ const rightLine = d3
   .x((d) => rightDensityScale(d[1]))
   .y((d) => y(d[0]));
 
-// --- SVG mount ------------------------------------------------------------
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
 
-// --- Main scatter -----------------------------------------------------------
+// Main scatter
 const mainG = svg.append("g").attr("transform", `translate(${mainX},${mainY})`);
 
 mainG
@@ -160,8 +146,8 @@ mainG
   .selectAll("circle")
   .data(points)
   .join("circle")
-  .attr("cx", (d) => x(d.sunlight))
-  .attr("cy", (d) => y(d.height_cm))
+  .attr("cx", (d) => x(d[SUNLIGHT]))
+  .attr("cy", (d) => y(d[GROWTH]))
   .attr("r", 4)
   .attr("fill", t.palette[0])
   .attr("fill-opacity", 0.65)
@@ -175,7 +161,7 @@ mainG
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "18px")
-  .text("Daily Sunlight Exposure (hours)");
+  .text(SUNLIGHT);
 
 mainG
   .append("text")
@@ -183,16 +169,13 @@ mainG
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "18px")
-  .text("Seedling Height after 30 Days (cm)");
+  .text(GROWTH);
 
-// --- Top marginal (x distribution) -------------------------------------
+// Top marginal (x distribution)
 const topG = svg.append("g").attr("transform", `translate(${mainX},${outerTop})`);
 
 topG
   .append("rect")
-  .attr("class", "panel-frame")
-  .attr("x", 0)
-  .attr("y", 0)
   .attr("width", mainW)
   .attr("height", topPanelH)
   .attr("fill", "none")
@@ -212,14 +195,11 @@ topG
 
 topG.append("path").datum(densityX).attr("fill", "none").attr("stroke", t.inkSoft).attr("stroke-width", 2.5).attr("d", topLine);
 
-// --- Right marginal (y distribution) -------------------------------------
+// Right marginal (y distribution)
 const rightG = svg.append("g").attr("transform", `translate(${mainX + mainW + gap},${mainY})`);
 
 rightG
   .append("rect")
-  .attr("class", "panel-frame")
-  .attr("x", 0)
-  .attr("y", 0)
   .attr("width", rightPanelW)
   .attr("height", mainH)
   .attr("fill", "none")
@@ -245,7 +225,7 @@ rightG
   .attr("stroke-width", 2.5)
   .attr("d", rightLine);
 
-// --- Title ------------------------------------------------------------------
+// Title
 svg
   .append("text")
   .attr("x", width / 2)
