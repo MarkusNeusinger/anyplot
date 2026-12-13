@@ -1,14 +1,14 @@
 // anyplot.ai
 // crossword-basic: Crossword Puzzle Grid
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 84/100 | Created: 2026-09-02
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-13
 
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
 const mount = window.ANYPLOT_SIZE || { width: 1200, height: 1200 };
 
-// --- Data: 15x15 grid with 180-degree rotational symmetry -------------------
+// Data: 15x15 grid with 180-degree rotational symmetry -------------------
 // 0 = white entry cell, 1 = black blocking cell.
 // Only the top 7 rows + the palindromic middle row are authored by hand; the
 // bottom 7 rows are derived by rotating the top half 180 degrees so the
@@ -36,8 +36,8 @@ for (let row = 0; row < gridSize; row += 1) {
   }
 }
 
-// --- Numbering: standard across/down word-start scan -------------------------
-const cells = [];
+// Numbering: standard across/down word-start scan
+const data = [];
 let nextNumber = 1;
 for (let row = 0; row < gridSize; row += 1) {
   for (let col = 0; col < gridSize; col += 1) {
@@ -57,10 +57,11 @@ for (let row = 0; row < gridSize; row += 1) {
         nextNumber += 1;
       }
     }
-    cells.push({ col, row, blocked, number });
+    data.push({ col, row, blocked, number });
   }
 }
 
+// Plot: reads only data and the tokens above
 // --- Square plotting area, regardless of exact mount pixel size -------------
 const titleSpace = 130;
 const margin = 60;
@@ -78,7 +79,7 @@ const gridTop = titleSpace + (mount.height - titleSpace - margin - available) / 
 const entryFill = "#FFFDF6";
 const blockedFill = "#1A1A17";
 const cellStroke = "#4A4A44";
-const outerFrameStroke = "#1A1A17";
+const outerFrameStroke = t.ink; // structural chrome: must contrast with the page in both themes
 const numberFill = "#1A1A17";
 
 // --- Init ---------------------------------------------------------------
@@ -112,10 +113,10 @@ chart.setOption({
     {
       type: "custom",
       coordinateSystem: "cartesian2d",
-      data: cells.map((cell) => [cell.col, cell.row]),
+      data: data.map((cell) => [cell.col, cell.row]),
       encode: { x: 0, y: 1 },
       renderItem: (params, api) => {
-        const cell = cells[params.dataIndex];
+        const cell = data[params.dataIndex];
         const topLeft = api.coord([cell.col - 0.5, cell.row - 0.5]);
         const size = api.size([1, 1]);
         const children = [
