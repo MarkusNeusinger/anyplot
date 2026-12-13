@@ -2,151 +2,156 @@ library: echarts
 language: javascript
 specification_id: diagnostic-regression-panel
 created: '2026-09-05T00:01:50Z'
-updated: '2026-09-05T00:15:17Z'
+updated: '2026-12-13T17:48:15Z'
 generated_by: claude-sonnet
-workflow_run: 33931023848
+workflow_run: 49141941555
 issue: 5242
-language_version: 22.23.2
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/diagnostic-regression-panel/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/diagnostic-regression-panel/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/diagnostic-regression-panel/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/diagnostic-regression-panel/javascript/echarts/plot-dark.html
-quality_score: 90
+quality_score: 83
 review:
   strengths:
-  - 'Repair loop directly addressed the prior VQ-03 finding: the Residuals vs Leverage
-    panel now uses symbolSize 11 / opacity 0.65 (down from 15 / 0.8), visibly reducing
-    marker fusion in the dense low-leverage cluster while the other three panels keep
-    prominent, clearly separated markers appropriate for ~80 points.'
-  - Complete, correct implementation of all four canonical regression diagnostic plots
-    (Residuals vs Fitted with LOWESS + zero line, Normal Q-Q with 45-degree reference,
-    Scale-Location with LOWESS, Residuals vs Leverage with Cook's distance D=0.5/1.0
-    contours).
-  - 'Deliberate, semantic use of the Imprint palette: brand green for all data points,
-    blue (palette[2]) for LOWESS smoothers, amber reserved specifically for the more
-    severe D=1.0 Cook''s-distance threshold vs. muted gray for D=0.5 — a genuine warning-severity
-    distinction rather than an arbitrary color pick.'
-  - 'Consistent labeling of the same 3 most-influential observations (#78, #29, #80)
-    by Cook''s distance across all four subplots, letting a reader track one influential
-    point across every diagnostic view.'
-  - Fully deterministic, seeded synthetic data (custom LCG + Box-Muller Gaussian)
-    with a crafted heteroscedastic, mildly curved regression plus one genuinely influential
-    high-leverage point and one high-leverage-but-not-influential point — a textbook-quality
-    diagnostic story.
-  - Both light and dark renders are fully legible with theme-correct chrome (title,
-    subplot titles, axis names, tick labels, gridlines) and identical data colors
-    between themes.
+  - 'All four canonical diagnostics are present: Residuals vs Fitted with a zero line
+    and LOWESS, Normal Q-Q with a 45-degree line, Scale-Location with LOWESS, and
+    Residuals vs Leverage with mirrored Cook''s-distance contours at D=0.5 and D=1.0
+    that close in on zero as leverage grows.'
+  - 'The same three highest-Cook''s-distance observations (#78, #29, #80) are labeled
+    in every panel through per-item label overrides on the scatter data, so a reader
+    can follow one observation across the diagnostics.'
+  - ECharts endLabel names the LOWESS curves and the contour levels in place, so no
+    legend is needed.
+  - The amber semantic anchor marks the more severe D=1.0 threshold and the muted
+    gray marks D=0.5, which makes a severity distinction rather than an arbitrary
+    color pick.
+  - 'One multi-grid option with four xAxis/yAxis pairs and markLine references (yAxis:
+    0 and a coord pair for the Q-Q diagonal) is idiomatic multi-panel ECharts.'
+  - 'Theme-correct chrome in both renders: ink and inkSoft tokens thread through titles,
+    axis names and ticks, and the data colors are identical between the themes.'
   weaknesses:
-  - 'DE-01: Aesthetic polish is solid but still stops short of exceptional — there
-    is no brief caption/annotation on any panel clarifying what it diagnoses (e.g.
-    ''flat LOWESS = linearity OK''), which would help readers unfamiliar with regression
-    diagnostics extract more value from the composite view.'
-  - 'CQ-01: The statistical helper functions (LCG PRNG, Box-Muller Gaussian, Acklam''s
-    qnorm approximation, custom LOWESS, Cook''s-distance contour solver) remain the
-    most code-heavy part of this implementation. This is justified by the absence
-    of a stats library in the browser runtime and was not meaningfully reduced by
-    this repair pass (only reformatted) — acceptable, but still a complexity outlier
-    relative to sibling JS implementations.'
-  - 'Residuals vs Leverage panel: even after the marker-size/opacity fix, the tight
-    low-leverage cluster (leverage < 0.02) still has some marker overlap simply due
-    to data density — inherent to the data rather than a styling defect, but a reader
-    zooming into that region loses individual-point resolution.'
+  - 'VQ-01 (light): the ''D=1.0'' Cook''s-distance end label is drawn at 12 px in
+    amber #DDCC77 on the #FAF8F1 page (contrast about 1.5:1) and reads faint beside
+    the other labels → a label color with at least 3:1 on the light page, for example
+    t.ink or inkMuted next to the amber line. Likely cause: endLabel color: t.amber
+    on the D=1.0 series.'
+  - 'VQ-02 (both): in the Normal Q-Q panel the ''#29'' label sits on the dashed 45-degree
+    reference line, and ''#80'' touches the neighbouring points → place the labels
+    clear of the line and of other marks (for example position ''left'' or ''right''
+    per point), never by moving the points. Likely cause: label position ''top'' for
+    every influential point in withInfluentialLabel().'
+  - 'VQ-05 (both): the Residuals vs Leverage panel''s y-axis spans -8 to 8 and its
+    x-axis 0 to 0.1, while the points lie between about -2 and 4 and below 0.065,
+    so the cloud fills about a fifth of the panel → bound the contours by the data
+    range so the points use most of the panel. Likely cause: contourYCap = Math.max(6,
+    maxAbsStdResid + 1) and contourHMax = maxLeverage * 1.35.'
+  - 'SC-02 (both): the points in the Residuals vs Leverage panel are 11 px at opacity
+    0.65, while the other three panels use 15 px at 0.8, which misses the ''same point
+    styling in all four'' property → one symbolSize and opacity in all four scatter
+    series (for example 12 px at 0.7). Likely cause: symbolSize: 11 and opacity: 0.65
+    on the subplot-4 scatter series.'
+  - 'Suggestion: the subplot titles float about 100 px above their plot areas; tying
+    their top to the grid tops would tighten the panels.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Main title "diagnostic-regression-panel · javascript · echarts · anyplot.ai" centered at top in dark ink, clearly readable. Four subplot titles ("Residuals vs Fitted", "Normal Q-Q", "Scale-Location", "Residuals vs Leverage") in medium-weight dark text above each quadrant, fully legible. Axis names (Fitted values, Residuals, Theoretical Quantiles, Standardized Residuals, √|Standardized Residuals|, Leverage) and numeric tick labels render in a softer dark gray, all readable against the light background. Gridlines are thin and subtle.
-      Data: All four panels use the same green (#009E73) circular markers, with the Residuals vs Leverage panel now using a visibly smaller/more transparent marker (symbolSize 11, opacity 0.65) than the other three panels (symbolSize 15, opacity 0.8) — a deliberate fix for the previously-flagged marker-merging issue in that denser panel. Subplots 1 and 3 show a blue LOWESS smoother line with an inline "LOWESS" end-label. Subplot 1 has a dashed muted-gray zero-reference line. Subplot 2 has a dashed muted-gray 45-degree reference line tracking the point cloud closely (near-normal residuals with light tail deviation). Subplot 4 shows two pairs of dashed Cook's-distance contour lines — gray for D=0.5, amber for D=1.0 — bracketing the point cloud, with inline end-labels. The three most influential points are consistently labeled #78, #29, #80 in bold dark text across all four panels.
-      Legibility verdict: PASS — all text is clearly readable against the light background, no light-on-light issues.
+      Background: Warm off-white #FAF8F1 across the full 2400x2400 square canvas; not pure white.
+      Chrome: The title 'diagnostic-regression-panel · javascript · echarts · anyplot.ai' is centered at the top in dark ink; the four panel titles (Residuals vs Fitted, Normal Q-Q, Scale-Location, Residuals vs Leverage) are in dark ink above each quadrant; axis names and tick labels are soft dark gray; gridlines are thin and subtle. All readable, except the amber 'D=1.0' end label in the leverage panel, which is faint on the cream page.
+      Data: Green #009E73 circles in all four panels (15 px at 0.8 in three panels, 11 px at 0.65 in the leverage panel). Blue LOWESS curves with 'LOWESS' end labels in panels 1 and 3: a U-shape in panel 1 and a mild rise in panel 3. A dashed gray zero line in panel 1 and a dashed gray 45-degree line in the Q-Q panel. In the leverage panel, mirrored dashed contours: gray for D=0.5 and amber for D=1.0, labeled at their right ends. Bold labels #78, #29 and #80 above their points in every panel; in the Q-Q panel #29 sits on the reference line. The leverage panel's points fill only a small part of its ±8 by 0-0.1 axes.
+      Legibility verdict: PASS (the D=1.0 label is low-contrast but readable)
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Same title/subtitle/axis-label/tick-label structure as the light render, now rendered in light off-white/light-gray tones. Title and subplot titles are clearly bright against the dark background; axis names and tick labels use a softer light-gray that remains legible. Gridlines are faint light lines, subtle but visible.
-      Data: Data colors are identical to the light render — same green markers (#009E73) with the same size/opacity differentiation in the Residuals vs Leverage panel, same blue LOWESS line, same gray/amber Cook's-distance contour dashes, and the same #78/#29/#80 influential-point labels now in light text (correctly flipped from dark ink to light ink for contrast on the dark background). Only the chrome (background, text, grid) flipped; the categorical/semantic data colors themselves are unchanged.
-      Legibility verdict: PASS — no dark-on-dark failures observed; all title, axis, tick, and annotation text is clearly visible against the near-black surface.
+      Background: Warm near-black #1A1A17; not pure black.
+      Chrome: The title, panel titles, axis names and ticks flip to light ink and soft light gray, all clearly readable; gridlines are faint and visible. No dark-on-dark text; the influential labels render in light ink.
+      Data: The categorical data colors are identical to the light render: the same green points, blue LOWESS, gray and amber contours (the amber D=1.0 label reads well on the dark page), and the same layout and labels.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 27
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
         score: 7
         max: 8
-        passed: true
-        comment: All titles, axis names, and tick labels explicitly sized (13-22px)
-          and readable in both themes; title fits comfortably without clipping.
+        passed: false
+        comment: Explicit sizes (title 22, panel titles 16, axis names 14, ticks 13);
+          all text readable in both themes except the amber 'D=1.0' end label, which
+          is faint on the light page (defect line).
       - id: VQ-02
         name: No Overlap
         score: 5
         max: 6
-        passed: true
-        comment: No text/text or text/data collisions observed; influential-point
-          labels are cleanly offset from markers and contour end-labels.
+        passed: false
+        comment: The Q-Q '#29' label sits on the 45-degree reference line and '#80'
+          touches neighbouring points (defect line).
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 'Fixed since attempt 1: Residuals vs Leverage panel now uses symbolSize
-          11 / opacity 0.65, resolving the previously-flagged marker merging; other
-          three panels keep prominent, well-separated markers for ~80 points.'
+        comment: Markers sized for about 80 points; lines 3 px for LOWESS and 1.5
+          px dashed for references; all visible in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/blue/amber/muted-gray combination is CVD-safe; no red-green
-          as sole signal.
+        comment: Green, blue and gray separate without relying on red-green; the amber
+          label's contrast is scored under VQ-01.
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Correct 2400x2400 canvas, nothing clipped, well-balanced 2x2 grid
-          with generous inter-panel whitespace.
+        passed: false
+        comment: 2400x2400 square, nothing clipped; the leverage panel's ±8 y-range
+          and 0.1 x-range leave the point cloud in about a fifth of the panel (defect
+          line).
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: All axes descriptively labeled per standard regression-diagnostic
-          terminology (dimensionless quantities, units not applicable).
+        comment: Standard diagnostic axis names (Fitted values, Residuals, Theoretical
+          Quantiles, Standardized Residuals, √|Standardized Residuals|, Leverage);
+          the quantities are dimensionless.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73; amber/muted anchors used correctly for D=1.0
-          vs D=0.5 severity; theme-correct backgrounds and chrome in both renders.'
+        comment: 'Points in #009E73, LOWESS in an Imprint blue, amber and muted used
+          in their semantic roles; backgrounds #FAF8F1 and #1A1A17.'
     design_excellence:
-      score: 16
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Deliberate semantic color choices (amber for the more severe threshold)
-          and inline endLabels instead of a legend show real design thought; no explanatory
-          caption per panel.
+        passed: false
+        comment: 'Beyond the baseline: a clear typographic hierarchy (bold influential
+          labels, a medium-weight panel title, soft axis ink) and a semantic amber/gray
+          severity pairing for the contours.'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: L-shaped axis lines by construction, subtle gridlines, generous whitespace
-          between quadrants.
+        passed: false
+        comment: In-place endLabels replace a legend and the contour labels sit at
+          the line ends; a loose gap between the panel titles and the plots keeps
+          it from going higher.
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Consistent influential-point labeling and labeled Cook's-distance
-          thresholds give the panel a clear analytical narrative across all four views.
+        passed: false
+        comment: 'Amber marks the D=1.0 threshold as the severe one, a focal choice
+          beyond the Notes; the crafted influential point #78 is the visible story.'
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -154,29 +159,32 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct 2x2 regression diagnostic panel.
+        comment: A 2x2 regression diagnostic panel, as specified.
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Zero line, LOWESS x2, Q-Q reference line, Cook's D=0.5/1.0 contours,
-          influential-point labels all present.
+        passed: false
+        comment: Zero line, both LOWESS smoothers, the Q-Q 45-degree line, mirrored
+          Cook's contours at 0.5 and 1.0, and three labeled influential points are
+          present; C1's same point styling in all four panels is missed (the leverage
+          panel uses 11 px at 0.65, defect line).
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: All four axis pairs match the spec exactly.
+        comment: Each panel maps the specified pair; marks at their computed values;
+          Q-Q quantiles from (rank+0.5)/n.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format; inline endLabels substitute correctly
-          for a legend.
+        comment: The title matches the required format; endLabels identify LOWESS
+          and both contour levels.
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -184,86 +192,95 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Covers heteroscedasticity, mild non-linearity, and crafted influential/high-leverage
-          points.
+        comment: Shows curvature in the residuals, heteroscedasticity in the scale-location
+          trend, a heavy Q-Q tail, and one influential and one high-leverage non-influential
+          point.
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral synthetic regression data; generic (no domain
-          framing) but appropriate for a diagnostic-technique demo.
+        comment: A neutral simulated linear fit with crafted outliers, appropriate
+          for a diagnostic-technique display.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Residual/leverage/Cook's-distance magnitudes are all in sensible
-          ranges for a textbook regression example.
+        comment: 'Checked: the D=0.5 contour sits at about 4.0 at leverage 0.06 (sqrt(0.5·2·0.94/0.06)
+          = 3.96), and the leverage and Cook''s values follow from the hat formula;
+          the spec gives no Check values.'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Several helper functions remain necessary (no stats library in-browser);
-          this repair pass only reformatted them rather than reducing complexity.
+        comment: Constants, then one Data block ending in const data, then the plot;
+          qnorm, lowess, withInfluentialLabel and cooksContourBranch are short math
+          helpers above their first use.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic via seeded LCG.
+        comment: Seeded LCG (seed 42) with Box-Muller.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; uses only window globals per the mount-node contract.
+        comment: No imports; only harness globals.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI/interactivity; complexity is proportionate to the statistical
-          task.
+        comment: ECharts has no regression or smoothing, so the written-out LOWESS
+          and qnorm are allowed by the library prompt; no fake UI.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: echarts.init with no explicit size/devicePixelRatio, animation:false
-          — matches the harness contract; plot-{theme}.png and .html both produced.
+        comment: 'echarts.init on #container without a size or DPR, animation: false;
+          the harness writes the PNG and HTML.'
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Multi-grid/multi-axis layout, markLine, endLabel — solid idiomatic
-          multi-panel ECharts usage.
+        passed: false
+        comment: One option with four grids and indexed axis pairs, markLine for the
+          reference lines, and per-item label objects in the series data.
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: Inline endLabel-based line labeling instead of a legend, and per-point
-          conditional label overrides, are distinctive ECharts-specific techniques.
+        passed: false
+        comment: Series endLabel for in-place line labeling, and markLine coord pairs
+          for the Q-Q diagonal.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-13T17:44:20Z'
 impl_tags:
   dependencies: []
   techniques:
   - subplots
   - annotations
+  - layer-composition
+  - html-export
   patterns:
   - data-generation
   dataprep:
   - regression
   styling:
   - alpha-blending
+  - grid-styling
