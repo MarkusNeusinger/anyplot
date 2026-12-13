@@ -233,7 +233,7 @@ const halo = (sel) =>
 volumeValues.forEach((v) => {
   const pts = sample((T) => wFromVolume(T, v));
   drawCurve(pts, VOL_COLOR, 1.6, "1.5 4", 0.9, moist);
-  const a = anchorAtW(pts, 3, 1.5, true);
+  const a = anchorAtW(pts, 1.8, 1.5, true);
   if (a) {
     halo(
       plot
@@ -242,7 +242,7 @@ volumeValues.forEach((v) => {
         .attr("text-anchor", "middle")
         .attr("dy", -4)
         .attr("fill", VOL_COLOR)
-        .style("font-size", "12px")
+        .style("font-size", "14px")
         .text(v.toFixed(2)),
     );
   }
@@ -252,7 +252,10 @@ volumeValues.forEach((v) => {
 enthalpyValues.forEach((h) => {
   const pts = sample((T) => wFromEnthalpy(T, h));
   drawCurve(pts, ENTH_COLOR, 1.1, "5 4", 0.62, moist);
-  const a = anchorNearSat(pts, 1.5);
+  // Slide the label a few °C down its line so it clears the wet-bulb label
+  // that sits at the same saturation crossing.
+  const near = anchorNearSat(pts, 1.5);
+  const a = near && (pts.find((p) => p.T >= near.T + 3 && p.W > W_MIN + 1.5) ?? near);
   if (a) {
     halo(
       plot
@@ -261,7 +264,7 @@ enthalpyValues.forEach((h) => {
         .attr("text-anchor", "middle")
         .attr("dy", -4)
         .attr("fill", ENTH_COLOR)
-        .style("font-size", "12px")
+        .style("font-size", "14px")
         .text(h),
     );
   }
@@ -283,7 +286,7 @@ wetBulbValues.forEach((twb) => {
         .attr("text-anchor", "middle")
         .attr("dy", -4)
         .attr("fill", WB_COLOR)
-        .style("font-size", "12px")
+        .style("font-size", "14px")
         .text(twb),
     );
   }
@@ -310,7 +313,7 @@ halo(
     .attr("y", y(wFromRH((C_T0 + C_T1) / 2, (C_RH0 + C_RH1) / 2)))
     .attr("text-anchor", "middle")
     .attr("fill", COMFORT_COLOR)
-    .style("font-size", "13px")
+    .style("font-size", "14px")
     .style("font-weight", "700")
     .text("Comfort"),
 );
@@ -338,7 +341,7 @@ rhValues.forEach((rh) => {
         .attr("text-anchor", "middle")
         .attr("dy", -5)
         .attr("fill", RH_COLOR)
-        .style("font-size", saturation ? "15px" : "12.5px")
+        .style("font-size", saturation ? "16px" : "14px")
         .style("font-weight", saturation ? "700" : "600")
         .text(saturation ? "100% (Saturation)" : rh + "%"),
     );
@@ -358,9 +361,9 @@ plot
   .attr("stroke-width", 3.2)
   .attr("marker-end", "url(#processArrow)");
 [
-  { p: p1, label: "1" },
-  { p: p2, label: "2" },
-].forEach(({ p, label }) => {
+  { p: p1, label: "1", side: 1 }, // label right of the point
+  { p: p2, label: "2", side: -1 }, // label left, clear of the arrowhead
+].forEach(({ p, label, side }) => {
   plot
     .append("circle")
     .attr("cx", p.x)
@@ -372,7 +375,8 @@ plot
   halo(
     plot
       .append("text")
-      .attr("x", p.x + 11)
+      .attr("x", p.x + side * 11)
+      .attr("text-anchor", side > 0 ? "start" : "end")
       .attr("y", p.y + 5)
       .attr("fill", t.ink)
       .style("font-size", "14px")
@@ -453,7 +457,7 @@ legendItems.forEach((it, i) => {
     .attr("x", 44)
     .attr("y", yy + 5)
     .attr("fill", t.inkSoft)
-    .style("font-size", "13.5px")
+    .style("font-size", "14px")
     .text(it.label);
 });
 
