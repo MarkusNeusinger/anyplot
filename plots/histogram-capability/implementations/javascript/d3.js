@@ -187,7 +187,7 @@ svg.append("text")
 
 // --- Capability annotation box ---
 const boxW = 195, boxH = 74;
-const boxX = iw - boxW - 12;
+const boxX = (x(TARGET) + x(USL)) / 2 - boxW / 2;
 const boxY = ih * 0.08;
 g.append("rect")
   .attr("x", boxX).attr("y", boxY)
