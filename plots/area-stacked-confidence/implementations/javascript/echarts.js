@@ -5,68 +5,54 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
+// Columns: set these to your data's column names
+const QUARTER = "Quarter"; // role: x
+const SERIES = ["Solar", "Wind", "Natural Gas"]; // role: y
+const LOWER_SUFFIX = " lower bound"; // role: extra
+const UPPER_SUFFIX = " upper bound"; // role: extra
+const Y_LABEL = "Energy Consumption (TWh)"; // role: extra
+
+// Data: replace this block with your own records, one object per row
 // Quarterly energy mix by source, TWh. Measurement uncertainty is narrow for
 // the historical quarters and widens across the forecast horizon.
 const QUARTER_COUNT = 24;
 const FORECAST_START = 16;
-
-const quarters = [];
-for (let idx = 0; idx < QUARTER_COUNT; idx++) {
-  const year = 2020 + Math.floor(idx / 4);
-  const quarter = (idx % 4) + 1;
-  quarters.push(`Q${quarter} '${String(year).slice(2)}`);
-}
-
-const solarCenter = [];
-const windCenter = [];
-const gasCenter = [];
-const uncertaintyPct = [];
-for (let idx = 0; idx < QUARTER_COUNT; idx++) {
-  solarCenter.push(38 + 3.4 * idx + 5 * Math.sin(idx / 3));
-  windCenter.push(58 + 1.9 * idx + 6 * Math.cos(idx / 4));
-  gasCenter.push(Math.max(20, 95 - 1.6 * idx));
-  uncertaintyPct.push(
-    idx < FORECAST_START
-      ? 0.05
-      : 0.05 + ((idx - (FORECAST_START - 1)) / (QUARTER_COUNT - FORECAST_START)) * 0.22
-  );
-}
-
-// Cumulative baseline BELOW each series, matching the stacking order used
-// for the central areas so each band wraps its own layer of the stack.
-const zeroBaseline = new Array(QUARTER_COUNT).fill(0);
-const windBaseline = solarCenter;
-const gasBaseline = solarCenter.map((v, idx) => v + windCenter[idx]);
-
-const absoluteBand = (center, baseline) => {
-  const lower = center.map((v, idx) => baseline[idx] + v * (1 - uncertaintyPct[idx]));
-  const upper = center.map((v, idx) => baseline[idx] + v * (1 + uncertaintyPct[idx]));
-  const width = upper.map((v, idx) => v - lower[idx]);
-  return { lower, width };
-};
-
-const seriesDefs = [
-  { name: "Solar", color: t.palette[0], center: solarCenter, ...absoluteBand(solarCenter, zeroBaseline) },
-  { name: "Wind", color: t.palette[1], center: windCenter, ...absoluteBand(windCenter, windBaseline) },
-  { name: "Natural Gas", color: t.palette[2], center: gasCenter, ...absoluteBand(gasCenter, gasBaseline) },
+const centers = [
+  (i) => 38 + 3.4 * i + 5 * Math.sin(i / 3),
+  (i) => 58 + 1.9 * i + 6 * Math.cos(i / 4),
+  (i) => Math.max(20, 95 - 1.6 * i),
 ];
+const data = Array.from({ length: QUARTER_COUNT }, (_, i) => {
+  const pct = i < FORECAST_START ? 0.05 : 0.05 + ((i - (FORECAST_START - 1)) / (QUARTER_COUNT - FORECAST_START)) * 0.22;
+  const row = { [QUARTER]: `Q${(i % 4) + 1} '${String(20 + Math.floor(i / 4))}` };
+  SERIES.forEach((name, k) => {
+    const value = centers[k](i);
+    row[name] = value;
+    row[name + LOWER_SUFFIX] = value * (1 - pct);
+    row[name + UPPER_SUFFIX] = value * (1 + pct);
+  });
+  return row;
+});
 
-// --- Series -------------------------------------------------------------
-// Each series contributes 3 ECharts series: an invisible line pinning the
-// band's lower edge, a translucent fill spanning up to the band's upper
-// edge (both sharing a private stack so the fill floats at the right
-// height), and the opaque central stacked area below. ECharts paints all
-// z:2 elements above all z:1 elements regardless of series array order, so
-// every band (z:2) must outrank every opaque area (z:1) - otherwise a
-// later-stacked series' opaque fill (e.g. Wind, Gas) paints over an
-// earlier series' band (e.g. Solar's) wherever their height ranges overlap.
+// Plot: reads only data and the constants above
+const quarters = data.map((d) => d[QUARTER]);
+const BAND_NAME = "Uncertainty band";
+
+// Each group contributes 3 ECharts series: an invisible line pinning the
+// band's lower edge, a translucent fill whose height is the band width (both
+// share a private stack so the fill floats at the right height), and the
+// opaque central stacked area. The band sits on the cumulative edge of its
+// own series, so the bands follow the stack order of the central areas.
+// ECharts paints all z:2 elements above all z:1 elements regardless of series
+// order, so every band (z:2) outranks every opaque area (z:1).
 const series = [];
-seriesDefs.forEach((s, idx) => {
+SERIES.forEach((group, gi) => {
+  const below = data.map((d) => SERIES.slice(0, gi).reduce((sum, g) => sum + (d[g] ?? 0), 0));
+  const color = t.palette[gi];
   series.push({
     type: "line",
-    stack: `band${idx}`,
-    data: s.lower,
+    stack: `band${gi}`,
+    data: data.map((d, i) => (d[group + LOWER_SUFFIX] == null ? null : below[i] + d[group + LOWER_SUFFIX])),
     lineStyle: { opacity: 0 },
     symbol: "none",
     silent: true,
@@ -75,36 +61,44 @@ seriesDefs.forEach((s, idx) => {
   });
   series.push({
     type: "line",
-    stack: `band${idx}`,
-    data: s.width,
+    stack: `band${gi}`,
+    data: data.map((d) =>
+      d[group + LOWER_SUFFIX] == null || d[group + UPPER_SUFFIX] == null ? null : d[group + UPPER_SUFFIX] - d[group + LOWER_SUFFIX]
+    ),
     lineStyle: { opacity: 0 },
     symbol: "none",
-    areaStyle: { color: s.color, opacity: 0.28 },
+    areaStyle: { color, opacity: 0.28 },
     silent: true,
     tooltip: { show: false },
     z: 2,
   });
   series.push({
-    name: s.name,
+    name: group,
     type: "line",
     stack: "total",
-    data: s.center,
+    data: data.map((d) => d[group]),
     symbol: "none",
-    itemStyle: { color: s.color },
-    lineStyle: { width: 2.5, color: s.color },
-    areaStyle: { color: s.color, opacity: 1 },
+    itemStyle: { color },
+    lineStyle: { width: 2.5, color },
+    areaStyle: { color, opacity: 1 },
     z: 1,
   });
 });
+// Legend-only entry that explains the translucent bands
+series.push({
+  name: BAND_NAME,
+  type: "line",
+  data: [],
+  itemStyle: { color: t.inkSoft, opacity: 0.35 },
+  silent: true,
+});
 
-// --- Title sizing (scales down once the string runs past the 67-char baseline) ---
+// Title sizing: scales down once the string runs past the 67-char baseline
 const TITLE = "Energy Mix by Source · area-stacked-confidence · javascript · echarts · anyplot.ai";
 const titleFontSize = Math.max(14, Math.round(22 * Math.min(1, 67 / TITLE.length)));
 
-// --- Init ---------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option ---------------------------------------------------------------
 chart.setOption({
   animation: false,
   color: t.palette,
@@ -118,11 +112,13 @@ chart.setOption({
   },
   tooltip: { trigger: "axis" },
   legend: {
-    data: seriesDefs.map((s) => s.name),
-    top: 118,
+    data: [...SERIES, { name: BAND_NAME, icon: "rect" }],
+    top: 92,
+    itemWidth: 28,
+    itemHeight: 16,
     textStyle: { color: t.ink, fontSize: 16 },
   },
-  grid: { left: 110, right: 60, top: 190, bottom: 90 },
+  grid: { left: 110, right: 60, top: 145, bottom: 90 },
   xAxis: {
     type: "category",
     data: quarters,
@@ -134,7 +130,7 @@ chart.setOption({
   },
   yAxis: {
     type: "value",
-    name: "Energy Consumption (TWh)",
+    name: Y_LABEL,
     nameLocation: "middle",
     nameGap: 70,
     nameTextStyle: { color: t.ink, fontSize: 16 },
