@@ -1,7 +1,7 @@
 // anyplot.ai
 // bubble-packed: Basic Packed Bubble Chart
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 83/100 | Updated: 2026-12-13
+// Quality: 86/100 | Updated: 2026-12-13
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -9,33 +9,33 @@ const { width: W, height: H } = window.ANYPLOT_SIZE;
 
 // Columns: set these to your data's column names
 const CATEGORY = "App category";  // role: label
-const REVENUE = "Revenue ($M per year)";  // role: value
+const REVENUE = "Revenue ($B per year)";  // role: value
 
 // Data: replace this block with your own records, one object per row
 // Global app-store revenue by category
 const data = [
-  { [CATEGORY]: "Games", [REVENUE]: 1250 },
-  { [CATEGORY]: "Social Networking", [REVENUE]: 640 },
-  { [CATEGORY]: "Entertainment", [REVENUE]: 520 },
-  { [CATEGORY]: "Photo & Video", [REVENUE]: 410 },
-  { [CATEGORY]: "Health & Fitness", [REVENUE]: 350 },
-  { [CATEGORY]: "Music", [REVENUE]: 300 },
-  { [CATEGORY]: "Productivity", [REVENUE]: 260 },
-  { [CATEGORY]: "Education", [REVENUE]: 220 },
-  { [CATEGORY]: "Finance", [REVENUE]: 195 },
-  { [CATEGORY]: "Shopping", [REVENUE]: 175 },
-  { [CATEGORY]: "Business", [REVENUE]: 150 },
-  { [CATEGORY]: "Lifestyle", [REVENUE]: 120 },
-  { [CATEGORY]: "Utilities", [REVENUE]: 95 },
-  { [CATEGORY]: "Travel", [REVENUE]: 70 },
-  { [CATEGORY]: "Food & Drink", [REVENUE]: 50 },
-  { [CATEGORY]: "Weather", [REVENUE]: 28 },
+  { [CATEGORY]: "Games", [REVENUE]: 80 },
+  { [CATEGORY]: "Social Networking", [REVENUE]: 18 },
+  { [CATEGORY]: "Entertainment", [REVENUE]: 14 },
+  { [CATEGORY]: "Photo & Video", [REVENUE]: 9 },
+  { [CATEGORY]: "Health & Fitness", [REVENUE]: 7.5 },
+  { [CATEGORY]: "Music", [REVENUE]: 6.5 },
+  { [CATEGORY]: "Productivity", [REVENUE]: 6 },
+  { [CATEGORY]: "Education", [REVENUE]: 5.5 },
+  { [CATEGORY]: "Finance", [REVENUE]: 4.5 },
+  { [CATEGORY]: "Shopping", [REVENUE]: 4 },
+  { [CATEGORY]: "Business", [REVENUE]: 3.5 },
+  { [CATEGORY]: "Lifestyle", [REVENUE]: 3 },
+  { [CATEGORY]: "Utilities", [REVENUE]: 2.2 },
+  { [CATEGORY]: "Travel", [REVENUE]: 1.6 },
+  { [CATEGORY]: "Food & Drink", [REVENUE]: 1.3 },
+  { [CATEGORY]: "Weather", [REVENUE]: 0.9 },
 ];
 
 // Plot: reads only data and the constants above
 
 // --- Layout geometry (square working area for a distortion-free pack) -------
-const titleZone = Math.round(H * 0.16);
+const titleZone = Math.round(H * 0.09);
 const sideMargin = Math.round(W * 0.05);
 const bottomMargin = Math.round(H * 0.05);
 const boxSize = Math.min(W - sideMargin * 2, H - titleZone - bottomMargin);
@@ -180,7 +180,7 @@ const bubbleData = data.map((d, i) => {
       position: "inside",
       formatter: d[CATEGORY],
       color: labelColorFor(fill),
-      fontSize: Math.max(11, Math.min(20, r * 0.18)),
+      fontSize: Math.max(14, Math.min(20, r * 0.18)),
       fontWeight: 500,
       overflow: "truncate",
       width: r * 1.7,
