@@ -1,7 +1,7 @@
 // anyplot.ai
 // dot-matrix-proportional: Dot Matrix Chart for Proportional Counts
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 83/100 | Updated: 2026-12-13
+// Quality: pending | Updated: 2026-12-13
 
 //# anyplot-orientation: square
 
