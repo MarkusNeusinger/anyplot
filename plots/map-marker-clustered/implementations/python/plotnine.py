@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 map-marker-clustered: Clustered Marker Map
 Library: plotnine 0.15.4 | Python 3.13.13
 Quality: 76/100 | Updated: 2026-05-23
@@ -17,19 +17,16 @@ from plotnine import (
     element_text,
     geom_path,
     geom_point,
-    geom_polygon,
     geom_text,
     ggplot,
     guide_legend,
     guides,
     labs,
     scale_color_manual,
-    scale_fill_identity,
     scale_size_continuous,
     theme,
 )
 from scipy.cluster.hierarchy import fcluster, linkage
-from scipy.spatial import ConvexHull
 
 
 # Theme tokens
@@ -40,77 +37,18 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette — first series is always #009E73
-CATEGORY_COLORS = {"Retail": "#009E73", "Restaurant": "#C475FD", "Service": "#AE3030", "Entertainment": "#4467A3"}
+# Imprint palette: all eight positions, assigned to categories in order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data: US West Coast retail store locations
-np.random.seed(42)
+# Constants
+N_CLUSTERS = 5  # one cluster marker per metropolitan area
 
-city_centers = {
-    "Seattle": (47.6, -122.3),
-    "Portland": (45.5, -122.7),
-    "San Francisco": (37.8, -122.4),
-    "Los Angeles": (34.1, -118.2),
-    "San Diego": (32.7, -117.2),
-}
+# Columns: set these to your table's column names
+LAT = "Latitude (°N)"  # role: lat
+LON = "Longitude (°)"  # role: lon
+CATEGORY = "Category"  # role: category
 
-# Per-city weighted categories ensure each cluster has a visually distinct dominant color
-category_types = ["Retail", "Restaurant", "Service", "Entertainment"]
-city_weights = {
-    "Seattle": [0.70, 0.10, 0.10, 0.10],  # Retail  → #009E73
-    "Portland": [0.10, 0.70, 0.10, 0.10],  # Restaurant → #C475FD
-    "San Francisco": [0.10, 0.10, 0.70, 0.10],  # Service → #AE3030
-    "Los Angeles": [0.10, 0.10, 0.10, 0.70],  # Entertainment → #4467A3
-    "San Diego": [0.70, 0.10, 0.10, 0.10],  # Retail → #009E73 (far from Seattle)
-}
-
-n_points = 300
-lats, lons, cats = [], [], []
-
-for _ in range(n_points):
-    city = np.random.choice(list(city_centers.keys()))
-    clat, clon = city_centers[city]
-    lats.append(clat + np.random.normal(0, 0.04))
-    lons.append(clon + np.random.normal(0, 0.04))
-    cats.append(np.random.choice(category_types, p=city_weights[city]))
-
-df = pd.DataFrame({"lat": lats, "lon": lons, "category": cats})
-
-# Hierarchical clustering — force exactly 5 clusters (one per city)
-Z = linkage(df[["lat", "lon"]].values, method="ward")
-df["cluster"] = fcluster(Z, t=5, criterion="maxclust")
-
-cluster_markers = (
-    df.groupby("cluster")
-    .agg(
-        lat=("lat", "mean"),
-        lon=("lon", "mean"),
-        count=("cluster", "size"),
-        category=("category", lambda x: x.mode().iloc[0]),
-    )
-    .reset_index()
-)
-cluster_markers["label"] = cluster_markers["count"].astype(str)
-
-# Convex hull polygons showing each cluster's geographic extent
-hull_rows = []
-for cluster_id in sorted(df["cluster"].unique()):
-    pts = df[df["cluster"] == cluster_id][["lon", "lat"]].values
-    if len(pts) >= 3:
-        try:
-            hull = ConvexHull(pts)
-            verts = pts[hull.vertices]
-            verts = np.vstack([verts, verts[0]])
-            cat = cluster_markers.loc[cluster_markers["cluster"] == cluster_id, "category"].iloc[0]
-            for lon_v, lat_v in verts:
-                hull_rows.append({"lon": lon_v, "lat": lat_v, "cluster": cluster_id, "category": cat})
-        except Exception:
-            pass
-
-hull_df = pd.DataFrame(hull_rows)
-hull_df["fill_color"] = hull_df["category"].map(CATEGORY_COLORS)
-
-# Simplified West Coast state outlines for geographic context
+# Basemap: simplified West Coast state outlines and the metro areas that name the clusters
 state_boundaries = pd.concat(
     [
         pd.DataFrame(
@@ -137,55 +75,97 @@ state_boundaries = pd.concat(
     ],
     ignore_index=True,
 )
+city_centers = {
+    "Seattle": (47.6, -122.3),
+    "Portland": (45.5, -122.7),
+    "San Francisco": (37.8, -122.4),
+    "Los Angeles": (34.1, -118.2),
+    "San Diego": (32.7, -117.2),
+}
 
-# City reference labels for geographic orientation
-city_label_df = pd.DataFrame(
-    [{"lat": lat + 0.65, "lon": lon, "name": city} for city, (lat, lon) in city_centers.items()]
-)
+# Data: replace this block with your own table, for example df = pd.read_csv("stores.csv")
+np.random.seed(42)
+# Per-city weighted categories ensure each cluster has a visually distinct dominant color
+category_types = ["Retail", "Restaurant", "Service", "Entertainment"]
+city_weights = {
+    "Seattle": [0.70, 0.10, 0.10, 0.10],
+    "Portland": [0.10, 0.70, 0.10, 0.10],
+    "San Francisco": [0.10, 0.10, 0.70, 0.10],
+    "Los Angeles": [0.10, 0.10, 0.10, 0.70],
+    "San Diego": [0.70, 0.10, 0.10, 0.10],
+}
+lats, lons, cats = [], [], []
+for _ in range(300):
+    city = np.random.choice(list(city_centers.keys()))
+    clat, clon = city_centers[city]
+    lats.append(clat + np.random.normal(0, 0.04))
+    lons.append(clon + np.random.normal(0, 0.04))
+    cats.append(np.random.choice(category_types, p=city_weights[city]))
+df = pd.DataFrame({LAT: lats, LON: lons, CATEGORY: cats})
 
 # Plot
+# Hierarchical clustering merges nearby points into N_CLUSTERS groups
+Z = linkage(df[[LAT, LON]].values, method="ward")
+df["cluster"] = fcluster(Z, t=N_CLUSTERS, criterion="maxclust")
+
+cluster_markers = (
+    df.groupby("cluster")
+    .agg(
+        lat=(LAT, "mean"), lon=(LON, "mean"), count=("cluster", "size"), category=(CATEGORY, lambda x: x.mode().iloc[0])
+    )
+    .reset_index()
+)
+cluster_markers["label"] = cluster_markers["count"].astype(str)
+
+# Most frequent category gets the first Imprint slot
+groups = df[CATEGORY].value_counts().index.tolist()
+category_colors = dict(zip(groups, IMPRINT_PALETTE, strict=False))
+shown_groups = [g for g in groups if g in set(cluster_markers["category"])]
+
+# City names sit left of the cluster markers, over the open ocean
+city_label_df = pd.DataFrame(
+    [{"lat": lat, "lon": lon - 0.8, "name": city} for city, (lat, lon) in city_centers.items()]
+)
+
 plot = (
     ggplot(cluster_markers, aes(x="lon", y="lat"))
-    + geom_polygon(
-        data=hull_df,
-        mapping=aes(x="lon", y="lat", group="cluster", fill="fill_color"),
-        alpha=0.13,
-        color=INK_SOFT,
-        size=0.25,
-    )
     + geom_path(
         data=state_boundaries, mapping=aes(x="lon", y="lat", group="state"), color=INK_SOFT, size=0.4, alpha=0.5
     )
-    + geom_text(data=city_label_df, mapping=aes(x="lon", y="lat", label="name"), color=INK_MUTED, size=8.5, va="bottom")
-    + geom_point(aes(size="count", color="category"), alpha=0.85, stroke=1.2)
+    + geom_text(
+        data=city_label_df, mapping=aes(x="lon", y="lat", label="name"), color=INK_SOFT, size=9, ha="right", va="center"
+    )
+    + geom_point(aes(size="count", color="category"), alpha=0.9, stroke=1.2)
     + geom_text(aes(label="label"), size=8, color="white", fontweight="bold")
-    + scale_color_manual(values=CATEGORY_COLORS, name="Category")
-    + scale_fill_identity()
-    + scale_size_continuous(range=(6, 13), name="Points in cluster")
-    + coord_fixed(ratio=0.7, xlim=(-125.5, -116.5), ylim=(31.5, 50.5))
-    + labs(title="map-marker-clustered · python · plotnine · anyplot.ai", x="Longitude (°)", y="Latitude (°N)")
+    + scale_color_manual(values=category_colors, limits=shown_groups, name=CATEGORY)
+    + scale_size_continuous(range=(6, 11), name="Points in cluster")
+    + coord_fixed(
+        ratio=1.0, xlim=(df[LON].min() - 4.4, df[LON].max() + 3.0), ylim=(df[LAT].min() - 1.2, df[LAT].max() + 1.6)
+    )
+    + labs(title="map-marker-clustered · python · plotnine · anyplot.ai", x=LON, y=LAT)
     + theme(
-        figure_size=(8, 4.5),
+        figure_size=(6, 6),
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
         panel_background=element_rect(fill=PAGE_BG),
         panel_grid_major=element_line(color=INK, size=0.3, alpha=0.10),
         panel_grid_minor=element_line(color=INK, size=0.2, alpha=0.05),
         panel_border=element_blank(),
-        axis_title=element_text(color=INK, size=10),
-        axis_text=element_text(color=INK_SOFT, size=8),
+        axis_title=element_text(color=INK, size=11),
+        axis_text=element_text(color=INK_SOFT, size=9),
         axis_line=element_blank(),
         axis_ticks=element_blank(),
         plot_title=element_text(color=INK, size=12),
         legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
-        legend_text=element_text(color=INK_SOFT, size=8),
-        legend_title=element_text(color=INK, size=9),
+        legend_key=element_rect(fill=ELEVATED_BG, color="none"),
+        legend_text=element_text(color=INK_SOFT, size=9),
+        legend_title=element_text(color=INK, size=10),
         legend_position="right",
         legend_box="vertical",
     )
     + guides(
-        color=guide_legend(override_aes={"size": 7, "alpha": 1}),
+        color=guide_legend(override_aes={"size": 8, "alpha": 1}),
         size=guide_legend(override_aes={"color": INK_SOFT, "alpha": 0.8}),
     )
 )
 
-plot.save(f"plot-{THEME}.png", dpi=400, width=8, height=4.5, units="in", verbose=False)
+plot.save(f"plot-{THEME}.png", dpi=400, width=6, height=6, units="in", verbose=False)
