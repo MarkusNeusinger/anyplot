@@ -223,18 +223,34 @@ const legend = svg.append("g").attr("transform", `translate(${margin.left},116)`
 const legendItems = [
   { symbol: "X", label: "Rising column", color: bullish },
   { symbol: "O", label: "Falling column", color: bearish },
+  { symbol: null, label: "Trend line (45°)", color: t.inkSoft },
 ];
 let legendX = 0;
 for (const item of legendItems) {
   const entry = legend.append("g").attr("transform", `translate(${legendX},0)`);
-  entry
-    .append("text")
-    .attr("fill", item.color)
-    .style("font-size", "20px")
-    .style("font-weight", 700)
-    .style("font-family", "monospace")
-    .text(item.symbol);
-  entry
+  if (item.symbol) {
+    entry
+      .append("text")
+      .attr("y", 0)
+      .attr("dominant-baseline", "middle")
+      .attr("fill", item.color)
+      .style("font-size", "20px")
+      .style("font-weight", 700)
+      .style("font-family", "monospace")
+      .text(item.symbol);
+  } else {
+    entry
+      .append("line")
+      .attr("x1", 0)
+      .attr("x2", 20)
+      .attr("y1", 0)
+      .attr("y2", 0)
+      .attr("stroke", item.color)
+      .attr("stroke-width", 1.5)
+      .attr("stroke-dasharray", "5,4")
+      .attr("opacity", 0.7);
+  }
+  const label = entry
     .append("text")
     .attr("x", 26)
     .attr("y", 0)
@@ -242,7 +258,7 @@ for (const item of legendItems) {
     .attr("fill", t.inkSoft)
     .style("font-size", "15px")
     .text(item.label);
-  legendX += 26 + item.label.length * 8.5 + 40;
+  legendX += 26 + label.node().getBBox().width + 40;
 }
 
 // --- Subtitle: box size + reversal setting ---------------------------------
