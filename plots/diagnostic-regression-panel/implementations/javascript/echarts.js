@@ -1,7 +1,7 @@
 // anyplot.ai
 // diagnostic-regression-panel: Regression Diagnostic Panel (Four-Plot Display)
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 90/100 | Created: 2026-09-05
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 83/100 | Updated: 2026-12-13
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
@@ -9,32 +9,17 @@ const t = window.ANYPLOT_TOKENS;
 // default-style-guide.md "Theme-adaptive Chrome" semantic anchors table).
 const inkMuted = t.theme === "light" ? "#6B6A63" : "#A8A79F";
 
-// --- Deterministic PRNG (LCG + Box-Muller) ---------------------------------
-function makeLcg(seed) {
-  let state = seed >>> 0;
-  return function uniform() {
-    state = (1664525 * state + 1013904223) >>> 0;
-    return state / 4294967296;
-  };
-}
-function makeGaussian(uniform) {
-  let spare = null;
-  return function gaussian(mean, sd) {
-    if (spare !== null) {
-      const z = spare;
-      spare = null;
-      return mean + sd * z;
-    }
-    let u1 = 0;
-    do {
-      u1 = uniform();
-    } while (u1 <= 1e-12);
-    const u2 = uniform();
-    const mag = Math.sqrt(-2 * Math.log(u1));
-    spare = mag * Math.sin(2 * Math.PI * u2);
-    return mean + sd * mag * Math.cos(2 * Math.PI * u2);
-  };
-}
+// Constants
+const NUM_PARAMS = 2; // intercept + slope of the simple linear fit
+const INFLUENTIAL_COUNT = 3; // observations labelled by highest Cook's distance
+const LOWESS_FRAC = 0.6; // share of the points in each LOWESS neighbourhood
+
+// Columns: set these to your data's column names
+const FITTED = "Fitted values"; // role: fitted
+const RESIDUAL = "Residuals"; // role: residuals
+const STD_RESIDUAL = "Standardized Residuals"; // role: std_residuals
+const LEVERAGE = "Leverage"; // role: leverage
+const COOKS_D = "Cook's distance"; // role: cooks_d
 
 // --- Inverse normal CDF (Acklam's rational approximation) ------------------
 function qnorm(p) {
@@ -116,8 +101,36 @@ function lowess(xValues, yValues, frac) {
   return sortedX.map((x, i) => [x, fitted[i]]);
 }
 
-// --- Data: simulate a regression with heteroscedasticity, mild curvature ---
-// and two crafted high-leverage points (one influential, one not) ----------
+// Data: replace this block with your own records, one object per row. It
+// simulates a regression with heteroscedasticity, mild curvature and three
+// crafted points (one influential, one high-leverage but not influential, one
+// moderate-leverage outlier), then derives the diagnostics of the linear fit.
+const data = (() => {
+const makeLcg = (seed) => {
+  let state = seed >>> 0;
+  return () => {
+    state = (1664525 * state + 1013904223) >>> 0;
+    return state / 4294967296;
+  };
+};
+const makeGaussian = (uniform) => {
+  let spare = null;
+  return (mean, sd) => {
+    if (spare !== null) {
+      const z = spare;
+      spare = null;
+      return mean + sd * z;
+    }
+    let u1 = 0;
+    do {
+      u1 = uniform();
+    } while (u1 <= 1e-12);
+    const u2 = uniform();
+    const mag = Math.sqrt(-2 * Math.log(u1));
+    spare = mag * Math.sin(2 * Math.PI * u2);
+    return mean + sd * mag * Math.cos(2 * Math.PI * u2);
+  };
+};
 const uniform = makeLcg(42);
 const gaussian = makeGaussian(uniform);
 
@@ -154,28 +167,40 @@ const intercept = meanY - slope * meanX;
 const fittedValues = predictor.map((x) => intercept + slope * x);
 const residuals = response.map((y, i) => y - fittedValues[i]);
 
-const numParams = 2; // intercept + slope
 let sumSquaredResid = 0;
 residuals.forEach((r) => {
   sumSquaredResid += r * r;
 });
-const residualScale = Math.sqrt(sumSquaredResid / (n - numParams));
+const residualScale = Math.sqrt(sumSquaredResid / (n - NUM_PARAMS));
 
-const leverage = predictor.map((x) => 1 / n + (x - meanX) ** 2 / sumSquaredX);
-const standardizedResiduals = residuals.map(
-  (r, i) => r / (residualScale * Math.sqrt(1 - leverage[i])),
+const hat = predictor.map((x) => 1 / n + (x - meanX) ** 2 / sumSquaredX);
+const stdResiduals = residuals.map(
+  (r, i) => r / (residualScale * Math.sqrt(1 - hat[i])),
 );
+return predictor.map((_, i) => ({
+  [FITTED]: fittedValues[i],
+  [RESIDUAL]: residuals[i],
+  [STD_RESIDUAL]: stdResiduals[i],
+  [LEVERAGE]: hat[i],
+  [COOKS_D]: (stdResiduals[i] ** 2 * hat[i]) / (NUM_PARAMS * (1 - hat[i])),
+}));
+})();
+
+// Plot: reads only data and the constants above
+const fittedValues = data.map((d) => d[FITTED]);
+const residuals = data.map((d) => d[RESIDUAL]);
+const standardizedResiduals = data.map((d) => d[STD_RESIDUAL]);
+const leverage = data.map((d) => d[LEVERAGE]);
+const cooksDistance = data.map((d) => d[COOKS_D]);
+const n = data.length;
 const sqrtAbsStdResiduals = standardizedResiduals.map((r) =>
   Math.sqrt(Math.abs(r)),
 );
-const cooksDistance = standardizedResiduals.map(
-  (r, i) => (r * r * leverage[i]) / (numParams * (1 - leverage[i])),
-);
 
-const rankByCooksD = predictor
+const rankByCooksD = data
   .map((_, i) => i)
   .sort((a, b) => cooksDistance[b] - cooksDistance[a]);
-const influentialIdx = new Set(rankByCooksD.slice(0, 3));
+const influentialIdx = new Set(rankByCooksD.slice(0, INFLUENTIAL_COUNT));
 
 function withInfluentialLabel(x, y, obsIdx) {
   if (!influentialIdx.has(obsIdx)) return [x, y];
@@ -193,10 +218,10 @@ function withInfluentialLabel(x, y, obsIdx) {
 }
 
 // --- Subplot 1: Residuals vs Fitted -----------------------------------------
-const residualsVsFittedData = predictor.map((x, i) =>
+const residualsVsFittedData = data.map((_, i) =>
   withInfluentialLabel(fittedValues[i], residuals[i], i),
 );
-const residualsLowess = lowess(fittedValues, residuals, 0.6);
+const residualsLowess = lowess(fittedValues, residuals, LOWESS_FRAC);
 
 // --- Subplot 2: Normal Q-Q ---------------------------------------------------
 const sortedByStdResid = standardizedResiduals
@@ -219,13 +244,17 @@ const qqRange = [
 ];
 
 // --- Subplot 3: Scale-Location -----------------------------------------------
-const scaleLocationData = predictor.map((x, i) =>
+const scaleLocationData = data.map((_, i) =>
   withInfluentialLabel(fittedValues[i], sqrtAbsStdResiduals[i], i),
 );
-const scaleLocationLowess = lowess(fittedValues, sqrtAbsStdResiduals, 0.6);
+const scaleLocationLowess = lowess(
+  fittedValues,
+  sqrtAbsStdResiduals,
+  LOWESS_FRAC,
+);
 
 // --- Subplot 4: Residuals vs Leverage, with Cook's distance contours --------
-const residualsVsLeverageData = predictor.map((x, i) =>
+const residualsVsLeverageData = data.map((_, i) =>
   withInfluentialLabel(leverage[i], standardizedResiduals[i], i),
 );
 const maxLeverage = Math.max(...leverage);
@@ -235,13 +264,13 @@ const contourYCap = Math.max(6, maxAbsStdResid + 1);
 
 function cooksContourBranch(cooksD, sign) {
   const hMin =
-    (cooksD * numParams) / (contourYCap * contourYCap + cooksD * numParams);
+    (cooksD * NUM_PARAMS) / (contourYCap * contourYCap + cooksD * NUM_PARAMS);
   const points = [];
   const steps = 50;
   for (let i = 0; i <= steps; i += 1) {
     const h = hMin + (contourHMax - hMin) * (i / steps);
     if (h <= 0 || h >= 1) continue;
-    const underRoot = (cooksD * numParams * (1 - h)) / h;
+    const underRoot = (cooksD * NUM_PARAMS * (1 - h)) / h;
     if (underRoot < 0) continue;
     points.push([h, sign * Math.sqrt(underRoot)]);
   }
@@ -286,7 +315,7 @@ chart.setOption({
     {
       gridIndex: 0,
       type: "value",
-      name: "Fitted values",
+      name: FITTED,
       nameLocation: "middle",
       nameGap: 32,
       nameTextStyle: { color: t.inkSoft, fontSize: 14 },
@@ -308,7 +337,7 @@ chart.setOption({
     {
       gridIndex: 2,
       type: "value",
-      name: "Fitted values",
+      name: FITTED,
       nameLocation: "middle",
       nameGap: 32,
       nameTextStyle: { color: t.inkSoft, fontSize: 14 },
@@ -319,7 +348,7 @@ chart.setOption({
     {
       gridIndex: 3,
       type: "value",
-      name: "Leverage",
+      name: LEVERAGE,
       nameLocation: "middle",
       nameGap: 32,
       min: 0,
@@ -333,7 +362,7 @@ chart.setOption({
     {
       gridIndex: 0,
       type: "value",
-      name: "Residuals",
+      name: RESIDUAL,
       nameLocation: "middle",
       nameGap: 46,
       nameTextStyle: { color: t.inkSoft, fontSize: 14 },
@@ -344,7 +373,7 @@ chart.setOption({
     {
       gridIndex: 1,
       type: "value",
-      name: "Standardized Residuals",
+      name: STD_RESIDUAL,
       nameLocation: "middle",
       nameGap: 46,
       nameTextStyle: { color: t.inkSoft, fontSize: 14 },
@@ -355,7 +384,7 @@ chart.setOption({
     {
       gridIndex: 2,
       type: "value",
-      name: "√|Standardized Residuals|",
+      name: `√|${STD_RESIDUAL}|`,
       nameLocation: "middle",
       nameGap: 46,
       nameTextStyle: { color: t.inkSoft, fontSize: 14 },
@@ -366,7 +395,7 @@ chart.setOption({
     {
       gridIndex: 3,
       type: "value",
-      name: "Standardized Residuals",
+      name: STD_RESIDUAL,
       nameLocation: "middle",
       nameGap: 46,
       nameTextStyle: { color: t.inkSoft, fontSize: 14 },

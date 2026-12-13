@@ -1,7 +1,7 @@
 // anyplot.ai
 // density-rug: Density Plot with Rug Marks
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-13
+// Quality: 87/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -92,7 +92,13 @@ chart.setOption({
   },
   legend: {
     top: 46,
-    data: ["KDE density", "Individual trials (rug)"],
+    // Glyphs match the marks: a plain line for the KDE, a thin vertical tick for the rug
+    data: [
+      { name: "KDE density", icon: "path://M0,0.1 L0,0 L30,0 L30,3 L0,3 Z" },
+      { name: "Individual trials (rug)", icon: "path://M0,0 L3,0 L3,30 L0,30 Z" },
+    ],
+    itemWidth: 30,
+    itemHeight: 16,
     textStyle: { color: t.ink, fontSize: 16 },
   },
   grid: { left: 110, right: 60, top: 110, bottom: 90 },
@@ -114,6 +120,8 @@ chart.setOption({
     axisLabel: {
       color: t.inkSoft,
       fontSize: 14,
+      showMinLabel: false,
+      showMaxLabel: false,
       formatter: (value) => Math.round(value).toString(),
     },
     splitLine: { show: false },
@@ -130,6 +138,8 @@ chart.setOption({
     axisLabel: {
       color: t.inkSoft,
       fontSize: 14,
+      showMinLabel: false,
+      showMaxLabel: false,
       formatter: (value) => (value < 0 ? "" : value.toFixed(4)),
     },
     splitLine: { show: false },
@@ -158,7 +168,7 @@ chart.setOption({
       type: "custom",
       coordinateSystem: "cartesian2d",
       data: values,
-      itemStyle: { color: t.palette[0], opacity: 0.3 },
+      itemStyle: { color: t.palette[0], opacity: 1 },
       z: 3,
       renderItem: (params, api) => {
         const value = api.value(0);
