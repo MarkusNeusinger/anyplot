@@ -2,67 +2,55 @@ library: d3
 language: javascript
 specification_id: flamegraph-basic
 created: '2026-06-08T20:53:33Z'
-updated: '2026-06-08T21:01:23Z'
-generated_by: claude-opus
-workflow_run: 27165827282
+updated: '2026-12-13T09:30:20Z'
+generated_by: claude-sonnet
+workflow_run: 49092295147
 issue: 4665
-language_version: 22.22.3
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/flamegraph-basic/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/flamegraph-basic/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/flamegraph-basic/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/flamegraph-basic/javascript/d3/plot-dark.html
-quality_score: 90
+quality_score: 85
 review:
   strengths:
-  - Uses d3.hierarchy + d3.partition idiomatically — the canonical d3 pattern for
-    flame-graph layout that would require manual work in almost any other JS library.
-  - 'Perfect Imprint palette compliance: top module (http_handler) gets #009E73, the
-    next two modules (worker, runtime_gc) follow canonical palette order, and the
-    ''main'' root is rendered with a theme-adaptive muted anchor so the categorical
-    pool stays clean.'
-  - 'Theme chrome is correctly threaded through tokens — light render is on #FAF8F1
-    with dark ink, dark render is on #1A1A17 with light ink; data colors are identical
-    across themes as required.'
-  - Thoughtful per-fill text-color picker (FILL_TO_TEXT map) ensures function labels
-    stay readable on every palette swatch instead of using a single luminance heuristic
-    that misclassifies ochre and cyan.
-  - Function-name labels truncate cleanly with an ellipsis when the bar is too narrow,
-    with a hard cutoff at <3 chars so narrow bars don't get illegible stubs.
-  - 'Title is exactly the required format: ''flamegraph-basic · javascript · d3 ·
-    anyplot.ai'', and the subtitle explains that bar width ∝ time in stack — strong
-    data storytelling cue.'
-  - Canvas is 3200×1800 (landscape, exact target) and svg is sized from window.ANYPLOT_SIZE
-    — no hard-coded pixel dimensions.
+  - d3.hierarchy().sum().sort() with d3.partition is the canonical d3 flame-graph
+    layout; every callee sits on its caller within its width and parent self-time
+    shows as the gap above it.
+  - 'Imprint compliance: the largest module takes #009E73, the next two follow canonical
+    order, and the root uses the theme-adaptive muted anchor; categorical colors are
+    identical in both themes.'
+  - Monospace function names with a per-fill text color map keep in-bar labels readable
+    on green, lavender and blue; names truncate with an ellipsis and stubs under 3
+    characters are dropped.
+  - 'Theme chrome is threaded through tokens: ink title, inkSoft ticks, legend and
+    caption read cleanly on both surfaces.'
+  - Legend items are measured with getComputedTextLength and centered under the title.
+  - 'Adaptable layout: role constants and one Data block of records; domains and modules
+    come from the data.'
   weaknesses:
-  - Stack-trace count (32 unique stacks) is below the spec's stated range of 50–500.
-    Add ~20 more synthetic stacks (e.g. extra worker job paths or a second http endpoint
-    cluster) so the data sits inside the spec's lower bound.
-  - Title fontsize 22px renders the mandated long title at roughly ~30% of the 3200px
-    width — visually small relative to the canvas. Consider bumping to 26–30px so
-    the title comfortably occupies ~50–70% of plot width per the proportional-sizing
-    guidance.
-  - 'Design Excellence is solid but not exceptional: the bars themselves are flat
-    fills with only a 1px page-bg stroke separating siblings. Consider a subtle hierarchy
-    cue (e.g. slightly darker shade for deeper frames, or a soft inner shadow on the
-    root) to lift DE-01 beyond ''well-configured defaults''.'
-  - buildTree includes an IIFE-based post-processing strip() pass over the tree that's
-    slightly more cleverness than KISS calls for; inlining the cleanup into the build
-    loop would shorten the data-prep block.
+  - 'VQ-01 (dark): the ''main'' root label is light #F0EFE8 on the dark muted anchor
+    #A8A79F, about 2:1, and reads faint → dark text #1A1A17 on that fill (about 8:1).
+    Likely cause: pickTextColor falls back to TEXT_LIGHT because the mutedAnchor hex
+    is not in FILL_TO_TEXT.'
+  - 'CQ-04 (code): lines 81–94 build the nested tree from the semicolon paths by hand,
+    which d3.stratify().path() computes → d3.stratify().path((d) => "/" + d[STACK].split(";").join("/"))(stacks)
+    and .sum((d) => d ? d[VALUE] : 0). Likely cause: a hand-written path-to-tree loop.'
+  - 'Suggestion: the mandated title at 22 px spans about a third of the width; a few
+    px more would give the header more presence.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white (#FAF8F1), no pure white anywhere — matches the Imprint light surface.
-      Chrome: Title "flamegraph-basic · javascript · d3 · anyplot.ai" rendered in dark ink at top center, easily readable.
-        Legend below the title shows three module swatches (http_handler in #009E73, worker in #C475FD, runtime_gc in #4467A3) with dark labels.
-        X-axis along the bottom shows cumulative-sample tick labels 0..1,000 in soft ink (#6B6A63-ish) and a one-line caption "Cumulative CPU samples (1,015 total) — bar width ∝ time in stack" centered beneath the axis. All chrome is readable.
-      Data: 7 horizontal rows of bars stacked bottom-to-top. Bottom row is a single full-width "main" bar in muted gray (the theme's soft anchor, outside the categorical pool). Above it, the categorical layer is split into http_handler (green, dominant), worker (lavender), and runtime_gc (blue) — first series is correctly #009E73. Function-name labels are baked into wide-enough bars (e.g. dispatch, get_user, db_query, db_transaction, execute, deserialize_rows, process_job, aggregate_m…, mark_ph…); narrow bars use a "…" ellipsis or omit text entirely. Text color is picked per-fill for contrast (light text on green/blue/lavender-rose, dark text where the swatch is light).
-      Legibility verdict: PASS — every chrome element and every label inside a wide bar reads cleanly against the warm-off-white surface.
+      Background: warm off-white #FAF8F1, no pure white.
+      Chrome: bold dark-ink title 'flamegraph-basic · javascript · d3 · anyplot.ai' top center; centered legend below it (http_handler, worker, runtime_gc swatches with soft-ink labels); x-axis ticks 0–1,300 in soft ink and caption 'Cumulative CPU samples (1,331 total) — bar width ∝ time in stack'. All readable.
+      Data: 8 rows of frames, root 'main' full-width in the muted grey #6B6A63 at the bottom; http_handler (#009E73, about 69 %), worker (#C475FD) and runtime_gc (#4467A3) above it, every callee inside its caller's width, thin page-colored separators between siblings, gaps where parents have self time. Monospace names inside wide frames (dispatch, get_user, db_query, execute, process_job, deserialize…), light text on green and blue, dark text on lavender; narrow frames unlabeled.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black (~#1A1A17), no pure black — matches the Imprint dark surface.
-      Chrome: Title at top is rendered in light ink, legend swatches identical to the light render with light labels, X-axis ticks and caption all in light soft-ink. No dark-on-dark text anywhere — title, legend labels, tick labels, and subtitle are all clearly readable against the dark surface.
-      Data: Colors are pixel-identical to the light render — http_handler stays #009E73, worker stays #C475FD, runtime_gc stays #4467A3, and the "main" root bar uses the dark-theme muted anchor (light gray). Only the chrome flipped; the data palette did not. Brand green #009E73 remains highly visible against the dark surface.
-      Legibility verdict: PASS — no dark-on-dark failures, all text reads.
+      Background: warm near-black #1A1A17, no pure black.
+      Chrome: title in light ink, legend labels, ticks and caption in light soft ink; no dark-on-dark text.
+      Data: categorical colors identical to the light render (#009E73, #C475FD, #4467A3); the root switches to the dark muted anchor #A8A79F. Its 'main' label stays light #F0EFE8 and is faint on that light grey (about 2:1), still legible; all other in-bar labels read as in light.
+      Legibility verdict: PASS (one weak-contrast root label, see VQ-01)
   criteria_checklist:
     visual_quality:
       score: 29
@@ -72,82 +60,82 @@ review:
         name: Text Legibility
         score: 7
         max: 8
-        passed: true
-        comment: 'Font sizes explicitly set (title 22px, ticks 14px, legend 16px,
-          labels 15px mono) and all text readable in both themes. -1: title at 22px
-          occupies only ~30% of the 3200px canvas width — below the proportional-sizing
-          comfort range.'
+        passed: false
+        comment: 'The ''main'' root label is light #F0EFE8 text on the dark render''s
+          muted anchor #A8A79F (about 2:1) and reads faint (defect line); every other
+          label, tick and title reads cleanly in both themes; sizes set explicitly
+          (22/16/15/14 px).'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlaps anywhere; bar labels are clipped with ellipsis before
-          they could collide with neighbors.
+        comment: No text collides; in-bar labels truncate with an ellipsis inside
+          their own bar.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bar rows are tall and clearly distinct; sibling bars separated by
-          a 1px page-bg stroke.
+        comment: Rows are tall and distinct, thin page-colored separators keep siblings
+          apart; narrow unlabeled frames are permitted by the spec.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette is CVD-safe; per-fill text color picker keeps in-bar
-          labels readable on every swatch.
+        comment: Three Imprint hues of distinct families, CVD-safe; no red-green signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas exactly 3200x1800, bars fill the plotting area, no overflow,
-          margins balanced.
+        comment: 3200x1800 landscape, frames fill the plot area, no overflow, balanced
+          margins.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: X-axis caption includes units ('CPU samples') and explains the encoding.
+        comment: X-axis titled 'Cumulative CPU samples' with the total; depth reads
+          from the stacked rows.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First categorical series = #009E73; next two follow canonical Imprint
-          order (#C475FD, #4467A3); ''main'' root uses muted anchor; backgrounds #FAF8F1
-          / #1A1A17 in light/dark.'
+        comment: 'Largest module #009E73, then #C475FD and #4467A3 in canonical Imprint
+          order; root on the theme-adaptive muted anchor; #FAF8F1 / #1A1A17 backgrounds;
+          categorical colors identical across themes. The spec''s warm-palette note
+          cannot override Imprint compliance.'
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Above generic defaults: thoughtful per-fill text color, muted anchor
-          for the root, monospace family for function names. Could go further with
-          shading or hierarchy cues to read as truly publication-grade.'
+        comment: Monospace face for function names separates code identifiers from
+          the sans chrome; per-fill text color map; root on a neutral muted anchor
+          so the categorical pool marks only modules.
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Minimal chrome — no extraneous spines, generous whitespace, subtle
-          1px gap between siblings. Could tighten further (e.g. lighter axis domain
-          stroke).
+        comment: Pixel-measured, tightly centered legend under the title; axis aligned
+          flush with the frames, outer tick removed.
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Modules sorted by total samples so the biggest gets #009E73, immediately
-          telling the viewer where CPU time goes. Subtitle reinforces the encoding.'
+        comment: Modules ordered by total samples so the dominant one takes the brand
+          green and the eye lands on where CPU time goes; caption states the total.
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -155,123 +143,121 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct flame graph: root at bottom, callees stacked above, width
-          proportional to cumulative samples.'
+        comment: 'Correct flame graph: root at the bottom, callees stacked within
+          the caller''s width.'
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 'All structural features present (hierarchy, width encoding, in-bar
-          labels, adjacent siblings, function names). -1: 32 unique stacks is below
-          the spec''s stated 50–500 size range.'
+        comment: 'All Notes bullets met: depth rows, width by samples, adjacent siblings,
+          in-bar names where they fit, distinguishable adjacent frames.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Depth correctly maps to row (root at bottom); cumulative samples
-          correctly map to x extent.
+        comment: Depth maps to rows, cumulative samples to x; axis spans exactly 0
+          to the total.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title is exactly 'flamegraph-basic · javascript · d3 · anyplot.ai';
-          legend labels match module names.
+        comment: Title 'flamegraph-basic · javascript · d3 · anyplot.ai'; module legend
+          matches the bar colors.
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Shows depth variation, multiple modules, varying bar widths, parent
-          self-time gaps. Slightly limited by the low stack count.
+        comment: Varied depths (up to 8 frames), parent self-time gaps, three modules
+          of very different weight, narrow and wide frames.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible web-service CPU profile (HTTP handler, worker, GC) with
-          realistic function names and a neutral, business-appropriate domain.
+        comment: Plausible, neutral web-service CPU profile (HTTP handler, worker,
+          GC) with realistic function names.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Sample counts (8–112 per leaf, 1,015 total) are sensible for a profiling
-          snapshot; module-level totals reflect realistic proportions.
+        comment: Leaf sample counts 5–112; checked the axis total matches the summed
+          values; the spec has no Check values.
     code_quality:
       score: 9
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Mostly linear — data, build tree, layout, draw. The IIFE-based strip()
-          pass and two helper functions push it just past minimal.
+        comment: 'Reads top to bottom: constants, Data block, tree build, layout,
+          bars, axis, legend, title; only a one-line topModule helper.'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hard-coded data, fully deterministic across renders.
+        comment: Hard-coded data, deterministic.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports/requires — uses the d3 global and ANYPLOT_TOKENS as the
-          contract dictates.
+        comment: No imports; d3 global per the harness contract.
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Readable, commented at the right level, no fake interactivity.
+        passed: false
+        comment: The nested tree is built from the semicolon paths by a hand-written
+          loop that d3.stratify().path() computes (defect line).
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Browser-render harness produces plot-light.png/.html and plot-dark.png/.html;
-          no bare plot.png.
+        comment: 'Mount-node contract: svg sized from ANYPLOT_SIZE into #container;
+          no animation; harness writes plot-{theme}.png/.html.'
     library_mastery:
-      score: 10
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: Uses d3.hierarchy, d3.partition, d3.scaleOrdinal, d3.scaleLinear,
-          d3.axisBottom, d3.format, and selection.join — exactly the high-level d3
-          patterns.
+        comment: d3.hierarchy().sum().sort(), d3.partition, selection.join over the
+          nodes, scaleLinear + axisBottom, d3.format.
       - id: LM-02
         name: Distinctive Features
-        score: 5
+        score: 2
         max: 5
         passed: true
-        comment: d3.partition + d3.hierarchy is the canonical d3 layout for flame
-          graphs; replicating this in Chart.js / ECharts / Plotly would require hand-rolling
-          the partition math.
-    score_caps_applied: []
-    total: 90
+        comment: d3.partition as the flame-graph layout and getComputedTextLength
+          to measure and center the legend.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T09:26:41Z'
 impl_tags:
   dependencies: []
   techniques:
   - custom-legend
-  - annotations
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
-  - minimal-chrome
+  - edge-highlighting
