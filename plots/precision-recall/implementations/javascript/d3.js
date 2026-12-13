@@ -9,7 +9,7 @@ const margin = { top: 140, right: 90, bottom: 110, left: 130 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data: fraud-detection classifier scores (in-memory, deterministic) ----
+// Seeded generator: the browser has no seedable RNG
 let seed = 42;
 function rand() {
   seed = (seed * 1103515245 + 12345) & 0x7fffffff;
@@ -24,25 +24,28 @@ function sigmoid(z) {
   return 1 / (1 + Math.exp(-z));
 }
 
-const nTransactions = 2000;
-const fraudRate = 0.08;
-const samples = [];
-for (let i = 0; i < nTransactions; i++) {
-  const isFraud = rand() < fraudRate ? 1 : 0;
-  const logit = isFraud ? gaussian() * 1.05 + 1.9 : gaussian() * 1.05 - 0.4;
-  samples.push({ label: isFraud, score: sigmoid(logit) });
-}
+// Columns: set these to your data's column names
+const IS_FRAUD = "Is fraud"; // role: y_true
+const SCORE = "Fraud score"; // role: y_scores
 
-const positives = samples.reduce((sum, d) => sum + d.label, 0);
-const baselinePrecision = positives / nTransactions;
+// Data: fraud-detection classifier scores, one object per transaction (1 = fraud)
+const data = Array.from({ length: 2000 }, () => {
+  const isFraud = rand() < 0.08 ? 1 : 0;
+  const logit = isFraud ? gaussian() * 1.05 + 1.9 : gaussian() * 1.05 - 0.4;
+  return { [IS_FRAUD]: isFraud, [SCORE]: sigmoid(logit) };
+});
+
+// Plot
+const positives = data.reduce((sum, d) => sum + d[IS_FRAUD], 0);
+const baselinePrecision = positives / data.length;
 
 // --- Precision-recall curve (threshold sweep from high score to low) -------
-const sorted = samples.slice().sort((a, b) => b.score - a.score);
+const sorted = data.slice().sort((a, b) => b[SCORE] - a[SCORE]);
 let tp = 0;
 let fp = 0;
 const curve = [{ recall: 0, precision: 1 }];
 for (const d of sorted) {
-  if (d.label === 1) tp++;
+  if (d[IS_FRAUD] === 1) tp++;
   else fp++;
   curve.push({ recall: tp / positives, precision: tp / (tp + fp) });
 }
