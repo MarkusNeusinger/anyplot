@@ -1,7 +1,7 @@
 // anyplot.ai
 // circlepacking-basic: Circle Packing Chart
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-13
+// Quality: 86/100 | Updated: 2026-12-13
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -52,7 +52,7 @@ const data = [
 // Plot: build the tree from the rows
 const byId = {};
 data.forEach((d) => {
-  byId[d[ID]] = { value: d[VALUE], label: String(d[LABEL] ?? d[ID]), parent: d[PARENT], children: [] };
+  byId[d[ID]] = { id: d[ID], value: d[VALUE], label: String(d[LABEL] ?? d[ID]), parent: d[PARENT], children: [] };
 });
 // A row whose parent is absent is left out, like a row without a value.
 data.forEach((d) => {
@@ -165,6 +165,7 @@ const flatten = (node, depth, color) => {
     amount: node.total,
     color,
     parentId: node.parent,
+    id: node.id,
   });
   node.children.forEach((child, idx) => {
     const childColor = depth === 0 ? t.palette[idx % t.palette.length] : color;
@@ -193,6 +194,27 @@ const DIVISION_FONT = 22;
 const LEAF_FONT_MIN = 12;
 const LEAF_FONT_MAX = 17;
 
+const divisionSpots = (r) => {
+  const spots = [];
+  for (let dy = -r * 0.95; dy <= r * 0.95; dy += r * 0.05) {
+    for (let dx = -r * 0.9; dx <= r * 0.9; dx += r * 0.05) spots.push({ dx, dy });
+  }
+  spots.sort((a, b) => a.dy - b.dy || Math.abs(a.dx) - Math.abs(b.dx));
+  // Fallback when no spot inside is wide enough: straddle the rim, in the gap
+  // between divisions, starting at the top and sweeping around.
+  for (let k = 0; k < 72; k += 1) {
+    const angle = -Math.PI / 2 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * (Math.PI / 36);
+    for (let f = 1; f <= 1.35; f += 0.05) spots.push({ dx: Math.cos(angle) * r * f, dy: Math.sin(angle) * r * f, outside: true });
+  }
+  return spots;
+};
+// True when a rectangle touches a circle (closest rectangle point inside it).
+const rectHitsCircle = (rect, c, margin) => {
+  const nx = Math.max(rect.x1, Math.min(c.x, rect.x2));
+  const ny = Math.max(rect.y1, Math.min(c.y, rect.y2));
+  return Math.hypot(nx - c.x, ny - c.y) < c.r + margin;
+};
+
 const labelCandidates = [];
 flatData.forEach((d, idx) => {
   if (d.depth === 0) return;
@@ -204,10 +226,15 @@ flatData.forEach((d, idx) => {
       metric: Infinity, // division rims are reserved space, never evicted by a leaf
       text: d.label,
       maxFontSize: DIVISION_FONT,
-      minFontSize: DIVISION_FONT,
+      minFontSize: DIVISION_FONT - 6,
       bold: true,
       charW: 0.62,
-      positions: [{ dx: 0, dy: -d.r * 0.62 }],
+      // Grid of spots inside the division, topmost first; tryPlace keeps only
+      // those whose chip stays clear of every leaf circle of the division.
+      positions: divisionSpots(d.r),
+      avoid: flatData.filter((l) => l.depth === 2),
+      others: flatData.filter((o) => o.depth === 1 && o !== d),
+      home: d,
     });
   } else {
     if (rPx < 34) return;
@@ -265,6 +292,13 @@ const tryPlace = (cand, node, allowEvict) => {
       const cx = node.x + pos.dx;
       const cy = node.y + pos.dy;
       const rect = boxFor(cand, cx, cy, fontSize);
+      if (cand.avoid) {
+        const corners = [[rect.x1, rect.y1], [rect.x2, rect.y1], [rect.x1, rect.y2], [rect.x2, rect.y2]];
+        const bound = pos.outside ? { x: 0, y: 0, r: root.r * 0.99 } : { x: cand.home.x, y: cand.home.y, r: cand.home.r * 0.97 };
+        const inside = corners.every(([px, py]) => Math.hypot(px - bound.x, py - bound.y) <= bound.r);
+        const blockers = pos.outside ? cand.avoid.concat(cand.others) : cand.avoid.filter((l) => l.parentId === cand.home.id);
+        if (!inside || blockers.some((c) => rectHitsCircle(rect, c, 0.08))) continue;
+      }
       const collisions = placedRects.filter((r) => rectsOverlap(rect, r));
       if (collisions.length === 0) {
         acceptLabel(cand, node, fontSize, rect, pos);
