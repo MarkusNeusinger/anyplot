@@ -2,9 +2,9 @@ library: echarts
 language: javascript
 specification_id: bar-diverging-likert
 created: '2026-08-24T16:28:21Z'
-updated: '2026-12-13T16:06:35Z'
+updated: '2026-12-13T16:14:37Z'
 generated_by: claude-sonnet
-workflow_run: 49131162616
+workflow_run: 49132035109
 issue: 4429
 language_version: 22.23.5
 library_version: 6.1.0
@@ -12,46 +12,41 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-diver
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-diverging-likert/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-diverging-likert/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-diverging-likert/javascript/echarts/plot-dark.html
-quality_score: 83
+quality_score: 85
 review:
   strengths:
   - Likert levels colored as five ordered steps of the theme's divMarks ramp (red
     pole, grey midpoint, blue pole), with the legend in scale order
-  - Neutral split evenly across a shared zero midpoint, marked by a series markLine,
-    so disagreement extends left and agreement right in every row
-  - Rows sorted by net agreement from the most to the least agreed, with net-negative
-    items at the bottom that show the diverging premise
-  - Value labels at 13 px in white, readable on every segment fill in both themes,
-    hidden below 6% where segments have no room
-  - Axis extent rounded to a multiple of 30 for clean ±30/60/90% ticks; idiomatic
+  - Neutral split evenly across a shared zero midpoint, marked by a series markLine
+    drawn behind the bars, so disagreement extends left and agreement right in every
+    row
+  - Rows sorted by net agreement from the most to the least agreed, with the net-negative
+    compensation item at the bottom
+  - White 13 px value labels readable on every segment fill in both themes, hidden
+    below 6% where segments have no room
+  - Axis extent rounded to a multiple of 30 for clean 30/60/90% ticks per side; idiomatic
     ECharts stacked bars with signed values and an inverse category axis
   weaknesses:
-  - 'VQ-02 (both): the centre markLine at 0 runs straight through the neutral value
-    labels, which sit on the midpoint (clearest on the last row''s "6%", grazing "9%"
-    and "10%" in the top rows) → keep the line from crossing the text, e.g. a textBorder
-    in the neutral fill on the neutral labels (textBorderColor + textBorderWidth ≈
-    3) so the label masks the line. Likely cause: markLine data [{ xAxis: 0 }] drawn
-    above the neutral series label.'
-  - 'VQ-06 (both): the x-axis has no title, so "30%" never says what it is a share
-    of → an axis name such as "Share of responses (%)" (xAxis.name, nameLocation "middle").
-    Likely cause: xAxis has no name.'
+  - 'Suggestion: the neutral value label sits in the centre of the right half of the
+    neutral segment, a little right of the midpoint; one label centred on the whole
+    neutral segment would read more naturally.'
   - 'Suggestion: a slightly heavier label weight (fontWeight 500) would help the white
     values on the mid-tone Agree and Disagree fills.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title "Employee Engagement Survey · bar-diverging-likert · javascript · echarts · anyplot.ai" centred in dark ink; legend Strongly Disagree / Disagree / Neutral / Agree / Strongly Agree below it; ten question labels on the left in soft ink; x ticks 90%/60%/30%/0%/30%/60%/90%; subtle vertical gridlines; no x-axis title. All readable.
-      Data: ten horizontal stacked bars, strong red Strongly Disagree, muted brick Disagree, grey #6B6A63 Neutral straddling a thin centre line at 0, slate Agree, strong blue Strongly Agree (ordered steps of the diverging marks ramp; no brand green, as ordered categories are exempt). White percentage labels inside segments of 6% or more. Rows sorted from "Understand role's contribution" (top) to "Compensation is fair compared to market" (reaching about -81% on the left). The centre line passes through the neutral labels, most visibly the last row's "6%".
+      Chrome: title "Employee Engagement Survey · bar-diverging-likert · javascript · echarts · anyplot.ai" centred in dark ink; legend Strongly Disagree / Disagree / Neutral / Agree / Strongly Agree below it; ten question labels on the left in soft ink; x ticks 90%/60%/30%/0%/30%/60%/90% and the x-axis title "Share of responses (%)"; subtle vertical gridlines. All readable.
+      Data: ten horizontal stacked bars: strong red Strongly Disagree, muted brick Disagree, grey Neutral straddling the 0 midpoint, slate Agree, strong blue Strongly Agree (ordered steps of the diverging marks ramp; ordered categories are exempt from the brand-green-first rule). White percentage labels inside segments of 6% or more. Rows sorted from "Understand role's contribution" (top) to "Compensation is fair compared to market" (reaching about -81%). The midpoint line is drawn behind the bars and shows only in the gaps between rows.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title in light ink, legend, question and tick labels in light soft ink, grid subtle and visible; no dark-on-dark text.
-      Data: the five steps look the same as in the light render (the neutral grey shifts imperceptibly to the dark ramp stop); white labels stay readable on all fills; the centre line is light here.
+      Chrome: title and axis title in light ink, legend, question and tick labels in light soft ink, grid subtle and visible; no dark-on-dark text.
+      Data: the five steps match the light render (the neutral grey takes the dark ramp stop); white labels readable on all fills; the midpoint line is light and stays behind the bars.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -59,15 +54,15 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicit (title scaled to its length, 14 px ticks/legend,
-          13 px labels); white labels readable on every fill in both themes
+        comment: All font sizes explicit (title scaled to its length, 14 px ticks
+          and legend, 13 px white segment labels); every text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: The centre markLine runs through the neutral value labels on the
-          midpoint (defect line)
+        comment: 'No text collisions; the midpoint markLine now sits behind the bars
+          (z: 1) and shows only between rows, clear of the neutral labels'
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -87,22 +82,21 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Bars span the ±90% axis well; question labels fit the 440 px left
-          margin; nothing clipped
+        comment: Bars span the symmetric axis well; question labels fit the 440 px
+          left margin; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: Title descriptive; x-axis has no title naming what the percent is
-          of (defect line)
+        comment: Descriptive title; x-axis titled "Share of responses (%)"
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Likert levels in five steps of t.divMarks (red pole → grey midpoint
-          → blue pole), legend in scale order; backgrounds correct in both themes
+        comment: 'Likert levels in five ordered steps of t.divMarks (red pole, grey
+          midpoint, blue pole), legend in scale order; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 9
       max: 20
@@ -113,7 +107,7 @@ review:
         max: 8
         passed: true
         comment: 'Style-guide baseline: clean chrome, explicit sizes, descriptive
-          title prefix; nothing beyond'
+          title prefix; nothing beyond it'
       - id: DE-02
         name: Visual Refinement
         score: 3
@@ -152,7 +146,7 @@ review:
         max: 3
         passed: true
         comment: Questions on Y, signed percentages on X, segments at their values;
-          symmetric ±90 axis with 0 centred
+          symmetric +/-90% axis with 0 centred
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -184,7 +178,7 @@ review:
         max: 4
         passed: true
         comment: Ten questions (spec range 5-20); each row sums to 100% (checked all
-          ten rows in the data); no Check values in the spec
+          ten rows in the data); the spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -195,7 +189,7 @@ review:
         max: 3
         passed: true
         comment: 'Top to bottom: data, sort, colors, series, option; short helpers
-          only'
+          (net, rampAt, step) only'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -213,7 +207,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; no fake UI
+        comment: Appropriate complexity; rampAt is the library prompt's helper; no
+          fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -237,20 +232,19 @@ review:
         score: 2
         max: 5
         passed: false
-        comment: 'Raised: series-level markLine at xAxis 0 and per-segment label formatters
+        comment: 'Raised: series-level markLine at xAxis 0 and per-series label formatters
           with a threshold; otherwise standard stacked bars'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-13T16:02:50Z'
+  rendered_at: '2026-12-13T16:10:58Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - manual-ticks
   - html-export
-  patterns:
-  - data-generation
+  patterns: []
   dataprep: []
   styling:
   - grid-styling
