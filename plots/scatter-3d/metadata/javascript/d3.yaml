@@ -2,9 +2,9 @@ library: d3
 language: javascript
 specification_id: scatter-3d
 created: '2026-09-10T00:09:31Z'
-updated: '2026-12-13T13:20:16Z'
+updated: '2026-12-13T13:27:54Z'
 generated_by: claude-sonnet
-workflow_run: 49113947322
+workflow_run: 49114764088
 issue: 1945
 language_version: 22.23.5
 library_version: 7.9.2
@@ -12,31 +12,22 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-3
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-3d/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-3d/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-3d/javascript/d3/plot-dark.html
-quality_score: 85
+quality_score: 86
 review:
   strengths:
-  - Box edges of the projected cube drawn as faint dashed lines in the grid token,
-    giving the 3D frame and depth the spec asks for in both themes
+  - Box edges of the projected cube drawn as faint dashed lines in the grid token
+    give the 3D frame and depth the spec asks for in both themes
   - Depth cueing through marker radius (6-11 px) and opacity (0.55-0.92) with painter's-algorithm
     ordering makes near and far readable
   - Screen scales framed from d3.extent of the eight projected cube corners keep the
     view data-independent and fill the canvas
-  - Text sizes now at or above the d3 reference (15px ticks, 18px axis titles) and
-    readable in both themes
+  - Tick labels drawn in their own group raised above the points with a page-colored
+    paint-order halo, so every tick stays readable over the data
+  - Steep axis title placed beyond the axis end so the vertical Frequency line never
+    crosses it
   - Realistic, neutral RFM customer-segmentation data with three clusters separated
     in different dimensions, axes labeled with units
-  - 'Adaptable structure: column constants with roles, one Data block ending in const
-    data, plot code reading d[CONSTANT]'
   weaknesses:
-  - 'VQ-02 (both): the vertical Frequency axis line runs through its own title ''Frequency
-    (orders/yr)'', crossing it between ''or'' and ''ders'' → the title fully clear
-    of the axis line (for example above the axis end, or anchored to one side of it).
-    Likely cause: the title is middle-anchored at x1 + perp.x * 24, a horizontal offset
-    of 24 px against a title about 230 px wide.'
-  - 'VQ-02 (both): the Recency ''100'' tick label is partly covered by At Risk markers
-    at about (2030, 1315) px → tick labels readable above the data. Likely cause:
-    axisGroup is appended before the points group, so the markers paint over the tick
-    text; draw the tick labels after the points or give them a page-colored halo.'
   - 'SC-02 (code): the Notes call interactive rotation essential where the library
     supports it; d3 does (d3.drag), but the HTML shows the same fixed view → a drag
     handler that updates yaw and pitch and re-projects the points, box and axes. Likely
@@ -46,18 +37,18 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: Warm off-white, consistent with #FAF8F1.
-      Chrome: Bold dark title "Customer Segments in 3D Feature Space · scatter-3d · javascript · d3 · anyplot.ai" centered at the top. Three solid axis lines meet at the front-bottom corner of a projected cube whose other nine edges are faint dashed lines. Bold dark axis titles "Frequency (orders/yr)" (top of the vertical axis; the axis line runs through it), "Recency (days)" (right) and "Monetary ($ avg order)" (bottom left). inkSoft tick labels 5-25, 50/100/150 and $50-$200. Rounded elevated legend card upper right with Champions / At Risk / New Customers.
-      Data: Large green (#009E73) Champions cluster upper left at full opacity, small blue New Customers cluster at the origin, lavender At Risk cluster along the Recency axis at the right; markers scale in size/opacity with depth and have a thin page-colored outline. A few At Risk markers partly cover the "100" tick label.
+      Chrome: Bold dark title "Customer Segments in 3D Feature Space · scatter-3d · javascript · d3 · anyplot.ai" centered at the top. Three solid axis lines meet at the front-bottom corner of a projected cube whose other nine edges are faint dashed lines. Bold dark axis titles "Frequency (orders/yr)" (above the top end of the vertical axis, fully clear of the line), "Recency (days)" (right) and "Monetary ($ avg order)" (bottom left). inkSoft tick labels 5-25, 50/100/150 and $50-$200; the Recency "100" label sits above the At Risk markers with a page-colored halo. Rounded elevated legend card upper right with Champions / At Risk / New Customers.
+      Data: Large green (#009E73) Champions cluster upper left at full opacity, small blue New Customers cluster at the origin, lavender At Risk cluster along the Recency axis at the right; markers scale in size/opacity with depth and have a thin page-colored outline.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: Warm near-black, consistent with #1A1A17.
-      Chrome: Title, axis titles in light ink, tick labels in light grey, axis lines light, dashed box edges subtle but visible, legend card on the dark elevated background with a visible border. No dark-on-dark text.
-      Data: Same positions and identical green / lavender / blue categorical colors as the light render; only chrome flipped. The same axis-line-through-title and "100" tick overlap as in light.
+      Chrome: Title and axis titles in light ink, tick labels in light grey with a dark halo, axis lines light, dashed box edges subtle but visible, legend card on the dark elevated background with a visible border. No dark-on-dark text.
+      Data: Same positions and identical green / lavender / blue categorical colors as the light render; only chrome flipped. Blue New Customers markers are dimmer on dark but visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -65,16 +56,15 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit px sizes at or above the d3 reference (title 18px after
-          length scaling, axis titles 18px, ticks and legend 15px); every text element
-          readable in both themes
+        comment: Explicit px sizes (title ~18px after length scaling, axis titles
+          18px bold, ticks and legend 15px); every text element readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: The Frequency axis line runs through its own title, and the Recency
-          '100' tick label is partly covered by At Risk markers (defect lines)
+        passed: true
+        comment: Frequency title now sits beyond the axis end, clear of the line;
+          tick labels raised above the points with a page-colored halo; no text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -87,7 +77,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Green, lavender and blue are well separated, no red-green signal,
+        comment: Green, lavender and blue are well separated, no red-green signal;
           clusters also separated by position
       - id: VQ-05
         name: Layout & Canvas
@@ -95,7 +85,7 @@ review:
         max: 4
         passed: true
         comment: The projected cube fills the canvas width and height; nothing cut
-          off, title well proportioned
+          off; title well proportioned
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -111,29 +101,29 @@ review:
         comment: 'First series #009E73, Imprint canonical order, identical data colors
           across themes, #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
-      score: 13
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
+        passed: false
         comment: Depth cueing through marker radius and opacity, clear type hierarchy
-          (bold ink titles over inkSoft ticks), elevated legend card
+          (bold ink titles over inkSoft ticks), elevated rounded legend card
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: true
-        comment: Faint dashed back-box edges in the grid token, tick labels offset
-          perpendicular to each axis away from the tripod, small tick dots instead
-          of tick lines
+        passed: false
+        comment: Faint dashed back-box edges in the grid token, small tick dots instead
+          of tick lines, tick labels offset perpendicular to each axis away from the
+          tripod
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
+        passed: false
         comment: Champions chosen as the focal cluster at full size/opacity while
           the other two segments are de-emphasized to 0.82
     spec_compliance:
@@ -160,7 +150,7 @@ review:
         max: 3
         passed: true
         comment: Each point projected from its exact normalized x/y/z; axes span the
-          data extent with readable ticks
+          data extent with readable ticks; no displacement
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -190,7 +180,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Recency 1-190 days, 1-25 orders/yr, $25-260 average order: plausible
+        comment: 'Recency ~1-190 days, ~1-25 orders/yr, ~$25-260 average order: plausible
           e-commerce values; the spec has no Check values'
     code_quality:
       score: 10
@@ -235,26 +225,28 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: Screen scales framed from d3.extent of the projected cube corners,
-          scale.ticks() driving hand-placed 3D ticks, selection.join for the points
+          scale.ticks() driving hand-placed 3D ticks, selection.join for the points,
+          selection.raise() and a paint-order halo to keep ticks above data
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: false
-        comment: No d3-specific feature beyond the mandated basics; the HTML has no
-          tooltips or drag
+        comment: No d3-specific feature beyond the basics; the HTML has no tooltips
+          or drag
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  rendered_at: '2026-12-13T13:16:15Z'
+  rendered_at: '2026-12-13T13:24:20Z'
 impl_tags:
   dependencies: []
   techniques:
   - 3d-projection
   - custom-legend
   - manual-ticks
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
@@ -263,3 +255,4 @@ impl_tags:
   styling:
   - alpha-blending
   - edge-highlighting
+  - grid-styling
