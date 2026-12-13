@@ -2,51 +2,56 @@ library: d3
 language: javascript
 specification_id: heatmap-risk-matrix
 created: '2026-06-20T06:13:30Z'
-updated: '2026-06-20T06:43:53Z'
+updated: '2026-12-13T10:09:59Z'
 generated_by: claude-sonnet
-workflow_run: 27862220334
+workflow_run: 49095937574
 issue: 4567
-language_version: 22.22.3
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-risk-matrix/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-risk-matrix/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-risk-matrix/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-risk-matrix/javascript/d3/plot-dark.html
-quality_score: 87
+quality_score: 84
 review:
   strengths:
-  - Semantic traffic-light color zones (green/amber/ochre/red) drawn correctly from
-    Imprint palette with semantic exceptions
-  - Idiomatic d3.cross() for Cartesian product of 25 grid cells — elegant and D3-native
-  - Theme-adaptive chrome throughout (ink/inkSoft for text, pageBg for marker rings)
-  - Critical-zone markers (score≥20) rendered at r=17 vs r=14 for intentional visual
-    hierarchy
-  - Realistic project-management risk data covering all four risk severity zones
-  - Numbered marker convention with separate risk-item index — clean and readable
-    at scale
+  - 'Idiomatic D3: d3.scaleBand places the 5x5 grid, d3.cross generates the 25 cells,
+    selection.join binds cells, markers and legend.'
+  - d3.rollup counts risks per cell and drives a circular jitter that keeps shared-cell
+    markers inside their cell, as the Notes ask.
+  - 'Theme-adaptive throughout: per-theme zone opacities, ink markers with page-colored
+    rings, chrome from ink/inkSoft tokens; both renders read cleanly.'
+  - 'Adaptable file: column constants with role comments and one Data block of records,
+    ratings snapped to 1-5 and missing ratings filtered.'
   weaknesses:
-  - Marker labels are index numbers (1-12) rather than direct risk-name labels on
-    the chart — spec says labeled markers; numbering is valid but a small deviation
-  - Bottom section margin is tight (~17-21 px before canvas edge) — risk items row
-    4 clears the canvas but barely; a slightly larger bottom margin would be safer
-  - zoneIdx() helper function deviates from KISS no-functions rule (minor)
-  - Risk item and zone-label text at 12px is slightly small for mobile readability
-    at 400px width — 13-14px would be safer
+  - 'VQ-01 (both): the cell score watermarks (14px, ink at 35% opacity) read faintly
+    on the red Critical cells in the light render and on the green Low cells in the
+    dark render → full inkSoft or about 0.6 opacity so every score reads on its fill.
+    Likely cause: .attr("fill-opacity", 0.35) on text.score.'
+  - 'VQ-05 (both): the grid is sized by the canvas height (gridSide 810 of a 985 px
+    inner width) and pinned to the left margin, leaving an empty strip of about 175
+    CSS px to its right → center the grid and its legend block horizontally, or trim
+    margin.bottom so the grid grows. Likely cause: gridSide = min(iw, ih) with a fixed
+    margin.left and no horizontal offset.'
+  - 'Suggestion: place one risk in a Critical cell (score 20-25) so every zone of
+    the legend has an item and the larger Critical marker shows.'
+  - 'Suggestion: move the ''Likelihood →'' title closer to its tick labels so it does
+    not sit nearer the Risk Zones heading than its own axis.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct for light theme
-      Chrome: Title "heatmap-risk-matrix · javascript · d3 · anyplot.ai" dark text, centered at top — clearly readable. Y-axis label "Impact →" (rotated, bold) and X-axis label "Likelihood →" both in dark ink, clearly visible. Tick labels "Rare/Unlikely/Possible/Likely/Almost Certain" and "Negligible/Minor/Moderate/Major/Catastrophic" at 14px in inkSoft — readable. "Almost Certain" correctly split into two tspan lines.
-      Data: 5×5 grid with color-coded cells — Low zone green (#009E73 with 0.32 opacity), Medium zone amber (#DDCC77 at 0.62 opacity), High zone ochre (#BD8233 at 0.80 opacity), Critical zone red (#AE3030 at 0.90 opacity). Score watermarks in each cell at 0.28 opacity (intentionally subtle). Numbered circles (r=14, r=17 for critical) in dark ink fill with pageBg stroke — clearly visible against all zone backgrounds. Below grid: zone color swatches with labels and 3-column risk item index listing all 12 risks.
-      Legibility verdict: PASS — all text elements readable; bottom section tight but no clipping
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'heatmap-risk-matrix · javascript · d3 · anyplot.ai' centered in dark ink; 'Impact →' rotated left and 'Likelihood →' below the grid in bold dark ink; tick terms Negligible…Catastrophic (bottom to top) and Rare…Almost Certain (left to right, 'Almost Certain' on two aligned lines) in inkSoft, all readable. Below: 'Risk Zones' strip (Low 1-4, Medium 5-9, High 10-16, Critical 20-25) and a 3-column 'Risk Items' index 1-12.
+      Data: 5x5 cells in pale green (#009E73 at 0.32), sand (#DDCC77), ochre (#BD8233) and red (#AE3030) by score, faint score numbers in each cell's corner; 12 dark-ink numbered circles with off-white rings, one per occupied cell, none in a Critical cell.
+      Legibility verdict: PASS (score watermarks faint on red cells; secondary)
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct for dark theme
-      Chrome: Title and all axis labels render in light-colored text (t.ink / t.inkSoft tokens, approximately #F0EFE8 / #B8B7B0) — clearly readable against dark background. No dark-on-dark failures detected. Grid cell borders at reduced opacity. Tick labels fully readable.
-      Data: Zone cell colors remain identical to light render (same hex values, slightly higher opacity for Low zone: 0.50 vs 0.32). Risk markers appear as cream/off-white circles (#F0EFE8 fill = t.ink in dark) with near-black strokes and dark numbers inside — strong contrast and fully readable. Zone swatches and risk item list text readable in muted light tones.
-      Legibility verdict: PASS — data colors identical to light render; only chrome flips; no dark-on-dark failures
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles, tick terms, legend labels and the index all in light ink/inkSoft, clearly readable; no dark-on-dark text. Cell borders light grey.
+      Data: same zone hues (green at 0.50 opacity, deep green), same layout; markers flip to light-ink fill with dark rings and dark numbers, readable on every fill. Zone colors identical in hue to the light render.
+      Legibility verdict: PASS (score watermarks faint on the green cells; secondary)
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 28
       max: 30
       items:
       - id: VQ-01
@@ -54,57 +59,55 @@ review:
         score: 7
         max: 8
         passed: true
-        comment: All sizes explicitly set; title 22px, axis labels 15px, tick labels
-          14px, zone/item labels 12px. 12px items slightly small for mobile but readable
-          at canvas size. Both themes readable.
+        comment: Title 22px, axis titles 17px, ticks 15px, legend and item text 14px,
+          all at or above the d3 references and readable in both themes; the cell
+          score watermarks (14px ink at 35% opacity) read faintly on the red Critical
+          cells (light) and the green Low cells (dark) (defect line).
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: No actual overlap detected; bottom section (zone legend + risk items)
-          is tight with ~8-21px gaps between elements but no text collisions.
+        comment: 'No text collides: ''Almost Certain'' splits into two tspans aligned
+          with the other ticks, and the Risk Zones / Risk Items blocks have clear
+          gaps.'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Markers at r=14/17 clearly visible against all zone backgrounds.
-          Score watermarks intentionally subtle at 0.28 opacity. Zone swatches and
-          risk items all visible.
+        comment: 12 numbered markers (r=15) with page-colored rings stand out on every
+          zone fill in both themes; legend swatches match the cell fills.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Traffic-light semantic domain; red-green not sole signal — zone text
-          labels, score numbers, and marker numbering all provide redundant encoding.
+        comment: Green-to-red is backed by zone text labels, score watermarks and
+          the risk-score position, so color is not the only signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 3
         max: 4
         passed: true
-        comment: Square canvas appropriate for 5x5 matrix. Good grid utilization.
-          Bottom margin (~17-21px clearance for last risk items row) is tight but
-          no clipping.
+        comment: Grid is sized by the canvas height and pinned left, leaving an empty
+          strip of about 175 CSS px to its right (defect line); nothing is cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis labels with directional arrows. Tick labels use
-          full English terms per spec.
+        comment: '''Likelihood →'' and ''Impact →'' with descriptive tick terms; ordinal
+          ratings need no units.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Green #009E73 for Low (correct first/brand color), amber #DDCC77
-          for Medium (semantic anchor), ochre #BD8233 for High, red #AE3030 for Critical.
-          All from Imprint palette with semantic exception for traffic-light domain.
-          Theme-adaptive chrome throughout.'
+        comment: 'Traffic-light semantic exception from Imprint hues (#009E73, #DDCC77,
+          #BD8233, #AE3030); backgrounds #FAF8F1 / #1A1A17; chrome from theme tokens.'
     design_excellence:
-      score: 13
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -112,27 +115,26 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Professional risk matrix appearance. Semantic color progression intuitive.
-          Custom opacity per theme for cells, subtle score watermarks, size-varied
-          markers for critical risks. Above default but not publication-ready.
+        comment: 'Beyond baseline: per-theme cell opacities tuned so the zones read
+          on both surfaces, numbered ink markers with page-colored rings, rounded
+          zone swatches with a bold section heading hierarchy.'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Axis domains removed, tick sizes 0, cell border opacity at 0.45,
-          zone swatch border-radius 3px. Clean and refined; not full 6 but clearly
-          above minimal.
+        comment: 'Beyond baseline: axis domains and tick marks removed in favour of
+          the cell borders, a heavier outer grid frame, a three-column risk index
+          aligned to the grid''s left edge.'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Larger markers (r=17) for critical-zone risks create immediate visual
-          emphasis. Color progression from green to red guides viewer's eye to priority
-          risks. Risk items index allows cross-reference.
+        passed: false
+        comment: 'Default: the data is displayed; the larger-marker emphasis for Critical
+          cells never shows because no risk sits in a Critical cell.'
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -140,31 +142,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct 5x5 heatmap risk matrix with color-coded cells and labeled
-          markers.
+        comment: Correct 5x5 risk matrix heatmap with plotted risk markers.
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Green-red color gradient present, descriptive axis labels present,
-          zone legend present, grid lines present, jitter not needed (all risks in
-          distinct cells). Markers use index numbers rather than direct risk-name
-          labels — minor deviation from 'labeled markers'.
+        comment: Gradient by score, descriptive axis terms, zone legend Low/Medium/High/Critical
+          with ranges, cell grid lines, markers labeled by number with an index; jitter
+          is implemented for shared cells (C1-C4 met; C5 N/A, no category encoding).
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=Likelihood (1-5, Rare to Almost Certain), Y=Impact (1-5, Negligible
-          to Catastrophic ascending). Correct orientation.
+        comment: Likelihood on x (Rare→Almost Certain), Impact on y (Negligible→Catastrophic,
+          bottom to top); each marker sits in its cell.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'heatmap-risk-matrix · javascript · d3 · anyplot.ai' correct.
-          Zone legend with Low/Medium/High/Critical labels present.
+        comment: Title 'heatmap-risk-matrix · javascript · d3 · anyplot.ai' correct;
+          zone legend agrees with cell colors.
     data_quality:
       score: 15
       max: 15
@@ -174,89 +174,94 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 12 risks spanning all 4 zones (Low, Medium, High, Critical). Good
-          distribution across the matrix.
+        comment: Markers across Low, Medium and High zones with many empty cells (permitted);
+          the jitter condition (shared cell) does not arise in this data, so it deducts
+          nothing.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Project management risk register with realistic business risks (Budget
-          Overrun, Data Breach, Vendor Delay, etc.). Neutral business domain.
+        comment: Plausible, neutral project-management risk register (Budget Overrun,
+          Vendor Delay, Data Breach …).
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Likelihood and impact scores 1-5 per spec. Risk positions plausible
-          (Data Breach: low likelihood, catastrophic impact; Budget Overrun: high
-          likelihood, major impact).'
+        comment: Ratings 1-5 as specified; positions plausible (Data Breach rare but
+          catastrophic). No Check values in the Notes.
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Clean top-level script with one small helper function zoneIdx() —
-          minor deviation from no-functions rule.
+        comment: Top to bottom with column constants, one Data block and two short
+          helpers (zoneIdx, rating) above first use.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: All data hardcoded deterministically. No random elements.
+        comment: Hard-coded data, fully deterministic.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: D3 is a global; only uses window.ANYPLOT_TOKENS, ANYPLOT_SIZE, ANYPLOT_THEME.
+        comment: Only the d3 global and harness tokens.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: d3.cross() for Cartesian product, .data().join() pattern, tspan for
-          multi-line labels. Clean and idiomatic.
+        comment: Appropriate complexity; d3.cross and d3.rollup instead of hand loops.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Harness saves plot-{theme}.png automatically. Uses current D3 7.9.0
-          API.
+        comment: Mount-node contract followed; harness writes plot-{theme}.png/html;
+          current D3 7 API.
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: d3.scaleBand() for grid positions, d3.cross() for cell generation,
-          .data().join() pattern, d3.range() for domains. Fully idiomatic D3.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: d3.cross() for Cartesian product is D3-distinctive. scaleBand-based
-          grid layout, tspan manipulation for multi-line tick labels are D3-native
-          techniques.
+        comment: 'Idiomatic: scaleBand grid, selection.join for cells/markers/legend,
+          d3.axisBottom/axisLeft with tickFormat, d3.rollup for per-cell counts.'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: d3.cross builds the 25 cells as a Cartesian product; tick text rewritten
+          into tspans through the axis selection.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T10:05:59Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - custom-legend
   - manual-ticks
+  - html-export
   patterns:
   - data-generation
   - matrix-construction
-  dataprep: []
+  dataprep:
+  - groupby-aggregation
   styling:
   - alpha-blending
+  - edge-highlighting
+  - minimal-chrome
