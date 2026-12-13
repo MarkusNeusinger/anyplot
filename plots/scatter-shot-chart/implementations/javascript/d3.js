@@ -49,6 +49,7 @@ const CLUSTERS = [
   [-12, 23.0, 2.5, 2.0, 0.33, 0.1], // left 3
   [12, 23.0, 2.5, 2.0, 0.33, 0.1], // right 3
   [0, 9.5, 3.5, 2.5, 0.4, 0.09], // paint
+  [0, 19.0, 0.25, 0.2, 0.78, 0.05, "free-throw"], // free-throw line, 19 ft from the baseline
 ];
 const rng = makeLcg(42);
 const clusterWeight = d3.sum(CLUSTERS, (c) => c[5]);
@@ -72,7 +73,7 @@ const data = d3.range(420).map(() => {
     [X]: sx,
     [Y]: sy,
     [MADE]: rng() < cl[4],
-    [SHOT_TYPE]: isThree ? "3-pointer" : "2-pointer",
+    [SHOT_TYPE]: cl[6] ?? (isThree ? "3-pointer" : "2-pointer"),
   };
 }).filter((d) => d !== null);
 
@@ -140,6 +141,7 @@ g.append("circle")
 // Zone FG% annotations, computed from the shots; drawn before markers so shots sit on top
 const zoneOf = (d) => {
   if (d[SHOT_TYPE] === "3-pointer") return "Three";
+  if (d[SHOT_TYPE] === "free-throw") return "Free";
   return Math.hypot(d[X], d[Y] - BASKET_Y) <= RIM_R ? "Rim" : "Mid";
 };
 const pct = (zone) => {
