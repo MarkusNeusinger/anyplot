@@ -6,26 +6,46 @@
 const t = window.ANYPLOT_TOKENS;
 const isDark = window.ANYPLOT_THEME === 'dark';
 
-// Barcelona, Spain — Mediterranean climate normal 1991–2020
-const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const temp   = [9.3, 10.2, 12.2, 14.4, 17.7, 21.4, 24.3, 24.5, 21.5, 17.3, 12.8, 9.7];
-const precip = [46, 41, 47, 48, 52, 32, 20, 60, 79, 91, 62, 47];
-
-// Walter-Lieth 1:2 axis convention: 10°C ↔ 20 mm (normal zone 0–100 mm)
+// Constants — Walter-Lieth 1:2 axis convention: 10°C ↔ 20 mm (normal zone 0–100 mm)
 // Above 100 mm the perhumid zone is compressed 1:10 (10°C ↔ 100 mm)
 const PERHUMID_MM = 100;
 const PERHUMID_Y  = PERHUMID_MM / 2; // 50 in temperature-axis units
+
+// Columns: set these to your data's column names
+const MONTH = 'Month';  // role: month
+const TEMPERATURE = 'Temperature (°C)';  // role: temperature
+const PRECIPITATION = 'Precipitation (mm)';  // role: precipitation
+const STATION = 'Station';  // role: station_name
+const ELEVATION = 'Elevation (m)';  // role: elevation
+
+// Data: Barcelona, Spain — Mediterranean climate normal 1991–2020, one row per month
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const TEMPS  = [9.3, 10.2, 12.2, 14.4, 17.7, 21.4, 24.3, 24.5, 21.5, 17.3, 12.8, 9.7];
+const PRECIPS = [46, 41, 47, 48, 52, 32, 20, 60, 79, 91, 62, 47];
+const data = MONTHS.map((m, i) => ({
+  [MONTH]: m,
+  [TEMPERATURE]: TEMPS[i],
+  [PRECIPITATION]: PRECIPS[i],
+  [STATION]: 'Barcelona',
+  [ELEVATION]: 5
+}));
+
+// Plot: reads only data and the constants above
+const months = data.map(d => d[MONTH]);
+const temp   = data.map(d => d[TEMPERATURE]);
+const precip = data.map(d => d[PRECIPITATION]);
 
 // Transform precipitation to temperature-equivalent units for plotting
 const precipNorm = precip.map(p =>
   p <= PERHUMID_MM ? p / 2 : PERHUMID_Y + (p - PERHUMID_MM) / 10
 );
 
-const annualTemp   = (temp.reduce((a, b) => a + b, 0) / 12).toFixed(1);
+const annualTemp   = (temp.reduce((a, b) => a + b, 0) / temp.length).toFixed(1);
 const annualPrecip = precip.reduce((a, b) => a + b, 0);
 
-// Dynamic y-axis max: at least 50, extended if any perhumid months
+// Dynamic y-axis range: at least 50 on top (extended for perhumid months), frost zone below 0
 const yMax = Math.max(50, ...precipNorm.map(p => Math.ceil(p / 10) * 10));
+const yMin = Math.min(-10, Math.floor(Math.min(...temp) / 10) * 10);
 
 // Band fill data: humid where P_norm > T (blue), arid where T > P_norm (red)
 const humidBase = temp.map((T, i) => Math.min(T, precipNorm[i]));
@@ -50,7 +70,7 @@ const PRECIP_COLOR = '#4467A3'; // Imprint palette[2] blue — water/precipitati
 const frostAreas = months.reduce((acc, m, i) => {
   if (temp[i] < 0) {
     acc.push([
-      { xAxis: m, yAxis: -10 },
+      { xAxis: m, yAxis: yMin },
       { xAxis: m, yAxis: 0 }
     ]);
   }
@@ -78,13 +98,13 @@ chart.setOption({
       children: [
         {
           type: 'text',
-          style: { text: 'Barcelona', fontSize: 22, fontWeight: 'bold', fill: t.ink }
+          style: { text: data[0][STATION], fontSize: 22, fontWeight: 'bold', fill: t.ink }
         },
         {
           type: 'text',
           top: 30,
           style: {
-            text: `5 m a.s.l.  ·  ${annualTemp} °C  ·  ${annualPrecip} mm yr⁻¹`,
+            text: `${data[0][ELEVATION]} m a.s.l.  ·  ${annualTemp} °C  ·  ${annualPrecip} mm yr⁻¹`,
             fontSize: 15,
             fill: t.inkSoft
           }
@@ -109,12 +129,12 @@ chart.setOption({
     {
       // Left axis: temperature scale (°C)
       type: 'value',
-      name: 'Temperature (°C)',
+      name: TEMPERATURE,
       nameLocation: 'middle',
       nameGap: 60,
       nameTextStyle: { color: TEMP_COLOR, fontSize: 14 },
       position: 'left',
-      min: -10, max: yMax, interval: 10,
+      min: yMin, max: yMax, interval: 10,
       axisLabel: {
         color: TEMP_COLOR,
         fontSize: 13,
@@ -127,12 +147,12 @@ chart.setOption({
     {
       // Right axis: precipitation scale (mm), two-zone: normal 0–100 mm, compressed above 100 mm
       type: 'value',
-      name: 'Precipitation (mm)',
+      name: PRECIPITATION,
       nameLocation: 'middle',
       nameGap: 68,
       nameTextStyle: { color: PRECIP_COLOR, fontSize: 14 },
       position: 'right',
-      min: -10, max: yMax, interval: 10,
+      min: yMin, max: yMax, interval: 10,
       axisLabel: {
         color: PRECIP_COLOR,
         fontSize: 13,
