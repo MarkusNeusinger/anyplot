@@ -25,7 +25,7 @@ const textOn = (hex) => {
 
 // Columns: set these to your data's column names
 const COHORT = "Cohort";  // role: cohort
-const PERIOD = "Weeks since signup";  // role: period
+const PERIOD = "Months since signup";  // role: period
 const RETENTION = "Retention (%)";  // role: retention_rate
 const COHORT_SIZE = "Cohort size (users)";  // role: cohort_size
 
@@ -33,7 +33,7 @@ const COHORT_SIZE = "Cohort size (users)";  // role: cohort_size
 const data = (() => {
   const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct"];
   const sizes = [2100, 1850, 2340, 1920, 2580, 2210, 1760, 2450, 2030, 1640];
-  // Typical weekly SaaS decay, scaled per cohort: product improvements lifted retention over the year
+  // Typical monthly SaaS decay, scaled per cohort: product improvements lifted retention over the year
   const base = [100, 82, 68, 57, 49, 43, 38, 34, 31, 28];
   const quality = [0.88, 0.91, 0.89, 0.93, 0.95, 0.92, 0.96, 0.94, 0.97, 0.99];
   return months.flatMap((m, ci) =>
@@ -69,7 +69,7 @@ chart.setOption({
 
   title: {
     text: "heatmap-cohort-retention · javascript · echarts · anyplot.ai",
-    subtext: "Monthly SaaS cohorts — later cohorts show improved Week-1 retention",
+    subtext: "Monthly SaaS cohorts — later cohorts show improved Month-1 retention",
     left: "center",
     top: 22,
     textStyle: { color: t.ink, fontSize: 22, fontWeight: "600" },
@@ -80,7 +80,7 @@ chart.setOption({
     trigger: "item",
     formatter: (params) => {
       const [p, c, v] = params.value;
-      return `${cohorts[c]} cohort · Week ${periods[p]}<br/>Retention: <b>${v}%</b>`;
+      return `${cohorts[c]} cohort · Month ${periods[p]}<br/>Retention: <b>${v}%</b>`;
     }
   },
 
@@ -88,7 +88,7 @@ chart.setOption({
 
   xAxis: {
     type: "category",
-    data: periods.map((p) => `Week ${p}`),
+    data: periods.map((p) => `Month ${p}`),
     position: "top",
     axisLabel: { color: t.inkSoft, fontSize: 14, margin: 10 },
     axisLine: { show: false },
