@@ -2,9 +2,9 @@ library: echarts
 language: javascript
 specification_id: bode-basic
 created: '2026-06-17T20:38:24Z'
-updated: '2026-12-13T16:35:57Z'
+updated: '2026-12-13T16:44:42Z'
 generated_by: claude-sonnet
-workflow_run: 49134386072
+workflow_run: 49135164488
 issue: 4411
 language_version: 22.23.5
 library_version: 6.1.0
@@ -15,128 +15,127 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bode-basi
 quality_score: 84
 review:
   strengths:
-  - 'Idiomatic ECharts multi-grid Bode layout: two grids with xAxisIndex/yAxisIndex
-    routing on native log axes that line up every frequency across panels'
-  - Axis limits computed from the data in whole decades and whole 20 dB / 90° steps,
-    so the full response is shown with readable ticks
-  - Margins computed by log-frequency interpolation of the response and annotated
-    with color-keyed markPoint callouts on elevated-surface label boxes
+  - 'Idiomatic ECharts two-grid Bode layout: xAxisIndex/yAxisIndex routing on native
+    log axes lines up every frequency across the magnitude and phase panels'
+  - Each margin drawn as a series markLine two-coord segment from the curve to its
+    reference line at the crossover frequency, with a color-keyed markPoint and an
+    elevated-surface callout label
+  - Gain and phase crossovers found by log-frequency interpolation of the computed
+    response; GM = 7.3 dB and PM = 117.5° match the transfer function
+  - Underdamped pole pair gives a visible resonance bump and the steep phase drop
+    through −180°
+  - Axis limits computed from the data in whole decades and whole 20 dB / 90° steps;
+    major/minor log grid hierarchy
   - Theme tokens threaded through every element; both renders legible with identical
     data colors
-  - Data held as named-column records with a clear Data → Plot split, deterministic
-    and animation disabled
   weaknesses:
-  - 'VQ-01 (both): axis titles ''Magnitude (dB)'', ''Phase (°)'', ''Frequency (Hz)''
-    at 14 px, below the library prompt''s 16 px axis-name reference, read small beside
-    the 22 px title → 16 px (+2 px). Likely cause: nameTextStyle fontSize: 14.'
-  - 'SC-02 (both): the gain and phase margins are a dot on the curve plus a full-height
-    crossover line, not marked from the magnitude curve to the 0 dB line and from
-    the phase curve to the -180° line (C4) → draw each margin as a segment between
-    curve and reference at its crossover frequency. Likely cause: markPoint only;
-    a markLine with two coords ([pcFreq, pcMagDb] → [pcFreq, 0], [gcFreq, gcPhase]
-    → [gcFreq, -180]) is missing.'
-  - 'DQ-01 (both): three real poles at 10/100/1000 Hz give no resonance peak, while
-    the spec''s Data example asks for an underdamped pole pair with a resonance peak
-    → replace one real-pole pair with an underdamped pair (e.g. ζ ≈ 0.3) so the magnitude
-    shows a peak. Likely cause: the K_tf / pole1..pole3 transfer function.'
+  - 'VQ-02 (both): the ''GM = 7.3 dB'' label box sits on the 0 dB reference line and
+    hides the top of the gain-margin segment where it meets that line → place the
+    label clear of the 0 dB line and the segment (e.g. to the right of the marker),
+    so the segment visibly reaches 0 dB. Likely cause: markPoint label position: "top"
+    with distance: 10 on a marker only 7 dB below the line.'
+  - 'VQ-01 (both): tick labels at 13 px, below the library prompt''s 14 px reference,
+    and the 0 dB / −180° reference labels at 12 px in inkSoft read faint → 14 px (+1
+    px) for ticks and at least 14 px (+2 px) for the reference labels. Likely cause:
+    axisLabel fontSize: 13 and refLine label fontSize: 12.'
   - 'Suggestion: replace the ASCII hyphen in the y tick labels (-20, -90°) with a
     true minus to match the ''−180°'' reference label.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct.
-      Chrome: bold centered title 'bode-basic · javascript · echarts · anyplot.ai'; y-axis titles 'Magnitude (dB)', 'Phase (°)' and x-axis title 'Frequency (Hz)' in muted ink; ticks 0.1–10k on the shared log axis, -100..40 dB in 20 dB steps, -270°..0° in 90° steps; subtle major and minor log grid; all readable.
-      Data: magnitude curve brand green #009E73 flat near 29.5 dB then rolling off to about -90 dB; phase curve lavender from 0° to about -265°; dashed grey 0 dB and -180° reference lines with right-end labels; blue dashed gain-crossover vertical (~157 Hz) and red dashed phase-crossover vertical (~330 Hz) through both panels; red marker 'GM = 12.2 dB' on the magnitude curve, blue marker 'PM = 27°' on the phase curve, in boxed labels.
+      Chrome: bold centered title 'bode-basic · javascript · echarts · anyplot.ai'; axis titles 'Magnitude (dB)', 'Phase (°)', 'Frequency (Hz)' in soft ink; shared log x ticks 0.1, 1, 10, 100, 1k, 10k; magnitude ticks -120..20 dB in 20 dB steps, phase ticks -270°..0° in 90° steps; subtle major and minor log grid; all readable, tick labels slightly small, reference labels '0 dB' and '−180°' small and faint.
+      Data: magnitude curve in brand green #009E73, flat near 6 dB, crossing 0 dB near 35 Hz, a resonance bump near 300 Hz, then rolling off to about -108 dB; phase curve in lavender from 0° through -180° near 300 Hz to about -268°; dashed grey 0 dB and -180° reference lines; short red GM segment from the magnitude curve (-7.3 dB) up to 0 dB at about 303 Hz with marker and boxed label 'GM = 7.3 dB' (the box sits on the 0 dB line); blue PM segment from the phase curve (-62.5°) down to -180° at about 35 Hz with marker and label 'PM = 117.5°'.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct.
-      Chrome: title, axis titles and ticks flip to light ink, all readable; no dark-on-dark text; grid subtle but visible.
-      Data: identical colors to the light render (green magnitude, lavender phase, red GM, blue PM); callout boxes on the dark elevated surface remain readable.
+      Chrome: title, axis titles and ticks in light ink, all readable; no dark-on-dark text; grid subtle but visible; callout boxes on the dark elevated surface.
+      Data: identical colors to the light render (green magnitude, lavender phase, red GM, blue PM).
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
         score: 7
         max: 8
-        passed: false
-        comment: All text readable in both themes; axis titles at 14 px sit below
-          the library prompt's 16 px reference and read small beside the 22 px title
-          (defect line)
+        passed: true
+        comment: Title 22 px, axis titles 16 px, all readable in both themes; y and
+          x tick labels at 13 px sit below the library prompt's 14 px reference and
+          the 0 dB / −180° reference labels at 12 px read faint (defect line)
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
         passed: true
-        comment: No text collides with text or data; GM/PM callouts sit clear of the
-          curves
+        comment: The 'GM = 7.3 dB' label box sits on the 0 dB reference line and hides
+          the upper end of the gain-margin segment where it meets that line (defect
+          line); PM label clear of the curve
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 3 px response curves, 12 px margin markers with page-colored ring,
-          dashed reference and crossover lines all clearly visible in both themes
+        comment: 3 px response curves, 4 px margin segments and 12 px margin markers
+          with page-colored ring, dashed reference lines all clearly visible in both
+          themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/lavender curves and red/blue margin markers differ in lightness
-          and hue; each margin is also labelled in text
+        comment: Green magnitude, lavender phase, red GM and blue PM differ in hue
+          and lightness; each margin also carries a text label
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Panels fill the canvas with a compact gap between them; nothing cut
-          off
+        comment: Two panels fill the landscape canvas with a compact gap; nothing
+          cut off; canvas gate passed
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Magnitude (dB), Phase (°), Frequency (Hz) — descriptive with units;
-          title correct
+        comment: 'Magnitude (dB), Phase (°), Frequency (Hz): descriptive with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Magnitude #009E73 (position 1), phase palette[1] lavender (position
-          2); backgrounds #FAF8F1 / #1A1A17; theme-correct chrome'
+        comment: 'Magnitude #009E73 (Imprint position 1), phase Imprint position 2;
+          margin colors from Imprint; backgrounds #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: 'Above baseline: margin labels in elevated-surface callout boxes
-          with bold text in the marker''s color, each margin keyed to its own color
-          across marker, label and crossover line'
+        passed: true
+        comment: 'Beyond baseline: margin labels in elevated-surface rounded callout
+          boxes with bold text, each margin color-keyed across its segment, marker
+          and label'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: false
-        comment: 'Above baseline: major/minor log grid weight hierarchy, whole-decade
-          x limits and whole-step y limits computed from the data, compact two-panel
-          spacing'
+        passed: true
+        comment: 'Beyond baseline: major/minor log grid weight hierarchy, whole-decade
+          x limits and whole 20 dB / 90° y steps computed from the data, top panel
+          without x tick labels'
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
         passed: false
-        comment: Crossover verticals spanning both panels tie each margin to its counterpart
-          curve, letting the reader follow GM and PM across panels
+        comment: Margins are the Notes' requirement; no hierarchy chosen beyond them
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -144,56 +143,58 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct standard Bode plot of one system; no extra layers beyond
-          the Notes' reference lines and margin markings
+        comment: Standard Bode plot of one system; only the 0 dB / −180° references
+          and the margin markings the Notes ask for
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Dual panel, shared log axis, 0 dB and -180° references, both margins
-          annotated; C4 missed: neither margin is drawn as a segment from the curve
-          to its reference line (defect line)'
+        passed: true
+        comment: C1 dual panel with shared log axis and decade ticks; C2 continuous
+          curves; C3 0 dB and −180° dashed references across the full range; C4 GM
+          drawn as a segment from the magnitude curve to 0 dB at the phase crossover,
+          PM as a segment from the phase curve to −180° at the gain crossover, both
+          annotated; C5 nothing extra
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Frequency log x, dB and degrees on y; axes cover all data (-100..40
-          dB, -270..0°) with regular 20 dB / 90° ticks
+        comment: Log frequency x, dB and degrees y; axes cover all data (−120..20
+          dB, −270..0°) with readable ticks; curves at their computed values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; single series per panel, no legend needed (N/A)
+        comment: Title format correct; one series per panel, legend N/A
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Roll-off, phase drop through -180°, both margins shown; no resonance
-          peak although the spec's Data example asks for an underdamped pole pair
-          (defect line)
+        passed: true
+        comment: Low-frequency plateau, resonance bump near 300 Hz, steep phase drop
+          through −180°, roll-off, both margins present
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Three-pole open-loop transfer function with plausible poles and DC
-          gain — neutral engineering context
+        comment: 'Third-order open-loop transfer function (real pole at 20 Hz, underdamped
+          pair fn = 300 Hz, ζ = 0.15): neutral, plausible control-systems example'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Checked GM = 12.2 dB and PM = 27° fall out of the interpolation of
-          the computed response and match the render (GM marker at -12.2 dB, PM marker
-          at -153°)
+        comment: 'Checked: recomputing the transfer function gives gain crossover
+          35.3 Hz with PM 117.5° and phase crossover 303 Hz with GM 7.25 dB, matching
+          the labels (GM = 7.3 dB, PM = 117.5°) and the marker positions; values come
+          out of the interpolation'
     code_quality:
       score: 10
       max: 10
@@ -203,8 +204,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Top-to-bottom: tokens, constants, data, limits, crossover, option;
-          short helpers (refLine, marginPoint, logLabel) above use'
+        comment: 'Top to bottom: tokens, constants, columns, data, limits, crossover
+          interpolation, option; short helpers above first use'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -216,14 +217,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Only harness globals used
+        comment: Only harness globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; crossover interpolation is domain logic with
-          no built-in equivalent
+        comment: Appropriate complexity; crossover interpolation is domain logic without
+          an ECharts equivalent
       - id: CQ-05
         name: Output & API
         score: 1
@@ -238,31 +239,30 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: Idiomatic multi-grid with xAxisIndex/yAxisIndex routing, markLine/markPoint
-          on series, native log axes
+        passed: true
+        comment: Idiomatic multi-grid with xAxisIndex/yAxisIndex routing on native
+          log axes, margins as series markLine two-coord segments and markPoint
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Log-axis minorTick/minorSplitLine and styled markPoint labels with
-          backgroundColor callouts
+        comment: Log-axis minorTick/minorSplitLine with splitNumber 9 and markPoint
+          labels with backgroundColor/borderRadius callouts
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-13T16:32:45Z'
+  rendered_at: '2026-12-13T16:40:20Z'
 impl_tags:
   dependencies: []
   techniques:
   - subplots
   - annotations
   - layer-composition
-  - html-export
   patterns:
   - data-generation
   dataprep:
   - interpolation
   styling:
-  - minimal-chrome
   - grid-styling
+  - edge-highlighting

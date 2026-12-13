@@ -1,47 +1,15 @@
 // anyplot.ai
 // boxen-basic: Basic Boxen Plot (Letter-Value Plot)
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 92/100 | Created: 2026-09-01
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const THEME = window.ANYPLOT_THEME === "dark" ? "dark" : "light";
 const INK_MUTED = THEME === "dark" ? "#A8A79F" : "#6B6A63"; // Imprint "muted" anchor — theme-adaptive, not in ANYPLOT_TOKENS
 
-// --- Deterministic PRNG (LCG + Box-Muller) -----------------------------------
-function makeLcg(seed) {
-  let state = seed;
-  return function lcg() {
-    state = (state * 1664525 + 1013904223) % 4294967296;
-    return state / 4294967296;
-  };
-}
-function randNormal(rand) {
-  const u1 = Math.max(rand(), 1e-9);
-  const u2 = rand();
-  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-}
-
-// --- Data: response times (ms) per API endpoint, right-skewed --------------
-const endpoints = [
-  { name: "/api/search", mu: 4.6, sigma: 0.45 },
-  { name: "/api/checkout", mu: 5.0, sigma: 0.35 },
-  { name: "/api/orders", mu: 4.3, sigma: 0.55 },
-  { name: "/api/users", mu: 3.9, sigma: 0.3 },
-];
-const N = 2000;
-const rand = makeLcg(42);
-const datasets = endpoints.map(({ mu, sigma }) => {
-  const values = [];
-  for (let i = 0; i < N; i++) {
-    values.push(Math.exp(mu + sigma * randNormal(rand)));
-  }
-  values.sort((a, b) => a - b);
-  return values;
-});
-
-// --- Letter-value statistics --------------------------------------------------
-// 4 nested levels (quartiles -> 32nds) is enough to reveal tail shape without
-// crowding the legend; deeper levels would add boxes too thin to read at this size.
+// Constants
+// 4 nested levels (quartiles -> 32nds) reveal tail shape without crowding the legend;
+// deeper levels would add boxes too thin to read at this size.
 const LEVEL_META = [
   { label: "Quartiles (25–75%)", widthFrac: 0.55, opacity: 1.0 },
   { label: "Eighths (12.5–87.5%)", widthFrac: 0.42, opacity: 0.75 },
@@ -50,13 +18,54 @@ const LEVEL_META = [
 ];
 const LEVEL_COUNT = LEVEL_META.length;
 
+// Columns: set these to your data's column names
+const ENDPOINT = "Endpoint"; // role: category
+const RESPONSE = "Response time (ms)"; // role: value
+
+// Data: replace this block with your own records, one object per row
+// (seeded LCG + Box-Muller: right-skewed response times per API endpoint)
+const data = (() => {
+  const rows = [];
+  const endpoints = [
+    { name: "/api/search", mu: 4.6, sigma: 0.45 },
+    { name: "/api/checkout", mu: 5.0, sigma: 0.35 },
+    { name: "/api/orders", mu: 4.3, sigma: 0.55 },
+    { name: "/api/users", mu: 3.9, sigma: 0.3 },
+  ];
+  const makeLcg = (seed) => {
+    let state = seed;
+    return () => {
+      state = (state * 1664525 + 1013904223) % 4294967296;
+      return state / 4294967296;
+    };
+  };
+  const rand = makeLcg(42);
+  for (const { name, mu, sigma } of endpoints) {
+    for (let i = 0; i < 2000; i++) {
+      const u1 = Math.max(rand(), 1e-9);
+      const u2 = rand();
+      const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+      rows.push({ [ENDPOINT]: name, [RESPONSE]: Math.exp(mu + sigma * z) });
+    }
+  }
+  return rows;
+})();
+
+// Plot: reads only data and the constants above
+const endpoints = [...new Set(data.map((d) => d[ENDPOINT]))];
+const datasets = endpoints.map((name) =>
+  data
+    .filter((d) => d[ENDPOINT] === name && d[RESPONSE] != null)
+    .map((d) => d[RESPONSE])
+    .sort((a, b) => a - b),
+);
+
+// Letter values by depth halving: depth d -> (floor(d) + 1) / 2, from the median outward
 function letterValues(sorted) {
   const n = sorted.length;
   const medianDepth = (n + 1) / 2;
   const median =
-    n % 2 === 0
-      ? (sorted[n / 2 - 1] + sorted[n / 2]) / 2
-      : sorted[Math.floor(medianDepth) - 1];
+    n % 2 === 0 ? (sorted[n / 2 - 1] + sorted[n / 2]) / 2 : sorted[Math.floor(medianDepth) - 1];
   const levels = [];
   let depth = medianDepth;
   for (let k = 0; k < LEVEL_COUNT; k++) {
@@ -69,14 +78,12 @@ function letterValues(sorted) {
 }
 const stats = datasets.map(letterValues);
 
-// --- Custom-series renderItem implementations --------------------------------
+// Custom-series renderers: ECharts has no boxenplot series
 function renderBox(params, api) {
   const categoryIndex = api.value(0);
   const low = api.value(1);
   const high = api.value(2);
-  const widthFrac = api.value(3);
-  const bandWidth = api.size([1, 0])[0];
-  const boxWidth = bandWidth * widthFrac;
+  const boxWidth = api.size([1, 0])[0] * api.value(3);
   const lowPoint = api.coord([categoryIndex, low]);
   const highPoint = api.coord([categoryIndex, high]);
   return {
@@ -91,38 +98,25 @@ function renderBox(params, api) {
   };
 }
 function renderMedian(params, api) {
-  const categoryIndex = api.value(0);
-  const value = api.value(1);
-  const widthFrac = api.value(2);
-  const bandWidth = api.size([1, 0])[0];
-  const boxWidth = bandWidth * widthFrac;
-  const center = api.coord([categoryIndex, value]);
+  const boxWidth = api.size([1, 0])[0] * api.value(2);
+  const center = api.coord([api.value(0), api.value(1)]);
   const thickness = 4;
   return {
     type: "rect",
-    shape: {
-      x: center[0] - boxWidth / 2,
-      y: center[1] - thickness / 2,
-      width: boxWidth,
-      height: thickness,
-    },
+    shape: { x: center[0] - boxWidth / 2, y: center[1] - thickness / 2, width: boxWidth, height: thickness },
     style: api.style(),
   };
 }
 function renderOutlier(params, api) {
-  const categoryIndex = api.value(0);
-  const value = api.value(1);
-  const jitter = api.value(2);
   const bandWidth = api.size([1, 0])[0];
-  const center = api.coord([categoryIndex, value]);
+  const center = api.coord([api.value(0), api.value(1)]);
   return {
     type: "circle",
-    shape: { cx: center[0] + jitter * bandWidth * 0.28, cy: center[1], r: 4 },
+    shape: { cx: center[0] + api.value(2) * bandWidth * 0.28, cy: center[1], r: 4 },
     style: api.style(),
   };
 }
 
-// --- Series data ---------------------------------------------------------------
 // Boxes are pushed narrowest-first so the widest (quartile) box paints last and
 // sits on top, producing the classic stepped/nested letter-value silhouette.
 const boxSeries = [];
@@ -133,15 +127,10 @@ for (let levelIdx = LEVEL_COUNT - 1; levelIdx >= 0; levelIdx--) {
     type: "custom",
     renderItem: renderBox,
     itemStyle: { color: t.palette[0], opacity: meta.opacity },
-    data: stats.map((s, catIdx) => [
-      catIdx,
-      s.levels[levelIdx].low,
-      s.levels[levelIdx].high,
-      meta.widthFrac,
-    ]),
+    data: stats.map((s, catIdx) => [catIdx, s.levels[levelIdx].low, s.levels[levelIdx].high, meta.widthFrac]),
     tooltip: {
       formatter: (p) =>
-        `${endpoints[p.value[0]].name}<br/>${meta.label}: ${p.value[1].toFixed(0)}–${p.value[2].toFixed(0)} ms`,
+        `${endpoints[p.value[0]]}<br/>${meta.label}: ${p.value[1].toFixed(0)}–${p.value[2].toFixed(0)} ms`,
     },
   });
 }
@@ -151,16 +140,16 @@ const medianSeries = {
   renderItem: renderMedian,
   itemStyle: { color: t.ink },
   data: stats.map((s, catIdx) => [catIdx, s.median, LEVEL_META[0].widthFrac]),
-  tooltip: {
-    formatter: (p) => `${endpoints[p.value[0]].name}<br/>Median: ${p.value[1].toFixed(0)} ms`,
-  },
+  tooltip: { formatter: (p) => `${endpoints[p.value[0]]}<br/>Median: ${p.value[1].toFixed(0)} ms` },
 };
+
+// Observations beyond the deepest letter value; horizontal jitter from a golden-ratio sequence
 const outlierPoints = [];
 datasets.forEach((sorted, catIdx) => {
   const outerLevel = stats[catIdx].levels[LEVEL_COUNT - 1];
-  sorted.forEach((value) => {
+  sorted.forEach((value, i) => {
     if (value < outerLevel.low || value > outerLevel.high) {
-      outlierPoints.push([catIdx, value, rand() * 2 - 1]);
+      outlierPoints.push([catIdx, value, ((i * 0.6180339887) % 1) * 2 - 1]);
     }
   });
 });
@@ -170,15 +159,11 @@ const outlierSeries = {
   renderItem: renderOutlier,
   itemStyle: { color: INK_MUTED, opacity: 0.6 },
   data: outlierPoints,
-  tooltip: {
-    formatter: (p) => `${endpoints[p.value[0]].name}<br/>${p.value[1].toFixed(0)} ms`,
-  },
+  tooltip: { formatter: (p) => `${endpoints[p.value[0]]}<br/>${p.value[1].toFixed(0)} ms` },
 };
 
-// --- Init ------------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option ------------------------------------------------------------------
 chart.setOption({
   animation: false,
   backgroundColor: "transparent",
@@ -190,15 +175,19 @@ chart.setOption({
   legend: {
     top: 52,
     data: [...LEVEL_META.map((m) => m.label), "Median", "Outliers"],
-    textStyle: { color: t.inkSoft, fontSize: 13 },
-    itemWidth: 16,
-    itemHeight: 12,
+    textStyle: { color: t.inkSoft, fontSize: 16 },
+    itemWidth: 18,
+    itemHeight: 13,
   },
   tooltip: { trigger: "item" },
-  grid: { left: 110, right: 60, top: 140, bottom: 80 },
+  grid: { left: 110, right: 60, top: 140, bottom: 90 },
   xAxis: {
     type: "category",
-    data: endpoints.map((e) => e.name),
+    data: endpoints,
+    name: ENDPOINT,
+    nameLocation: "middle",
+    nameGap: 42,
+    nameTextStyle: { color: t.ink, fontSize: 16 },
     axisLabel: { color: t.inkSoft, fontSize: 15 },
     axisLine: { lineStyle: { color: t.inkSoft } },
     axisTick: { show: false },
@@ -206,10 +195,10 @@ chart.setOption({
   },
   yAxis: {
     type: "value",
-    name: "Response time (ms)",
+    name: RESPONSE,
     nameLocation: "middle",
     nameGap: 65,
-    nameTextStyle: { color: t.inkSoft, fontSize: 15 },
+    nameTextStyle: { color: t.ink, fontSize: 16 },
     axisLabel: { color: t.inkSoft, fontSize: 14 },
     axisLine: { show: false },
     splitLine: { lineStyle: { color: t.grid } },
