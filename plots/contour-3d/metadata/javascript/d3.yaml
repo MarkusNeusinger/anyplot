@@ -2,52 +2,71 @@ library: d3
 language: javascript
 specification_id: contour-3d
 created: '2026-09-10T00:12:08Z'
-updated: '2026-09-10T00:30:05Z'
+updated: '2026-12-13T08:39:00Z'
 generated_by: claude-sonnet
-workflow_run: 34419331042
+workflow_run: 49087447507
 issue: 3230
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/contour-3d/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/contour-3d/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/contour-3d/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/contour-3d/javascript/d3/plot-dark.html
-quality_score: 92
+quality_score: 81
 review:
   strengths:
-  - Genuine hand-rolled 3D camera projection (elevation/azimuth, painter's-algorithm
-    depth sort) with real drag-to-orbit interaction — fulfills the spec's rotation
-    requirement authentically rather than faking it
-  - Correct diverging Imprint colormap (red ↔ neutral ↔ blue) applied to the signed
-    objective surface, with data colors identical between light and dark renders
-  - 'Implements both spec asks simultaneously: contour bands projected onto the floor
-    AND isolines draped directly on the true 3D surface geometry'
-  - Maximum/Minimum critical points are directly labeled with halo-stroked text for
-    legibility, sharpening the data story beyond color/contour alone
-  - 'Idiomatic, correct d3 usage: d3.contours() marching squares, d3.scaleSequential
-    + interpolateRgbBasis, d3.drag() — no forbidden color schemes'
+  - Real drag-to-orbit rotation with d3.drag re-projecting the whole scene, fulfilling
+    the spec's rotation note in the HTML output
+  - 'Level curves computed once with d3.contours and used twice: draped on the surface
+    at their true heights and as filled bands on the base plane'
+  - imprint_div built from the theme's t.divMarks stops with the midpoint at 0, data
+    colors identical in both renders
+  - Isolines take the page color, so they stay distinct from the surface in both themes
   weaknesses:
-  - Canvas utilization is borderline (~45-50% of the 3200x1800 canvas) with noticeable
-    empty whitespace in the top-right (between title and colorbar) and bottom-right
-    quadrants — enlarge the 3D scene or tighten margins to use more of the canvas
-  - Axis labels 'Parameter X' / 'Parameter Y' / 'Objective Value' are descriptive
-    but carry no units — consider adding a unit or a one-word domain qualifier if
-    the objective function has a natural interpretation
-  - The surface isolines create some visual clutter near the two peaks where many
-    thin white contour rings overlap densely — consider slightly fewer bands or a
-    thinner stroke there for extra polish
+  - 'SC-03 (both): the z-axis ticks are placed with zToHeight, which stretches raw
+    z over floorZ..zMaxScaled, while the surface is drawn at z*1.3, so the surface''s
+    z=0 saddle reads about 0.8 on the z axis and the floor reads as the minimum →
+    place each z tick at v*Z_EXAGGERATION so the axis matches the drawn heights (signed
+    error about +0.8 at z=0). Likely cause: zToHeight() in the zTicks block.'
+  - 'SC-03 (both): the floor bands are cumulative d3.contours polygons stacked at
+    fill-opacity 0.55 over a base layer, so their colors do not match the color bar:
+    the deepest valley band reads pale pink in light and dark maroon in dark while
+    the color bar''s -3.0 step is saturated red → one opaque fill per band (or opacity
+    1 with bandColors), so floor and color bar agree. Likely cause: floorLayers base
+    ring plus fill-opacity 0.55.'
+  - 'VQ-02 (both): all surface isolines are drawn after every surface quad, so the
+    far arcs of the peak''s lower rings (about y 230-280 px across the dome) show
+    through the nearer surface and cross it → depth-sort the isoline segments together
+    with the quads so occluded arcs stay hidden. Likely cause: the isoline group appended
+    after surfaceGroup.'
+  - 'VQ-02 (both): the ''Parameter Y'' axis title is drawn on the lower-left of the
+    surface (about x 640-770, y 417 in the 2000-px view), on top of the data → place
+    it outward of the y-axis midpoint, off the surface. Likely cause: axisLabels Y
+    position at yAxisOtherEnd.'
+  - 'VQ-01 (both): z/x/y tick labels and color-bar tick labels at 13px, below the
+    d3 prompt''s 14px reference, read small beside the 18px axis titles → 14-16px
+    (+1 to +3 px). Likely cause: font-size 13px on the tick and cb-label groups.'
+  - 'CQ-01 (code): line 133 `function render(elevation, azimuth)` holds most of the
+    scene drawing (lines 133-433) → keep the projection-dependent geometry in a short
+    re-projection step and the static setup at the top level. Likely cause: the whole
+    scene rebuilt inside one function for drag-to-orbit.'
+  - 'CQ-04 (code): lines 43-63 scan the grid by hand for the maximum and minimum →
+    d3.greatest(data, d => d[Z]) and d3.least(data, d => d[Z]). Likely cause: written-out
+    extrema loop.'
+  - 'Suggestion: place the z-axis title ''Objective Value'' next to the z axis rather
+    than floating at its top-left.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 (not pure white, not dark).
-      Chrome: Title "Optimization Landscape · contour-3d · javascript · d3 · anyplot.ai" is dark, bold, centered at top, fully readable. "Parameter X", "Parameter Y", and "Objective Value" axis labels are dark bold text, clearly legible against the light background. Tick labels (numeric, e.g. "2.0", "0", "-2", "4") are medium-gray, subtle but readable. The right-side colorbar has a dark bold "Objective Value" title and gray tick labels, all legible.
-      Data: A 3D surface with one blue peak (labeled "Maximum") and one red valley (labeled "Minimum"), shaded with a diverging red-neutral-blue continuous colormap. White isolines are draped on the true surface at each contour level, and the same contour bands are also projected flat onto a floor plane beneath the surface for reference. The colorbar confirms the mapping: blue = positive values (top, +3.0), red = negative values (bottom, -3.0).
-      Legibility verdict: PASS.
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'Optimization Landscape · contour-3d · javascript · d3 · anyplot.ai' dark bold, centered; axis titles 'Parameter X', 'Parameter Y', 'Objective Value' dark bold; tick labels mid-grey, small (13px) but readable; color bar 'Objective Value' with ticks -3.0..3.0 on the right.
+      Data: oblique 3D surface shaded with the diverging ramp (blue peak labelled Maximum at left, red bowl labelled Minimum at right, grey saddle), white isolines draped at their heights, translucent banded contour map on the floor below with a dark frame; no stray edge lines. Floor valley centre reads pale pink against the color bar's saturated red. 'Parameter Y' title sits on the surface's lower-left.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 (not pure black, not light).
-      Chrome: Title is light/near-white, bold, centered at top, fully readable. Axis labels ("Parameter X", "Parameter Y", "Objective Value") are light-colored and clearly legible against the dark background. Tick labels are light gray, subtle but readable. Colorbar title and tick labels are light-colored, all legible. No dark-on-dark text was found anywhere.
-      Data: Confirmed identical to the light render — same blue peak (Maximum) / red valley (Minimum) surface, same diverging colormap stops, same floor-projected contour bands and surface isolines. Only the chrome (background, axis/tick/title text color, isoline halo color) flips between themes; the data-color mapping itself is unchanged.
-      Legibility verdict: PASS.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles and color-bar title light; tick labels light grey; no dark-on-dark text.
+      Data: same surface colors as light (divMarks theme stops, grey midpoint); isolines now near-black (page color) and still distinct on the surface; floor valley centre reads dark maroon. Same layout and labels as the light render.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 27
@@ -55,80 +74,82 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 8
+        score: 7
         max: 8
-        passed: true
-        comment: All font sizes explicitly set (13-22px); readable at full size in
-          both themes; title fits without clipping
+        passed: false
+        comment: Font sizes set explicitly and readable in both themes; tick and color-bar
+          tick labels at 13px sit below the d3 prompt's 14px reference (defect line)
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 4
         max: 6
-        passed: true
-        comment: No text collisions found; axis labels, tick labels, and extrema labels
-          stay clear of each other
+        passed: false
+        comment: '''Parameter Y'' axis title sits on the surface, and the far arcs
+          of the peak''s lower rings show through the dome (defect lines)'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 42x42 grid gives clear surface detail; isolines and extrema markers
-          are prominent and well-sized
+        comment: 42x42 surface, isolines at 1.6px in a theme-contrasting color, extrema
+          markers all clearly visible in both renders
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Diverging red/blue with strong luminance contrast, CVD-safe, not
-          relying on hue alone (contour bands + labels reinforce)
+        comment: Red-grey-blue diverging ramp with luminance contrast; isolines and
+          labels reinforce the encoding
       - id: VQ-05
         name: Layout & Canvas
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: Plot + colorbar occupy roughly 45-50% of the canvas; noticeable empty
-          whitespace top-right and bottom-right
+        passed: true
+        comment: Scene, color bar and title fill the 3200x1800 canvas well; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Descriptive labels (Parameter X/Y, Objective Value) but no units
+        passed: true
+        comment: Descriptive axis titles 'Parameter X', 'Parameter Y', 'Objective
+          Value' for a dimensionless objective
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Correct imprint_div diverging colormap on signed continuous data;
-          theme-correct chrome and backgrounds in both renders
+        comment: 'imprint_div via t.divMarks theme stops, midpoint at 0; #FAF8F1 /
+          #1A1A17 backgrounds, chrome theme-correct'
     design_excellence:
-      score: 16
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Strong, thoughtful design: true camera projection, colorbar, halo-stroked
-          labels; slight clutter from dense overlapping isolines near peaks keeps
-          it below publication-perfect'
+        comment: 'Beyond baseline: isoline color drawn from the page token so the
+          rings contrast on the surface in each theme, halo-stroked extrema labels,
+          bold/regular type hierarchy'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Subtle axis frame, generous whitespace, refined stroke halos on labels;
-          minor clutter from isoline density
+        comment: 'Beyond baseline: translucent floor under the surface, axis frame
+          anchored to the camera''s back-left corner with a corner guard against tick
+          collisions'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 4
         max: 6
         passed: true
-        comment: Labeled Maximum/Minimum critical points plus diverging color coding
-          create a clear, immediate focal point on the two extrema
+        comment: Labelled Maximum / Minimum markers give the landscape two focal points
+          the Notes do not prescribe
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -136,28 +157,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Genuine 3D contour plot: shaded surface with draped isolines, preserving
-          surface geometry as the spec requires'
+        comment: 'Genuine 3D contour plot: shaded surface with draped level curves
+          over a projected base map'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Contour lines at regular intervals (isolines), floor projection,
-          rotation via drag-to-orbit, and colorbar are all present
+        comment: Isolines at regular intervals, base-plane projection, drag-to-orbit
+          rotation and color bar all present; C1-C5 met
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 1
         max: 3
-        passed: true
-        comment: X/Y/Z correctly mapped; axes show the full data range
+        passed: false
+        comment: z-axis ticks follow a different height scale than the surface, and
+          the stacked translucent floor bands do not match the color bar (defect lines)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly matches the mandated format with descriptive prefix;
-          colorbar serves as the value legend
+        comment: Title in the mandated format with a descriptive prefix; color bar
+          titled 'Objective Value'
     data_quality:
       score: 15
       max: 15
@@ -167,85 +189,88 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows both a maximum and a minimum extremum, full positive/negative
-          range, contour bands and isolines together
+        comment: Peak, valley, saddle, full signed range, surface and floor contours
+          together
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Optimization-landscape objective field directly matches the spec's
-          suggested application; neutral, plausible scenario
+        comment: Optimization landscape objective, one of the spec's applications;
+          neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values (-2.6 to 3.2) are sensible for a normalized objective function;
-          no impossible relationships
+        comment: Values -2.6 to 3.2 sensible for a normalized objective; no Check
+          values in the spec
     code_quality:
-      score: 9
+      score: 7
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 1
         max: 3
-        passed: true
-        comment: Small helper functions (gaussian, cross, normalize, dot, render)
-          are necessary for the 3D projection math and drag re-render, not gratuitous
-          abstraction
+        passed: false
+        comment: render(elevation, azimuth) holds most of the drawing (lines 133-433)
+          (defect line)
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic closed-form data, no randomness
+        comment: Deterministic closed-form data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only the global d3, no unused imports
+        comment: Only the global d3
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: No fake UI or simulated interactivity; the drag-to-orbit is real
+        passed: false
+        comment: Hand-written max/min scan, lines 43-63 (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: svg sized from window.ANYPLOT_SIZE, current d3 v7 API throughout
+        comment: 'SVG sized from window.ANYPLOT_SIZE into #container, current d3 v7
+          API'
     library_mastery:
-      score: 10
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: d3.contours(), d3.scaleSequential + interpolateRgbBasis, d3.drag(),
-          d3.ticks()/d3.format() all used idiomatically
+        comment: d3.cross for the data, d3.contours for marching squares, data joins
+          with .join(), d3.ticks/d3.format
       - id: LM-02
         name: Distinctive Features
-        score: 5
+        score: 3
         max: 5
         passed: true
-        comment: Hand-built 3D camera projection, painter's-algorithm depth sorting,
-          and marching-squares contours draped on a projected surface are distinctive
-          to d3's low-level data-join model
+        comment: d3.drag drives a real orbit around the scene; d3.contours geometry
+          reused for both the draped isolines and the floor bands
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T08:34:22Z'
 impl_tags:
   dependencies: []
   techniques:
   - 3d-projection
   - colorbar
   - annotations
-  - manual-ticks
+  - layer-composition
+  - html-export
   patterns:
   - data-generation
   - matrix-construction
@@ -253,3 +278,4 @@ impl_tags:
   styling:
   - custom-colormap
   - alpha-blending
+  - publication-ready
