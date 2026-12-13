@@ -2,114 +2,107 @@ library: d3
 language: javascript
 specification_id: windbarb-basic
 created: '2026-09-02T10:35:15Z'
-updated: '2026-09-02T10:50:16Z'
+updated: '2026-12-13T15:31:27Z'
 generated_by: claude-sonnet
-workflow_run: 33619476699
+workflow_run: 49127471479
 issue: 3694
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/windbarb-basic/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/windbarb-basic/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/windbarb-basic/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/windbarb-basic/javascript/d3/plot-dark.html
-quality_score: 85
+quality_score: 84
 review:
   strengths:
-  - All four wind-speed notations (calm circle, half barb, full barb, pennant) are
-    present and correctly rendered via a single reusable drawBarb() routine shared
-    between the map glyphs and the legend key.
-  - Synthetic data uses a physically motivated Rankine combined vortex (solid-body
-    rotation inside the core radius, irrotational decay outside) around a synthetic
-    low-pressure center, producing a realistic cyclonic swirl with a calm eye — a
-    strong, deliberate data-storytelling choice.
-  - 'Colors are pixel-identical between themes (#009E73 barbs, #FAF8F1 light / #1A1A17
-    dark background), and both renders are fully legible with no dark-on-dark or light-on-light
-    chrome failures.'
-  - 'Legend is self-contained, upright, and legible: reusing drawBarb() with u=0 to
-    force theta=0 for the legend glyphs is a clean, elegant reuse of the map-drawing
-    code.'
+  - Staff direction is computed as rotate(atan2(-u, -v)), so every staff points toward
+    the direction the wind blows from, and the calm station at the vortex center is
+    an open circle without a staff
+  - Pennants, full barbs and half barbs are decomposed from the speed rounded to 5
+    kt and all sit on the left of the staff, read tip-inward as the meteorological
+    convention asks
+  - Rankine combined vortex data with mild inflow gives a physically plausible cyclonic
+    swirl with a calm eye, so every notation (calm, 5, 10, 50 kt) appears
+  - The key is a self-contained panel on the theme's elevated surface that decodes
+    the notation with upright glyphs; chrome is token-driven and readable in both
+    themes
   weaknesses:
-  - 'Boundary-row wind barbs bleed past the plot''s coordinate domain and cross the
-    x-axis line: the barb glyph at the bottom-right station (18°E, 45°N) visually
-    overlaps the ''18°E'' tick label — its pennant sits directly on top of the leading
-    digit. This happens because yScale.domain([44.5, 51.5]) only leaves a 0.5° buffer
-    below the southernmost data row (45°N), which is not enough room for a 68px staff
-    plus barb/pennant geometry when the local wind vector points toward the bottom
-    edge. Fix: widen the y-domain padding at the bottom (e.g. to ~1.0–1.2°) or shrink
-    MAP_SIZES for edge rows so barbs stay clear of the axis line and tick labels.'
-  - Several other bottom-row barbs (e.g. near 16°E, 17°E) also cross through the x-axis
-    domain line into the margin before the deeper 18°E collision — a systematic containment
-    issue at the south edge of the plot rather than an isolated one-off.
+  - 'CQ-01 (code): lines 109-173 `function drawBarb()` hides the drawing of every
+    data glyph (dot, staff, pennant paths, full and half barb lines) in one 60-line
+    function → keep a short pure helper that returns the feather counts and the geometry,
+    and append the staff, pennants and barbs at the top level of the station loop
+    (and of the key loop). Likely cause: one drawing routine shared by the map and
+    the key.'
+  - 'Suggestion: align each key label with the middle of its glyph; the ''Calm (<
+    2.5 kt)'' label sits about 28 px above its circle, next to the key heading.'
+  - 'Suggestion: the 49-50°N staffs in the 10-12°E columns end within a few pixels
+    of the station dot above; a slightly shorter staff would give the western rows
+    more air.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, sampled exactly #FAF8F1 — not pure white, not dark.
-      Chrome: Title "windbarb-basic · javascript · d3 · anyplot.ai" (bold, dark ink) and subtitle "Surface wind observations around a low-pressure system" are both crisp and centered at the top. "Longitude"/"Latitude" axis titles and °E/°N tick labels render in soft dark gray, fully legible. A boxed "Wind speed key" legend sits at the right with a calm circle, half barb, full barb, and pennant glyph, each with a label.
-      Data: A 9×7 grid of green (#009E73) wind barb glyphs forms a clear cyclonic (counter-clockwise) swirl around a low near (14°E, 48°N), including an open calm circle exactly at the vortex center and pennants (50 kt) at the outer, highest-speed ring. Station dots, staffs, and barbs are all the same single Imprint green.
-      Legibility verdict: PASS overall, with one localized exception — the bottom-right station's pennant glyph crosses the x-axis line and visually overlaps the "18°E" tick label (sits on top of the leading digit). All other text (title, subtitle, axis titles, remaining tick labels, legend) is cleanly readable against the light background.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold title "windbarb-basic · javascript · d3 · anyplot.ai" and soft subtitle centered at the top; axis titles "Longitude (°E)" and "Latitude (°N)", ticks 10°E-18°E and 45°N-51°N in soft dark ink; a rounded "Wind speed key" panel at the right with calm circle, half barb, full barb and pennant glyphs. All text readable.
+      Data: a 9x7 grid of #009E73 wind barbs forming a counter-clockwise cyclonic swirl around an open calm circle at 14°E 48°N; pennants on the core ring, full and half barbs elsewhere, all on the left of the staff. Every glyph stays inside the axis frame; the bottom row clears the x-axis and its tick labels.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, sampled exactly #1A1A17 — not pure black, not light.
-      Chrome: Title, subtitle, axis titles, and tick labels all flip to light ink and remain fully readable against the dark background — no dark-on-dark failures observed. The legend box uses a slightly lighter dark panel with a visible border, keeping its white heading and gray entry labels legible.
-      Data: Identical green (#009E73) barb geometry and layout to the light render — same vortex pattern, same calm-eye circle, same pennants at the outer ring. Confirmed pixel-identical to the light render's data color.
-      Legibility verdict: PASS overall, with the same single exception as the light render — the bottom-right (18°E) pennant crosses the axis line and overlaps the tick label digit. No theme-specific readability regression versus the light render.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, subtitle, axis titles and tick labels flip to light ink and are fully readable; the key panel uses the slightly lighter elevated surface with a light heading. No dark-on-dark text.
+      Data: identical #009E73 barb geometry and color to the light render; same calm circle and pennants.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 24
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
         passed: true
-        comment: Title, subtitle, axis titles, most tick labels, and legend text are
-          all readable in both themes; the '18°E' tick label is partly obscured by
-          an overlapping pennant glyph.
+        comment: Title 22 px, axis titles 16 px, ticks 14 px, key 13-15 px; all readable
+          in both themes
       - id: VQ-02
         name: No Overlap
-        score: 3
+        score: 6
         max: 6
-        passed: false
-        comment: Bottom-row barb glyphs (16°E, 17°E, 18°E) cross the x-axis domain
-          line; the 18°E pennant directly overlaps its own tick label digit.
+        passed: true
+        comment: No text collides with glyphs; every barb stays clear of tick labels
+          and the key; neighbouring barbs do not cross
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 63 barbs at a sensible size/stroke-width for the density; staffs,
-          barbs, pennants, and the calm circle are all clearly distinguishable.
+        comment: 63 barbs at 2.5 px strokes with station dots; every half barb, full
+          barb and pennant countable in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single-hue monochrome glyphs on high-contrast warm backgrounds in
-          both themes; no red-green reliance.
+        comment: Single green hue on high-contrast surfaces; no color-only signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800 exact); title/legend proportions are
-          good, but the y-domain padding at the bottom is too tight, letting glyphs
-          bleed past the axis boundary.
+        comment: Domain padding derived from the data extents keeps every glyph inside
+          the axes; key fills the right margin
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Longitude/Latitude axis titles with °E/°N units; title matches required
-          format exactly.
+        comment: Longitude (°E) / Latitude (°N) with units, ticks in °E/°N
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Sampled pixels confirm #009E73 data color and #FAF8F1/#1A1A17 backgrounds
-          exactly, identical data color across themes.'
+        comment: '#009E73 glyphs on #FAF8F1 / #1A1A17, identical across themes'
     design_excellence:
-      score: 15
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -117,22 +110,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Clean single-color glyph system and boxed legend read as polished,
-          but the axis-boundary bleed slightly undercuts the overall finish.
+        comment: Three-level type hierarchy (bold title, soft subtitle, bold key heading)
+          and an elevated rounded key panel on the theme's elevated surface
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: No gridlines/top-right spines, generous whitespace, restrained typography
-          hierarchy.
+        comment: No grid chosen for a glyph map; asymmetric domain padding sized to
+          the staff length keeps the glyph field framed inside the axes
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: The Rankine-vortex swirl with a calm eye gives the chart a clear,
-          physically legible focal point.
+        comment: The Rankine vortex data makes the calm eye at 14°E 48°N the focal
+          point, with speeds peaking on the core ring
     spec_compliance:
       score: 15
       max: 15
@@ -142,28 +135,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct wind barb plot with standard meteorological glyphs.
+        comment: Standard wind barb plot; no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Calm circle, half barb, full barb, pennant, staff-points-from-direction
-          convention, and left-side barb placement are all present.
+        comment: C1 staffs point upwind; C2 pennant/full/half on one (left) side;
+          C3 open calm circle without staff; C4 spaced barbs; C6 key decodes the notation
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x/y map to longitude/latitude; u/v map to barb direction and speed;
-          axes cover the full data extent.
+        comment: Stations at their lon/lat; direction from atan2(-u,-v); speed rounded
+          to 5 kt
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly matches 'windbarb-basic · javascript · d3 · anyplot.ai';
-          legend labels match the knot thresholds used in the data.
+        comment: Title in required format; key labels match the notation values
     data_quality:
       score: 15
       max: 15
@@ -173,24 +165,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All speed categories (calm through pennant) appear across the 63-station
-          grid, within the spec's 20-200 recommended range.
+        comment: Calm, half barbs, full barbs and pennants all occur across 63 stations
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Rankine combined vortex around a synthetic low-pressure system is
-          physically plausible and neutral.
+        comment: Surface observations around a low over central Europe, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Wind speeds (0-55 kt) and coordinate ranges are realistic for a synoptic
-          surface observation network.
+        comment: 0-55 kt with cyclonic inflow, plausible for a deep low; 1° station
+          grid
     code_quality:
-      score: 8
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -198,63 +188,64 @@ review:
         score: 2
         max: 3
         passed: true
-        comment: drawBarb/barbTip helpers are justified by the reused glyph logic
-          (map + legend), not gratuitous abstraction.
+        comment: drawBarb() (lines 109-173) holds the drawing of every data glyph
+          (staff, pennants, full and half barbs) in one 60-line function (defect line)
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic fixed-seed LCG.
+        comment: Fixed-seed LCG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only the d3 global is used; no unused imports.
+        comment: Only the d3 global
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: The y-domain padding bug that lets barbs cross the axis boundary
-          is a real containment defect in the layout math.
+        passed: true
+        comment: Appropriate complexity; d3.cross/d3.extent used
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Builds the svg from window.ANYPLOT_SIZE into #container, no animation,
-          current D3 v7 API.'
+        comment: 'Sized from ANYPLOT_SIZE into #container, D3 7 API, no animation'
     library_mastery:
-      score: 8
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: Proper use of d3.scaleLinear/axisBottom/axisLeft and token-driven
-          theming; hand-rolled loops instead of a .data().join() pattern for the glyphs
-          is a minor departure.
+        comment: d3 scales place every station, d3 axes with custom tick formats;
+          glyphs appended in a for loop rather than a data join
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 1
         max: 5
-        passed: true
-        comment: Builds a fully custom, trigonometry-driven glyph system (staff +
-          barbs + pennants) reused across map and legend — a genuinely distinctive
-          use of low-level D3 primitives.
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T15:27:22Z'
 impl_tags:
   dependencies: []
   techniques:
-  - manual-ticks
+  - custom-glyphs
   - custom-legend
+  - annotations
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - vector-components
   styling:
   - minimal-chrome
+  - publication-ready
