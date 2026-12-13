@@ -57,7 +57,10 @@ const x = d3
   .padding(0.4);
 const y = d3
   .scaleLinear()
-  .domain([0, d3.max(stations, (d) => d[MEDIAN] + d[UPPER])])
+  .domain([
+    d3.min(stations, (d) => d[MEDIAN] - d[LOWER]) - 3,
+    d3.max(stations, (d) => d[MEDIAN] + d[UPPER]) + 8,
+  ])
   .nice()
   .range([ih, 0]);
 
