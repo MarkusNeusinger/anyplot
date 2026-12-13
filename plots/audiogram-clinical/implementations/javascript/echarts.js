@@ -1,7 +1,7 @@
 // anyplot.ai
 // audiogram-clinical: Clinical Audiogram
-// Library: echarts 5.5.1 | JavaScript 22.22.3
-// Quality: pending | Created: 2026-06-15
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-13
 
 //# anyplot-orientation: square
 
