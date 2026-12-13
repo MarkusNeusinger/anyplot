@@ -15,7 +15,7 @@ const SECTORS = ["Industrial", "Transportation", "Commercial", "Residential", "A
 const SECTOR = "Sector";  // role: category
 const UNIT = "Energy Consumption (TWh)";  // role: extra
 
-// Data: Germany energy consumption by sector, 2010-2024 (TWh); replace with your own records, one object per row
+// Data: illustrative energy consumption by sector, 2010-2024 (TWh); replace with your own records, one object per row
 const sectorValues = [
   [420, 425, 430, 438, 445, 450, 455, 460, 468, 475, 480, 486, 492, 498, 505],
   [310, 315, 322, 328, 335, 340, 346, 352, 358, 363, 368, 372, 376, 380, 384],
