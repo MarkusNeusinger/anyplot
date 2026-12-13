@@ -10,37 +10,39 @@ const margin = { top: 140, right: 50, bottom: 70, left: 90 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Illustrative global desktop browser market share, 2015-2024 (yearly).
-const SERIES = [
-  { key: "chrome", label: "Chrome" },
-  { key: "safari", label: "Safari" },
-  { key: "edge", label: "Edge / IE" },
-  { key: "firefox", label: "Firefox" },
-  { key: "other", label: "Other" },
-];
+// Columns: set these to your data's column names
+const YEAR = "Year"; // role: time
+const BROWSER = "Browser"; // role: category
+const SHARE = "Share (%)"; // role: value
 
-const data = [
-  { year: 2015, chrome: 47, safari: 7, edge: 21, firefox: 17, other: 8 },
-  { year: 2016, chrome: 52, safari: 7, edge: 18, firefox: 14, other: 9 },
-  { year: 2017, chrome: 57, safari: 8, edge: 14, firefox: 11, other: 10 },
-  { year: 2018, chrome: 61, safari: 8, edge: 11, firefox: 9, other: 11 },
-  { year: 2019, chrome: 64, safari: 9, edge: 8, firefox: 8, other: 11 },
-  { year: 2020, chrome: 66, safari: 9, edge: 7, firefox: 7, other: 11 },
-  { year: 2021, chrome: 65, safari: 9, edge: 6, firefox: 6, other: 14 },
-  { year: 2022, chrome: 64, safari: 9, edge: 6, firefox: 5, other: 16 },
-  { year: 2023, chrome: 63, safari: 10, edge: 5, firefox: 4, other: 18 },
-  { year: 2024, chrome: 61, safari: 10, edge: 5, firefox: 4, other: 20 },
-];
+// Data: illustrative global desktop browser market share, 2015-2024 (yearly)
+const shares = {
+  2015: { Chrome: 47, Safari: 7, "Edge / IE": 21, Firefox: 17, Other: 8 },
+  2016: { Chrome: 52, Safari: 7, "Edge / IE": 18, Firefox: 15, Other: 8 },
+  2017: { Chrome: 57, Safari: 8, "Edge / IE": 14, Firefox: 13, Other: 8 },
+  2018: { Chrome: 63, Safari: 8, "Edge / IE": 11, Firefox: 10, Other: 8 },
+  2019: { Chrome: 66, Safari: 9, "Edge / IE": 8, Firefox: 9, Other: 8 },
+  2020: { Chrome: 68, Safari: 9, "Edge / IE": 7, Firefox: 8, Other: 8 },
+  2021: { Chrome: 68, Safari: 10, "Edge / IE": 7, Firefox: 7, Other: 8 },
+  2022: { Chrome: 69, Safari: 10, "Edge / IE": 7, Firefox: 6, Other: 8 },
+  2023: { Chrome: 69, Safari: 11, "Edge / IE": 7, Firefox: 5, Other: 8 },
+  2024: { Chrome: 68, Safari: 12, "Edge / IE": 7, Firefox: 5, Other: 8 },
+};
+const data = Object.entries(shares).flatMap(([year, row]) =>
+  Object.entries(row).map(([browser, share]) => ({ [YEAR]: +year, [BROWSER]: browser, [SHARE]: share })),
+);
 
-const years = data.map((d) => d.year);
+// Plot: reads only data and the constants above
+const names = Array.from(new Set(data.map((d) => d[BROWSER]).filter((v) => v != null)));
+const years = Array.from(new Set(data.map((d) => d[YEAR]).filter(Number.isFinite))).sort((a, b) => a - b);
+const wide = years.map((year) => {
+  const row = { year, ...Object.fromEntries(names.map((name) => [name, 0])) };
+  for (const d of data) if (d[YEAR] === year) row[d[BROWSER]] = Number.isFinite(d[SHARE]) ? d[SHARE] : 0;
+  return row;
+});
 
 // "Other" reads as the semantic muted anchor; the named series keep canonical order.
-const colorFor = (key) => {
-  if (key === "other") return inkMuted;
-  const index = SERIES.findIndex((s) => s.key === key);
-  return t.palette[index];
-};
+const colorFor = (name) => (name === "Other" ? inkMuted : t.palette[names.indexOf(name) % t.palette.length]);
 
 // --- SVG mount ---------------------------------------------------------------
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
@@ -51,8 +53,8 @@ const x = d3.scaleLinear().domain(d3.extent(years)).range([0, iw]);
 const y = d3.scaleLinear().domain([0, 1]).range([ih, 0]);
 
 // --- Stack (normalized to 100%) -----------------------------------------
-const stack = d3.stack().keys(SERIES.map((s) => s.key)).offset(d3.stackOffsetExpand);
-const layers = stack(data);
+const stack = d3.stack().keys(names).offset(d3.stackOffsetExpand);
+const layers = stack(wide);
 
 // --- Areas -----------------------------------------------------------------
 const area = d3
@@ -84,35 +86,49 @@ g.append("g")
   .attr("stroke-width", 1)
   .attr("opacity", 0.35);
 
-// --- Crossover annotation (Safari overtakes Edge/IE) -----------------------
-const crossoverYear = 2019;
-const crossoverRow = data.find((d) => d.year === crossoverYear);
-const crossoverLayer = layers.find((l) => l.key === "safari");
-const crossoverIndex = data.indexOf(crossoverRow);
-const crossoverY = y((crossoverLayer[crossoverIndex][0] + crossoverLayer[crossoverIndex][1]) / 2);
+// --- Crossover annotation (first year Safari is larger than Edge / IE) -----
+// Among the series pairs that swap rank, the one whose overtaker is largest at the swap.
+let crossover = null;
+for (const a of names) {
+  for (const b of names) {
+    if (a === b) continue;
+    for (let k = 1; k < wide.length; k++) {
+      if (wide[k - 1][a] < wide[k - 1][b] && wide[k][a] > wide[k][b]) {
+        if (!crossover || wide[k][a] > crossover.share) crossover = { a, b, k, share: wide[k][a] };
+        break;
+      }
+    }
+  }
+}
 
-g.append("circle")
-  .attr("cx", x(crossoverYear))
-  .attr("cy", crossoverY)
-  .attr("r", 4)
-  .attr("fill", t.pageBg)
-  .attr("stroke", t.ink)
-  .attr("stroke-width", 1.5);
+if (crossover) {
+  const layer = layers.find((l) => l.key === crossover.a)[crossover.k];
+  const crossoverX = x(years[crossover.k]);
+  const crossoverY = y((layer[0] + layer[1]) / 2);
 
-for (const [stroke, fill] of [
-  [t.pageBg, "none"],
-  ["none", t.ink],
-]) {
-  g.append("text")
-    .attr("x", x(crossoverYear))
-    .attr("y", crossoverY - 14)
-    .attr("text-anchor", "middle")
-    .attr("stroke", stroke)
-    .attr("stroke-width", 3)
-    .attr("fill", fill)
-    .style("font-size", "13px")
-    .style("font-weight", "600")
-    .text("Safari overtakes Edge/IE");
+  g.append("circle")
+    .attr("cx", crossoverX)
+    .attr("cy", crossoverY)
+    .attr("r", 4)
+    .attr("fill", t.pageBg)
+    .attr("stroke", t.ink)
+    .attr("stroke-width", 1.5);
+
+  for (const [stroke, fill] of [
+    [t.pageBg, "none"],
+    ["none", t.ink],
+  ]) {
+    g.append("text")
+      .attr("x", crossoverX)
+      .attr("y", crossoverY - 14)
+      .attr("text-anchor", "middle")
+      .attr("stroke", stroke)
+      .attr("stroke-width", 3)
+      .attr("fill", fill)
+      .style("font-size", "13px")
+      .style("font-weight", "600")
+      .text(`${crossover.a} overtakes ${crossover.b}`);
+  }
 }
 
 // --- Axes --------------------------------------------------------------
@@ -146,7 +162,7 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "16px")
-  .text("Year");
+  .text(YEAR);
 
 // --- Legend (measured in-browser, then centered) ----------------------------
 const legendG = svg.append("g");
@@ -156,21 +172,21 @@ const itemGap = 28;
 let cursorX = 0;
 const items = [];
 
-for (const s of SERIES) {
+for (const name of names) {
   const item = legendG.append("g");
   item
     .append("rect")
     .attr("width", swatch)
     .attr("height", swatch)
     .attr("rx", 3)
-    .attr("fill", colorFor(s.key));
+    .attr("fill", colorFor(name));
   const label = item
     .append("text")
     .attr("x", swatch + swatchGap)
     .attr("y", swatch - 3)
     .attr("fill", t.inkSoft)
     .style("font-size", "15px")
-    .text(s.label);
+    .text(name);
   const itemWidth = swatch + swatchGap + label.node().getBBox().width;
   items.push({ item, x: cursorX });
   cursorX += itemWidth + itemGap;
