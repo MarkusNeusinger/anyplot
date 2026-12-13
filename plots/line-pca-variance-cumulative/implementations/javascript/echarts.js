@@ -111,7 +111,6 @@ chart.setOption({
       markPoint: {
         symbol: "circle",
         symbolSize: 16,
-        symbolOffset: [16, -16],
         itemStyle: { color: t.pageBg, borderColor: t.ink, borderWidth: 3 },
         label: {
           show: true,
