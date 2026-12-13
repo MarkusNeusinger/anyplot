@@ -6,12 +6,22 @@
 const tok = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 
-// --- Complex-plane bounds (spec defaults) -----------------------------------
-const xMin = -2.5;
-const xMax = 1.0;
-const yMin = -1.25;
-const yMax = 1.25;
-const maxIterations = 100;
+// Columns: the parameters of the complex-plane window
+const X_MIN = "x_min"; // role: x_min
+const X_MAX = "x_max"; // role: x_max
+const Y_MIN = "y_min"; // role: y_min
+const Y_MAX = "y_max"; // role: y_max
+const MAX_ITER = "max_iterations"; // role: max_iterations
+
+// Data: one record holding the spec's default window and iteration limit
+const data = [{ [X_MIN]: -2.5, [X_MAX]: 1.0, [Y_MIN]: -1.25, [Y_MAX]: 1.25, [MAX_ITER]: 100 }];
+
+// Plot: reads only data and the constants above
+const xMin = d3.min(data, (d) => d[X_MIN]);
+const xMax = d3.max(data, (d) => d[X_MAX]);
+const yMin = d3.min(data, (d) => d[Y_MIN]);
+const yMax = d3.max(data, (d) => d[Y_MAX]);
+const maxIterations = d3.max(data, (d) => d[MAX_ITER]);
 const bailoutSq = 4; // |z|^2 escape radius^2
 
 // Contrast-curve exponent applied to the normalized escape fraction before it
@@ -51,13 +61,17 @@ const ctx = rasterCanvas.getContext("2d");
 const imageData = ctx.createImageData(canvasW, canvasH);
 const pixels = imageData.data;
 
-// Precompute a 256-step lookup along the Imprint sequential ramp (brand green
-// -> blue) so the hot per-pixel loop never allocates or parses a color string.
-const seqInterpolator = d3.interpolateRgb(tok.seq[0], tok.seq[1]);
+// Precompute a 256-step lookup along the Imprint sequential ramp (fields stops,
+// since colored cells fill the plot) so the hot per-pixel loop never parses a color.
+const seqScale = d3
+  .scaleLinear()
+  .domain(tok.seqFields.map(([p]) => p))
+  .range(tok.seqFields.map(([, c]) => c))
+  .clamp(true);
 const LUT_STEPS = 256;
 const lut = new Uint8Array(LUT_STEPS * 3);
 for (let i = 0; i < LUT_STEPS; i++) {
-  const c = d3.rgb(seqInterpolator(i / (LUT_STEPS - 1)));
+  const c = d3.rgb(seqScale(i / (LUT_STEPS - 1)));
   lut[i * 3] = c.r;
   lut[i * 3 + 1] = c.g;
   lut[i * 3 + 2] = c.b;
@@ -242,7 +256,7 @@ for (let i = 0; i <= GRADIENT_STOPS; i++) {
   gradient
     .append("stop")
     .attr("offset", `${frac * 100}%`)
-    .attr("stop-color", seqInterpolator(t));
+    .attr("stop-color", seqScale(t));
 }
 
 svg
