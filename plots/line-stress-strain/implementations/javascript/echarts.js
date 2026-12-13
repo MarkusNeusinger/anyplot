@@ -99,9 +99,7 @@ const regionY = maxStress * 1.11;
 const hiddenPoint = (name, x, y, text, fontSize, extra = {}) => ({
   name,
   coord: [x, y],
-  symbol: "circle",
-  symbolSize: 4,
-  itemStyle: { color: t.pageBg, borderColor: t.pageBg },
+  symbolSize: 0,
   label: { show: true, formatter: text, color: t.inkSoft, fontSize, position: "top", ...extra },
 });
 
@@ -168,6 +166,7 @@ chart.setOption({
       data: curves[i],
       showSymbol: false,
       smooth: false,
+      itemStyle: { color: t.palette[i] },
       lineStyle: { color: t.palette[i], width: 3.5 - 0.5 * i },
       z: 3 - 2 * i,
       ...(i === 0 && {
