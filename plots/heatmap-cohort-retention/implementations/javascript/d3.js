@@ -1,184 +1,224 @@
 // anyplot.ai
 // heatmap-cohort-retention: Cohort Retention Heatmap
-// Library: d3 7.9.0 | JavaScript 22.22.3
-// Quality: 90/100 | Created: 2026-06-20
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 88/100 | Updated: 2026-12-13
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 
-// --- Data: SaaS product analytics — monthly signup cohorts, weekly retention ---
-const cohortData = [
-  { label: "Jan 2024", size: 2450, rates: [100, 62, 45, 36, 29, 24, 21, 18, 16, 14] },
-  { label: "Feb 2024", size: 2810, rates: [100, 59, 43, 34, 27, 23, 19, 17, 15] },
-  { label: "Mar 2024", size: 3105, rates: [100, 65, 47, 38, 31, 26, 22, 19] },
-  { label: "Apr 2024", size: 2960, rates: [100, 61, 44, 35, 28, 23, 18] },
-  { label: "May 2024", size: 3290, rates: [100, 67, 49, 40, 33, 27] },
-  { label: "Jun 2024", size: 2730, rates: [100, 58, 42, 33, 26] },
-  { label: "Jul 2024", size: 3480, rates: [100, 68, 50, 41] },
-  { label: "Aug 2024", size: 2890, rates: [100, 63, 46] },
-  { label: "Sep 2024", size: 3210, rates: [100, 60] },
-  { label: "Oct 2024", size: 2640, rates: [100] },
+// Columns: set these to your data's column names
+const COHORT = "Signup cohort";  // role: cohort
+const PERIOD = "Weeks since signup";  // role: period
+const RETENTION = "Retention (%)";  // role: retention_rate
+const COHORT_SIZE = "Cohort size (users)";  // role: cohort_size
+
+// Data: SaaS product analytics, monthly signup cohorts with weekly retention; replace with your own records, one object per cohort and period
+const data = [
+  { [COHORT]: "Jan 2024", [PERIOD]: 0, [RETENTION]: 100, [COHORT_SIZE]: 2450 },
+  { [COHORT]: "Jan 2024", [PERIOD]: 1, [RETENTION]: 62, [COHORT_SIZE]: 2450 },
+  { [COHORT]: "Jan 2024", [PERIOD]: 2, [RETENTION]: 45, [COHORT_SIZE]: 2450 },
+  { [COHORT]: "Jan 2024", [PERIOD]: 3, [RETENTION]: 36, [COHORT_SIZE]: 2450 },
+  { [COHORT]: "Jan 2024", [PERIOD]: 4, [RETENTION]: 29, [COHORT_SIZE]: 2450 },
+  { [COHORT]: "Jan 2024", [PERIOD]: 5, [RETENTION]: 24, [COHORT_SIZE]: 2450 },
+  { [COHORT]: "Jan 2024", [PERIOD]: 6, [RETENTION]: 21, [COHORT_SIZE]: 2450 },
+  { [COHORT]: "Jan 2024", [PERIOD]: 7, [RETENTION]: 18, [COHORT_SIZE]: 2450 },
+  { [COHORT]: "Jan 2024", [PERIOD]: 8, [RETENTION]: 16, [COHORT_SIZE]: 2450 },
+  { [COHORT]: "Jan 2024", [PERIOD]: 9, [RETENTION]: 14, [COHORT_SIZE]: 2450 },
+  { [COHORT]: "Feb 2024", [PERIOD]: 0, [RETENTION]: 100, [COHORT_SIZE]: 2810 },
+  { [COHORT]: "Feb 2024", [PERIOD]: 1, [RETENTION]: 59, [COHORT_SIZE]: 2810 },
+  { [COHORT]: "Feb 2024", [PERIOD]: 2, [RETENTION]: 43, [COHORT_SIZE]: 2810 },
+  { [COHORT]: "Feb 2024", [PERIOD]: 3, [RETENTION]: 34, [COHORT_SIZE]: 2810 },
+  { [COHORT]: "Feb 2024", [PERIOD]: 4, [RETENTION]: 27, [COHORT_SIZE]: 2810 },
+  { [COHORT]: "Feb 2024", [PERIOD]: 5, [RETENTION]: 23, [COHORT_SIZE]: 2810 },
+  { [COHORT]: "Feb 2024", [PERIOD]: 6, [RETENTION]: 19, [COHORT_SIZE]: 2810 },
+  { [COHORT]: "Feb 2024", [PERIOD]: 7, [RETENTION]: 17, [COHORT_SIZE]: 2810 },
+  { [COHORT]: "Feb 2024", [PERIOD]: 8, [RETENTION]: 15, [COHORT_SIZE]: 2810 },
+  { [COHORT]: "Mar 2024", [PERIOD]: 0, [RETENTION]: 100, [COHORT_SIZE]: 3105 },
+  { [COHORT]: "Mar 2024", [PERIOD]: 1, [RETENTION]: 65, [COHORT_SIZE]: 3105 },
+  { [COHORT]: "Mar 2024", [PERIOD]: 2, [RETENTION]: 47, [COHORT_SIZE]: 3105 },
+  { [COHORT]: "Mar 2024", [PERIOD]: 3, [RETENTION]: 38, [COHORT_SIZE]: 3105 },
+  { [COHORT]: "Mar 2024", [PERIOD]: 4, [RETENTION]: 31, [COHORT_SIZE]: 3105 },
+  { [COHORT]: "Mar 2024", [PERIOD]: 5, [RETENTION]: 26, [COHORT_SIZE]: 3105 },
+  { [COHORT]: "Mar 2024", [PERIOD]: 6, [RETENTION]: 22, [COHORT_SIZE]: 3105 },
+  { [COHORT]: "Mar 2024", [PERIOD]: 7, [RETENTION]: 19, [COHORT_SIZE]: 3105 },
+  { [COHORT]: "Apr 2024", [PERIOD]: 0, [RETENTION]: 100, [COHORT_SIZE]: 2960 },
+  { [COHORT]: "Apr 2024", [PERIOD]: 1, [RETENTION]: 61, [COHORT_SIZE]: 2960 },
+  { [COHORT]: "Apr 2024", [PERIOD]: 2, [RETENTION]: 44, [COHORT_SIZE]: 2960 },
+  { [COHORT]: "Apr 2024", [PERIOD]: 3, [RETENTION]: 35, [COHORT_SIZE]: 2960 },
+  { [COHORT]: "Apr 2024", [PERIOD]: 4, [RETENTION]: 28, [COHORT_SIZE]: 2960 },
+  { [COHORT]: "Apr 2024", [PERIOD]: 5, [RETENTION]: 23, [COHORT_SIZE]: 2960 },
+  { [COHORT]: "Apr 2024", [PERIOD]: 6, [RETENTION]: 18, [COHORT_SIZE]: 2960 },
+  { [COHORT]: "May 2024", [PERIOD]: 0, [RETENTION]: 100, [COHORT_SIZE]: 3290 },
+  { [COHORT]: "May 2024", [PERIOD]: 1, [RETENTION]: 67, [COHORT_SIZE]: 3290 },
+  { [COHORT]: "May 2024", [PERIOD]: 2, [RETENTION]: 49, [COHORT_SIZE]: 3290 },
+  { [COHORT]: "May 2024", [PERIOD]: 3, [RETENTION]: 40, [COHORT_SIZE]: 3290 },
+  { [COHORT]: "May 2024", [PERIOD]: 4, [RETENTION]: 33, [COHORT_SIZE]: 3290 },
+  { [COHORT]: "May 2024", [PERIOD]: 5, [RETENTION]: 27, [COHORT_SIZE]: 3290 },
+  { [COHORT]: "Jun 2024", [PERIOD]: 0, [RETENTION]: 100, [COHORT_SIZE]: 2730 },
+  { [COHORT]: "Jun 2024", [PERIOD]: 1, [RETENTION]: 58, [COHORT_SIZE]: 2730 },
+  { [COHORT]: "Jun 2024", [PERIOD]: 2, [RETENTION]: 42, [COHORT_SIZE]: 2730 },
+  { [COHORT]: "Jun 2024", [PERIOD]: 3, [RETENTION]: 33, [COHORT_SIZE]: 2730 },
+  { [COHORT]: "Jun 2024", [PERIOD]: 4, [RETENTION]: 26, [COHORT_SIZE]: 2730 },
+  { [COHORT]: "Jul 2024", [PERIOD]: 0, [RETENTION]: 100, [COHORT_SIZE]: 3480 },
+  { [COHORT]: "Jul 2024", [PERIOD]: 1, [RETENTION]: 68, [COHORT_SIZE]: 3480 },
+  { [COHORT]: "Jul 2024", [PERIOD]: 2, [RETENTION]: 50, [COHORT_SIZE]: 3480 },
+  { [COHORT]: "Jul 2024", [PERIOD]: 3, [RETENTION]: 41, [COHORT_SIZE]: 3480 },
+  { [COHORT]: "Aug 2024", [PERIOD]: 0, [RETENTION]: 100, [COHORT_SIZE]: 2890 },
+  { [COHORT]: "Aug 2024", [PERIOD]: 1, [RETENTION]: 63, [COHORT_SIZE]: 2890 },
+  { [COHORT]: "Aug 2024", [PERIOD]: 2, [RETENTION]: 46, [COHORT_SIZE]: 2890 },
+  { [COHORT]: "Sep 2024", [PERIOD]: 0, [RETENTION]: 100, [COHORT_SIZE]: 3210 },
+  { [COHORT]: "Sep 2024", [PERIOD]: 1, [RETENTION]: 60, [COHORT_SIZE]: 3210 },
+  { [COHORT]: "Oct 2024", [PERIOD]: 0, [RETENTION]: 100, [COHORT_SIZE]: 2640 },
 ];
 
-const maxPeriods = 10;
+// Plot: reads only data and the constants above
+const periods = Array.from(new Set(data.map((d) => d[PERIOD]))).sort((a, b) => a - b);
+const periodIndex = new Map(periods.map((p, i) => [p, i]));
+const cohorts = Array.from(d3.group(data, (d) => d[COHORT]), ([name, rows]) => ({
+  name,
+  size: rows[0][COHORT_SIZE],
+  extent: d3.max(rows, (d) => periodIndex.get(d[PERIOD])) + 1,
+  week1: rows.find((d) => d[PERIOD] === periods[1] && d[RETENTION] != null),
+}));
+const maxPeriods = periods.length;
+const maxRate = d3.max(data, (d) => d[RETENTION]);
+const cells = data.filter((d) => d[RETENTION] != null);
+const cohortIndex = new Map(cohorts.map((c, i) => [c.name, i]));
 
-const cells = [];
-cohortData.forEach((cohort, ci) => {
-  cohort.rates.forEach((rate, pi) => {
-    cells.push({ ci, pi, rate });
-  });
-});
-
-// --- Layout (increased left margin to prevent y-axis label overlap with cohort labels) ---
+// Layout
 const margin = { top: 90, right: 158, bottom: 76, left: 200 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 const cellW = iw / maxPeriods;
-const cellH = ih / cohortData.length;
+const cellH = ih / cohorts.length;
 
-// --- SVG root ---
-const svg = d3
-  .select("#container")
-  .append("svg")
-  .attr("width", width)
-  .attr("height", height);
-
+const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
 const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
 
-// --- Sequential color scale: Imprint seq (green→blue), low=green, high=blue ---
-const colorScale = d3.scaleSequential(d3.interpolateRgbBasis(t.seq)).domain([0, 100]);
+// Imprint sequential ramp for filled cells (theme stops from the tokens), low retention light, high dark
+const colorScale = d3
+  .scaleLinear()
+  .domain(t.seqFields.map(([p]) => p * maxRate))
+  .range(t.seqFields.map(([, c]) => c))
+  .clamp(true);
 
-// --- Shade empty upper-right triangle to emphasize the cohort format's shape ---
-const emptyFill =
-  window.ANYPLOT_THEME === "dark" ? "rgba(240,239,232,0.06)" : "rgba(26,26,23,0.05)";
-cohortData.forEach((cohort, ci) => {
-  const emptyStart = cohort.rates.length;
-  if (emptyStart < maxPeriods) {
-    g.append("rect")
-      .attr("x", emptyStart * cellW)
-      .attr("y", ci * cellH)
-      .attr("width", (maxPeriods - emptyStart) * cellW)
-      .attr("height", cellH)
-      .attr("fill", emptyFill);
-  }
-});
+// Shade the empty triangle beyond each cohort's last observed week
+const emptyFill = window.ANYPLOT_THEME === "dark" ? "rgba(240,239,232,0.06)" : "rgba(26,26,23,0.05)";
+g.selectAll(".empty")
+  .data(cohorts.filter((c) => c.extent < maxPeriods))
+  .join("rect")
+  .attr("class", "empty")
+  .attr("x", (c) => c.extent * cellW)
+  .attr("y", (c) => cohortIndex.get(c.name) * cellH)
+  .attr("width", (c) => (maxPeriods - c.extent) * cellW)
+  .attr("height", cellH)
+  .attr("fill", emptyFill);
 
-// --- Heatmap cells (triangular: older cohorts have more periods) ---
+// Heatmap cells
 const gap = 2;
 g.selectAll(".cell")
   .data(cells)
   .join("rect")
   .attr("class", "cell")
-  .attr("x", (d) => d.pi * cellW + gap / 2)
-  .attr("y", (d) => d.ci * cellH + gap / 2)
+  .attr("x", (d) => periodIndex.get(d[PERIOD]) * cellW + gap / 2)
+  .attr("y", (d) => cohortIndex.get(d[COHORT]) * cellH + gap / 2)
   .attr("width", cellW - gap)
   .attr("height", cellH - gap)
   .attr("rx", 3)
-  .attr("fill", (d) => colorScale(d.rate));
+  .attr("fill", (d) => colorScale(d[RETENTION]));
 
-// --- Best cohort highlight: Jul 2024 (68% wk-1, highest initial retention) ---
-const bestCi = 6;
-const bestPeriods = cohortData[bestCi].rates.length;
-g.append("rect")
+// Best and worst cohort by week-1 retention, outlined and annotated (needs at least two cohorts with a week 1)
+const ranked = cohorts.filter((c) => c.week1);
+const highlights =
+  ranked.length > 1
+    ? [
+        { cohort: ranked[d3.maxIndex(ranked, (c) => c.week1[RETENTION])], color: t.palette[0], title: "↑ Best week-1" },
+        { cohort: ranked[d3.minIndex(ranked, (c) => c.week1[RETENTION])], color: t.palette[4], title: "↓ Weakest wk-1" },
+      ]
+    : [];
+const ROW_INK = (d) => (d3.lab(colorScale(d[RETENTION])).l > 55 ? "#1A1A17" : "#FAF8F1");
+
+g.selectAll(".highlight")
+  .data(highlights)
+  .join("rect")
+  .attr("class", "highlight")
   .attr("x", -2)
-  .attr("y", bestCi * cellH - 2)
-  .attr("width", bestPeriods * cellW + 4)
+  .attr("y", (h) => cohortIndex.get(h.cohort.name) * cellH - 2)
+  .attr("width", (h) => h.cohort.extent * cellW + 4)
   .attr("height", cellH + 4)
   .attr("rx", 4)
   .attr("fill", "none")
-  .attr("stroke", t.palette[0])
+  .attr("stroke", (h) => h.color)
   .attr("stroke-width", 2)
   .attr("opacity", 0.55);
 
-// --- Worst cohort highlight: Jun 2024 (58% wk-1, lowest initial retention) ---
-const worstCi = 5;
-const worstPeriods = cohortData[worstCi].rates.length;
-g.append("rect")
-  .attr("x", -2)
-  .attr("y", worstCi * cellH - 2)
-  .attr("width", worstPeriods * cellW + 4)
-  .attr("height", cellH + 4)
-  .attr("rx", 4)
-  .attr("fill", "none")
-  .attr("stroke", t.palette[4])
-  .attr("stroke-width", 2)
-  .attr("opacity", 0.55);
-
-// --- Retention % labels inside each cell (dark text on lighter cells, light on darker) ---
+// Retention % inside each cell, ink chosen from the cell's lightness
 g.selectAll(".cell-label")
   .data(cells)
   .join("text")
   .attr("class", "cell-label")
-  .attr("x", (d) => d.pi * cellW + cellW / 2)
-  .attr("y", (d) => d.ci * cellH + cellH / 2)
+  .attr("x", (d) => periodIndex.get(d[PERIOD]) * cellW + cellW / 2)
+  .attr("y", (d) => cohortIndex.get(d[COHORT]) * cellH + cellH / 2)
   .attr("text-anchor", "middle")
   .attr("dominant-baseline", "central")
-  .attr("fill", (d) => (d.rate >= 55 ? "#FAF8F1" : "#1A1A17"))
+  .attr("fill", ROW_INK)
   .style("font-size", "13px")
   .style("font-weight", "600")
-  .text((d) => `${d.rate}%`);
+  .text((d) => `${Math.round(d[RETENTION])}%`);
 
-// --- X axis: week period labels ---
+// X axis: Week N labels
 g.append("g")
   .attr("transform", `translate(0,${ih})`)
   .selectAll("text")
-  .data(d3.range(maxPeriods))
+  .data(periods)
   .join("text")
-  .attr("x", (d) => d * cellW + cellW / 2)
+  .attr("x", (d, i) => i * cellW + cellW / 2)
   .attr("y", 28)
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
   .style("font-size", "14px")
   .text((d) => `Week ${d}`);
 
-// --- Y axis: cohort labels with cohort sizes ---
+// Y axis: cohort labels with cohort size
 g.selectAll(".cohort-label")
-  .data(cohortData)
+  .data(cohorts)
   .join("text")
   .attr("class", "cohort-label")
   .attr("x", -12)
-  .attr("y", (d, i) => i * cellH + cellH / 2)
+  .attr("y", (c, i) => i * cellH + cellH / 2)
   .attr("text-anchor", "end")
   .attr("dominant-baseline", "central")
   .attr("fill", t.inkSoft)
   .style("font-size", "14px")
-  .text((d) => `${d.label} (n=${d.size.toLocaleString()})`);
+  .text((c) => `${c.name} (n=${d3.format(",")(c.size)})`);
 
-// --- Cohort insight annotations (appear in the empty triangle area beside each row) ---
-g.append("text")
-  .attr("x", bestPeriods * cellW + 10)
-  .attr("y", bestCi * cellH + cellH / 2 - 7)
+// Annotations in the empty triangle beside the highlighted rows
+const noteX = (h) => h.cohort.extent * cellW + 10;
+const noteY = (h) => cohortIndex.get(h.cohort.name) * cellH + cellH / 2;
+g.selectAll(".note-title")
+  .data(highlights)
+  .join("text")
+  .attr("class", "note-title")
+  .attr("x", noteX)
+  .attr("y", (h) => noteY(h) - 8)
   .attr("dominant-baseline", "central")
-  .attr("fill", t.palette[0])
-  .style("font-size", "11px")
-  .style("font-weight", "600")
-  .text("↑ Best week-1");
-g.append("text")
-  .attr("x", bestPeriods * cellW + 10)
-  .attr("y", bestCi * cellH + cellH / 2 + 9)
+  .attr("fill", (h) => h.color)
+  .style("font-size", "13px")
+  .style("font-weight", "700")
+  .text((h) => h.title);
+g.selectAll(".note-value")
+  .data(highlights)
+  .join("text")
+  .attr("class", "note-value")
+  .attr("x", noteX)
+  .attr("y", (h) => noteY(h) + 9)
   .attr("dominant-baseline", "central")
   .attr("fill", t.inkSoft)
-  .style("font-size", "10px")
-  .text("68% retention");
+  .style("font-size", "12px")
+  .text((h) => `${Math.round(h.cohort.week1[RETENTION])}% retention`);
 
-g.append("text")
-  .attr("x", worstPeriods * cellW + 10)
-  .attr("y", worstCi * cellH + cellH / 2 - 7)
-  .attr("dominant-baseline", "central")
-  .attr("fill", t.palette[4])
-  .style("font-size", "11px")
-  .style("font-weight", "600")
-  .text("↓ Weakest wk-1");
-g.append("text")
-  .attr("x", worstPeriods * cellW + 10)
-  .attr("y", worstCi * cellH + cellH / 2 + 9)
-  .attr("dominant-baseline", "central")
-  .attr("fill", t.inkSoft)
-  .style("font-size", "10px")
-  .text("58% retention");
-
-// --- Axis descriptor labels ---
+// Axis titles
 svg
   .append("text")
   .attr("x", margin.left + iw / 2)
@@ -186,9 +226,7 @@ svg
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
   .style("font-size", "15px")
-  .text("Weeks since signup");
-
-// Y-axis label moved to y=16 to avoid overlap with cohort row labels
+  .text(PERIOD);
 svg
   .append("text")
   .attr("transform", "rotate(-90)")
@@ -197,26 +235,23 @@ svg
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
   .style("font-size", "15px")
-  .text("Signup Cohort");
+  .text(COHORT);
 
-// --- Color bar legend (Imprint sequential: low → high retention) ---
+// Color bar legend
 const barW = 16;
 const barH = ih * 0.65;
 const barX = iw + 52;
 const barY = (ih - barH) / 2;
 
-const defs = svg.append("defs");
-const grad = defs
+const grad = svg
+  .append("defs")
   .append("linearGradient")
   .attr("id", "retention-seq")
   .attr("x1", "0%")
   .attr("y1", "100%")
   .attr("x2", "0%")
   .attr("y2", "0%");
-
-[0, 25, 50, 75, 100].forEach((v) => {
-  grad.append("stop").attr("offset", `${v}%`).attr("stop-color", colorScale(v));
-});
+t.seqFields.forEach(([p, c]) => grad.append("stop").attr("offset", `${p * 100}%`).attr("stop-color", c));
 
 g.append("rect")
   .attr("x", barX)
@@ -226,19 +261,17 @@ g.append("rect")
   .attr("rx", 3)
   .attr("fill", "url(#retention-seq)");
 
-const legendScale = d3.scaleLinear().domain([0, 100]).range([barY + barH, barY]);
-
+const legendScale = d3.scaleLinear().domain([0, maxRate]).range([barY + barH, barY]);
 const legendG = g
   .append("g")
   .attr("transform", `translate(${barX + barW},0)`)
   .call(
     d3
       .axisRight(legendScale)
-      .tickValues([0, 25, 50, 75, 100])
-      .tickFormat((d) => `${d}%`)
+      .ticks(5)
+      .tickFormat((v) => `${v}%`)
       .tickSize(5)
   );
-
 legendG.select(".domain").attr("stroke", t.inkSoft);
 legendG.selectAll(".tick line").attr("stroke", t.inkSoft);
 legendG.selectAll(".tick text").attr("fill", t.inkSoft).style("font-size", "13px");
@@ -251,7 +284,7 @@ g.append("text")
   .style("font-size", "13px")
   .text("Retention");
 
-// --- Chart title ---
+// Title
 svg
   .append("text")
   .attr("x", width / 2)
