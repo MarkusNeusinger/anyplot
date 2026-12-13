@@ -1,7 +1,7 @@
 // anyplot.ai
 // indicator-bollinger: Bollinger Bands Indicator Chart
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-13
+// Quality: 87/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -30,10 +30,13 @@ for (let i = 1; i < 120; i += 1) {
   const drift = 0.12 + 0.35 * Math.sin(i / 22);
   closes.push(Math.max(60, closes[i - 1] + drift + (lcg() - 0.5) * 5.5 * squeeze));
 }
-const data = closes.map((c, i) => ({
-  [DATE]: new Date(Date.UTC(2024, 2, 1 + i)).toISOString().slice(0, 10),
-  [CLOSE]: c,
-}));
+// Trading days only: weekends are skipped, so each row is one business day
+const tradingDays = [];
+for (let day = Date.UTC(2024, 2, 1); tradingDays.length < closes.length; day += 86400000) {
+  const weekday = new Date(day).getUTCDay();
+  if (weekday !== 0 && weekday !== 6) tradingDays.push(new Date(day).toISOString().slice(0, 10));
+}
+const data = closes.map((c, i) => ({ [DATE]: tradingDays[i], [CLOSE]: c }));
 
 // Plot: reads only data and the constants above
 const rows = data

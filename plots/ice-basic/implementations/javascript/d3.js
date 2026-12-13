@@ -1,7 +1,7 @@
 // anyplot.ai
 // ice-basic: Individual Conditional Expectation (ICE) Plot
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-13
+// Quality: 85/100 | Updated: 2026-12-13
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
@@ -170,7 +170,7 @@ svg
 const legend = g.append("g").attr("transform", "translate(16, 14)");
 const legendItems = [
   {
-    label: `Individual patients (by ${SENSITIVITY.toLowerCase()})`,
+    label: `Individual patients, ${SENSITIVITY.toLowerCase()} low ${d3.format(".1f")(sensitivityExtent[0])} → high ${d3.format(".1f")(sensitivityExtent[1])}`,
     color: `url(#${gradientId})`,
     opacity: 0.8,
     width: 3,
