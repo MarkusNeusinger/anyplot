@@ -9,58 +9,82 @@ const margin = { top: 110, right: 90, bottom: 90, left: 100 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// AISI 4140 quenched-and-tempered steel: fully-reversed axial fatigue coupons.
-function makeLcg(seed) {
-  let s = seed;
-  return () => {
-    s = (s * 1664525 + 1013904223) % 4294967296;
-    return s / 4294967296;
+// Constants
+const REFERENCES = [
+  { label: "Ultimate strength", value: 950 }, // MPa, AISI 4140 quenched and tempered
+  { label: "Yield strength", value: 770 },
+  { label: "Endurance limit", value: 430 },
+];
+const LOW_CYCLE_END = 1e4; // below this life the fatigue is plastic (low-cycle)
+
+// Columns: set these to your data's column names
+const CYCLES = "Cycles to Failure, N"; // role: cycles
+const STRESS = "Stress Amplitude, σ (MPa)"; // role: stress
+
+// Data: replace this block with your own records, one object per row
+// Fully-reversed axial fatigue coupons, three specimens per stress level.
+const data = (() => {
+  let seed = 42;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) % 4294967296;
+    return seed / 4294967296;
   };
-}
-const rand = makeLcg(42);
-
-const ultimateStrength = 950; // MPa
-const yieldStrength = 770; // MPa
-const enduranceLimit = 430; // MPa
-const transitionCycles = 2e6; // where the Basquin curve meets the endurance limit
-
-// Basquin fit calibrated through (1e3 MPa @ 1e3 cycles) and (endurance @ transition)
-const basquinN1 = 1e3;
-const basquinS1 = 700;
-const basquinB = Math.log(enduranceLimit / basquinS1) / Math.log(transitionCycles / basquinN1);
-const basquinA = basquinS1 / Math.pow(basquinN1, basquinB);
-const cyclesAtStress = (stress) => Math.pow(stress / basquinA, 1 / basquinB);
-const stressAtCycles = (n) => (n <= transitionCycles ? basquinA * Math.pow(n, basquinB) : enduranceLimit);
-
-const stressLevels = [700, 650, 600, 550, 500, 470, 450, 440];
-const specimensPerLevel = 3;
-const data = [];
-for (const stress of stressLevels) {
-  const baseCycles = cyclesAtStress(stress);
-  for (let i = 0; i < specimensPerLevel; i++) {
-    const jitterDecades = (rand() - 0.5) * 0.3; // scatter typical of coupon-to-coupon variation
-    data.push({ stress, cycles: baseCycles * Math.pow(10, jitterDecades) });
+  const endurance = 430;
+  const transitionCycles = 2e6; // where the Basquin curve meets the endurance limit
+  const exponent = Math.log(endurance / 700) / Math.log(transitionCycles / 1e3);
+  const coefficient = 700 / Math.pow(1e3, exponent);
+  const rows = [];
+  for (const stress of [700, 650, 600, 550, 500, 470, 450, 440]) {
+    const baseCycles = Math.pow(stress / coefficient, 1 / exponent);
+    for (let i = 0; i < 3; i++) {
+      const jitterDecades = (rand() - 0.5) * 0.3; // coupon-to-coupon scatter
+      rows.push({ [CYCLES]: baseCycles * Math.pow(10, jitterDecades), [STRESS]: stress });
+    }
   }
-}
+  return rows;
+})();
 
-const fitMaxCycles = 1e7;
-const fitSamples = d3.range(0, 121).map((i) => {
-  const n = basquinN1 * Math.pow(fitMaxCycles / basquinN1, i / 120);
-  return { cycles: n, stress: stressAtCycles(n) };
-});
+// Plot: reads only data and the constants above
+// Basquin fit: log N regressed on log S (the scatter is in N), then inverted.
+// It is a straight line in log-log space down to the endurance limit, flat beyond.
+const rows = data.filter((d) => d[CYCLES] != null && d[STRESS] != null);
+const refMin = d3.min(REFERENCES, (r) => r.value);
+const refMax = d3.max(REFERENCES, (r) => r.value);
+const logN = rows.map((d) => Math.log10(d[CYCLES]));
+const logS = rows.map((d) => Math.log10(d[STRESS]));
+const meanLogN = d3.mean(logN);
+const meanLogS = d3.mean(logS);
+const spreadS = d3.sum(logS, (v) => (v - meanLogS) ** 2);
+const slope = spreadS > 0 ? d3.sum(logS, (v, i) => (v - meanLogS) * (logN[i] - meanLogN)) / spreadS : NaN;
+const intercept = meanLogN - slope * meanLogS;
+const hasFit = Number.isFinite(slope) && slope !== 0;
+const cyclesAtStress = (stress) => Math.pow(10, slope * Math.log10(stress) + intercept);
+
+const minCycles = d3.min(rows, (d) => d[CYCLES]);
+const maxCycles = d3.max(rows, (d) => d[CYCLES]);
+const transitionCycles = hasFit ? cyclesAtStress(refMin) : maxCycles;
+const fitEndCycles = Math.pow(10, Math.ceil(Math.log10(Math.max(maxCycles, transitionCycles))));
+const fitPoints = hasFit
+  ? [
+      { cycles: minCycles, stress: refMin * Math.pow(minCycles / transitionCycles, 1 / slope) },
+      { cycles: transitionCycles, stress: refMin },
+      { cycles: fitEndCycles, stress: refMin },
+    ]
+  : [];
 
 // --- Scales -------------------------------------------------------------------
-// Derive the x domain from the actual jittered data (padded) instead of hardcoding
-// [1e3, 1e7] — the 700 MPa level's base cycle count sits right at 1e3, and jitter
-// can push some specimens below that fixed boundary.
-const cycleExtent = d3.extent([...data.map((d) => d.cycles), basquinN1, fitMaxCycles]);
 const domainPad = 1.08; // headroom so edge markers never clip against the axes
 const x = d3
   .scaleLog()
-  .domain([cycleExtent[0] / domainPad, cycleExtent[1] * domainPad])
+  .domain([minCycles / domainPad, fitEndCycles * domainPad])
   .range([0, iw]);
-const y = d3.scaleLog().domain([380, 1000]).range([ih, 0]);
+const y = d3
+  .scaleLog()
+  .domain([Math.min(refMin, d3.min(rows, (d) => d[STRESS])) / 1.13, refMax * 1.05])
+  .range([ih, 0]);
+const xTickValues = d3
+  .range(Math.ceil(Math.log10(x.domain()[0])), Math.floor(Math.log10(x.domain()[1])) + 1)
+  .map((e) => Math.pow(10, e));
 
 // --- SVG mount ------------------------------------------------------------
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
@@ -86,7 +110,6 @@ const toSuperscript = (n) =>
     .map((c) => superscriptMap[c] ?? c)
     .join("");
 
-const xTickValues = [1e3, 1e4, 1e5, 1e6, 1e7];
 const xAxis = g
   .append("g")
   .attr("transform", `translate(0,${ih})`)
@@ -113,13 +136,8 @@ yAxis.selectAll("text").attr("fill", t.inkSoft).style("font-size", "15px");
 yAxis.select(".domain").attr("stroke", t.inkSoft);
 
 // --- Reference lines: Ultimate Strength, Yield Strength, Endurance Limit ---
-const references = [
-  { label: "Ultimate strength", value: ultimateStrength },
-  { label: "Yield strength", value: yieldStrength },
-  { label: "Endurance limit", value: enduranceLimit },
-];
 const refLayer = g.append("g");
-for (const ref of references) {
+for (const ref of REFERENCES) {
   const refY = y(ref.value);
   refLayer
     .append("line")
@@ -146,7 +164,7 @@ const line = d3
   .x((d) => x(d.cycles))
   .y((d) => y(d.stress));
 g.append("path")
-  .datum(fitSamples)
+  .datum(fitPoints)
   .attr("fill", "none")
   .attr("stroke", t.palette[1])
   .attr("stroke-width", 3)
@@ -154,21 +172,40 @@ g.append("path")
 
 // --- Data points ---------------------------------------------------------
 g.selectAll("circle")
-  .data(data)
+  .data(rows)
   .join("circle")
-  .attr("cx", (d) => x(d.cycles))
-  .attr("cy", (d) => y(d.stress))
+  .attr("cx", (d) => x(d[CYCLES]))
+  .attr("cy", (d) => y(d[STRESS]))
   .attr("r", 8)
   .attr("fill", t.palette[0])
   .attr("fill-opacity", 0.8)
   .attr("stroke", t.pageBg)
   .attr("stroke-width", 1.5);
 
+// --- Fatigue regions (plain labels under the ultimate-strength line) -------------
+const regionY = y(refMax) + 26;
+const regions = [
+  { label: "Low-cycle (plastic)", from: x.domain()[0], to: LOW_CYCLE_END },
+  { label: "High-cycle (elastic)", from: LOW_CYCLE_END, to: transitionCycles },
+  { label: "Infinite life", from: transitionCycles, to: x.domain()[1] },
+];
+g.append("g")
+  .selectAll("text")
+  .data(regions)
+  .join("text")
+  .attr("x", (d) => (x(d.from) + x(d.to)) / 2)
+  .attr("y", regionY)
+  .attr("text-anchor", "middle")
+  .attr("fill", t.inkSoft)
+  .style("font-size", "15px")
+  .style("font-style", "italic")
+  .text((d) => d.label);
+
 // --- Legend ----------------------------------------------------------------
 // Anchored below the endurance-limit line, which is always the lowest reference
 // line and stays clear of the data cloud (no stress level plots below it) —
 // unlike a fixed y, this never collides with a reference line or the scatter.
-const legendY = y(enduranceLimit) + 25;
+const legendY = y(refMin) + 25;
 const legend = g.append("g").attr("transform", `translate(${iw - 300},${legendY})`);
 legend
   .append("circle")
@@ -203,7 +240,7 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "17px")
-  .text("Cycles to Failure, N");
+  .text(CYCLES);
 
 g.append("text")
   .attr("transform", "rotate(-90)")
@@ -212,7 +249,7 @@ g.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "17px")
-  .text("Stress Amplitude, σ (MPa)");
+  .text(STRESS);
 
 // --- Title -------------------------------------------------------------------
 svg
