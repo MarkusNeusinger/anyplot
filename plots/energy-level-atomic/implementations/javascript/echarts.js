@@ -1,42 +1,65 @@
 // anyplot.ai
 // energy-level-atomic: Atomic Energy Level Diagram
 // Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 91/100 | Updated: 2026-08-25
+// Quality: pending | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: hydrogen atom energy levels (Bohr model, E_n = -13.6/n^2 eV) -----
-// Real eV spacing collapses near the ionization limit (n=4,5,6 sit within
-// 0.5 eV of each other), so levels are plotted on a schematic index scale —
-// evenly spaced, labeled with their true energy — a standard convention for
-// diagrams where high-n levels converge. See specification.md "Notes".
-const LEVELS = [
-  { n: 1, energy: -13.6 },
-  { n: 2, energy: -3.4 },
-  { n: 3, energy: -1.51 },
-  { n: 4, energy: -0.85 },
-  { n: 5, energy: -0.54 },
-  { n: 6, energy: -0.38 },
+// Columns: set these to your data's column names
+const LEVEL = "Level";  // role: level
+const ENERGY = "Energy (eV)";  // role: energy
+const TRANSITION_TO = "Transition to";  // role: transition_to
+const WAVELENGTH = "Wavelength (nm)";  // role: wavelength
+
+// Data: hydrogen atom (Bohr model, E_n = -13.6/n^2 eV), one row per level and
+// per transition that starts at it. Lyman series (to n=1, ultraviolet) and
+// Balmer series (to n=2, visible), wavelengths from the hydrogen line tables.
+const data = [
+  { [LEVEL]: "n = 1", [ENERGY]: -13.6, [TRANSITION_TO]: null, [WAVELENGTH]: null },
+  { [LEVEL]: "n = 2", [ENERGY]: -3.4, [TRANSITION_TO]: "n = 1", [WAVELENGTH]: 121.6 },
+  { [LEVEL]: "n = 3", [ENERGY]: -1.51, [TRANSITION_TO]: "n = 1", [WAVELENGTH]: 102.6 },
+  { [LEVEL]: "n = 4", [ENERGY]: -0.85, [TRANSITION_TO]: "n = 1", [WAVELENGTH]: 97.3 },
+  { [LEVEL]: "n = 3", [ENERGY]: -1.51, [TRANSITION_TO]: "n = 2", [WAVELENGTH]: 656.3 },
+  { [LEVEL]: "n = 4", [ENERGY]: -0.85, [TRANSITION_TO]: "n = 2", [WAVELENGTH]: 486.1 },
+  { [LEVEL]: "n = 5", [ENERGY]: -0.54, [TRANSITION_TO]: "n = 2", [WAVELENGTH]: 434.0 },
+  { [LEVEL]: "n = 6", [ENERGY]: -0.38, [TRANSITION_TO]: null, [WAVELENGTH]: null },
 ];
-const INDEX_BY_N = Object.fromEntries(LEVELS.map((l, i) => [l.n, i]));
+
+// Plot: real eV spacing collapses near the ionization limit, so levels sit on
+// a schematic index scale (evenly spaced, labeled with their true energy).
+const LEVELS = [...new Map(data.filter((d) => d[ENERGY] != null).map((d) => [d[LEVEL], d[ENERGY]]))]
+  .map(([name, energy]) => ({ name, energy }))
+  .sort((a, b) => a.energy - b.energy);
+const INDEX_BY_LEVEL = Object.fromEntries(LEVELS.map((l, i) => [l.name, i]));
 const LEVEL_X0 = 1;
 const LEVEL_X1 = 9;
 const IONIZATION_INDEX = LEVELS.length + 1.4; // extra gap = "levels converge"
 
-// Lyman series (emission to n=1, ultraviolet) and Balmer series (emission to
-// n=2, visible) — wavelengths from the hydrogen spectral line tables.
-const TRANSITIONS = [
-  { from: 2, to: 1, x: 2.0, wavelength: 121.6, name: "Lyman-α" },
-  { from: 3, to: 1, x: 3.0, wavelength: 102.6, name: "Lyman-β" },
-  { from: 4, to: 1, x: 4.0, wavelength: 97.3, name: "Lyman-γ" },
-  { from: 3, to: 2, x: 5.5, wavelength: 656.3, name: "Balmer Hα" },
-  { from: 4, to: 2, x: 6.5, wavelength: 486.1, name: "Balmer Hβ" },
-  { from: 5, to: 2, x: 7.5, wavelength: 434.0, name: "Balmer Hγ" },
-];
-const WAVELENGTHS = TRANSITIONS.map((tr) => tr.wavelength);
+// Arrows are spread out horizontally, grouped by the level they run to.
+const arrowRows = data.filter((d) => d[TRANSITION_TO] != null && d[WAVELENGTH] != null && d[LEVEL] in INDEX_BY_LEVEL && d[TRANSITION_TO] in INDEX_BY_LEVEL);
+const targets = [...new Set(arrowRows.map((d) => d[TRANSITION_TO]))];
+const TRANSITIONS = arrowRows.map((d, k) => ({
+  from: d[LEVEL],
+  to: d[TRANSITION_TO],
+  x: LEVEL_X0 + 1 + k + 0.5 * targets.indexOf(d[TRANSITION_TO]),
+  wavelength: d[WAVELENGTH],
+  name: `${d[LEVEL]} → ${d[TRANSITION_TO]}`,
+}));
+const WAVELENGTHS = data.filter((d) => d[WAVELENGTH] != null).map((d) => d[WAVELENGTH]);
 
 // Energy value shown on the y-axis tick at each schematic index.
 const AXIS_ENERGY_LABEL = Object.fromEntries(LEVELS.map((l, i) => [i, `${l.energy.toFixed(2)} eV`]));
+
+// Imprint sequential ramp (marks stops), sampled at 256 even steps for visualMap.
+const rampAt = (stops, v) => {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
+const ramp = Array.from({ length: 256 }, (_, k) => rampAt(t.seqMarks, k / 255));
 
 // --- Init --------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
@@ -61,7 +84,7 @@ chart.setOption({
     min: -1,
     max: IONIZATION_INDEX + 1,
     interval: 1,
-    name: "Energy (eV)",
+    name: ENERGY,
     nameLocation: "middle",
     nameGap: 90,
     nameTextStyle: { color: t.ink, fontSize: 16 },
@@ -83,7 +106,7 @@ chart.setOption({
     text: [`${Math.max(...WAVELENGTHS).toFixed(0)} nm (visible)`, `${Math.min(...WAVELENGTHS).toFixed(0)} nm (UV)`],
     textGap: 14,
     textStyle: { color: t.inkSoft, fontSize: 13 },
-    inRange: { color: t.seq },
+    inRange: { color: ramp },
     calculable: false,
     hoverLink: false,
   },
@@ -110,14 +133,14 @@ chart.setOption({
         align: "left",
         color: t.ink,
         fontSize: 16,
-        formatter: (params) => `n = ${params.data.n}`,
+        formatter: (params) => params.data.name,
       },
       data: LEVELS.map((l, i) => ({
         coords: [
           [LEVEL_X0, i],
           [LEVEL_X1, i],
         ],
-        n: l.n,
+        name: l.name,
       })),
     },
     {
@@ -171,12 +194,12 @@ chart.setOption({
       symbolSize: [0, 16],
       lineStyle: { width: 3, opacity: 0.9 },
       tooltip: {
-        formatter: (params) => `${params.data.name}: n=${params.data.from} → n=${params.data.to} (${params.value.toFixed(1)} nm)`,
+        formatter: (params) => `${params.data.name} (${params.value.toFixed(1)} nm)`,
       },
       data: TRANSITIONS.map((tr) => ({
         coords: [
-          [tr.x, INDEX_BY_N[tr.from]],
-          [tr.x, INDEX_BY_N[tr.to]],
+          [tr.x, INDEX_BY_LEVEL[tr.from]],
+          [tr.x, INDEX_BY_LEVEL[tr.to]],
         ],
         value: tr.wavelength,
         name: tr.name,
@@ -199,7 +222,7 @@ chart.setOption({
         formatter: (params) => `${params.data.wavelength.toFixed(0)} nm`,
       },
       data: TRANSITIONS.map((tr) => ({
-        value: [tr.x, (INDEX_BY_N[tr.from] + INDEX_BY_N[tr.to]) / 2],
+        value: [tr.x, INDEX_BY_LEVEL[tr.from] + 0.25 * (INDEX_BY_LEVEL[tr.to] - INDEX_BY_LEVEL[tr.from])],
         wavelength: tr.wavelength,
       })),
     },
