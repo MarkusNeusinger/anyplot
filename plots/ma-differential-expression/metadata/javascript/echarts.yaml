@@ -2,156 +2,129 @@ library: echarts
 language: javascript
 specification_id: ma-differential-expression
 created: '2026-06-21T01:25:00Z'
-updated: '2026-06-21T01:46:51Z'
+updated: '2026-12-13T20:33:55Z'
 generated_by: claude-sonnet
-workflow_run: 27889373427
+workflow_run: 49159614499
 issue: 4420
-language_version: 22.22.3
-library_version: 5.5.1
+language_version: 22.23.5
+library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ma-differential-expression/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ma-differential-expression/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/ma-differential-expression/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/ma-differential-expression/javascript/echarts/plot-dark.html
-quality_score: 83
+quality_score: 86
 review:
   strengths:
-  - Real LOESS smoother implemented from scratch using tricube kernel and local linear
-    regression — not a simple trendline, but a statistically correct smoother that
-    reveals expression-dependent bias
-  - Smart quadrant-based gene label selection picks one representative per spatial
-    quadrant, eliminating label collisions while still highlighting key DEGs
-  - 'Semantically correct Imprint palette usage: green (#009E73) for gain/upregulated,
-    muted red (#AE3030) for loss/downregulated, theme-adaptive muted gray for non-significant
-    — all per palette semantic rules'
-  - Reference lines at M=0 (solid), M=+1 and M=-1 (dashed) with inline labels correctly
-    implemented via ECharts markLine with mixed lineStyle
-  - 'Full theme-adaptive chrome: all text elements (title, axis labels, tick labels,
-    mark labels, legend) draw from ANYPLOT_TOKENS for both light and dark renders'
-  - Deterministic LCG RNG with fixed seed 42 ensures reproducible data generation
-    in the browser environment
+  - 12,000 genes at 4 px and opacity 0.3 turn the central band into readable density,
+    with the significant genes drawn on top at 8 px / 0.75 so they are never buried
+  - 'Reference lines through markLine data items: a solid M = 0 and dashed M = ±1
+    with their own lineStyle and direct labels at the right end'
+  - LOESS by local linear regression with a tricube kernel follows the local mean
+    and reveals the slight low-expression bias, in ochre distinct from the gray M
+    = 0 line
+  - 'Semantic Imprint colors: #009E73 up, #AE3030 down, theme-adaptive muted gray
+    for not significant; chrome fully token-driven in both themes'
+  - Native ECharts item tooltips with gene name, A and M in the HTML view
   weaknesses:
-  - Gene count is only 2000 — spec states 10k–20k genes is typical for whole-transcriptome
-    experiments; a higher count (e.g. 12000) would better demonstrate overplotting
-    behavior and the value of alpha transparency
-  - Mark line labels (fontSize 11 for M=0, M=+1, M=−1) are the smallest text in the
-    chart and may be marginal at mobile scale (~400 px); consider fontSize 12–13 to
-    match axis tick labels
-  - Upregulated vs. downregulated distinguished only by color (green vs. muted red)
-    with no redundant shape encoding — affects CVD (red-green colorblind) users who
-    cannot distinguish the two significant categories
-  - Helper functions (rand, randn, bsearch, loessAt, labelPos) in top-level script
-    scope are a mild KISS violation; the LOESS complexity justifies them, but the
-    code length is higher than strictly necessary
+  - 'VQ-05 (both): the x axis runs to 18 and the y axis to 8 while the genes end near
+    x = 16 and y = 6.2, leaving an empty band of about 11 % on the right and 13 %
+    at the top → axis limits fitted to the data (x max about 16, y max about 7). Likely
+    cause: scale: true with ECharts'' nice-interval rounding and no min/max taken
+    from the data.'
+  - 'Suggestion: a third marker shape for downregulated genes would add a non-color
+    cue, though position already separates them.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — NOT pure white, correct anyplot surface color.
-      Chrome: Title "ma-differential-expression · javascript · echarts · anyplot.ai" is dark (#1A1A17), centered, ~70% of width — expected for the long mandated format. X-axis label "Mean Average Expression (log₂ A)" and Y-axis label "Log₂ Fold Change (M)" are dark, clearly readable. Tick labels are gray (t.inkSoft) and legible. Legend at bottom with four entries is visible. Mark line labels (M=0, M=+1, M=−1) on the right side are small (fontSize 11) but readable at full resolution.
-      Data: ~1750 non-significant genes rendered as small muted gray circles (size 4, opacity 0.4). ~200+ significant genes split into green (#009E73) upregulated dots (size 8, opacity 0.75) and muted red (#AE3030) downregulated dots (size 8, opacity 0.75). An ochre (#BD8233) LOESS trend line runs near y=0 revealing minimal systematic bias. Reference lines at M=0 (solid) and M=±1 (dashed) clearly visible. Gene labels TP53 (upper-left), EGFR (upper-right), KRAS (lower-left), MYC (lower-right) placed per quadrant with no collisions.
-      Legibility verdict: PASS — all text elements are readable against the warm off-white background. No light-on-light issues.
+      Background: warm off-white #FAF8F1.
+      Chrome: centered dark title 'ma-differential-expression · javascript · echarts · anyplot.ai'; dark axis names 'Mean Average Expression (log₂ A)' and 'Log₂ Fold Change (M)'; soft-ink tick labels (x 0-18, y -6 to 8); subtle horizontal grid; legend at the bottom; labels M = +1, M = 0, M = −1 at the right ends of the reference lines; gene labels TP53, EGFR, KRAS, MYC. All readable.
+      Data: ~11,000 gray non-significant points at low opacity forming a dense band around zero, wider at low expression; green #009E73 upregulated and red #AE3030 downregulated significant genes (A > 4) above and below the dashed thresholds; solid dark M = 0 line and dashed ±1 lines across the full width; ochre LOESS curve just above zero at low expression, flattening onto zero. Empty bands at x 16-18 and y 6.5-8.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — NOT pure black, correct anyplot dark surface.
-      Chrome: Title and all axis labels/tick labels render in light text (t.ink / t.inkSoft tokens for dark theme). Grid lines are subtle and visible against the dark background. Legend text is visible at bottom. Mark line labels are readable.
-      Data: Data colors are identical to the light render — green upregulated, muted red downregulated, muted gray non-significant, ochre LOESS trend. Only chrome (background, text, grid) flipped; data hues unchanged as required.
-      Legibility verdict: PASS — no dark-on-dark failures. All text (title, axis labels, tick labels, legend, gene labels, mark line labels) is clearly visible in light colors against the near-black surface. Brand green #009E73 remains clearly visible and distinguishable.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis names, ticks, legend, reference and gene labels all in light ink; grid subtle but visible; no dark-on-dark text.
+      Data: identical green and red to the light render; the non-significant gray switches to the dark muted anchor and reads as a light-gray density band; M = 0 line in light ink; LOESS ochre unchanged and distinguishable.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 25
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title, axis labels, tick labels all readable in both themes. Mark
-          line labels at fontSize 11 are slightly small and may be marginal at 400px
-          mobile width; otherwise legibility is strong.
+        comment: Title 22, axis names 15, ticks 14, legend 14, gene and reference-line
+          labels 13-14 px; all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Quadrant-based gene label selection eliminates label-to-label collisions.
-          Gene labels (TP53, EGFR, KRAS, MYC) are cleanly positioned above/below/left
-          of their anchor points. Minor risk of label-point overlap in dense central
-          region but well managed.
+        comment: No text collisions; the four gene labels and the M = 0/±1 labels
+          sit clear of other text
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: NS genes at size 4 / opacity 0.4 appropriate for 2000-point density.
-          Significant genes at size 8 / opacity 0.75 stand out clearly. LOESS line
-          at width 2.5 is visible. Good density-adaptive approach; penalized lightly
-          for 2000 points being below spec's 10k-20k recommendation.
+        comment: 12,000 genes at 4 px / opacity 0.3 read as density; significant genes
+          at 8 px / 0.75 drawn on top; legend glyphs visible in both themes
       - id: VQ-04
         name: Color Accessibility
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Semantic green/red pair (#009E73 up, #AE3030 down) is biologically
-          conventional and uses Imprint semantic anchors correctly, but provides no
-          redundant shape encoding for red-green CVD users who cannot distinguish
-          the two significant categories.'
+        passed: true
+        comment: Up/down are separated by position above/below zero as well as by
+          color; gray recedes
       - id: VQ-05
         name: Layout & Canvas
         score: 3
         max: 4
         passed: true
-        comment: Canvas gate passed. Grid margins (left 100, right 60, top 80, bottom
-          100) are generous. Mark line label placement near right edge is slightly
-          tight. No text overflows. Legend is comfortably positioned at bottom with
-          adequate spacing.
+        comment: The axes run to x = 18 and y = 8 while the data end near x = 16 and
+          y = 6.2, leaving empty bands on the right and at the top (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X: ''Mean Average Expression (log₂ A)'' and Y: ''Log₂ Fold Change
-          (M)'' are descriptive with correct units and mathematical notation. Title
-          follows mandated format exactly.'
+        comment: '''Mean Average Expression (log₂ A)'' and ''Log₂ Fold Change (M)'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'backgroundColor: transparent lets pageBg show (#FAF8F1 light / #1A1A17
-          dark). Data colors: palette[0]=#009E73 for upregulated, palette[4]=#AE3030
-          for downregulated, MUTED anchor for NS — all theme-adaptive correctly. palette[3]=#BD8233
-          for LOESS trend. Colors identical between renders; only chrome flips.'
+        comment: '#009E73 up, #AE3030 down, theme-adaptive muted gray for not significant,
+          #BD8233 LOESS; correct backgrounds; data colors identical across themes'
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Above the default 4. Semantic palette mapping is intentional and
-          biologically meaningful. LOESS computation adds real analytical value. Quadrant
-          label strategy shows design thought. Slightly below top marks as typography
-          could be more refined.
+        comment: Deliberate size/opacity hierarchy (4 px at 0.3 vs 8 px at 0.75) and
+          the muted semantic anchor make the significant genes advance
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Above the default 2. X-axis splitLine disabled (cleaner), Y-axis
-          splitLine with grid token (subtle). No unnecessary box around legend. Semi-transparent
-          NS points create visual depth. Generous whitespace in grid margins.
+        comment: Reference lines labelled directly at their right ends instead of
+          in the legend; x grid and axis ticks dropped
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Above the default 2. Clear visual hierarchy: NS (small/muted) recedes,
-          significant (larger/vivid) advances. Reference lines at ±1 LFC create biological
-          context. LOESS curve makes the ''no systematic bias'' story visible. Gene
-          label selection at extremes guides the viewer.'
+        comment: Up/down split and one named extreme gene per expression half and
+          direction give the eye four anchors
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -159,108 +132,92 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct MA plot: log2FC (M) on Y-axis vs mean average expression
-          (A) on X-axis, scatter representation.'
+        comment: 'Correct MA plot: A on x, M on y, one point per gene'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec features present: significant genes highlighted (up=green,
-          down=muted red), NS in gray, M=0 horizontal line (solid), M=±1 dashed lines,
-          LOESS smoother (tricube kernel), transparency (~0.4 NS / 0.75 significant),
-          gene labels for top DEGs per quadrant.'
+        comment: Significant genes highlighted against gray, solid M = 0 and dashed
+          M = ±1 across the full range, LOESS curve, alpha 0.3, four named genes;
+          C1-C5 all met
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: 'X=mean expression, Y=log2FC, significance coloring — all correct.
-          Minor deduction: 2000 genes vs. spec''s stated typical range of 10,000–20,000
-          for whole-transcriptome experiments.'
+        comment: Every gene at its values, no jitter; LOESS drawn unsmoothed through
+          computed points
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'ma-differential-expression · javascript · echarts · anyplot.ai'
-          matches required format. Legend entries 'Not Significant', 'Upregulated',
-          'Downregulated', 'LOESS Trend' are descriptive and complete.
+        comment: Mandated title; legend entries Not Significant / Upregulated / Downregulated
+          / LOESS Trend
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 'Covers all MA plot aspects: scatter distribution, significance groups,
-          LOESS trend, fold-change thresholds, gene labels. Bimodal expression distribution
-          (25% low-expr genes) adds realism. Slight deduction for 2000 vs. 10k-20k
-          gene count.'
+        comment: '12,000 genes in the spec''s range: dense band, wider spread at low
+          expression, low-expression bias the LOESS picks up, significant genes in
+          both directions'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: RNA-seq drug treatment vs. control in cancer cell line is a standard
-          and neutral DE context. ~10% DE gene rate is realistic. Expression-dependent
-          variance (higher variance at low A) is biologically accurate. Low-expression
-          bias is a known RNA-seq artifact included correctly.
+        comment: RNA-seq drug treatment vs control in a cancer cell line; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Mean expression range ~1–18 in log2 is realistic for RNA-seq. LFC
-          range ~-6 to +6 is realistic for drug response. Significance threshold and
-          fold-change pattern are biologically plausible.
+        comment: A from 1 to 16 log2, M within about ±6; ~10 % DE rate. No Check values
+          in the Notes
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Five helper functions (rand, randn, bsearch, loessAt, labelPos) at
-          top-level script scope are a mild KISS violation. The LOESS computation
-          genuinely requires them, but the code is longer and more complex than the
-          criterion prefers.
+        comment: Constants, column constants, Data block, Plot; loessAt is a pure
+          math helper above its use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: LCG RNG seeded at 42 — fully deterministic in browser environment.
-          Correct approach for ECharts (no Math.random seeding available in browser).
+        comment: Seeded LCG (42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports. Uses only window.ANYPLOT_TOKENS, window.ANYPLOT_THEME,
-          and echarts global — all expected by the harness.
+        comment: No imports; only harness globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Well-structured, descriptive variable names, no fake UI elements.
-          Comments explain biological context and algorithm choices. Appropriate complexity
-          given LOESS requirement.
+        comment: LOESS has no ECharts equivalent, so the local regression is warranted;
+          no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'ECharts harness handles file output. animation: false present. init
-          called without explicit size or devicePixelRatio. Current ECharts 5.5.1
-          API used throughout.'
+        comment: 'Renders into #container, animation: false, ECharts 5 API'
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -268,29 +225,28 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Above default 3. Multiple scatter series for categorical grouping,
-          markLine for reference lines, tooltip trigger: ''item'' with custom formatter,
-          legend with data binding, animation: false, grid config — all idiomatic
-          ECharts patterns used correctly.'
+        comment: 'Separate scatter series per class, markLine for references, per-item
+          label overrides, progressive: 0 for a single-pass draw of 12,000 points'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Above default 1. markLine with mixed lineStyles (solid/dashed), per-point
-          label overrides on scatter data items, and multi-series categorical scatter
-          are distinctive ECharts features. The sophisticated LOESS is pure JS math
-          rather than an ECharts feature, limiting the ceiling.
+        passed: false
+        comment: markLine data items with per-line lineStyle and {b} labels; per-data-item
+          label positions
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-13T20:30:17Z'
 impl_tags:
   dependencies: []
   techniques:
+  - layer-composition
   - annotations
-  - custom-legend
   - hover-tooltips
+  - html-export
   patterns:
   - data-generation
-  - iteration-over-groups
   dataprep:
   - regression
   styling:
