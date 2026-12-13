@@ -168,19 +168,31 @@ for (let i = 0; i < N; i++) {
   });
 }
 
-// --- Diverging legend: a visualMap, not tied to any series ------------------
-const rampAt = (stops, v) => {
-  const x = Math.min(1, Math.max(0, v));
-  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
-  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
-  const f = (x - p0) / (p1 - p0);
-  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
-  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+// --- Stepped legend: a piecewise visualMap, one swatch per band and sign ----
+// Each swatch shows the colour a band takes after layering over the lower
+// bands, so it matches the fill in the rows.
+const hexToRgb = (c) => [0, 1, 2].map((k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16));
+const layered = (hue) => {
+  let rgb = hexToRgb(t.pageBg);
+  return BAND_OPACITY.map((a) => {
+    const h = hexToRgb(hue);
+    rgb = rgb.map((v, k) => Math.round(v + (h[k] - v) * a));
+    return "#" + rgb.map((v) => v.toString(16).padStart(2, "0")).join("");
+  });
 };
-const divRamp = Array.from({ length: 256 }, (_, k) => rampAt(t.divFields, k / 255));
-const legendW = Math.round(W * 0.16);
-const legendX = W - rightMargin - legendW - 110;
-const lim = K * BAND_H;
+const posSteps = layered(POS_COLOR);
+const negSteps = layered(NEG_COLOR);
+const minus = "\u2212";
+const pieces = [
+  ...Array.from({ length: K }, (_, j) => {
+    const k = K - 1 - j;
+    return { min: -(k + 1) * BAND_H, max: -k * BAND_H, color: negSteps[k], label: `${minus}${(k + 1) * BAND_H} to ${minus}${k * BAND_H}` };
+  }),
+  ...Array.from({ length: K }, (_, k) => ({
+    min: k * BAND_H, max: (k + 1) * BAND_H, color: posSteps[k], label: `+${k * BAND_H} to +${(k + 1) * BAND_H}`,
+  })),
+];
+const legendX = Math.round(W * 0.5);
 graphic.push({
   type: "text",
   left: legendX,
@@ -188,18 +200,15 @@ graphic.push({
   style: { text: DEVIATION, fill: t.inkSoft, font: "14px sans-serif" },
 });
 const visualMap = {
-  type: "continuous",
-  min: -lim,
-  max: lim,
+  type: "piecewise",
+  pieces,
   orient: "horizontal",
   left: legendX,
-  top: titleH + 14,
-  itemWidth: 14,
-  itemHeight: legendW,
-  calculable: false,
+  top: titleH + 12,
+  itemWidth: 26,
+  itemHeight: 16,
+  itemGap: 14,
   seriesIndex: [],
-  text: [`+${lim}`, `-${lim}`],
-  inRange: { color: divRamp },
   textStyle: { color: t.inkSoft, fontSize: 13 },
 };
 
