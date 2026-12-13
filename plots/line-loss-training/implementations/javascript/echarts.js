@@ -61,6 +61,7 @@ chart.setOption({
     data: [TRAIN_LOSS, VAL_LOSS],
     top: 60,
     textStyle: { color: t.inkSoft, fontSize: 15 },
+    icon: "roundRect",
     itemWidth: 24,
     itemHeight: 3,
   },
