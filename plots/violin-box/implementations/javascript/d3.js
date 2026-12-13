@@ -1,7 +1,7 @@
 // anyplot.ai
 // violin-box: Violin Plot with Embedded Box Plot
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-13
+// Quality: 86/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -106,7 +106,14 @@ const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.t
 
 // --- Scales -------------------------------------------------------------------
 const x = d3.scaleBand().domain(groups).range([0, iw]).padding(0.38);
-const y = d3.scaleLinear().domain([0, 100]).nice().range([ih, 0]);
+// Value axis fitted to the data (not forced to zero), with room below for the violin tails.
+const [scoreMin, scoreMax] = d3.extent(rows, (d) => d[SCORE]);
+const scorePad = 0.08 * (scoreMax - scoreMin);
+const y = d3
+  .scaleLinear()
+  .domain([scoreMin - scorePad, scoreMax])
+  .nice()
+  .range([ih, 0]);
 const xNum = d3.scaleLinear().domain([0, maxDensity]).range([0, (x.bandwidth() / 2) * 0.92]);
 
 // --- Y gridlines (drawn first, sit behind the data) ---------------------------
