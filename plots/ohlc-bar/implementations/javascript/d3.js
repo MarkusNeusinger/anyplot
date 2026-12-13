@@ -159,60 +159,6 @@ g.append("path")
   .attr("stroke-opacity", 0.75)
   .attr("d", maLine);
 
-// --- Extreme callouts (highlight the period high/low for a clear focal point) ----
-function addExtremeCallout(point, priceKey, label, direction) {
-  const cx = x(point[DATE]) + bw / 2;
-  const cy = y(point[priceKey]);
-  const leaderLen = 30;
-  const textY = cy + (direction === "up" ? -leaderLen - 6 : leaderLen + 6);
-  const calloutG = g.append("g").attr("class", "extreme-callout");
-
-  calloutG
-    .append("line")
-    .attr("x1", cx)
-    .attr("y1", cy)
-    .attr("x2", cx)
-    .attr("y2", cy + (direction === "up" ? -leaderLen : leaderLen))
-    .attr("stroke", t.inkSoft)
-    .attr("stroke-width", 1.2)
-    .attr("stroke-dasharray", "2,2");
-
-  calloutG
-    .append("circle")
-    .attr("cx", cx)
-    .attr("cy", cy)
-    .attr("r", 4)
-    .attr("fill", "none")
-    .attr("stroke", t.ink)
-    .attr("stroke-width", 1.5);
-
-  const labelText = calloutG
-    .append("text")
-    .attr("x", cx)
-    .attr("y", textY)
-    .attr("text-anchor", "middle")
-    .attr("fill", t.ink)
-    .style("font-size", "13px")
-    .style("font-weight", "600")
-    .text(`${label} $${point[priceKey].toFixed(2)}`);
-
-  const bbox = labelText.node().getBBox();
-  calloutG
-    .insert("rect", "text")
-    .attr("x", bbox.x - 6)
-    .attr("y", bbox.y - 3)
-    .attr("width", bbox.width + 12)
-    .attr("height", bbox.height + 6)
-    .attr("rx", 4)
-    .attr("fill", t.elevatedBg)
-    .attr("stroke", t.grid);
-}
-
-const maxHighPoint = ohlc.reduce((a, b) => (b[HIGH] > a[HIGH] ? b : a));
-const minLowPoint = ohlc.reduce((a, b) => (b[LOW] < a[LOW] ? b : a));
-addExtremeCallout(maxHighPoint, HIGH, "High", "up");
-addExtremeCallout(minLowPoint, LOW, "Low", "down");
-
 // --- Legend (semantic up/down colors + moving-average key) -----------------------
 const legend = svg.append("g").attr("transform", `translate(${width - margin.right - 190},${margin.top - 80})`);
 const legendItems = [
