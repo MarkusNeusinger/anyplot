@@ -2,149 +2,128 @@ library: d3
 language: javascript
 specification_id: parallel-categories-basic
 created: '2026-09-05T10:03:33Z'
-updated: '2026-09-05T10:21:53Z'
+updated: '2026-12-13T12:18:58Z'
 generated_by: claude-sonnet
-workflow_run: 33959229572
+workflow_run: 49108017967
 issue: 2501
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/parallel-categories-basic/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/parallel-categories-basic/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/parallel-categories-basic/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/parallel-categories-basic/javascript/d3/plot-dark.html
-quality_score: 81
+quality_score: 83
 review:
   strengths:
-  - 'First categorical series correctly uses Imprint #009E73 (Organic Search), verified
-    by pixel sampling; channel/category/device colors identical between light and
-    dark renders'
-  - 'Node bars use theme-adaptive ink token correctly — verified #1A1A17 fill in light
-    and #F0EFE8 in dark, exact match to style-guide chrome tokens (not just visually
-    similar)'
-  - Category labels use a paint-order stroke halo (6px, page-bg colored) so text stays
-    legible even when centered directly over crossing ribbons — confirmed via crop
-    inspection at the Electronics/Apparel node
-  - 'Deterministic, well-documented data: device-split ratios (65/35, 40/60, 55/45)
-    are explicit per-channel constants with no RNG, and the code comments explain
-    the rationale'
-  - 'Thoughtful crossing-reduction attempt: a single global dimension-order sort is
-    used consistently to stack every node, and largest-flow-first draw order keeps
-    small ribbons from disappearing under overlaps'
-  - 'Canvas gate passed (3200×1800), backgrounds match the exact style-guide hex values
-    (#FAF8F1 / #1A1A17) on both renders, title format exactly matches the mandated
-    pattern'
+  - Ribbon heights and segment lengths share one px-per-visitor scale, so every flow
+    keeps its width at both ends and segment lengths are exact category shares
+  - First-axis category labels set bold in their ribbon colors work as the key for
+    the color dimension without a separate legend
+  - 'Theme tokens threaded through every element: node bars flip ink, label halos
+    use pageBg, Imprint colors identical in both renders'
+  - Idiomatic d3 data join (selectAll/data/join) binds one path per flow per link,
+    with a short ribbonPath helper for the bezier band
   weaknesses:
-  - The Device Type → Purchase Outcome transition is a dense, fully-crossed lattice
-    of ribbons (36 channel×category×device×outcome combinations funnel into just 2
-    outcome nodes) — individual paths become hard to trace in that zone even though
-    colors remain distinguishable; consider a barycenter-style crossing-minimization
-    pass instead of a fixed global sort, or reduce ribbon opacity further in the densest
-    zone
-  - No hover/highlight interactivity was implemented despite D3 being a DOM-bound,
-    event-capable library and the spec's Notes explicitly calling out 'interactive
-    highlighting helps trace paths through multiple categories' — a simple mouseenter/mouseleave
-    path-highlight would have leveraged D3's distinctive strength and directly addressed
-    a spec-mentioned feature
-  - The nodePadding gap between adjacent category segments (e.g. Organic Search /
-    Paid Ads) reads as an odd lens/eye-shaped cutout where no ribbon happens to cross
-    it — mostly a byproduct of the fixed padding value colliding with ribbon curvature,
-    purely cosmetic but worth a look in a future pass
-  - Visual hierarchy stays clear only through the first transition (channel → category);
-    by the third transition the chart loses a single clear focal point and reads as
-    uniformly dense rather than guiding the eye toward a takeaway
+  - 'VQ-02 (both): the interior category labels Electronics, Apparel, Home Goods,
+    Desktop and Mobile sit on top of the ribbons that leave their axis, held readable
+    only by the halo → place each label where no ribbon runs (for example in the padding
+    gap above its segment, or on a solid label background). Likely cause: text x =
+    x + barWidth + 14 at the segment''s vertical middle for every non-first axis.'
+  - 'Suggestion: a mouseenter path highlight would use d3''s event binding for the
+    tracing the Notes mention.'
+  - 'Suggestion: a crossing-reducing category order (Notes) could thin the braid before
+    Purchase Outcome.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, pixel-sampled at #FAF8F1 (250,248,241) — matches the style-guide exactly, not pure white.
-      Chrome: Title "parallel-categories-basic · javascript · d3 · anyplot.ai" in dark ink at top, centered, ~55% of canvas width. Four dimension headers (ACQUISITION CHANNEL, PRODUCT CATEGORY, DEVICE TYPE, PURCHASE OUTCOME) in bold small-caps gray text above each column, all clearly legible. Node bars rendered as solid near-black (#1A1A17) rectangles. Category labels (Organic Search, Paid Ads, Referral, Electronics, Apparel, Home Goods, Desktop, Mobile, Purchased, Abandoned) all readable via a page-bg-colored stroke halo that keeps them legible even where they sit directly over crossing ribbons.
-      Data: Ribbons colored by acquisition channel using the first 3 Imprint hues — green (#009E73, Organic Search), lavender/purple (Paid Ads), blue (Referral) — confirmed identical hex values to the dark render. Ribbon width is proportional to flow count. The Device→Outcome transition is visually dense with many crossings, but colors stay distinguishable at 0.82 opacity.
-      Legibility verdict: PASS — no light-on-light or illegible text found anywhere, including inside the busiest crossing zone.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: centered dark title 'parallel-categories-basic · javascript · d3 · anyplot.ai' (~38% of the width); four uppercase inkSoft headers ACQUISITION CHANNEL, PRODUCT CATEGORY, DEVICE TYPE, PURCHASE OUTCOME above four near-black node bars; category labels Organic Search / Paid Ads / Referral (bold, in their ribbon colors, left of axis 1), Electronics / Apparel / Home Goods and Desktop / Mobile (inkSoft, right of their bars and lying over the outgoing ribbons, kept readable by a page-colored halo), Purchased / Abandoned right of the last axis. All text readable.
+      Data: ribbons colored by acquisition channel: #009E73 green (Organic Search), lavender (Paid Ads), blue (Referral), opacity 0.82 with thin page-colored separators between flows; widths proportional to visitor counts; segment lengths proportional to category totals; a dense braid between Device Type and Purchase Outcome.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, pixel-sampled at #1A1A17 (26,26,23) — matches the style-guide exactly, not pure black.
-      Chrome: Same title and dimension headers, now rendered in light ink/inkSoft tones, clearly visible against the dark background. Node bars pixel-sampled at #F0EFE8 (240,239,232) — correctly flipped from near-black (light theme) to near-white (dark theme), confirming the "ink" token is genuinely theme-adaptive rather than a fixed color mistakenly reused. Category labels retain their dark-colored stroke halo, which still works because it's set from t.pageBg (now dark) rather than hardcoded white.
-      Data: Ribbon colors are pixel-identical to the light render (same green/purple/blue hues) — only chrome flipped, as required. No dark-on-dark failures found; all text elements were checked and remain readable.
-      Legibility verdict: PASS — no dark-on-dark text, no illegible elements in either theme.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title and headers in light ink; node bars flip to near-white; category labels light with a dark halo. No dark-on-dark text.
+      Data: ribbon colors identical to the light render (green, lavender, blue); only chrome flipped.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 25
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes (24px title, 17px node labels, 15px headers);
-          stroke-halo technique keeps labels readable over crossing ribbons in both
-          themes, verified by pixel sampling
+        comment: Explicit px sizes (24 title, 17 labels, 15 headers) within the library
+          prompt's 14-22 px range; readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 5
         max: 6
-        passed: true
-        comment: No text-on-text overlap, but the Device->Outcome ribbon lattice is
-          dense enough that individual paths are hard to trace through the busiest
-          crossing zone
+        passed: false
+        comment: Interior category labels (Electronics, Apparel, Home Goods, Desktop,
+          Mobile) sit on top of the ribbons leaving their axis; halo keeps them readable
+          (defect line)
       - id: VQ-03
         name: Element Visibility
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: Ribbon width proportional to count and opacity tuned (0.82), but
-          same-color ribbons blend where many overlap in the final transition
+        comment: Ribbons, separators and node bars clearly visible; thin flows still
+          visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette is CVD-safe by design; only 3 hues used, well separated
+        comment: Three well-separated Imprint hues, CVD-safe, plus labels
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800), title ~55% width, no clipping or
-          overflow at any edge
+        comment: Drawing fills the 3200x1800 canvas, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Four descriptive dimension headers, correct mandated title format
+        comment: Descriptive dimension headers, mandated title
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73; backgrounds pixel-verified #FAF8F1/#1A1A17;
-          data colors identical across themes'
+        comment: 'First category #009E73, Imprint order, correct backgrounds, colors
+          identical across themes'
     design_excellence:
-      score: 13
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Custom stroke-halo labeling, tuned draw order and opacity, documented
-          layout reasoning — above generic defaults
+        passed: false
+        comment: 'Beyond baseline: uppercase tracked dimension headers, first-axis
+          labels set in their ribbon colors and bold as an inline key, paint-order
+          halos'
       - id: DE-02
         name: Visual Refinement
-        score: 4
-        max: 6
-        passed: true
-        comment: Clean whitespace and subtle ribbon dividers, but the nodePadding
-          gap reads as an odd lens-shaped cutout where no ribbon crosses it
-      - id: DE-03
-        name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Clear hierarchy only through the first transition; later stages read
-          as uniform density without a guided focal point
+        comment: 'Beyond baseline: page-colored hairline separators between flows
+          and a global flow ordering so ribbons do not twist inside node bars'
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -152,119 +131,117 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correctly implements a parallel-categories ribbon diagram, not parallel
-          coordinates
+        comment: Correct parallel-categories ribbon diagram, no unasked layers
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Ribbon width proportional to count, colored by source dimension,
-          crossing-reduction attempted; spec-noted interactive highlighting not implemented
+        comment: 'C1-C5 met: named axes with proportional labeled segments, proportional
+          ribbons, colored by first dimension with colored labels as key, layout-set
+          order, no extra layers'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: All 4 categorical dimensions represented, all data shown at every
-          column
+        comment: All 36 flows at every axis; heights from one shared px-per-visitor
+          scale
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format exactly; first-column colored labels
-          serve as an implicit legend
+        comment: Mandated title; colored first-axis labels name the color dimension
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Covers 4 dimensions (within spec's 3-6 range) with 2-3 values each,
-          node totals and ribbon widths both shown
+        comment: 4 dimensions of 2-3 categories, crossing and merging flows, unequal
+          segments
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral e-commerce customer-journey scenario with explicit,
-          documented device-split ratios
+        comment: Neutral e-commerce customer journey
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Counts range 27-273, sensible totals per channel
+        comment: Counts 27-273 visitors per path, plausible; no Check values in the
+          spec
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: A handful of small helper functions (layoutColumn, ribbonPath, etc.)
-          are used, justified by the custom Sankey-layout math but beyond a flat script
+        comment: Top to bottom; one short ribbonPath helper
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic, hardcoded data, no RNG
+        comment: Hard-coded data, no RNG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No extraneous imports; only the global d3 and ANYPLOT tokens are
-          used
+        comment: Only d3 and harness globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, well-commented, no fake UI or simulated interactivity
+        comment: Layout computed directly; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Builds svg from ANYPLOT_SIZE, single svg mount, no animation
+        comment: 'Mounts into #container from ANYPLOT_SIZE, d3 v7 join API, no animation'
     library_mastery:
-      score: 6
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Idiomatic selectAll/data/join and scaleOrdinal usage; hand-rolled
-          bezier ribbons are the correct approach since D3 has no built-in parallel-categories
-          layout
-      - id: LM-02
-        name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: false
-        comment: Custom cubic-bezier ribbon construction is a nice touch, but the
-          implementation never uses D3's DOM-bound event system for hover/highlight
-          interactivity, D3's most distinctive strength over declarative chart libraries
+        comment: selectAll/data/join and scaleOrdinal, the standard d3 patterns; nothing
+          beyond
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  rendered_at: '2026-12-13T12:15:47Z'
 impl_tags:
   dependencies: []
   techniques:
   - bezier-curves
   patterns:
-  - data-generation
   - iteration-over-groups
   dataprep:
+  - groupby-aggregation
   - cumulative-sum
   styling:
   - alpha-blending
   - edge-highlighting
+  - minimal-chrome
