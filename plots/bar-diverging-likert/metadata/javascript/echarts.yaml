@@ -2,61 +2,56 @@ library: echarts
 language: javascript
 specification_id: bar-diverging-likert
 created: '2026-08-24T16:28:21Z'
-updated: '2026-08-24T16:43:27Z'
+updated: '2026-12-13T16:06:35Z'
 generated_by: claude-sonnet
-workflow_run: 32750169000
+workflow_run: 49131162616
 issue: 4429
-language_version: 22.23.2
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-diverging-likert/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-diverging-likert/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-diverging-likert/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-diverging-likert/javascript/echarts/plot-dark.html
-quality_score: 93
+quality_score: 83
 review:
   strengths:
-  - Axis bounds now round to a multiple of 30 (±90 with a 30-unit interval), producing
-    clean, evenly-spaced ticks instead of the previous non-round 87/60/30/0 values
-  - Dataset now includes genuinely net-negative rows ("Compensation is fair compared
-    to market" at -62 net, "Cross-team collaboration works well" at -2 net), so the
-    chart actually demonstrates the diverging premise instead of being uniformly positive
-  - 'Canvas usage is now tight: the most negative row reaches to -81 and the most
-    positive row reaches +86.5 against a ±90 axis, eliminating the large dead whitespace
-    flagged in the prior review'
-  - 'Correct diverging-Likert construction: neutral split evenly across the zero midpoint
-    with a subtle center markLine anchoring the divergence point'
-  - Well-reasoned semantic color choice (matte red for disagreement, blue for agreement)
-    documented in-code as avoiding red-green CVD ambiguity, matching the spec's own
-    suggested red-to-blue scheme
-  - Opacity-graded intensity hierarchy (full opacity for "Strongly" categories, 0.55
-    for moderate) creates a clean visual weight gradient
-  - Rows sorted by net agreement for an easy best-to-worst scan, exactly as spec requests
-  - 'Clean, idiomatic ECharts usage: stacked bar series, inverted category axis, threshold-based
-    label formatter, dynamic title fontsize scaling'
+  - Likert levels colored as five ordered steps of the theme's divMarks ramp (red
+    pole, grey midpoint, blue pole), with the legend in scale order
+  - Neutral split evenly across a shared zero midpoint, marked by a series markLine,
+    so disagreement extends left and agreement right in every row
+  - Rows sorted by net agreement from the most to the least agreed, with net-negative
+    items at the bottom that show the diverging premise
+  - Value labels at 13 px in white, readable on every segment fill in both themes,
+    hidden below 6% where segments have no room
+  - Axis extent rounded to a multiple of 30 for clean ±30/60/90% ticks; idiomatic
+    ECharts stacked bars with signed values and an inverse category axis
   weaknesses:
-  - The second "diverging" row ("Cross-team collaboration works well") is only marginally
-    net-negative (-2), so among 10 questions only one ("Compensation is fair compared
-    to market", -62) strongly showcases the diverging premise — a mid-range negative
-    question would give the chart a fuller three-tier spread
-  - The theme-adaptive "Neutral" segment reuses the same inkSoft token as the axis
-    line and tick-label color, so in the light render the neutral block sits close
-    in value to chrome elements rather than reading as a clearly distinct data color
-    — minor, not a legibility failure
+  - 'VQ-02 (both): the centre markLine at 0 runs straight through the neutral value
+    labels, which sit on the midpoint (clearest on the last row''s "6%", grazing "9%"
+    and "10%" in the top rows) → keep the line from crossing the text, e.g. a textBorder
+    in the neutral fill on the neutral labels (textBorderColor + textBorderWidth ≈
+    3) so the label masks the line. Likely cause: markLine data [{ xAxis: 0 }] drawn
+    above the neutral series label.'
+  - 'VQ-06 (both): the x-axis has no title, so "30%" never says what it is a share
+    of → an axis name such as "Share of responses (%)" (xAxis.name, nameLocation "middle").
+    Likely cause: xAxis has no name.'
+  - 'Suggestion: a slightly heavier label weight (fontWeight 500) would help the white
+    values on the mid-tone Agree and Disagree fills.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1), matches the required light-theme surface, not pure white.
-      Chrome: Title "Employee Engagement Survey · bar-diverging-likert · javascript · echarts · anyplot.ai" is centered, dark-ink, and fully legible. Legend (5 entries: Strongly Disagree, Disagree, Neutral, Agree, Strongly Agree) sits below the title with clear swatches. X-axis shows round, evenly-spaced ticks at 90/60/30/0/30/60/90%. Y-axis question labels are dark-ink and fully readable, sorted from highest to lowest net agreement.
-      Data: Ten horizontal diverging stacked bars run from saturated matte-red "Strongly Disagree" through lighter-opacity red "Disagree", a dark muted "Neutral" segment straddling the zero midpoint (with a subtle center reference line), a lighter-opacity blue "Agree", to saturated blue "Strongly Agree". First series color is not the brand green because this is a documented semantic-exception case (red=disagreement, blue=agreement per the spec's own suggested red-to-blue diverging scheme). Percentage labels sit inside segments ≥6% and are all legible; smaller segments (e.g. 3%) correctly omit labels to avoid crowding. The bottom two rows now diverge genuinely negative ("Compensation is fair compared to market" reaches to about -81%, "Cross-team collaboration works well" reaches slightly past zero), using most of the ±90% axis width instead of leaving a large blank region as in the prior attempt.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title "Employee Engagement Survey · bar-diverging-likert · javascript · echarts · anyplot.ai" centred in dark ink; legend Strongly Disagree / Disagree / Neutral / Agree / Strongly Agree below it; ten question labels on the left in soft ink; x ticks 90%/60%/30%/0%/30%/60%/90%; subtle vertical gridlines; no x-axis title. All readable.
+      Data: ten horizontal stacked bars, strong red Strongly Disagree, muted brick Disagree, grey #6B6A63 Neutral straddling a thin centre line at 0, slate Agree, strong blue Strongly Agree (ordered steps of the diverging marks ramp; no brand green, as ordered categories are exempt). White percentage labels inside segments of 6% or more. Rows sorted from "Understand role's contribution" (top) to "Compensation is fair compared to market" (reaching about -81% on the left). The centre line passes through the neutral labels, most visibly the last row's "6%".
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17), matches the required dark-theme surface, not pure black.
-      Chrome: Title, legend, and axis text switch to light ink/gray and remain fully legible against the dark surface. Same round axis ticks (90/60/30/0/30/60/90%) as the light render.
-      Data: Red and blue segment hues are visually identical to the light render (data colors did not shift) — confirms palette identity is preserved across themes. The "Neutral" segment flips from dark charcoal (light theme) to light warm gray (dark theme), correctly using the theme-adaptive inkSoft token since no dedicated "muted" anchor is exposed to the JS harness. No dark-on-dark text failures found; all labels remain high-contrast against their segment fills.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title in light ink, legend, question and tick labels in light soft ink, grid subtle and visible; no dark-on-dark text.
+      Data: the five steps look the same as in the light render (the neutral grey shifts imperceptibly to the dark ramp stop); white labels stay readable on all fills; the centre line is light here.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 28
       max: 30
       items:
       - id: VQ-01
@@ -64,72 +59,75 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes, dynamic title fontsize scaling
-          avoids overflow
+        comment: All font sizes explicit (title scaled to its length, 14 px ticks/legend,
+          13 px labels); white labels readable on every fill in both themes
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
         passed: true
-        comment: No collisions between text, labels, or data elements
+        comment: The centre markLine runs through the neutral value labels on the
+          midpoint (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Threshold-based labels (>=6%) keep small segments uncluttered while
-          large segments stay labeled
+        comment: Ten bars at full band height; labels hidden below 6% so narrow segments
+          stay clean
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red/blue diverging scheme is CVD-safe, avoids red-green ambiguity
+        comment: Red-to-blue diverging steps are CVD-safe; no red-green as the only
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Axis rounded to +/-90 with even 30-unit ticks; canvas usage tightened
-          after adding a net-negative row, eliminating the prior large blank region
+        comment: Bars span the ±90% axis well; question labels fit the 440 px left
+          margin; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
-        score: 2
+        score: 1
         max: 2
         passed: true
-        comment: Descriptive title with mandated suffix, percentage-formatted axis
+        comment: Title descriptive; x-axis has no title naming what the percent is
+          of (defect line)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Semantic-exception red/blue diverging scheme per style guide, backgrounds
-          correct in both themes, data colors identical across themes
+        comment: Likert levels in five steps of t.divMarks (red pole → grey midpoint
+          → blue pole), legend in scale order; backgrounds correct in both themes
     design_excellence:
-      score: 16
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Opacity-graded hierarchy, semantic color reasoning, and now well-used
-          canvas; still a fairly standard diverging-bar composition
+        comment: 'Style-guide baseline: clean chrome, explicit sizes, descriptive
+          title prefix; nothing beyond'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Clean chrome and generous whitespace, previous ~25% dead space now
-          eliminated
+        comment: 'Raised: an axis extent rounded to a multiple of 30 gives three evenly
+          spaced gridlines per side, chosen for this data'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Net-agreement sort plus genuinely divergent data now delivers the
-          diverging-chart story; second negative row is only marginally negative
+        passed: false
+        comment: Net-agreement sort is required by the Notes; no focal point chosen
+          beyond it
     spec_compliance:
       score: 15
       max: 15
@@ -139,27 +137,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct diverging stacked horizontal bar chart
+        comment: Correct diverging stacked horizontal Likert bar chart
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Neutral split at midpoint, diverging color scheme with muted neutral,
-          inside labels, sorted by net agreement, horizontal orientation
+        comment: Neutral split across one midpoint, diverging scheme with muted grey
+          neutral, inside labels where room, net-agreement sort, horizontal orientation
+          (C1-C5 all met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Questions on Y, percentages on X, all 5 Likert categories represented
+        comment: Questions on Y, signed percentages on X, segments at their values;
+          symmetric ±90 axis with 0 centred
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format with descriptive prefix; legend labels
-          match data categories
+        comment: Mandated title with descriptive prefix; legend names all five levels
+          in scale order
     data_quality:
       score: 15
       max: 15
@@ -169,20 +169,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All 5 Likert response levels shown across 10 questions
+        comment: All five levels, net-positive and net-negative rows, small and large
+          neutral shares
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral employee engagement survey scenario
+        comment: Plausible, neutral employee engagement survey with readable item
+          wording
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 10 questions (within 5-20 spec range) with rows summing to 100%;
-          now includes genuine net-negative examples
+        comment: Ten questions (spec range 5-20); each row sums to 100% (checked all
+          ten rows in the data); no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -192,34 +194,35 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No classes; small formatter closures are idiomatic for ECharts label
-          functions
+        comment: 'Top to bottom: data, sort, colors, series, option; short helpers
+          only'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hard-coded deterministic data array
+        comment: Hard-coded deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Uses only the global echarts object, no unused imports
+        comment: Only the global echarts and the token object
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake interactivity
+        comment: Appropriate complexity; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Mounts on #container, animation disabled, no explicit init size/DPR'
+        comment: 'Mounts on #container, animation disabled, harness captures PNG +
+          HTML'
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -227,22 +230,27 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Stacked bar with negative values for divergence, inverted category
-          axis, markLine reference
+        comment: 'Raised: stacked bar series with signed values for the divergence,
+          inverse category axis, series markLine for the midpoint'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Dynamic title sizing, threshold-based labels, computed round axis
-          interval; still fairly standard stacked-bar features
+        passed: false
+        comment: 'Raised: series-level markLine at xAxis 0 and per-segment label formatters
+          with a threshold; otherwise standard stacked bars'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-13T16:02:50Z'
 impl_tags:
   dependencies: []
   techniques:
+  - annotations
   - manual-ticks
+  - html-export
   patterns:
   - data-generation
   dataprep: []
   styling:
-  - alpha-blending
+  - grid-styling

@@ -1,50 +1,70 @@
 // anyplot.ai
 // bar-diverging-likert: Likert Scale Diverging Bar Chart
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 93/100 | Created: 2026-08-24
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 83/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Employee engagement survey, 5-point Likert scale, percentages sum to 100 per question.
-const responses = [
-  { question: "Understand role's contribution", sd: 3, d: 6, n: 9, a: 44, sa: 38 },
-  { question: "Would recommend as workplace", sd: 4, d: 7, n: 10, a: 40, sa: 39 },
-  { question: "Receive regular feedback", sd: 5, d: 9, n: 13, a: 41, sa: 32 },
-  { question: "Have needed tools & resources", sd: 6, d: 11, n: 14, a: 39, sa: 30 },
-  { question: "See growth opportunities", sd: 6, d: 12, n: 16, a: 38, sa: 28 },
-  { question: "Leadership vision is clear", sd: 7, d: 13, n: 18, a: 36, sa: 26 },
-  { question: "Feel recognized for work", sd: 9, d: 15, n: 17, a: 34, sa: 25 },
-  { question: "Workload is manageable", sd: 10, d: 17, n: 19, a: 32, sa: 22 },
-  { question: "Cross-team collaboration works well", sd: 18, d: 24, n: 18, a: 25, sa: 15 },
-  { question: "Compensation is fair compared to market", sd: 48, d: 30, n: 6, a: 10, sa: 6 },
+// Columns: set these to your data's column names
+const QUESTION = "question"; // role: question
+const STRONGLY_DISAGREE = "strongly_disagree"; // role: strongly_disagree
+const DISAGREE = "disagree"; // role: disagree
+const NEUTRAL = "neutral"; // role: neutral
+const AGREE = "agree"; // role: agree
+const STRONGLY_AGREE = "strongly_agree"; // role: strongly_agree
+
+// Data: employee engagement survey, 5-point Likert scale, percentages sum to 100 per question
+const data = [
+  { [QUESTION]: "Understand role's contribution", [STRONGLY_DISAGREE]: 3, [DISAGREE]: 6, [NEUTRAL]: 9, [AGREE]: 44, [STRONGLY_AGREE]: 38 },
+  { [QUESTION]: "Would recommend as workplace", [STRONGLY_DISAGREE]: 4, [DISAGREE]: 7, [NEUTRAL]: 10, [AGREE]: 40, [STRONGLY_AGREE]: 39 },
+  { [QUESTION]: "Receive regular feedback", [STRONGLY_DISAGREE]: 5, [DISAGREE]: 9, [NEUTRAL]: 13, [AGREE]: 41, [STRONGLY_AGREE]: 32 },
+  { [QUESTION]: "Have needed tools & resources", [STRONGLY_DISAGREE]: 6, [DISAGREE]: 11, [NEUTRAL]: 14, [AGREE]: 39, [STRONGLY_AGREE]: 30 },
+  { [QUESTION]: "See growth opportunities", [STRONGLY_DISAGREE]: 6, [DISAGREE]: 12, [NEUTRAL]: 16, [AGREE]: 38, [STRONGLY_AGREE]: 28 },
+  { [QUESTION]: "Leadership vision is clear", [STRONGLY_DISAGREE]: 7, [DISAGREE]: 13, [NEUTRAL]: 18, [AGREE]: 36, [STRONGLY_AGREE]: 26 },
+  { [QUESTION]: "Feel recognized for work", [STRONGLY_DISAGREE]: 9, [DISAGREE]: 15, [NEUTRAL]: 17, [AGREE]: 34, [STRONGLY_AGREE]: 25 },
+  { [QUESTION]: "Workload is manageable", [STRONGLY_DISAGREE]: 10, [DISAGREE]: 17, [NEUTRAL]: 19, [AGREE]: 32, [STRONGLY_AGREE]: 22 },
+  { [QUESTION]: "Cross-team collaboration works well", [STRONGLY_DISAGREE]: 18, [DISAGREE]: 24, [NEUTRAL]: 18, [AGREE]: 25, [STRONGLY_AGREE]: 15 },
+  { [QUESTION]: "Compensation is fair compared to market", [STRONGLY_DISAGREE]: 48, [DISAGREE]: 30, [NEUTRAL]: 6, [AGREE]: 10, [STRONGLY_AGREE]: 6 },
 ];
 
-// Sort by net agreement (agree + strongly_agree - disagree - strongly_disagree), best first.
-responses.sort((r1, r2) => (r2.a + r2.sa - r2.d - r2.sd) - (r1.a + r1.sa - r1.d - r1.sd));
+// Plot: reads only data and the constants above
+// Sort by net agreement (agree + strongly agree - disagree - strongly disagree), best first.
+const net = (d) => d[AGREE] + d[STRONGLY_AGREE] - d[DISAGREE] - d[STRONGLY_DISAGREE];
+const rows = [...data].sort((r1, r2) => net(r2) - net(r1));
+const questions = rows.map((d) => d[QUESTION]);
 
-const questions = responses.map((r) => r.question);
-
-// Sentiment diverging scheme (Imprint semantic exception): red = disagreement,
-// blue = agreement, muted = neutral — avoids a red/green pairing that would be
-// ambiguous for deuteranopia/protanopia readers, per the spec's own guidance.
-const RED = t.palette[4];
-const BLUE = t.palette[2];
-const MUTED = t.inkSoft; // theme-adaptive muted gray — no dedicated "muted" token in the JS harness
+// Ordered categories: five steps of the marks diverging ramp (red pole -> grey midpoint -> blue pole).
+const rampAt = (stops, x) => {
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
+const [C_SD, C_D, C_N, C_A, C_SA] = [0, 0.25, 0.5, 0.75, 1].map((x) => rampAt(t.divMarks, x));
 
 const maxExtent = Math.max(
-  ...responses.map((r) => r.sd + r.d + r.n / 2),
-  ...responses.map((r) => r.sa + r.a + r.n / 2)
+  ...rows.map((d) => d[STRONGLY_DISAGREE] + d[DISAGREE] + d[NEUTRAL] / 2),
+  ...rows.map((d) => d[STRONGLY_AGREE] + d[AGREE] + d[NEUTRAL] / 2)
 );
 // Round up to a multiple of 30 so the axis renders 3 evenly-spaced ticks per side.
 const axisExtent = Math.ceil(maxExtent / 30) * 30;
 
-const insideLabel = (color) => ({
+const insideLabel = {
   show: true,
   position: "inside",
-  color,
+  color: "#FFFFFF",
   fontSize: 13,
   formatter: (p) => (Math.abs(p.value) >= 6 ? `${Math.round(Math.abs(p.value))}%` : ""),
+};
+
+const step = (name, color, key, sign) => ({
+  name,
+  type: "bar",
+  stack: "likert",
+  data: rows.map((d) => sign * d[key]),
+  itemStyle: { color },
+  label: insideLabel,
 });
 
 const series = [
@@ -52,22 +72,22 @@ const series = [
     name: "Neutral",
     type: "bar",
     stack: "likert",
-    data: responses.map((r) => -r.n / 2),
-    itemStyle: { color: MUTED },
+    data: rows.map((d) => -d[NEUTRAL] / 2),
+    itemStyle: { color: C_N },
     label: { show: false },
   },
   {
     name: "Neutral",
     type: "bar",
     stack: "likert",
-    data: responses.map((r) => r.n / 2),
-    itemStyle: { color: MUTED },
+    data: rows.map((d) => d[NEUTRAL] / 2),
+    itemStyle: { color: C_N },
     label: {
       show: true,
       position: "inside",
-      color: t.pageBg,
+      color: "#FFFFFF",
       fontSize: 13,
-      formatter: (p) => (responses[p.dataIndex].n >= 6 ? `${responses[p.dataIndex].n}%` : ""),
+      formatter: (p) => (rows[p.dataIndex][NEUTRAL] >= 6 ? `${rows[p.dataIndex][NEUTRAL]}%` : ""),
     },
     markLine: {
       silent: true,
@@ -77,44 +97,14 @@ const series = [
       data: [{ xAxis: 0 }],
     },
   },
-  {
-    name: "Disagree",
-    type: "bar",
-    stack: "likert",
-    data: responses.map((r) => -r.d),
-    itemStyle: { color: RED, opacity: 0.55 },
-    label: insideLabel(t.ink),
-  },
-  {
-    name: "Agree",
-    type: "bar",
-    stack: "likert",
-    data: responses.map((r) => r.a),
-    itemStyle: { color: BLUE, opacity: 0.55 },
-    label: insideLabel(t.ink),
-  },
-  {
-    name: "Strongly Disagree",
-    type: "bar",
-    stack: "likert",
-    data: responses.map((r) => -r.sd),
-    itemStyle: { color: RED },
-    label: insideLabel("#FFFFFF"),
-  },
-  {
-    name: "Strongly Agree",
-    type: "bar",
-    stack: "likert",
-    data: responses.map((r) => r.sa),
-    itemStyle: { color: BLUE },
-    label: insideLabel("#FFFFFF"),
-  },
+  step("Disagree", C_D, DISAGREE, -1),
+  step("Agree", C_A, AGREE, 1),
+  step("Strongly Disagree", C_SD, STRONGLY_DISAGREE, -1),
+  step("Strongly Agree", C_SA, STRONGLY_AGREE, 1),
 ];
 
-// --- Init --------------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option --------------------------------------------------------------------
 const title = "Employee Engagement Survey · bar-diverging-likert · javascript · echarts · anyplot.ai";
 const titleFontSize = Math.max(14, Math.round(22 * Math.min(1, 67 / title.length)));
 
