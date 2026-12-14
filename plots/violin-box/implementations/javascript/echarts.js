@@ -62,7 +62,7 @@ function boxStats(values) {
   return { min: inFence[0], q1, median, q3, max: inFence[inFence.length - 1], outliers };
 }
 
-// Each violin's KDE is evaluated over its OWN local range (data extent ±3
+// Each violin's KDE is evaluated over its OWN local range (data extent ±1
 // bandwidths), not the shared axis range — otherwise the gaussian kernel's
 // near-zero-but-nonzero tail stretches every violin into a thin needle all the
 // way to the tallest group's max, even for groups with a much smaller range.
@@ -71,8 +71,8 @@ function kde(values, gridN, axisMin) {
   const variance = values.reduce((a, b) => a + (b - mean) ** 2, 0) / values.length;
   const std = Math.sqrt(variance);
   const bandwidth = 1.06 * std * Math.pow(values.length, -0.2);
-  const localMin = Math.max(axisMin, Math.min(...values) - 3 * bandwidth);
-  const localMax = Math.max(...values) + 3 * bandwidth;
+  const localMin = Math.max(axisMin, Math.min(...values) - bandwidth);
+  const localMax = Math.max(...values) + bandwidth;
   const points = [];
   for (let i = 0; i <= gridN; i++) {
     const y = localMin + (i / gridN) * (localMax - localMin);
