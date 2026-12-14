@@ -54,10 +54,11 @@ function computePACF(rho, maxLag) {
 }
 
 // Columns: set these to your data's column names
-const TIME = "Time step";  // role: timestamp
-const VALUE = "Value";  // role: value
+const TIME = "Day";  // role: timestamp
+const VALUE = "Temperature anomaly (°C)";  // role: value
 
-// Data: AR(2) series X_t = 0.7 X_{t-1} - 0.2 X_{t-2} + eps_t, N = 300
+// Data: daily temperature anomalies at a weather station, an AR(2) series
+// X_t = 0.7 X_{t-1} - 0.2 X_{t-2} + eps_t, N = 300
 const randn = makeNormal(makeLCG(42));
 const series = new Array(300).fill(0);
 for (let i = 2; i < series.length; i++) {
@@ -79,7 +80,7 @@ Highcharts.chart("container", {
     backgroundColor: "transparent",
     animation: false,
     style: { fontFamily: "inherit" },
-    marginTop: 85,
+    marginTop: 72,
     marginBottom: 75,
     marginLeft: 78,
     marginRight: 50
@@ -91,8 +92,8 @@ Highcharts.chart("container", {
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" }
   },
   subtitle: {
-    text: `AR(2) process · N = ${N} observations · dashed lines show 95% confidence bounds`,
-    style: { color: t.inkSoft, fontSize: "13px" }
+    text: `Daily ${VALUE.toLowerCase()} at a weather station · N = ${N} days · dashed lines show 95% confidence bounds`,
+    style: { color: t.inkSoft, fontSize: "14px" }
   },
   xAxis: {
     min: 0,
@@ -101,16 +102,16 @@ Highcharts.chart("container", {
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     title: { text: "Lag", style: { color: t.inkSoft, fontSize: "16px" } },
-    labels: { style: { color: t.inkSoft, fontSize: "13px" } }
+    labels: { style: { color: t.inkSoft, fontSize: "14px" } }
   },
   yAxis: [
     {
-      top: "8%",
-      height: "40%",
+      top: "0%",
+      height: "46%",
       max: Math.max(...acfVals) * 1.15,
       title: { text: "ACF", style: { color: t.inkSoft, fontSize: "16px" } },
       labels: {
-        style: { color: t.inkSoft, fontSize: "12px" },
+        style: { color: t.inkSoft, fontSize: "14px" },
         format: "{value:.2f}"
       },
       gridLineColor: t.grid,
@@ -128,19 +129,19 @@ Highcharts.chart("container", {
             text: "95% CI",
             align: "right",
             x: -6,
-            style: { color: t.amber, fontSize: "11px" }
+            style: { color: t.amber, fontSize: "14px" }
           }
         },
         { value: -ci, color: t.amber, dashStyle: "ShortDash", width: 1.5, zIndex: 3 }
       ]
     },
     {
-      top: "57%",
-      height: "38%",
+      top: "54%",
+      height: "46%",
       offset: 0,
       title: { text: "PACF", style: { color: t.inkSoft, fontSize: "16px" } },
       labels: {
-        style: { color: t.inkSoft, fontSize: "12px" },
+        style: { color: t.inkSoft, fontSize: "14px" },
         format: "{value:.2f}"
       },
       gridLineColor: t.grid,
