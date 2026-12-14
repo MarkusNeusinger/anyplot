@@ -2,9 +2,9 @@ library: highcharts
 language: javascript
 specification_id: ks-test-comparison
 created: '2026-08-26T06:54:53Z'
-updated: '2026-12-14T23:31:58Z'
+updated: '2026-12-14T23:39:31Z'
 generated_by: claude-sonnet
-workflow_run: 49419124769
+workflow_run: 49420496953
 issue: 4130
 language_version: 22.23.5
 library_version: 13.1.1
@@ -12,24 +12,20 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ks-test-c
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ks-test-comparison/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/ks-test-comparison/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/ks-test-comparison/javascript/highcharts/plot-dark.html
-quality_score: 86
+quality_score: 87
 review:
   strengths:
   - Native step:'left' line series draw both ECDFs as true step functions on a 0-1
     cumulative axis
   - Good/Bad mapped to brand green and matte red by the Imprint semantic exception,
-    backed by a solid vs dashed line style for CVD safety
-  - Max divergence shown as an ink dotted vertical line with ringed endpoints, a 'Score
-    602' callout and a legend entry carrying D = 0.540; subtitle reports D, location
-    and p
+    backed by solid vs dashed line style for CVD safety
+  - Max divergence shown as an ink dotted vertical line with ringed endpoints, a native
+    dataLabels callout and a legend entry carrying D = 0.540; subtitle reports D,
+    location and p
   - Theme tokens threaded through every chrome element; both renders fully legible
-  - Deterministic seeded data in a realistic credit-scoring scenario, with K-S statistic
-    and p-value computed from the data
+  - Deterministic seeded data in a realistic credit-scoring scenario, with the K-S
+    statistic and p-value computed from the data
   weaknesses:
-  - 'VQ-02 (both): the bordered ''Score 602'' callout''s lower-right corner sits on
-    the Bad Customers dashed step line around score 608, cumulative 0.66, and hides
-    a short stretch of it → keep the box clear of both curves (about 10-15 px). Likely
-    cause: dataLabels y: -12 with default centered align on the upper divergence point.'
   - 'Suggestion: evaluate the ECDFs at the pooled sample values instead of a 2-point
     grid, so the steps and D sit exactly at the sample values.'
   - 'Suggestion: put the D value in the callout itself (e.g. ''D = 0.540 at 602'')
@@ -38,17 +34,17 @@ review:
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
       Chrome: bold dark title 'ks-test-comparison · javascript · highcharts · anyplot.ai', soft subtitle 'D = 0.540 at score 602 · p < 0.001', axis titles 'Credit Score' / 'Cumulative Proportion', ticks 375-850 and 0-1, horizontal grid only; bordered legend panel top right. All readable.
-      Data: Good Customers solid #009E73 step line, Bad Customers dashed #AE3030 step line; near-black dotted vertical line at 602 from 0.095 to 0.635 with ringed dots and a bordered 'Score 602' callout whose corner touches the red line.
+      Data: Good Customers solid #009E73 step line, Bad Customers dashed #AE3030 step line; near-black dotted vertical line at 602 from about 0.095 to 0.635 with ringed dots; a bordered 'Score 602' callout sits up-left of the upper dot, clear of both curves.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, subtitle, axis titles, ticks and legend in light ink on a slightly lighter legend panel; grid subtle. No dark-on-dark text.
-      Data: same #009E73 and #AE3030 lines as light; divergence line, dots and callout flip to light ink and stay visible.
+      Chrome: title, subtitle, axis titles, ticks and legend in light ink; legend on a slightly lighter panel; grid subtle. No dark-on-dark text.
+      Data: same #009E73 and #AE3030 lines as light; divergence line, dots and callout flip to light ink and stay visible; callout clear of both curves.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -56,37 +52,36 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 22px, axis titles 16px, ticks/legend 14px,
-          callout 12px bold); all text readable in both themes
+        comment: Sizes set explicitly (title 22px, axis titles 16px, ticks and legend
+          14px, callout 12px bold); all text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: The bordered 'Score 602' callout's lower-right corner sits on the
-          Bad Customers step line near (608, 0.66) and hides a short stretch of it
-          (defect line)
+        passed: true
+        comment: No text collides with text or data; the 'Score 602' callout sits
+          left of the divergence point, clear of both step lines
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 2.5px step lines suit two 400-point ECDFs; divergence markers 7px
-          with page-colored ring; legend glyphs match marks in both themes
+        comment: 2.5px step lines suit two 400-point ECDFs; 7px divergence endpoints
+          with a page-colored ring; legend glyphs match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red vs green backed by a solid vs ShortDash line style, so the pair
-          is CVD-safe
+        comment: Red vs green is backed by solid vs ShortDash line style, so the pair
+          stays CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the 3200x1800 canvas; legend in the top-right corner beside
-          the title; balanced margins
+        comment: Plot fills the 3200x1800 canvas; legend tucked top right beside the
+          title; balanced margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -99,7 +94,7 @@ review:
         max: 2
         passed: true
         comment: 'Good = #009E73, Bad = matte red #AE3030 by the semantic exception
-          (good/bad); backgrounds #FAF8F1 / #1A1A17; chrome flips correctly'
+          (good/bad labels); backgrounds #FAF8F1 / #1A1A17; chrome flips'
     design_excellence:
       score: 11
       max: 20
@@ -109,23 +104,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Title/subtitle hierarchy carrying D, score and p in one line; elevated
-          rounded legend panel; bordered bold callout in ink
+        comment: Title/subtitle hierarchy that carries D, location and p in one quiet
+          line; elevated rounded legend panel; bordered bold ink callout
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Vertical grid removed and horizontal grid kept at 0.2 steps for reading
-          proportions; legend kept out of the data area
+        comment: Vertical grid dropped, horizontal grid kept at 0.2 steps for reading
+          proportions; legend kept outside the data area
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: The max-divergence line in full ink with ringed endpoints and a score
-          callout pulls the eye to the decision threshold, beyond the Notes' plain
-          highlight
+        comment: The full-ink dotted divergence line with ringed endpoints is the
+          one high-contrast element and pulls the eye to the gap
     spec_compliance:
       score: 15
       max: 15
@@ -135,14 +129,14 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct two-sample K-S plot: two ECDF step functions'
+        comment: 'Correct two-sample K-S plot: two ECDF step functions on shared axes'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'Both ECDF step lines, D prominently in subtitle and legend, max-distance
-          vertical line, p-value, legend, y 0-1: all Notes and C1-C4 met'
+        comment: 'Both ECDF step lines, D in subtitle and legend, vertical max-distance
+          line, p-value, legend, y 0-1: all Notes and C1-C4 met'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -165,21 +159,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full ECDF shapes, a clear max gap, D and p shown
+        comment: Full ECDF shapes, a clear maximum gap, D and p shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral credit-scoring Good vs Bad customers scenario, a spec application
+        comment: Neutral credit-scoring Good vs Bad customers scenario, one of the
+          spec's applications
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Scores in 300-850; D = 0.540 computed from the data at score 602
-          (gap 0.095 to 0.635 on the axis matches); p < 0.001 consistent with n =
-          400 + 400
+        comment: Scores within 300-850; D = 0.540 computed from the data at 602, and
+          the drawn line spans about 0.095 to 0.635 on the axis (0.54); p < 0.001
+          is consistent with n = 400 + 400
     code_quality:
       score: 10
       max: 10
@@ -189,8 +184,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Top-to-bottom: constants, data block, ECDF/K-S computation, one
-          Highcharts.chart call; short helpers only'
+        comment: 'Top to bottom: constants, data block, ECDF and K-S computation,
+          one Highcharts.chart call; short helpers only'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -226,27 +221,29 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Native step:'left' line series for the ECDFs, plotOptions defaults,
-          palette.colorScheme pinned to the theme
+        comment: Native step:'left' line series for the ECDFs, per-series dashStyle,
+          plotOptions defaults, colorScheme pinned
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: Per-point dataLabels formatter with native background/border styling
+        passed: true
+        comment: Per-point dataLabels formatter with native background/border/borderRadius
           builds the callout without the annotations module
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  rendered_at: '2026-12-14T23:28:30Z'
+  rendered_at: '2026-12-14T23:36:41Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - layer-composition
+  - html-export
   patterns:
   - data-generation
   dataprep:
   - cumulative-sum
   styling:
+  - publication-ready
   - grid-styling
-  - linewidth
