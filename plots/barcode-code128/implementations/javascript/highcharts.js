@@ -36,6 +36,9 @@ const STOP = 106;
 const BARCODE_INK = "#1A1A17";
 const BARCODE_BG = "#FAF8F1";
 
+const QUIET_ZONE = 10; // blank modules either side — Code 128 requires >=10x
+
+// Data: replace the content to encode; the block ends in `data`, one record per module
 const content = "SHIP-2024-ABC123";
 
 // Subset B maps printable ASCII 32-126 to symbol values 0-94.
@@ -55,16 +58,17 @@ symbolValues.forEach((value) => {
     isBar = !isBar;
   }
 });
+const data = modules.map((bit, i) => ({ x: i, bar: bit }));
 
-// --- Chart -------------------------------------------------------------
-const QUIET_ZONE = 10; // blank modules either side — Code 128 requires >=10x
-const barData = modules.map((bit, i) => ({
-  x: i,
+// Plot: reads only data and the constants above
+const barData = data.map((d) => ({
+  x: d.x,
   y: 1,
-  color: bit ? BARCODE_INK : "transparent",
+  color: d.bar ? BARCODE_INK : "transparent",
 }));
 
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "column",
     backgroundColor: "transparent",
