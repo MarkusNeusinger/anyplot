@@ -1,25 +1,17 @@
 // anyplot.ai
 // spiral-timeseries: Spiral Time Series Chart
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 88/100 | Created: 2026-09-09
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 81/100 | Updated: 2026-12-14
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Daily rooftop solar-panel energy output over 3 years. Each full spiral
-// revolution is one year, so the same calendar day in different years lines
-// up radially.
-const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const cyclesCount = 3;
-const daysPerCycle = 365;
-const baseOutput = 28; // kWh/day
-const seasonalAmplitude = 16; // summer peak vs. winter trough
-const yearlyGrowth = 1.2; // added panel capacity per year
-const noiseAmplitude = 3;
+// Columns: set these to your data's column names
+const DATE = "Date"; // role: date
+const OUTPUT = "Output (kWh)"; // role: value
+const CYCLE = "Cycle period"; // role: cycle_period
 
-// mulberry32: tiny deterministic PRNG (avoids float-precision issues that a
-// classic LCG hits in JS once seed * multiplier exceeds 2^53).
+// Data: daily rooftop solar-panel output over 3 years; replace with your own records
 let seed = 42;
 const nextRandom = () => {
   seed = (seed + 0x6d2b79f5) | 0;
@@ -27,65 +19,64 @@ const nextRandom = () => {
   x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
   return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
 };
+const data = Array.from({ length: 3 * 365 }, (_, i) => {
+  const dayOfYear = i % 365;
+  const seasonal = Math.cos((2 * Math.PI * (dayOfYear - 172)) / 365); // peaks ~Jun 21
+  const output = 28 + 1.2 * Math.floor(i / 365) + 16 * seasonal + 3 * (nextRandom() * 2 - 1);
+  return {
+    [DATE]: new Date(Date.UTC(2022, 0, 1) + i * 86400000).toISOString().slice(0, 10),
+    [OUTPUT]: Math.round(output * 100) / 100,
+    [CYCLE]: "year",
+  };
+});
 
-const spiralData = [];
-for (let i = 0; i < cyclesCount * daysPerCycle; i += 1) {
-  const cycleIndex = Math.floor(i / daysPerCycle);
-  const dayOfYear = i % daysPerCycle;
-  const cycleFraction = dayOfYear / daysPerCycle;
-  const angleDeg = cycleFraction * 360; // position within the current cycle
-  const radius = cycleIndex + cycleFraction; // grows continuously -> Archimedean spiral
-  const seasonal = Math.cos((2 * Math.PI * (dayOfYear - 172)) / daysPerCycle); // peaks ~Jun 21
-  const noise = nextRandom() * 2 - 1;
-  const output = baseOutput + yearlyGrowth * cycleIndex + seasonalAmplitude * seasonal + noiseAmplitude * noise;
-  spiralData.push([radius, angleDeg, output]);
-}
-const outputValues = spiralData.map((d) => d[2]);
-const valueMin = Math.min(...outputValues);
-const valueMax = Math.max(...outputValues);
+// Plot: reads only data and the constants above
+const DAY_MS = 86400000;
+const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const periodDays = { year: 365, month: 30, week: 7 }[data[0][CYCLE]] ?? 365;
+const startMs = new Date(data[0][DATE]).getTime();
+const spiral = data
+  .filter((d) => d[OUTPUT] != null)
+  .map((d) => {
+    const elapsed = (new Date(d[DATE]).getTime() - startMs) / DAY_MS / periodDays;
+    return [elapsed, (elapsed % 1) * 360, d[OUTPUT]]; // radius grows continuously: Archimedean
+  });
+const cyclesCount = Math.ceil(Math.max(...spiral.map((p) => p[0])) + 1e-9);
+const values = spiral.map((p) => p[2]);
+const valueMin = Math.min(...values);
+const valueMax = Math.max(...values);
 
-// ECharts' visualMap does not recolor a polar-coordinate line series (it only
-// drives itemStyle on symbols/points, which are hidden here). To make the
-// color-encodes-value requirement actually render, split the spiral into one
-// tiny line segment per consecutive pair of points and color each segment
-// explicitly by interpolating the Imprint sequential gradient (t.seq).
-const seqStart = hexToRgb(t.seq[0]);
-const seqEnd = hexToRgb(t.seq[1]);
-function hexToRgb(hex) {
-  const clean = hex.replace("#", "");
-  return [parseInt(clean.slice(0, 2), 16), parseInt(clean.slice(2, 4), 16), parseInt(clean.slice(4, 6), 16)];
-}
-function lerpColor(a, b, ratio) {
-  const r = Math.round(a[0] + (b[0] - a[0]) * ratio);
-  const g = Math.round(a[1] + (b[1] - a[1]) * ratio);
-  const bl = Math.round(a[2] + (b[2] - a[2]) * ratio);
-  return `rgb(${r}, ${g}, ${bl})`;
-}
+// Imprint sequential ramp for marks (lines on the page), as [position, hex] stops
+const rampAt = (stops, v) => {
+  if (!Number.isFinite(v)) return "transparent";
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
+const even = (stops) => Array.from({ length: 256 }, (_, k) => rampAt(stops, k / 255));
 
-const spiralSegments = [];
-for (let i = 0; i < spiralData.length - 1; i += 1) {
-  const [r1, a1, v1] = spiralData[i];
-  const [r2, a2, v2] = spiralData[i + 1];
-  const ratio = ((v1 + v2) / 2 - valueMin) / (valueMax - valueMin);
-  spiralSegments.push({
+// A polar line series ignores visualMap, so draw one short segment per pair of
+// consecutive points and color each by its mean value on the ramp.
+const spiralSegments = spiral.slice(1).map(([r2, a2, v2], i) => {
+  const [r1, a1, v1] = spiral[i];
+  return {
     type: "line",
     coordinateSystem: "polar",
     data: [
       [r1, a1],
       [r2, a2],
     ],
-    encode: { radius: 0, angle: 1 },
     showSymbol: false,
-    smooth: false,
     silent: true,
-    lineStyle: { width: 3.5, color: lerpColor(seqStart, seqEnd, ratio) },
-  });
-}
+    lineStyle: { width: 3.5, color: rampAt(t.seqMarks, ((v1 + v2) / 2 - valueMin) / (valueMax - valueMin)) },
+  };
+});
 
-// --- Init --------------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option --------------------------------------------------------------------
 chart.setOption({
   animation: false,
   backgroundColor: "transparent",
@@ -145,7 +136,7 @@ chart.setOption({
     itemWidth: 20,
     itemHeight: 220,
     text: ["High", "Low"],
-    inRange: { color: t.seq },
+    inRange: { color: even(t.seqMarks) },
     textStyle: { color: t.ink, fontSize: 14 },
   },
 });

@@ -1,7 +1,7 @@
 // anyplot.ai
 // spc-xbar-r: Statistical Process Control Chart (X-bar/R)
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-14
+// Quality: 86/100 | Updated: 2026-12-14
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -223,6 +223,11 @@ chart.setOption({
           {
             yAxis: UCL_r,
             label: limitLabel(UCL, UCL_r, t.palette[4]),
+            lineStyle: { color: t.palette[4], type: "dashed", width: 2 },
+          },
+          {
+            yAxis: LCL_r,
+            label: limitLabel(LCL, LCL_r, t.palette[4]),
             lineStyle: { color: t.palette[4], type: "dashed", width: 2 },
           },
           {
