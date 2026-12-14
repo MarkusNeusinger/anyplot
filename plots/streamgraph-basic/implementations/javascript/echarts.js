@@ -5,43 +5,35 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Monthly streaming hours (thousands) by music genre, Jan 2024 - Dec 2025.
-const genres = ["Pop", "Hip-Hop", "Rock", "Electronic", "Jazz"];
-const monthCount = 24;
+// Columns: set these to your data's column names
+const MONTH = "Month"; // role: time
+const GENRE = "Genre"; // role: category
+const HOURS = "Streaming hours (thousands)"; // role: value
 
-// Per-genre wave parameters: base level, seasonal amplitude/period/phase, linear trend.
-const params = [
-  { base: 42, amp: 8, period: 12, phase: 0, trend: -0.3 },
-  { base: 28, amp: 10, period: 8, phase: 3, trend: 0.5 },
-  { base: 35, amp: 6, period: 12, phase: 6, trend: -0.05 },
-  { base: 18, amp: 9, period: 6, phase: 1, trend: 0.6 },
-  { base: 12, amp: 4, period: 12, phase: 9, trend: 0.05 },
-];
-
-const monthLabel = (i) => {
-  const year = 2024 + Math.floor(i / 12);
-  const month = String((i % 12) + 1).padStart(2, "0");
-  return `${year}-${month}-01`;
+// Data: monthly streaming hours by music genre, Jan 2024 - Dec 2025
+// (per-genre seasonal wave plus a linear trend, deterministic)
+const waves = {
+  Pop: { base: 42, amp: 8, period: 12, phase: 0, trend: -0.3 },
+  "Hip-Hop": { base: 28, amp: 10, period: 8, phase: 3, trend: 0.5 },
+  Rock: { base: 35, amp: 6, period: 12, phase: 6, trend: -0.05 },
+  Electronic: { base: 18, amp: 9, period: 6, phase: 1, trend: 0.6 },
+  Jazz: { base: 12, amp: 4, period: 12, phase: 9, trend: 0.05 },
 };
-
-const streamData = [];
-for (let i = 0; i < monthCount; i += 1) {
-  const date = monthLabel(i);
-  genres.forEach((genre, gi) => {
-    const p = params[gi];
+const data = Array.from({ length: 24 }, (_, i) => i).flatMap((i) =>
+  Object.entries(waves).map(([genre, p]) => {
+    const month = `${2024 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, "0")}-01`;
     const seasonal = p.amp * Math.sin((2 * Math.PI * (i + p.phase)) / p.period);
-    const value = Math.max(2, Math.round(p.base + seasonal + p.trend * i));
-    streamData.push([date, value, genre]);
-  });
-}
+    return { [MONTH]: month, [GENRE]: genre, [HOURS]: Math.max(2, Math.round(p.base + seasonal + p.trend * i)) };
+  }),
+);
 
-// --- Init --------------------------------------------------------------------
+// Plot: reads only data and the constants above
+const genres = [...new Set(data.map((d) => d[GENRE]))];
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option --------------------------------------------------------------------
 chart.setOption({
   animation: false,
+  useUTC: true,
   color: t.palette,
   backgroundColor: "transparent",
   title: {
@@ -60,9 +52,13 @@ chart.setOption({
   singleAxis: {
     type: "time",
     top: 170,
-    bottom: 110,
+    bottom: 120,
     left: 90,
     right: 90,
+    name: MONTH,
+    nameLocation: "middle",
+    nameGap: 55,
+    nameTextStyle: { color: t.ink, fontSize: 16 },
     axisLabel: { color: t.inkSoft, fontSize: 14 },
     axisLine: { lineStyle: { color: t.inkSoft } },
     axisTick: { lineStyle: { color: t.inkSoft } },
@@ -73,7 +69,9 @@ chart.setOption({
       type: "themeRiver",
       emphasis: { disabled: true },
       label: { show: false },
-      data: streamData,
+      data: data
+        .filter((d) => d[MONTH] != null)
+        .map((d) => [new Date(d[MONTH]).getTime(), d[HOURS], d[GENRE]]),
     },
   ],
 });
