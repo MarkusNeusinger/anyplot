@@ -1,28 +1,48 @@
 // anyplot.ai
 // contour-3d: 3D Contour Plot
 // Library: highcharts 12.6.0 | JavaScript 22.23.2
+// License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
 // Quality: 84/100 | Created: 2026-09-10
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: "peaks" response surface z = f(x, y) on a 33x33 grid, read as ---
-// terrain elevation relative to sea level (z = 0) ---------------------------
+// Columns: set these to your data's column names
+const X = "X"; // role: x
+const Y = "Y"; // role: y
+const Z = "Elevation (m)"; // role: z
+
+// Data: replace this block with your own records, one object per grid point
+// "peaks" response surface z = f(x, y) on a 33x33 grid, read as terrain
+// elevation relative to sea level (z = 0)
 const GRID_N = 33;
 const RANGE = 3;
-const grid = Array.from({ length: GRID_N }, (_, i) => -RANGE + (2 * RANGE * i) / (GRID_N - 1));
 const peaks = (x, y) =>
   3 * (1 - x) ** 2 * Math.exp(-(x ** 2) - (y + 1) ** 2) -
   10 * (x / 5 - x ** 3 - y ** 5) * Math.exp(-(x ** 2) - y ** 2) -
   (1 / 3) * Math.exp(-((x + 1) ** 2) - y ** 2);
-const zGrid = grid.map((y) => grid.map((x) => peaks(x, y)));
-let zMin = Infinity;
-let zMax = -Infinity;
-zGrid.forEach((row) =>
-  row.forEach((z) => {
-    if (z < zMin) zMin = z;
-    if (z > zMax) zMax = z;
-  })
-);
+const gridAt = (k) => -RANGE + (2 * RANGE * k) / (GRID_N - 1);
+const data = Array.from({ length: GRID_N * GRID_N }, (_, n) => {
+  const x = gridAt(n % GRID_N);
+  const y = gridAt(Math.floor(n / GRID_N));
+  return { [X]: x, [Y]: y, [Z]: peaks(x, y) };
+});
+
+// Plot: reads only data and the constants above
+// --- Grid reshaped from the long table: sorted axis values + z lookup ------
+const sortedUnique = (key) => [...new Set(data.map((d) => d[key]))].sort((a, b) => a - b);
+const xs = sortedUnique(X);
+const ys = sortedUnique(Y);
+const zByKey = new Map(data.map((d) => [`${d[X]}|${d[Y]}`, d[Z]]));
+const zGrid = ys.map((y) => xs.map((x) => zByKey.get(`${x}|${y}`) ?? null));
+const finiteZ = data.map((d) => d[Z]).filter(Number.isFinite);
+const zMin = Math.min(...finiteZ);
+const zMax = Math.max(...finiteZ);
+const xLo = xs[0];
+const xHi = xs[xs.length - 1];
+const yLo = ys[0];
+const yHi = ys[ys.length - 1];
+const xMid = (xLo + xHi) / 2;
+const yMid = (yLo + yHi) / 2;
 const M = Math.max(Math.abs(zMin), Math.abs(zMax));
 const floorZ = zMin - (zMax - zMin) * 0.3;
 const topZ = zMax + (zMax - zMin) * 0.15;
@@ -30,6 +50,7 @@ const fmt = (v) => {
   const s = v.toFixed(1);
   return s === "-0.0" ? "0.0" : s;
 };
+const fmtTick = (v) => String(+v.toFixed(1) || 0);
 
 // --- 3D -> 2D orthographic projection, parameterized so the whole scene can
 // be reprojected live on pointer-drag (see "Rotation" near the bottom).
@@ -55,27 +76,22 @@ const makeProjector = (azimDeg, elevDeg) => {
 const AZIM0 = -50;
 const ELEV0 = 30;
 
-// --- Color: diverging imprint_div gradient, centered on sea level (z = 0) --
+// --- Color: Imprint diverging marks ramp (t.divMarks), centered on sea level
+// The ends and the midpoint are the Imprint diverging marks stops; the
+// midpoint differs by a few RGB steps between themes, which is invisible.
 const hexToRgb = (hex) => {
   const n = parseInt(hex.slice(1), 16);
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 };
-const divLo = hexToRgb(t.div[0]);
-const divHi = hexToRgb(t.div[2]);
-// The canonical imprint_div midpoint equals the page background (by design,
-// for area fills that should "fade to neutral" at zero) — but that midpoint
-// is theme-adaptive, so blending isoline strokes toward it (or toward any
-// other t.* token) would render the SAME elevation level in a different hue
-// per theme. Data colors must be pixel-identical across themes, so strokes
-// blend toward this fixed literal neutral instead — still the two Imprint
-// diverging anchors, just a theme-invariant midpoint for stroked geometry.
-const NEUTRAL_MID = [0x81, 0x80, 0x7a];
+const divLo = hexToRgb(t.divMarks[0][1]);
+const divMid = hexToRgb(t.divMarks[1][1]);
+const divHi = hexToRgb(t.divMarks[2][1]);
 const lerpRgb = (a, b, f) => [0, 1, 2].map((i) => Math.round(a[i] + (b[i] - a[i]) * f));
 const rgbaStr = ([r, g, b], a) => `rgba(${r}, ${g}, ${b}, ${a})`;
 const colorAt = (z, alpha = 1) => {
   const raw = Math.min(1, Math.max(-1, z / M)); // -1..1 around sea level
   const f = Math.sign(raw) * Math.sqrt(Math.abs(raw)); // sqrt eases weak levels toward a legible tint
-  return f < 0 ? rgbaStr(lerpRgb(NEUTRAL_MID, divLo, -f), alpha) : rgbaStr(lerpRgb(NEUTRAL_MID, divHi, f), alpha);
+  return f < 0 ? rgbaStr(lerpRgb(divMid, divLo, -f), alpha) : rgbaStr(lerpRgb(divMid, divHi, f), alpha);
 };
 
 // --- Contour levels: 6 isolines spanning the elevation range, centered on 0
@@ -92,6 +108,7 @@ const lerpPt = (a, b, level) => {
   return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, level];
 };
 const triangleSegment = (v0, v1, v2, level) => {
+  if (![v0, v1, v2].every((v) => Number.isFinite(v[2]))) return null;
   const pts = [];
   [
     [v0, v1],
@@ -105,12 +122,12 @@ const triangleSegment = (v0, v1, v2, level) => {
 
 const surfaceSegments3D = levels.map(() => []);
 const baseSegments3D = levels.map(() => []);
-for (let j = 0; j < GRID_N - 1; j++) {
-  for (let i = 0; i < GRID_N - 1; i++) {
-    const c00 = [grid[i], grid[j], zGrid[j][i]];
-    const c10 = [grid[i + 1], grid[j], zGrid[j][i + 1]];
-    const c01 = [grid[i], grid[j + 1], zGrid[j + 1][i]];
-    const c11 = [grid[i + 1], grid[j + 1], zGrid[j + 1][i + 1]];
+for (let j = 0; j < ys.length - 1; j++) {
+  for (let i = 0; i < xs.length - 1; i++) {
+    const c00 = [xs[i], ys[j], zGrid[j][i]];
+    const c10 = [xs[i + 1], ys[j], zGrid[j][i + 1]];
+    const c01 = [xs[i], ys[j + 1], zGrid[j + 1][i]];
+    const c11 = [xs[i + 1], ys[j + 1], zGrid[j + 1][i + 1]];
     [
       [c00, c10, c01],
       [c10, c11, c01],
@@ -129,41 +146,39 @@ for (let j = 0; j < GRID_N - 1; j++) {
 // --- Sparse wireframe mesh: carries the surface geometry between isolines --
 // Drawn in a fixed neutral (not value-coded) so it reads as structure — the
 // diverging colormap is reserved for the isolines, the actual data encoding.
-// Thinned further (larger stride, lower alpha) so the isoline rings read
-// clearly instead of getting lost in crossing mesh lines.
 const MESH_STRIDE = 3;
 const meshColor = rgbaStr(hexToRgb(t.inkSoft), 0.35);
+const meshPoint = (i, j) => (Number.isFinite(zGrid[j][i]) ? [xs[i], ys[j], zGrid[j][i]] : null);
 const meshRows3D = [];
-for (let j = 0; j < GRID_N; j += MESH_STRIDE) {
-  meshRows3D.push(grid.map((x, i) => [x, grid[j], zGrid[j][i]]));
+for (let j = 0; j < ys.length; j += MESH_STRIDE) {
+  meshRows3D.push(xs.map((_, i) => meshPoint(i, j)));
 }
 const meshCols3D = [];
-for (let i = 0; i < GRID_N; i += MESH_STRIDE) {
-  meshCols3D.push(grid.map((y, j) => [grid[i], y, zGrid[j][i]]));
+for (let i = 0; i < xs.length; i += MESH_STRIDE) {
+  meshCols3D.push(ys.map((_, j) => meshPoint(i, j)));
 }
 
 // --- Axis ticks + titles as labeled points (core dataLabels, no modules) ---
 // Kept as 3D coordinate + label definitions so they rotate along with the
 // frame; the per-point pixel offsets are tuned for the initial pose and stay
 // a good-enough approximation while dragging.
-const tickVals = [-RANGE, 0, RANGE];
 const tickPointsDef = [];
-tickVals.forEach((v) => {
-  const cornerBoost = v === -RANGE ? 16 : 0;
-  tickPointsDef.push({ p: [v, -RANGE, floorZ], name: String(v), dataLabels: { x: 0, y: 18 + cornerBoost } });
+[xLo, xMid, xHi].forEach((v) => {
+  const cornerBoost = v === xLo ? 16 : 0;
+  tickPointsDef.push({ p: [v, yLo, floorZ], name: fmtTick(v), dataLabels: { x: 0, y: 18 + cornerBoost } });
 });
-tickVals.forEach((v) => {
-  const cornerBoost = v === -RANGE ? 16 : 0;
-  tickPointsDef.push({ p: [-RANGE, v, floorZ], name: String(v), dataLabels: { x: -22 - cornerBoost, y: 0 } });
+[yLo, yMid, yHi].forEach((v) => {
+  const cornerBoost = v === yLo ? 16 : 0;
+  tickPointsDef.push({ p: [xLo, v, floorZ], name: fmtTick(v), dataLabels: { x: -22 - cornerBoost, y: 0 } });
 });
 [zMin, 0, zMax].forEach((v) => {
-  tickPointsDef.push({ p: [-RANGE, -RANGE, v], name: fmt(v), dataLabels: { x: -26, y: 0 } });
+  tickPointsDef.push({ p: [xLo, yLo, v], name: fmt(v), dataLabels: { x: -26, y: 0 } });
 });
 
 const titlePointsDef = [
-  { p: [RANGE * 1.22, -RANGE, floorZ], name: "X" },
-  { p: [-RANGE, RANGE * 1.22, floorZ], name: "Y" },
-  { p: [-RANGE, -RANGE, topZ * 1.12], name: "Elevation (m)" },
+  { p: [xLo + (xHi - xLo) * 1.1, yLo, floorZ], name: X },
+  { p: [xLo, yLo + (yHi - yLo) * 1.1, floorZ], name: Y },
+  { p: [xLo, yLo, topZ * 1.12], name: Z },
 ];
 
 // --- Frame builder: reprojects every series + refits the axes/legend for a --
@@ -178,10 +193,10 @@ const buildFrame = (azimDeg, elevDeg) => {
   const isolineSurfaceData = surfaceSegments3D.map(reproj);
   const isolineBaseData = baseSegments3D.map(reproj);
 
-  const corner = proj(-RANGE, -RANGE, floorZ);
-  const xEnd = proj(RANGE, -RANGE, floorZ);
-  const yEnd = proj(-RANGE, RANGE, floorZ);
-  const zEnd = proj(-RANGE, -RANGE, topZ);
+  const corner = proj(xLo, yLo, floorZ);
+  const xEnd = proj(xHi, yLo, floorZ);
+  const yEnd = proj(xLo, yHi, floorZ);
+  const zEnd = proj(xLo, yLo, topZ);
   const axisFrameData = [
     [corner, xEnd],
     [corner, yEnd],
@@ -199,8 +214,8 @@ const buildFrame = (azimDeg, elevDeg) => {
 
   // --- Preliminary bounds (everything except the manual colorbar legend) ---
   const prelimPts = [];
-  meshRowsData.forEach((s) => s.forEach((p) => prelimPts.push(p)));
-  meshColsData.forEach((s) => s.forEach((p) => prelimPts.push(p)));
+  meshRowsData.forEach((s) => s.forEach((p) => p[1] !== null && prelimPts.push(p)));
+  meshColsData.forEach((s) => s.forEach((p) => p[1] !== null && prelimPts.push(p)));
   isolineSurfaceData.forEach((s) => s.forEach((p) => p[1] !== null && prelimPts.push(p)));
   [corner, xEnd, yEnd, zEnd].forEach((p) => prelimPts.push(p));
   [...tickData, ...titleData].forEach((p) => prelimPts.push([p.x, p.y]));
@@ -252,52 +267,25 @@ const buildFrame = (azimDeg, elevDeg) => {
 
 const frame0 = buildFrame(AZIM0, ELEV0);
 
-const meshRowSeries = frame0.meshRowsData.map((data) => ({
+// Paths are null-separated and unsorted in x, so cropping must stay off.
+const lineSeries = (data, color, lineWidth, extra = {}) => ({
   type: "line",
   data,
-  color: meshColor,
-  lineWidth: 1,
+  color,
+  lineWidth,
+  cropThreshold: Infinity,
   marker: { enabled: false },
   enableMouseTracking: false,
   showInLegend: false,
-}));
-const meshColSeries = frame0.meshColsData.map((data) => ({
-  type: "line",
-  data,
-  color: meshColor,
-  lineWidth: 1,
-  marker: { enabled: false },
-  enableMouseTracking: false,
-  showInLegend: false,
-}));
-const isolineBaseSeries = levels.map((level, li) => ({
-  type: "line",
-  data: frame0.isolineBaseData[li],
-  color: colorAt(level, 0.55),
-  lineWidth: 1.4,
-  dashStyle: "ShortDot",
-  marker: { enabled: false },
-  enableMouseTracking: false,
-  showInLegend: false,
-}));
-const isolineSurfaceSeries = levels.map((level, li) => ({
-  type: "line",
-  data: frame0.isolineSurfaceData[li],
-  color: colorAt(level),
-  lineWidth: 3.2,
-  marker: { enabled: false },
-  enableMouseTracking: false,
-  showInLegend: false,
-}));
-const axisFrameSeries = frame0.axisFrameData.map((data) => ({
-  type: "line",
-  data,
-  color: t.inkSoft,
-  lineWidth: 2,
-  marker: { enabled: false },
-  enableMouseTracking: false,
-  showInLegend: false,
-}));
+  ...extra,
+});
+const meshRowSeries = frame0.meshRowsData.map((d) => lineSeries(d, meshColor, 1));
+const meshColSeries = frame0.meshColsData.map((d) => lineSeries(d, meshColor, 1));
+const isolineBaseSeries = levels.map((level, li) =>
+  lineSeries(frame0.isolineBaseData[li], colorAt(level, 0.55), 1.4, { dashStyle: "ShortDot" })
+);
+const isolineSurfaceSeries = levels.map((level, li) => lineSeries(frame0.isolineSurfaceData[li], colorAt(level), 3.2));
+const axisFrameSeries = frame0.axisFrameData.map((d) => lineSeries(d, t.inkSoft, 2));
 const tickSeries = {
   type: "scatter",
   data: frame0.tickData,
@@ -357,6 +345,7 @@ const legendHeaderSeries = {
 
 // --- Chart -------------------------------------------------------------
 const chart = Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "line",
     backgroundColor: "transparent",
@@ -364,6 +353,7 @@ const chart = Highcharts.chart("container", {
     style: { fontFamily: "inherit" },
   },
   credits: { enabled: false },
+  colors: t.palette,
   title: {
     text: "contour-3d · javascript · highcharts · anyplot.ai",
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
@@ -410,11 +400,11 @@ const chart = Highcharts.chart("container", {
 // initial AZIM0/ELEV0 pose above is exactly what gets captured.
 const applyFrame = (frame) => {
   let idx = 0;
-  frame.meshRowsData.forEach((data) => chart.series[idx++].setData(data, false));
-  frame.meshColsData.forEach((data) => chart.series[idx++].setData(data, false));
-  frame.isolineBaseData.forEach((data) => chart.series[idx++].setData(data, false));
-  frame.isolineSurfaceData.forEach((data) => chart.series[idx++].setData(data, false));
-  frame.axisFrameData.forEach((data) => chart.series[idx++].setData(data, false));
+  frame.meshRowsData.forEach((d) => chart.series[idx++].setData(d, false));
+  frame.meshColsData.forEach((d) => chart.series[idx++].setData(d, false));
+  frame.isolineBaseData.forEach((d) => chart.series[idx++].setData(d, false));
+  frame.isolineSurfaceData.forEach((d) => chart.series[idx++].setData(d, false));
+  frame.axisFrameData.forEach((d) => chart.series[idx++].setData(d, false));
   chart.series[idx++].setData(frame.tickData, false);
   chart.series[idx++].setData(frame.titleData, false);
   chart.series[idx++].setData(frame.legendSwatchData, false);
