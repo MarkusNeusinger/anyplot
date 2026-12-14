@@ -2,61 +2,53 @@ library: highcharts
 language: javascript
 specification_id: indicator-bollinger
 created: '2026-09-02T01:34:06Z'
-updated: '2026-09-02T01:47:06Z'
+updated: '2026-12-14T23:18:49Z'
 generated_by: claude-sonnet
-workflow_run: 33579425485
+workflow_run: 49416950575
 issue: 3237
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/indicator-bollinger/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/indicator-bollinger/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/indicator-bollinger/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/indicator-bollinger/javascript/highcharts/plot-dark.html
-quality_score: 93
+quality_score: 84
 review:
   strengths:
-  - Bollinger Bands now use the canonical sequential palette slot t.palette[1] (#C475FD
-    lavender) instead of the previously flagged t.palette[2] blue, fixing the VQ-07
-    deviation from attempt 1.
-  - New 'Oversold touch' annotation (diamond marker + data label at the point of closest
-    band approach) gives the chart a clear analytical focal point, directly addressing
-    the DE-03 storytelling weakness from attempt 1.
-  - Clever fill-masking technique (tinted upper area + page-background-colored lower
-    area) correctly emulates a Bollinger Band envelope without the unavailable arearange
-    module.
-  - 'Theme-adaptive chrome is fully correct in both renders: SMA line flips from near-black
-    to white via t.ink, band fill/outline stays legible on both surfaces, backgrounds
-    flip to the correct warm off-white / near-black.'
-  - Realistic squeeze/expansion cycles in the synthetic price data (tight bands mid-year,
-    wide bands during the March-April decline) give strong coverage of the indicator's
-    core value proposition.
-  - Explicit, well-proportioned typography in both renders — no overlap, clipping,
-    or unreadable text; layout uses the canvas well with balanced margins.
-  - Title, subtitle, and legend exactly match the required format and accurately describe
-    the plotted series.
+  - 'Bollinger fill built from the core bundle: a tinted upper area masked by a page-colored
+    lower area, since arearange (highcharts-more) is not loaded'
+  - 'Clear line hierarchy: bold #009E73 close, dashed ink-token SMA that flips black/white
+    with the theme, thin lavender band edges'
+  - Theme tokens threaded through every chrome element; both renders read cleanly
+    with correct backgrounds
+  - 'Data computed honestly from a seeded random walk: 20-period SMA and ±2σ bands,
+    with visible squeeze and expansion phases'
+  - Computed closest band approach marked as an 'Oversold touch' focal point
+  - Native shared tooltip with $ prefix and 2 decimals for the HTML view
   weaknesses:
-  - Design Excellence, while improved by the new annotation, still reads as a well-configured
-    conventional finance chart rather than a visually distinctive one — the underlying
-    styling (grid, spines, typography) is correct but not remarkable.
-  - The fill-masking band technique and touch-point annotation are solid, replicable
-    patterns rather than a feature unique to Highcharts' capabilities — Library Mastery
-    has room to grow toward Highcharts-distinctive features (e.g. plotBands, plotLines
-    with translated zones) in future iterations.
+  - 'VQ-02 (both): the ''Oversold touch'' data label sits on the lower Bollinger band,
+    whose lavender line runs through the word ''Oversold'' → place the label clear
+    of the band lines, e.g. above-left of the diamond or with a page-colored text
+    outline. Likely cause: dataLabels y: 22 with textOutline: ''none''.'
+  - 'Suggestion: a band-width panel or a squeeze annotation over the May–June narrowing,
+    which the Notes allow, would show the volatility cycle explicitly.'
+  - 'Suggestion: the y-axis floor at $140 leaves an empty strip below the lowest band
+    value (~$148.6); a tighter minPadding would give the bands more height.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Bold dark title "indicator-bollinger · javascript · highcharts · anyplot.ai" and a medium-gray subtitle "20-day SMA · ±2σ bands" are both clearly legible. Y-axis title "Price (USD)" is present with dark-gray tick labels on both axes, subtle horizontal-only gridlines, and a bottom legend listing "Bollinger Bands (±2σ)", "SMA (20)", "Close". A black dashed SMA(20) line runs through the middle of a lavender-tinted band envelope (light purple fill, matching #C475FD outline). An amber diamond marker with the "Oversold touch" label sits near mid-March where the green Close line dips closest to the lower band.
-      Data: Bold green (#009E73) Close price line drawn prominently over the lavender band fill; SMA is black dashed; band outline/fill is lavender (t.palette[1]), matching the canonical Imprint slot 2.
-      Legibility verdict: PASS — all text reads clearly against the light background, no light-on-light issues.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'indicator-bollinger · javascript · highcharts · anyplot.ai', gray subtitle '20-day SMA · ±2σ bands', y-axis title 'Price (USD)', $140–$195 ticks, x ticks '05 Feb' … '08 Jul', subtle horizontal grid, bottom legend 'Bollinger Bands (±2σ)', 'SMA (20)', 'Close'. All readable.
+      Data: bold #009E73 close line over a pale lavender band envelope with thin lavender edges, black dashed SMA midway; amber diamond with dark 'Oversold touch' label in mid-March, the lower band line crossing the label text.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Same title/subtitle now rendered in white/light-gray, fully legible; tick labels and axis title are light gray; gridlines remain subtle but visible; legend text is light-colored. The SMA line correctly flips from black to white dashed via the theme ink token — no dark-on-dark failure. The "Oversold touch" annotation label is white and clearly legible against the dark band fill.
-      Data: The Close line is the identical #009E73 green as the light render; the band fill becomes a dark purple tint with the same lavender outline color as light — data colors are unchanged between themes, only chrome flipped.
-      Legibility verdict: PASS — all text reads clearly against the dark background, no dark-on-dark issues found.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, subtitle, ticks, axis title and legend in light ink; grid subtle; no dark-on-dark text.
+      Data: identical #009E73 close and lavender band edges; band fill a dark purple tint; SMA flips to white dashed; amber diamond with white label.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -64,67 +56,72 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes, sizes explicit and consistent
+        comment: Explicit sizes (title 22px, subtitle/ticks/legend 14px, axis title
+          16px); all text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: No collisions between text, annotation, or data
+        passed: false
+        comment: The 'Oversold touch' label is crossed by the lavender lower-band
+          line through 'Oversold' (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Line weights and marker size appropriate for 120-point density
+        comment: Close at 3px dominates, SMA 2px dashed, band edges 1px; marker-free
+          lines suit 120 points; legend glyphs visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/lavender/amber contrast is CVD-safe, not red-green reliant
+        comment: Green, lavender, ink and amber are CVD-distinct; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; proportions and margins balanced
+        comment: 3200x1800 canvas gate passed; plot fills the canvas with balanced
+          margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Price (USD) axis title with units, dated x-axis
+        comment: '''Price (USD)'' with unit; dated x-axis'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Fixed: bands now use t.palette[1] (lavender), Close uses t.palette[0]
-          (brand green); backgrounds correct in both themes'
+        comment: 'Close is #009E73 (Imprint 1), bands Imprint 2 lavender, SMA ink
+          token; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 14
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: false
-        comment: Improved with the touch-point annotation, but still reads as a conventional,
-          correctly-styled finance chart
+        comment: Clean title/subtitle hierarchy at the style-guide baseline; nothing
+          distinctive beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Spines removed, subtle horizontal-only grid, generous whitespace
+        passed: false
+        comment: Deliberate line-weight hierarchy (3/2/1 px) separating price, SMA
+          and band edges; horizontal-only grid
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: New 'Oversold touch' annotation creates a clear analytical focal
+        passed: false
+        comment: Computed closest band approach marked as the 'Oversold touch' focal
           point
     spec_compliance:
       score: 15
@@ -135,26 +132,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Bollinger Bands indicator chart
+        comment: Bollinger Bands indicator over a price line
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Close, SMA middle band, upper/lower bands with semi-transparent fill
-          all present
+        comment: Prominent close line (C1), shared-color bands with semi-transparent
+          fill (C2), dashed SMA midway (C3), parameters noted in subtitle; all Notes
+          bullets met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Date on x-axis, price on y-axis, all series aligned
+        comment: Date on x, price on y; every line at its computed value; y-axis fitted
+          to the band range
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format, legend labels match series
+        comment: Title in the mandated format; legend 'Bollinger Bands (±2σ)', 'SMA
+          (20)', 'Close' reads for a reader
     data_quality:
       score: 15
       max: 15
@@ -164,19 +164,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows squeeze/expansion cycles, breakout, band touches
+        comment: Shows squeeze (May-June), expansion (March-April decline), band touches
+          and a brief pierce
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral stock-price random walk, plausible daily trading calendar
+        comment: Neutral daily stock prices on a weekday trading calendar
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Prices in sensible $140-195 range, 120 trading days
+        comment: 'Checked: 20-period SMA and population sigma x2 computed from the
+          closes in code; prices $148-191 plausible; 120 trading days'
     code_quality:
       score: 10
       max: 10
@@ -186,59 +188,64 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, minimal helper functions
+        comment: Columns -> Data -> Plot top to bottom; only small helpers (lcg, randNormal,
+          round2, stats, series)
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seeded LCG RNG, deterministic output
+        comment: Seeded LCG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond global Highcharts
+        comment: No imports beyond the harness globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI, well-commented workaround for missing arearange module
+        comment: Masking workaround is needed because arearange lives in highcharts-more,
+          which is not loaded
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: animation:false set on chart and series; harness owns the save
+        comment: 'Renders into #container, animation disabled on chart and series,
+          current API'
     library_mastery:
-      score: 9
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Correct use of core-bundle-only chart with tokens threaded throughout
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
-        passed: true
-        comment: Fill-masking workaround plus a computed touch-point annotation show
-          above-baseline effort, though the technique is replicable in other libraries
+        passed: false
+        comment: Datetime axis with format string, colorScheme palette, shared tooltip
+          with valuePrefix/valueDecimals, per-series dashStyle
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-14T23:15:49Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - manual-ticks
+  - layer-composition
+  - html-export
   patterns:
   - data-generation
   dataprep:
   - rolling-window
-  - time-series
   styling:
   - alpha-blending
-  - publication-ready
