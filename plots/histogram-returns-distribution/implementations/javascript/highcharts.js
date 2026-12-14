@@ -109,7 +109,7 @@ Highcharts.chart("container", {
           'text-transform:uppercase;color:' + t.ink + ';margin-bottom:6px;">Statistics</div>' +
           row("Mean", mean.toFixed(2) + "%") +
           row("Std Dev", std.toFixed(2) + "%") +
-          row("Skewness", skewness.toFixed(2), t.amber) +
+          row("Skewness", skewness.toFixed(2)) +
           row("Kurtosis", kurtosis.toFixed(2));
         chart.renderer
           .label(statsText, chart.plotLeft + 12, chart.plotTop + 10, undefined, undefined, undefined, true)
