@@ -95,7 +95,7 @@ chart.setOption({
     top: "middle",
     itemWidth: 18,
     itemHeight: 180,
-    text: ["Far", "Near"],
+    text: [`${maxDist.toFixed(1)} (far)`, "0 (near)"],
     textStyle: { color: t.inkSoft, fontSize: 15 },
     inRange: { color: ramp },
   },
