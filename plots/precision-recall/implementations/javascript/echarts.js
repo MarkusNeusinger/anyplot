@@ -5,7 +5,12 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ---------------------------------------
+// Columns: set these to your data's column names
+const Y_TRUE = "y_true"; // role: y_true
+const Y_SCORES = ["Fraud classifier"]; // role: y_scores
+const [CLASSIFIER] = Y_SCORES;
+
+// Data: replace this block with your own records, one object per row
 // Fraud-detection scenario: rare positive class (fraud) among transactions.
 // A tiny fixed-seed LCG stands in for a classifier's predict_proba() scores.
 function lcg(seed) {
@@ -16,56 +21,36 @@ function lcg(seed) {
   };
 }
 const rand = lcg(42);
-
-const nSamples = 2000;
-const fraudRate = 0.08;
-const yTrue = [];
-const yScores = [];
-for (let i = 0; i < nSamples; i++) {
-  const isFraud = rand() < fraudRate;
-  yTrue.push(isFraud ? 1 : 0);
+const data = Array.from({ length: 2000 }, () => {
+  const isFraud = rand() < 0.08;
   // Fraud scores skew high, legitimate scores skew low, both noisy.
   const base = isFraud ? 0.72 : 0.28;
-  const noise = (rand() - 0.5) * 0.7;
-  const score = Math.min(1, Math.max(0, base + noise));
-  yScores.push(score);
-}
+  const score = Math.min(1, Math.max(0, base + (rand() - 0.5) * 0.7));
+  return { [Y_TRUE]: isFraud ? 1 : 0, [CLASSIFIER]: score };
+});
 
-const positiveCount = yTrue.reduce((sum, v) => sum + v, 0);
-const baselinePrecision = positiveCount / nSamples;
+// Plot: reads only data and the constants above
+const rows = data.filter((d) => d[Y_TRUE] != null && d[CLASSIFIER] != null);
+const positiveCount = rows.reduce((sum, d) => sum + d[Y_TRUE], 0);
+const baselinePrecision = positiveCount / rows.length;
 
-// Sort by descending score, then sweep thresholds accumulating precision/recall.
-const order = yScores
-  .map((score, idx) => idx)
-  .sort((a, b) => yScores[b] - yScores[a]);
-
-const points = [{ recall: 0, precision: 1 }];
+// Sweep thresholds from the highest score down, accumulating precision and recall.
+const ranked = [...rows].sort((a, b) => b[CLASSIFIER] - a[CLASSIFIER]);
+const curveData = [[0, 1]];
 let truePositives = 0;
-let falsePositives = 0;
-for (const idx of order) {
-  if (yTrue[idx] === 1) {
-    truePositives += 1;
-  } else {
-    falsePositives += 1;
-  }
-  const precision = truePositives / (truePositives + falsePositives);
-  const recall = truePositives / positiveCount;
-  points.push({ recall, precision });
-}
-
-// Average Precision: sum of precision * change in recall (step function).
 let averagePrecision = 0;
-for (let i = 1; i < points.length; i++) {
-  const deltaRecall = points[i].recall - points[i - 1].recall;
-  averagePrecision += points[i].precision * deltaRecall;
-}
+ranked.forEach((d, i) => {
+  truePositives += d[Y_TRUE];
+  const precision = truePositives / (i + 1);
+  const recall = truePositives / positiveCount;
+  // Average Precision: precision times the change in recall (step function).
+  averagePrecision += precision * (recall - curveData[curveData.length - 1][0]);
+  curveData.push([recall, precision]);
+});
 
-const curveData = points.map((p) => [p.recall, p.precision]);
-
-// --- Init -------------------------------------------------------------------
+const seriesName = `${CLASSIFIER} (AP = ${averagePrecision.toFixed(2)})`;
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option -----------------------------------------------------------------
 chart.setOption({
   animation: false,
   color: t.palette,
@@ -78,9 +63,9 @@ chart.setOption({
   },
   grid: { left: 90, right: 60, top: 100, bottom: 80 },
   legend: {
-    data: [`Fraud classifier (AP = ${averagePrecision.toFixed(2)})`],
+    data: [seriesName],
     top: 60,
-    textStyle: { color: t.ink, fontSize: 14 },
+    textStyle: { color: t.ink, fontSize: 16 },
   },
   xAxis: {
     type: "value",
@@ -108,7 +93,7 @@ chart.setOption({
   },
   series: [
     {
-      name: `Fraud classifier (AP = ${averagePrecision.toFixed(2)})`,
+      name: seriesName,
       type: "line",
       step: "start",
       data: curveData,
@@ -116,26 +101,12 @@ chart.setOption({
       itemStyle: { color: t.palette[0] },
       lineStyle: { width: 3, color: t.palette[0] },
       areaStyle: { color: t.palette[0], opacity: 0.12 },
-      // Shade the region up to the AP level so the summary metric reads
-      // directly off the chart, not just from the legend.
-      markArea: {
-        silent: true,
-        itemStyle: { color: t.ink, opacity: 0.05 },
-        label: { position: "insideTopLeft", color: t.inkSoft, fontSize: 13 },
-        data: [
-          [
-            { xAxis: 0, yAxis: 0, label: { formatter: `AP = ${averagePrecision.toFixed(2)}` } },
-            { xAxis: 1, yAxis: averagePrecision },
-          ],
-        ],
-      },
-      // Imprint "neutral" semantic anchor (random-classifier reference) —
-      // theme-adaptive ink, idiomatic markLine instead of a second series.
+      // Random-classifier reference: horizontal line at the positive class ratio.
       markLine: {
         silent: true,
         symbol: "none",
         lineStyle: { color: t.ink, type: "dashed", width: 2 },
-        label: { formatter: "Random baseline", color: t.inkSoft, fontSize: 12, position: "insideEndTop" },
+        label: { formatter: "Random baseline", color: t.inkSoft, fontSize: 14, position: "insideEndTop" },
         data: [{ yAxis: baselinePrecision }],
       },
     },
