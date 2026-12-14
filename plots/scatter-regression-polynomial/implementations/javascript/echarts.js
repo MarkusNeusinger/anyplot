@@ -6,11 +6,14 @@
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (deterministic, in-memory) ----------------------------------------
+// Columns: set these to your data's column names
+const NITROGEN = "Nitrogen Applied (kg/hectare)"; // role: x
+const CROP_YIELD = "Crop Yield (tons/hectare)"; // role: y
+
+// Data: replace this block with your own records, one object per row.
 // Crop yield response to nitrogen fertilizer — yield climbs with applied
 // nitrogen up to an agronomic optimum, then falls off as over-fertilization
-// harms the crop. A textbook diminishing/negative-returns curve, best
-// captured by a degree-2 polynomial rather than a straight line.
+// harms the crop (diminishing, then negative, returns).
 let seed = 42;
 function nextRandom() {
   seed = (seed * 1664525 + 1013904223) % 4294967296;
@@ -21,18 +24,22 @@ function gaussianNoise(std) {
   const u2 = nextRandom();
   return std * Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
 }
-
 const N_POINTS = 90;
 const PEAK_X = 115; // kg/hectare — agronomic optimum nitrogen rate
 const PEAK_Y = 9.2; // tons/hectare — yield at the optimum
 const CURVATURE = -0.00023;
+const nitrogenDraws = Array.from({ length: N_POINTS }, () => 10 + nextRandom() * 210);
+const data = nitrogenDraws.map((x) => ({
+  [NITROGEN]: x,
+  [CROP_YIELD]: PEAK_Y + CURVATURE * (x - PEAK_X) ** 2 + gaussianNoise(0.55),
+}));
 
-const nitrogen = Array.from({ length: N_POINTS }, () => 10 + nextRandom() * 210);
-const cropYield = nitrogen.map(
-  (x) => PEAK_Y + CURVATURE * (x - PEAK_X) ** 2 + gaussianNoise(0.55)
-);
+// Plot: reads only data and the constants above
+const rows = data.filter((d) => Number.isFinite(d[NITROGEN]) && Number.isFinite(d[CROP_YIELD]));
+const nitrogen = rows.map((d) => d[NITROGEN]);
+const cropYield = rows.map((d) => d[CROP_YIELD]);
 
-// --- Quadratic regression (least squares via normal equations) -------------
+// Quadratic regression (least squares via normal equations)
 function fitDegree2(xs, ys) {
   let s1 = 0, s2 = 0, s3 = 0, s4 = 0, sy = 0, sxy = 0, sx2y = 0;
   for (let i = 0; i < xs.length; i++) {
@@ -125,7 +132,7 @@ chart.setOption({
   grid: { left: 95, right: 240, top: 118, bottom: 108 },
   xAxis: {
     type: "value",
-    name: "Nitrogen Applied (kg/hectare)",
+    name: NITROGEN,
     nameLocation: "middle",
     nameGap: 42,
     nameTextStyle: { color: t.inkSoft, fontSize: 14 },
@@ -137,7 +144,7 @@ chart.setOption({
   },
   yAxis: {
     type: "value",
-    name: "Crop Yield (tons/hectare)",
+    name: CROP_YIELD,
     nameLocation: "middle",
     nameGap: 56,
     nameTextStyle: { color: t.inkSoft, fontSize: 14 },
@@ -255,7 +262,7 @@ chart.setOption({
           type: "text",
           x: 14,
           y: 108,
-          style: { text: "n = " + N_POINTS + " plots", fill: t.inkSoft, fontSize: 11 },
+          style: { text: "n = " + rows.length + " plots", fill: t.inkSoft, fontSize: 11 },
         },
       ],
     },
