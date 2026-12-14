@@ -6,51 +6,58 @@
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// One year of hourly wind observations from a coastal weather station,
-// binned into 16 compass sectors and 5 speed classes (m/s).
-const directions = [
+// Columns: set these to your data's column names
+const DIRECTION = "Wind direction"; // role: direction
+const SPEED = "Wind speed (m/s)"; // role: speed
+const FREQUENCY = "Frequency (%)"; // role: frequency
+
+// Data: one year of hourly wind observations from a coastal weather station,
+// binned into 16 compass sectors and 5 speed classes; one record per bin
+const compass = [
   "N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE",
   "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW",
 ];
-const speedBins = ["0-3", "3-6", "6-9", "9-12", "12+"];
-
-// Relative direction frequency - prevailing wind out of the SW quadrant,
+const speedClasses = ["0-3", "3-6", "6-9", "9-12", "12+"];
+// Relative direction frequency: prevailing wind out of the SW quadrant,
 // with a calmer secondary lobe out of the N.
 const directionWeight = [
   6.0, 3.2, 2.0, 1.8, 2.4, 2.6, 3.4, 4.6,
   6.8, 9.5, 13.0, 12.4, 10.2, 7.0, 4.4, 3.4,
 ];
 const totalWeight = directionWeight.reduce((a, b) => a + b, 0);
-const directionPct = directionWeight.map((w) => (w / totalWeight) * 100);
-
-// Speed-bin shape shifts toward the higher bins as prevailing strength
-// grows - calmer secondary directions stay skewed toward the lowest bin.
 const maxWeight = Math.max(...directionWeight);
-const dominantDirection = directions[directionWeight.indexOf(maxWeight)];
-const table = directionPct.map((pct, i) => {
+const data = compass.flatMap((direction, i) => {
+  const pct = (directionWeight[i] / totalWeight) * 100;
+  // Speed mix shifts toward the higher bins as the direction strengthens
   const strength = directionWeight[i] / maxWeight;
-  const raw = [0.42, 0.28, 0.16, 0.09, 0.05].map(
-    (base, k) => base + (strength - 0.5) * k * 0.03
-  );
+  const raw = [0.42, 0.28, 0.16, 0.09, 0.05].map((base, k) => base + (strength - 0.5) * k * 0.03);
   const sum = raw.reduce((a, b) => a + b, 0);
-  return raw.map((v) => (pct * v) / sum);
+  return speedClasses.map((speed, k) => ({
+    [DIRECTION]: direction,
+    [SPEED]: speed,
+    [FREQUENCY]: Number(((pct * raw[k]) / sum).toFixed(2)),
+  }));
 });
 
-// --- Colors: sample the Imprint sequential ramp across the speed bins ------
-const [seqLo, seqHi] = [t.seq[0], t.seq[1]].map((hex) =>
-  [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
+// Plot: reads only data and the constants above
+const directions = [...new Set(data.map((d) => d[DIRECTION]))];
+const speeds = [...new Set(data.map((d) => d[SPEED]))];
+const totals = directions.map((dir) =>
+  data.filter((d) => d[DIRECTION] === dir).reduce((a, d) => a + d[FREQUENCY], 0)
 );
-const speedColors = speedBins.map((_, i) => {
-  const f = i / (speedBins.length - 1);
-  const rgb = seqLo.map((v, k) => Math.round(v + (seqHi[k] - v) * f));
-  return "#" + rgb.map((v) => v.toString(16).padStart(2, "0")).join("");
-});
+const dominantDirection = directions[totals.indexOf(Math.max(...totals))];
 
-// --- Init ---------------------------------------------------------------
+// Imprint sequential ramp (marks stops), sampled evenly across the speed classes
+const rampAt = (stops, x) => {
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
+
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option ---------------------------------------------------------------
 chart.setOption({
   animation: false,
   backgroundColor: "transparent",
@@ -63,7 +70,7 @@ chart.setOption({
   legend: {
     bottom: 20,
     left: "center",
-    data: speedBins.map((label) => `${label} m/s`),
+    data: speeds.map((label) => `${label} m/s`),
     textStyle: { color: t.inkSoft, fontSize: 15 },
     itemWidth: 18,
     itemHeight: 14,
@@ -93,13 +100,17 @@ chart.setOption({
     axisLine: { show: false },
     splitLine: { lineStyle: { color: t.grid } },
   },
-  series: speedBins.map((label, j) => ({
-    name: `${label} m/s`,
+  series: speeds.map((speed, j) => ({
+    name: `${speed} m/s`,
     type: "bar",
     coordinateSystem: "polar",
     stack: "speed",
     barCategoryGap: "20%",
-    data: table.map((row) => Number(row[j].toFixed(2))),
-    itemStyle: { color: speedColors[j], borderColor: t.pageBg, borderWidth: 1 },
+    data: directions.map((dir) => data.find((d) => d[DIRECTION] === dir && d[SPEED] === speed)?.[FREQUENCY] ?? null),
+    itemStyle: {
+      color: rampAt(t.seqMarks, speeds.length > 1 ? j / (speeds.length - 1) : 0),
+      borderColor: t.pageBg,
+      borderWidth: 1,
+    },
   })),
 });
