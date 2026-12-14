@@ -1,7 +1,7 @@
 // anyplot.ai
 // psychrometric-basic: Psychrometric Chart for HVAC
-// Library: echarts 5.5.1 | JavaScript 22.22.3
-// Quality: pending | Created: 2026-06-16
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 81/100 | Updated: 2026-12-14
 //# anyplot-orientation: landscape
 
 // Constants
