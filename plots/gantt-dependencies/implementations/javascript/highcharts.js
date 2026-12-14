@@ -141,11 +141,18 @@ Highcharts.chart("container", {
           const y2 = rowAxis.toPixels(toRow, false);
           const x1 = timeAxis.toPixels(fromDay, false);
           const x2 = timeAxis.toPixels(toDay, false);
-          const jog = Math.max(6, Math.min(16, (x2 - x1) / 2));
-          const midX = x1 + jog;
+          // Roomy link: drop in the empty strip left of the successor's start.
+          // Tight link: leave the predecessor, cross down through the gap
+          // between rows, then approach the successor from its left.
+          const lead = x2 - 10;
+          const gapY = y2 - Math.abs(rowAxis.toPixels(1, false) - rowAxis.toPixels(0, false)) / 2;
+          const route =
+            x2 - x1 >= 20
+              ? ["M", x1, y1, "L", lead, y1, "L", lead, y2, "L", x2 - 7, y2]
+              : ["M", x1, y1, "L", x1 + 6, y1, "L", x1 + 6, gapY, "L", lead, gapY, "L", lead, y2, "L", x2 - 7, y2];
 
           this.renderer
-            .path(["M", x1, y1, "L", midX, y1, "L", midX, y2, "L", x2 - 7, y2])
+            .path(route)
             .attr({ stroke: MUTED, "stroke-width": 1.5, fill: "none", opacity: 0.8, zIndex: 6 })
             .add(this.depGroup);
           this.renderer
@@ -236,7 +243,7 @@ Highcharts.chart("container", {
       name: "Phase total",
       data: phaseTotalData,
       color: t.ink,
-      opacity: 0.16,
+      opacity: 0.4,
     },
     ...taskSeriesByGroup,
   ],
