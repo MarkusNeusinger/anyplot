@@ -67,7 +67,7 @@ chart.setOption({
     top: 56,
     itemWidth: 12,
     itemHeight: 12,
-    textStyle: { color: t.inkSoft, fontSize: 14 },
+    textStyle: { color: t.ink, fontSize: 16 },
   },
   grid: { left: 100, right: 60, top: 100, bottom: 80 },
   tooltip: {
@@ -96,7 +96,7 @@ chart.setOption({
     name: CRP,
     nameLocation: "middle",
     nameGap: 60,
-    nameTextStyle: { color: t.inkSoft, fontSize: 14 },
+    nameTextStyle: { color: t.ink, fontSize: 16 },
     axisLabel: { color: t.inkSoft, fontSize: 14 },
     axisLine: { lineStyle: { color: t.inkSoft }, onZero: false },
     axisTick: { show: false },
