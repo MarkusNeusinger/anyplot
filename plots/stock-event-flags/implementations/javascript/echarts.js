@@ -112,7 +112,14 @@ const eventSeries = eventTypes.map((type, k) => {
       symbol: "pin",
       symbolSize: 44,
       symbolRotate: e.lane === "upper" ? 0 : 180,
-      label: { show: true, formatter: type.charAt(0).toUpperCase(), color: "#FFFDF6", fontSize: 14, fontWeight: "bold" },
+      label: {
+        show: true,
+        formatter: type.charAt(0).toUpperCase(),
+        color: "#FFFDF6",
+        fontSize: 14,
+        fontWeight: "bold",
+        offset: [0, e.lane === "upper" ? 0 : 14], // an inverted pin carries its letter in the round head
+      },
       note: e.note,
     })),
     itemStyle: { color },
@@ -131,6 +138,30 @@ const eventSeries = eventTypes.map((type, k) => {
   };
 });
 
+// Event labels: one invisible scatter per type whose labels sit beyond the pin head,
+// above the upper lane and below the lower one.
+const labelSeries = eventTypes.map((type) => ({
+  type: "scatter",
+  silent: true,
+  symbol: "circle",
+  symbolSize: 1,
+  itemStyle: { color: "transparent" },
+  z: 6,
+  data: events
+    .filter((e) => e.type === type)
+    .map((e) => ({
+      value: [e.index, e.lane === "upper" ? upperLane : lowerLane],
+      label: {
+        show: true,
+        formatter: e.note,
+        position: e.lane === "upper" ? "top" : "bottom",
+        distance: 52,
+        color: t.ink,
+        fontSize: 14,
+      },
+    })),
+}));
+
 const chart = echarts.init(document.getElementById("container"));
 
 chart.setOption({
@@ -148,11 +179,15 @@ chart.setOption({
     itemWidth: 16,
     itemHeight: 10,
   },
-  grid: { left: 90, right: 60, top: 130, bottom: 80 },
+  grid: { left: 110, right: 60, top: 130, bottom: 100 },
   xAxis: {
     type: "category",
     data: axisLabels,
     boundaryGap: true,
+    name: "Trading date",
+    nameLocation: "middle",
+    nameGap: 44,
+    nameTextStyle: { color: t.ink, fontSize: 16 },
     axisLabel: { color: t.inkSoft, fontSize: 14, interval: "auto" },
     axisLine: { lineStyle: { color: t.inkSoft } },
     axisTick: { show: false },
@@ -160,8 +195,12 @@ chart.setOption({
   },
   yAxis: {
     type: "value",
-    min: Math.floor(lowerLane - pricePad * 2),
-    max: Math.ceil(upperLane + pricePad * 2),
+    name: "Price (USD)",
+    nameLocation: "middle",
+    nameGap: 64,
+    nameTextStyle: { color: t.ink, fontSize: 16 },
+    min: Math.floor((lowerLane - pricePad * 3.5) / 10) * 10,
+    max: Math.ceil((upperLane + pricePad * 3.5) / 10) * 10,
     axisLabel: { color: t.inkSoft, fontSize: 14, formatter: "${value}" },
     axisLine: { show: false },
     axisTick: { show: false },
@@ -181,5 +220,6 @@ chart.setOption({
       },
     },
     ...eventSeries,
+    ...labelSeries,
   ],
 });
