@@ -2,9 +2,9 @@ library: echarts
 language: javascript
 specification_id: strip-basic
 created: '2026-08-05T06:01:04Z'
-updated: '2026-12-14T18:24:49Z'
+updated: '2026-12-14T18:31:38Z'
 generated_by: claude-sonnet
-workflow_run: 49357123424
+workflow_run: 49360084403
 issue: 975
 language_version: 22.23.5
 library_version: 6.1.0
@@ -12,44 +12,40 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/strip-bas
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/strip-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/strip-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/strip-basic/javascript/echarts/plot-dark.html
-quality_score: 83
+quality_score: 85
 review:
   strengths:
-  - Jitter applied as a per-point pixel symbolOffset, so every point keeps its exact
-    category and score value
-  - Group-mean lines drawn by a custom series with renderItem/api.coord, each confined
-    to its own category band and as wide as the jitter
+  - Jitter is a per-point pixel symbolOffset, so every point keeps its exact category
+    and score value and the strips stay clear of each other
+  - Group-mean lines come from a custom series with renderItem/api.coord, each confined
+    to its own category band and exactly as wide as the jitter
+  - The Group Mean legend entry uses a dashed path icon that matches the mean lines'
+    dash, and it takes the inkSoft color from the series itemStyle in both themes
   - Translucent 12 px points with a page-colored ring keep all 70 points per strip
     distinguishable while piles read darker
-  - Y-axis range derived from the data instead of fixed literals, so the strips fill
-    the plot height
-  - 'Theme tokens threaded through every chrome element: both renders fully readable,
-    Imprint colors identical across themes'
+  - Both axes carry reader titles taken from the column constants (Teaching method,
+    Exam Score (%)), and the y-range is derived from the data
+  - 'Theme tokens reach every chrome element: both renders fully readable, Imprint
+    colors identical across themes'
   weaknesses:
-  - 'VQ-06 (both): the x-axis carries four category names but no axis title, though
-    the file defines METHOD = "Teaching method" → name the axis "Teaching method".
-    Likely cause: xAxis has no name/nameLocation/nameTextStyle.'
-  - 'SC-04 (both): the dashed group-mean lines have no key or direct label, so a reader
-    cannot tell a mean from a median → give the ''Group Mean'' custom series a legend
-    entry (or a direct label). Likely cause: no legend component, so the series name
-    is never shown.'
-  - 'Suggestion: an x-axis nameGap matching the y-axis name styling would keep the
-    two axis titles balanced once the x title is added.'
+  - 'Suggestion: the x-axis title sits about 45 px below the category labels while
+    the y-axis title sits closer to its ticks; a slightly smaller nameGap would tighten
+    the bottom margin.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: centered title 'strip-basic · javascript · echarts · anyplot.ai' in dark ink; y-axis title 'Exam Score (%)' and ticks 40-100 in soft dark ink; x-axis category labels Lecture-Based, Flipped Classroom, Project-Based, Blended; no x-axis title; subtle horizontal grid only. All readable.
-      Data: four jittered strips of 70 translucent 12 px points with a page-colored ring: green #009E73, lavender, blue, ochre (Imprint 1-4). Dark dashed group-mean lines span each strip at about 72, 78, 81 and 77. Y-axis 40-100 hugs the data (lowest point ~44.7).
+      Chrome: centered title 'strip-basic · javascript · echarts · anyplot.ai' in dark ink; x-axis title 'Teaching method' under the category labels Lecture-Based, Flipped Classroom, Project-Based and Blended; y-axis title 'Exam Score (%)' with ticks 40-100; a 'Group Mean' legend entry with a dashed icon at the top right; subtle horizontal grid only. All text readable.
+      Data: four jittered strips of 70 translucent 12 px points with a page-colored ring, in green #009E73, lavender, blue and ochre (Imprint 1-4). Dark dashed group-mean lines span each strip at about 72.5, 78.4, 80.7 and 77.5. Clear gaps between strips; low outliers near 45-46 in Lecture-Based and a ceiling at 100 in Project-Based.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, y-axis title, ticks and category labels in light ink, grid subtle dark gray; no dark-on-dark text anywhere.
-      Data: same green/lavender/blue/ochre points as the light render (identical categorical colors), mean lines flip to light gray and stay clearly visible.
+      Chrome: title, both axis titles, ticks, category labels and the legend text in light ink; grid subtle dark gray; no dark-on-dark text.
+      Data: the same green, lavender, blue and ochre points as the light render (identical categorical colors; the translucency blends with the dark page). The mean lines and the legend icon flip to light gray and stay clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -57,28 +53,29 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22, axis name 16, ticks 14 as the library prompt sets; all
-          text readable in both themes
+        comment: Title 22, axis names 16, ticks 14, legend 16, as the library prompt
+          sets; all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: No text collisions; point overlap is translucent with a page-colored
-          ring, permitted by C5
+          ring, which C5 permits
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: '70 points per strip at 12 px, opacity 0.6 with a 1 px page-colored
-          border: every point distinguishable, piles read darker'
+        comment: 70 points per strip at 12 px, opacity 0.6 with a 1 px page-colored
+          border; every point distinguishable, piles read darker
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint positions 1-4, CVD-safe; category also carried by x position
+        comment: Imprint positions 1-4, CVD-safe; the category is also carried by
+          x position
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -88,11 +85,11 @@ review:
           off
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: Y-axis 'Exam Score (%)' has units; the x-axis has no title (defect
-          line)
+        comment: 'Both axes titled: ''Teaching method'' and ''Exam Score (%)'' with
+          units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -108,14 +105,14 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
+        passed: false
         comment: Style-guide typography and palette; nothing decided beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Mean lines span exactly the jitter width (shared JITTER_PX) so each
+        passed: false
+        comment: Mean lines span exactly the jitter width (shared JITTER_PX), so each
           line sits aligned within its strip; category ticks hidden
       - id: DE-03
         name: Data Storytelling
@@ -125,7 +122,7 @@ review:
         comment: Group-mean lines are the option the Notes offer; no hierarchy chosen
           beyond it
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -148,17 +145,15 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Category on x, score on y, jitter is a pixel symbolOffset so every
-          point keeps its exact value (exempt categorical jitter); y-axis derived
-          from the data (40-100 for scores 44.7-100), ticks every 10
+        comment: Category on x, score on y; jitter is a pixel symbolOffset (exempt
+          categorical jitter); y-axis 40-100 derived from the data, ticks every 10
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; per-category colors are keyed by the
-          x-axis, but the dashed group-mean line has no key or direct label (defect
-          line)
+        comment: Title in the mandated format; per-category colors keyed by the x-axis;
+          the dashed mean line has a 'Group Mean' legend entry
     data_quality:
       score: 15
       max: 15
@@ -175,15 +170,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Exam scores by teaching method: real, neutral education scenario'
+        comment: 'Exam scores by teaching method: a real, neutral education scenario'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: scores clamped to 0-100; mean lines read at about 72, 78,
-          81-83, 77 against generator means 72/78/81/76 with n=70; no Check values
-          in the spec'
+        comment: 'Checked: scores clamped to 0-100; mean lines read at about 72.5,
+          78.4, 80.7, 77.5 against generator means 72/78/81/76 with n=70; no Check
+          values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -200,7 +195,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Seeded LCG
+        comment: Seeded LCG for data and jitter
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -228,8 +223,8 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Per-point symbolOffset jitter keeps the category coordinate exact;
-          series per category with the option-level color list
+        comment: Per-item symbolOffset jitter keeps the category coordinate exact;
+          one scatter series per category with the option-level color list
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -240,15 +235,19 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-14T18:21:25Z'
+  rendered_at: '2026-12-14T18:28:42Z'
 impl_tags:
   dependencies: []
   techniques:
+  - custom-legend
   - layer-composition
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - groupby-aggregation
   styling:
   - alpha-blending
   - edge-highlighting
+  - minimal-chrome
