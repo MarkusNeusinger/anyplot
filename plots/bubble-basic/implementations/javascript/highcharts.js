@@ -1,7 +1,7 @@
 // anyplot.ai
 // bubble-basic: Basic Bubble Chart
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-11-30
+// Quality: pending | Updated: 2026-11-30
 
 const t = window.ANYPLOT_TOKENS;
 
