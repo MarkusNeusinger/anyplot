@@ -6,44 +6,55 @@
 const t = window.ANYPLOT_TOKENS;
 const size = window.ANYPLOT_SIZE;
 
-// --- Deterministic PRNG (LCG + Box-Muller, no seeded RNG in the browser) ----
-let seed = 42;
-function nextUniform() {
-  seed = (seed * 1103515245 + 12345) & 0x7fffffff;
-  return seed / 0x7fffffff;
-}
-function nextGaussian() {
-  const u1 = Math.max(nextUniform(), 1e-9);
-  const u2 = nextUniform();
-  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-}
+// Constants
+const TICK_STEP = 3; // x-axis tick interval, in wait-time minutes
+const GRID_POINTS = 120; // resolution of the shared density grid
 
-// --- Data: call-center wait times (minutes) across 8 regional support hubs -
-// Ordered by mean wait time, best to worst, top to bottom.
-const REGIONS = [
-  { label: "North", mean: 4.5, std: 1.4 },
-  { label: "East", mean: 5.2, std: 1.3 },
-  { label: "Pacific", mean: 5.8, std: 1.6 },
-  { label: "South", mean: 6.0, std: 1.8 },
-  { label: "Atlantic", mean: 6.8, std: 1.7 },
-  { label: "Central", mean: 7.0, std: 1.9 },
-  { label: "West", mean: 8.5, std: 2.4 },
-  { label: "Mountain", mean: 9.5, std: 2.6 },
-];
-const SAMPLES_PER_GROUP = 300;
+// Columns: set these to your data's column names
+const REGION = "Region"; // role: group
+const WAIT = "Wait Time (minutes)"; // role: value
 
-const groupSamples = REGIONS.map((region) => {
-  const samples = [];
-  for (let i = 0; i < SAMPLES_PER_GROUP; i++) {
-    samples.push(Math.max(0.2, region.mean + region.std * nextGaussian()));
+// Data: replace this block with your own records, one object per call
+// Call-center wait times across 8 regional hubs, ordered by mean wait, best to worst.
+const data = (() => {
+  let seed = 42; // fixed-seed LCG + Box-Muller: no seeded RNG in the browser
+  const nextUniform = () => {
+    seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+    return seed / 0x7fffffff;
+  };
+  const nextGaussian = () => {
+    const u1 = Math.max(nextUniform(), 1e-9);
+    const u2 = nextUniform();
+    return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+  };
+  const hubs = [
+    { label: "North", mean: 4.5, std: 1.4 },
+    { label: "East", mean: 5.2, std: 1.3 },
+    { label: "Pacific", mean: 5.8, std: 1.6 },
+    { label: "South", mean: 6.0, std: 1.8 },
+    { label: "Atlantic", mean: 6.8, std: 1.7 },
+    { label: "Central", mean: 7.0, std: 1.9 },
+    { label: "West", mean: 8.5, std: 2.4 },
+    { label: "Mountain", mean: 9.5, std: 2.6 },
+  ];
+  const rows = [];
+  for (const hub of hubs) {
+    for (let i = 0; i < 300; i++) {
+      rows.push({ [REGION]: hub.label, [WAIT]: Math.max(0.2, hub.mean + hub.std * nextGaussian()) });
+    }
   }
-  return samples;
-});
+  return rows;
+})();
 
-// --- Gaussian KDE over a shared support --------------------------------------
+// Plot: reads only data and the constants above
+const regions = [...new Set(data.map((d) => d[REGION]))];
+const groupSamples = regions.map((r) =>
+  data.filter((d) => d[REGION] === r && d[WAIT] != null).map((d) => d[WAIT])
+);
+
+// Gaussian KDE over a shared support
 const X_MIN = 0;
-const X_MAX = 18; // multiple of the 3-unit tick interval so ticks land evenly
-const GRID_POINTS = 120;
+const X_MAX = Math.ceil(Math.max(...groupSamples.flat()) / TICK_STEP) * TICK_STEP;
 const xGrid = Array.from(
   { length: GRID_POINTS },
   (_, i) => X_MIN + (i * (X_MAX - X_MIN)) / (GRID_POINTS - 1)
@@ -65,11 +76,11 @@ const densities = groupSamples.map((samples) => kde(samples, xGrid));
 const maxDensity = Math.max(...densities.flat());
 
 // --- Layout: N overlapping grids, one per ridge -----------------------------
-const N = REGIONS.length;
-const LEFT = 130;
+const N = regions.length;
+const LEFT = 150;
 const RIGHT = 50;
 const TOP = 150;
-const BOTTOM = 90;
+const BOTTOM = 100;
 const OVERLAP = 2.0; // ridgeHeight / bandStep -> ~50% vertical overlap
 const plotW = size.width - LEFT - RIGHT;
 const plotH = size.height - TOP - BOTTOM;
@@ -81,7 +92,7 @@ const xAxes = [];
 const yAxes = [];
 const series = [];
 
-REGIONS.forEach((region, i) => {
+regions.forEach((region, i) => {
   const baseline = TOP + bandStep * (i + 1);
 
   grids.push({
@@ -99,15 +110,13 @@ REGIONS.forEach((region, i) => {
     show: i === N - 1,
     axisLine: { lineStyle: { color: t.inkSoft } },
     axisTick: { show: false },
-    axisLabel: { color: t.inkSoft, fontSize: 15 },
-    splitLine: {
-      show: i === N - 1,
-      lineStyle: { color: t.grid, opacity: 0.5 },
-    },
-    name: i === N - 1 ? "Wait Time (minutes)" : undefined,
+    interval: TICK_STEP,
+    axisLabel: { color: t.inkSoft, fontSize: 18 },
+    splitLine: { show: false },
+    name: i === N - 1 ? WAIT : undefined,
     nameLocation: "middle",
-    nameGap: 38,
-    nameTextStyle: { color: t.ink, fontSize: 17 },
+    nameGap: 44,
+    nameTextStyle: { color: t.ink, fontSize: 20 },
   });
 
   yAxes.push({
@@ -120,9 +129,9 @@ REGIONS.forEach((region, i) => {
     axisTick: { show: false },
     splitLine: { show: false },
     axisLabel: {
-      formatter: (_value, idx) => (idx === 0 ? region.label : ""),
+      formatter: (_value, idx) => (idx === 0 ? region : ""),
       color: t.ink,
-      fontSize: 16,
+      fontSize: 19,
       fontWeight: 500,
       margin: 14,
     },
