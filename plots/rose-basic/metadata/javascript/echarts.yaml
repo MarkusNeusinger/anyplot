@@ -12,45 +12,47 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/rose-basi
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/rose-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/rose-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/rose-basic/javascript/echarts/plot-dark.html
-quality_score: 94
+quality_score: 80
 review:
   strengths:
-  - 'Both attempt-1 weaknesses are resolved: an explicit "Peak · 125 mm" callout with
-    an ink-bordered wedge gives the chart a clear focal point, and the data comment/subtitle
-    now correctly describe a humid-subtropical, monsoon-influenced seasonality matching
-    the shown summer-peak rainfall'
-  - Correct, idiomatic ECharts rose/coxcomb implementation (polar bar + angle/radius
-    axes) with radius linearly proportional to value; Jan at 12 o'clock, clockwise
-    ordering
-  - 'Dual encoding: wedge radius AND visualMap continuous color both track rainfall,
-    reinforced by the explicit peak-month annotation'
-  - Correct, theme-adaptive use of the Imprint imprint_seq sequential colormap; radius-axis
-    tick labels use page-bg chip backgrounds so they stay legible over the wedge fills
-    in both themes
-  - Clean, deterministic, KISS code; no fake functionality; respects the mount-node/animation:false
-    contract; canvas gate passes
+  - 'Idiomatic ECharts rose: a bar series on the polar coordinate system with a category
+    angleAxis starting at 12 o''clock and running clockwise'
+  - Radial gridline labels with units sit on page-colored chips, legible over the
+    wedges in both themes
+  - Theme-correct chrome in both renders; tooltips in the HTML output
   weaknesses:
-  - Design Excellence still reads as an ECharts-gallery-adjacent composition (polar
-    bar + bottom continuous visualMap legend) - the peak-month highlight helps, but
-    further differentiation (custom typography, distinctive framing) would push this
-    from well-configured to publication-ready
-  - Typography remains at default weight/spacing outside the title; no additional
-    refinement was added this attempt
+  - 'SC-01 (both): the Jul wedge carries a thick ink outline and a ''Peak · 125 mm''
+    callout, a highlighted wedge and an extremum annotation the basic variant excludes
+    → remove both. Likely cause: the peakIndex override in seriesData (lines 18-37).'
+  - 'VQ-07 (both): the wedges use the old two-stop t.seq ramp (#009E73 to #4467A3,
+    the same in both themes) → imprint_seq with the theme''s marks stops, t.seqMarks
+    sampled at 256 steps with rampAt. Likely cause: visualMap.inRange.color = t.seq.'
+  - 'VQ-05 (both): an empty band of about 15% of the canvas height sits between the
+    subtitle and the top of the polar grid, and the rose fills only about 62% of the
+    canvas width → enlarge the polar radius to about 72-75% and move the center up
+    toward 52%. Likely cause: polar.radius ["8%", "62%"] with center ["50%", "55%"].'
+  - 'SC-02 (both): the 8% inner hole puts the zero of the radial scale at the hole''s
+    edge, so wedge radius from the center is not proportional to value (Jul 125 mm
+    vs Feb 58 mm measures about 1.84x instead of 2.16x) → start the wedges at the
+    center. Likely cause: polar.radius inner value "8%".'
+  - 'SC-03 (both): the visualMap color bar is labelled only ''Less rain'' / ''More
+    rain'', so no value can be read off a color → label its ends with the min and
+    max in mm. Likely cause: visualMap.text set to words instead of values.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1
-      Chrome: Title "rose-basic · javascript · echarts · anyplot.ai" and subtitle "Average monthly rainfall (mm) · humid-subtropical coastal city" centered at top in dark/soft ink, fully legible. Month labels around the ring and 0/30/60/90/120/150 mm radial gridline labels all readable; the innermost tick labels sit on small page-bg chip backgrounds so they stay legible where they cross wedge fills.
-      Data: 12 wedges colored on a continuous green-to-blue imprint_seq gradient tied to rainfall value via a horizontal visualMap legend at bottom ("Less rain" -> "More rain"). Radius is linearly proportional to value. The wettest month (Jul, 125 mm) has an added ink-colored border and an in-wedge "Peak · 125 mm" label as an explicit focal-point callout.
+      Background: Warm off-white, matches #FAF8F1 (square 2400x2400 canvas)
+      Chrome: Title "rose-basic · javascript · echarts · anyplot.ai" in dark ink with soft-ink subtitle "Average monthly rainfall (mm) · humid-subtropical coastal city"; month labels Jan-Dec around the rose; radial ring labels 0-150 mm on page-colored chips along the 12 o'clock gap; light grey concentric gridlines; horizontal color bar at the bottom labelled "Less rain" / "More rain". All text readable.
+      Data: 12 equal-angle wedges, Jan at the top running clockwise, colored on a two-stop green #009E73 to blue #4467A3 ramp by value, separated by thin page-colored borders. The Jul wedge (125 mm) carries a thick ink outline and an in-wedge bold "Peak · 125 mm" label. An 8% inner hole sits at the center.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: Warm near-black, matches #1A1A17
-      Chrome: All chrome (title, subtitle, month labels, gridline-label chips, visualMap legend text) correctly flips to light ink and remains fully readable. No dark-on-dark failures observed.
-      Data: Wedge colors are identical to the light render (same green-to-blue gradient/stops) - only chrome flipped as required. The peak-highlight border and "Peak · 125 mm" label flip to light/white ink and remain clearly legible against the blue wedge fill.
+      Chrome: Title, subtitle, month labels, radial chips and color-bar text flip to light ink and are readable; gridlines subtle. No dark-on-dark text.
+      Data: Wedge colors identical to the light render (same green-to-blue two-stop ramp in both themes); the peak outline and callout flip to light ink.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 28
       max: 30
       items:
       - id: VQ-01
@@ -58,47 +60,47 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicit; attempt-1 gap (occluded 0/30/60mm labels)
-          resolved via pageBg chip backgrounds
+        comment: All sizes explicit; all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions; new peak label sits cleanly inside its wedge
+        comment: No text collisions; radial labels on chips
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 12 wedges cleanly separated; peak wedge border further improves visibility
+        comment: 12 wedges clearly visible and separated
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Sequential imprint_seq gradient is CVD-safe
+        comment: Value also carried by radius; ramp distinguishable
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Canvas gate passed (2400x2400 square); balanced composition, nothing
-          cut off
+        passed: false
+        comment: Empty band between subtitle and the top of the polar grid (defect
+          line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Radius axis labels include units (mm)
+        comment: Radial labels carry mm; subtitle names the measure
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: imprint_seq for continuous data; correct theme backgrounds and chrome
+        passed: false
+        comment: Uses the old two-stop t.seq ramp, identical in both themes, instead
+          of imprint_seq with the theme's marks stops (defect line)
     design_excellence:
-      score: 15
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -106,52 +108,50 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Added bespoke peak-month highlight/callout, but composition still
-          close to ECharts' official gallery example
+        comment: Title/subtitle hierarchy and rounded wedge corners go a little beyond
+          the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: false
-        comment: No axis lines, subtle grid, generous whitespace; typography unchanged
-          from attempt 1
+        comment: Radial value labels on page-colored chips in the 12 o'clock gap
       - id: DE-03
         name: Data Storytelling
-        score: 6
+        score: 2
         max: 6
-        passed: true
-        comment: Explicit peak-month callout now gives the chart a clear, unambiguous
-          focal point
+        passed: false
+        comment: The peak highlight and callout are excluded by the basic variant
+          and earn no credit
     spec_compliance:
-      score: 15
+      score: 11
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 5
+        score: 3
         max: 5
-        passed: true
-        comment: Correct rose/coxcomb chart, radius linearly proportional to value
+        passed: false
+        comment: Rose chart, but with a highlighted wedge and an extremum callout
+          the basic variant excludes (C5; defect line)
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Circular category ordering, Jan at 12 o'clock, clockwise, radial
-          gridlines, consistent color scheme
+        passed: false
+        comment: C2, C3, C4 met; C1 broken by the 8% inner hole (defect line)
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Category on angle axis, value on radius axis, all 12 months shown
+        passed: false
+        comment: Radial axis fits; the color bar has no value labels (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated pattern exactly; visualMap legend explains
-          color encoding
+        comment: Title follows the mandated format; color bar keyed
     data_quality:
       score: 15
       max: 15
@@ -161,20 +161,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 12 months, full cyclical range from trough to peak clearly visible
+        comment: 12 months with a clear seasonal cycle
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, real-world rainfall scenario
+        comment: Neutral, plausible rainfall scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Fixed: humid-subtropical/monsoon label now matches the summer-peak
-          rainfall data'
+        comment: 'checked: 58-125 mm per month with a Jun-Aug peak, plausible for
+          the stated climate; no Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -184,49 +184,58 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat data -> init -> option script, no functions/classes
+        comment: Flat data -> init -> option script
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic, hard-coded data
+        comment: Hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Uses only provided echarts/ANYPLOT_TOKENS globals
+        comment: Only the echarts global and tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, appropriately concise, no fake UI
+        comment: Concise, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: animation:false set, mount-node contract respected
+        comment: 'Mount-node contract, animation: false'
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Textbook bar-on-polar with angleAxis/radiusAxis
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
+        passed: true
+        comment: Bar series on the polar coordinate system with category angleAxis
+          and value radiusAxis
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
         passed: false
-        comment: visualMap continuous-on-polar is distinctive; peak highlight uses
-          standard itemStyle/label overrides
+        comment: Continuous visualMap on a polar series and axisLabel chips; the peak
+          itemStyle/label override is an excluded addition and earns nothing
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  last_kept:
+    pr: 21144
+    code: criterion_below
+    note: '#21144 was kept because it scored below the live version''s re-score on
+      these criteria: CQ-04 1 < 2: Line 47 comment (''next multiple of 30'') contradicts
+      line 48 (defect line). Do not score lower than the live version on them.'
 impl_tags:
   dependencies: []
   techniques:

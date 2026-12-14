@@ -2,9 +2,9 @@ library: echarts
 language: javascript
 specification_id: recurrence-basic
 created: '2026-06-10T03:05:39Z'
-updated: '2026-12-14T16:50:16Z'
+updated: '2026-12-14T16:57:38Z'
 generated_by: claude-sonnet
-workflow_run: 49338193411
+workflow_run: 49340189772
 issue: 4592
 language_version: 22.23.5
 library_version: 6.1.0
@@ -12,37 +12,37 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/recurrenc
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/recurrence-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/recurrence-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/recurrence-basic/javascript/echarts/plot-dark.html
-quality_score: 82
+quality_score: 81
 review:
   strengths:
   - 'Complete distance-based recurrence matrix: Takens time-delay embedding (delay
     8), Euclidean distances, symmetric 300x300 matrix with the main diagonal at distance
     0'
-  - Continuous distance on t.seqFields with the theme's field stops, so the near-recurrent
+  - Continuous distance on t.seqFields with each theme's field stops, so the near-recurrent
     diagonal and parallel diagonal segments stand out in both renders
-  - Color bar titled 'Distance' with Near/Far ends explains the encoding
-  - Native ECharts heatmap + continuous visualMap on category axes, progressive:0
-    and emphasis disabled for the static capture
-  - Deterministic Lorenz attractor with canonical parameters and a burn-in, column
-    constants above one Data block
+  - Native ECharts heatmap series with a continuous visualMap, progressive:0 and emphasis
+    disabled for a clean static capture
+  - Deterministic Lorenz attractor with canonical parameters and burn-in, role constants
+    above one Data block
   weaknesses:
-  - 'SC-03 (both): the color bar shows only ''Near'' and ''Far'', so no distance value
-    can be read off it → label its ends with the distance values (for example 0 and
-    the maximum embedded distance) or show the visualMap''s numeric handles. Likely
-    cause: visualMap text: [''Far'', ''Near''] on a 0-1 normalized range.'
-  - 'Suggestion: the ramp-sampling code could be shortened by reading the ramp once
-    into a named const near the visualMap.'
+  - 'SC-03 (both): the color bar is labelled only at its ends, ''0 (near)'' and the
+    unrounded ''38.9 (far)'', so no intermediate distance can be read off a color
+    → round labelled ticks across the range (for example 0, 10, 20, 30). Likely cause:
+    visualMap text: [`${maxDist.toFixed(1)} (far)`, ''0 (near)''] on a 0-1 normalized
+    range instead of raw distances with labelled steps.'
+  - 'Suggestion: the ''Distance'' caption is a separate title placed by percentage;
+    anchoring it to the visualMap would keep it aligned if the bar height changes.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 around the square matrix
-      Chrome: title 'recurrence-basic · javascript · echarts · anyplot.ai' bold dark ink centered; 'Time Index' on both axes; ticks 0-250 step 50 in dark grey; color bar at right titled 'Distance' with 'Far' above and 'Near' below - all readable
-      Data: 300x300 heatmap on imprint_seq field stops - pale mint for near pairs through #009E73 to deep blue/aubergine for far pairs; bright mint main diagonal along the whole length, parallel diagonal segments, laminar bands and a large recurrent block around t=140-270; symmetric across the diagonal
+      Background: warm off-white #FAF8F1 around a square 300x300 heatmap
+      Chrome: bold dark title 'recurrence-basic · javascript · echarts · anyplot.ai' centered; 'Time Index' on both axes; ticks 0-250 step 50 in soft ink; color bar at right captioned 'Distance' with '38.9 (far)' above and '0 (near)' below - all readable
+      Data: imprint_seq field stops - pale mint for near pairs through #009E73 to deep blue/aubergine for far pairs; bright mint main diagonal along the whole length, parallel diagonal segments, laminar bands and a large recurrent block around t=140-270; mirrored across the diagonal
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
       Chrome: title in light ink, axis names, ticks and color-bar text in light grey - no dark-on-dark
-      Data: the same matrix on the dark field stops - dark olive for near pairs through #009E73 to pale lavender for far pairs; the main diagonal reads as a dark olive line through green, far regions glow pale; continuous ramp flips per theme as required
+      Data: same matrix on the dark field stops - dark olive for near pairs through #009E73 to pale lavender for far; the diagonal reads as a dark olive line; continuous ramp flips per theme as required
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -54,21 +54,22 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22, axis names 16, ticks 13, color-bar title 16 and Near/Far
-          labels 15 px, all readable in both themes
+        comment: Title 22, axis names 16, ticks 13, color-bar caption 16 and end labels
+          15 CSS px; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the color bar sits clear of the matrix
+        comment: No text collisions; the color bar and its labels sit clear of the
+          matrix
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Main diagonal, parallel diagonal segments and block structures all
-          stand out against their neighbours in both renders
+        comment: Main diagonal, parallel diagonal segments, laminar bands and blocks
+          stand out in both renders
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -87,16 +88,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Both axes 'Time Index'; a time index needs no unit; title in the
-          mandated format
+        comment: Both axes 'Time Index' (a time index needs no unit); title in mandated
+          format
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Continuous distance on t.seqFields (imprint_seq, field stops per
-          theme): light runs mint to aubergine, dark runs olive to lavender; chrome
-          theme-correct'
+        comment: 'Continuous distance on t.seqFields with each theme''s field stops;
+          chrome theme-correct on #FAF8F1 / #1A1A17'
     design_excellence:
       score: 8
       max: 20
@@ -106,21 +106,19 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: The style-guide baseline; typography and hierarchy as mandated, nothing
-          beyond it
+        comment: The style-guide baseline; nothing beyond it
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
         passed: false
-        comment: Axis lines, ticks and grid hidden (style-guide rules); no further
-          refinement chosen
+        comment: Axis lines, ticks and grid hidden per style guide; no further refinement
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed; no hierarchy chosen beyond the spec's Notes
+        comment: Data displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 14
       max: 15
@@ -138,20 +136,21 @@ review:
         max: 4
         passed: true
         comment: Takens embedding (delay 8), Euclidean distances, symmetric matrix,
-          filled main diagonal, square plot, color bar titled 'Distance' (C1-C5 met)
+          filled diagonal, square equal-scale axes, color bar titled 'Distance' (C1-C5
+          met)
       - id: SC-03
         name: Data Mapping
         score: 2
         max: 3
-        passed: true
-        comment: Both axes map time index 0-299 at equal scales; the color bar carries
-          only Near/Far, no distance value a reader can read off (defect line)
+        passed: false
+        comment: Both axes map time index 0-299 at equal scales; the color bar now
+          carries numeric ends (0, 38.9) but no round intermediate ticks (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; color bar titled 'Distance' with Near/Far ends
+        comment: Title format correct; color bar titled 'Distance' keys the encoding
     data_quality:
       score: 15
       max: 15
@@ -161,15 +160,15 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Main diagonal, parallel diagonals (determinism), laminar bands and
-          regime blocks all visible
+        comment: Main diagonal, parallel diagonals, laminar bands and regime blocks
+          all visible
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Lorenz attractor x-component with canonical sigma=10, rho=28, beta=8/3
-          and burn-in
+        comment: Lorenz attractor x-component, canonical sigma=10, rho=28, beta=8/3
+          with burn-in
       - id: DQ-03
         name: Appropriate Scale
         score: 4
@@ -186,45 +185,44 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports-free top-to-bottom script; data IIFE inside the Data block
-          and the short rampAt helper the library prompt prescribes cost nothing
+        comment: Top-to-bottom script; data IIFE inside the Data block and the short
+          rampAt helper cost nothing
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic integration from fixed initial conditions, no RNG
+        comment: Deterministic integration, no RNG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; only the harness globals
+        comment: No imports; harness globals only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; Math.hypot for the distance; the ramp sampler
-          is the library prompt's own form
+        comment: Appropriate complexity; Math.hypot distances; ramp sampler is the
+          library prompt's form
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Renders into #container, animation off, current ECharts 5 API'
+        comment: 'Renders into #container, animation off, current ECharts API'
     library_mastery:
-      score: 5
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
-        passed: true
-        comment: Native heatmap series on category axes with a continuous visualMap,
-          progressive:0 and emphasis disabled for a static capture, and a title array
-          used for the color-bar caption
+        passed: false
+        comment: Native heatmap on category axes with a continuous visualMap; the
+          expected idiom, nothing beyond
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -235,18 +233,17 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-14T16:46:43Z'
+  rendered_at: '2026-12-14T16:54:54Z'
 impl_tags:
   dependencies: []
   techniques:
+  - heatmap
   - colorbar
-  - html-export
   patterns:
   - data-generation
-  - matrix-construction
   dataprep:
+  - time-delay-embedding
+  - distance-matrix
   - normalization
-  - time-series
   styling:
   - minimal-chrome
-  - custom-colormap
