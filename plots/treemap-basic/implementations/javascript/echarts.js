@@ -9,49 +9,36 @@ const t = window.ANYPLOT_TOKENS;
 // identical between light/dark — only the page chrome around them flips.
 const TILE_LABEL = "#FAF8F1";
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Annual R&D budget ($ thousands) by division and project
-const divisions = [
-  {
-    name: "Platform Engineering",
-    children: [
-      { name: "Core Services", value: 1850 },
-      { name: "Developer Tools", value: 1120 },
-      { name: "Infrastructure", value: 940 },
-      { name: "Reliability", value: 560 },
-    ],
-  },
-  {
-    name: "Product Design",
-    children: [
-      { name: "Mobile Apps", value: 980 },
-      { name: "Web Experience", value: 720 },
-      { name: "Research", value: 390 },
-    ],
-  },
-  {
-    name: "Data & AI",
-    children: [
-      { name: "Machine Learning", value: 1040 },
-      { name: "Analytics", value: 610 },
-      { name: "Data Platform", value: 470 },
-    ],
-  },
-  {
-    name: "Security",
-    children: [
-      { name: "Threat Detection", value: 520 },
-      { name: "Identity", value: 340 },
-    ],
-  },
-  {
-    name: "QA & Support",
-    children: [
-      { name: "Test Automation", value: 410 },
-      { name: "Customer Support", value: 280 },
-    ],
-  },
+// Columns: set these to your data's column names
+const DIVISION = "Division"; // role: category
+const PROJECT = "Project"; // role: subcategory
+const BUDGET = "Budget ($ thousands)"; // role: value
+
+// Data: annual R&D budget by division and project, one object per row
+const data = [
+  { [DIVISION]: "Platform Engineering", [PROJECT]: "Core Services", [BUDGET]: 1850 },
+  { [DIVISION]: "Platform Engineering", [PROJECT]: "Developer Tools", [BUDGET]: 1120 },
+  { [DIVISION]: "Platform Engineering", [PROJECT]: "Infrastructure", [BUDGET]: 940 },
+  { [DIVISION]: "Platform Engineering", [PROJECT]: "Reliability", [BUDGET]: 560 },
+  { [DIVISION]: "Product Design", [PROJECT]: "Mobile Apps", [BUDGET]: 980 },
+  { [DIVISION]: "Product Design", [PROJECT]: "Web Experience", [BUDGET]: 720 },
+  { [DIVISION]: "Product Design", [PROJECT]: "Research", [BUDGET]: 390 },
+  { [DIVISION]: "Data & AI", [PROJECT]: "Machine Learning", [BUDGET]: 1040 },
+  { [DIVISION]: "Data & AI", [PROJECT]: "Analytics", [BUDGET]: 610 },
+  { [DIVISION]: "Data & AI", [PROJECT]: "Data Platform", [BUDGET]: 470 },
+  { [DIVISION]: "Security", [PROJECT]: "Threat Detection", [BUDGET]: 520 },
+  { [DIVISION]: "Security", [PROJECT]: "Identity", [BUDGET]: 340 },
+  { [DIVISION]: "QA & Support", [PROJECT]: "Test Automation", [BUDGET]: 410 },
+  { [DIVISION]: "QA & Support", [PROJECT]: "Customer Support", [BUDGET]: 280 },
 ];
+
+// Plot: group the rows into the division -> project tree (order of appearance)
+const divisions = [...new Set(data.map((d) => d[DIVISION]))].map((name) => ({
+  name,
+  children: data
+    .filter((d) => d[DIVISION] === name)
+    .map((d) => ({ name: d[PROJECT], value: d[BUDGET] })),
+}));
 
 // --- Init --------------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
@@ -76,6 +63,12 @@ chart.setOption({
       right: 20,
       roam: false,
       nodeClick: false,
+      // The treemap fades its labels in on its own timeline; without these the
+      // screenshot can catch them half transparent.
+      animation: false,
+      animationDuration: 0,
+      animationDurationUpdate: 0,
+      universalTransition: false,
       breadcrumb: { show: false },
       // Explicit per-division color (indexed by the division's position in
       // this array, not by ECharts' default value-descending sort) so the
