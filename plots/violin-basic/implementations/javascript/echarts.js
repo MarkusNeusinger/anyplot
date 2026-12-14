@@ -96,10 +96,10 @@ const boxStats = scoresByCourse.map(computeStats);
 const violinProfiles = scoresByCourse.map((values, i) => {
   const stats = boxStats[i];
   const bandwidth = silvermanBandwidth(values, stats);
-  // Scope the grid to this category's own data range (padded by 3 bandwidths)
-  // so tight distributions taper to zero within their real extent.
-  const gridMin = Math.max(axisMin, stats.min - 3 * bandwidth);
-  const gridMax = Math.min(axisMax, stats.max + 3 * bandwidth);
+  // Scope the grid to this category's own data range, padded by one bandwidth,
+  // so each violin ends near its min and max instead of trailing past them.
+  const gridMin = Math.max(axisMin, stats.min - bandwidth);
+  const gridMax = Math.min(axisMax, stats.max + bandwidth);
   const grid = Array.from({ length: gridN }, (_, j) => gridMin + (j * (gridMax - gridMin)) / (gridN - 1));
   const density = gaussianKDE(values, grid, bandwidth);
   return { grid, density, maxDensity: Math.max(...density) };
