@@ -155,7 +155,7 @@ chart.setOption({
       // the ongoing arrow sits just past the bar end
       symbolOffset: k === "ongoing" ? [MARKER_SIZE, 0] : [0, 0],
       data: data.filter((d) => d[EVENT_TYPE] === k).map((d) => [d[EVENT_TIME], rowOf.get(d[PATIENT])]),
-      itemStyle: { color: EVENT_STYLES[k].color },
+      itemStyle: { color: EVENT_STYLES[k].color, opacity: 1, borderColor: t.pageBg, borderWidth: 2 },
       z: 4,
     })),
   ],
