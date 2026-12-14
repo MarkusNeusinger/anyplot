@@ -1,7 +1,7 @@
 // anyplot.ai
 // sparkline-basic: Basic Sparkline
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 82/100 | Updated: 2026-12-14
+// Quality: 86/100 | Updated: 2026-12-14
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
@@ -11,8 +11,8 @@ const METRIC = "Metric"; // series name, one sparkline per metric
 const WEEK = "Week"; // order of the points within a series
 const VALUE = "Value"; // role: values
 
-// Display rules per metric: how its last value reads, and whether a rise is
-// good news. A metric not listed here is shown with one decimal, rise = good.
+// Display rule per metric: how its last value reads. A metric not listed here
+// is shown with one decimal.
 const FORMATS = {
   Revenue: (v) => `$${Math.round(v)}K`,
   "Active Users": (v) => `${v.toFixed(1)}K`,
@@ -21,7 +21,6 @@ const FORMATS = {
   "Churn Rate": (v) => `${v.toFixed(2)}%`,
   "New Signups": (v) => `${Math.round(v)}`,
 };
-const BAD_WHEN_UP = ["Server Latency", "Churn Rate"];
 
 // Data: replace this block with your own records, one object per row
 // Six KPI trends as deterministic random walks (the browser has no seeded RNG).
@@ -57,11 +56,6 @@ const cards = metrics.map((name) => {
   const known = values.filter((v) => v != null);
   const first = known[0];
   const last = known[known.length - 1];
-  const deltaPct = ((last - first) / Math.abs(first)) * 100;
-  const trendUp = deltaPct >= 0;
-  // Brand green for a positive signal, matte red for a negative one: the
-  // finance up/down semantic exception of the style guide.
-  const good = trendUp !== BAD_WHEN_UP.includes(name);
   return {
     name,
     values,
@@ -69,10 +63,8 @@ const cards = metrics.map((name) => {
     lastIdx: values.lastIndexOf(last),
     firstIdx: values.indexOf(first),
     first,
-    deltaPct,
-    trendUp,
     text: (FORMATS[name] ?? ((v) => v.toFixed(1)))(last),
-    color: good ? t.palette[0] : t.palette[4],
+    color: t.palette[0],
   };
 });
 
@@ -87,7 +79,7 @@ const CONTENT_TOP = 110;
 const CONTENT_BOTTOM = 40;
 const CELL_W = (SIZE.width - 2 * MARGIN - (COLS - 1) * GAP) / COLS;
 const CELL_H = (SIZE.height - CONTENT_TOP - CONTENT_BOTTOM - (ROWS - 1) * GAP) / ROWS;
-const HEADER_H = 84;
+const HEADER_H = 56;
 const SPARK_H = Math.min(CELL_W / 4, CELL_H - HEADER_H); // 4:1, the wide end of the spec's range
 const BLOCK_H = HEADER_H + SPARK_H;
 
@@ -107,16 +99,6 @@ cards.forEach((card, i) => {
     { type: "text", left: x0, top: y0 + 6, style: { text: card.name, fontSize: 20, fill: t.inkSoft } },
     // `right` anchors the text's own right edge for auto-sized graphic text.
     { type: "text", right, top: y0 - 4, style: { text: card.text, fontSize: 34, fontWeight: "bold", fill: t.ink } },
-    {
-      type: "text",
-      right,
-      top: y0 + 40,
-      style: {
-        text: `${card.trendUp ? "▲" : "▼"} ${Math.abs(card.deltaPct).toFixed(1)}%`,
-        fontSize: 20,
-        fill: card.color,
-      },
-    },
   );
 
   grid.push({ left: x0 + 6, top: y0 + HEADER_H, width: CELL_W - 12, height: SPARK_H - 6 });
@@ -127,7 +109,7 @@ cards.forEach((card, i) => {
     boundaryGap: false,
     show: false,
   });
-  yAxis.push({ gridIndex: i, type: "value", scale: true, show: false, splitLine: { show: false } });
+  yAxis.push({ gridIndex: i, type: "value", scale: true, min: "dataMin", max: "dataMax", show: false, splitLine: { show: false } });
   series.push({
     type: "line",
     xAxisIndex: i,
