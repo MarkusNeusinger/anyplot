@@ -39,9 +39,11 @@ const cumulativePct = counts.map((c) => {
 });
 
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     backgroundColor: "transparent",
     animation: false,
+    alignTicks: false,
     style: { fontFamily: "inherit" },
     marginRight: 80,
     plotBorderWidth: 0,
@@ -82,6 +84,7 @@ Highcharts.chart("container", {
       },
       min: 0,
       max: 100,
+      tickInterval: 20,
       opposite: true,
       gridLineColor: "transparent",
       lineWidth: 0,
@@ -93,7 +96,7 @@ Highcharts.chart("container", {
       plotLines: [
         {
           value: THRESHOLD,
-          color: "#DDCC77",
+          color: t.inkSoft,
           dashStyle: "ShortDash",
           width: 2,
           zIndex: 5,
@@ -101,7 +104,7 @@ Highcharts.chart("container", {
             text: `${THRESHOLD}% threshold`,
             align: "right",
             x: -4,
-            style: { color: "#DDCC77", fontSize: "14px", fontWeight: "600" },
+            style: { color: t.inkSoft, fontSize: "14px", fontWeight: "600" },
           },
         },
       ],
