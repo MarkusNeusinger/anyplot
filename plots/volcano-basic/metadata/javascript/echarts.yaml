@@ -2,9 +2,9 @@ library: echarts
 language: javascript
 specification_id: volcano-basic
 created: '2026-09-09T21:54:21Z'
-updated: '2026-12-14T19:03:27Z'
+updated: '2026-12-14T19:10:54Z'
 generated_by: claude-sonnet
-workflow_run: 49366371420
+workflow_run: 49367963939
 issue: 2924
 language_version: 22.23.5
 library_version: 6.1.0
@@ -12,40 +12,35 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/volcano-b
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/volcano-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/volcano-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/volcano-basic/javascript/echarts/plot-dark.html
-quality_score: 80
+quality_score: 83
 review:
   strengths:
   - Threshold lines drawn natively as one silent ECharts markLine on the non-significant
-    series, at exactly 1.3 and +/-1, visible through the points in both themes
-  - Semantic red/blue for up/down against a theme-adaptive muted gray, with transparency
+    series, at exactly 1.3 and +/-1, each labelled at its end (p = 0.05, log2FC =
+    -1 / +1) and visible through the points in both themes
+  - Semantic red/blue for up/down against the theme-adaptive muted gray, with transparency
     and a page-colored outline so the base mass reads as density
   - Per-datum label objects name the three most significant features directly at their
     points
   - Item tooltip shows gene name, fold change and p-value in the HTML view
   weaknesses:
-  - 'SC-01 (both): a solid inkSoft vertical line with tick marks is drawn at log2FC
-    = 0, the y-axis line placed on the x zero, which reads as a zero reference line
-    the basic variant excludes → drop it (axis line at the plot''s left edge or hidden).
-    Likely cause: yAxis.axisLine left at its default onZero: true.'
-  - 'SC-04 (both): the three dashed threshold lines (y = 1.3, x = -1, x = +1) carry
-    no key or label, so the reader must know the cutoffs → give them a key, for example
-    markLine labels "p = 0.05" and "|log2FC| = 1". Likely cause: markLine label: {
-    show: false }.'
-  - 'DQ-02 (both): feature names are gene stems with a running index (TP5314, TP5344,
-    MYC32), which no real gene list contains → real gene symbols for the labelled
-    hits. Likely cause: the `${stem}${index}` name template in the data block.'
-  - 'Suggestion: a few points of vertical whitespace between the legend row and the
-    plot top (grid top 150) could tighten the layout.'
+  - 'DQ-02 (both): two of the three labelled hits are named HOXA20 and HOXA25, which
+    no real gene list contains (the HOXA cluster ends at HOXA13) → real gene symbols
+    for the labelled hits, for example by drawing the top hits from the curated symbols
+    list. Likely cause: the `${families[i % families.length]}${index}` fallback in
+    geneName() reaches HOXA with indices up to 40.'
+  - 'Suggestion: a few points less vertical whitespace between the legend row and
+    the plot top (grid top 150) could tighten the layout.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: centered title 'volcano-basic · javascript · echarts · anyplot.ai' in dark ink; legend row (Not significant / Up-regulated / Down-regulated) below it; axis titles 'log2(Fold Change)' and '-log10(p-value)'; ticks -6..6 and 0..12; subtle grid; dashed gray threshold lines at y = 1.3 and x = +/-1; a solid vertical axis line with ticks at x = 0. All readable.
-      Data: ~650 points; gray non-significant mass at the base, blue down-regulated arm upper left, red (#AE3030) up-regulated arm upper right; labels MYC32, TP5344, TP5314 above the three most significant points.
+      Chrome: centered title 'volcano-basic · javascript · echarts · anyplot.ai' in dark ink; legend row (Not significant / Up-regulated / Down-regulated) below it; axis titles 'log2(Fold Change)' and '-log10(p-value)'; ticks -6..6 and 0..12; subtle grid; y-axis line at the left plot edge; dashed gray threshold lines at y = 1.3 (labelled 'p = 0.05' at the right end) and x = -1 / +1 (rotated labels 'log2FC = -1' / 'log2FC = +1' at the top). All readable.
+      Data: ~650 points; gray non-significant mass at the base, blue (#4467A3) down-regulated arm upper left, red (#AE3030) up-regulated arm upper right; bold labels RPL7, HOXA25, HOXA20 above the three most significant points.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: same layout with light title, axis titles, ticks, legend text and gene labels; subtle grid; no dark-on-dark text.
+      Chrome: same layout with light title, axis titles, ticks, legend text, threshold labels and gene labels; subtle grid; no dark-on-dark text.
       Data: red and blue identical to the light render; the gray uses the dark muted stop; all marks distinct from the background.
       Legibility verdict: PASS
   criteria_checklist:
@@ -58,15 +53,15 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22, axis names 16, ticks and legend 14, gene labels 12 bold,
-          all set explicitly and readable in both themes
+        comment: Title 22, axis names 16, ticks, legend and threshold labels 14, gene
+          labels 12 bold, all set explicitly and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or marks; the three gene labels sit clear
-          above their points
+        comment: No text collides with text or marks; gene labels sit clear above
+          their points
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -79,15 +74,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Red/blue/gray with position (sign of the fold change) as a redundant
+        comment: Red/blue/gray with the sign of the fold change as a redundant positional
           cue; no red-green pairing
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the landscape canvas; nothing cut off; title proportion
-          fine
+        comment: Plot fills the 3200x1800 landscape canvas; nothing cut off; title
+          proportion fine
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -100,9 +95,9 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Up-regulated #AE3030 and down-regulated blue via the Up/Down semantic
-          exception, non-significant in the theme-adaptive muted anchor; backgrounds
-          #FAF8F1 / #1A1A17'
+        comment: 'Up-regulated #AE3030 (palette[4]) and down-regulated #4467A3 (palette[2])
+          via the Up/Down semantic exception, non-significant in the theme-adaptive
+          muted anchor; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 8
       max: 20
@@ -119,35 +114,32 @@ review:
         score: 2
         max: 6
         passed: false
-        comment: Subtle grid, no spines beyond the axis lines; nothing refined beyond
-          the baseline
+        comment: Subtle grid and plain axis lines; nothing refined beyond the baseline
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Status colors and the top-gene names are what the Notes ask for or
+        comment: Status colors and top-3 gene names are what the Notes ask for or
           allow; no hierarchy chosen beyond them
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: Correct volcano scatter, but the y-axis line is drawn as a solid
-          ink line with ticks at log2FC = 0, an extra zero reference line the basic
-          variant excludes (defect line)
+        passed: true
+        comment: 'Correct volcano scatter; y-axis line at the left edge (onZero: false),
+          no extra reference line'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
         comment: 'Horizontal threshold at 1.3, vertical thresholds at -1 and +1, gray/red/blue
-          status colors, transparency, top-3 names: every Notes and C1-C5 property
-          present'
+          status colors, transparency, top-3 names: every Notes bullet and C1-C5 present'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -157,11 +149,11 @@ review:
           and 0..12 fit the data with round ticks
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title format correct and the three legend entries match, but the
-          dashed threshold lines have no key or label (defect line)
+        passed: true
+        comment: Title format correct, legend entries match, threshold lines labelled
+          p = 0.05 and log2FC = -1 / +1
     data_quality:
       score: 14
       max: 15
@@ -171,24 +163,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Up-, down- and non-significant features, an asymmetric pair of arms
-          and borderline points near every threshold
+        comment: Up-, down- and non-significant features, asymmetric arms and borderline
+          points near every threshold
       - id: DQ-02
         name: Realistic Context
         score: 4
         max: 5
         passed: false
-        comment: RNA-seq differential expression is a real scenario, but the feature
-          names are stem+index composites (TP5314, TP5344, MYC32) that read as invented
-          (defect line)
+        comment: RNA-seq differential expression is a real scenario, but two of the
+          three labelled hits, HOXA20 and HOXA25, are not real genes (defect line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: threshold line at y = 1.3 and x = +/-1 off the axes; every
-          colored point lies beyond both thresholds; fold changes within +/-6 and
-          -log10 p up to ~10.4 plausible for RNA-seq'
+        comment: 'Checked: threshold lines at y = 1.3 and x = +/-1 read off the axes;
+          every colored point lies beyond both thresholds; fold changes within +/-6
+          and -log10 p up to ~10.4 plausible for RNA-seq'
     code_quality:
       score: 10
       max: 10
@@ -225,37 +216,35 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: 'Mount-node contract, echarts.init without size or DPR, animation:
-          false'
+        comment: 'Mount-node contract, echarts.init on #container, animation: false'
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: false
-        comment: Correct scatter series plus markLine; the default level of ECharts
-          usage
+        comment: Scatter series per status plus a silent series-level markLine for
+          the thresholds, the idiomatic ECharts way
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Per-datum label overrides on data items (label on the point object)
-          is an ECharts-specific idiom beyond the mandated baseline
+        comment: Per-datum label overrides on data items name the top features without
+          a separate label layer, an ECharts-specific idiom
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-14T18:59:52Z'
+  rendered_at: '2026-12-14T19:07:46Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - hover-tooltips
   - html-export
-  - layer-composition
   patterns:
   - data-generation
   dataprep: []
