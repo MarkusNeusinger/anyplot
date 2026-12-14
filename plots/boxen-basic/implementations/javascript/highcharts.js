@@ -121,6 +121,7 @@ const medianPoints = distributions.map((sorted, categoryIndex) => ({
 }));
 
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "column",
     backgroundColor: "transparent",
@@ -145,6 +146,7 @@ Highcharts.chart("container", {
     title: { text: ENDPOINT, style: { color: t.inkSoft, fontSize: "16px" } },
   },
   yAxis: {
+    reversedStacks: false,
     title: { text: LATENCY, style: { color: t.inkSoft, fontSize: "16px" } },
     gridLineColor: t.grid,
     lineColor: t.inkSoft,
