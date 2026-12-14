@@ -1,12 +1,12 @@
 // anyplot.ai
 // roc-curve: ROC Curve with AUC
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 87/100 | Created: 2026-09-05
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-14
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
+// --- Helpers (in-memory, deterministic) -------------------------------------
 // Two binary classifiers scored on the same 500-sample holdout set (disease
 // diagnosis: positive = disease present). Model scores are simulated via a
 // tiny fixed-seed LCG so the ROC staircase is reproducible across renders.
@@ -55,22 +55,34 @@ function auc(points) {
   return area;
 }
 
+// Columns: set these to your data's column names
+const MODEL = "Model";
+const FPR = "False Positive Rate"; // role: fpr
+const TPR = "True Positive Rate"; // role: tpr
+const AUC = "AUC"; // role: auc
+
+// Data: one row per operating point of each model's ROC staircase
 const SAMPLE_SIZE = 250;
-const negScoresGbm = sampleScores(1001, 0, 1, SAMPLE_SIZE);
-const posScoresGbm = sampleScores(2002, 2.4, 1.05, SAMPLE_SIZE);
-const negScoresLogReg = sampleScores(3003, 0, 1, SAMPLE_SIZE);
-const posScoresLogReg = sampleScores(4004, 1.15, 1.2, SAMPLE_SIZE);
+const models = [
+  { name: "Gradient Boosting", seeds: [1001, 2002], posMean: 2.4, posStd: 1.05 },
+  { name: "Logistic Regression", seeds: [3003, 4004], posMean: 1.15, posStd: 1.2 },
+];
+const data = models.flatMap((m) => {
+  const points = rocCurve(
+    sampleScores(m.seeds[0], 0, 1, SAMPLE_SIZE),
+    sampleScores(m.seeds[1], m.posMean, m.posStd, SAMPLE_SIZE),
+  );
+  const area = auc(points);
+  return points.map(([fpr, tpr]) => ({ [MODEL]: m.name, [FPR]: fpr, [TPR]: tpr, [AUC]: area }));
+});
 
-const gbmPoints = rocCurve(negScoresGbm, posScoresGbm);
-const logRegPoints = rocCurve(negScoresLogReg, posScoresLogReg);
-const gbmAuc = auc(gbmPoints);
-const logRegAuc = auc(logRegPoints);
-
-const gbmName = `Gradient Boosting (AUC = ${gbmAuc.toFixed(2)})`;
-const logRegName = `Logistic Regression (AUC = ${logRegAuc.toFixed(2)})`;
+// Plot: reads only data and the constants above
+const groups = [...new Set(data.map((d) => d[MODEL]))];
+const curves = groups.map((g) => {
+  const rows = data.filter((d) => d[MODEL] === g);
+  return { name: `${g} (AUC = ${rows[0][AUC].toFixed(2)})`, points: rows.map((d) => [d[FPR], d[TPR]]) };
+});
 const randomName = "Random classifier (AUC = 0.50)";
-
-// --- Init --------------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 
 // --- Option --------------------------------------------------------------------
@@ -103,7 +115,7 @@ chart.setOption({
   },
   xAxis: {
     type: "value",
-    name: "False Positive Rate",
+    name: FPR,
     nameLocation: "middle",
     nameGap: 40,
     nameTextStyle: { color: t.ink, fontSize: 16 },
@@ -117,7 +129,7 @@ chart.setOption({
   },
   yAxis: {
     type: "value",
-    name: "True Positive Rate",
+    name: TPR,
     nameLocation: "middle",
     nameGap: 55,
     nameTextStyle: { color: t.ink, fontSize: 16 },
@@ -143,32 +155,16 @@ chart.setOption({
       emphasis: { disabled: true },
       z: 1,
     },
-    {
-      name: gbmName,
+    ...curves.map((c, i) => ({
+      name: c.name,
       type: "line",
       step: "end",
-      data: gbmPoints,
+      data: c.points,
       showSymbol: false,
-      lineStyle: { color: t.palette[0], width: 3.5 },
-      itemStyle: { color: t.palette[0] },
-      areaStyle: { color: t.palette[0], opacity: 0.12 },
-      markArea: {
-        silent: true,
-        label: { show: false },
-        itemStyle: { color: t.palette[0], opacity: 0.07 },
-        data: [[{ coord: [0, 1] }, { coord: [0.22, 0.82] }]],
-      },
-      z: 3,
-    },
-    {
-      name: logRegName,
-      type: "line",
-      step: "end",
-      data: logRegPoints,
-      showSymbol: false,
-      lineStyle: { color: t.palette[1], width: 3.5 },
-      itemStyle: { color: t.palette[1] },
-      z: 2,
-    },
+      lineStyle: { color: t.palette[i], width: 3.5 },
+      itemStyle: { color: t.palette[i] },
+      areaStyle: i === 0 ? { color: t.palette[0], opacity: 0.12 } : undefined,
+      z: 3 - i,
+    })),
   ],
 });
