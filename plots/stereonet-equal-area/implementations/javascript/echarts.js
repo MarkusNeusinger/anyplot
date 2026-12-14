@@ -1,7 +1,7 @@
 // anyplot.ai
 // stereonet-equal-area: Structural Geology Stereonet (Equal-Area Projection)
-// Library: echarts 5.5.1 | JavaScript 22.22.3
-// Quality: 90/100 | Created: 2026-06-16
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-14
 //# anyplot-orientation: square
 //
 // Schmidt lower-hemisphere equal-area net rendered idiomatically in ECharts.
@@ -12,16 +12,14 @@
 // the theme.
 
 const t = window.ANYPLOT_TOKENS;
-const THEME = window.ANYPLOT_THEME;
 const ink = t.ink;
 const inkSoft = t.inkSoft;
 const grid = t.grid;
-const muted = THEME === "light" ? "#6B6A63" : "#A8A79F";
 
 const DEG = Math.PI / 180;
 const SQRT2 = Math.SQRT2;
 
-// --- Deterministic RNG (LCG + Box-Muller) ----------------------------------
+// Deterministic RNG (LCG + Box-Muller)
 let _seed = 20260616 >>> 0;
 function rand() {
   _seed = (_seed * 1664525 + 1013904223) >>> 0;
@@ -34,6 +32,16 @@ function gauss() {
   return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
 }
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
+
+// Imprint ramp sampler: [position, hex] stops, low -> high
+function rampAt(stops, v) {
+  const x = clamp(v, 0, 1);
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+}
 
 // --- Equal-area (Schmidt) projection helpers -------------------------------
 // Convention: vectors are [E(east), N(north), D(down)]; lower hemisphere is D>=0.
@@ -70,12 +78,11 @@ function cross(a, b) {
 function greatCircleArc(n) {
   n = norm(n);
   const u = norm(cross(n, [0, 0, 1])); // horizontal in-plane direction
-  const v = cross(n, u);               // completes the in-plane basis
+  let v = cross(n, u);                 // completes the in-plane basis
+  if (v[2] < 0) v = v.map((c) => -c);  // point v down so phi in [0, pi] is the lower half
   const pts = [];
   for (let k = 0; k <= 180; k++) {
-    const phi = (-Math.PI / 2) + (k / 180) * Math.PI; // half-circle, contiguous
-    const D = Math.sin(phi) * v[2];
-    if (D < -1e-9) continue;
+    const phi = (k / 180) * Math.PI; // full lower-hemisphere half-circle, end to end
     pts.push(vecToXY([
       Math.cos(phi) * u[0] + Math.sin(phi) * v[0],
       Math.cos(phi) * u[1] + Math.sin(phi) * v[1],
@@ -123,29 +130,47 @@ const cardinals = [
   { t: "N", a: 0 }, { t: "E", a: 90 }, { t: "S", a: 180 }, { t: "W", a: 270 },
 ];
 
-// --- Field data: poles to planes, by feature type --------------------------
-// Imprint palette, canonical order; faults take the matte-red semantic anchor.
-const SETS = [
-  { name: "Bedding", strike: 42, dip: 24, sS: 11, sD: 7, n: 38, color: t.palette[0] },
-  { name: "Joint set 1", strike: 118, dip: 78, sS: 9, sD: 8, n: 32, color: t.palette[1] },
-  { name: "Joint set 2", strike: 205, dip: 66, sS: 12, sD: 9, n: 27, color: t.palette[2] },
-  { name: "Fault", strike: 302, dip: 52, sS: 14, sD: 10, n: 14, color: t.palette[4] },
-];
+// Columns: set these to your data's column names
+const STRIKE = "strike";  // role: strike
+const DIP = "dip";  // role: dip
+const DIP_DIRECTION = "dip_direction";  // role: dip_direction
+const FEATURE_TYPE = "feature_type";  // role: feature_type
 
+// Data: replace this block with your own records, one object per measurement
+const data = [
+  { name: "Bedding", strike: 42, dip: 24, sS: 11, sD: 7, n: 38 },
+  { name: "Joint set 1", strike: 118, dip: 78, sS: 9, sD: 8, n: 32 },
+  { name: "Joint set 2", strike: 205, dip: 66, sS: 12, sD: 9, n: 27 },
+  { name: "Fault", strike: 302, dip: 52, sS: 14, sD: 10, n: 14 },
+].flatMap((set) => Array.from({ length: set.n }, () => {
+  const strike = (((set.strike + gauss() * set.sS) % 360) + 360) % 360;
+  const dip = clamp(set.dip + gauss() * set.sD, 2, 88);
+  return { [STRIKE]: strike, [DIP]: dip, [DIP_DIRECTION]: (strike + 90) % 360, [FEATURE_TYPE]: set.name };
+}));
+
+// Plot: reads only data and the constants above
+// Poles to planes by feature type; faults keep the matte-red semantic anchor,
+// the other types take the Imprint palette in order.
+const SEMANTIC = { Fault: t.palette[4] };
+const freeColors = t.palette.filter((c) => !Object.values(SEMANTIC).includes(c));
+const featureTypes = [...new Set(data.map((d) => d[FEATURE_TYPE]))];
+let nextFree = 0;
 const allPoles = []; // projected [x,y] for density
-const poleSeries = SETS.map((set) => {
-  const data = [];
+const poleSeries = featureTypes.map((name) => {
+  const color = SEMANTIC[name] ?? freeColors[nextFree++ % freeColors.length];
+  const pts = [];
+  const arcs = [];
   let mean = [0, 0, 0];
-  for (let i = 0; i < set.n; i++) {
-    const strike = set.strike + gauss() * set.sS;
-    const dip = clamp(set.dip + gauss() * set.sD, 2, 88);
-    const pv = poleVec(strike, dip);
-    mean = [mean[0] + pv[0], mean[1] + pv[1], mean[2] + (pv[2] < 0 ? -pv[2] : pv[2])];
+  for (const d of data) {
+    if (d[FEATURE_TYPE] !== name || d[STRIKE] == null || d[DIP] == null) continue;
+    const pv = poleVec(d[STRIKE], d[DIP]);
+    mean = [mean[0] + pv[0], mean[1] + pv[1], mean[2] + Math.abs(pv[2])];
     const xy = vecToXY(pv);
-    data.push(xy);
+    pts.push(xy);
+    arcs.push(greatCircleArc(pv));
     allPoles.push(xy);
   }
-  return { ...set, data, mean: norm(mean) };
+  return { name, color, data: pts, arcs, mean: norm(mean) };
 });
 
 // --- Kamb-style density (Gaussian KDE in the projection plane) -------------
@@ -171,20 +196,14 @@ for (let j = 0; j <= N; j++) {
     if (s > maxD) maxD = s;
   }
 }
-// Marching squares -> contour segments coloured along imprint_seq (low->high).
-function hex(c) { const n = parseInt(c.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
-const seqLo = hex(t.seq[0]), seqHi = hex(t.seq[1]);
-function seqColor(f) {
-  const r = Math.round(seqLo[0] + (seqHi[0] - seqLo[0]) * f);
-  const g = Math.round(seqLo[1] + (seqHi[1] - seqLo[1]) * f);
-  const b = Math.round(seqLo[2] + (seqHi[2] - seqLo[2]) * f);
-  return `rgb(${r},${g},${b})`;
-}
+// Marching squares -> contour segments coloured along imprint_seq marks (low->high).
 const LEVF = [0.12, 0.25, 0.4, 0.55, 0.7, 0.85];
+// start well along the ramp so no contour reuses the Bedding green
+const LEVEL_COLOR = (li) => 0.45 + 0.55 * (li / (LEVF.length - 1));
 const contours = [];
 for (let li = 0; li < LEVF.length; li++) {
   const L = LEVF[li] * maxD;
-  const col = seqColor(li / (LEVF.length - 1));
+  const col = rampAt(t.seqMarks, LEVEL_COLOR(li));
   const lw = 1.4 + 1.4 * (li / (LEVF.length - 1));
   for (let j = 0; j < N; j++) {
     for (let i = 0; i < N; i++) {
@@ -206,26 +225,13 @@ for (let li = 0; li < LEVF.length; li++) {
 
 // --- Mean great circle per feature type (planar orientation) ---------------
 const meanCircles = poleSeries.map((s) => ({ points: greatCircleArc(s.mean), color: s.color }));
+const planeCircles = poleSeries.flatMap((s) => s.arcs.map((points) => ({ points, color: s.color })));
 
 // --- Init & render ----------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 chart.on("finished", () => { window.__anyplotReady = true; });
 
-const AX = { type: "value", min: -1.18, max: 1.18, show: false };
-
-// custom-series renderers (silent background layers)
-function polylineChildren(lines, styleFn) {
-  return (params, api) => ({
-    type: "group",
-    silent: true,
-    children: lines.map((ln, idx) => ({
-      type: "polyline",
-      shape: { points: ln.points.map((p) => api.coord(p)) },
-      style: { stroke: ln.color, lineWidth: ln.lw, fill: "none", lineCap: "round" },
-      ...(styleFn ? styleFn(idx) : {}),
-    })),
-  });
-}
+const AX = { type: "value", min: -1.16, max: 1.16, show: false };
 
 const netRender = (params, api) => {
   const children = [];
@@ -273,15 +279,26 @@ const option = {
     subtextStyle: { color: inkSoft, fontSize: 15 },
   },
   legend: {
-    data: SETS.map((s) => s.name),
-    orient: "vertical", left: 36, top: 120,
+    data: featureTypes,
+    orient: "vertical", left: 36, top: 110,
     itemWidth: 20, itemHeight: 14, itemGap: 14,
     icon: "circle",
     textStyle: { color: ink, fontSize: 17 },
   },
-  grid: { left: 140, right: 140, top: 160, bottom: 120 },
+  // equal left/right and top/bottom spans keep the net round
+  grid: { left: 85, right: 85, top: 120, bottom: 50 },
   xAxis: AX,
   yAxis: AX,
+  graphic: [
+    { type: "text", left: 36, top: 1000, style: { text: "Pole density (share of peak)", fill: ink, font: "bold 16px sans-serif" } },
+    ...LEVF.flatMap((lv, li) => [
+      { type: "line", left: 36, top: 1040 + li * 26,
+        shape: { x1: 0, y1: 0, x2: 44, y2: 0 },
+        style: { stroke: rampAt(t.seqMarks, LEVEL_COLOR(li)), lineWidth: 1.4 + 1.4 * (li / (LEVF.length - 1)) } },
+      { type: "text", left: 90, top: 1031 + li * 26,
+        style: { text: Math.round(lv * 100) + " %", fill: inkSoft, font: "15px sans-serif" } },
+    ]),
+  ],
   series: [
     // 1. equal-area net (background)
     { type: "custom", coordinateSystem: "cartesian2d", silent: true, z: 1,
@@ -298,7 +315,18 @@ const option = {
             style: { stroke: c.col, lineWidth: c.lw, opacity: 0.85 } };
         }),
       }) },
-    // 3. mean great circles per feature type
+    // 3a. one thin translucent great circle per measured plane
+    { type: "custom", coordinateSystem: "cartesian2d", silent: true, z: 2.5,
+      data: [0],
+      renderItem: (params, api) => ({
+        type: "group", silent: true,
+        children: planeCircles.map((pc) => ({
+          type: "polyline",
+          shape: { points: pc.points.map((p) => api.coord(p)) },
+          style: { stroke: pc.color, lineWidth: 1.2, fill: "none", opacity: 0.3 },
+        })),
+      }) },
+    // 3b. mean great circle per feature type
     { type: "custom", coordinateSystem: "cartesian2d", silent: true, z: 3,
       data: [0],
       renderItem: (params, api) => ({
