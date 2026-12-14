@@ -1,33 +1,54 @@
 // anyplot.ai
 // gantt-dependencies: Gantt Chart with Dependencies
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 90/100 | Created: 2026-08-24
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 83/100 | Updated: 2026-12-14
 
 const t = window.ANYPLOT_TOKENS;
 const MUTED = window.ANYPLOT_THEME === "light" ? "#6B6A63" : "#A8A79F";
 
-// --- Data: a 4-phase software project, 12 tasks with finish-to-start deps --
-const PROJECT_START = Date.UTC(2026, 0, 5); // Mon, Jan 5 2026
-const DAY = 86400000;
-const dateAt = (day) => PROJECT_START + day * DAY;
+// Columns: set these to your data's column names
+const TASK = "Task";  // role: task
+const START = "Start";  // role: start
+const END = "End";  // role: end
+const GROUP = "Phase";  // role: group
+const DEPENDS_ON = "Depends on";  // role: depends_on
 
-const TASKS = [
-  { id: "reqs", task: "Gather Requirements", group: "Requirements", start: 0, end: 4, dependsOn: [] },
-  { id: "stake", task: "Stakeholder Review", group: "Requirements", start: 4, end: 6, dependsOn: ["reqs"] },
-  { id: "wire", task: "Wireframes", group: "Design", start: 6, end: 10, dependsOn: ["stake"] },
-  { id: "arch", task: "Architecture Design", group: "Design", start: 6, end: 12, dependsOn: ["stake"] },
-  { id: "dreview", task: "Design Review", group: "Design", start: 12, end: 14, dependsOn: ["wire", "arch"] },
-  { id: "backend", task: "Backend API", group: "Development", start: 14, end: 24, dependsOn: ["dreview"] },
-  { id: "frontend", task: "Frontend UI", group: "Development", start: 14, end: 22, dependsOn: ["dreview"] },
-  { id: "schema", task: "Database Schema", group: "Development", start: 14, end: 18, dependsOn: ["dreview"] },
-  { id: "integ", task: "Integration", group: "Development", start: 24, end: 28, dependsOn: ["backend", "frontend", "schema"] },
-  { id: "unit", task: "Unit Testing", group: "Testing", start: 28, end: 32, dependsOn: ["integ"] },
-  { id: "systest", task: "Integration Testing", group: "Testing", start: 32, end: 36, dependsOn: ["unit"] },
-  { id: "uat", task: "UAT Sign-off", group: "Testing", start: 36, end: 39, dependsOn: ["systest"] },
+// Constants
+const AXIS_PAD_DAYS = 3; // empty days left of the first start and right of the last end
+const WEEK = 7;
+
+// Data: a 4-phase software project, 12 tasks with finish-to-start deps
+const data = [
+  { [TASK]: "Gather Requirements", [START]: "2026-01-05", [END]: "2026-01-09", [GROUP]: "Requirements", [DEPENDS_ON]: null },
+  { [TASK]: "Stakeholder Review", [START]: "2026-01-09", [END]: "2026-01-11", [GROUP]: "Requirements", [DEPENDS_ON]: "Gather Requirements" },
+  { [TASK]: "Wireframes", [START]: "2026-01-11", [END]: "2026-01-15", [GROUP]: "Design", [DEPENDS_ON]: "Stakeholder Review" },
+  { [TASK]: "Architecture Design", [START]: "2026-01-11", [END]: "2026-01-17", [GROUP]: "Design", [DEPENDS_ON]: "Stakeholder Review" },
+  { [TASK]: "Design Review", [START]: "2026-01-17", [END]: "2026-01-19", [GROUP]: "Design", [DEPENDS_ON]: "Wireframes;Architecture Design" },
+  { [TASK]: "Backend API", [START]: "2026-01-19", [END]: "2026-01-29", [GROUP]: "Development", [DEPENDS_ON]: "Design Review" },
+  { [TASK]: "Frontend UI", [START]: "2026-01-19", [END]: "2026-01-27", [GROUP]: "Development", [DEPENDS_ON]: "Design Review" },
+  { [TASK]: "Database Schema", [START]: "2026-01-19", [END]: "2026-01-23", [GROUP]: "Development", [DEPENDS_ON]: "Design Review" },
+  { [TASK]: "Integration", [START]: "2026-01-29", [END]: "2026-02-02", [GROUP]: "Development", [DEPENDS_ON]: "Backend API;Frontend UI;Database Schema" },
+  { [TASK]: "Unit Testing", [START]: "2026-02-02", [END]: "2026-02-06", [GROUP]: "Testing", [DEPENDS_ON]: "Integration" },
+  { [TASK]: "Integration Testing", [START]: "2026-02-06", [END]: "2026-02-10", [GROUP]: "Testing", [DEPENDS_ON]: "Unit Testing" },
+  { [TASK]: "UAT Sign-off", [START]: "2026-02-10", [END]: "2026-02-13", [GROUP]: "Testing", [DEPENDS_ON]: "Integration Testing" },
 ];
 
+// Plot: reads only data and the constants above
+const DAY = 86400000;
+const PROJECT_START = Math.min(...data.map((d) => new Date(d[START]).getTime()));
+const dayOf = (iso) => (new Date(iso).getTime() - PROJECT_START) / DAY;
+const dateAt = (day) => PROJECT_START + day * DAY;
+
+const TASKS = data.map((d) => ({
+  task: d[TASK],
+  group: d[GROUP],
+  start: dayOf(d[START]),
+  end: dayOf(d[END]),
+  dependsOn: d[DEPENDS_ON] ? d[DEPENDS_ON].split(";") : [],
+}));
+
 const GROUP_ORDER = [...new Set(TASKS.map((task) => task.group))];
-const GROUP_COLOR = Object.fromEntries(GROUP_ORDER.map((group, i) => [group, t.palette[i]]));
+const GROUP_COLOR = Object.fromEntries(GROUP_ORDER.map((group, i) => [group, t.palette[i % t.palette.length]]));
 
 // Display rows: an aggregate header per group followed by its own tasks, so
 // groups always sit above their children (spec's hierarchy requirement).
@@ -41,21 +62,21 @@ GROUP_ORDER.forEach((group) => {
     end: Math.max(...groupTasks.map((task) => task.end)),
   });
   groupTasks.forEach((task) => {
-    ROWS.push({ type: "task", label: task.task, id: task.id, start: task.start, end: task.end, group });
+    ROWS.push({ type: "task", label: task.task, start: task.start, end: task.end, group });
   });
 });
 
 const categories = ROWS.map((row) => row.label);
-const rowIndexById = Object.fromEntries(ROWS.map((row, i) => [row.id, i]).filter(([id]) => id !== undefined));
+const rowIndexByTask = Object.fromEntries(ROWS.map((row, i) => [row.label, i]).filter(([, i]) => ROWS[i].type === "task"));
 
 // Dependency arrows connect a predecessor's end (right edge) to its
 // successor's start (left edge) — finish-to-start, the only relation used.
 const DEPENDENCIES = TASKS.flatMap((task) =>
-  task.dependsOn.map((depId) => {
-    const predecessor = TASKS.find((candidate) => candidate.id === depId);
+  task.dependsOn.filter((name) => name in rowIndexByTask).map((name) => {
+    const predecessor = TASKS.find((candidate) => candidate.task === name);
     return {
-      fromRow: rowIndexById[depId],
-      toRow: rowIndexById[task.id],
+      fromRow: rowIndexByTask[name],
+      toRow: rowIndexByTask[task.task],
       fromDay: predecessor.end,
       toDay: task.start,
     };
@@ -96,6 +117,7 @@ Highcharts.SVGRenderer.prototype.symbols.ganttArrow = (x, y, w, h) => [
 ];
 
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "bar",
     backgroundColor: "transparent",
@@ -162,8 +184,8 @@ Highcharts.chart("container", {
     },
   },
   yAxis: {
-    min: -3,
-    max: lastEndDay + 3,
+    min: -AXIS_PAD_DAYS,
+    max: lastEndDay + AXIS_PAD_DAYS,
     startOnTick: false,
     endOnTick: false,
     // Highcharts defaults reversedStacks:true, which (combined with an
@@ -171,7 +193,7 @@ Highcharts.chart("container", {
     // instead of the previous series' cumulative — breaking the invisible
     // offset + visible duration floating-bar technique used here.
     reversedStacks: false,
-    tickInterval: 7,
+    tickInterval: WEEK,
     title: { text: "Project Timeline", style: { color: t.inkSoft, fontSize: "16px" } },
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,

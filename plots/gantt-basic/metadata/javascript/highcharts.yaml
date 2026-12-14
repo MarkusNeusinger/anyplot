@@ -12,132 +12,121 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/gantt-bas
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/gantt-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/gantt-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/gantt-basic/javascript/highcharts/plot-dark.html
-quality_score: 91
+quality_score: 82
 review:
   strengths:
-  - 'Both prior weaknesses from Attempt 1 are addressed: the y-axis title is now the
-    descriptive "Project Timeline (2026)" instead of generic "Timeline", and bars
-    for tasks fully completed before the status-check date now render at reduced opacity
-    (0.55) versus full opacity for in-progress/upcoming tasks, adding a genuine visual
-    hierarchy device.'
-  - 'Creative, well-documented workaround for the missing highcharts-gantt module:
-    an invisible offset series plus one visible stacked series per category reproduces
-    a true Gantt timeline using only the core bundle, including an explanatory comment
-    about the reversedStacks gotcha.'
-  - 'Category color coding is correctly Imprint-compliant: Planning uses #009E73 (palette[0])
-    and the remaining categories follow the canonical palette order, identical between
-    light and dark renders.'
-  - Both renders are fully legible and theme-correct, with no dark-on-dark or light-on-light
-    failures.
-  - Tasks are ordered chronologically by start date, and overlapping bars (Database
-    Setup/Backend API, Backend API/Frontend Build) clearly communicate parallel work
-    streams.
-  - Custom tooltip formatter surfaces task name, category, and formatted start-end
-    date range.
+  - 'Library draws the data: a transparent offset series plus one stacked bar series
+    per category (reversedStacks: false) builds a true start-to-end Gantt timeline
+    from the core bundle alone'
+  - 'Imprint-compliant category colors (Planning #009E73 first, canonical order),
+    identical in both themes with correct surfaces and theme-token chrome'
+  - Tasks ordered by start date in a clear staircase, overlaps between parallel tasks
+    visible, legend matches every bar
+  - Tooltip formatter shows task, category and the formatted date range in the HTML
+    output
   weaknesses:
-  - 'The "Status check" plotLine label still renders fully vertical/rotated in both
-    renders even though the code now sets label.rotation: 0 and align/verticalAlign:
-    top -- this is a Highcharts gotcha specific to the ''bar'' series type: because
-    ''bar'' charts are internally inverted column charts, a yAxis plotLine label''s
-    rotation is applied in the pre-inversion coordinate space, so rotation: 0 in the
-    option object still produces a vertical label after the chart''s internal axis
-    inversion. The attempt-1 feedback asked for a horizontal, quick-to-scan label
-    and this fix did not achieve that visually -- try rotation: 90 (which becomes
-    horizontal post-inversion), or move the text to a fixed annotation positioned
-    in the top margin instead of a plotLines.label.'
-  - Design Excellence is improved but still fairly standard for the category-coded
-    Gantt pattern beyond the new opacity treatment -- no additional hierarchy device
-    (e.g. subtle duration/date labels on the longer bars) further elevates it.
+  - 'VQ-01 (both): the ''Status check'' plot-line label renders in thin regular weight
+    at about 11px, below the 14px tick-label reference, and sits on its dashed line
+    so it reads small → 12-14px in a heavier weight, offset a few px from the line
+    (+1 to +3px). Likely cause: plotLines label style not applied in the rendered
+    version and no x offset.'
+  - 'VQ-06 (both): the time axis is titled only ''Timeline'' and the %b %e ticks carry
+    no year, so the year of the schedule appears nowhere → a descriptive axis title
+    that names the year, or a tick format with the year. Likely cause: yAxis.title.text
+    ''Timeline''.'
+  - 'Suggestion: weekly date ticks (tickInterval of 7 days) would lighten the 41 rotated
+    two-day ticks and let them run horizontally.'
+  - 'Suggestion: the ''Status check'' label could read horizontally (rotation 90 in
+    the inverted bar chart) for quicker scanning.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 -- correct light theme surface.
-      Chrome: Title "gantt-basic · javascript · highcharts · anyplot.ai" in bold dark ink, clearly readable and well within canvas bounds. 11 task-name category labels on the left axis, all legible, no overlap. Bottom axis shows date ticks (Jan 2 - Mar 23) with the improved axis title "Project Timeline (2026)" centered below -- more descriptive than attempt 1's generic "Timeline". Legend with 5 category swatches (Planning, Design, Development, Testing, Launch) sits below the plot, all readable. A dashed "Status check" plotLine crosses the mid-project date, but its label still renders fully vertical (rotated 90°) rather than horizontal, despite the code now specifying rotation: 0 -- confirmed via pixel crop, this label is not clipped or overlapping anything, just awkward to scan quickly.
-      Data: First category (Planning) is Imprint green #009E73, followed by violet (Design), blue (Development), amber (Testing), red (Launch) in canonical palette order. New in this attempt: bars for tasks that finished before the Status check date (Market Research, Requirements Gathering, Wireframing, UI Design, Database Setup) render at visibly reduced opacity, while in-progress/upcoming bars (Backend API, Frontend Build, and everything after) render at full saturation -- a real "done vs. upcoming" visual hierarchy device.
+      Background: warm off-white matching #FAF8F1.
+      Chrome: title 'gantt-basic · javascript · highcharts · anyplot.ai' bold dark ink; 11 task names on the left; rotated date ticks Jan 2 to Mar 23 every two days with no year; axis title 'Timeline'; centered category legend; dashed dark 'Status check' line at Feb 15 with a thin, small vertical label pressed against the line.
+      Data: Planning #009E73, Design violet, Development blue, Testing amber, Launch red in canonical Imprint order, all bars at full color; staircase ordering by start date.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 -- correct dark theme surface.
-      Chrome: Identical layout to the light render -- title, task labels, date ticks, "Project Timeline (2026)" axis title, legend, and the "Status check" plotLine (still vertical) -- all rendered in light ink against the dark background. No dark-on-dark failures; all text clearly legible.
-      Data: Bar colors are pixel-identical to the light render (Planning green #009E73, Design violet, Development blue, Testing amber, Launch red), confirming only chrome flipped. The same opacity-based done/upcoming treatment is present and equally visible on the dark surface.
+      Background: warm near-black matching #1A1A17.
+      Chrome: same layout in light ink; no dark-on-dark text; the status label is thin and small against the dashed line.
+      Data: categorical colors identical to the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
         score: 7
         max: 8
-        passed: true
-        comment: All text readable in both themes; Status check label is legible but
-          still awkwardly rotated 90° instead of horizontal
+        passed: false
+        comment: Title, ticks and legend set and readable, but the 'Status check'
+          label renders thin at about 11px against the 14px tick reference and sits
+          on its dashed line (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between text, bars, legend, or the plotLine label
+        comment: No text collisions between title, ticks, legend and bars
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bars sized and spaced well for 11 tasks; new opacity treatment keeps
-          completed-task bars distinguishable, not washed out
+        comment: 24px bars with clear row gaps, all at full opacity, visible in both
+          themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette is CVD-safe; category is never the sole signal (position
-          + label reinforce it)
+        comment: Imprint palette is CVD-safe; category is reinforced by row labels
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Landscape canvas correct, no overflow or clipping, good proportions
+        comment: Landscape canvas well filled, nothing clipped or overflowing
       - id: VQ-06
         name: Axis Labels & Title
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Y-axis title now descriptive ("Project Timeline (2026)"), addressing
-          attempt-1 feedback
+        passed: false
+        comment: Time axis titled only 'Timeline' and the %b %e ticks carry no year,
+          so the year appears nowhere on the chart (defect line)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, canonical order, correct theme-adaptive backgrounds
-          in both renders'
+        comment: 'Planning = #009E73, canonical Imprint order, correct #FAF8F1 / #1A1A17
+          surfaces, categorical colors identical across themes'
     design_excellence:
-      score: 14
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
-        passed: true
-        comment: Clean professional look, category color coding, and the new opacity-based
-          hierarchy add intentional polish beyond attempt 1
+        passed: false
+        comment: 'Style-guide baseline: explicit type scale, theme tokens, clean chrome;
+          nothing beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: Subtle grid, generous whitespace; chrome otherwise unchanged from
-          attempt 1
+        passed: false
+        comment: Spine and grid rules met; dense 2-day rotated tick grid is the default
+          density, nothing chosen beyond the baseline
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Chronological ordering, the status-check reference line, and now
-          the done-vs-upcoming opacity treatment together create a much clearer narrative
-          than attempt 1
+        passed: false
+        comment: 'Default: chronological order and the status line the Notes ask for;
+          no hierarchy chosen beyond them'
     spec_compliance:
       score: 15
       max: 15
@@ -147,26 +136,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Gantt-style horizontal timeline via stacked bar workaround
+        comment: Gantt timeline as horizontal stacked bars; status line permitted
+          by the spec
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Category coloring, date axis, status-check reference line, ordered
-          tasks -- all spec notes covered
+        comment: 'One bar per task, ordered by start date, category colors with legend,
+          date ticks, current-date line: all Notes and C1-C5 met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Task start/end correctly mapped to bar span on the datetime axis
+        comment: Bars start and end at their dates (transparent offset + duration
+          stack); axis fitted with 3-day padding
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format; legend labels match category names
+        comment: Title format correct; legend names the five categories and matches
+          every bar
     data_quality:
       score: 15
       max: 15
@@ -176,20 +168,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 11 tasks across 5 categories with overlapping and sequential dependencies
+        comment: '11 tasks, 5 categories, overlapping and sequential tasks, one very
+          short bar: all aspects of a Gantt shown'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral software launch project timeline
+        comment: Plausible, neutral software-launch project with real task names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Task durations (days to weeks) and project span (~2.5 months) are
-          sensible
+        comment: Durations of 2-25 days over ~2.5 months are sensible; no Check values
+          in the spec
     code_quality:
       score: 10
       max: 10
@@ -199,52 +192,61 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, flat data + config
+        comment: Flat Data -> Plot structure, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hard-coded data
+        comment: Hard-coded deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the global Highcharts
+        comment: No imports; Highcharts global only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI; the offset-stacking workaround is well commented and
-          appropriate given the module constraint
+        comment: Appropriate complexity; offset-stack workaround justified by the
+          core-only bundle
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'animation: false set on chart and series; harness owns file output'
+        comment: Highcharts.chart('container'), animation off on chart and series
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Good use of stacking, plotLines, and datetime axis, but the plotLine
-          label rotation for an inverted 'bar' chart is still mishandled
+        passed: false
+        comment: 'Raised: stacked bar with reversedStacks:false and a transparent
+          base series is the idiomatic core-bundle timeline; datetime axis with a
+          format string and a plotLines label'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: Invisible offset-series stacking trick to simulate a Gantt chart
-          without the unavailable gantt module, plus the new opacity-based done/upcoming
-          treatment
+        passed: false
+        comment: 'Raised: per-point opacity options and a tooltip formatter using
+          Highcharts.dateFormat for the date range in the HTML'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  last_kept:
+    pr: 21450
+    code: regression
+    note: '#21450 was kept because the review found it worse than the live version
+      here: Five finished tasks are now drawn faded with no key, so those bars no
+      longer match the full-color legend swatches (Market Research to Database Setup
+      bars against the legend, both renders). Keep these as the live version has them.'
 impl_tags:
   dependencies: []
   techniques:
