@@ -97,6 +97,9 @@ for (let f = 0; f < numFreqBins; f++) {
   freqLabels.push(Math.round((f * sampleRateHz) / windowSize));
 }
 
+// Label every 500 Hz: the bin spacing is sampleRate / windowSize.
+const freqTickStep = Math.max(1, Math.round(500 / (sampleRateHz / windowSize)));
+
 let peakDb = -Infinity;
 const powerDb = [];
 for (let frame = 0; frame < numFrames; frame++) {
@@ -138,7 +141,7 @@ chart.setOption({
   tooltip: {
     formatter: (params) => `${params.value[2]} dB`,
   },
-  grid: { left: 100, right: 110, top: 110, bottom: 90 },
+  grid: { left: 100, right: 170, top: 110, bottom: 90 },
   xAxis: {
     type: "category",
     data: timeLabels,
@@ -158,7 +161,7 @@ chart.setOption({
     nameLocation: "middle",
     nameGap: 65,
     nameTextStyle: { color: t.ink, fontSize: 16 },
-    axisLabel: { color: t.inkSoft, fontSize: 13, interval: Math.round(numFreqBins / 8) },
+    axisLabel: { color: t.inkSoft, fontSize: 13, interval: (i) => i % freqTickStep === 0 },
     axisLine: { lineStyle: { color: t.inkSoft } },
     axisTick: { show: false },
     splitLine: { show: false },
@@ -170,9 +173,9 @@ chart.setOption({
     orient: "vertical",
     itemWidth: 16,
     itemHeight: 220,
-    right: 20,
+    right: 30,
     top: "middle",
-    text: ["0 dB", "-80 dB"],
+    text: ["Power (dB re peak)\n0 dB", "-80 dB"],
     textStyle: { color: t.inkSoft, fontSize: 13 },
     inRange: { color: rampColors },
   },
