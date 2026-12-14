@@ -5,44 +5,60 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// SPC constants for subgroup size n=5: A2=0.577, D3=0, D4=2.115
+// Constants: control chart factors for subgroups of n = 5
 const A2 = 0.577, D3 = 0, D4 = 2.115;
-const xbarBar = 50.0;
-const rBar = 1.20;
 
-const UCL_x = +(xbarBar + A2 * rBar).toFixed(4);          // 50.6924
-const LCL_x = +(xbarBar - A2 * rBar).toFixed(4);          // 49.3076
-const UWL_x = +(xbarBar + (2 / 3) * A2 * rBar).toFixed(4); // +2σ warning
-const LWL_x = +(xbarBar - (2 / 3) * A2 * rBar).toFixed(4); // -2σ warning
-const UCL_r = +(D4 * rBar).toFixed(4);                    // 2.538 (LCL_r=0 for n=5)
+// Columns: set these to your data's column names
+const SAMPLE = "Sample Number";  // role: sample_id
+const MEAN = "Mean (mm)";  // role: sample_mean
+const RANGE = "Range (mm)";  // role: sample_range
+const UCL = "UCL";  // role: ucl
+const LCL = "LCL";  // role: lcl
+const CENTER = "CL";  // role: center_line
 
-// Shaft diameter sample means and ranges — CNC machining process, 25 subgroups of n=5
-// Samples 12 and 22 breach X-bar control limits; sample 13 breaches R UCL
-const xbarData = [
-  49.82, 50.15, 49.97, 50.31, 49.65,
-  50.08, 50.24, 49.78, 50.43, 50.12,
-  49.88, 50.76, 49.71, 50.19, 49.95,
-  50.38, 49.56, 50.11, 49.83, 50.22,
-  50.64, 49.25, 50.18, 49.91, 50.03,
-];
-const rData = [
-  0.92, 1.15, 1.08, 1.32, 0.87,
-  1.21, 0.95, 1.44, 1.18, 0.76,
-  1.35, 1.09, 2.61, 0.88, 1.22,
-  1.47, 1.03, 0.91, 1.28, 1.16,
-  1.08, 1.39, 0.84, 1.25, 1.10,
-];
-const sampleNums = Array.from({ length: 25 }, (_, i) => i + 1);
+// Data: replace this block with your own records, one object per row
+// (shaft diameter of a CNC machining process, 25 subgroups of n = 5)
+const data = [
+  [49.82, 0.92], [50.15, 1.15], [49.97, 1.08], [50.31, 1.32], [49.65, 0.87],
+  [50.08, 1.21], [50.24, 0.95], [49.78, 1.44], [50.43, 1.18], [50.12, 0.76],
+  [49.88, 1.35], [50.76, 1.09], [49.71, 2.61], [50.19, 0.88], [49.95, 1.22],
+  [50.38, 1.47], [49.56, 1.03], [50.11, 0.91], [49.83, 1.28], [50.22, 1.16],
+  [50.64, 1.08], [49.25, 1.39], [50.18, 0.84], [49.91, 1.25], [50.03, 1.10],
+].map(([mean, range], i) => ({ [SAMPLE]: i + 1, [MEAN]: mean, [RANGE]: range }));
+// X-bar limits per row: X-bar-bar ± A2·R-bar
+const grandMean = data.reduce((s, d) => s + d[MEAN], 0) / data.length;
+const meanRange = data.reduce((s, d) => s + d[RANGE], 0) / data.length;
+data.forEach((d) => {
+  d[CENTER] = grandMean;
+  d[UCL] = grandMean + A2 * meanRange;
+  d[LCL] = grandMean - A2 * meanRange;
+});
 
-// Isolate out-of-control points for red scatter overlay
-const xbarOOC = sampleNums
-  .map((s, i) => (xbarData[i] > UCL_x || xbarData[i] < LCL_x ? [s, xbarData[i]] : null))
-  .filter(Boolean);
-const rOOC = sampleNums
-  .map((s, i) => (rData[i] > UCL_r ? [s, rData[i]] : null))
-  .filter(Boolean);
+// Plot: reads only data and the constants above
+const xbarBar = data[0][CENTER];
+const rBar = data.reduce((s, d) => s + d[RANGE], 0) / data.length;
 
-// --- Init
+const UCL_x = data[0][UCL];
+const LCL_x = data[0][LCL];
+const UWL_x = xbarBar + (2 / 3) * A2 * rBar; // +2σ warning
+const LWL_x = xbarBar - (2 / 3) * A2 * rBar; // -2σ warning
+const UCL_r = D4 * rBar;
+const LCL_r = D3 * rBar;
+
+const samples = data.map((d) => d[SAMPLE]);
+const means = data.map((d) => d[MEAN]);
+const ranges = data.map((d) => d[RANGE]);
+
+// Points beyond the control limits get a red overlay
+const xbarOOC = data.flatMap((d, i) => (d[MEAN] > UCL_x || d[MEAN] < LCL_x ? [[i, d[MEAN]]] : []));
+const rOOC = data.flatMap((d, i) => (d[RANGE] > UCL_r || d[RANGE] < LCL_r ? [[i, d[RANGE]]] : []));
+
+// Axis limits from the data and the control limits
+const xLo = Math.min(...means, LCL_x), xHi = Math.max(...means, UCL_x);
+const rHi = Math.max(...ranges, UCL_r);
+
+const limitLabel = (name, v, color) => ({ formatter: `${name}=${v.toFixed(3)}`, color, fontSize: 14 });
+
 const chart = echarts.init(document.getElementById("container"));
 
 chart.setOption({
@@ -55,32 +71,32 @@ chart.setOption({
       text: "spc-xbar-r · javascript · echarts · anyplot.ai",
       left: "center",
       top: 16,
-      textStyle: { color: t.ink, fontSize: 22, fontWeight: "bold" },
+      textStyle: { color: t.ink, fontSize: 24, fontWeight: "bold" },
     },
     {
       text: "X-bar Chart  —  Shaft Diameter (CNC Machining, n = 5)",
       left: 90,
       top: 60,
-      textStyle: { color: t.ink, fontSize: 15, fontWeight: "normal" },
+      textStyle: { color: t.ink, fontSize: 16, fontWeight: "normal" },
     },
     {
       text: "R Chart  —  Sample Range",
       left: 90,
       top: "50%",
-      textStyle: { color: t.ink, fontSize: 15, fontWeight: "normal" },
+      textStyle: { color: t.ink, fontSize: 16, fontWeight: "normal" },
     },
   ],
 
   grid: [
-    { left: 90, right: 130, top: 92, bottom: "52%" },
-    { left: 90, right: 130, top: "54%", bottom: 62 },
+    { left: 90, right: 160, top: 92, bottom: "52%" },
+    { left: 90, right: 160, top: "54%", bottom: 70 },
   ],
 
   xAxis: [
     {
       gridIndex: 0,
       type: "category",
-      data: sampleNums,
+      data: samples,
       axisLabel: { show: false },
       axisLine: { lineStyle: { color: t.inkSoft } },
       axisTick: { show: false },
@@ -89,12 +105,12 @@ chart.setOption({
     {
       gridIndex: 1,
       type: "category",
-      data: sampleNums,
-      name: "Sample Number",
+      data: samples,
+      name: SAMPLE,
       nameLocation: "middle",
-      nameGap: 38,
-      nameTextStyle: { color: t.inkSoft, fontSize: 14 },
-      axisLabel: { color: t.inkSoft, fontSize: 12 },
+      nameGap: 40,
+      nameTextStyle: { color: t.inkSoft, fontSize: 16 },
+      axisLabel: { color: t.inkSoft, fontSize: 14 },
       axisLine: { lineStyle: { color: t.inkSoft } },
       axisTick: { show: false },
       splitLine: { show: false },
@@ -105,13 +121,13 @@ chart.setOption({
     {
       gridIndex: 0,
       type: "value",
-      name: "Mean (mm)",
+      name: MEAN,
       nameLocation: "middle",
       nameGap: 58,
-      nameTextStyle: { color: t.inkSoft, fontSize: 14 },
-      min: 49.0,
-      max: 51.0,
-      axisLabel: { color: t.inkSoft, fontSize: 12, formatter: (v) => v.toFixed(1) },
+      nameTextStyle: { color: t.inkSoft, fontSize: 16 },
+      min: Math.floor((xLo - 0.05) * 5) / 5,
+      max: Math.ceil((xHi + 0.05) * 5) / 5,
+      axisLabel: { color: t.inkSoft, fontSize: 14, formatter: (v) => v.toFixed(1) },
       axisLine: { show: false },
       axisTick: { show: false },
       splitLine: { lineStyle: { color: t.grid } },
@@ -119,13 +135,13 @@ chart.setOption({
     {
       gridIndex: 1,
       type: "value",
-      name: "Range (mm)",
+      name: RANGE,
       nameLocation: "middle",
       nameGap: 58,
-      nameTextStyle: { color: t.inkSoft, fontSize: 14 },
+      nameTextStyle: { color: t.inkSoft, fontSize: 16 },
       min: 0,
-      max: 3.0,
-      axisLabel: { color: t.inkSoft, fontSize: 12, formatter: (v) => v.toFixed(1) },
+      max: Math.ceil(rHi * 1.1 * 2) / 2,
+      axisLabel: { color: t.inkSoft, fontSize: 14, formatter: (v) => v.toFixed(1) },
       axisLine: { show: false },
       axisTick: { show: false },
       splitLine: { lineStyle: { color: t.grid } },
@@ -139,7 +155,7 @@ chart.setOption({
       type: "line",
       xAxisIndex: 0,
       yAxisIndex: 0,
-      data: xbarData,
+      data: means,
       symbol: "circle",
       symbolSize: 9,
       lineStyle: { color: t.palette[0], width: 2.5 },
@@ -147,32 +163,32 @@ chart.setOption({
       markLine: {
         silent: true,
         symbol: "none",
-        label: { show: true, position: "end", fontSize: 11 },
+        label: { show: true, position: "end", fontSize: 14 },
         data: [
           {
             yAxis: UCL_x,
-            label: { formatter: `UCL=${UCL_x.toFixed(3)}`, color: t.palette[4], fontSize: 11 },
+            label: limitLabel(UCL, UCL_x, t.palette[4]),
             lineStyle: { color: t.palette[4], type: "dashed", width: 2 },
           },
           {
             yAxis: LCL_x,
-            label: { formatter: `LCL=${LCL_x.toFixed(3)}`, color: t.palette[4], fontSize: 11 },
+            label: limitLabel(LCL, LCL_x, t.palette[4]),
             lineStyle: { color: t.palette[4], type: "dashed", width: 2 },
           },
           {
             yAxis: xbarBar,
-            label: { formatter: `CL=${xbarBar.toFixed(3)}`, color: t.ink, fontSize: 11 },
+            label: limitLabel(CENTER, xbarBar, t.ink),
             lineStyle: { color: t.ink, type: "solid", width: 2 },
           },
           {
             yAxis: UWL_x,
-            label: { formatter: "+2σ", color: t.palette[2], fontSize: 11 },
-            lineStyle: { color: t.palette[2], type: "dashed", width: 1.5, opacity: 0.55 },
+            label: { formatter: "+2σ", color: t.palette[2], fontSize: 14 },
+            lineStyle: { color: t.palette[2], type: "dashed", width: 1.5, opacity: 0.85 },
           },
           {
             yAxis: LWL_x,
-            label: { formatter: "−2σ", color: t.palette[2], fontSize: 11 },
-            lineStyle: { color: t.palette[2], type: "dashed", width: 1.5, opacity: 0.55 },
+            label: { formatter: "−2σ", color: t.palette[2], fontSize: 14 },
+            lineStyle: { color: t.palette[2], type: "dashed", width: 1.5, opacity: 0.85 },
           },
         ],
       },
@@ -194,7 +210,7 @@ chart.setOption({
       type: "line",
       xAxisIndex: 1,
       yAxisIndex: 1,
-      data: rData,
+      data: ranges,
       symbol: "circle",
       symbolSize: 9,
       lineStyle: { color: t.palette[0], width: 2.5 },
@@ -202,16 +218,16 @@ chart.setOption({
       markLine: {
         silent: true,
         symbol: "none",
-        label: { show: true, position: "end", fontSize: 11 },
+        label: { show: true, position: "end", fontSize: 14 },
         data: [
           {
             yAxis: UCL_r,
-            label: { formatter: `UCL=${UCL_r.toFixed(3)}`, color: t.palette[4], fontSize: 11 },
+            label: limitLabel(UCL, UCL_r, t.palette[4]),
             lineStyle: { color: t.palette[4], type: "dashed", width: 2 },
           },
           {
             yAxis: rBar,
-            label: { formatter: `CL=${rBar.toFixed(3)}`, color: t.ink, fontSize: 11 },
+            label: limitLabel(CENTER, rBar, t.ink),
             lineStyle: { color: t.ink, type: "solid", width: 2 },
           },
         ],
