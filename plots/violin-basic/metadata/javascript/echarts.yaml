@@ -2,9 +2,9 @@ library: echarts
 language: javascript
 specification_id: violin-basic
 created: '2026-08-26T17:09:47Z'
-updated: '2026-12-14T18:54:03Z'
+updated: '2026-12-14T19:01:32Z'
 generated_by: claude-sonnet
-workflow_run: 49364578624
+workflow_run: 49366079881
 issue: 722
 language_version: 22.23.5
 library_version: 6.1.0
@@ -12,41 +12,35 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/violin-ba
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/violin-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/violin-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/violin-basic/javascript/echarts/plot-dark.html
-quality_score: 85
+quality_score: 86
 review:
   strengths:
   - 'Violin built the idiomatic ECharts way: a custom series whose renderItem maps
     a Silverman-bandwidth Gaussian KDE through api.coord into a mirrored polygon,
     with a second custom series for the quartile box, median and whiskers'
   - Theme-adaptive box fill (elevatedBg with an ink outline and a 2.5 px ink median)
-    keeps the quartile markers and the median readable against every violin in both
-    themes
+    keeps quartile markers and median readable against every violin in both themes
+  - Each violin's KDE grid is scoped to its own data range plus one bandwidth, so
+    every violin ends near its min and max
   - Four sections with clearly distinct shapes (right-skewed, bimodal, moderate, narrow)
     show what a violin reveals beyond a box plot
   - ECharts 6 customValues put category ticks on a value axis; the tooltip gives the
     five-number summary in the HTML view
   weaknesses:
-  - 'SC-02 (both): the violin tails run well past the data range instead of ending
-    near it, against C4: Data Structures (data 59.7–96.2) is drawn down to the 50
-    floor and is cut off flat at 100, and Algorithms (data 57.0–94.9) runs as a thin
-    spike down to 50 and up to 100. That is about 10 points of tail at each end →
-    end each violin within about one bandwidth of its min and max. Likely cause: gridMin/gridMax
-    padded by 3 × the Silverman bandwidth (about 3.8 for the bimodal and moderate
-    sets), then clamped to the axis limits.'
   - 'Suggestion: the Intro Stats scores are clamped at 50 and 100, so that violin
     ends flat at both axis bounds; generating that section strictly inside the range
     would let it taper like the others.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white (#FAF8F1), not pure white.
-      Chrome: dark-ink centered title 'violin-basic · javascript · echarts · anyplot.ai'; axis titles 'Test Score (%)' and 'Course Section'; softer-ink ticks 50–100 and the four course names; subtle horizontal grid only. All readable.
-      Data: four mirrored violins at 0.6 opacity in Imprint order: #009E73 Intro Stats (right-skewed, cut flat at the 50 and 100 bounds), lavender Data Structures (bimodal, about 65 and 89), blue Algorithms (moderate spread around 78), ochre Capstone (narrow, about 90). Each has a cream quartile box with a black median line and whiskers with caps at min and max. The Data Structures and Algorithms tails run as thin spikes to the 50 floor and to 100, well past their whisker ends.
+      Chrome: dark-ink centered title 'violin-basic · javascript · echarts · anyplot.ai'; axis titles 'Test Score (%)' and 'Course Section'; softer-ink ticks 50-100 and the four course names; subtle horizontal grid only. All readable.
+      Data: four mirrored violins at 0.6 opacity in Imprint order: #009E73 Intro Stats (right-skewed, flat at the 50 and 100 bounds where its scores are clamped), lavender Data Structures (bimodal at about 65 and 89, ending near 56 and at 100), blue Algorithms (moderate spread around 78, tapering to about 55 and 97), ochre Capstone (narrow around 90, about 82-100). Each has a cream quartile box with a black median line and whiskers with caps at min and max; every violin now ends close to its whisker caps.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black (#1A1A17), not pure black.
-      Chrome: title, axis titles and tick labels in light ink, all readable; no dark-on-dark. The grid is faint but visible.
-      Data: the violin colors are the same Imprint hues as in the light render. The quartile boxes flip to a dark elevated fill with light outlines and a white median line, clearly visible against each violin. The tails are the same as in the light render.
+      Chrome: title, axis titles and tick labels in light ink, all readable; no dark-on-dark. Grid faint but visible.
+      Data: same Imprint violin hues as the light render. Quartile boxes flip to a dark elevated fill with light outlines and a white median line, clearly visible against each violin. Tails identical to the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -58,35 +52,36 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22, axis names 16, ticks 14, all set explicitly. Every label
+        comment: Title 22, axis names 16, ticks 14, all set explicitly; every label
           reads clearly in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions. Boxes sit inside the violins by design.
+        comment: No text collisions; the quartile boxes sit inside the violins by
+          design.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Violins at 0.6 opacity with outlines. Boxes, median and whiskers
-          are visible in both themes.
+        comment: Violins at 0.6 opacity with a 1.5 px outline; boxes, median and whiskers
+          visible against every violin in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint categories; position on x tells the categories apart, so
-          hue is never the only signal.
+        comment: Imprint categories; x position separates the categories, so hue is
+          never the only signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: The plot fills the landscape canvas with balanced margins. Nothing
-          is clipped.
+        comment: The plot fills the landscape canvas with balanced margins; nothing
+          clipped.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -98,8 +93,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: '#009E73 first, then the Imprint order. Theme backgrounds are correct
-          and the data colors are the same in both renders.'
+        comment: '#009E73 first, then Imprint order; backgrounds #FAF8F1 / #1A1A17;
+          data colors identical in both renders.'
     design_excellence:
       score: 10
       max: 20
@@ -109,15 +104,17 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Clear hierarchy beyond the baseline: elevated-bg box fill against
-          the translucent violins, a heavier 2.5 px median over 1.5 px whiskers.'
+        comment: 'Beyond the baseline: elevated-bg box fill with ink outline against
+          the translucent violins, and a heavier 2.5 px median over 1.5 px inkSoft
+          whiskers gives a clear marker hierarchy.'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: 'Grid density chosen for this chart: only horizontal lines every
-          10 points, no vertical split lines, generous gaps between categories.'
+        comment: 'Grid density chosen for this chart: only horizontal split lines
+          every 10 points, no vertical lines, wide spacing between categories (half-width
+          0.42).'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -125,7 +122,7 @@ review:
         passed: true
         comment: Data displayed; no hierarchy chosen beyond what the spec asks for.
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -133,29 +130,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Mirrored-density violins with inner boxes. No unasked layers.
+        comment: Mirrored-density violins with inner quartile boxes; no unasked layers
+          (C5).
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
+        passed: true
         comment: Mirrored density (C1), quartile box and median in every violin (C3),
-          shared axis not forced to zero; but the tails trail past the data range
-          against C4 (defect line).
+          shared axis not forced to zero with tails ending within about one bandwidth
+          of each violin's data range (C4).
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Categories on x, scores on one shared y axis (50–100), which is not
-          forced to zero.
+        comment: Categories on x, scores on one shared y axis (50-100) fitted to the
+          data; marks at their values.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Mandated title format. Legend N/A: the categories are labeled on
-          the axis.'
+        comment: Mandated title format; legend N/A, the categories are labeled on
+          the axis.
     data_quality:
       score: 15
       max: 15
@@ -165,19 +163,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Skewed, bimodal, moderate and narrow shapes.
+        comment: Right-skewed, bimodal, moderate and narrow shapes show what a violin
+          reveals.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral test scores for course sections.
+        comment: Neutral, plausible test scores for named course sections.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Scores 50–100 with 180 per section, inside the spec's range. The
+        comment: Scores 50-100 with 180 per section, inside the spec's ranges; the
           spec has no Check values.
     code_quality:
       score: 10
@@ -188,9 +187,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports → Columns → Data block (IIFE with the LCG) → math helpers
-          (quantile, KDE) → renderItem callbacks → setOption. Short helpers and ECharts
-          renderItem functions cost nothing.
+        comment: Columns -> Data block (IIFE with the LCG) -> short stats/KDE helpers
+          -> renderItem callbacks -> setOption; helpers and renderItem cost nothing.
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -208,8 +206,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: The KDE and quartiles are needed in code for renderItem, which the
-          library prompt allows. No fake UI.
+        comment: KDE and quartiles are needed in code for renderItem, which the library
+          prompt allows; no fake UI.
       - id: CQ-05
         name: Output & API
         score: 1
@@ -225,26 +223,25 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'custom series with renderItem, api.coord and api.style, with per-item
-          itemStyle carried into the polygon: the idiomatic way to build a violin
-          in ECharts.'
+        comment: 'Custom series with renderItem, api.coord and api.style, per-item
+          itemStyle carried into the polygon, encode on the data: the idiomatic ECharts
+          way to build a violin.'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: true
-        comment: ECharts 6 axisLabel/axisTick customValues place the category ticks
-          on a value axis; a tooltip formatter shows the five-number summary in the
-          HTML.
+        comment: ECharts 6 axisLabel/axisTick customValues place category ticks on
+          a value axis; tooltip formatter gives the five-number summary in the HTML.
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-14T18:50:46Z'
+  rendered_at: '2026-12-14T18:58:20Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
-  - manual-ticks
+  - patches
   - hover-tooltips
   - html-export
   patterns:
@@ -254,5 +251,3 @@ impl_tags:
   - kde
   styling:
   - alpha-blending
-  - minimal-chrome
-  - grid-styling
