@@ -73,7 +73,7 @@ const ITEMS = data.map((d) => {
   const siblings = groups.get(`${d[SECTOR]}|${d[RING]}`);
   const pos = siblings.indexOf(d);
   const n = siblings.length;
-  const margin = SECTOR_WIDTH * 0.18;
+  const margin = SECTOR_WIDTH * 0.3;
   const usable = SECTOR_WIDTH - margin * 2;
   const spread = n === 1 ? usable / 2 : (pos / (n - 1)) * usable;
   return {
@@ -81,15 +81,16 @@ const ITEMS = data.map((d) => {
     sector: d[SECTOR],
     ring: d[RING],
     angle: SECTORS.indexOf(d[SECTOR]) * SECTOR_WIDTH + margin + spread,
-    radius: RINGS.indexOf(d[RING]) + 0.22 + rand() * 0.56, // clear of ring boundaries
+    // neighbours alternate between the inner and outer band of the ring so their labels stack apart
+    radius: RINGS.indexOf(d[RING]) + 0.27 + (pos % 2) * 0.4 + rand() * 0.06, // clear of ring boundaries
   };
 });
 
 // --- Polar geometry, shared between the ECharts polar grid and the manual --
 // --- pixel math used to place the sector/ring text labels ------------------
 const CENTER_X = size.width * 0.5;
-const CENTER_Y = size.height * 0.55;
-const OUTER_R = Math.min(size.width, size.height) * 0.37;
+const CENTER_Y = size.height * 0.53;
+const OUTER_R = Math.min(size.width, size.height) * 0.385;
 const INNER_R = OUTER_R * 0.13;
 
 function polarPoint(radiusValue, angleValue) {
@@ -115,24 +116,49 @@ function edgeSafeAlign(angleValue) {
   const dx = Math.cos(std);
   const dy = Math.sin(std);
   return {
-    align: dx > 0.25 ? "right" : dx < -0.25 ? "left" : "center",
-    verticalAlign: dy > 0.25 ? "top" : dy < -0.25 ? "bottom" : "middle",
+    textAlign: dx > 0.25 ? "right" : dx < -0.25 ? "left" : "center",
+    textVerticalAlign: dy > 0.25 ? "top" : dy < -0.25 ? "bottom" : "middle",
   };
 }
 
-// --- Subtle per-ring background, fading from the near-term core outward ----
+// --- Ring bands over the SWEEP only, fading from the near-term core outward -
 const inkRgb = t.theme === "light" ? "26,26,23" : "240,239,232";
-const ringFills = [0.16, 0.115, 0.07, 0.035].map((a) => `rgba(${inkRgb},${a})`);
+const ringStep = (OUTER_R - INNER_R) / RINGS.length;
+const ringBands = RINGS.map((ring, i) => ({
+  type: "sector",
+  z: 0,
+  shape: {
+    cx: CENTER_X,
+    cy: CENTER_Y,
+    r0: INNER_R + i * ringStep,
+    r: INNER_R + (i + 1) * ringStep,
+    startAngle: -Math.PI / 2,
+    endAngle: ((SWEEP - 90) * Math.PI) / 180,
+    clockwise: true,
+  },
+  style: {
+    fill: `rgba(${inkRgb},${0.16 - (0.125 * i) / Math.max(1, RINGS.length - 1)})`,
+    stroke: t.grid,
+    lineWidth: 1.5,
+  },
+}));
+
+// --- Radial dividers at every sector edge ----------------------------------
+const dividers = Array.from({ length: SECTORS.length + 1 }, (_, i) => {
+  const [x1, y1] = polarPoint(0, i * SECTOR_WIDTH);
+  const [x2, y2] = polarPoint(RINGS.length, i * SECTOR_WIDTH);
+  return { type: "line", z: 1, shape: { x1, y1, x2, y2 }, style: { stroke: t.inkSoft, lineWidth: 1.5, opacity: 0.6 } };
+});
 
 // --- Sector header + ring labels, placed via graphic elements so they can --
 // --- sit beyond the axis's own radius domain and read outward -------------
 const sectorLabels = SECTORS.map((sector, i) => {
   const angle = i * SECTOR_WIDTH + SECTOR_WIDTH / 2;
-  const [x, y] = polarPoint(RINGS.length + 0.35, angle);
+  const [x, y] = polarPoint(RINGS.length + 0.55, angle);
   return {
     type: "text",
-    left: x,
-    top: y,
+    x,
+    y,
     style: {
       text: sector,
       fill: t.palette[i],
@@ -144,18 +170,18 @@ const sectorLabels = SECTORS.map((sector, i) => {
 });
 
 const ringLabels = RINGS.map((ring, i) => {
-  const angle = SWEEP + (360 - SWEEP) / 2; // mid-gap, the empty quarter
-  const [x, y] = polarPoint(i + 0.5, angle);
+  const [x, y] = polarPoint(i + 0.5, 0); // beside the first divider, in the open quarter
   return {
     type: "text",
-    left: x,
-    top: y,
+    x: x - 44,
+    y,
     style: {
       text: ring,
       fill: t.inkSoft,
       fontSize: 13,
       fontStyle: "italic",
-      ...edgeSafeAlign(angle),
+      textAlign: "right",
+      textVerticalAlign: "middle",
     },
   };
 });
@@ -242,9 +268,8 @@ chart.setOption({
     axisLine: { show: false },
     axisTick: { show: false },
     axisLabel: { show: false },
-    splitLine: { lineStyle: { color: t.grid } },
-    splitArea: { show: true, areaStyle: { color: ringFills } },
+    splitLine: { show: false },
   },
-  graphic: [...sectorLabels, ...ringLabels],
+  graphic: [...ringBands, ...dividers, ...sectorLabels, ...ringLabels],
   series,
 });
