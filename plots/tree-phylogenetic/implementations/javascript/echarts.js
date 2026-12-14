@@ -1,160 +1,118 @@
 // anyplot.ai
 // tree-phylogenetic: Phylogenetic Tree Diagram
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 95/100 | Created: 2026-09-09
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-14
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: primate phylogeny from mitochondrial DNA divergence --------------
-// Each node carries `length` = branch length to its parent, in substitutions
-// per site. `clade` marks the root of one of the four highlighted lineages;
-// descendants inherit it. Values are illustrative, not a literal alignment.
-const TREE = {
-  name: "Root",
-  length: 0,
-  children: [
-    {
-      name: "Prosimians",
-      length: 0.32,
-      clade: 0,
-      children: [
-        { name: "Lemur", length: 0.28, children: [] },
-        { name: "Galago", length: 0.3, children: [] },
-      ],
-    },
-    {
-      name: "Anthropoidea",
-      length: 0.32,
-      children: [
-        {
-          name: "New World Monkeys",
-          length: 0.18,
-          clade: 1,
-          children: [
-            { name: "Marmoset", length: 0.14, children: [] },
-            { name: "Squirrel Monkey", length: 0.13, children: [] },
-          ],
-        },
-        {
-          name: "Catarrhini",
-          length: 0.14,
-          children: [
-            {
-              name: "Old World Monkeys",
-              length: 0.1,
-              clade: 2,
-              children: [
-                { name: "Baboon", length: 0.06, children: [] },
-                { name: "Macaque", length: 0.055, children: [] },
-              ],
-            },
-            {
-              name: "Apes",
-              length: 0.09,
-              clade: 3,
-              children: [
-                { name: "Gibbon", length: 0.085, children: [] },
-                {
-                  name: "Great Apes",
-                  length: 0.045,
-                  children: [
-                    { name: "Orangutan", length: 0.065, children: [] },
-                    {
-                      name: "African Apes",
-                      length: 0.035,
-                      children: [
-                        { name: "Gorilla", length: 0.045, children: [] },
-                        {
-                          name: "Human-Chimp",
-                          length: 0.02,
-                          children: [
-                            { name: "Chimpanzee", length: 0.018, children: [] },
-                            { name: "Human", length: 0.018, children: [] },
-                          ],
-                        },
-                      ],
-                    },
-                  ],
-                },
-              ],
-            },
-          ],
-        },
-      ],
-    },
-  ],
-};
+// Columns: set these to your data's column names
+const NODE = "Node"; // role: species_names
+const PARENT = "Parent"; // role: newick_string
+const LENGTH = "Branch length (substitutions per site)"; // role: branch_lengths
+const CLADE = "Clade"; // role: extra
 
-const CLADE_NAMES = ["Prosimians", "New World Monkeys", "Old World Monkeys", "Apes (Hominoidea)"];
+// Data: replace this block with your own tree, one row per node in depth-first
+// order (the root has Parent null). Branch length is the distance to the
+// parent; CLADE names the root of a highlighted lineage, descendants inherit it.
+// Primate phylogeny from mitochondrial DNA divergence; values are illustrative.
+const data = [
+  { [NODE]: "Root", [PARENT]: null, [LENGTH]: 0, [CLADE]: null },
+  { [NODE]: "Prosimians", [PARENT]: "Root", [LENGTH]: 0.32, [CLADE]: "Prosimians" },
+  { [NODE]: "Lemur", [PARENT]: "Prosimians", [LENGTH]: 0.28, [CLADE]: null },
+  { [NODE]: "Galago", [PARENT]: "Prosimians", [LENGTH]: 0.3, [CLADE]: null },
+  { [NODE]: "Anthropoidea", [PARENT]: "Root", [LENGTH]: 0.32, [CLADE]: null },
+  { [NODE]: "New World Monkeys", [PARENT]: "Anthropoidea", [LENGTH]: 0.18, [CLADE]: "New World Monkeys" },
+  { [NODE]: "Marmoset", [PARENT]: "New World Monkeys", [LENGTH]: 0.14, [CLADE]: null },
+  { [NODE]: "Squirrel Monkey", [PARENT]: "New World Monkeys", [LENGTH]: 0.13, [CLADE]: null },
+  { [NODE]: "Catarrhini", [PARENT]: "Anthropoidea", [LENGTH]: 0.14, [CLADE]: null },
+  { [NODE]: "Old World Monkeys", [PARENT]: "Catarrhini", [LENGTH]: 0.1, [CLADE]: "Old World Monkeys" },
+  { [NODE]: "Baboon", [PARENT]: "Old World Monkeys", [LENGTH]: 0.06, [CLADE]: null },
+  { [NODE]: "Macaque", [PARENT]: "Old World Monkeys", [LENGTH]: 0.055, [CLADE]: null },
+  { [NODE]: "Apes", [PARENT]: "Catarrhini", [LENGTH]: 0.09, [CLADE]: "Apes (Hominoidea)" },
+  { [NODE]: "Gibbon", [PARENT]: "Apes", [LENGTH]: 0.085, [CLADE]: null },
+  { [NODE]: "Great Apes", [PARENT]: "Apes", [LENGTH]: 0.045, [CLADE]: null },
+  { [NODE]: "Orangutan", [PARENT]: "Great Apes", [LENGTH]: 0.065, [CLADE]: null },
+  { [NODE]: "African Apes", [PARENT]: "Great Apes", [LENGTH]: 0.035, [CLADE]: null },
+  { [NODE]: "Gorilla", [PARENT]: "African Apes", [LENGTH]: 0.045, [CLADE]: null },
+  { [NODE]: "Human-Chimp", [PARENT]: "African Apes", [LENGTH]: 0.02, [CLADE]: null },
+  { [NODE]: "Chimpanzee", [PARENT]: "Human-Chimp", [LENGTH]: 0.018, [CLADE]: null },
+  { [NODE]: "Human", [PARENT]: "Human-Chimp", [LENGTH]: 0.018, [CLADE]: null },
+];
 
-// --- Layout: cumulative branch length -> x, leaf order -> y -----------------
-// Rectangular phylogram: each parent/child pair is joined via an invisible
-// corner node so branches meet at right angles, the classic cladogram style.
-const nodes = [];
-const edges = [];
-let leafCount = 0;
+// Plot: reads only data and the constants above
+const cladeNames = [...new Set(data.map((d) => d[CLADE]).filter((c) => c != null))];
+const childrenOf = new Map(data.map((d) => [d[NODE], []]));
+data.forEach((d) => d[PARENT] != null && childrenOf.get(d[PARENT]).push(d));
+const root = data.find((d) => d[PARENT] == null);
 
 function colorFor(clade) {
   return clade == null ? t.muted : t.palette[clade];
 }
 
-function walk(node, parentX, inheritedClade) {
-  const x = parentX + node.length;
-  const clade = node.clade != null ? node.clade : inheritedClade;
-  const isLeaf = node.children.length === 0;
+// Layout: cumulative branch length -> x, leaf order -> y. Each parent/child
+// pair is joined via an invisible corner node so branches meet at right angles.
+const nodes = [];
+const edges = [];
+let leafCount = 0;
 
-  if (isLeaf) {
+function walk(row, parentX, inheritedClade) {
+  const x = parentX + row[LENGTH];
+  const own = row[CLADE] != null ? cladeNames.indexOf(row[CLADE]) : null;
+  const clade = own != null ? own : inheritedClade;
+  const kids = childrenOf.get(row[NODE]);
+
+  if (kids.length === 0) {
     const y = leafCount;
     leafCount += 1;
     nodes.push({
-      name: node.name,
+      name: row[NODE],
       x,
       y,
-      length: node.length,
+      length: row[LENGTH],
       symbolSize: 16,
-      category: clade,
+      category: clade ?? undefined,
       itemStyle: clade == null ? { color: t.muted } : undefined,
       label: { show: true, position: "right", distance: 8, color: t.ink, fontSize: 15, fontWeight: 500 },
     });
-    return { x, y, name: node.name };
+    return { x, y, name: row[NODE] };
   }
 
-  const childResults = node.children.map((child) => walk(child, x, clade));
+  const childResults = kids.map((kid) => walk(kid, x, clade));
   const ys = childResults.map((c) => c.y);
   const y = (Math.min(...ys) + Math.max(...ys)) / 2;
 
   nodes.push({
-    name: node.name,
+    name: row[NODE],
     x,
     y,
-    length: node.length,
+    length: row[LENGTH],
     symbolSize: 9,
-    category: clade,
+    category: clade ?? undefined,
     itemStyle: clade == null ? { color: t.muted } : undefined,
     label: { show: false },
   });
 
   childResults.forEach((child, i) => {
-    const childClade = node.children[i].clade != null ? node.children[i].clade : clade;
-    const corner = `${node.name}->${child.name}`;
+    const kid = kids[i];
+    const childClade = kid[CLADE] != null ? cladeNames.indexOf(kid[CLADE]) : clade;
+    const corner = `${row[NODE]}->${child.name}`;
     nodes.push({ name: corner, x, y: child.y, symbolSize: 0, silent: true, label: { show: false } });
-    edges.push({ source: node.name, target: corner, color: colorFor(childClade) });
+    edges.push({ source: row[NODE], target: corner, color: colorFor(childClade) });
     edges.push({ source: corner, target: child.name, color: colorFor(childClade) });
   });
 
-  return { x, y, name: node.name };
+  return { x, y, name: row[NODE] };
 }
 
-walk(TREE, 0, null);
+walk(root, 0, null);
 
-// The shallowest split in the tree (Human-Chimp, 0.018) is the natural focal
-// point for a callout — annotate it directly on the static PNG.
-const focalNode = nodes.find((n) => n.name === "Human-Chimp");
+// Focal point: the internal branch with the smallest length (the root has none).
+const internal = data.filter((d) => d[PARENT] != null && childrenOf.get(d[NODE]).length > 0);
+const shortest = internal.reduce((a, b) => (b[LENGTH] < a[LENGTH] ? b : a));
+const focalNode = nodes.find((n) => n.name === shortest[NODE]);
 
-// --- Init ---------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option ---------------------------------------------------------------
 chart.setOption({
   animation: false,
   color: t.palette,
@@ -166,7 +124,7 @@ chart.setOption({
     textStyle: { color: t.ink, fontSize: 22, fontWeight: 600 },
   },
   legend: {
-    data: CLADE_NAMES,
+    data: cladeNames,
     top: 58,
     left: "center",
     itemWidth: 16,
@@ -182,7 +140,7 @@ chart.setOption({
     formatter: (params) => {
       const d = params.data;
       if (!d || !d.symbolSize) return "";
-      const cladeLabel = d.category != null ? CLADE_NAMES[d.category] : "Unclustered (basal split)";
+      const cladeLabel = d.category != null ? cladeNames[d.category] : "Unclustered (basal split)";
       const branch = typeof d.length === "number" ? `${d.length.toFixed(3)} subst./site` : "—";
       return (
         `<b>${d.name}</b><br/>Clade: ${cladeLabel}<br/>` +
@@ -218,12 +176,13 @@ chart.setOption({
       layout: "none",
       symbol: "circle",
       edgeSymbol: ["none", "none"],
-      categories: CLADE_NAMES.map((name, i) => ({ name, itemStyle: { color: t.palette[i] } })),
+      categories: cladeNames.map((name, i) => ({ name, itemStyle: { color: t.palette[i] } })),
       data: nodes.map((n) => ({
         name: n.name,
         value: [n.x, n.y],
         symbolSize: n.symbolSize,
         category: n.category,
+        length: n.length,
         itemStyle: n.itemStyle,
         label: n.label,
         silent: n.silent,
@@ -243,7 +202,7 @@ chart.setOption({
       z: 2,
     },
     {
-      // Static callout on the shortest split (Human-Chimp) — a zero-size,
+      // Static callout on the shortest internal branch: a zero-size,
       // non-interactive scatter point used purely to place its label.
       type: "scatter",
       coordinateSystem: "cartesian2d",
@@ -255,14 +214,14 @@ chart.setOption({
           symbolSize: 0,
           label: {
             show: true,
-            formatter: "Shortest split:\nHuman-Chimpanzee (0.018)",
+            formatter: `Shortest internal branch:\n${shortest[NODE]} (${shortest[LENGTH].toFixed(3)})`,
             position: "left",
-            distance: 18,
+            distance: 70,
             align: "right",
             color: t.inkSoft,
-            fontSize: 12,
+            fontSize: 14,
             fontStyle: "italic",
-            lineHeight: 16,
+            lineHeight: 18,
           },
         },
       ],
