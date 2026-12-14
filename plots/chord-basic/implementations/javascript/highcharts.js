@@ -1,7 +1,7 @@
 // anyplot.ai
 // chord-basic: Basic Chord Diagram
 // Library: highcharts 12.6.0 | JavaScript 22.22.3
-// Quality: 93/100 | Created: 2026-06-17
+// Quality: pending | Created: 2026-06-17
 //# anyplot-orientation: square
 
 // Highcharts' dependency-wheel / sankey chord series lives in an add-on module
