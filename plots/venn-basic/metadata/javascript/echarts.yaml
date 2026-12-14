@@ -2,9 +2,9 @@ library: echarts
 language: javascript
 specification_id: venn-basic
 created: '2026-09-09T21:19:52Z'
-updated: '2026-12-14T18:51:42Z'
+updated: '2026-12-14T18:59:45Z'
 generated_by: claude-sonnet
-workflow_run: 49363882751
+workflow_run: 49365587390
 issue: 2444
 language_version: 22.23.5
 library_version: 6.1.0
@@ -12,54 +12,36 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/venn-basi
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/venn-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/venn-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/venn-basic/javascript/echarts/plot-dark.html
-quality_score: 78
+quality_score: 86
 review:
   strengths:
-  - Region counts are derived from the inclusive set rows by inclusion-exclusion (55/40/40/30/20/15/15),
-    so the labels stay correct when the data block is replaced
-  - Every label carries an ink fill with a page-color halo, so counts read on all
-    seven blended fills in both themes
-  - Circle radii scale with sqrt(set total), so Python (120) is the largest and SQL
-    (90) the smallest circle
-  - 'Set names with totals sit outside their circles, and the basic variant stays
-    clean: circles, set labels and region counts only'
+  - Exclusive region counts derived by inclusion-exclusion from the inclusive rows
+    (55/40/40/30/20/15/15), correct for any replaced data block
+  - Circle areas follow sqrt(set total) and each pair's center distance is solved
+    so its lens area equals the pair's inclusive row
+  - Circles, set labels and counts are ECharts custom series whose renderItem reads
+    the data through api.value
+  - Ink text with a page-color halo stays readable on every blended fill in both themes
   - Imprint positions 1-3 at 0.55 alpha with page-color outlines; categorical colors
     identical across themes
   weaknesses:
-  - 'SC-02 (both): the overlap areas ignore the intersection sizes - every pair of
-    centers sits at the same fixed distance (centerOffset = r * 0.62 on fixed angles),
-    so the triple region (15) is drawn larger than the Python∩SQL-only region (20)
-    and the lenses for AB=45, AC=35, BC=30 inclusive are near-equal → choose each
-    pair''s center distance from its inclusive intersection size (two-circle lens
-    area vs. the pair row), then place the third center from the two distances. Likely
-    cause: the constant centerOffset and the fixed [150, 30, 270] angles.'
-  - 'VQ-05 (both): an empty band of about 13 % of the canvas height sits between the
-    title and the top of the circles, and the three circles fill only the middle of
-    the square canvas → enlarge the diagram about 10-15 % (r factor 0.22 → about 0.25)
-    and keep the set labels inside the canvas. Likely cause: r = Math.min(width, height)
-    * 0.22.'
-  - 'LM-01 (code): the file draws the data itself - the circles (lines 83-91) and
-    region counts (lines 127-145) are graphic elements and no series holds data; ECharts
-    has no Venn series, so a custom series whose renderItem draws one circle per data
-    row would hand the sets to the library. Likely cause: graphic.elements as the
-    only drawing layer.'
-  - 'Suggestion: the title at 22 px spans about 37 % of the square canvas; a slightly
-    larger title would balance the 28 px set labels.'
+  - 'Suggestion: the empty band between the title and the top of the circles could
+    be reduced by centering the diagram slightly higher (originY at 0.54 of the height).'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title "venn-basic · javascript · echarts · anyplot.ai" in dark ink, centered at the top; set labels "Python 120" (upper left), "JavaScript 100" (upper right) and "SQL 90" (bottom) in bold dark ink with a page-color halo, outside or on the edge of their circles; seven region counts (55, 40, 40, 30, 20, 15, 15) in bold dark ink with halo, each inside its region. All text readable.
-      Data: three translucent circles - Python #009E73 green (largest), JavaScript #C475FD lavender, SQL #4467A3 blue (smallest) - at 0.55 alpha with page-color outlines; overlaps read as blends, the triple overlap darkest. First series is #009E73.
+      Chrome: title "venn-basic · javascript · echarts · anyplot.ai" centered at the top in dark ink; set labels "Python 120" (upper left), "JavaScript 100" (upper right), "SQL 90" (bottom) in bold dark ink outside their circles; seven region counts 55, 40, 40, 30, 20, 15, 15 in bold dark ink with a page-color halo, each inside its region. All text readable.
+      Data: three translucent circles - Python #009E73 green (largest), JavaScript #C475FD lavender, SQL #4467A3 blue - at 0.55 alpha with page-color outlines; overlaps read as blends, triple overlap darkest. First series is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, set labels and region counts in light ink with a dark halo; circle outlines flip to the dark page color. No dark-on-dark text.
-      Data: the same three Imprint colors as the light render (identical alpha); blends darker on the dark page but every region and count stays distinct; brand green visible.
+      Chrome: title, set labels and counts in light ink with a dark halo; circle outlines flip to the dark page color. No dark-on-dark text.
+      Data: the same three Imprint colors and alpha as the light render; blends darker on the dark page but every region and count distinct; brand green visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -67,35 +49,36 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly (title 22, set labels 28, region counts
-          26 px); ink text with page-color halo reads on every fill in both themes
+        comment: Title 22 px, set labels 28 px, region counts 26 px (CSS px in the
+          1200 mount), all set explicitly; ink text with a page-color halo reads on
+          every fill in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with other text; set labels sit outside or on the
-          edge of their circles
+        comment: No text collides with other text; set labels sit outside their circles
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Three circles and all seven region counts clearly visible
+        comment: Three circles and all seven region counts clearly visible in both
+          themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 0.55 alpha blends keep single, double and triple regions apart by
-          lightness, not hue alone
+        comment: Green, lavender and blue differ in hue and lightness; single, double
+          and triple regions separate by lightness
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Empty band between title and circles; the diagram could be somewhat
-          larger (defect line)
+        passed: true
+        comment: Diagram with its outside set labels fills the square canvas below
+          the title; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -118,15 +101,15 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Beyond baseline: page-color halo on every label decided for legibility
-          on blended fills, set name over its total as a two-line bold label'
+        comment: 'Beyond baseline: page-color halo on every count decided for legibility
+          on blended fills; set name over its total as a two-line bold label'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: 'Beyond baseline: page-color circle outlines separate the blends
-          cleanly; region labels placed per region from the layout geometry'
+        comment: 'Beyond baseline: page-color circle outlines separate the blends;
+          each region count placed at the grid point farthest from every circle edge'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -134,7 +117,7 @@ review:
         passed: false
         comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -142,20 +125,23 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Three-set Venn with no additions
+        comment: Three-set Venn, no additions
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'C1, C2, C4, C5 met; C3 partly missed: overlap areas do not follow
-          the intersection sizes (defect line)'
+        passed: true
+        comment: 'C1-C5 met: three named circles, all seven regions with exclusive
+          counts, sqrt-scaled areas (Python largest), translucent distinct colors
+          with outlines, no extras; each pair''s lens area equals its inclusive intersection
+          row'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Layout-positioned type; region counts derived correctly
+        comment: Layout-positioned type; counts derived correctly from the inclusive
+          rows
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -171,21 +157,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All seven regions present with distinct counts
+        comment: All seven regions present, single, pairwise and triple
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Engineer language-skills survey (Python, JavaScript, SQL), real and
-          neutral
+        comment: 'Engineer language-skills survey (Python, JavaScript, SQL): real
+          and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: 'Checked inclusion-exclusion: 55/40/40/30/20/15/15 from inclusive
-          rows 120/100/90/45/35/30/15; plausible survey scale'
+          rows 120/100/90/45/35/30/15 in code and render; plausible survey scale'
     code_quality:
       score: 10
       max: 10
@@ -195,8 +181,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; only short helpers (inclusive, exclusive, polar, hexToRgba,
-          regionPosition) above first use
+        comment: Top to bottom; only short math/layout helpers above first use and
+          a named renderItem
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -214,45 +200,45 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Exclusive counts by a compact inclusion-exclusion loop; no fake UI
+        comment: Compact inclusion-exclusion; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'echarts.init on #container, animation:false, harness writes PNG+HTML'
+        comment: 'echarts.init on #container, animation:false; harness writes PNG+HTML'
     library_mastery:
-      score: 0
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 0
+        score: 4
         max: 5
         passed: false
-        comment: 'The file draws the data: circles and counts are graphic elements,
-          no series holds data (defect line)'
+        comment: 'Library draws the data: a custom series with coordinateSystem ''none''
+          holds one circle per set and one text item per region, renderItem reads
+          them via api.value - the ECharts route for a type without a built-in series'
       - id: LM-02
         name: Distinctive Features
-        score: 0
+        score: 2
         max: 5
         passed: false
-        comment: 'The file draws the data: no LM credit'
+        comment: renderItem returning circle and text graphic elements from series
+          data is a distinctive ECharts feature
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-14T18:47:46Z'
-  drawn_by_file: no_data
+  rendered_at: '2026-12-14T18:56:18Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - patches
-  - html-export
-  patterns:
-  - data-generation
+  - layer-composition
+  patterns: []
   dataprep: []
   styling:
   - alpha-blending
-  - edge-highlighting
   - minimal-chrome
+  - publication-ready
