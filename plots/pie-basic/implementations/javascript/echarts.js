@@ -1,7 +1,7 @@
 // anyplot.ai
 // pie-basic: Basic Pie Chart
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-14
+// Quality: 86/100 | Updated: 2026-12-14
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -84,7 +84,7 @@ chart.setOption({
     {
       name: SHARE,
       type: "pie",
-      radius: ["0%", "60%"],
+      radius: ["0%", "69%"],
       center: ["50%", "52%"],
       startAngle: 90,
       selectedMode: "single",
