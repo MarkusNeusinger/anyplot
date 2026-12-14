@@ -9,35 +9,55 @@ const t = window.ANYPLOT_TOKENS;
 // anchor locally (see prompts/default-style-guide.md "Theme-adaptive Chrome").
 const inkMuted = t.theme === "dark" ? "#A8A79F" : "#6B6A63";
 
-// --- Data (in-memory, deterministic) ---------------------------------------
-const total = 100;
-const gridCols = 10;
-const gridRows = 10;
-
+// Constants
 // Sentiment/polarity semantic exception: satisfied -> green, dissatisfied ->
-// red, neutral -> the theme-adaptive muted anchor (default-style-guide.md
-// "Color Philosophy" -> "Semantic exception").
-const categories = [
-  { name: "Satisfied", count: 47, color: t.palette[0] },
-  { name: "Neutral", count: 31, color: inkMuted },
-  { name: "Dissatisfied", count: 22, color: t.palette[4] },
+// red, neutral and any unlisted remainder -> the theme-adaptive muted anchor
+// (default-style-guide.md "Color Philosophy" -> "Semantic exception").
+// Other category names fall back to the Imprint palette by position.
+const SEMANTIC = { Satisfied: t.palette[0], Neutral: inkMuted, Dissatisfied: t.palette[4] };
+const GRID_COLS = 10; // grid layout follows the total: 10 wide, as many rows as needed
+// Extra breathing room between dots (uniform size is a spec requirement, so
+// the gutter comes from spacing the grid coordinates, not shrinking dots).
+const GUTTER = 1.12;
+
+// Columns: set these to your data's column names
+const CATEGORY = "Response"; // role: category
+const COUNT = "Respondents"; // role: count
+const TOTAL = "Survey size"; // role: total
+
+// Data: replace this block with your own records, one object per row
+const data = [
+  { [CATEGORY]: "Satisfied", [COUNT]: 47, [TOTAL]: 100 },
+  { [CATEGORY]: "Neutral", [COUNT]: 31, [TOTAL]: 100 },
+  { [CATEGORY]: "Dissatisfied", [COUNT]: 22, [TOTAL]: 100 },
 ];
+
+// Plot: reads only data and the constants above
+const total = data[0][TOTAL];
+const gridRows = Math.ceil(total / GRID_COLS);
+
+// Dots the listed categories do not cover stay in the grid as a muted remainder.
+const listed = data.reduce((sum, d) => sum + d[COUNT], 0);
+const categories = data.map((d, i) => ({
+  name: d[CATEGORY],
+  count: d[COUNT],
+  color: SEMANTIC[d[CATEGORY]] ?? t.palette[i],
+}));
+if (listed < total) {
+  categories.push({ name: "Other", count: total - listed, color: inkMuted });
+}
 
 const majority = categories.reduce((a, b) => (b.count > a.count ? b : a));
 const majorityPct = Math.round((majority.count / total) * 100);
 
-// Extra breathing room between dots (uniform size is a spec requirement, so
-// the gutter comes from spacing the grid coordinates, not shrinking dots).
-const gutter = 1.12;
-
 // Fill dots left-to-right, top-to-bottom, sequentially across categories.
 let cursor = 0;
 const series = categories.map((cat) => {
-  const data = [];
+  const points = [];
   for (let i = 0; i < cat.count; i += 1, cursor += 1) {
-    data.push([
-      (cursor % gridCols) * gutter,
-      Math.floor(cursor / gridCols) * gutter,
+    points.push([
+      (cursor % GRID_COLS) * GUTTER,
+      Math.floor(cursor / GRID_COLS) * GUTTER,
     ]);
   }
   const pct = Math.round((cat.count / total) * 100);
@@ -59,12 +79,12 @@ const series = categories.map((cat) => {
         ],
       },
     },
-    data,
+    data: points,
   };
 });
 
-// --- Chart -------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "scatter",
     backgroundColor: "transparent",
@@ -72,22 +92,23 @@ Highcharts.chart("container", {
     style: { fontFamily: "inherit" },
   },
   credits: { enabled: false },
+  colors: t.palette,
   title: {
     text: "dot-matrix-proportional · javascript · highcharts · anyplot.ai",
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
   subtitle: {
-    text: `Customer satisfaction survey · 100 respondents, one dot each — ${majority.name} leads at ${majorityPct}%`,
+    text: `Customer satisfaction survey · ${total} respondents, one dot each — ${majority.name} leads at ${majorityPct}%`,
     style: { color: t.inkSoft, fontSize: "14px" },
   },
   xAxis: {
     min: -0.65,
-    max: (gridCols - 1) * gutter + 0.65,
+    max: (GRID_COLS - 1) * GUTTER + 0.65,
     visible: false,
   },
   yAxis: {
     min: -0.65,
-    max: (gridRows - 1) * gutter + 0.65,
+    max: (gridRows - 1) * GUTTER + 0.65,
     reversed: true,
     title: { text: null },
     visible: false,
