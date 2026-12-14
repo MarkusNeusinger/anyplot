@@ -1,7 +1,7 @@
 // anyplot.ai
 // survival-kaplan-meier: Kaplan-Meier Survival Plot
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 88/100 | Updated: 2026-12-14
+// Quality: 89/100 | Updated: 2026-12-14
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -62,7 +62,7 @@ const kaplanMeier = (observations) => {
     steps.push({ time, survival, lower, upper });
   }
   const censorTimes = sorted.filter((o) => o.event === 0).map((o) => o.time);
-  return { steps, censorTimes, n: sorted.length };
+  return { steps, censorTimes, n: sorted.length, lastTime: sorted[sorted.length - 1].time };
 };
 
 const survivalAt = (steps, time) => {
@@ -126,17 +126,18 @@ const medians = kms.map((km) => medianSurvival(km.steps));
 const pValue = groups.length === 2 ? logRankPValue(observationsByGroup[0], observationsByGroup[1]) : null;
 
 // --- Series construction ------------------------------------------------------
-const AXIS_MAX = Math.ceil(Math.max(...kms.flatMap((km) => km.steps.map((s) => s.time))) / 5) * 5;
+const AXIS_MAX = Math.ceil(Math.max(...kms.map((km) => km.lastTime)));
 
-const extendToAxisMax = (steps) => {
+// Each curve runs to its arm's last observed time, never past the follow-up.
+const extendToLastObserved = (steps, lastTime) => {
   const last = steps[steps.length - 1];
-  return last.time < AXIS_MAX ? [...steps, { ...last, time: AXIS_MAX }] : steps;
+  return last.time < lastTime ? [...steps, { ...last, time: lastTime }] : steps;
 };
 
 const groupSeries = groups.flatMap((group, i) => {
   const km = kms[i];
   const color = t.palette[i];
-  const extended = extendToAxisMax(km.steps);
+  const extended = extendToLastObserved(km.steps, km.lastTime);
   const censorData = km.censorTimes.map((time) => [time, survivalAt(km.steps, time)]);
   const stackKey = `ci-${group}`;
   return [
@@ -171,7 +172,7 @@ const groupSeries = groups.flatMap((group, i) => {
       symbol: "none",
       lineStyle: { width: 3, color },
       itemStyle: { color },
-      endLabel: { show: true, formatter: group, color, fontSize: 13, fontWeight: 600, distance: 10 },
+      endLabel: { show: true, formatter: group, color, fontSize: 14, fontWeight: 600, distance: 10 },
       clip: false,
       z: 3,
       ...(medians[i] == null
@@ -223,7 +224,7 @@ const dropLines = groups.flatMap((group, i) =>
 );
 
 // --- At-risk table (below the plot, own grid sharing the time scale) --------
-const AT_RISK_STEP = Math.max(1, Math.round(AXIS_MAX * 0.15));
+const AT_RISK_STEP = Math.max(1, Math.ceil(AXIS_MAX / 6));
 const atRiskTimes = [];
 for (let time = 0; time <= AXIS_MAX; time += AT_RISK_STEP) atRiskTimes.push(time);
 
@@ -242,7 +243,17 @@ const atRiskSeries = groups.map((group, i) => {
   };
 });
 
-const series = [...groupSeries, ...dropLines, ...atRiskSeries];
+// Legend-only key for the median diamonds (no data, so nothing is drawn).
+const medianKey = {
+  name: "Median survival",
+  type: "scatter",
+  data: [],
+  symbol: "diamond",
+  symbolSize: 12,
+  itemStyle: { color: t.inkSoft },
+};
+
+const series = [...groupSeries, ...dropLines, ...atRiskSeries, medianKey];
 
 // 50%-survival reference line, attached to the first curve series.
 if (groups.length > 0) {
@@ -250,7 +261,7 @@ if (groups.length > 0) {
     silent: true,
     symbol: "none",
     lineStyle: { type: "dashed", color: t.inkSoft, opacity: 0.5, width: 1 },
-    label: { show: false },
+    label: { show: true, formatter: "50% survival", position: "insideStartTop", color: t.inkSoft, fontSize: 14 },
     data: [{ yAxis: 0.5 }],
   };
 }
@@ -280,7 +291,11 @@ chart.setOption({
   },
   tooltip: { trigger: "axis" },
   legend: {
-    data: groups.map((group, i) => `${group} (n=${kms[i].n})`),
+    data: [
+      ...groups.map((group, i) => `${group} (n=${kms[i].n})`),
+      ...groups.map((group) => ({ name: `${group} censored`, icon: "path://M0,0H3V14H0Z" })),
+      "Median survival",
+    ],
     top: 126,
     textStyle: { color: t.ink, fontSize: 16 },
   },
@@ -289,7 +304,7 @@ chart.setOption({
       type: "text",
       left: 140,
       top: 674,
-      style: { text: "No. at Risk", fill: t.inkSoft, fontSize: 13, fontWeight: 600 },
+      style: { text: "No. at Risk", fill: t.inkSoft, fontSize: 14, fontWeight: 600 },
     },
   ],
   grid: [
@@ -317,7 +332,7 @@ chart.setOption({
       min: 0,
       max: AXIS_MAX,
       interval: AT_RISK_STEP,
-      axisLabel: { color: t.inkSoft, fontSize: 13 },
+      axisLabel: { color: t.inkSoft, fontSize: 14 },
       axisLine: { lineStyle: { color: t.inkSoft } },
       axisTick: { show: false },
       splitLine: { show: false },
@@ -345,7 +360,7 @@ chart.setOption({
       inverse: true,
       axisLabel: {
         color: (value, index) => t.palette[index],
-        fontSize: 13,
+        fontSize: 14,
         fontWeight: 500,
         margin: 14,
       },
