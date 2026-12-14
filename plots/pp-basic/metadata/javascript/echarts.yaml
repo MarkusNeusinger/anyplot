@@ -2,9 +2,9 @@ library: echarts
 language: javascript
 specification_id: pp-basic
 created: '2026-06-09T22:19:00Z'
-updated: '2026-12-14T16:27:16Z'
+updated: '2026-12-14T16:35:06Z'
 generated_by: claude-sonnet
-workflow_run: 49333410898
+workflow_run: 49335272851
 issue: 4587
 language_version: 22.23.5
 library_version: 6.1.0
@@ -12,71 +12,62 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/pp-basic/
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/pp-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/pp-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/pp-basic/javascript/echarts/plot-dark.html
-quality_score: 81
+quality_score: 83
 review:
   strengths:
   - 'Correct P-P construction: sorted sample, Weibull i/(n+1) plotting positions against
     a fitted normal CDF, every point at its computed value'
-  - Square plot area with both axes fixed to 0-1 at 0.25 steps, so the dashed diagonal
-    runs exactly corner to corner
-  - 'Fully token-driven chrome: title, axis names, ticks, axis lines and grid flip
+  - Square 1000x1000 grid with both axes fixed to 0-1 at 0.25 steps, so the dashed
+    diagonal runs exactly corner to corner
+  - 'Fully token-driven chrome: title, axis titles, ticks, axis lines and grid flip
     cleanly between themes while the #009E73 points stay identical'
-  - Density-appropriate markers (size 7, alpha 0.75, thin page-colored outline) and
-    z-ordering that keeps the points above the reference line
-  - 'Adaptable layout: column constants and a marked Data block that ends in an array
-    of records'
+  - The legend names the measured quantity and the sample size ('Fill weight (g),
+    n = 200'), so the scenario reads on the chart
+  - Density-appropriate markers (size 7, opacity 0.75, thin page-colored outline)
+    drawn above the reference line
   weaknesses:
-  - 'VQ-01 (both): the axis titles are set at 14px, below the ECharts reference of
-    16px, and read the same size as the 14px tick labels → 16px (+2px) so they rank
-    above the ticks. Likely cause: nameTextStyle fontSize: 14 on both axes.'
-  - 'DQ-02 (both): the chart never names what was measured; the legend reads only
-    ''Observations'' and the column constant is ''Observed value'', so the process-measurement
-    scenario lives only in a code comment → name the measured quantity in the series
-    label (e.g. ''Fill weight (g), n = 200''). Likely cause: the generic OBSERVED
-    constant and the ''Observations'' series name.'
   - 'Suggestion: set the ''Perfect fit'' legend icon to a plain line (legend.data
     item icon) so it shows no circle, since the line series draws no symbols.'
   - 'Suggestion: an optional faint pointwise confidence envelope, which the Notes
-    allow, would show which departures are beyond sampling noise.'
+    allow, would show which departures exceed sampling noise.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct.
-      Chrome: title 'pp-basic · javascript · echarts · anyplot.ai' centered at top in dark ink; y-axis title 'Empirical Cumulative Probability' rotated at left, x-axis title 'Theoretical Cumulative Probability' below the axis with clear space above the bottom legend ('Observations' green dot, 'Perfect fit' gray dashed line with gray circle). Ticks 0, 0.25, 0.5, 0.75, 1 on both axes in dark gray; subtle gray grid. All readable.
-      Data: 200 #009E73 points snaking around a dark-gray dashed diagonal from (0,0) to (1,1), above the line around 0.1-0.2 and 0.45-0.8, below around 0.3-0.4, closing in on both corners. Square plot area.
+      Chrome: title 'pp-basic · javascript · echarts · anyplot.ai' centered at top in dark ink; axis titles 'Empirical Cumulative Probability' (rotated, left) and 'Theoretical Cumulative Probability' (below) in dark ink at 16px, a step above the 14px gray ticks 0/0.25/0.5/0.75/1; subtle gray grid; legend at bottom 'Fill weight (g), n = 200' (green dot) and 'Perfect fit' (dark dashed line with circle). All readable.
+      Data: 200 #009E73 points snaking around a dark dashed diagonal from (0,0) to (1,1): above it near 0.1-0.2 and 0.45-0.8, below it near 0.3-0.4, closing in on both corners. Square plot area.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct.
-      Chrome: title in near-white, axis titles, ticks and legend text in light gray, axis lines light; grid subtle but visible. No dark-on-dark text.
-      Data: the same #009E73 points as the light render; the dashed diagonal and its legend glyph flip to light gray and stay clearly visible.
+      Chrome: title and axis titles in near-white, ticks and legend text in light gray, axis lines light; grid subtle but visible. No dark-on-dark text.
+      Data: the same #009E73 points as the light render (opacity 0.75 reads slightly deeper on the dark page); the dashed diagonal and its legend glyph flip to light gray and stay clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set and readable in both themes; axis titles
-          at 14px sit below the ECharts reference of 16px and match the tick labels
-          in size (defect line)
+        comment: Title 22px, axis titles 16px in ink, ticks and legend 14px; all readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; points overlap the diagonal only where they sit
+        comment: No text collisions; points touch the diagonal only where they sit
           on it
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 200 points at size 7, alpha 0.75 with a thin page-colored outline
-          suit the density; legend glyphs match their marks in color in both themes
+        comment: 200 points at size 7, opacity 0.75 with a thin page-colored outline
+          suit the density; legend glyphs match their marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -88,8 +79,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Square plot area fills the 2400x2400 canvas; x-axis title has clear
-          space above the legend; nothing cut off
+        comment: Square 1000x1000 grid fills the 2400x2400 canvas; x-axis title clear
+          of the legend; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -102,8 +93,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Points #009E73; reference line in the inkSoft token; backgrounds
-          #FAF8F1 / #1A1A17; data colors identical across themes'
+        comment: 'Points #009E73 in both renders; reference line in the inkSoft token;
+          backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 9
       max: 20
@@ -119,14 +110,15 @@ review:
         score: 3
         max: 6
         passed: true
-        comment: 'Grid density chosen for the chart: 0.25 probability steps on both
-          axes give four equal squares along the diagonal; page-colored marker outlines'
+        comment: 'Grid density chosen for the chart: 0.25 probability steps give four
+          equal squares along the diagonal; page-colored marker outlines separate
+          touching points'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
-        comment: Data displayed; no hierarchy chosen beyond the Notes
+        passed: true
+        comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -136,30 +128,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct P-P plot, no unasked layers
+        comment: Correct P-P plot; only the diagonal the Notes ask for, no unasked
+          layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Axes 0-1, 45-degree reference line corner to corner, square plot
-          area, i/(n+1) plotting positions, fitted normal CDF (C1-C4 all met)
+        comment: Axes 0-1, corner-to-corner 45-degree line, square plot area, i/(n+1)
+          plotting positions, fitted normal CDF; C1-C4 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = theoretical CDF, y = empirical CDF; marks at computed values,
-          no jitter
+        comment: x = theoretical CDF, y = empirical CDF; every mark at its computed
+          value, no jitter
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title exactly 'pp-basic · javascript · echarts · anyplot.ai'; legend
-          'Observations' / 'Perfect fit'
+          keys both the points and the reference line
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -167,22 +160,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Mild right skew produces the snake around the diagonal with ends
-          closing in on the corners
+        comment: Mild right skew produces the snake around the diagonal with both
+          ends closing in on the corners
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: 'Nothing on the chart names what was measured: the legend reads only
-          ''Observations'' (defect line)'
+        comment: Fill weights (g) of a filling line around 500 g, named in the legend
+          'Fill weight (g), n = 200'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 200 points inside the 50-500 range; probabilities 0-1; no Check values
-          in the Notes
+        comment: 200 points inside the 50-500 range; probabilities on 0-1; no Check
+          values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -205,7 +198,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Only the echarts global and tokens
+        comment: Only the echarts global and the theme tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -217,7 +210,7 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: 'Mount-node contract, animation: false, no explicit size or devicePixelRatio'
+        comment: 'Mount-node contract, animation: false, no explicit size'
     library_mastery:
       score: 4
       max: 10
@@ -227,23 +220,23 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: echarts.init + setOption with value axes and scatter + line series;
-          default
+        comment: echarts.init + setOption with value axes, a scatter series and a
+          line series; default
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
-        passed: false
+        passed: true
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-14T16:23:40Z'
+  rendered_at: '2026-12-14T16:31:55Z'
 impl_tags:
   dependencies: []
   techniques:
-  - manual-ticks
   - layer-composition
+  - hover-tooltips
   - html-export
   patterns:
   - data-generation

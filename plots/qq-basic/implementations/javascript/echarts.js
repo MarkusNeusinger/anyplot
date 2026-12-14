@@ -1,27 +1,11 @@
 // anyplot.ai
 // qq-basic: Basic Q-Q Plot
-// Library: echarts 6.1.0 | JavaScript 22.23.1
-// Quality: 90/100 | Created: 2026-07-24
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 81/100 | Updated: 2026-12-14
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Reaction-time trial data (ms), right-skewed like typical human reaction
-// times, compared against a standard normal reference distribution.
-function makeLcg(seed) {
-  let state = seed;
-  return function lcg() {
-    state = (state * 1103515245 + 12345) & 0x7fffffff;
-    return state / 0x7fffffff;
-  };
-}
-
-function standardNormal(rand) {
-  const u1 = Math.max(rand(), 1e-12);
-  const u2 = rand();
-  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-}
-
+// Constants
 // Rational approximation of the inverse standard normal CDF (Acklam's algorithm).
 function invNormCdf(p) {
   const a = [-3.969683028665376e1, 2.209460984245205e2, -2.759285104469687e2,
@@ -50,34 +34,39 @@ function invNormCdf(p) {
           ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1);
 }
 
-const rand = makeLcg(42);
-const n = 120;
-const baseMs = 230;
-const skewSigma = 0.28;
-const reactionTimes = [];
-for (let i = 0; i < n; i++) {
-  const z = standardNormal(rand);
-  reactionTimes.push(baseMs * Math.exp(skewSigma * z));
-}
-reactionTimes.sort((a, b) => a - b);
+// Columns: set these to your data's column names
+const REACTION = "Reaction times";  // role: sample
 
-const mean = reactionTimes.reduce((s, v) => s + v, 0) / n;
-const variance = reactionTimes.reduce((s, v) => s + (v - mean) ** 2, 0) / (n - 1);
-const std = Math.sqrt(variance);
-const standardizedSample = reactionTimes.map((v) => (v - mean) / std);
+// Data: replace this block with your own records, one object per row
+// Reaction-time trial data (ms), right-skewed like typical human reaction
+// times, compared against a standard normal reference distribution.
+const data = (() => {
+  let state = 42;
+  const rand = () => {
+    state = (state * 1103515245 + 12345) & 0x7fffffff;
+    return state / 0x7fffffff;
+  };
+  return Array.from({ length: 120 }, () => {
+    const u1 = Math.max(rand(), 1e-12);
+    const u2 = rand();
+    const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+    return { [REACTION]: 230 * Math.exp(0.28 * z) };
+  });
+})();
+
+// Plot: reads only data and the constants above
+const sample = data.map((d) => d[REACTION]).filter((v) => v != null).sort((a, b) => a - b);
+const n = sample.length;
+const mean = sample.reduce((s, v) => s + v, 0) / n;
+const std = Math.sqrt(sample.reduce((s, v) => s + (v - mean) ** 2, 0) / (n - 1));
 
 // Blom's plotting positions matched to sorted standardized sample quantiles.
-const points = standardizedSample.map((sq, i) => {
-  const p = (i + 1 - 0.5) / n;
-  return [invNormCdf(p), sq];
-});
+const points = sample.map((v, i) => [invNormCdf((i + 0.5) / n), (v - mean) / std]);
 const tMin = points[0][0];
-const tMax = points[points.length - 1][0];
+const tMax = points[n - 1][0];
 
-// --- Init --------------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option --------------------------------------------------------------------
 chart.setOption({
   animation: false,
   color: t.palette,
@@ -97,6 +86,7 @@ chart.setOption({
   grid: { left: 100, right: 70, top: 130, bottom: 90 },
   xAxis: {
     type: "value",
+    scale: true,
     name: "Theoretical Quantiles",
     nameLocation: "middle",
     nameGap: 44,
@@ -107,6 +97,7 @@ chart.setOption({
   },
   yAxis: {
     type: "value",
+    scale: true,
     name: "Sample Quantiles (z-score)",
     nameLocation: "middle",
     nameGap: 60,
@@ -117,7 +108,7 @@ chart.setOption({
   },
   series: [
     {
-      name: "Reaction times",
+      name: REACTION,
       type: "scatter",
       data: points,
       symbolSize: 12,
