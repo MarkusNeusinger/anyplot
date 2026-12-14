@@ -1,7 +1,7 @@
 // anyplot.ai
 // chernoff-basic: Chernoff Faces for Multivariate Data
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: pending | Created: 2026-09-02
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 75/100 | Updated: 2026-12-14
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
