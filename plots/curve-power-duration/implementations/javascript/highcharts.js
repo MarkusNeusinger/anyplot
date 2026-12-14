@@ -1,7 +1,7 @@
 // anyplot.ai
 // curve-power-duration: Mean-Maximal Power Duration Curve
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 81/100 | Updated: 2026-12-14
+// Quality: 84/100 | Updated: 2026-12-14
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
@@ -16,13 +16,14 @@ const REFERENCES = [5, 60, 300, 1200];
 const TICKS = [1, 5, 15, 30, 60, 300, 600, 1200, 3600, 18000];
 
 // Data: replace this block with your own records, one object per row
-// Well-trained cyclist: CP = 280 W, W' = 20 000 J. The empirical curve is a
-// 3-parameter hyperbola plus noise, made non-increasing; the model is P = CP + W'/t.
-const CP = 280;
-const W_PRIME = 20000;
+// Well-trained cyclist. The empirical curve is a 3-parameter hyperbola plus
+// noise, made non-increasing; the model P = CP + W'/t is then fitted to the
+// 2-20 min efforts by least squares on work = CP * t + W'.
 const N = 50; // empirical points, log-spaced from 1 s to 5 h
 const STEPS = 4; // model samples per empirical interval
 const LOG_MAX = Math.log(18000);
+const FIT_MIN = 120; // fit window, seconds
+const FIT_MAX = 1200;
 
 let seed = 42;
 function lcg() {
@@ -36,13 +37,23 @@ for (let i = 0; i < (N - 1) * STEPS + 1; i++) {
   const d = Math.exp((i / ((N - 1) * STEPS)) * LOG_MAX);
   let p = null;
   if (i % STEPS === 0) {
-    const mp = CP + 8000 / (d + 8);
-    p = Math.min(prev, Math.max(CP + 2, mp + (lcg() - 0.5) * mp * 0.04));
+    const mp = 280 + 14000 / (d + 16);
+    p = Math.min(prev, Math.max(282, mp + (lcg() - 0.5) * mp * 0.03));
     prev = p;
     p = Math.round(p * 10) / 10;
   }
-  rows.push({ [DURATION]: d, [POWER]: p, [MODEL]: CP + W_PRIME / d });
+  rows.push({ [DURATION]: d, [POWER]: p, [MODEL]: null });
 }
+
+const fitRows = rows.filter((r) => r[POWER] != null && r[DURATION] >= FIT_MIN && r[DURATION] <= FIT_MAX);
+const mt = fitRows.reduce((s, r) => s + r[DURATION], 0) / fitRows.length;
+const mw = fitRows.reduce((s, r) => s + r[DURATION] * r[POWER], 0) / fitRows.length;
+const CP = fitRows.reduce((s, r) => s + (r[DURATION] - mt) * (r[DURATION] * r[POWER] - mw), 0) /
+  fitRows.reduce((s, r) => s + (r[DURATION] - mt) ** 2, 0);
+const W_PRIME = mw - CP * mt;
+rows.forEach((r) => {
+  r[MODEL] = CP + W_PRIME / r[DURATION];
+});
 const data = rows;
 
 // Plot: reads only data and the constants above
