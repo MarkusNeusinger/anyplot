@@ -1,7 +1,9 @@
 // anyplot.ai
 // candlestick-volume: Stock Candlestick Chart with Volume
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 89/100 | Created: 2026-09-02
+// Library: Highcharts | Node
+// License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
+// Quality: pending | Created: 2026-09-02
+//# anyplot-orientation: landscape
 
 // The core bundle (no highcharts-more / modules/stock) has no "candlestick"
 // series — that type ships in modules/stock.js, which isn't loaded. Each
@@ -14,7 +16,7 @@
 // automatically — no cross-pane sync code needed.
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic mulberry32 PRNG) ------------------------
+// Seeded generator so the sample data is the same on every render
 function mulberry32(seed) {
   return function () {
     seed |= 0;
@@ -24,63 +26,66 @@ function mulberry32(seed) {
     return ((z ^ (z >>> 14)) >>> 0) / 4294967296;
   };
 }
+
+// Columns: set these to your data's column names
+const DATE = "Trading Date"; // role: date
+const OPEN = "Open"; // role: open
+const HIGH = "High"; // role: high
+const LOW = "Low"; // role: low
+const CLOSE = "Close"; // role: close
+const VOLUME = "Volume"; // role: volume
+
+// Data: replace this block with your own records, one object per row
 const rand = mulberry32(20240601);
-
-const upColor = t.palette[0]; // #009E73 brand green — bullish (profit/up)
-const downColor = t.palette[4]; // #AE3030 matte red — bearish (loss/down), finance semantic anchor
-
-const dayMs = 24 * 3600 * 1000;
-const numDays = 45; // continuous daily bars — crypto trades every calendar day
-const startTime = Date.UTC(2024, 5, 1); // Sat 1 Jun 2024
-const dates = Array.from({ length: numDays }, (_, i) => startTime + i * dayMs);
-
 let price = 3200; // ETH-style token price in USD
-const candles = dates.map((time) => {
+const data = Array.from({ length: 45 }, (_, i) => {
   const open = price;
-  const drift = (rand() - 0.5) * 90;
-  const close = Math.max(50, open + drift);
+  const close = Math.max(50, open + (rand() - 0.5) * 90);
   const swing = Math.abs(close - open) + rand() * 40 + 12;
   const high = Math.max(open, close) + rand() * swing * 0.4;
   const low = Math.max(10, Math.min(open, close) - rand() * swing * 0.4);
-  const bullish = close >= open;
   const volume = Math.round(420000 + Math.abs(close - open) * 9000 + rand() * 160000);
   price = close;
   return {
-    time,
-    open: +open.toFixed(2),
-    high: +high.toFixed(2),
-    low: +low.toFixed(2),
-    close: +close.toFixed(2),
-    volume,
-    bullish,
+    [DATE]: new Date(Date.UTC(2024, 5, 1 + i)).toISOString(),
+    [OPEN]: +open.toFixed(2),
+    [HIGH]: +high.toFixed(2),
+    [LOW]: +low.toFixed(2),
+    [CLOSE]: +close.toFixed(2),
+    [VOLUME]: volume,
   };
 });
 
-const candleWidth = 9;
+// Plot: reads only data and the constants above
+const upColor = t.palette[0]; // #009E73 brand green — bullish (profit/up)
+const downColor = t.palette[4]; // #AE3030 matte red — bearish (loss/down), finance semantic anchor
 
-const floorData = candles.map((c) => ({ x: c.time, y: +Math.min(c.open, c.close).toFixed(2) }));
-const bodyData = candles.map((c) => ({
-  x: c.time,
-  y: +Math.abs(c.close - c.open).toFixed(2),
-  color: c.bullish ? upColor : downColor,
-  custom: c,
+const rows = data
+  .filter((d) => d[DATE] != null)
+  .map((d) => ({ ...d, time: new Date(d[DATE]).getTime(), bullish: d[CLOSE] >= d[OPEN] }));
+const candleWidth = Math.floor(405 / rows.length);
+
+const floorData = rows.map((d) => ({ x: d.time, y: Math.min(d[OPEN], d[CLOSE]) }));
+const bodyData = rows.map((d) => ({
+  x: d.time,
+  y: Math.abs(d[CLOSE] - d[OPEN]),
+  color: d.bullish ? upColor : downColor,
+  custom: d,
 }));
-const wickUpData = candles
-  .filter((c) => c.bullish)
-  .flatMap((c) => [{ x: c.time, y: c.low }, { x: c.time, y: c.high }, { x: c.time, y: null }]);
-const wickDownData = candles
-  .filter((c) => !c.bullish)
-  .flatMap((c) => [{ x: c.time, y: c.low }, { x: c.time, y: c.high }, { x: c.time, y: null }]);
-const volumeData = candles.map((c) => ({ x: c.time, y: c.volume, color: c.bullish ? upColor : downColor }));
+const wicks = (bullish) =>
+  rows
+    .filter((d) => d.bullish === bullish)
+    .flatMap((d) => [{ x: d.time, y: d[LOW] }, { x: d.time, y: d[HIGH] }, { x: d.time, y: null }]);
+const volumeData = rows.map((d) => ({ x: d.time, y: d[VOLUME], color: d.bullish ? upColor : downColor }));
 
-const allLows = candles.map((c) => c.low);
-const allHighs = candles.map((c) => c.high);
+const allLows = rows.map((d) => d[LOW]);
+const allHighs = rows.map((d) => d[HIGH]);
 const pricePad = (Math.max(...allHighs) - Math.min(...allLows)) * 0.08;
 const priceMin = Math.floor(Math.min(...allLows) - pricePad);
 const priceMax = Math.ceil(Math.max(...allHighs) + pricePad);
 
-// --- Chart -------------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "column",
     backgroundColor: "transparent",
@@ -101,13 +106,13 @@ Highcharts.chart("container", {
     gridLineWidth: 1,
     crosshair: { color: t.inkSoft, dashStyle: "Dash", width: 1 },
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
-    title: { text: "Trading Date", style: { color: t.inkSoft, fontSize: "16px" } },
+    title: { text: DATE, style: { color: t.inkSoft, fontSize: "16px" } },
   },
   yAxis: [
     {
-      // Price pane — top 68% of the plot area
+      // Price pane — top 70% of the plot area
       top: "0%",
-      height: "68%",
+      height: "70%",
       min: priceMin,
       max: priceMax,
       reversedStacks: false, // keep the invisible "Floor" series at the bottom of the stack
@@ -117,12 +122,12 @@ Highcharts.chart("container", {
       labels: { style: { color: t.inkSoft, fontSize: "14px" } },
     },
     {
-      // Volume pane — bottom 27%, a 5% gap separates it from the price pane
-      top: "73%",
-      height: "27%",
+      // Volume pane — bottom 25%, a 5% gap separates it from the price pane
+      top: "75%",
+      height: "25%",
       offset: 0,
       min: 0,
-      title: { text: "Volume", style: { color: t.inkSoft, fontSize: "16px" } },
+      title: { text: VOLUME, style: { color: t.inkSoft, fontSize: "16px" } },
       gridLineColor: t.grid,
       lineColor: t.inkSoft,
       labels: {
@@ -150,18 +155,18 @@ Highcharts.chart("container", {
       const bodyPoint = this.points && this.points.find((p) => p.series.name === "Body");
       if (!bodyPoint) return false;
       const c = bodyPoint.point.custom;
-      const volumePoint = this.points.find((p) => p.series.name === "Volume");
+      const volumePoint = this.points.find((p) => p.series.name === VOLUME);
       let html =
         `<b>${Highcharts.dateFormat("%b %e, %Y", c.time)}</b><br/>` +
-        `Open: ${c.open.toFixed(2)}<br/>High: ${c.high.toFixed(2)}<br/>` +
-        `Low: ${c.low.toFixed(2)}<br/>Close: ${c.close.toFixed(2)}`;
-      if (volumePoint) html += `<br/>Volume: ${Highcharts.numberFormat(volumePoint.y, 0)}`;
+        `${OPEN}: ${c[OPEN].toFixed(2)}<br/>${HIGH}: ${c[HIGH].toFixed(2)}<br/>` +
+        `${LOW}: ${c[LOW].toFixed(2)}<br/>${CLOSE}: ${c[CLOSE].toFixed(2)}`;
+      if (volumePoint) html += `<br/>${VOLUME}: ${Highcharts.numberFormat(volumePoint.y, 0)}`;
       return html;
     },
   },
   plotOptions: {
     series: { animation: false },
-    column: { borderRadius: 0, animation: false },
+    column: { borderRadius: 0, animation: false, grouping: false }, // centre every bar on its date so wicks run through the bodies
   },
   series: [
     {
@@ -179,7 +184,7 @@ Highcharts.chart("container", {
     {
       type: "line",
       name: "Wicks (up)",
-      data: wickUpData,
+      data: wicks(true),
       yAxis: 0,
       color: upColor,
       lineWidth: 1.5,
@@ -190,7 +195,7 @@ Highcharts.chart("container", {
     {
       type: "line",
       name: "Wicks (down)",
-      data: wickDownData,
+      data: wicks(false),
       yAxis: 0,
       color: downColor,
       lineWidth: 1.5,
@@ -210,7 +215,7 @@ Highcharts.chart("container", {
       showInLegend: false,
     },
     {
-      name: "Volume",
+      name: VOLUME,
       data: volumeData,
       yAxis: 1,
       pointWidth: candleWidth,
