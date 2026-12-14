@@ -6,23 +6,51 @@
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Cloud infrastructure market share by provider, 2019-2024 (illustrative
-// quarterly revenue share, USD billions) — normalized to 100% per year.
-const years = ["2019", "2020", "2021", "2022", "2023", "2024"];
-const aws = [47, 45, 40, 34, 32, 31];
-const azure = [22, 24, 27, 26, 25, 24];
-const gcp = [8, 9, 10, 11, 11, 12];
-const other = [23, 22, 23, 29, 32, 33];
-
-// Segments below this share (%) skip their data label to avoid crowding —
-// Google Cloud's ~8-12% band is the thinnest and stays label-free.
+// Constants
+// Segments below this share (%) skip their data label to avoid crowding.
 const MIN_LABEL_SHARE = 13;
 
-// --- Chart -------------------------------------------------------------------
+// Columns: set these to your data's column names
+const YEAR = "Year"; // role: category
+const PROVIDER = "Provider"; // role: component
+const SHARE = "Market Share (%)"; // role: value
+
+// Data: replace this block with your own records, one object per row.
+// Cloud infrastructure market share by provider, 2019-2024 (illustrative).
+const data = [
+  { [YEAR]: "2019", [PROVIDER]: "AWS", [SHARE]: 47 },
+  { [YEAR]: "2020", [PROVIDER]: "AWS", [SHARE]: 45 },
+  { [YEAR]: "2021", [PROVIDER]: "AWS", [SHARE]: 40 },
+  { [YEAR]: "2022", [PROVIDER]: "AWS", [SHARE]: 34 },
+  { [YEAR]: "2023", [PROVIDER]: "AWS", [SHARE]: 32 },
+  { [YEAR]: "2024", [PROVIDER]: "AWS", [SHARE]: 31 },
+  { [YEAR]: "2019", [PROVIDER]: "Microsoft Azure", [SHARE]: 22 },
+  { [YEAR]: "2020", [PROVIDER]: "Microsoft Azure", [SHARE]: 24 },
+  { [YEAR]: "2021", [PROVIDER]: "Microsoft Azure", [SHARE]: 27 },
+  { [YEAR]: "2022", [PROVIDER]: "Microsoft Azure", [SHARE]: 26 },
+  { [YEAR]: "2023", [PROVIDER]: "Microsoft Azure", [SHARE]: 25 },
+  { [YEAR]: "2024", [PROVIDER]: "Microsoft Azure", [SHARE]: 24 },
+  { [YEAR]: "2019", [PROVIDER]: "Google Cloud", [SHARE]: 8 },
+  { [YEAR]: "2020", [PROVIDER]: "Google Cloud", [SHARE]: 9 },
+  { [YEAR]: "2021", [PROVIDER]: "Google Cloud", [SHARE]: 10 },
+  { [YEAR]: "2022", [PROVIDER]: "Google Cloud", [SHARE]: 11 },
+  { [YEAR]: "2023", [PROVIDER]: "Google Cloud", [SHARE]: 11 },
+  { [YEAR]: "2024", [PROVIDER]: "Google Cloud", [SHARE]: 12 },
+  { [YEAR]: "2019", [PROVIDER]: "Other Providers", [SHARE]: 23 },
+  { [YEAR]: "2020", [PROVIDER]: "Other Providers", [SHARE]: 22 },
+  { [YEAR]: "2021", [PROVIDER]: "Other Providers", [SHARE]: 23 },
+  { [YEAR]: "2022", [PROVIDER]: "Other Providers", [SHARE]: 29 },
+  { [YEAR]: "2023", [PROVIDER]: "Other Providers", [SHARE]: 32 },
+  { [YEAR]: "2024", [PROVIDER]: "Other Providers", [SHARE]: 33 },
+];
+
+// Plot: reads only data and the constants above
+const years = [...new Set(data.map((d) => d[YEAR]))];
+const providers = [...new Set(data.map((d) => d[PROVIDER]))];
 const title = "bar-stacked-percent · javascript · highcharts · anyplot.ai";
 
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "column",
     backgroundColor: "transparent",
@@ -40,7 +68,7 @@ Highcharts.chart("container", {
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
-    title: { text: "Year", style: { color: t.inkSoft, fontSize: "16px" } },
+    title: { text: YEAR, style: { color: t.inkSoft, fontSize: "16px" } },
   },
   yAxis: {
     min: 0,
@@ -48,10 +76,7 @@ Highcharts.chart("container", {
     tickInterval: 20,
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
-    title: {
-      text: "Market Share (%)",
-      style: { color: t.inkSoft, fontSize: "16px" },
-    },
+    title: { text: SHARE, style: { color: t.inkSoft, fontSize: "16px" } },
     gridLineColor: t.grid,
     labels: {
       format: "{value}%",
@@ -95,10 +120,10 @@ Highcharts.chart("container", {
       },
     },
   },
-  series: [
-    { name: "AWS", data: aws, color: t.palette[0] },
-    { name: "Microsoft Azure", data: azure, color: t.palette[1] },
-    { name: "Google Cloud", data: gcp, color: t.palette[2] },
-    { name: "Other Providers", data: other, color: t.palette[3] },
-  ],
+  series: providers.map((provider) => ({
+    name: provider,
+    data: years.map(
+      (year) => data.find((d) => d[YEAR] === year && d[PROVIDER] === provider)?.[SHARE] ?? null,
+    ),
+  })),
 });
