@@ -1,64 +1,96 @@
 // anyplot.ai
 // heatmap-chromagram: Music Chromagram (Pitch Class Distribution over Time)
-// Library: highcharts 12.6.0 | JavaScript 22.22.3
+// Library: highcharts 13.1.1 | JavaScript 22.22.3
+// License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
 // Quality: 92/100 | Created: 2026-06-24
 
 const t = window.ANYPLOT_TOKENS;
 
-// Chromatic pitch class labels (C at bottom index 0, B at top index 11)
-const PITCH_CLASSES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+// Columns: set these to your data's column names
+const TIME = 'Time (s)'; // role: time
+const PITCH_CLASS = 'Pitch Class'; // role: pitch_class
+const ENERGY = 'Energy'; // role: energy
+const CHORD = 'Chord'; // role: extra
 
-// Chord progression: C major → G major → A minor → F major
-const CHORD_TONES = [
-  [0, 4, 7],   // C major: C, E, G
-  [7, 11, 2],  // G major: G, B, D
-  [9, 0, 4],   // A minor: A, C, E
-  [5, 9, 0],   // F major: F, A, C
-];
-const FRAMES_PER_CHORD = 20;
-const NUM_FRAMES = FRAMES_PER_CHORD * CHORD_TONES.length; // 80
-const DURATION = 8.0; // seconds
-
-// Deterministic LCG PRNG
-let _seed = 42;
-function rand() {
-  _seed = (_seed * 1664525 + 1013904223) >>> 0;
-  return _seed / 4294967296;
-}
-
-// Generate chroma[pitch][frame] — chord tones get high energy, others get noise
-const chroma = Array.from({ length: 12 }, () => new Array(NUM_FRAMES).fill(0));
-for (let f = 0; f < NUM_FRAMES; f++) {
-  const ci = Math.floor(f / FRAMES_PER_CHORD);
-  const tones = CHORD_TONES[ci];
-  const phi = f % FRAMES_PER_CHORD;
-  // Attack / decay envelope at chord boundaries
-  const env = phi < 2 ? 0.65 + 0.175 * phi : phi > 17 ? 1.0 - 0.15 * (phi - 17) : 1.0;
-  for (let p = 0; p < 12; p++) {
-    chroma[p][f] = tones.includes(p)
-      ? Math.min(1.0, (0.60 + rand() * 0.35) * env)
-      : 0.03 + rand() * 0.09;
+// Data: replace this block with your own records, one object per frame and pitch class
+const data = (() => {
+  const rows = [];
+  // Example: I-V-vi-IV progression, C → G → Am → F
+  const pitchNames = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+  const chords = [
+    { name: 'C maj', tones: [0, 4, 7] },
+    { name: 'G maj', tones: [7, 11, 2] },
+    { name: 'Am', tones: [9, 0, 4] },
+    { name: 'F maj', tones: [5, 9, 0] },
+  ];
+  const framesPerChord = 20;
+  const frameSeconds = 0.1;
+  // Deterministic LCG, seed 42
+  let seed = 42;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  for (let f = 0; f < framesPerChord * chords.length; f++) {
+    const chord = chords[Math.floor(f / framesPerChord)];
+    const phi = f % framesPerChord;
+    // Attack / decay envelope at chord boundaries
+    const env = phi < 2 ? 0.65 + 0.175 * phi : phi > 17 ? 1.0 - 0.15 * (phi - 17) : 1.0;
+    pitchNames.forEach((name, p) => {
+      const energy = chord.tones.includes(p)
+        ? Math.min(1.0, (0.6 + rand() * 0.35) * env)
+        : 0.03 + rand() * 0.09;
+      rows.push({
+        [TIME]: Math.round(f * frameSeconds * 10) / 10,
+        [PITCH_CLASS]: name,
+        [ENERGY]: energy,
+        [CHORD]: chord.name,
+      });
+    });
   }
-}
+  return rows;
+})();
 
-// imprint_seq: t.seq[0] (#009E73, brand green) → t.seq[1] (#4467A3, blue)
-function h2r(hex) {
-  return [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
-}
+// Plot: reads only data and the constants above
+const pitchClasses = [...new Set(data.map((d) => d[PITCH_CLASS]))];
+const times = [...new Set(data.map((d) => d[TIME]))];
+const nFrames = times.length;
+const frameStep = (times[nFrames - 1] - times[0]) / (nFrames - 1);
+const tMin = times[0];
+const tMax = times[nFrames - 1] + frameStep;
+const energies = data.map((d) => d[ENERGY]).filter((v) => v != null);
+const eMin = Math.min(...energies);
+const eMax = Math.max(...energies);
+
+// Chord sections: consecutive frames sharing a chord label
+const sections = [];
+times.forEach((tm) => {
+  const label = data.find((d) => d[TIME] === tm)[CHORD];
+  const last = sections[sections.length - 1];
+  if (last && last.label === label) last.end = tm + frameStep;
+  else sections.push({ label, start: tm, end: tm + frameStep });
+});
+
+// Interpolate the Imprint sequential (fields) stops, low → high
 function seqColor(v) {
-  const [r1, g1, b1] = h2r(t.seq[0]);
-  const [r2, g2, b2] = h2r(t.seq[1]);
-  return '#' + [r1 + (r2 - r1) * v, g1 + (g2 - g1) * v, b1 + (b2 - b1) * v]
-    .map(c => Math.round(Math.max(0, Math.min(255, c))).toString(16).padStart(2, '0'))
+  const stops = t.seqFields;
+  const x = (v - eMin) / (eMax - eMin);
+  let i = 1;
+  while (i < stops.length - 1 && x > stops[i][0]) i++;
+  const [p0, c0] = stops[i - 1];
+  const [p1, c1] = stops[i];
+  const k = Math.max(0, Math.min(1, (x - p0) / (p1 - p0)));
+  const ch = (hex, o) => parseInt(hex.slice(o, o + 2), 16);
+  return '#' + [1, 3, 5]
+    .map((o) => Math.round(ch(c0, o) + (ch(c1, o) - ch(c0, o)) * k).toString(16).padStart(2, '0'))
     .join('');
 }
 
 const TITLE = 'heatmap-chromagram · javascript · highcharts · anyplot.ai';
-
-// Dummy scatter data — invisible points force Y-axis to render all 12 category labels
-const dummyData = PITCH_CLASSES.map((_, i) => ({ x: DURATION / 2, y: i }));
+const axisTitle = (text) => ({ text, style: { color: t.inkSoft, fontSize: '16px' } });
 
 const chart = Highcharts.chart('container', {
+  palette: { colorScheme: t.theme },
   chart: {
     backgroundColor: 'transparent',
     animation: false,
@@ -66,17 +98,15 @@ const chart = Highcharts.chart('container', {
     margin: [60, 115, 65, 68],
   },
   credits: { enabled: false },
-  title: {
-    text: TITLE,
-    style: { color: t.ink, fontSize: '22px', fontWeight: '600' },
-  },
+  colors: t.palette,
+  title: { text: TITLE, style: { color: t.ink, fontSize: '22px', fontWeight: '600' } },
   xAxis: {
-    min: 0,
-    max: DURATION,
+    min: tMin,
+    max: tMax,
     startOnTick: false,
     endOnTick: false,
     tickInterval: 1,
-    title: { text: 'Time (s)', style: { color: t.inkSoft, fontSize: '16px' } },
+    title: axisTitle(TIME),
     lineColor: t.inkSoft,
     lineWidth: 1,
     tickColor: t.inkSoft,
@@ -85,9 +115,12 @@ const chart = Highcharts.chart('container', {
     labels: { style: { color: t.inkSoft, fontSize: '14px' } },
   },
   yAxis: {
-    categories: PITCH_CLASSES,
-    reversed: false,  // category 0 (C) at bottom
-    title: { text: 'Pitch Class', style: { color: t.inkSoft, fontSize: '16px' } },
+    categories: pitchClasses,
+    min: 0,
+    max: pitchClasses.length - 1,
+    startOnTick: false,
+    endOnTick: false,
+    title: axisTitle(PITCH_CLASS),
     lineColor: t.inkSoft,
     lineWidth: 1,
     tickColor: t.inkSoft,
@@ -96,14 +129,13 @@ const chart = Highcharts.chart('container', {
     labels: { style: { color: t.inkSoft, fontSize: '14px' } },
   },
   legend: { enabled: false },
-  // Invisible scatter series — required to make Highcharts render the axes
+  // Invisible scatter series: it makes Highcharts lay out and draw both axes
   series: [{
     type: 'scatter',
-    data: dummyData,
-    showInLegend: false,
+    data: pitchClasses.map((_, i) => ({ x: (tMin + tMax) / 2, y: i })),
     enableMouseTracking: false,
     color: 'transparent',
-    marker: { radius: 0, enabled: false },
+    marker: { enabled: false },
     states: { hover: { enabled: false }, inactive: { opacity: 1 } },
   }],
   plotOptions: { series: { animation: false } },
@@ -112,66 +144,63 @@ const chart = Highcharts.chart('container', {
 
 const ren = chart.renderer;
 const { plotLeft: px, plotTop: py, plotWidth: pw, plotHeight: ph } = chart;
-const cellW = pw / NUM_FRAMES;
-const cellH = ph / 12;
+const cellW = pw / nFrames;
+const cellH = ph / pitchClasses.length;
+const xOf = (tm) => px + ((tm - tMin) / (tMax - tMin)) * pw;
 
-// Draw heatmap cells into seriesGroup so they render behind axis labels
-// p=0 (C) at bottom (large y), p=11 (B) at top (small y) — matches category reversed:false
+// Heatmap cells go into the series group so they sit behind the axes.
+// The first pitch class is the bottom row, as on the category axis.
 const cellsGroup = ren.g('chroma-cells').add(chart.seriesGroup);
-for (let f = 0; f < NUM_FRAMES; f++) {
-  for (let p = 0; p < 12; p++) {
-    ren.rect(px + f * cellW, py + (11 - p) * cellH, cellW + 0.5, cellH + 0.5)
-      .attr({ fill: seqColor(chroma[p][f]), 'stroke-width': 0 })
-      .add(cellsGroup);
-  }
-}
+data.forEach((d) => {
+  if (d[ENERGY] == null) return;
+  const row = pitchClasses.indexOf(d[PITCH_CLASS]);
+  ren.rect(xOf(d[TIME]), py + ph - (row + 1) * cellH, cellW + 0.5, cellH + 0.5)
+    .attr({ fill: seqColor(d[ENERGY]), 'stroke-width': 0 })
+    .add(cellsGroup);
+});
 
-// Subtle border around the heatmap area (top + right lines; left and bottom drawn by axes)
+// Frame around the heatmap (top and right; the axes draw left and bottom)
 ren.path(['M', px, py, 'L', px + pw, py, 'L', px + pw, py + ph])
   .attr({ stroke: t.inkSoft, 'stroke-width': 0.75 })
   .add();
 
-// Colorbar (right side, outside plot area → root SVG)
+// Colorbar: one gradient rect on the same ramp, low energy at the bottom
 const cbX = px + pw + 28;
 const cbW = 16;
-const CB_STEPS = 80;
-for (let i = 0; i < CB_STEPS; i++) {
-  const v = i / (CB_STEPS - 1);
-  // i=0 (v=0, green, low energy) → bottom; i=CB_STEPS-1 (v=1, blue, high energy) → top
-  ren.rect(cbX, py + (1 - (i + 1) / CB_STEPS) * ph, cbW, ph / CB_STEPS + 0.5)
-    .attr({ fill: seqColor(v), 'stroke-width': 0 })
-    .add();
-}
 ren.rect(cbX, py, cbW, ph)
-  .attr({ fill: 'none', stroke: t.inkSoft, 'stroke-width': 0.5 })
+  .attr({
+    fill: {
+      linearGradient: { x1: 0, y1: 1, x2: 0, y2: 0 },
+      stops: t.seqFields,
+    },
+    stroke: t.inkSoft,
+    'stroke-width': 0.5,
+  })
   .add();
 
-// Colorbar labels
-const ls = { color: t.inkSoft, fontSize: '14px' };
-const lx = cbX + cbW + 5;
-ren.text('1.0', lx, py + 5).css(ls).attr({ align: 'left' }).add();
-ren.text('0.5', lx, py + ph / 2 + 4).css(ls).attr({ align: 'left' }).add();
-ren.text('0.0', lx, py + ph + 3).css(ls).attr({ align: 'left' }).add();
-ren.text('Energy', cbX + cbW / 2, py - 8)
-  .css({ color: t.inkSoft, fontSize: '14px' })
+// Colorbar ticks and labels at the data's low, middle and high energy
+const lx = cbX + cbW + 9;
+const labelStyle = { color: t.inkSoft, fontSize: '14px' };
+[[eMax, py], [(eMin + eMax) / 2, py + ph / 2], [eMin, py + ph]].forEach(([v, y]) => {
+  ren.path(['M', cbX + cbW, y, 'L', cbX + cbW + 4, y])
+    .attr({ stroke: t.inkSoft, 'stroke-width': 1 })
+    .add();
+  ren.text(v.toFixed(2), lx, y + 5).css(labelStyle).attr({ align: 'left' }).add();
+});
+ren.text(ENERGY, cbX + cbW / 2, py - 10)
+  .css(labelStyle)
   .attr({ align: 'center' })
   .add();
 
-// Chord section dividers at t=2, 4, 6 s
-[2, 4, 6].forEach(tb => {
-  const xDiv = px + (tb / DURATION) * pw;
-  ren.path(['M', xDiv, py, 'L', xDiv, py + ph])
-    .attr({ stroke: t.inkSoft, 'stroke-width': 1, dashstyle: 'ShortDash', opacity: 0.65 })
-    .add();
-});
-
-// Chord name annotations just above the heatmap area
-const CHORD_LABELS = ['C maj', 'G maj', 'Am', 'F maj'];
-CHORD_LABELS.forEach((label, i) => {
-  const midT = (i + 0.5) * (DURATION / CHORD_TONES.length);
-  const xMid = px + (midT / DURATION) * pw;
-  ren.text(label, xMid, py - 8)
-    .css({ color: t.ink, fontSize: '13px', fontWeight: '600' })
+// Chord names above their sections, dashed dividers at each chord change
+sections.forEach((s, i) => {
+  if (i > 0) {
+    ren.path(['M', xOf(s.start), py, 'L', xOf(s.start), py + ph])
+      .attr({ stroke: t.inkSoft, 'stroke-width': 1, dashstyle: 'ShortDash', opacity: 0.65 })
+      .add();
+  }
+  ren.text(s.label, (xOf(s.start) + xOf(s.end)) / 2, py - 8)
+    .css({ color: t.ink, fontSize: '14px', fontWeight: '600' })
     .attr({ align: 'center' })
     .add();
 });
