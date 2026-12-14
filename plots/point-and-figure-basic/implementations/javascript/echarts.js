@@ -153,13 +153,24 @@ chart.setOption({
   },
   legend: {
     top: 56,
-    // Series markers are transparent (only the X/O label glyph is visible),
-    // so the legend needs its own swatch colors rather than inheriting them.
+    itemWidth: 34,
+    itemHeight: 20,
+    // Series markers are transparent (only the X/O label glyph is visible), so the
+    // X/O entries draw the glyphs themselves; the trend-line entries inherit their
+    // line style (dashed support, dotted resistance) from the series.
     data: [
-      { name: "Rising (X)", icon: "rect", itemStyle: { color: t.palette[0] } },
-      { name: "Falling (O)", icon: "rect", itemStyle: { color: t.palette[4] } },
-      { name: "Bullish support (45°)", icon: "rect", itemStyle: { color: t.inkSoft } },
-      { name: "Bearish resistance (45°)", icon: "rect", itemStyle: { color: t.inkSoft } },
+      {
+        name: "Rising (X)",
+        icon: "path://M10,0 L50,40 L90,0 L100,10 L60,50 L100,90 L90,100 L50,60 L10,100 L0,90 L40,50 L0,10 Z",
+        itemStyle: { color: t.palette[0] },
+      },
+      {
+        name: "Falling (O)",
+        icon: "circle",
+        itemStyle: { color: "transparent", borderColor: t.palette[4], borderWidth: 3 },
+      },
+      "Bullish support (45°)",
+      "Bearish resistance (45°)",
     ],
     textStyle: { color: t.inkSoft, fontSize: 15 },
   },
@@ -231,6 +242,7 @@ chart.setOption({
       data: [supportStart, supportEnd],
       showSymbol: false,
       lineStyle: { color: t.inkSoft, width: 2, type: "dashed" },
+      itemStyle: { color: t.inkSoft },
       z: 2,
       tooltip: { show: false },
     },
@@ -240,6 +252,7 @@ chart.setOption({
       data: [resistanceStart, resistanceEnd],
       showSymbol: false,
       lineStyle: { color: t.inkSoft, width: 2, type: "dotted" },
+      itemStyle: { color: t.inkSoft },
       z: 2,
       tooltip: { show: false },
     },
