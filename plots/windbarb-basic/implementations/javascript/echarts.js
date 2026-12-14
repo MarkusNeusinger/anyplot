@@ -1,40 +1,33 @@
 // anyplot.ai
 // windbarb-basic: Wind Barb Plot for Meteorological Data
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 94/100 | Created: 2026-09-02
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 83/100 | Updated: 2026-12-14
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: surface wind observations around a developing low-pressure system
-// Station grid spacing (km), low center offset off-grid so no station sits
-// exactly at the vortex core.
-const xsKm = [0, 50, 100, 150, 200, 250, 300, 350, 400];
-const ysKm = [0, 50, 100, 150, 200];
-const centerX = 190;
-const centerY = 115;
+// Columns: set these to your data's column names
+const X = "East (km)"; // role: x
+const Y = "North (km)"; // role: y
+const U = "Zonal wind (kt)"; // role: u
+const V = "Meridional wind (kt)"; // role: v
 
-const stations = [];
-for (const x of xsKm) {
-  for (const y of ysKm) {
-    const dx = x - centerX;
-    const dy = y - centerY;
+// Data: surface wind observations around a developing low-pressure system
+// (replace this block with your own records, one object per row)
+const data = [0, 50, 100, 150, 200, 250, 300, 350, 400].flatMap((x) =>
+  [0, 50, 100, 150, 200].map((y) => {
+    // Low center sits off-grid so no station is exactly at the vortex core.
+    const dx = x - 190;
+    const dy = y - 115;
     const r = Math.sqrt(dx * dx + dy * dy);
     // Counterclockwise tangential flow plus inward spiral (cyclonic pattern).
-    const tangentX = -dy / r;
-    const tangentY = dx / r;
-    const inwardX = -dx / r;
-    const inwardY = -dy / r;
-    const dirX = 0.8 * tangentX + 0.5 * inwardX;
-    const dirY = 0.8 * tangentY + 0.5 * inwardY;
-    const dirNorm = Math.hypot(dirX, dirY);
-    const speedKt = 90 * Math.exp(-r / 65);
-    const u = (dirX / dirNorm) * speedKt;
-    const v = (dirY / dirNorm) * speedKt;
-    stations.push([x, y, u, v]);
-  }
-}
+    const dirX = 0.8 * (-dy / r) + 0.5 * (-dx / r);
+    const dirY = 0.8 * (dx / r) + 0.5 * (-dy / r);
+    const scale = (90 * Math.exp(-r / 65)) / Math.hypot(dirX, dirY);
+    return { [X]: x, [Y]: y, [U]: dirX * scale, [V]: dirY * scale };
+  }),
+);
 
-// --- Wind barb rendering (staff + half/full barbs + pennants) ---------------
+// Plot: wind barb rendering (staff + half/full barbs + pennants) ---------------
 const STAFF_LEN = 42;
 const BARB_GAP = 8;
 const FULL_SPAN = 15;
@@ -139,8 +132,8 @@ chart.setOption({
     name: "Distance east of station network origin (km)",
     nameLocation: "middle",
     nameGap: 40,
-    min: -30,
-    max: 430,
+    min: Math.min(...data.map((d) => d[X])) - 30,
+    max: Math.max(...data.map((d) => d[X])) + 30,
     nameTextStyle: { color: t.ink, fontSize: 16 },
     axisLabel: { color: t.inkSoft, fontSize: 14 },
     axisLine: { lineStyle: { color: t.inkSoft } },
@@ -151,8 +144,8 @@ chart.setOption({
     name: "Distance north of station network origin (km)",
     nameLocation: "middle",
     nameGap: 55,
-    min: -20,
-    max: 220,
+    min: Math.min(...data.map((d) => d[Y])) - 20,
+    max: Math.max(...data.map((d) => d[Y])) + 20,
     nameTextStyle: { color: t.ink, fontSize: 16 },
     axisLabel: { color: t.inkSoft, fontSize: 14 },
     axisLine: { lineStyle: { color: t.inkSoft } },
@@ -164,7 +157,7 @@ chart.setOption({
       coordinateSystem: "cartesian2d",
       encode: { x: 0, y: 1 },
       renderItem: renderBarb,
-      data: stations,
+      data: data.map((d) => [d[X], d[Y], d[U], d[V]]),
     },
   ],
 });
