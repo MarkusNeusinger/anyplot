@@ -6,42 +6,35 @@
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
+// Columns: set these to your data's column names
+const DIRECTION = "Wind direction"; // role: theta
+const FREQUENCY = "Frequency (%)"; // role: radius
+
+// Data: replace this block with your own records, one object per row
 // Wind-direction frequency: percentage of observations the wind blew from
 // each of the 16 compass points, with a prevailing wind out of the SW.
-const directions = [
+const compass = [
   "N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE",
   "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW",
 ];
-const prevailingIndex = directions.indexOf("SW");
-const rawWeights = directions.map((_, i) => {
-  const steps = directions.length;
+const prevailingIndex = compass.indexOf("SW");
+const rawWeights = compass.map((_, i) => {
+  const steps = compass.length;
   const angularDist = Math.min(
     Math.abs(i - prevailingIndex),
     steps - Math.abs(i - prevailingIndex),
   );
-  const gaussian = 27 * Math.exp(-(angularDist ** 2) / (2 * 3.2 ** 2));
-  return gaussian + 2.5;
+  return 27 * Math.exp(-(angularDist ** 2) / (2 * 3.2 ** 2)) + 2.5;
 });
 const weightSum = rawWeights.reduce((sum, w) => sum + w, 0);
-const frequencies = rawWeights.map(
-  (w) => Math.round((w / weightSum) * 1000) / 10,
-);
+const data = compass.map((direction, i) => ({
+  [DIRECTION]: direction,
+  [FREQUENCY]: Math.round((rawWeights[i] / weightSum) * 1000) / 10,
+}));
 
-// Fill opacity ramps with value (deeper toward the prevailing direction); the
-// stroke stays at full brand-green opacity as a light outline on every petal.
-function withAlpha(hex, alpha) {
-  const r = parseInt(hex.slice(1, 3), 16);
-  const g = parseInt(hex.slice(3, 5), 16);
-  const b = parseInt(hex.slice(5, 7), 16);
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-}
-const maxFrequency = Math.max(...frequencies);
-
-// --- Init --------------------------------------------------------------------
+// Plot: reads only data and the constants above
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option --------------------------------------------------------------------
 chart.setOption({
   animation: false,
   color: t.palette,
@@ -58,7 +51,7 @@ chart.setOption({
   },
   angleAxis: {
     type: "category",
-    data: directions,
+    data: data.map((d) => d[DIRECTION]),
     startAngle: 90,
     clockwise: true,
     axisLine: { lineStyle: { color: t.inkSoft } },
@@ -67,7 +60,8 @@ chart.setOption({
   },
   radiusAxis: {
     type: "value",
-    name: "Frequency (%)",
+    name: FREQUENCY,
+    nameGap: 18,
     nameTextStyle: { color: t.inkSoft, fontSize: 13 },
     min: 0,
     axisLine: { show: false },
@@ -79,15 +73,9 @@ chart.setOption({
     {
       type: "bar",
       coordinateSystem: "polar",
-      data: frequencies.map((value) => ({
-        value,
-        itemStyle: {
-          color: withAlpha(t.palette[0], 0.55 + 0.45 * (value / maxFrequency)),
-          borderColor: t.palette[0],
-          borderWidth: 1,
-        },
-      })),
-      name: "Wind frequency",
+      data: data.map((d) => d[FREQUENCY]),
+      name: FREQUENCY,
+      itemStyle: { color: t.palette[0] },
       barCategoryGap: "20%",
     },
   ],
