@@ -2,53 +2,47 @@ library: echarts
 language: javascript
 specification_id: scatter-categorical
 created: '2026-09-05T13:27:09Z'
-updated: '2026-09-05T13:40:49Z'
+updated: '2026-12-14T17:11:33Z'
 generated_by: claude-sonnet
-workflow_run: 33968764488
+workflow_run: 49342904650
 issue: 2597
-language_version: 22.23.2
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-categorical/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-categorical/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-categorical/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-categorical/javascript/echarts/plot-dark.html
-quality_score: 88
+quality_score: 85
 review:
   strengths:
-  - 'All attempt-1 weaknesses addressed: theme-adaptive marker borders (itemStyle.borderColor:
-    t.pageBg) now separate overlapping points, emphasis.focus:"series" was added,
-    a markArea "Overlap zone" annotation now visually calls out the Marsh/Alpine overlap
-    band, and marker size/opacity were tuned down (22→18px, 0.8→0.72) to reduce occlusion'
-  - 'First categorical series is exactly #009E73 with canonical Imprint order at positions
-    2-3, identical data colors across both renders'
-  - All text (title, legend, axis names, tick labels) is legible in both themes with
-    no dark-on-dark or light-on-light failures
-  - 'Clean, idiomatic single-setOption ECharts usage with animation: false and correct
-    mount-node contract; deterministic fixed-seed LCG data generation'
-  - The markArea overlap-zone shading and "Overlap zone" label render subtly but legibly
-    in both themes and add genuine data storytelling on top of the correlation pattern
+  - 'One scatter series per species with option.color fed from the Imprint palette:
+    #009E73 first, colors identical across both themes'
+  - Opacity 0.72 plus a page-colored 1 px marker outline keeps every point visible
+    where Marsh and Alpine Iris overlap (C3)
+  - 'scale: true fits the x axis to the data, so the three clouds use the full plot
+    width'
+  - All chrome threaded through the theme tokens with explicit font sizes; legible
+    in both renders
+  - emphasis.focus:'series' and an item tooltip with named fields add native ECharts
+    interactivity in the HTML
+  - Deterministic seeded data and a clear constants → Data → Plot structure
   weaknesses:
-  - Aesthetic polish is still close to a well-configured default beyond the overlap-zone
-    callout — no additional typography/visual-hierarchy device lifts it further (DE-01
-    has headroom)
-  - markArea + emphasis.focus + a tooltip formatter are nice touches but are fairly
-    common ECharts patterns; a more distinctive feature (e.g. visualMap-driven emphasis
-    or custom graphic elements) would differentiate further (LM-02)
-  - Only two continuous dimensions plus one categorical (color) are encoded; the spec's
-    optional suggestion to vary marker shape by group is not used, which would add
-    a second, color-independent channel for group distinction
+  - 'Suggestion: marker shapes per species (symbol: circle/triangle/diamond), which
+    the Notes allow, would add a color-independent channel.'
+  - 'Suggestion: derive the shaded overlap band from the data (the range where Marsh
+    and Alpine points coexist, about 5.5–6.9 cm) instead of the fixed 5.5–6.5.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1, not pure white.
-      Chrome: Title "scatter-categorical · javascript · echarts · anyplot.ai" centered at top in dark ink; legend below lists three swatches (Sepal Iris green, Marsh Iris lavender, Alpine Iris blue-gray) in dark text; axis names "Leaf Length (cm)" / "Leaf Width (cm)" and numeric tick labels are dark/soft-dark ink; subtle light-gray gridlines; a light-gray "Overlap zone" shaded band (leaf length 5.5-6.5cm) with a legible label near the x-axis.
-      Data: Three color-coded clusters (green lower-left, lavender mid-band, blue-gray upper-right) show a clear positive correlation between leaf length and width, with genuine overlap between the lavender and blue-gray clusters in the shaded band. Markers now carry a thin theme-adaptive (page-background-colored) border/halo that visibly separates individual overlapping circles even where several points of the same or different color touch.
+      Background: warm off-white consistent with #FAF8F1, not pure white.
+      Chrome: centered title 'scatter-categorical · javascript · echarts · anyplot.ai' in dark ink; legend below with Sepal Iris / Marsh Iris / Alpine Iris; axis names 'Leaf Length (cm)' and 'Leaf Width (cm)', ticks x 2–8 and y 0–3 in soft dark ink; subtle grid; a faint gray band 5.5–6.5 cm with a small 'Overlap zone' label at its foot. All readable.
+      Data: 135 circular markers in three clusters (green #009E73 lower left, lavender middle, slate blue upper right) with translucency and a thin page-colored outline; positive length/width relation, Marsh/Alpine overlap clearly visible; clouds spread over the full plot width.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17, not pure black.
-      Chrome: Title, legend text, axis names, and tick labels are rendered in light ink, clearly legible; gridlines are faint but visible; the "Overlap zone" band and label are legible against the dark surface (slightly darker shaded rectangle with light-gray text).
-      Data: Colors are confirmed identical to the light render (same green/lavender/blue-gray hues and point positions) — only chrome flipped. The marker halo border is visible here too (a subtle darker/page-bg-colored ring), separating overlapping points in the dense zone.
-      Legibility verdict: PASS — no dark-on-dark failures observed.
+      Background: warm near-black consistent with #1A1A17, not pure black.
+      Chrome: title, legend text, axis names and ticks in light ink; grid faint but visible; band slightly lighter than the page with a readable light-gray label. No dark-on-dark text.
+      Data: same three colors and the same point positions as the light render; only the chrome and the outline color flipped. Brand green clearly visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -59,73 +53,76 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title, legend, axis names, and ticks all legible in both themes;
-          explicit font sizes throughout
+        comment: Title 22 px, legend/axis names 16 px, ticks 14 px, all set explicitly;
+          dark ink on light and light ink on dark, readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with other text, data, or the legend
+        comment: No text collides with text, data or legend; the small 'Overlap zone'
+          label sits clear of the markers
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Theme-adaptive marker borders (page-bg halo) now separate overlapping
-          points in the dense Marsh/Alpine band; size/opacity tuned down from attempt
-          1
+        comment: 135 markers at 18 px with opacity 0.72 and a page-colored 1 px outline;
+          individual points stay distinguishable in the Marsh/Alpine overlap; legend
+          glyphs match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/lavender/blue-gray palette is CVD-safe; no red-green as sole
+        comment: Green, lavender and slate blue differ in hue and lightness; no red-green
           signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; title, legend, axes all well-proportioned
+        comment: Plot area fills the landscape canvas with balanced margins; title,
+          legend and axis names well proportioned; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis names with units (cm)
+        comment: '''Leaf Length (cm)'' and ''Leaf Width (cm)'', descriptive with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, canonical Imprint order, identical across
-          themes, correct chrome backgrounds'
+        comment: 't.palette: Sepal Iris #009E73 first, then the canonical Imprint
+          positions 2 and 3; data colors identical across themes; #FAF8F1 / #1A1A17
+          surfaces via the harness'
     design_excellence:
-      score: 13
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: false
-        comment: Improved with borders/markArea, but still close to a well-configured
-          default overall
+        passed: true
+        comment: Style-guide baseline typography and hierarchy, nothing decided beyond
+          it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: false
-        comment: Edge-highlighted markers and subtle markArea shading added; grid
-          subtle, whitespace generous
+        passed: true
+        comment: Page-colored marker halo that separates touching points and a very
+          faint band give a refined look beyond the baseline grid and spine rules
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: false
-        comment: '"Overlap zone" callout gives a clear visual hierarchy device pointing
-          at the correlation/overlap story'
+        passed: true
+        comment: A self-chosen focal band ('Overlap zone') draws the eye to where
+          Marsh and Alpine Iris mix, beyond what the Notes prescribe
     spec_compliance:
       score: 15
       max: 15
@@ -141,42 +138,46 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Distinct colors per category, legend present
+        comment: Distinct CVD-safe colors per category, legend, translucency plus
+          outline for overlapping points (C1–C3 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X/Y correctly mapped, full data range shown
+        comment: Marks at their exact values, no jitter; scale:true fits the x axis
+          to 2–8 around data at 2.7–7.5; y axis 0–3 keeps only a little room under
+          the lowest point at 0.41
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format exactly; legend labels match series
+        comment: Title in the mandated format; legend names every species
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Correlation, three groups, and genuine overlap all shown; no secondary
-          channel (e.g. marker shape) used
+        comment: Three groups of 45 with a positive length/width relation, partial
+          overlap and stray points of one group inside another
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible botanical scenario
+        comment: Plausible, neutral botanical measurement scenario (three iris species)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Sensible cm-scale values for leaf dimensions
+        comment: Leaf sizes 0.4–3 cm wide and 2.7–7.5 cm long are sensible values;
+          no Check values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -186,56 +187,65 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No unnecessary functions/classes
+        comment: 'Reads top to bottom: column constants, Data block, Plot; rand()/gaussian()
+          are the seeded generator and a short helper, which cost nothing'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG deterministic across renders
+        comment: Fixed-seed LCG, identical points in both renders
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the global echarts
+        comment: No imports beyond the global echarts and the harness tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake interactivity
+        comment: Appropriate complexity, no fake UI, nothing a library call computes
+          written out by hand
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation disabled
+        comment: 'Renders into #container, animation: false, current ECharts 6 option
+          API; harness writes plot-{theme}.png/.html'
     library_mastery:
-      score: 8
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Single setOption, correct high-level API usage
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
-        passed: false
-        comment: markArea, emphasis.focus, and a tuned tooltip formatter are used
-          but are fairly common ECharts patterns
+        passed: true
+        comment: Single declarative setOption with one scatter series per group and
+          the palette passed via option.color; idiomatic but nothing beyond the baseline
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: markArea for the band and emphasis.focus:'series' (blur the other
+          species on hover) are ECharts-native features beyond the mandated baseline
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-14T17:08:23Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - hover-tooltips
+  - html-export
   patterns:
   - data-generation
+  - iteration-over-groups
   dataprep: []
   styling:
   - alpha-blending

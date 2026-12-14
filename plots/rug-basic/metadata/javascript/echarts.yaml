@@ -2,9 +2,9 @@ library: echarts
 language: javascript
 specification_id: rug-basic
 created: '2026-07-25T07:08:17Z'
-updated: '2026-12-14T16:59:41Z'
+updated: '2026-12-14T17:07:27Z'
 generated_by: claude-sonnet
-workflow_run: 49340739171
+workflow_run: 49342220421
 issue: 978
 language_version: 22.23.5
 library_version: 6.1.0
@@ -12,47 +12,39 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/rug-basic
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/rug-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/rug-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/rug-basic/javascript/echarts/plot-dark.html
-quality_score: 80
+quality_score: 84
 review:
   strengths:
-  - Rug ticks drawn natively by ECharts as a scatter series with a rect symbol of
-    symbolSize [3, 130], so every observation is one thin perpendicular tick at its
-    exact value
-  - Semi-transparent ticks (opacity 0.5) let the dense Edge Cache Hit and Regional
-    Cache clusters read darker while isolated Cold Start ticks stay distinguishable
-  - 'Data block follows the records contract: role constants, one row per record,
-    tiers derived from the records with new Set and color: t.palette passed whole'
+  - Rug drawn natively by ECharts as one scatter series with a rect symbol (symbolSize
+    [3, 60]) and symbolOffset [0, -30], so every observation is one thin perpendicular
+    tick standing on the axis line at its exact value
+  - Opacity 0.6 lets the 10-25 ms and 30-105 ms clusters merge into darker bands while
+    isolated tail ticks stay visible in both themes
+  - Hidden y axis and no axis ticks keep the stand-alone rug free of chrome it does
+    not need
   - 'Theme-adaptive chrome from ANYPLOT_TOKENS: #FAF8F1 / #1A1A17 page, ink title
-    and axis name, inkSoft tick labels, subtle grid; categorical colors identical
-    in both renders'
-  - Realistic latency data showing a tight cluster, a bimodal group with a clear gap
-    and a long right tail with edge outliers
+    and axis name, inkSoft tick labels, subtle grid'
+  - Data block follows the records contract with a role constant for the values column
+    and a fixed-seed generator
   weaknesses:
-  - 'SC-01 (both): the rug is split into three colored rows by a ''Cache tier'' column
-    that the spec''s Data (one numeric `values` column) does not ask for, an unasked
-    grouping on a -basic spec → a single rug of the values along the x axis. Likely
-    cause: the TIER role constant and one series per tier in series: tiers.map(...).'
-  - 'VQ-03 (dark): isolated Cold Start ticks in #4467A3 at opacity 0.5 on the #1A1A17
-    page read faint and barely separate from the background → opacity about 0.75 (+0.25)
-    so single ticks stay visible while overlaps still darken. Likely cause: itemStyle
-    opacity: 0.5 on every series.'
   - 'Suggestion: drop the typed xAxis min: 0; ECharts'' default scale: false already
-    keeps zero, and the library prompt asks for automatic limits.'
+    keeps zero, and the library prompt asks for limits from the data or automatic
+    ones.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white, matches #FAF8F1.
-      Chrome: centered title "rug-basic · javascript · echarts · anyplot.ai" in dark ink (~33% of width); x-axis "Response Time (ms)" with ticks 0-400 and subtle vertical gridlines; y-axis category labels Cold Start / Regional Cache / Edge Cache Hit in dark inkSoft. All readable, no overlap, nothing clipped.
-      Data: three rows of thin vertical rect ticks at opacity 0.5: Edge Cache Hit in #009E73 (first series) as a near-solid band around 10-25 ms; Regional Cache in #C475FD as two clusters (~30-55 ms and ~75-105 ms) with a gap; Cold Start in #4467A3 spread ~65-375 ms with edge outliers. No median markers or reference lines.
+      Chrome: centered title "rug-basic · javascript · echarts · anyplot.ai" in dark ink (~33% of width); x-axis "Response Time (ms)" with ticks 0-400 in inkSoft and subtle vertical gridlines; y axis hidden. All text readable, no overlap, nothing clipped.
+      Data: a single rug of thin #009E73 vertical rect ticks at opacity 0.6 standing on the x-axis line, about 8% of the plot height: a near-solid band at ~10-25 ms, a dense group ~30-55 ms, another ~75-105 ms, and sparse ticks spreading through a long tail ~110-380 ms with isolated edge ticks. Large empty area above the rug (permitted by the spec).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black, matches #1A1A17.
-      Chrome: title and axis name in light ink, tick and category labels in light inkSoft, faint gridlines; no dark-on-dark text.
-      Data: same three tick colors as the light render (green, lavender, blue). Green and lavender stand out well; the isolated blue Cold Start ticks at opacity 0.5 read faint against the dark page but remain visible.
+      Chrome: title and axis name in light ink, tick labels in light inkSoft, faint gridlines; no dark-on-dark text.
+      Data: same #009E73 ticks as the light render; dense clusters read bright, isolated tail ticks a darker but clearly visible green against the page.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -66,42 +58,41 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; tick overlap inside clusters is permitted (C5)
+        comment: No text collisions; tick overlap inside clusters is permitted by
+          the spec
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Isolated blue Cold Start ticks at opacity 0.5 read faint on the dark
-          page (defect line)
+        passed: true
+        comment: 3px ticks at opacity 0.6 visible in both themes, isolated ticks included
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/lavender/blue are CVD-distinguishable, no red-green signal
+        comment: Single green series, no color-only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot area fills the canvas with balanced margins; nothing clipped;
-          canvas gate passed
+        comment: Plot area spans the canvas with balanced margins; the empty area
+          above a stand-alone rug is permitted by the spec; canvas gate passed
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Response Time (ms)'' with units; readable tier labels'
+        comment: '''Response Time (ms)'' with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, Imprint order, identical across themes, correct
-          backgrounds'
+        comment: 'Single series in #009E73, identical across themes, correct backgrounds'
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -112,10 +103,12 @@ review:
         comment: Style-guide baseline, nothing beyond
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: true
-        comment: Spine and grid rules met, nothing beyond
+        comment: Ticks anchored on the axis line via symbolOffset and the hidden y
+          axis removes all vertical chrome, a refinement chosen for a stand-alone
+          rug
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -123,35 +116,34 @@ review:
         passed: true
         comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: Rug ticks correct, but split into colored rows by a tier column the
-          spec's Data does not ask for (defect line)
+        passed: true
+        comment: A single rug of the values along the x axis, no unasked encodings
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Consistent small tick height, alpha for overlap, x-axis positioning
+        comment: One consistent small tick height (60 of 700 px), alpha for overlap,
+          x-axis placement; C1-C4 all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Ticks at exact values on the x axis; zero included; readable ticks
+        comment: Ticks at exact values on the x axis, no displacement; readable ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exact; y-axis category labels name each row, no legend
-          needed
+        comment: Title format exact; single series needs no legend (N/A)
     data_quality:
       score: 15
       max: 15
@@ -161,19 +153,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows clusters, gaps and edge outliers
+        comment: Shows a tight cluster, a second dense group, gaps and isolated edge
+          ticks in a long right tail
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible CDN cache-latency scenario
+        comment: Neutral, plausible response-time measurements
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Latencies 10-375 ms plausible for the tiers; no Check values in Notes
+        comment: Latencies about 8-380 ms plausible; no Check values in Notes
     code_quality:
       score: 10
       max: 10
@@ -183,8 +176,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Columns -> Data -> Plot top to bottom; lcg/randNormal/rows are data
-          helpers
+        comment: Columns -> Data -> Plot top to bottom; lcg/randNormal/rows are short
+          data helpers
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -196,7 +189,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Only echarts global and tokens used
+        comment: No imports; only echarts global and tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -208,17 +201,18 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract, animation false, no explicit size/DPR
+        comment: Mount-node contract, animation false
     library_mastery:
-      score: 4
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: true
-        comment: High-level setOption with scatter + rect symbol; default level
+        comment: Scatter series with rect symbol, symbolSize [3, 60] and symbolOffset
+          [0, -30] to stand each tick on the axis line
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -228,14 +222,12 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-14T16:56:25Z'
+  rendered_at: '2026-12-14T17:04:21Z'
 impl_tags:
   dependencies: []
-  techniques:
-  - html-export
+  techniques: []
   patterns:
   - data-generation
-  - iteration-over-groups
   dataprep: []
   styling:
   - alpha-blending
