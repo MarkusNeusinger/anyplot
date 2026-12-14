@@ -8,42 +8,49 @@ const t = window.ANYPLOT_TOKENS;
 // anchor locally (see prompts/default-style-guide.md "Theme-adaptive Chrome").
 const inkMuted = window.ANYPLOT_THEME === "dark" ? "#A8A79F" : "#6B6A63";
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Coefficients from a multiple linear regression predicting housing prices
-// (thousands of USD per unit change), ordered by |coefficient| ascending so
-// the strongest effect sits at the top of the axis.
-const coefficients = [
-  { variable: "Age of Property (years)", coefficient: -1.3, ciLower: -3.2, ciUpper: 0.6 },
-  { variable: "Garage Spaces", coefficient: 1.5, ciLower: -0.4, ciUpper: 3.4 },
-  { variable: "Crime Rate Index", coefficient: -2.1, ciLower: -4.5, ciUpper: 0.3 },
-  { variable: "Lot Size (1,000 sq ft)", coefficient: 2.8, ciLower: 0.9, ciUpper: 4.7 },
-  { variable: "Number of Bedrooms", coefficient: 3.6, ciLower: 1.5, ciUpper: 5.7 },
-  { variable: "Distance to City Center (km)", coefficient: -4.2, ciLower: -6.0, ciUpper: -2.4 },
-  { variable: "School Rating (1-10)", coefficient: 5.4, ciLower: 3.1, ciUpper: 7.7 },
-  { variable: "Renovation Year (decade)", coefficient: 6.1, ciLower: 3.8, ciUpper: 8.4 },
-  { variable: "Square Footage (100 sq ft)", coefficient: 8.9, ciLower: 6.7, ciUpper: 11.1 },
-].map((row, index) => ({
-  ...row,
-  index,
-  significant: row.ciLower > 0 || row.ciUpper < 0,
-}));
+// Columns: set these to your data's column names
+const VARIABLE = "Variable"; // role: variable
+const COEFFICIENT = "Coefficient Estimate ($1,000s per unit)"; // role: coefficient
+const CI_LOWER = "CI lower (95%)"; // role: ci_lower
+const CI_UPPER = "CI upper (95%)"; // role: ci_upper
 
-const categories = coefficients.map((row) => row.variable);
-const significantRows = coefficients.filter((row) => row.significant);
-const notSignificantRows = coefficients.filter((row) => !row.significant);
+// Data: replace this block with your own records, one object per row
+// (coefficients of a multiple linear regression predicting housing prices)
+const data = [
+  { [VARIABLE]: "Age of Property (years)", [COEFFICIENT]: -1.3, [CI_LOWER]: -3.2, [CI_UPPER]: 0.6 },
+  { [VARIABLE]: "Garage Spaces", [COEFFICIENT]: 1.5, [CI_LOWER]: -0.4, [CI_UPPER]: 3.4 },
+  { [VARIABLE]: "Crime Rate Index", [COEFFICIENT]: -2.1, [CI_LOWER]: -4.5, [CI_UPPER]: 0.3 },
+  { [VARIABLE]: "Lot Size (1,000 sq ft)", [COEFFICIENT]: 2.8, [CI_LOWER]: 0.9, [CI_UPPER]: 4.7 },
+  { [VARIABLE]: "Number of Bedrooms", [COEFFICIENT]: 3.6, [CI_LOWER]: 1.5, [CI_UPPER]: 5.7 },
+  { [VARIABLE]: "Distance to City Center (km)", [COEFFICIENT]: -4.2, [CI_LOWER]: -6.0, [CI_UPPER]: -2.4 },
+  { [VARIABLE]: "School Rating (1-10)", [COEFFICIENT]: 5.4, [CI_LOWER]: 3.1, [CI_UPPER]: 7.7 },
+  { [VARIABLE]: "Renovation Year (decade)", [COEFFICIENT]: 6.1, [CI_LOWER]: 3.8, [CI_UPPER]: 8.4 },
+  { [VARIABLE]: "Square Footage (100 sq ft)", [COEFFICIENT]: 8.9, [CI_LOWER]: 6.7, [CI_UPPER]: 11.1 },
+];
+
+// Plot: reads only data and the constants above
+// Rows ordered by |coefficient| ascending, so the strongest effect sits at the top.
+const rows = data
+  .filter((d) => d[COEFFICIENT] != null && d[CI_LOWER] != null && d[CI_UPPER] != null)
+  .sort((a, b) => Math.abs(a[COEFFICIENT]) - Math.abs(b[COEFFICIENT]))
+  .map((d, index) => ({ ...d, index, significant: d[CI_LOWER] > 0 || d[CI_UPPER] < 0 }));
+
+const categories = rows.map((d) => d[VARIABLE]);
+const significantRows = rows.filter((d) => d.significant);
+const notSignificantRows = rows.filter((d) => !d.significant);
 
 // Highcharts core has no errorbar/columnrange series (highcharts-more is not
 // loaded), so each whisker is drawn as a two-point horizontal line segment;
 // a null point after every pair breaks the line before the next coefficient.
-const whiskerData = (rows) =>
-  rows.flatMap((row) => [
-    [row.ciLower, row.index],
-    [row.ciUpper, row.index],
+const whiskerData = (subset) =>
+  subset.flatMap((d) => [
+    [d[CI_LOWER], d.index],
+    [d[CI_UPPER], d.index],
     [null, null],
   ]);
 
-// --- Chart -------------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "line",
     backgroundColor: "transparent",
@@ -56,7 +63,7 @@ Highcharts.chart("container", {
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
   xAxis: {
-    title: { text: "Coefficient Estimate ($1,000s per unit)", style: { color: t.inkSoft, fontSize: "16px" } },
+    title: { text: COEFFICIENT, style: { color: t.inkSoft, fontSize: "16px" } },
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     gridLineWidth: 1,
@@ -87,13 +94,13 @@ Highcharts.chart("container", {
     {
       type: "scatter",
       name: "Not significant (95% CI includes 0)",
-      data: notSignificantRows.map((row) => ({ x: row.coefficient, y: row.index })),
+      data: notSignificantRows.map((row) => ({ x: row[COEFFICIENT], y: row.index })),
       color: inkMuted,
     },
     {
       type: "scatter",
       name: "Significant (95% CI excludes 0)",
-      data: significantRows.map((row) => ({ x: row.coefficient, y: row.index })),
+      data: significantRows.map((row) => ({ x: row[COEFFICIENT], y: row.index })),
       color: t.palette[0],
     },
   ],
