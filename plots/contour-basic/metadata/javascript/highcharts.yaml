@@ -2,107 +2,106 @@ library: highcharts
 language: javascript
 specification_id: contour-basic
 created: '2026-06-25T04:02:35Z'
-updated: '2026-06-25T04:25:46Z'
+updated: '2026-12-14T21:06:49Z'
 generated_by: claude-sonnet
-workflow_run: 28145082435
+workflow_run: 49391271036
 issue: 855
-language_version: 22.22.3
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/contour-basic/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/contour-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/contour-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/contour-basic/javascript/highcharts/plot-dark.html
-quality_score: 87
+quality_score: 85
 review:
   strengths:
-  - Marching-squares algorithm implemented in pure JS within the Highcharts SVG renderer
-    — the correct approach for a plot type with no native core series
-  - Imprint seq (#009E73→#4467A3) correctly used as single-polarity continuous gradient;
-    data colors identical in both themes; all chrome theme-adaptive
-  - 'Full spec compliance: contour isolines, colorscale legend, labeled key levels,
-    correct title, descriptive axis labels with units'
-  - Spines fully removed (lineWidth:0, tickWidth:0) and grid subtle — clean professional
-    look
-  - Elevation labels with pill backgrounds at spread-out zones add readability without
-    cluttering
+  - 'Highcharts draws every isoline itself: each level is a line series of null-separated
+    segments with cropThreshold: Infinity, the idiomatic way to hand unsorted multi-part
+    paths to the library'
+  - Level colors sampled from t.seqMarks, so the ramp runs green to navy on the light
+    page and olive to lavender on the dark page, readable in both themes
+  - Labels on every other level use per-point dataLabels with page-colored rounded
+    pills, sit on their own line and are spread over five zones of the plot
+  - Legend titled Elevation (m) keys every level, so each color reads as a value
+  - Data block with role constants and records keyed by the constants keeps the file
+    adaptable to a user's grid
   weaknesses:
-  - Contour labels at 11px CSS (22px native) slightly below the 14px CSS guideline
-    — increase to 12–13px CSS for better mobile readability
-  - 'No filled contour regions: adding filled bands between isolines would significantly
-    increase visual richness, matching the spec suggestion to use both contour lines
-    and filled regions'
-  - Terrain topology still primarily Gaussian-peak based; a true depression/valley
-    would demonstrate the full range of contour features including closed inner contours
-    at minimum
+  - 'CQ-01 (code): contourSegments() defines a nested cross() arrow and rampColor()
+    a nested rgb() arrow, functions inside functions → define cross() and the hex
+    parser as short top-level helpers above their first use. Likely cause: the helpers
+    were written inline where first needed.'
+  - 'Suggestion: a 100x100 grid (the top of the spec''s range) would round off the
+    faint facets still visible on the innermost 1070 m ring.'
+  - 'Suggestion: filled bands between the isolines, which the Notes allow, would make
+    high and low ground readable at a glance.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct theme surface
-      Chrome: Title "contour-basic · javascript · highcharts · anyplot.ai" in dark bold text at 22px (readable); X/Y axis labels "X (km)" / "Y (km)" in muted gray at 16px (readable); tick labels in muted gray at 14px; subtle grid lines; spines fully removed
-      Data: 10 contour isolines in Imprint seq gradient from #009E73 (green, low elevation) to #4467A3 (blue, high elevation); three-peak topology with oval outer contour and two interior peak regions; elevation pill-background labels at 5 spread zones (e.g. ~356m, ~582m, ~780m); vertical legend right-middle listing 153m–1070m levels
+      Background: warm off-white #FAF8F1 (transparent chart over the page)
+      Chrome: title 'contour-basic · javascript · highcharts · anyplot.ai' in dark bold text; axis titles X (km), Y (km) and ticks in dark grey; subtle grid; vertical legend right-middle titled 'Elevation (m)' with levels 151 to 1070; all readable
+      Data: ten 2px isolines from brand green #009E73 (151 m, outermost) through teal to dark navy (1070 m, innermost ring around the main peak at about (1.2, 1.1)); second peak to the lower left joined by a saddle; labels 151 m, 355 m, 560 m, 764 m, 968 m in bold, line-colored, on page pills, spread over the plot
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Near-black (#1A1A17) — correct dark theme surface
-      Chrome: Title and all axis labels in light-colored text against dark background (readable); no dark-on-dark failures; tick labels light; grid lines subtle and appropriate
-      Data: Contour line colors identical to light render (same green-to-blue Imprint seq gradient); pill-background labels use dark pageBg fill for readability; legend text in light gray; all contrast excellent on dark surface
+      Background: warm near-black #1A1A17
+      Chrome: title, axis titles, ticks and legend in light text, no dark-on-dark; grid subtle
+      Data: same geometry; the continuous marks ramp uses the dark stops, olive (low) through green and teal to pale lavender (high), so the high levels stand out from the dark page; labels on dark pills readable
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All primary font sizes explicitly set (title 22px, axis 16px, ticks
-          14px, legend 14px); contour value labels at 11px CSS slightly below 14px
-          guideline
+        comment: Title 22px, axis titles 16px, ticks and legend 14px, level labels
+          13px bold, all set explicitly; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Zone-based label placement prevents all collisions; no text-data
-          overlaps in either render
+        comment: No text collisions; level labels sit on their lines with a page-colored
+          pill that breaks the line cleanly
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Contour lines at 1.5px stroke clearly distinguishable at all 10 levels;
-          pill-background labels stand out
+        comment: Ten 2px isolines clearly visible in both themes, the faintest (lowest)
+          level included; legend line samples match the lines
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint seq (green to blue) is CVD-safe with good luminance variation
-          across levels
+        comment: Ramp varies in lightness as well as hue (green to navy on light,
+          olive to lavender on dark); no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; contours fill plot area well; legend correctly
-          positioned right-middle; no overflow or clipping
+        comment: Canvas gate passed; the plot area fills the landscape canvas, the
+          vertical legend sits right-middle, nothing overflows
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: X (km) and Y (km) are descriptive with units; title is exact required
-          format
+        comment: X (km), Y (km) and the legend title Elevation (m) carry units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Imprint seq (#009E73→#4467A3) correctly applied; transparent background
-          inherits page surface; chrome fully theme-adaptive via ANYPLOT_TOKENS
+        comment: 'Lines colored from t.seqMarks, the Imprint sequential marks stops
+          of each theme (light runs green to navy, dark runs olive to lavender); backgrounds
+          #FAF8F1 / #1A1A17 via transparent chart'
     design_excellence:
-      score: 13
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -110,23 +109,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Custom Imprint seq gradient, marching-squares, and elevation labels
-          with pill backgrounds are clearly above defaults; no filled contour regions
+        comment: 'Above the baseline: bold 13px level labels in their line''s own
+          color on rounded page-colored pills, with a legend title that names quantity
+          and unit'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Spines fully removed (lineWidth:0, tickWidth:0) and grid subtle via
-          t.grid token; whitespace generous
+        comment: Labels spread over five zones of the plot so no two crowd each other,
+          and round line caps; grid at the style-guide default
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Color progression guides viewer from low to high elevation; labeled
-          alternating contour lines identify specific values; three-peak topology
-          creates interesting terrain story
+        passed: false
+        comment: Data displayed with every other level labeled; no hierarchy chosen
+          beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -136,54 +135,54 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct contour plot with isolines via marching-squares algorithm
+        comment: Correct contour plot of isolines; no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 10 contour isolines, Imprint seq colorscale, elevation legend, labeled
-          key levels, 80x80 grid resolution
+        comment: Isolines, a keyed elevation scale (legend of level colors with the
+          quantity named), labeled key levels and an 80x80 grid; filled regions are
+          optional
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X/Y spatial coordinates with km units; Z elevation drives contour
-          placement and color
+        comment: Marching-squares crossings sit on the field values; axes span the
+          full grid; label anchors are segment midpoints on the line itself
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title is exact required format; legend shows elevation values in
-          meters with correct color swatches
+        comment: Title in the required format; legend title Elevation (m) with level
+          values
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Three asymmetric peaks (dominant, secondary, elongated ridge) show
-          varied topology including saddle-like features; no true depression/valley
+        comment: 'Two peaks, a saddle with hourglass shape, a ridge, closed rings
+          and lines cut at the edge: all aspects of the plot type'
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: Topographic elevation with geographic km units is classic neutral
-          scenario; plausible for hilly terrain, though purely mathematical basis
-          slightly artificial
+        comment: 'Hilly-terrain elevation in metres over a km grid: plausible and
+          neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Elevation 100-1070m and spatial extent +-5km/+-4km are fully plausible
-          for real hilly terrain
+        comment: Elevations 100 to about 1070 m over 10 x 8 km are sensible; no Check
+          values in the spec
     code_quality:
       score: 9
       max: 10
@@ -193,37 +192,36 @@ review:
         score: 2
         max: 3
         passed: true
-        comment: Helper functions (rawElev, lerpColor, contourSegments, ep) are necessary
-          for marching-squares but add structural complexity
+        comment: Data, plot and chart call read top to bottom, but contourSegments
+          defines a nested cross() and rampColor a nested rgb() (defect line)
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic; mathematical functions with fixed parameters,
-          no RNG
+        comment: Deterministic analytic field, no randomness
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only window.ANYPLOT_TOKENS and Highcharts globals used
+        comment: Only the Highcharts and ANYPLOT_TOKENS globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Well-organized; helper functions clearly named; no over-engineering
-          or fake UI
+        comment: Marching squares has no available call in the Highcharts core bundle;
+          no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Highcharts.chart with correct animation flags; harness handles output;
-          no explicit width/height
+        comment: Highcharts.chart('container', ...) with animation off and the colorScheme
+          pinned; the harness writes PNG and HTML
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -231,25 +229,33 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Uses chart.renderer.clipRect(), renderer.g(), renderer.path(), and
-          xAxis[0].toPixels() — advanced idiomatic Highcharts SVG renderer API
+        comment: 'Above default: contours handed to Highcharts as line series with
+          null-separated segments and cropThreshold: Infinity, so the library draws
+          every mark'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: SVG renderer path drawing with clip groups, coordinate-to-pixel conversion
-          via axis API, and dummy series for legend are distinctively Highcharts features
+        passed: false
+        comment: 'Above default: per-point dataLabels enabled on one chosen point
+          of each labeled series, with backgroundColor/borderRadius pills from the
+          series dataLabels options'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-14T21:02:38Z'
 impl_tags:
   dependencies: []
   techniques:
-  - custom-legend
   - annotations
+  - custom-legend
+  - html-export
   patterns:
   - data-generation
   - matrix-construction
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - interpolation
   styling:
   - custom-colormap
+  - minimal-chrome
