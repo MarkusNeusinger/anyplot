@@ -2,103 +2,102 @@ library: highcharts
 language: javascript
 specification_id: histogram-cumulative
 created: '2026-09-05T04:19:33Z'
-updated: '2026-09-05T04:33:06Z'
+updated: '2026-12-14T22:57:53Z'
 generated_by: claude-sonnet
-workflow_run: 33944031988
+workflow_run: 49413227647
 issue: 2549
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/histogram-cumulative/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-cumulative/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/histogram-cumulative/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-cumulative/javascript/highcharts/plot-dark.html
-quality_score: 84
+quality_score: 86
 review:
   strengths:
-  - P90 threshold plotLine with a clear dashed amber label ties directly into the
-    spec's percentile/VaR use case and gives the chart a strong focal point.
-  - 'Correct step-area (step: "left") ogive shape: monotonically increasing, anchored
-    at zero on the first bin edge, reaching the full sample size (600) at the last
-    bin.'
-  - 'Theme-adaptive chrome is fully correct: identical #009E73 data color and fill
-    across light/dark, backgrounds are theme-appropriate, all text readable in both
-    renders.'
-  - Realistic, neutral delivery-time dataset (mean 38 min, std 11 min, floor at 5
-    min) with a plausible right-tapering normal-ish shape and correctly business-framed
-    axis labels.
+  - 'Correct ogive as a native Highcharts area series with step: ''left'', anchored
+    at zero on the first bin edge and reaching the full sample size (600) at the last
+    bin'
+  - P90 threshold via a native xAxis plotLine with a horizontal ink-colored label
+    in open space, tying the chart to the spec's percentile use case
+  - 'Theme-adaptive chrome threaded through ANYPLOT_TOKENS: identical #009E73 series
+    in both renders, all text readable on both pages'
+  - 'Adaptable structure: one column constant, a marked Data block of records, and
+    plot code that reads only data'
+  - Tooltip formatter adds the cumulative percentage in the HTML view
   weaknesses:
-  - Design Excellence leans on Highcharts defaults outside of the P90 marker — grid,
-    chrome, and area fill are stock styling; a more deliberate grid/whitespace treatment
-    would lift DE-02 beyond 'minimal customization'.
-  - The plotLine + label threshold marker is a pattern easily replicated in most other
-    libraries (axvline/markLine equivalents) — leaning on a more Highcharts-distinctive
-    capability would raise Library Mastery.
+  - 'Suggestion: the amber P90 line is pale on the light page (amber has 1.52:1 contrast
+    there); a slightly wider stroke would keep it from fading into the fill.'
+  - 'Suggestion: a secondary y axis in percent (0-100 %) beside the count axis would
+    let readers read proportions directly, a Highcharts-native multi-axis feature.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Title "histogram-cumulative · javascript · highcharts · anyplot.ai" in bold dark ink, clearly legible. X-axis title "Delivery Time (minutes)" and Y-axis title "Cumulative Deliveries" both dark-gray/ink-soft and legible. Tick labels on both axes readable. Horizontal grid lines are subtle. Amber dashed vertical plotLine at ~51 min with rotated label "P90: 51.0 min" sits in the open background area above the curve's plateau — no overlap with other text or the fill.
-      Data: Green (#009E73) step line with light green area fill (~25% opacity) forming a correct monotonically increasing ogive shape, starting at 0 and reaching 600 (the full sample size) near the right edge.
-      Legibility verdict: PASS — all text is clearly readable against the light background, no light-on-light issues.
+      Background: warm off-white, consistent with #FAF8F1.
+      Chrome: bold dark title "histogram-cumulative · javascript · highcharts · anyplot.ai" centered at top; x-axis title "Delivery Time (minutes)" with ticks 10-75; y-axis title "Cumulative Deliveries" with ticks 0-600 in steps of 50; subtle horizontal grid lines. All readable.
+      Data: #009E73 left-step line with a light green fill, 18 contiguous bins rising from 0 at ~8.6 min to 600 at ~76 min, steep through 30-50 min and flattening above 55. Pale amber dashed vertical line at 51.0 min with a bold dark "P90: 51.0 min" label set horizontally left of the line near the top, clear of the steps.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Title, axis titles, and tick labels all render in light/white text, clearly legible against the dark background. Grid lines remain subtle but visible. The same amber dashed plotLine and rotated "P90: 51.0 min" label are present and legible.
-      Data: Same #009E73 green line and area fill as the light render — data colors are identical between themes, only the chrome (background, text, grid) has flipped.
-      Legibility verdict: PASS — no dark-on-dark failures; all text and data elements are clearly distinguishable from the near-black background.
+      Background: warm near-black, consistent with #1A1A17.
+      Chrome: title, axis titles and tick labels in light ink, grid subtle but visible; no dark-on-dark text.
+      Data: same #009E73 step line as the light render with a dark green fill; amber dashed P90 line clearly visible, its label in light ink.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set, readable in both themes; the small
-          rotated P90 label is the only slightly less crisp element
+        comment: Explicit sizes (22/16/14 px, P90 label 15 px in ink); all text readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlap; P90 label sits in open space above the curve's plateau
+        comment: P90 label sits horizontally in open space left of the line, clear
+          of the step curve and the title
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Step line width and fill opacity well adapted to 18-bin cumulative
-          data
+        comment: 2.5 px step line with 25% fill reads clearly for 18 bins in both
+          themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs. amber gives good CVD-safe contrast
+        comment: Single green series; amber reference line separated by hue and dash
+          pattern
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the large majority of the canvas with balanced margins,
-          nothing cut off
+        comment: Plot fills the 3200x1800 canvas, axes fitted to the first and last
+          bin edges, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Delivery Time (minutes) includes units; Cumulative Deliveries is
-          descriptive
+        comment: Delivery Time (minutes) with unit; Cumulative Deliveries names the
+          cumulative count
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73, amber used only for the semantic threshold
-          marker, theme-correct chrome in both renders'
+        comment: 'Series is #009E73, amber anchor for the threshold, #FAF8F1 / #1A1A17
+          backgrounds, theme-correct chrome'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -106,22 +105,22 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: Well-configured default beyond the P90 marker; not yet a custom,
-          publication-grade look
+        comment: Clean style-guide baseline; nothing typographic or hierarchical decided
+          beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Grid and chrome rely on standard Highcharts/library-default treatment
-          with minimal extra refinement
+        comment: x range fitted exactly to the bin edges and the P90 label set horizontally
+          in the empty band above the steps
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: P90 threshold line creates a clear focal point and visual hierarchy
-          tied to the spec's quantile use case
+        comment: Self-chosen P90 threshold line gives a focal point tied to the spec's
+          percentile use case
     spec_compliance:
       score: 15
       max: 15
@@ -131,49 +130,50 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct cumulative histogram / ogive rendered as a step-area chart
+        comment: Cumulative histogram as a left-step area
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Monotonic step curve, running total, distribution shape all present
+        comment: C1 one level per contiguous bin, C2 y from 0 reaching 600 at the
+          last bin, C3 bins readable as steps; all Notes met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = delivery time, Y = cumulative deliveries, full data range shown
+        comment: x = delivery time at bin edges, y = running count, zero-based, all
+          data shown
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format exactly; legend correctly omitted
-          for a single series
+        comment: Mandated title; legend N/A for one series; P90 line directly labelled
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Shows the full S-curve ogive shape of a normal-ish distribution reaching
-          total sample size
+        comment: 'Flat start, steep middle rise, plateau to n: full ogive shape'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, comprehensible delivery-time business scenario
+        comment: 600 delivery times, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Mean/std/floor values are realistic for delivery times
+        comment: Mean 38 min, sd 11, floor 5 min; last level reads 600 = sample size;
+          no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -183,35 +183,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear data -> chart flow; the tiny LCG helpers are the documented
-          pattern for JS reproducibility, not over-engineering
+        comment: Constants -> Data block -> Plot, top to bottom; seeded LCG is harness-required
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG makes the sample deterministic
+        comment: Fixed-seed LCG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports; browser globals only
+        comment: No imports; browser globals only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, no fake UI or fake interactivity
+        comment: Short hand binning, allowed by the library prompt's Computation line
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: animation:false set on chart and series; harness-owned output contract
-          respected
+        comment: 'Renders into #container, animation disabled, current Highcharts
+          12 API'
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -219,20 +218,24 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Idiomatic use of area/step chart, plotLines, and a custom tooltip
-          formatter
+        comment: 'Native area series with step: ''left'', axis plotLines with label,
+          tooltip formatter'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
         passed: false
-        comment: plotLines + label is a nice touch but has near-equivalents (axvline,
-          markLine) in most other libraries
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-14T22:54:23Z'
 impl_tags:
   dependencies: []
   techniques:
+  - reference-lines
   - annotations
+  - custom-tooltip
   patterns:
   - data-generation
   dataprep:
@@ -240,3 +243,4 @@ impl_tags:
   - cumulative-sum
   styling:
   - alpha-blending
+  - theme-adaptive

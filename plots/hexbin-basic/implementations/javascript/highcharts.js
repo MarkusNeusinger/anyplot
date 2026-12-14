@@ -1,7 +1,7 @@
 // anyplot.ai
 // hexbin-basic: Basic Hexbin Plot
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 83/100 | Updated: 2026-12-14
+// Quality: 86/100 | Updated: 2026-12-14
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -58,31 +58,68 @@ Highcharts.SVGRenderer.prototype.symbols.hexagon = function (x, y, w) {
   return path;
 };
 
-// Pixel-space axial binning: cells tile evenly on screen whatever the data scale
-function binToHexes(chart) {
-  const xAxis = chart.xAxis[0];
-  const yAxis = chart.yAxis[0];
-  const bins = new Map();
-  data.forEach((d) => {
-    const px = xAxis.toPixels(d[LON], false) - chart.plotLeft;
-    const py = yAxis.toPixels(d[LAT], false) - chart.plotTop;
-    const qf = ((SQRT3 / 3) * px - py / 3) / HEX_SIZE;
-    const rf = ((2 / 3) * py) / HEX_SIZE;
-    // cube rounding
-    const sf = -qf - rf;
-    let q = Math.round(qf);
-    let r = Math.round(rf);
-    const s = Math.round(sf);
-    const dq = Math.abs(q - qf);
-    const dr = Math.abs(r - rf);
-    const ds = Math.abs(s - sf);
-    if (dq > dr && dq > ds) q = -r - s;
-    else if (dr > ds) r = -q - s;
-    const key = `${q},${r}`;
-    bins.set(key, (bins.get(key) || 0) + 1);
-  });
-  return bins;
-}
+// Fixed plot-area margins, so the mount-pixel geometry is known before the chart exists
+const MARGIN = { top: 74, right: 130, bottom: 84, left: 92 };
+const plotW = window.ANYPLOT_SIZE.width - MARGIN.left - MARGIN.right;
+const plotH = window.ANYPLOT_SIZE.height - MARGIN.top - MARGIN.bottom;
+const xLo = xMin - padX;
+const yHi = yMax + padY;
+const xSpan = xMax + padX - xLo;
+const ySpan = yHi - (yMin - padY);
+
+// Axial binning in mount pixels: cells tile evenly on screen whatever the data scale
+const bins = new Map();
+data.forEach((d) => {
+  const px = ((d[LON] - xLo) / xSpan) * plotW;
+  const py = ((yHi - d[LAT]) / ySpan) * plotH;
+  const qf = ((SQRT3 / 3) * px - py / 3) / HEX_SIZE;
+  const rf = ((2 / 3) * py) / HEX_SIZE;
+  // cube rounding
+  const sf = -qf - rf;
+  let q = Math.round(qf);
+  let r = Math.round(rf);
+  const s = Math.round(sf);
+  const dq = Math.abs(q - qf);
+  const dr = Math.abs(r - rf);
+  const ds = Math.abs(s - sf);
+  if (dq > dr && dq > ds) q = -r - s;
+  else if (dr > ds) r = -q - s;
+  const key = `${q},${r}`;
+  bins.set(key, (bins.get(key) || 0) + 1);
+});
+const counts = Array.from(bins.values());
+const cMin = counts.reduce((a, b) => Math.min(a, b), Infinity);
+const cMax = counts.reduce((a, b) => Math.max(a, b), -Infinity);
+const logMin = Math.log1p(cMin);
+const logSpan = Math.log1p(cMax) - logMin || 1;
+const logPos = (count) => (Math.log1p(count) - logMin) / logSpan;
+
+// Log-scaled count -> position on the sequential fields ramp
+const stops = t.seqFields.map(([pos, hex]) => [pos, Highcharts.color(hex)]);
+const colorAt = (norm) => {
+  let i = 1;
+  while (i < stops.length - 1 && norm > stops[i][0]) i++;
+  const [p0, c0] = stops[i - 1];
+  const [p1, c1] = stops[i];
+  return c0.tweenTo(c1, Math.min(1, Math.max(0, (norm - p0) / (p1 - p0))));
+};
+
+// Hex centers back to data coordinates, one scatter point per filled bin
+const points = Array.from(bins, ([key, count]) => {
+  const [q, r] = key.split(",").map(Number);
+  const px = HEX_SIZE * (SQRT3 * q + (SQRT3 / 2) * r);
+  const py = HEX_SIZE * 1.5 * r;
+  return {
+    x: xLo + (px / plotW) * xSpan,
+    y: yHi - (py / plotH) * ySpan,
+    color: colorAt(logPos(count)),
+    custom: { count },
+  };
+});
+
+// Color-bar ticks at round counts (1, 3, 10, 30, ...) plus the maximum, placed on the log scale
+const barTicks = [1, 3, 10, 30, 100, 300, 1000, 3000, 10000].filter((v) => v >= cMin && v < cMax * 0.8);
+barTicks.push(cMax);
 
 Highcharts.chart("container", {
   palette: { colorScheme: t.theme },
@@ -91,43 +128,14 @@ Highcharts.chart("container", {
     backgroundColor: "transparent",
     animation: false,
     style: { fontFamily: "inherit" },
-    marginRight: 130,
+    marginTop: MARGIN.top,
+    marginRight: MARGIN.right,
+    marginBottom: MARGIN.bottom,
+    marginLeft: MARGIN.left,
     events: {
+      // Color bar: colorAxis lives in a module that is not loaded
       load: function () {
         const chart = this;
-        const bins = binToHexes(chart);
-        const counts = Array.from(bins.values());
-        const cMin = counts.reduce((a, b) => Math.min(a, b), Infinity);
-        const cMax = counts.reduce((a, b) => Math.max(a, b), -Infinity);
-        const logMin = Math.log1p(cMin);
-        const logSpan = Math.log1p(cMax) - logMin || 1;
-
-        // Log-scaled count -> position on the sequential fields ramp
-        const stops = t.seqFields.map(([pos, hex]) => [pos, Highcharts.color(hex)]);
-        const colorAt = (norm) => {
-          let i = 1;
-          while (i < stops.length - 1 && norm > stops[i][0]) i++;
-          const [p0, c0] = stops[i - 1];
-          const [p1, c1] = stops[i];
-          return c0.tweenTo(c1, Math.min(1, Math.max(0, (norm - p0) / (p1 - p0))));
-        };
-
-        // Hex centers back to data coordinates, one scatter point per filled bin
-        const points = [];
-        bins.forEach((count, key) => {
-          const [q, r] = key.split(",").map(Number);
-          const px = HEX_SIZE * (SQRT3 * q + (SQRT3 / 2) * r) + chart.plotLeft;
-          const py = HEX_SIZE * 1.5 * r + chart.plotTop;
-          points.push({
-            x: chart.xAxis[0].toValue(px, false),
-            y: chart.yAxis[0].toValue(py, false),
-            color: colorAt((Math.log1p(count) - logMin) / logSpan),
-            custom: { count },
-          });
-        });
-        chart.series[0].setData(points, true, false);
-
-        // Color bar: colorAxis lives in a module that is not loaded
         const barWidth = 18;
         const barX = chart.chartWidth - barWidth - 78;
         const barTop = chart.plotTop + 6;
@@ -144,10 +152,17 @@ Highcharts.chart("container", {
           })
           .add();
         const label = (text, x, y) =>
-          chart.renderer.text(text, x, y).css({ color: t.inkSoft, fontSize: "13px" }).add();
-        label(COUNT_LABEL, barX - 6, chart.plotTop - 10);
-        label(String(cMax), barX + barWidth + 8, barTop + 12);
-        label(String(cMin), barX + barWidth + 8, barTop + barHeight);
+          chart.renderer.text(text, x, y).css({ color: t.inkSoft, fontSize: "14px" }).add();
+        label(COUNT_LABEL, barX - 6, chart.plotTop - 26);
+        label("(log scale)", barX - 6, chart.plotTop - 8);
+        barTicks.forEach((v) => {
+          const y = barTop + barHeight * (1 - logPos(v));
+          chart.renderer
+            .path(["M", barX + barWidth, y, "L", barX + barWidth + 5, y])
+            .attr({ stroke: t.inkSoft, "stroke-width": 1 })
+            .add();
+          label(String(v), barX + barWidth + 9, y + 5);
+        });
       },
     },
   },
@@ -194,6 +209,5 @@ Highcharts.chart("container", {
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
     title: { text: LAT, style: { color: t.inkSoft, fontSize: "16px" } },
   },
-  // Filled in by the load handler once the axes are laid out
-  series: [{ name: COUNT_LABEL, data: [] }],
+  series: [{ name: COUNT_LABEL, data: points }],
 });
