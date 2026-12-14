@@ -1,7 +1,7 @@
 // anyplot.ai
 // scatter-text: Scatter Plot with Text Labels Instead of Points
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: pending | Updated: 2026-12-14
+// Quality: 85/100 | Updated: 2026-12-14
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
