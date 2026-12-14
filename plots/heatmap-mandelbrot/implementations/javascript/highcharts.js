@@ -104,125 +104,13 @@ const TITLE_FS = Math.max(Math.round(22 * Math.min(1, 67 / TITLE_TEXT.length)), 
 // area with no distortion (and the axis extents above are square too).
 const CHART_MARGIN = [130, 130, 80, 80]; // [top, right, bottom, left]
 
-const drawn = [];
-function clearDrawn() {
-  drawn.forEach((el) => {
-    try {
-      el.destroy();
-    } catch (_err) {
-      // already removed
-    }
-  });
-  drawn.length = 0;
-}
-
-function drawAll() {
-  const chart = this;
-  clearDrawn();
-  const r = chart.renderer;
-
-  const rasterImage = r
-    .image(RASTER_URL, chart.plotLeft, chart.plotTop, chart.plotWidth, chart.plotHeight)
-    .attr({ zIndex: 2 })
-    .add();
-  drawn.push(rasterImage);
-  if (rasterImage.element) {
-    rasterImage.element.addEventListener('load', () => {
-      window.__anyplotReady = true;
-    });
-    if (rasterImage.element.complete) window.__anyplotReady = true;
-  }
-
-  // Escape-iteration colorbar in the freed right margin.
-  const barLeft = chart.plotLeft + chart.plotWidth + 30;
-  const barTop = chart.plotTop + 10;
-  const barWidth = 20;
-  const barHeight = chart.plotHeight - 46;
-  const segments = 60;
-  const segH = barHeight / segments;
-
-  for (let i = 0; i < segments; i++) {
-    const f = 1 - i / (segments - 1);
-    const [red, green, blue] = rampColor(STOPS, f);
-    drawn.push(
-      r
-        .rect(barLeft, barTop + i * segH, barWidth, segH + 0.5)
-        .attr({ fill: `rgb(${red},${green},${blue})`, zIndex: 2 })
-        .add()
-    );
-  }
-  drawn.push(
-    r
-      .rect(barLeft, barTop, barWidth, barHeight)
-      .attr({ fill: 'none', stroke: t.inkSoft, 'stroke-width': 1, zIndex: 2 })
-      .add()
-  );
-  drawn.push(
-    r
-      .rect(barLeft, barTop + barHeight + 16, barWidth, barWidth)
-      .attr({
-        fill: `rgb(${IN_SET_RGB[0]},${IN_SET_RGB[1]},${IN_SET_RGB[2]})`,
-        stroke: t.inkSoft,
-        'stroke-width': 1,
-        zIndex: 2,
-      })
-      .add()
-  );
-  [
-    ['Slow', 0],
-    ['Fast', 1],
-  ].forEach(([label, frac]) => {
-    drawn.push(
-      r
-        .text(label, barLeft + barWidth + 8, barTop + frac * barHeight + 5)
-        .attr({ align: 'left', zIndex: 2 })
-        .css({ color: t.inkSoft, fontSize: '13px' })
-        .add()
-    );
-  });
-  drawn.push(
-    r
-      .text('In set', barLeft + barWidth + 8, barTop + barHeight + 16 + barWidth / 2 + 5)
-      .attr({ align: 'left', zIndex: 2 })
-      .css({ color: t.inkSoft, fontSize: '13px' })
-      .add()
-  );
-  drawn.push(
-    r
-      .text('Iterations', barLeft, barTop - 16)
-      .attr({ align: 'left', zIndex: 2 })
-      .css({ color: t.inkSoft, fontSize: '14px', fontWeight: '500' })
-      .add()
-  );
-
-  // Feature callouts: the cardioid and period-2 bulb are visible in the raster
-  // but unlabeled — a light callout naming each one strengthens the data
-  // storytelling on top of the spec-required visual (cardioid cusp is the
-  // real point c=0.25; the period-2 bulb is the circle centered at c=-1).
-  const toPx = (x, y) => [chart.xAxis[0].toPixels(x, false), chart.yAxis[0].toPixels(y, false)];
-  const addCallout = (text, boxX, boxY, anchorX, anchorY) => {
-    const [bx, by] = toPx(boxX, boxY);
-    const [ax, ay] = toPx(anchorX, anchorY);
-    drawn.push(
-      r
-        .label(text, bx, by, 'callout', ax, ay)
-        .attr({ fill: t.elevatedBg, stroke: t.inkSoft, 'stroke-width': 1, r: 4, padding: 6, zIndex: 3 })
-        .css({ color: t.ink, fontSize: '13px' })
-        .add()
-    );
-  };
-  addCallout('Cardioid', -0.05, 0.85, 0.15, 0.25);
-  addCallout('Period-2 bulb', -1.55, 0.55, -1.05, 0.2);
-}
-
-Highcharts.chart('container', {
+const chart = Highcharts.chart('container', {
   palette: { colorScheme: t.theme },
   chart: {
     backgroundColor: 'transparent',
     animation: false,
     style: { fontFamily: 'inherit' },
     margin: CHART_MARGIN,
-    events: { load: drawAll, redraw: drawAll },
   },
   credits: { enabled: false },
   title: {
@@ -270,4 +158,79 @@ Highcharts.chart('container', {
       showInLegend: false,
     },
   ],
+});
+
+// --- Raster, colorbar and callouts drawn on the chart's renderer ------------
+const r = chart.renderer;
+const rasterImage = r
+  .image(RASTER_URL, chart.plotLeft, chart.plotTop, chart.plotWidth, chart.plotHeight)
+  .attr({ zIndex: 2 })
+  .add();
+rasterImage.element.addEventListener('load', () => {
+  window.__anyplotReady = true;
+});
+if (rasterImage.element.complete) window.__anyplotReady = true;
+
+// Escape-iteration colorbar in the freed right margin, ticked in iterations.
+const barLeft = chart.plotLeft + chart.plotWidth + 30;
+const barTop = chart.plotTop + 10;
+const barWidth = 20;
+const barHeight = chart.plotHeight - 46;
+const segments = 60;
+const segH = barHeight / segments;
+
+for (let i = 0; i < segments; i++) {
+  const [red, green, blue] = rampColor(STOPS, 1 - i / (segments - 1));
+  r.rect(barLeft, barTop + i * segH, barWidth, segH + 0.5)
+    .attr({ fill: `rgb(${red},${green},${blue})`, zIndex: 2 })
+    .add();
+}
+r.rect(barLeft, barTop, barWidth, barHeight)
+  .attr({ fill: 'none', stroke: t.inkSoft, 'stroke-width': 1, zIndex: 2 })
+  .add();
+r.rect(barLeft, barTop + barHeight + 16, barWidth, barWidth)
+  .attr({
+    fill: `rgb(${IN_SET_RGB[0]},${IN_SET_RGB[1]},${IN_SET_RGB[2]})`,
+    stroke: t.inkSoft,
+    'stroke-width': 1,
+    zIndex: 2,
+  })
+  .add();
+// Round iteration ticks: the ramp position is nu / MAX_ITER, top = MAX_ITER.
+for (let k = 0; k <= 4; k++) {
+  const tickY = barTop + (1 - k / 4) * barHeight;
+  r.path(['M', barLeft + barWidth, tickY, 'L', barLeft + barWidth + 5, tickY])
+    .attr({ stroke: t.inkSoft, 'stroke-width': 1, zIndex: 2 })
+    .add();
+  r.text(String(Math.round((k / 4) * MAX_ITER)), barLeft + barWidth + 9, tickY + 5)
+    .attr({ zIndex: 2 })
+    .css({ color: t.inkSoft, fontSize: '13px' })
+    .add();
+}
+r.text('In set', barLeft + barWidth + 9, barTop + barHeight + 16 + barWidth / 2 + 5)
+  .attr({ zIndex: 2 })
+  .css({ color: t.inkSoft, fontSize: '13px' })
+  .add();
+r.text('Iterations', barLeft, barTop - 16)
+  .attr({ zIndex: 2 })
+  .css({ color: t.inkSoft, fontSize: '14px', fontWeight: '500' })
+  .add();
+
+// Callouts: the cardioid cusp is the real point c = 0.25; the period-2 bulb is
+// the disc centred at c = -1.
+[
+  ['Cardioid', -0.05, 0.85, 0.15, 0.25],
+  ['Period-2 bulb', -1.55, 0.55, -1.05, 0.2],
+].forEach(([text, boxX, boxY, anchorX, anchorY]) => {
+  r.label(
+    text,
+    chart.xAxis[0].toPixels(boxX, false),
+    chart.yAxis[0].toPixels(boxY, false),
+    'callout',
+    chart.xAxis[0].toPixels(anchorX, false),
+    chart.yAxis[0].toPixels(anchorY, false)
+  )
+    .attr({ fill: t.elevatedBg, stroke: t.inkSoft, 'stroke-width': 1, r: 4, padding: 6, zIndex: 3 })
+    .css({ color: t.ink, fontSize: '13px' })
+    .add();
 });
