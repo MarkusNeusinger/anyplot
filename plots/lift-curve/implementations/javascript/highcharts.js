@@ -6,42 +6,46 @@
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: simulate a retention-campaign response model on 2000 customers --
-// Deterministic PRNG (mulberry32) — the browser has no seeded Math.random.
-function mulberry32(seed) {
-  return function () {
-    seed = (seed + 0x6d2b79f5) | 0;
-    let x = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-    x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
-    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
-  };
-}
-const rand = mulberry32(42);
+// Columns: set these to your data's column names
+const RESPONDED = "Responded";  // role: y_true
+const SCORE = "Model score";  // role: y_score
 
-const CUSTOMER_COUNT = 2000;
-let totalResponders = 0;
-const customers = [];
-for (let i = 0; i < CUSTOMER_COUNT; i++) {
-  // Most customers have low churn-retention-offer propensity; a few are highly likely to respond.
-  const propensity = Math.pow(rand(), 4);
-  const trueResponseProb = Math.min(0.9, propensity);
-  const responded = rand() < trueResponseProb ? 1 : 0;
-  totalResponders += responded;
-  // The model score correlates with true propensity but is imperfect (added noise).
-  const score = propensity + (rand() - 0.5) * 0.3;
-  customers.push({ responded, score });
-}
-customers.sort((a, b) => b.score - a.score);
+// Data: replace this block with your own records, one object per row
+// Simulated retention-campaign response model on 2000 customers.
+const data = (() => {
+  // Deterministic PRNG (mulberry32) — the browser has no seeded Math.random.
+  function mulberry32(seed) {
+    return function () {
+      seed = (seed + 0x6d2b79f5) | 0;
+      let x = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+      return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  const rand = mulberry32(42);
+  const rows = [];
+  for (let i = 0; i < 2000; i++) {
+    // Most customers have low retention-offer propensity; a few are highly likely to respond.
+    const propensity = Math.pow(rand(), 4);
+    const responded = rand() < Math.min(0.9, propensity) ? 1 : 0;
+    // The model score correlates with true propensity but is imperfect (added noise).
+    rows.push({ [RESPONDED]: responded, [SCORE]: propensity + (rand() - 0.5) * 0.3 });
+  }
+  return rows;
+})();
 
-const baselineRate = totalResponders / CUSTOMER_COUNT;
+// Plot: reads only data and the constants above
+const ranked = [...data].sort((a, b) => b[SCORE] - a[SCORE]);
+const totalResponders = ranked.reduce((sum, d) => sum + d[RESPONDED], 0);
+const baselineRate = totalResponders / ranked.length;
 
 const liftData = [];
 let cumResponders = 0;
 let cumCustomers = 0;
 for (let pct = 1; pct <= 100; pct++) {
-  const cutoff = Math.round((pct / 100) * CUSTOMER_COUNT);
+  const cutoff = Math.round((pct / 100) * ranked.length);
   while (cumCustomers < cutoff) {
-    cumResponders += customers[cumCustomers].responded;
+    cumResponders += ranked[cumCustomers][RESPONDED];
     cumCustomers++;
   }
   const lift = cumResponders / cumCustomers / baselineRate;
@@ -60,8 +64,8 @@ const randomSelectionData = [
   { x: 100, y: 1 },
 ];
 
-// --- Chart -------------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "line",
     backgroundColor: "transparent",
@@ -89,7 +93,7 @@ Highcharts.chart("container", {
     labels: { style: { color: t.inkSoft, fontSize: "14px" }, format: "{value}%" },
   },
   yAxis: {
-    title: { text: "Cumulative Lift", style: { color: t.inkSoft, fontSize: "16px" } },
+    title: { text: "Cumulative Lift (× baseline rate)", style: { color: t.inkSoft, fontSize: "16px" } },
     min: 0,
     gridLineColor: t.grid,
     labels: { style: { color: t.inkSoft, fontSize: "14px" }, format: "{value}x" },
