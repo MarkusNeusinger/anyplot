@@ -29,12 +29,18 @@ const data = (() => {
     const u2 = rand();
     return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
   };
-  const stems = ["TP53", "BRCA1", "EGFR", "MYC", "KRAS", "PTEN", "AKT1", "PIK3CA", "STAT3", "NFKB1", "VEGFA", "CDKN2A"];
+  const symbols = ["TP53", "BRCA1", "EGFR", "MYC", "KRAS", "PTEN", "AKT1", "PIK3CA", "STAT3", "NFKB1", "VEGFA", "CDKN2A",
+    "IL6", "TNF", "CXCL8", "CCL2", "FOS", "JUN", "HIF1A", "MMP9", "CDH1", "VIM", "SNAI1", "TGFB1", "SMAD4", "RB1", "ATM", "CHEK2",
+    "BCL2", "BAX", "CASP3", "MTOR", "ERBB2", "MET", "ALK", "RET", "NOTCH1", "WNT5A", "CTNNB1", "APC", "FGF2", "IGF1", "INS", "LEP",
+    "ACTB", "GAPDH", "HSPA1A", "SOD2", "CAT", "NQO1", "HMOX1", "GCLC", "SIRT1", "PPARG", "CEBPA", "GATA3", "FOXP3", "CD274"];
+  const families = ["SLC", "KRT", "ZNF", "CYP", "HOXA", "COL", "MAPK", "RPL"];
+  const geneName = (i) =>
+    i < symbols.length ? symbols[i] : `${families[i % families.length]}${Math.floor(i / families.length) % 40 + 1}`;
   return Array.from({ length: 650 }, (_, i) => {
     const fold = randNormal() * 1.7;
     const negLogP = Math.max(0, Math.abs(fold) * 1.5 + randNormal() * 1.2 + rand() * 0.3);
     return {
-      [GENE]: `${stems[i % stems.length]}${Math.floor(i / stems.length) + 1}`,
+      [GENE]: geneName(i),
       [LOG2_FOLD_CHANGE]: fold,
       [NEG_LOG10_P]: negLogP,
     };
@@ -105,7 +111,7 @@ chart.setOption({
     nameGap: 60,
     nameTextStyle: { color: t.ink, fontSize: 16 },
     axisLabel: { color: t.inkSoft, fontSize: 14 },
-    axisLine: { lineStyle: { color: t.inkSoft } },
+    axisLine: { onZero: false, lineStyle: { color: t.inkSoft } },
     splitLine: { lineStyle: { color: t.grid } },
   },
   series: [
@@ -118,9 +124,13 @@ chart.setOption({
       markLine: {
         silent: true,
         symbol: "none",
-        label: { show: false },
+        label: { show: true, color: t.inkSoft, fontSize: 14, position: "insideEndTop" },
         lineStyle: { color: t.inkSoft, type: "dashed", width: 1.5, opacity: 0.6 },
-        data: [{ yAxis: P_THRESHOLD }, { xAxis: -FC_THRESHOLD }, { xAxis: FC_THRESHOLD }],
+        data: [
+          { yAxis: P_THRESHOLD, label: { formatter: `p = ${(10 ** -P_THRESHOLD).toFixed(2)}` } },
+          { xAxis: -FC_THRESHOLD, label: { formatter: `log2FC = -${FC_THRESHOLD}`, position: "insideEndTop" } },
+          { xAxis: FC_THRESHOLD, label: { formatter: `log2FC = +${FC_THRESHOLD}`, position: "insideEndTop" } },
+        ],
       },
     },
     {
