@@ -18,15 +18,6 @@ function makeNormal(lcg) {
   };
 }
 
-// AR(2) time series: X_t = 0.7 X_{t-1} − 0.2 X_{t-2} + ε_t  (N=300)
-// PACF cutoff after lag 2 reveals the AR(2) order clearly
-const N = 300;
-const randn = makeNormal(makeLCG(42));
-const tsSeries = new Array(N).fill(0);
-for (let i = 2; i < N; i++) {
-  tsSeries[i] = 0.7 * tsSeries[i - 1] - 0.2 * tsSeries[i - 2] + randn();
-}
-
 // ACF: sample autocorrelation for lags 0..maxLag
 function computeACF(x, maxLag) {
   const n = x.length;
@@ -62,12 +53,28 @@ function computePACF(rho, maxLag) {
   return p;
 }
 
-const MAX_LAG = 35;
-const acfVals  = computeACF(tsSeries, MAX_LAG);    // lags 0..35
-const pacfVals = computePACF(acfVals, MAX_LAG);    // lags 1..35
-const ci = 1.96 / Math.sqrt(N);                    // 95% confidence bound ≈ 0.113
+// Columns: set these to your data's column names
+const TIME = "Time step";  // role: timestamp
+const VALUE = "Value";  // role: value
+
+// Data: AR(2) series X_t = 0.7 X_{t-1} - 0.2 X_{t-2} + eps_t, N = 300
+const randn = makeNormal(makeLCG(42));
+const series = new Array(300).fill(0);
+for (let i = 2; i < series.length; i++) {
+  series[i] = 0.7 * series[i - 1] - 0.2 * series[i - 2] + randn();
+}
+const data = series.map((v, i) => ({ [TIME]: i, [VALUE]: v }));
+
+// Plot: reads only data and the constants above
+const x = data.map((d) => d[VALUE]);
+const N = x.length;
+const MAX_LAG = Math.min(35, Math.floor(N / 4));
+const acfVals  = computeACF(x, MAX_LAG);           // lags 0..MAX_LAG
+const pacfVals = computePACF(acfVals, MAX_LAG);    // lags 1..MAX_LAG
+const ci = 1.96 / Math.sqrt(N);                    // 95% confidence bound
 
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     backgroundColor: "transparent",
     animation: false,
@@ -84,7 +91,7 @@ Highcharts.chart("container", {
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" }
   },
   subtitle: {
-    text: "AR(2) process · N = 300 observations · dashed lines show 95% confidence bounds",
+    text: `AR(2) process · N = ${N} observations · dashed lines show 95% confidence bounds`,
     style: { color: t.inkSoft, fontSize: "13px" }
   },
   xAxis: {
@@ -100,7 +107,7 @@ Highcharts.chart("container", {
     {
       top: "8%",
       height: "40%",
-      max: 1.15,
+      max: Math.max(...acfVals) * 1.15,
       title: { text: "ACF", style: { color: t.inkSoft, fontSize: "16px" } },
       labels: {
         style: { color: t.inkSoft, fontSize: "12px" },
@@ -174,14 +181,14 @@ Highcharts.chart("container", {
       type: "column",
       data: pacfVals.map((v, i) => ({ x: i + 1, y: v })),
       yAxis: 1,
-      color: t.palette[2]
+      color: t.palette[1]
     },
     {
       name: "PACF dots",
       type: "scatter",
       data: pacfVals.map((v, i) => ({ x: i + 1, y: v })),
       yAxis: 1,
-      color: t.palette[2],
+      color: t.palette[1],
       marker: { radius: 4, symbol: "circle" }
     }
   ]
