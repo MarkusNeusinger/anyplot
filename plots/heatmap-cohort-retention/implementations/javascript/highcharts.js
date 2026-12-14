@@ -50,95 +50,27 @@ function rampColor(value) {
   return Highcharts.color(c0).tweenTo(Highcharts.color(c1), k);
 }
 
-// Relative luminance picks the cell text color for contrast
+// Relative luminance picks the label color for contrast
 function textColorFor(rgb) {
   const [r, g, b] = rgb.match(/\d+(\.\d+)?/g).map(Number);
   const lin = (x) => (x / 255 <= 0.04045 ? x / 255 / 12.92 : Math.pow((x / 255 + 0.055) / 1.055, 2.4));
-  const L = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
-  return L < 0.22 ? "#FAF8F1" : "#1A1A17";
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b) < 0.22 ? "#FAF8F1" : "#1A1A17";
 }
 
-const drawn = [];
+// Colour bar: 30 stacked squares to the right of the last column, high retention at the top
+const BAR_STEPS = 30;
+const barX = periods.length + 0.35;
+const barStep = cohorts.length / BAR_STEPS;
+const barData = Array.from({ length: BAR_STEPS }, (_, i) => {
+  const value = (1 - i / (BAR_STEPS - 1)) * valueMax;
+  const label = i === 0 ? `${valueMax}%` : i === (BAR_STEPS - 1) / 2 + 0.5 | 0 ? `${Math.round(valueMax / 2)}%` : i === BAR_STEPS - 1 ? "0%" : null;
+  return { x: barX, y: -0.5 + (i + 0.5) * barStep, color: rampColor(value), label };
+});
 
-function drawAll() {
-  const ch = this;
-  drawn.forEach((el) => el.destroy());
-  drawn.length = 0;
-  const r = ch.renderer;
-  const cW = ch.plotWidth / periods.length;
-  const cH = ch.plotHeight / cohorts.length;
-
-  // Cells: one rect and one label per record; missing future periods stay empty
-  data.forEach((d) => {
-    const x = ch.plotLeft + periods.indexOf(d[PERIOD]) * cW;
-    const y = ch.plotTop + cohorts.indexOf(d[COHORT]) * cH;
-    const fill = rampColor(d[RETENTION]);
-    drawn.push(r.rect(x + 1, y + 1, cW - 2, cH - 2, 3).attr({ fill, zIndex: 3 }).add());
-    drawn.push(
-      r.text(d[RETENTION] + "%", x + cW / 2, y + cH / 2 + 5)
-        .attr({ align: "center", zIndex: 4 })
-        .css({ color: textColorFor(fill), fontSize: "14px", fontWeight: "700" })
-        .add()
-    );
-  });
-
-  // Y labels: cohort name and size
-  cohorts.forEach((name, c) => {
-    drawn.push(
-      r.text(`${name}  (n = ${sizeOf(name).toLocaleString("en-US")})`, ch.plotLeft - 10, ch.plotTop + (c + 0.5) * cH + 4)
-        .attr({ align: "right", zIndex: 3 })
-        .css({ color: t.inkSoft, fontSize: "13px" })
-        .add()
-    );
-  });
-
-  // X labels: "Wk N", the signup column in bold
-  periods.forEach((p, i) => {
-    drawn.push(
-      r.text(`Wk ${p}`, ch.plotLeft + (i + 0.5) * cW, ch.plotTop + ch.plotHeight + 18)
-        .attr({ align: "center", zIndex: 3 })
-        .css({ color: t.inkSoft, fontSize: "14px", fontWeight: i === 0 ? "700" : "400" })
-        .add()
-    );
-  });
-
-  // Axis titles
-  drawn.push(
-    r.text(PERIOD, ch.plotLeft + ch.plotWidth / 2, ch.plotTop + ch.plotHeight + 46)
-      .attr({ align: "center", zIndex: 3 })
-      .css({ color: t.inkSoft, fontSize: "16px" })
-      .add()
-  );
-  drawn.push(
-    r.text(COHORT, ch.plotLeft - 168, ch.plotTop + ch.plotHeight / 2)
-      .attr({ align: "center", rotation: -90, zIndex: 3 })
-      .css({ color: t.inkSoft, fontSize: "16px" })
-      .add()
-  );
-
-  // Color bar: high retention at the top
-  const bX = ch.plotLeft + ch.plotWidth + 18;
-  const bW = 14;
-  const nSeg = 30;
-  const sH = ch.plotHeight / nSeg;
-  for (let i = 0; i < nSeg; i++) {
-    drawn.push(
-      r.rect(bX, ch.plotTop + i * sH, bW, sH + 0.5)
-        .attr({ fill: rampColor((1 - i / nSeg) * valueMax), zIndex: 3 })
-        .add()
-    );
-  }
-  [[`${valueMax}%`, ch.plotTop + 10], [`${Math.round(valueMax / 2)}%`, ch.plotTop + ch.plotHeight / 2 + 4], ["0%", ch.plotTop + ch.plotHeight + 2]]
-    .forEach(([txt, y]) => {
-      drawn.push(r.text(txt, bX + bW + 4, y).css({ color: t.inkSoft, fontSize: "14px" }).add());
-    });
-  drawn.push(
-    r.text("Retention", bX + bW / 2, ch.plotTop - 8)
-      .attr({ align: "center", zIndex: 3 })
-      .css({ color: t.inkSoft, fontSize: "14px" })
-      .add()
-  );
-}
+// Cell size in CSS px: the square marker's radius fills the smaller side of a cell
+const MARGIN = [96, 40, 70, 235];
+const { width, height } = window.ANYPLOT_SIZE;
+const cell = Math.min((width - MARGIN[1] - MARGIN[3]) / (periods.length + 1.2), (height - MARGIN[0] - MARGIN[2]) / cohorts.length);
 
 Highcharts.chart("container", {
   palette: { colorScheme: t.theme },
@@ -146,8 +78,7 @@ Highcharts.chart("container", {
     backgroundColor: "transparent",
     animation: false,
     style: { fontFamily: "inherit" },
-    margin: [90, 80, 64, 200],
-    events: { load: drawAll, redraw: drawAll }
+    margin: MARGIN
   },
   credits: { enabled: false },
   colors: t.palette,
@@ -159,10 +90,77 @@ Highcharts.chart("container", {
     text: `${best[COHORT]} leads all cohorts with ${best[RETENTION]}% week-${best[PERIOD]} retention — average across cohorts: ${mean}%`,
     style: { color: t.inkSoft, fontSize: "14px" }
   },
-  xAxis: { visible: false },
-  yAxis: { visible: false, gridLineWidth: 0 },
+  xAxis: {
+    categories: periods.map((p) => `Wk ${p}`),
+    min: -0.5,
+    max: periods.length + 0.7,
+    tickPositions: periods.map((_, i) => i),
+    startOnTick: false,
+    endOnTick: false,
+    lineWidth: 0,
+    tickLength: 0,
+    gridLineWidth: 0,
+    labels: { style: { color: t.inkSoft, fontSize: "14px" } },
+    title: { text: PERIOD, margin: 12, style: { color: t.inkSoft, fontSize: "16px" } }
+  },
+  yAxis: {
+    categories: cohorts.map((name) => `${name}  (n = ${sizeOf(name).toLocaleString("en-US")})`),
+    reversed: true,
+    min: -0.5,
+    max: cohorts.length - 0.5,
+    tickPositions: cohorts.map((_, i) => i),
+    startOnTick: false,
+    endOnTick: false,
+    lineWidth: 0,
+    gridLineWidth: 0,
+    tickLength: 0,
+    labels: { style: { color: t.inkSoft, fontSize: "13px" } },
+    title: { text: COHORT, margin: 24, style: { color: t.inkSoft, fontSize: "16px" } }
+  },
   legend: { enabled: false },
   tooltip: { enabled: false },
   plotOptions: { series: { animation: false } },
-  series: []
+  series: [{
+    type: "scatter",
+    name: RETENTION,
+    marker: { symbol: "square", radius: cell / 2 - 6, lineWidth: 0, states: { hover: { enabled: false } } },
+    dataLabels: {
+      enabled: true,
+      allowOverlap: true,
+      crop: false,
+      overflow: "allow",
+      verticalAlign: "middle",
+      y: 0,
+      style: { fontSize: "14px", fontWeight: "700", textOutline: "none" },
+      formatter() { return this.point.value + "%"; }
+    },
+    data: data.map((d) => {
+      const color = rampColor(d[RETENTION]);
+      return {
+        x: periods.indexOf(d[PERIOD]),
+        y: cohorts.indexOf(d[COHORT]),
+        value: d[RETENTION],
+        color,
+        dataLabels: { style: { color: textColorFor(color), fontSize: "14px", fontWeight: "700", textOutline: "none" } }
+      };
+    })
+  }, {
+    type: "scatter",
+    name: "Retention",
+    enableMouseTracking: false,
+    marker: { symbol: "square", radius: (barStep * cell) / 2 + 0.5, lineWidth: 0, states: { hover: { enabled: false } } },
+    dataLabels: {
+      enabled: true,
+      align: "left",
+      verticalAlign: "middle",
+      y: 0,
+      x: 20,
+      allowOverlap: true,
+      crop: false,
+      overflow: "allow",
+      style: { color: t.inkSoft, fontSize: "14px", fontWeight: "400", textOutline: "none" },
+      formatter() { return this.point.label; }
+    },
+    data: barData
+  }]
 });
