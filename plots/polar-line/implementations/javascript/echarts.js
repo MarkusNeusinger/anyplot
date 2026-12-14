@@ -1,39 +1,48 @@
 // anyplot.ai
 // polar-line: Polar Line Plot
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 88/100 | Created: 2026-09-05
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 80/100 | Updated: 2026-12-14
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Weekly average temperature (°C) for two hemispheres — opposite seasonal phase.
-// A single annual sinusoid per hemisphere (calibrated to typical monthly climate
-// normals) gives a smooth 52-point ring instead of 12 sparse vertices.
-const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+// Constants
+const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const WEEKS_PER_YEAR = 52;
-const monthOf = (week) => (week / WEEKS_PER_YEAR) * 12;
+const TICK_STEP = 5;
 
-const northernHemisphere = Array.from({ length: WEEKS_PER_YEAR }, (_, week) => {
-  const month = monthOf(week);
-  return Math.round((13.3 - 13 * Math.cos((2 * Math.PI * month) / 12)) * 10) / 10;
+// Columns: set these to your data's column names
+const MONTH = "Month of year";  // role: theta
+const SERIES = ["Northern hemisphere", "Southern hemisphere"];  // role: radius
+
+// Data: replace this block with your own records, one object per row
+// Weekly average temperature (°C) for two hemispheres with opposite seasonal phase:
+// one annual sinusoid per hemisphere, calibrated to typical monthly climate normals.
+const data = Array.from({ length: WEEKS_PER_YEAR }, (_, week) => {
+  const month = (week / WEEKS_PER_YEAR) * MONTH_NAMES.length;
+  const season = Math.cos((2 * Math.PI * month) / MONTH_NAMES.length);
+  return {
+    [MONTH]: month,
+    [SERIES[0]]: Math.round((13.3 - 13 * season) * 10) / 10,
+    [SERIES[1]]: Math.round((18 + 5.5 * season) * 10) / 10,
+  };
 });
-const southernHemisphere = Array.from({ length: WEEKS_PER_YEAR }, (_, week) => {
-  const month = monthOf(week);
-  return Math.round((18 + 5.5 * Math.cos((2 * Math.PI * month) / 12)) * 10) / 10;
-});
 
-// A category angleAxis would break alignment if a 13th slot were appended just
-// to close the loop, so the axis runs on a continuous 0-12 value scale instead
-// (one unit per month) and each series repeats its January value at month 12 —
-// same angle as month 0 — to draw a fully closed ring. Polar series data pairs
-// are [radiusValue, angleValue] (radiusAxis is dimension 0), not the reverse.
-const closeLoop = (values) => values.map((v, i) => [v, monthOf(i)]).concat([[values[0], 12]]);
+// Plot: reads only data and the constants above
+const temps = data.flatMap((d) => SERIES.map((s) => d[s])).filter((v) => v != null);
+const radiusMin = Math.floor(Math.min(...temps) / TICK_STEP) * TICK_STEP - TICK_STEP;
+const radiusMax = Math.ceil(Math.max(...temps) / TICK_STEP) * TICK_STEP;
 
-// --- Init --------------------------------------------------------------------
+// A category angleAxis cannot close the ring, so the angle axis is a value axis
+// (one unit per month) and each series repeats its first point one full turn
+// later. Polar series data pairs are [radiusValue, angleValue].
+const ringOf = (group) => {
+  const rows = [...data].sort((a, b) => a[MONTH] - b[MONTH]).filter((d) => d[group] != null);
+  return rows.concat([{ ...rows[0], [MONTH]: rows[0][MONTH] + MONTH_NAMES.length }]).map((d) => [d[group], d[MONTH]]);
+};
+
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option --------------------------------------------------------------------
 chart.setOption({
   animation: false,
   color: t.palette,
@@ -46,46 +55,36 @@ chart.setOption({
   },
   legend: {
     bottom: 10,
-    data: ["Northern hemisphere", "Southern hemisphere"],
+    data: SERIES,
     textStyle: { color: t.ink, fontSize: 16 },
   },
   polar: { center: ["50%", "54%"], radius: "60%" },
   angleAxis: {
     type: "value",
     min: 0,
-    max: 12,
+    max: MONTH_NAMES.length,
     interval: 1,
     startAngle: 90,
-    axisLabel: { color: t.inkSoft, fontSize: 14, formatter: (value) => months[value] || "" },
+    axisLabel: { color: t.inkSoft, fontSize: 14, formatter: (value) => MONTH_NAMES[value] || "" },
     axisLine: { lineStyle: { color: t.inkSoft } },
     splitLine: { lineStyle: { color: t.grid, type: "dashed" } },
   },
   radiusAxis: {
     type: "value",
-    min: -5,
-    max: 30,
+    min: radiusMin,
+    max: radiusMax,
+    interval: TICK_STEP,
     axisLabel: { color: t.inkSoft, fontSize: 13, formatter: "{value}°C", margin: 18 },
     axisLine: { lineStyle: { color: t.inkSoft } },
     splitLine: { lineStyle: { color: t.grid } },
   },
-  series: [
-    {
-      name: "Northern hemisphere",
-      type: "line",
-      coordinateSystem: "polar",
-      data: closeLoop(northernHemisphere),
-      symbol: "circle",
-      symbolSize: 6,
-      lineStyle: { width: 3 },
-    },
-    {
-      name: "Southern hemisphere",
-      type: "line",
-      coordinateSystem: "polar",
-      data: closeLoop(southernHemisphere),
-      symbol: "circle",
-      symbolSize: 6,
-      lineStyle: { width: 3 },
-    },
-  ],
+  series: SERIES.map((group) => ({
+    name: group,
+    type: "line",
+    coordinateSystem: "polar",
+    data: ringOf(group),
+    symbol: "circle",
+    symbolSize: 6,
+    lineStyle: { width: 3 },
+  })),
 });
