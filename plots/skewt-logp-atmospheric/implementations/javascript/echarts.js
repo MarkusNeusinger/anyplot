@@ -1,11 +1,12 @@
 // anyplot.ai
 // skewt-logp-atmospheric: Skew-T Log-P Atmospheric Diagram
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 95/100 | Created: 2026-08-26
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 82/100 | Updated: 2026-12-14
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
+// Constants
 // ECharts has no native skew coordinate system. The pressure axis uses a real
 // log/inverse yAxis (correct log-spaced geometry for free); the 45-degree
 // temperature skew is applied manually in pixel space inside each custom
@@ -18,7 +19,7 @@ const P_TOP = 100;
 const X_MIN = -40;
 const X_MAX = 45;
 
-// --- Thermodynamics helpers (Bolton 1980 approximations) -------------------
+// Thermodynamics helpers (Bolton 1980 approximations)
 function satVaporPressure(tempC) {
   return 6.112 * Math.exp((17.67 * tempC) / (tempC + 243.5)); // hPa
 }
@@ -58,32 +59,7 @@ function moistAdiabatCurve(startTempC, pressures) {
   return points;
 }
 
-// --- Sounding data (deterministic synthetic radiosonde profile) ------------
-// Surface-based boundary layer, a shallow inversion near 850 hPa, then
-// near-moist-adiabatic cooling through the mid-troposphere into a cold,
-// dry stratospheric layer above the tropopause.
-const pressureLevels = [
-  1000, 975, 950, 925, 900, 875, 850, 800, 750, 700, 650, 600, 550, 500, 450,
-  400, 350, 300, 250, 200, 150, 100,
-];
-const temperature = [
-  18.0, 16.4, 14.8, 13.1, 11.3, 9.6, 9.8, 6.9, 3.4, 0.8, -3.1, -7.8, -12.9,
-  -18.6, -25.1, -32.4, -40.6, -49.9, -56.3, -56.8, -58.9, -60.2,
-];
-const dewpoint = [
-  14.5, 13.0, 11.6, 9.8, 7.5, 4.2, -1.5, -3.8, -6.9, -10.4, -15.8, -20.6,
-  -25.9, -31.8, -38.4, -45.9, -53.2, -60.4, -64.8, -66.1, -68.5, -70.9,
-];
-const windSpeed = [
-  8, 10, 12, 15, 17, 19, 22, 25, 28, 32, 36, 40, 45, 50, 55, 62, 68, 74, 70,
-  60, 45, 35,
-];
-const windDirection = [
-  190, 200, 205, 210, 215, 220, 225, 230, 235, 240, 245, 250, 255, 260, 265,
-  270, 275, 280, 285, 290, 295, 300,
-];
-
-// --- Reference-line families -------------------------------------------------
+// Reference-line families of the diagram (true for any sounding)
 const isotherms = [];
 for (let tempC = -100; tempC <= 50; tempC += 10) {
   isotherms.push([
@@ -116,17 +92,63 @@ for (const w of [1, 2, 4, 7, 10, 16, 24, 32]) {
   );
 }
 
-const temperaturePoints = pressureLevels.map((p, i) => [temperature[i], p]);
-const dewpointPoints = pressureLevels.map((p, i) => [dewpoint[i], p]);
-
 const pressureGridLevels = [1000, 850, 700, 500, 400, 300, 250, 200, 150, 100];
-const barbIndices = [0, 3, 6, 9, 12, 15, 18, 21];
 const WIND_LANE_T = X_MAX + 4;
 const BARB_SHAFT_LEN = 40;
 const BARB_TICK_LEN = 12;
 const BARB_TICK_GAP = 6;
+const BARB_COUNT = 8; // wind barbs drawn along the right edge
 
-// --- Skew transform + shape builders -----------------------------------------
+// Columns: set these to your data's column names
+const PRESSURE = "Pressure (hPa)"; // role: pressure
+const TEMPERATURE = "Temperature (°C)"; // role: temperature
+const DEWPOINT = "Dewpoint (°C)"; // role: dewpoint
+const WIND_SPEED = "Wind speed (kt)"; // role: wind_speed
+const WIND_DIRECTION = "Wind direction (°)"; // role: wind_direction
+
+// Data: replace this block with your own records, one object per row
+// A deterministic synthetic radiosonde profile: surface-based boundary layer,
+// a shallow inversion near 850 hPa, near-moist-adiabatic cooling through the
+// mid-troposphere into a cold, dry stratospheric layer above the tropopause.
+const sounding = [
+  [1000, 18.0, 14.5, 8, 190],
+  [975, 16.4, 13.0, 10, 200],
+  [950, 14.8, 11.6, 12, 205],
+  [925, 13.1, 9.8, 15, 210],
+  [900, 11.3, 7.5, 17, 215],
+  [875, 9.6, 4.2, 19, 220],
+  [850, 9.8, -1.5, 22, 225],
+  [800, 6.9, -3.8, 25, 230],
+  [750, 3.4, -6.9, 28, 235],
+  [700, 0.8, -10.4, 32, 240],
+  [650, -3.1, -15.8, 36, 245],
+  [600, -7.8, -20.6, 40, 250],
+  [550, -12.9, -25.9, 45, 255],
+  [500, -18.6, -31.8, 50, 260],
+  [450, -25.1, -38.4, 55, 265],
+  [400, -32.4, -45.9, 62, 270],
+  [350, -40.6, -53.2, 68, 275],
+  [300, -49.9, -60.4, 74, 280],
+  [250, -56.3, -64.8, 70, 285],
+  [200, -56.8, -66.1, 60, 290],
+  [150, -58.9, -68.5, 45, 295],
+  [100, -60.2, -70.9, 35, 300],
+];
+const data = sounding.map(([p, tmp, dew, speed, dir]) => ({
+  [PRESSURE]: p,
+  [TEMPERATURE]: tmp,
+  [DEWPOINT]: dew,
+  [WIND_SPEED]: speed,
+  [WIND_DIRECTION]: dir,
+}));
+
+// Plot: reads only data and the constants above
+const temperaturePoints = data.filter((d) => d[TEMPERATURE] != null).map((d) => [d[TEMPERATURE], d[PRESSURE]]);
+const dewpointPoints = data.filter((d) => d[DEWPOINT] != null).map((d) => [d[DEWPOINT], d[PRESSURE]]);
+const windRows = data.filter((d) => d[WIND_SPEED] != null && d[WIND_DIRECTION] != null);
+const barbStep = Math.max(1, Math.round(windRows.length / BARB_COUNT));
+const barbRows = windRows.filter((_, i) => i % barbStep === 0);
+
 function skewPoint(api, tempC, pressureHpa, bottomPixelY) {
   const coord = api.coord([tempC, pressureHpa]);
   const shift = SKEW * (bottomPixelY - coord[1]);
@@ -215,7 +237,6 @@ function windBarbShapes(anchorX, anchorY, speedKt, directionDeg) {
   return children;
 }
 
-// --- Chart ---------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 
 chart.setOption({
@@ -249,7 +270,7 @@ chart.setOption({
     type: "value",
     min: X_MIN,
     max: X_MAX,
-    name: "Temperature (°C)",
+    name: TEMPERATURE,
     nameLocation: "middle",
     nameGap: 36,
     nameTextStyle: { color: t.ink, fontSize: 16 },
@@ -277,7 +298,7 @@ chart.setOption({
       left: 22,
       top: "middle",
       rotation: -Math.PI / 2,
-      style: { text: "Pressure (hPa)", fill: t.ink, fontSize: 16, align: "center" },
+      style: { text: PRESSURE, fill: t.ink, fontSize: 16, align: "center" },
     },
   ],
   series: [
@@ -403,14 +424,14 @@ chart.setOption({
       name: "Wind barbs",
       type: "custom",
       coordinateSystem: "cartesian2d",
-      data: barbIndices,
+      data: barbRows.map((_, i) => i),
       renderItem: (params, api) => {
-        const index = barbIndices[params.dataIndex];
-        const anchor = api.coord([WIND_LANE_T, pressureLevels[index]]);
+        const row = barbRows[params.dataIndex];
+        const anchor = api.coord([WIND_LANE_T, row[PRESSURE]]);
         return {
           type: "group",
           silent: true,
-          children: windBarbShapes(anchor[0], anchor[1], windSpeed[index], windDirection[index]),
+          children: windBarbShapes(anchor[0], anchor[1], row[WIND_SPEED], row[WIND_DIRECTION]),
         };
       },
     },
