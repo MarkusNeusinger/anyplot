@@ -1,65 +1,68 @@
 // anyplot.ai
 // circos-basic: Circos Plot
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 92/100 | Created: 2026-09-04
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 78/100 | Updated: 2026-12-14
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Microservice dependency graph: outer ring + ribbons encode call volume
-// between services, the inner ring encodes average response latency.
-const modules = [
-  "Gateway",
-  "Auth",
-  "Users",
-  "Orders",
-  "Payments",
-  "Inventory",
-  "Search",
-  "Notify",
+// Columns: set these to your data's column names
+const SOURCE = "Source service"; // role: source
+const TARGET = "Target service"; // role: target
+const VALUE = "Calls (K/day)"; // role: value
+const LATENCY = "Avg. latency (ms)"; // role: track_data
+
+// Data: replace this block with your own records, one object per row.
+// Microservice dependency graph: a row with a target is a connection
+// (ring size and ribbons encode its call volume); a row without a target
+// holds the service's average latency (inner ring).
+const edge = (s, g, v) => ({ [SOURCE]: s, [TARGET]: g, [VALUE]: v, [LATENCY]: null });
+const node = (s, l) => ({ [SOURCE]: s, [TARGET]: null, [VALUE]: null, [LATENCY]: l });
+const data = [
+  node("Gateway", 30),
+  node("Auth", 45),
+  node("Users", 60),
+  node("Orders", 85),
+  node("Payments", 120),
+  node("Inventory", 55),
+  node("Search", 70),
+  node("Notify", 25),
+  edge("Gateway", "Auth", 42),
+  edge("Gateway", "Users", 38),
+  edge("Gateway", "Orders", 34),
+  edge("Gateway", "Search", 22),
+  edge("Gateway", "Notify", 9),
+  edge("Auth", "Users", 18),
+  edge("Auth", "Payments", 7),
+  edge("Orders", "Payments", 30),
+  edge("Orders", "Inventory", 24),
+  edge("Orders", "Notify", 13),
+  edge("Orders", "Users", 16),
+  edge("Payments", "Notify", 8),
+  edge("Users", "Notify", 14),
+  edge("Users", "Search", 11),
+  edge("Inventory", "Search", 10),
+  edge("Inventory", "Notify", 6),
+  edge("Search", "Notify", 5),
+  edge("Payments", "Inventory", 9),
 ];
 
-const connections = [
-  ["Gateway", "Auth", 42],
-  ["Gateway", "Users", 38],
-  ["Gateway", "Orders", 34],
-  ["Gateway", "Search", 22],
-  ["Gateway", "Notify", 9],
-  ["Auth", "Users", 18],
-  ["Auth", "Payments", 7],
-  ["Orders", "Payments", 30],
-  ["Orders", "Inventory", 24],
-  ["Orders", "Notify", 13],
-  ["Orders", "Users", 16],
-  ["Payments", "Notify", 8],
-  ["Users", "Notify", 14],
-  ["Users", "Search", 11],
-  ["Inventory", "Search", 10],
-  ["Inventory", "Notify", 6],
-  ["Search", "Notify", 5],
-  ["Payments", "Inventory", 9],
-];
-
-const avgLatencyMs = {
-  Gateway: 30,
-  Auth: 45,
-  Users: 60,
-  Orders: 85,
-  Payments: 120,
-  Inventory: 55,
-  Search: 70,
-  Notify: 25,
-};
+// Plot: reads only data and the constants above
+const connections = data.filter((d) => d[TARGET] != null && d[VALUE] != null);
+const modules = [...new Set(data.flatMap((d) => [d[SOURCE], d[TARGET]]).filter((m) => m != null))];
+const avgLatencyMs = {};
+data.forEach((d) => {
+  if (d[LATENCY] != null) avgLatencyMs[d[SOURCE]] = d[LATENCY];
+});
 
 // --- Layout math (chord-diagram style, no add-on module required) ----------
 const segmentTotal = {};
 modules.forEach((m) => {
   segmentTotal[m] = 0;
 });
-connections.forEach(([source, target, value]) => {
-  segmentTotal[source] += value;
-  segmentTotal[target] += value;
+connections.forEach((d) => {
+  segmentTotal[d[SOURCE]] += d[VALUE];
+  segmentTotal[d[TARGET]] += d[VALUE];
 });
 const grandTotal = modules.reduce((sum, m) => sum + segmentTotal[m], 0);
 
@@ -79,12 +82,13 @@ modules.forEach((m) => {
   ribbonCursor[m] = segAngles[m].start;
 });
 
-const latencyValues = modules.map((m) => avgLatencyMs[m]);
+const latencyValues = Object.values(avgLatencyMs);
 const minLatency = Math.min(...latencyValues);
 const maxLatency = Math.max(...latencyValues);
 
 // --- Chart shell (title/subtitle only — the diagram is custom-drawn) -------
 const chart = Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     backgroundColor: "transparent",
     animation: false,
@@ -152,23 +156,21 @@ function ribbonPath(r, s1, s2, t1, t2) {
   );
 }
 
-function lerpColor(hexA, hexB, ratio) {
-  const a = parseInt(hexA.slice(1), 16);
-  const b = parseInt(hexB.slice(1), 16);
-  const ar = (a >> 16) & 255,
-    ag = (a >> 8) & 255,
-    ab = a & 255;
-  const br = (b >> 16) & 255,
-    bg = (b >> 8) & 255,
-    bb = b & 255;
-  const r = Math.round(ar + (br - ar) * ratio);
-  const g = Math.round(ag + (bg - ag) * ratio);
-  const bl = Math.round(ab + (bb - ab) * ratio);
-  return `rgb(${r}, ${g}, ${bl})`;
+// Color on an Imprint ramp given as [position, hex] stops
+function rampColor(stops, ratio) {
+  const i = Math.max(1, stops.findIndex(([pos]) => pos >= ratio));
+  const [p0, c0] = stops[i - 1];
+  const [p1, c1] = stops[i];
+  const k = Math.min(1, Math.max(0, (ratio - p0) / (p1 - p0)));
+  const a = parseInt(c0.slice(1), 16);
+  const b = parseInt(c1.slice(1), 16);
+  const ch = (shift) => Math.round(((a >> shift) & 255) + ((((b >> shift) & 255) - ((a >> shift) & 255)) * k));
+  return `rgb(${ch(16)}, ${ch(8)}, ${ch(0)})`;
 }
 
 // --- Ribbons (drawn first, innermost layer) ---------------------------------
-connections.forEach(([source, target, value]) => {
+connections.forEach((d) => {
+  const [source, target, value] = [d[SOURCE], d[TARGET], d[VALUE]];
   const spanS =
     (value / segmentTotal[source]) *
     (segAngles[source].end - segAngles[source].start);
@@ -204,7 +206,7 @@ modules.forEach((m) => {
     .path()
     .attr({
       d: wedgePath(barR, trackBaseR, start, end),
-      fill: lerpColor(t.seq[0], t.seq[1], ratio),
+      fill: rampColor(t.seqMarks, ratio),
       stroke: t.pageBg,
       "stroke-width": 1.5,
     })
@@ -250,7 +252,7 @@ const legendX = cx - legendW / 2;
 const legendY = H - 46;
 
 chart.renderer
-  .text("Avg. latency per module", cx, legendY - 10)
+  .text(LATENCY, cx, legendY - 10)
   .attr({ align: "center" })
   .css({ color: t.inkSoft, fontSize: "12px" })
   .add();
@@ -260,10 +262,7 @@ chart.renderer
   .attr({
     fill: {
       linearGradient: { x1: 0, y1: 0, x2: 1, y2: 0 },
-      stops: [
-        [0, t.seq[0]],
-        [1, t.seq[1]],
-      ],
+      stops: t.seqMarks,
     },
   })
   .add();
