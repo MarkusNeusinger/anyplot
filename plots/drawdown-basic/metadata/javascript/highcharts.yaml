@@ -2,140 +2,130 @@ library: highcharts
 language: javascript
 specification_id: drawdown-basic
 created: '2026-08-24T23:18:27Z'
-updated: '2026-08-24T23:32:37Z'
+updated: '2026-12-14T21:48:42Z'
 generated_by: claude-sonnet
-workflow_run: 32788452634
+workflow_run: 49399980658
 issue: 3752
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/drawdown-basic/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/drawdown-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/drawdown-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/drawdown-basic/javascript/highcharts/plot-dark.html
-quality_score: 90
+quality_score: 86
 review:
   strengths:
-  - Recovery points now indicated via green (#009E73) diamond markers placed exactly
-    where drawdown returns to zero, directly fixing the prior review's SC-02 gap.
-  - 'Duration and recovery-time stats added to the subtitle ("Duration: 322d · Recovery:
-    189d"), completing the spec''s required key-statistics trio alongside the existing
-    max-DD marker.'
-  - 'Correct drawdown math retained: running-max tracked per point, formula matches
-    the spec exactly.'
-  - 'Semantic color choice retained and extended: matte red for loss data (with reinforcing
-    opacity gradient) and green for recovery — both intentional semantic-exception
-    uses of the Imprint palette.'
-  - Clean theme-adaptive chrome in both renders; zero line is a clear reference baseline;
-    no edge clipping.
-  - Deterministic, reproducible data generation (fixed-seed LCG + Box-Muller Gaussian),
-    fully in-memory per the browser-harness constraint.
+  - 'Drawdown computed from the running maximum and drawn as a native Highcharts area
+    series with threshold: 0 and yAxis max: 0, so zero sits at the top and losses
+    grow downward (C1).'
+  - Semi-transparent red gradient fill built with Highcharts.color().setOpacity(),
+    with an ink-soft zero plotLine that reads in both themes (C2).
+  - Maximum drawdown marked by a scatter point with a data label placed below the
+    trough, clear of the curve; recovery points marked as green diamonds on the zero
+    line (C3).
+  - All three statistics (max drawdown -21.3%, duration 322d, recovery 189d) in the
+    subtitle, matching the curve (C4).
+  - Native legend keys the drawdown, the max-drawdown marker and the recovery diamonds;
+    tooltips with date formatting add value in the HTML.
+  - 'Adaptable structure: role constants, one Data block of records, plot code reading
+    d[DATE]/d[PRICE]; deterministic fixed-seed LCG.'
   weaknesses:
-  - Recovery-point diamonds have no legend or label — unlike the max-drawdown marker's
-    data label, a viewer has no way to know what the green diamonds represent without
-    reading the code.
-  - In regions with closely-spaced recovery events (around Nov 2024), diamond markers
-    cluster and partially overlap, making individual recovery events hard to distinguish.
-  - Title still occupies only ~37-40% of plot width at 25px — improved from the prior
-    attempt's ~33% at 22px but still well under the ~50-70% comfortable range for
-    a custom-length title.
-  - The spec's optional suggestion to 'consider a secondary y-axis or annotation to
-    show the underlying price/value series' remains unimplemented — a minor nice-to-have,
-    though explicitly optional in the spec.
+  - 'Suggestion: recovery diamonds at radius 4 cluster tightly around Nov–Dec 2024;
+    a slightly larger radius with the existing page-colored outline would separate
+    them a little more.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Title "drawdown-basic · javascript · highcharts · anyplot.ai" in bold dark ink, subtitle "Max drawdown -21.3% on 2024-01-17 · Duration: 322d · Recovery: 189d" in soft gray beneath it — all three required stats now present. "Trading Date" x-axis title and month/year tick labels (Jan 2023 .. Jan 2025) along the bottom, "Drawdown from Peak" y-axis title (rotated) with percentage ticks from 0% to -24% down the left side. All chrome text is clearly legible against the light background.
-      Data: A single drawdown series rendered as a matte-red (#AE3030) line with a red-to-transparent vertical gradient fill down to the zero baseline. A black-outlined scatter marker with a "Max DD: -21.3%" label sits at the deepest trough (~Jan 2024), cleanly separated from the line. New this attempt: small teal-green (#009E73) diamond markers sit along the zero line at every recovery-to-new-high point, addressing the prior review's missing recovery-point feature. A thin horizontal reference line marks the 0% baseline.
-      Legibility verdict: PASS — no light-on-light issues found; margins are generous and nothing is clipped at any canvas edge.
+      Background: Warm off-white #FAF8F1, not pure white.
+      Chrome: Bold dark title "drawdown-basic · javascript · highcharts · anyplot.ai", soft-gray subtitle "Max drawdown -21.3% on 2024-01-17 · Duration: 322d · Recovery: 189d". Y-axis "Drawdown from Peak" with 0% at top to -24%, x-axis "Trading Date" with month ticks Jan 2023..Jan 2025. Legend centered at the bottom: Drawdown, Maximum drawdown, Recovery point. All readable.
+      Data: Matte red (#AE3030) drawdown line with a red gradient fill to the zero baseline; dark ink line at 0%; black max-DD dot at the Jan 2024 trough with bold "Max DD: -21.3%" label below it, clear of the curve; small green (#009E73) diamonds on the zero line at recoveries.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Same title/subtitle/axis titles/tick labels, now rendered in light ink/soft-gray tones, fully legible against the dark background. Gridlines and the zero-baseline line are visible but subtle.
-      Data: The drawdown line/fill and recovery diamonds use the identical #AE3030 and #009E73 hex values as the light render — confirmed unchanged data color. The max-drawdown marker flips to a light (near-white) fill with the same "Max DD: -21.3%" label in light ink, still cleanly separated from the line.
-      Legibility verdict: PASS — no dark-on-dark failures; all text and markers read clearly against the near-black surface.
+      Background: Warm near-black #1A1A17, not pure black.
+      Chrome: Title in light ink, subtitle, axis titles, tick labels and legend in light soft gray; grid subtle; zero line light. No dark-on-dark text.
+      Data: Same #AE3030 line and fill (fill reads as deep maroon on the dark page) and the same #009E73 diamonds as light; the max-DD marker and its label flip to light ink. Categorical data colors identical to light.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicit and legible in both themes; title grew from
-          22px to 25px this attempt but still occupies only ~37-40% of plot width,
-          under the 50-70% comfortable range.
+        comment: Explicit sizes (25px title, 16px axis titles, 14px ticks/legend/subtitle);
+          all text readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlaps with other text, data, or the new recovery markers.
+        comment: 'No collisions: the Max DD label now sits below its marker, clear
+          of the curve; legend clear of the axis.'
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Line and max-DD marker well-sized; new recovery diamonds cluster/partially
-          overlap in regions with closely-spaced recovery events (e.g. Nov 2024).
+        comment: 2.5px line suits ~756 daily points; max-DD marker and outlined recovery
+          diamonds visible; legend glyphs match the marks in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Strong red-on-cream/near-black contrast; marker outlines use page-background
-          color for separation.
+        comment: Red loss line/fill against cream and near-black has strong contrast;
+          green diamonds are also told apart by shape.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills majority of canvas with balanced margins; nothing cut
-          off.
+        comment: Plot fills the landscape canvas with balanced margins; nothing clipped.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Trading Date'' and ''Drawdown from Peak'' are descriptive; y-axis
-          ticks carry the % unit.'
+        comment: '''Trading Date'' and ''Drawdown from Peak'' with % units on the
+          ticks.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Matte red for loss and green for recovery are both intentional, spec-sanctioned
-          semantic uses of the Imprint palette; identical data colors across themes;
-          both backgrounds theme-correct.
+        comment: 'Semantic red (Imprint #AE3030) for loss and Imprint green for recovery;
+          identical data colors across themes; backgrounds #FAF8F1 / #1A1A17.'
     design_excellence:
-      score: 15
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Semantic red/green coding, gradient fill, and stat-rich subtitle
-          push this above a configured default, though unlabeled recovery markers
-          keep it short of full publication polish.
+        comment: 'Beyond baseline: a vertical opacity gradient in the fill (0.5→0.08)
+          and a clear title/stat-subtitle hierarchy.'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Subtle single-axis gridlines, no boxed spines, generous whitespace;
-          refinement level unchanged from prior attempt.
+        comment: 'Refinements chosen for this chart: marker outlines in the page color
+          so diamonds separate from the zero line, the max-DD label placed below the
+          trough clear of the curve, a compact legend.'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Duration + recovery-time stats plus visible recovery markers now
-          tell a complete loss-and-recovery narrative.
+        passed: false
+        comment: Data displayed with the highlight and statistics the Notes ask for;
+          no hierarchy chosen beyond the Notes.
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -143,28 +133,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct drawdown/area chart with zero-baseline fill.
+        comment: Drawdown area chart with a zero threshold; no unasked layers.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec-mandated features now present: drawdown calc, semi-transparent
-          fill, max-drawdown highlight, recovery-point indicators, and all three key
-          statistics.'
+        comment: Running-max drawdown, semi-transparent red fill, visible zero line,
+          max-DD marker and label, recovery markers, all three statistics (C1–C4)
+          present.
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Date on x, drawdown % on y; full data range shown.
+        comment: Date on x, drawdown % on y with max 0 at top; all data shown at its
+          values.
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title format exactly matches the mandated pattern, but the new recovery-point
-          series has no legend entry or label.
+        passed: true
+        comment: Mandated title format; legend names Drawdown, Maximum drawdown and
+          Recovery point.
     data_quality:
       score: 15
       max: 15
@@ -174,22 +165,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Multiple drawdown episodes of varying depth/duration, several full
-          recoveries now explicitly marked.
+        comment: Several episodes of different depth and length, many recoveries,
+          a deep max drawdown and an open drawdown at the end.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible portfolio-NAV scenario over ~3 years of trading
-          days.
+        comment: Neutral portfolio-value scenario over ~2 years of daily data.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Drift/volatility parameters and resulting -21.3% max drawdown, 322d
-          duration, 189d recovery are all realistic.
+        comment: -21.3% max drawdown, 322d duration, 189d recovery are realistic;
+          no Check values in the Notes; subtitle stats agree with the trough at Jan
+          2024 on the axis.
     code_quality:
       score: 10
       max: 10
@@ -199,34 +190,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear imports -> data -> chart; only tiny RNG helper functions required
-          by the no-seeded-RNG browser constraint.
+        comment: 'Top to bottom: role constants, Data block, Plot; only the seeded
+          LCG/gaussian helpers the harness needs.'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG, fully deterministic.
+        comment: Fixed-seed LCG.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports; only browser globals used.
+        comment: Only the harness globals are used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI/interactivity.
+        comment: Appropriate complexity; single-pass running-max loop.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation disabled on chart and series.
+        comment: Mount-node contract, animation disabled on chart and series.
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -234,25 +225,32 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Idiomatic use of area type, plotLines, dataLabels, and Highcharts.color().setOpacity()
-          gradient helper.
+        comment: 'Idiomatic area series with threshold: 0, yAxis plotLines for the
+          baseline, scatter series with dataLabels, palette.colorScheme and datetime
+          label format strings.'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: Layers an area series with two scatter overlays (max-DD highlight
-          + recovery diamonds) and a gradient fillColor stop-list — a genuinely multi-series
-          composition.
+        passed: false
+        comment: Gradient fillColor built with Highcharts.color().setOpacity(); native
+          legend and tooltip date formatting.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-14T21:45:24Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - layer-composition
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   dataprep:
   - time-series
   styling:
   - gradient-fill
+  - alpha-blending
+  - edge-highlighting

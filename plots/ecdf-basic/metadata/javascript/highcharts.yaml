@@ -2,143 +2,120 @@ library: highcharts
 language: javascript
 specification_id: ecdf-basic
 created: '2026-06-25T09:41:34Z'
-updated: '2026-06-25T10:02:53Z'
+updated: '2026-12-14T21:51:52Z'
 generated_by: claude-sonnet
-workflow_run: 28160912734
+workflow_run: 49400627269
 issue: 976
-language_version: 22.23.0
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ecdf-basic/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ecdf-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/ecdf-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/ecdf-basic/javascript/highcharts/plot-dark.html
-quality_score: 87
+quality_score: 80
 review:
   strengths:
-  - Correct right-continuous ECDF step function using Highcharts step:right — exactly
-    the right built-in approach
-  - 'Two-series distribution comparison with clearly distinct Imprint palette colors
-    (green #009E73 + lavender #C475FD)'
-  - Informative subtitle with computed median values provides immediate analytical
-    context
-  - Median plotlines on X-axis and 50th-percentile reference on Y-axis create a genuinely
-    useful reading guide
-  - Very low fill opacity (0.08) adds depth without visual clutter or misleading overlap
-  - Deterministic data generation via LCG + Box-Muller transform — fully reproducible
-    without browser RNG
-  - All theme tokens correctly applied; both light and dark renders are clean and
-    legible
-  - 'Axis labels carry units: Plant Height (cm) / Cumulative Proportion displayed
-    as % formatter'
+  - Single right-continuous ECDF line from a native line series with the step option
+    and markers off, exactly the basic variant
+  - Y axis pinned 0-1 with 0.25 ticks and two-decimal labels, axis titled Cumulative
+    Proportion
+  - Theme threaded through tokens including palette.colorScheme, so both renders and
+    HTML are theme-correct
+  - Seeded LCG and Box-Muller data in one replaceable data block with a role constant
   weaknesses:
-  - Helper functions (lcg, normalSamples, ecdfSeries) technically violate the KISS
-    no-functions guideline; for a future repair consider inlining ecdfSeries or at
-    least the simpler lcg call
-  - Plotline annotation labels are set at fontSize:11px CSS (22 actual px) — slightly
-    small at mobile widths; raising to 12px would improve mobile readability without
-    crowding
-  - Area fill overlap in the distribution crossing zone (~x=12–18) blends the two
-    fill colors slightly; this is cosmetically harmless at opacity 0.08 but could
-    be eliminated by using chart type line instead of area
+  - 'SC-02, SC-03 (both): every step rises one observation early: the curve jumps
+    to 0.01 at the padded start x≈6.40 instead of the smallest observation 6.96, and
+    reaches 1.00 at the second-largest value 20.66 instead of the largest 21.02 →
+    each rise at its own observation (C2). Likely cause: step: "right" in Highcharts
+    draws the vertical at the previous point''s x; step: "left" puts it at each point''s
+    own x.'
+  - 'Suggestion: keep the tooltip on (drop tooltip.enabled: false and enableMouseTracking:
+    false) so the HTML view reads exact proportions.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white surface, clearly #FAF8F1 — matches the required light theme.
-      Chrome: Title "Plant Heights · ecdf-basic · javascript · highcharts · anyplot.ai" in bold dark text at ~22px, spanning ~65% of width — well-proportioned. Subtitle "Enhanced nutrients shift median height from 15.3 cm to 18.3 cm" in secondary gray (#4A4A44). X-axis label "Plant Height (cm)" and Y-axis label "Cumulative Proportion" are both in secondary gray at 16px. Tick labels in secondary gray at 14px, Y-axis formatted as percentages (0%, 25%, 50%, 75%, 100%). Legend at bottom shows "Standard Nutrients" (green) and "Enhanced Nutrients" (lavender) at 14px.
-      Data: Two ECDF step curves with area fills. Standard Nutrients in #009E73 (brand green), Enhanced Nutrients in #C475FD (Imprint lavender/position 2). Area fills at fillOpacity 0.08 — very subtle. Two dashed vertical plotlines mark each group's median (15.3 cm and 18.3 cm) with small colored labels. A dashed horizontal line marks the 50th percentile with a "50th percentile" label at the right edge.
-      Legibility verdict: PASS — all title, axis labels, tick labels, legend, and annotations are clearly readable against the warm off-white background.
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'Plant Heights · ecdf-basic · javascript · highcharts · anyplot.ai' bold dark, ~40% width; axis titles 'Plant Height (cm)' and 'Cumulative Proportion' and tick labels (7-21; 0.00-1.00 by 0.25) in soft dark gray; subtle gray grid on both axes. All readable.
+      Data: one #009E73 step line, 3px, no markers, rising from 0 to 1 over 6.4-21 cm, steep between 13 and 16 cm, long flat tails.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black surface, clearly #1A1A17 — matches the required dark theme.
-      Chrome: Title in light cream text (#F0EFE8 / t.ink), clearly readable. Subtitle in secondary light gray (#B8B7B0 / t.inkSoft). Axis titles and tick labels in secondary light gray — fully readable. Legend text in secondary light gray. No dark-on-dark text failures observed.
-      Data: Data colors are identical to the light render — Standard Nutrients #009E73 (green), Enhanced Nutrients #C475FD (lavender). Both series retain full visual identity. The area fills at 0.08 opacity create subtle dark-tinted overlays that don't interfere with line legibility. Median plotlines and labels visible, "50th percentile" label readable at the right edge.
-      Legibility verdict: PASS — all text elements are clearly readable against the warm near-black background. No dark-on-dark failures.
+      Background: warm near-black #1A1A17.
+      Chrome: title in light cream, axis titles and ticks in light gray, subtle grid; no dark-on-dark text.
+      Data: identical #009E73 step line, same geometry as the light render.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set (22px title, 16px axis labels, 14px
-          tick/legend/subtitle); both themes clear. Minor: plotline annotation labels
-          at 11px CSS are readable at full resolution but tight at mobile widths.'
+        comment: Title 22px, axis titles 16px, ticks 14px; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text or data elements in either render.
+        comment: No text collisions; single line
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Step-function lines (lineWidth 2.5/3.0) are clearly visible for 100-point
-          distributions. Area fills at opacity 0.08 add depth without obscuring data.
+        comment: 3px step line clearly visible for 100 observations, no markers
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green (#009E73) and lavender (#C475FD) have strong perceptual separation
-          including under CVD simulation. No red-green-only encoding.
+        comment: Single green line, high contrast on both surfaces
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed. Good whitespace, balanced margins, title at ~65%
-          width, nothing cut off.
+        comment: Canvas gate passed; plot fills the landscape canvas, nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X-axis: ''Plant Height (cm)'' with unit; Y-axis: ''Cumulative Proportion''
-          formatted as %. Title uses optional descriptive prefix correctly.'
+        comment: '''Plant Height (cm)'' with unit, ''Cumulative Proportion'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73 (brand green), second series #C475FD (Imprint
-          position 2). Background #FAF8F1 light / #1A1A17 dark. Data colors identical
-          across themes. Chrome tokens correctly applied.'
+        comment: '#009E73 line, #FAF8F1 / #1A1A17 backgrounds, chrome from tokens,
+          colorScheme pinned'
     design_excellence:
-      score: 12
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: true
-        comment: 'Above the generic-default 4: thoughtful additions (median plotlines,
-          subtitle with calculated values, area fills at 0.08 opacity). Not yet at
-          ''strong design'' level 6 — area fill approach is subtle but the overall
-          look is a well-executed configured default.'
+        passed: false
+        comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: 'Noticeable refinement: fill opacity 0.08 is well-judged, grid is
-          subtle via gridLineColor token, no top/right spines (Highcharts default
-          for this type). Above the library-defaults-only baseline.'
+        passed: false
+        comment: Grid and axis rules met, nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: 'Genuine storytelling: subtitle immediately states the key finding,
-          median plotlines make the distribution shift visually explicit, 50th-percentile
-          horizontal reference enables reading quantiles. The horizontal displacement
-          between curves tells a clear story.'
+        passed: false
+        comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -146,32 +123,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: ECDF step function correctly implemented with step:'right' (right-continuous
-          convention). Y-axis 0-1 as required. Step increases by 1/n at each data
-          point.
+        comment: Single ECDF step line, no excluded layers
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 'All spec requirements met: step function, y-axis 0-1, distinct line
-          styles for clarity, grid lines for reading percentile values.'
+        passed: false
+        comment: 'C2 missed: the steps are offset one observation left (step:''right''
+          draws each rise at the previous point''s x), so the curve leaves 0 at the
+          padded start, not at the smallest observation, and reaches 1 at the second-largest
+          value (defect line); y 0-1, grid, distinct line style met'
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: X shows continuous variable (plant height cm), Y shows cumulative
-          proportion. Both axes show full data range including virtual starting point
-          at proportion=0.
+        passed: false
+        comment: Every rise sits at the previous observation's x, not its own value
+          (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''Plant Heights · ecdf-basic · javascript · highcharts ·
-          anyplot.ai'' — correct format with optional descriptive prefix. Legend labels
-          match series names.'
+        comment: Title format correct with descriptive prefix; single series, legend
+          N/A
     data_quality:
       score: 15
       max: 15
@@ -181,94 +156,79 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Two-series ECDF comparison demonstrates the primary use case: comparing
-          distributions. Shows distribution spread, median location, and group differences
-          — covers all key ECDF features.'
+        comment: 100 observations show steep central rise and sparse flat tails
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plant heights under standard vs. enhanced nutrients — realistic,
-          neutral agricultural science scenario. Not abstract labels. Not controversial.
+        comment: Plant heights in cm, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Plant heights 7–23 cm range (consistent with mu=15/18.5, sigma=2.5/3.0
-          normal distributions). 100 samples each — within the spec's ideal 50–500
-          range.
+        comment: Heights 7-21 cm from mean 15, sd 3; n=100 within 50-500; no Check
+          values in spec
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Three helper functions (lcg, normalSamples, ecdfSeries) technically
-          violate the no-functions guideline, though they are well-justified for the
-          deterministic data generation in JS context.
+        comment: Top to bottom; makeLcg is the exempt seeded generator
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: LCG seeded with fixed seeds (42 and 137) via bitwise operations —
-          fully deterministic, no browser RNG.
+        comment: Seeded LCG (42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports — correctly uses harness-provided globals (window.ANYPLOT_TOKENS,
-          Highcharts).
+        comment: Only harness globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, readable JavaScript. No over-engineering. No fake interactive
-          elements.
+        comment: 56 lines, no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Correct Highcharts API: chart.animation:false, plotOptions.series.animation:false,
-          credits disabled, no explicit width/height, landscape orientation directive.'
+        comment: Highcharts.chart('container'), animation off, colorScheme pinned
     library_mastery:
-      score: 7
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: 'Above the default: step:''right'' is the correct Highcharts built-in
-          for right-continuous ECDF; plotLines with labels is idiomatic Highcharts
-          annotation; fillOpacity for area series; Y-axis formatter() for % display.
-          All patterns use the library''s recommended API.'
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
-        passed: true
-        comment: 'Uses Highcharts-distinctive features: step rendering mode (built-in,
-          not manual), plotLines on both axes (Highcharts annotation system), fillOpacity
-          for area type. These would require different approaches in other libraries.'
+        passed: false
+        comment: Line series with the step option; default
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-14T21:48:02Z'
 impl_tags:
   dependencies: []
-  techniques:
-  - html-export
-  - annotations
+  techniques: []
   patterns:
   - data-generation
   dataprep:
   - cumulative-sum
-  styling:
-  - alpha-blending
+  styling: []
