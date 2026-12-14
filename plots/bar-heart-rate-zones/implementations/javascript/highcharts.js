@@ -6,16 +6,46 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// Zone colors follow fitness convention (semantic exception to ordinal Imprint order):
-// Z1 static #6B6A63 (grey/recovery — same in both themes, satisfies data-colors-identical rule),
-// Z2 blue, Z3 brand green, Z4 ochre, Z5 red
-const categories = [
-    'Z1 Recovery<br><span style="font-size:11px">95–124 bpm</span>',
-    'Z2 Endurance<br><span style="font-size:11px">125–148 bpm</span>',
-    'Z3 Aerobic<br><span style="font-size:11px">149–163 bpm</span>',
-    'Z4 Threshold<br><span style="font-size:11px">164–178 bpm</span>',
-    'Z5 Maximum<br><span style="font-size:11px">179–190 bpm</span>',
+// Constants
+// Zone colors follow fitness convention (semantic exception to the ordinal Imprint order):
+// Z1 static #6B6A63 (grey/recovery, same in both themes), Z2 blue, Z3 brand green, Z4 ochre, Z5 red
+const ZONE_COLORS = ["#6B6A63", "#4467A3", "#009E73", "#BD8233", "#AE3030"];
+
+// Columns: set these to your data's column names
+const ZONE = "Zone";  // role: zone
+const MINUTES = "Time (minutes)";  // role: minutes
+const HR_LOW = "HR low (bpm)";  // role: hr_low
+const HR_HIGH = "HR high (bpm)";  // role: hr_high
+
+// Data: replace this block with your own records, one object per zone
+const data = [
+    { [ZONE]: "Z1 Recovery", [MINUTES]: 8, [HR_LOW]: 95, [HR_HIGH]: 124 },
+    { [ZONE]: "Z2 Endurance", [MINUTES]: 20, [HR_LOW]: 125, [HR_HIGH]: 148 },
+    { [ZONE]: "Z3 Aerobic", [MINUTES]: 17, [HR_LOW]: 149, [HR_HIGH]: 163 },
+    { [ZONE]: "Z4 Threshold", [MINUTES]: 9, [HR_LOW]: 164, [HR_HIGH]: 178 },
+    { [ZONE]: "Z5 Maximum", [MINUTES]: 6, [HR_LOW]: 179, [HR_HIGH]: 190 },
 ];
+
+// Plot: reads only data and the constants above
+const mmss = (minutes) => {
+    const total = Math.round(minutes * 60);
+    return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
+};
+
+const values = data.map((d) => d[MINUTES]);
+const valid = values.filter((v) => v != null);
+const totalMinutes = valid.reduce((a, b) => a + b, 0);
+const meanMinutes = totalMinutes / valid.length;
+const maxMinutes = Math.max(...valid);
+const topIndex = values.indexOf(maxMinutes);
+const topShare = Math.round((maxMinutes / totalMinutes) * 100);
+const yMax = Math.ceil((maxMinutes * 1.25) / 5) * 5;
+
+const categories = data.map((d) =>
+    d[HR_LOW] != null && d[HR_HIGH] != null
+        ? `${d[ZONE]}<br><span style="font-size:12px">${d[HR_LOW]}–${d[HR_HIGH]} bpm</span>`
+        : d[ZONE],
+);
 
 Highcharts.chart("container", {
     chart: {
@@ -35,7 +65,7 @@ Highcharts.chart("container", {
         margin: 8,
     },
     subtitle: {
-        text: "60-minute criterium road race · Z2 Endurance dominant at 33% of session",
+        text: `${totalMinutes}-minute criterium road race · ${data[topIndex][ZONE]} dominant at ${topShare}% of session`,
         style: { color: t.inkSoft, fontSize: "14px" },
         margin: 20,
     },
@@ -45,6 +75,7 @@ Highcharts.chart("container", {
         tickColor: "transparent",
         labels: {
             useHTML: true,
+            rotation: 0,
             style: { color: t.inkSoft, fontSize: "14px", textAlign: "center" },
             y: 20,
         },
@@ -52,21 +83,22 @@ Highcharts.chart("container", {
     },
     yAxis: {
         title: {
-            text: "Time (minutes)",
+            text: MINUTES,
             style: { color: t.inkSoft, fontSize: "16px" },
         },
         gridLineColor: t.grid,
         labels: { style: { color: t.inkSoft, fontSize: "14px" } },
         min: 0,
+        max: yMax,
         tickInterval: 5,
-        // Reference line at session mean (60 min ÷ 5 zones = 12 min avg)
+        // Reference line at the mean time per zone
         plotLines: [{
-            value: 12,
+            value: meanMinutes,
             color: t.inkSoft,
             dashStyle: "Dash",
             width: 1.5,
             label: {
-                text: "avg 12:00",
+                text: `avg ${mmss(meanMinutes)}`,
                 style: { color: t.inkSoft, fontSize: "12px" },
                 align: "right",
                 x: -4,
@@ -86,9 +118,7 @@ Highcharts.chart("container", {
             dataLabels: {
                 enabled: true,
                 formatter: function () {
-                    const m = Math.floor(this.y);
-                    const s = Math.round((this.y % 1) * 60);
-                    return `${m}:${String(s).padStart(2, "0")}`;
+                    return mmss(this.y);
                 },
                 style: {
                     color: t.ink,
@@ -102,15 +132,13 @@ Highcharts.chart("container", {
         },
     },
     series: [{
-        name: "Time in Zone",
+        name: MINUTES,
         colorByPoint: true,
-        data: [
-            { y: 8,  color: "#6B6A63" },
-            // Z2 is the dominant zone — larger label emphasises the focal insight
-            { y: 20, color: "#4467A3", dataLabels: { style: { fontSize: "22px", fontWeight: "800" } } },
-            { y: 17, color: "#009E73" },
-            { y: 9,  color: "#BD8233" },
-            { y: 6,  color: "#AE3030" },
-        ],
+        data: data.map((d, i) => ({
+            y: d[MINUTES],
+            color: ZONE_COLORS[i] ?? t.palette[i % t.palette.length],
+            // The dominant zone gets a larger label to emphasise the focal insight
+            ...(i === topIndex ? { dataLabels: { style: { fontSize: "22px", fontWeight: "800" } } } : {}),
+        })),
     }],
 });
