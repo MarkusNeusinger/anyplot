@@ -1,66 +1,61 @@
 // anyplot.ai
 // sankey-basic: Basic Sankey Diagram
-// Library: echarts 6.1.0 | JavaScript 22.23.1
-// Quality: 88/100 | Created: 2026-07-25
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 83/100 | Updated: 2026-12-14
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Budget allocation: revenue sources -> departments -> expense categories.
-const nodes = [
-  { name: "Product Sales", itemStyle: { color: t.palette[0] } },
-  { name: "Subscriptions", itemStyle: { color: t.palette[1] } },
-  { name: "Services", itemStyle: { color: t.palette[2] } },
-  { name: "Engineering", itemStyle: { color: t.palette[3] } },
-  { name: "Marketing", itemStyle: { color: t.palette[5] } },
-  { name: "Operations", itemStyle: { color: t.palette[6] } },
-  { name: "Sales", itemStyle: { color: t.palette[7] } },
-  { name: "Salaries", itemStyle: { color: t.ink }, label: { position: "left" } },
-  { name: "Marketing Spend", itemStyle: { color: t.ink }, label: { position: "left" } },
-  { name: "Infrastructure", itemStyle: { color: t.ink }, label: { position: "left" } },
-  { name: "Travel", itemStyle: { color: t.ink }, label: { position: "left" } },
+// Columns: set these to your data's column names
+const SOURCE = "Source"; // role: source
+const TARGET = "Target"; // role: target
+const VALUE = "Amount (thousand USD)"; // role: value
+
+// Data: budget allocation from revenue sources through departments to expense categories
+const data = [
+  { [SOURCE]: "Product Sales", [TARGET]: "Engineering", [VALUE]: 320 },
+  { [SOURCE]: "Product Sales", [TARGET]: "Sales", [VALUE]: 180 },
+  { [SOURCE]: "Subscriptions", [TARGET]: "Engineering", [VALUE]: 150 },
+  { [SOURCE]: "Subscriptions", [TARGET]: "Marketing", [VALUE]: 90 },
+  { [SOURCE]: "Subscriptions", [TARGET]: "Operations", [VALUE]: 60 },
+  { [SOURCE]: "Services", [TARGET]: "Operations", [VALUE]: 140 },
+  { [SOURCE]: "Services", [TARGET]: "Sales", [VALUE]: 70 },
+  { [SOURCE]: "Engineering", [TARGET]: "Salaries", [VALUE]: 380 },
+  { [SOURCE]: "Engineering", [TARGET]: "Infrastructure", [VALUE]: 90 },
+  { [SOURCE]: "Marketing", [TARGET]: "Salaries", [VALUE]: 40 },
+  { [SOURCE]: "Marketing", [TARGET]: "Marketing Spend", [VALUE]: 50 },
+  { [SOURCE]: "Operations", [TARGET]: "Salaries", [VALUE]: 120 },
+  { [SOURCE]: "Operations", [TARGET]: "Infrastructure", [VALUE]: 60 },
+  { [SOURCE]: "Operations", [TARGET]: "Travel", [VALUE]: 20 },
+  { [SOURCE]: "Sales", [TARGET]: "Salaries", [VALUE]: 180 },
+  { [SOURCE]: "Sales", [TARGET]: "Travel", [VALUE]: 70 },
 ];
 
-// The Engineering -> Salaries link (380) is the single largest flow in the
-// budget; it gets a higher-opacity ribbon so it reads as the focal path.
-const links = [
-  { source: "Product Sales", target: "Engineering", value: 320 },
-  { source: "Product Sales", target: "Sales", value: 180 },
-  { source: "Subscriptions", target: "Engineering", value: 150 },
-  { source: "Subscriptions", target: "Marketing", value: 90 },
-  { source: "Subscriptions", target: "Operations", value: 60 },
-  { source: "Services", target: "Operations", value: 140 },
-  { source: "Services", target: "Sales", value: 70 },
-  {
-    source: "Engineering",
-    target: "Salaries",
-    value: 380,
-    lineStyle: { opacity: 0.85 },
-  },
-  { source: "Engineering", target: "Infrastructure", value: 90 },
-  { source: "Marketing", target: "Salaries", value: 40 },
-  { source: "Marketing", target: "Marketing Spend", value: 50 },
-  { source: "Operations", target: "Salaries", value: 120 },
-  { source: "Operations", target: "Infrastructure", value: 60 },
-  { source: "Operations", target: "Travel", value: 20 },
-  { source: "Sales", target: "Salaries", value: 180 },
-  { source: "Sales", target: "Travel", value: 70 },
-];
+// Plot: reads only data and the constants above
+// Nodes in order of appearance; nodes that never send are the terminal bars.
+const sources = new Set(data.map((d) => d[SOURCE]));
+const names = [...new Set(data.flatMap((d) => [d[SOURCE], d[TARGET]]))];
+// Imprint palette without the matte red (#AE3030), which would read as "bad"
+const colors = t.palette.filter((_, i) => i !== 4);
+const nodes = names
+  .filter((n) => sources.has(n))
+  .map((n, i) => ({ name: n, itemStyle: { color: colors[i % colors.length] } }))
+  .concat(
+    names
+      .filter((n) => !sources.has(n))
+      .map((n) => ({ name: n, itemStyle: { color: t.ink }, label: { position: "left" } })),
+  );
+const links = data.map((d) => ({ source: d[SOURCE], target: d[TARGET], value: d[VALUE] }));
 
-// --- Init --------------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option --------------------------------------------------------------------
 chart.setOption({
   animation: false,
   backgroundColor: "transparent",
   title: {
     text: "sankey-basic · javascript · echarts · anyplot.ai",
-    subtext: "Engineering → Salaries is the largest single allocation ($380K)",
     left: "center",
     top: 24,
     textStyle: { color: t.ink, fontSize: 22, fontWeight: 500 },
-    subtextStyle: { color: t.inkSoft, fontSize: 15 },
   },
   tooltip: { trigger: "item", triggerOn: "mousemove" },
   series: [
@@ -68,23 +63,15 @@ chart.setOption({
       type: "sankey",
       left: 40,
       right: 90,
-      top: 130,
+      top: 90,
       bottom: 50,
       nodeWidth: 26,
       nodeGap: 22,
       layoutIterations: 100,
       draggable: false,
       emphasis: { focus: "adjacency" },
-      label: {
-        color: t.ink,
-        fontSize: 19,
-        fontWeight: 500,
-      },
-      lineStyle: {
-        color: "source",
-        opacity: 0.6,
-        curveness: 0.45,
-      },
+      label: { color: t.ink, fontSize: 19, fontWeight: 500 },
+      lineStyle: { color: "source", opacity: 0.6, curveness: 0.45 },
       itemStyle: { borderWidth: 0 },
       data: nodes,
       links: links,
