@@ -1,7 +1,7 @@
 // anyplot.ai
 // bar-pareto: Pareto Chart with Cumulative Line
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 82/100 | Updated: 2026-12-14
+// Quality: 83/100 | Updated: 2026-12-14
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
@@ -39,9 +39,11 @@ const cumulativePct = counts.map((c) => {
 });
 
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     backgroundColor: "transparent",
     animation: false,
+    alignTicks: false,
     style: { fontFamily: "inherit" },
     marginRight: 80,
     plotBorderWidth: 0,
@@ -82,6 +84,7 @@ Highcharts.chart("container", {
       },
       min: 0,
       max: 100,
+      tickInterval: 20,
       opposite: true,
       gridLineColor: "transparent",
       lineWidth: 0,
@@ -93,7 +96,7 @@ Highcharts.chart("container", {
       plotLines: [
         {
           value: THRESHOLD,
-          color: "#DDCC77",
+          color: t.inkSoft,
           dashStyle: "ShortDash",
           width: 2,
           zIndex: 5,
@@ -101,7 +104,7 @@ Highcharts.chart("container", {
             text: `${THRESHOLD}% threshold`,
             align: "right",
             x: -4,
-            style: { color: "#DDCC77", fontSize: "14px", fontWeight: "600" },
+            style: { color: t.inkSoft, fontSize: "14px", fontWeight: "600" },
           },
         },
       ],
