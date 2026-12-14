@@ -52,6 +52,12 @@ const lats = data.map((d) => d[LATITUDE]).filter((v) => v != null);
 const warmest = valid.reduce((a, b) => (b[2] > a[2] ? b : a));
 const coldest = valid.reduce((a, b) => (b[2] < a[2] ? b : a));
 
+const tempMin = Math.floor(Math.min(...temps));
+const tempMax = Math.ceil(Math.max(...temps));
+const BAR_TOP = 220; // color bar position in CSS px; its tick axis uses the same numbers
+const BAR_HEIGHT = 500;
+const BAR_PAD = 16; // ECharts insets the bar inside its visualMap box by this many px
+
 const chart = echarts.init(document.getElementById("container"));
 
 chart.setOption({
@@ -62,8 +68,11 @@ chart.setOption({
     left: "center",
     textStyle: { color: t.ink, fontSize: 22, fontWeight: 500 },
   },
-  grid: { left: 90, right: 220, top: 100, bottom: 90 },
-  xAxis: {
+  grid: [
+    { left: 90, right: 220, top: 100, bottom: 90 },
+    { left: 1500, width: 1, top: BAR_TOP + BAR_PAD, height: BAR_HEIGHT },
+  ],
+  xAxis: [{
     type: "value",
     name: LONGITUDE,
     nameLocation: "middle",
@@ -75,7 +84,8 @@ chart.setOption({
     axisLine: { lineStyle: { color: t.inkSoft } },
     splitLine: { lineStyle: { color: t.grid, opacity: 0.6 } },
   },
-  yAxis: {
+  { type: "value", gridIndex: 1, show: false, min: 0, max: 1 }],
+  yAxis: [{
     type: "value",
     name: LATITUDE,
     nameLocation: "middle",
@@ -87,20 +97,40 @@ chart.setOption({
     axisLine: { lineStyle: { color: t.inkSoft } },
     splitLine: { lineStyle: { color: t.grid, opacity: 0.6 } },
   },
+  {
+    type: "value",
+    gridIndex: 1,
+    position: "right",
+    min: tempMin,
+    max: tempMax,
+    interval: 2,
+    axisLabel: { color: t.inkSoft, fontSize: 14 },
+    axisLine: { show: false },
+    axisTick: { lineStyle: { color: t.inkSoft } },
+    splitLine: { show: false },
+  }],
   visualMap: {
     type: "continuous",
     dimension: 2,
-    min: Math.floor(Math.min(...temps)),
-    max: Math.ceil(Math.max(...temps)),
+    min: tempMin,
+    max: tempMax,
     orient: "vertical",
-    right: 40,
-    top: "middle",
-    itemHeight: 500,
-    text: [SST, ""],
-    textStyle: { color: t.inkSoft, fontSize: 14 },
+    right: 100,
+    top: BAR_TOP,
+    itemWidth: 24,
+    itemHeight: BAR_HEIGHT,
     inRange: { color: imprintSeq },
-    calculable: true,
+    calculable: false,
   },
+  // A second, one-pixel grid right of the color bar: its value axis gives the bar round ticks
+  graphic: [
+    {
+      type: "text",
+      right: 40,
+      top: BAR_TOP - 40,
+      style: { text: SST, fill: t.ink, font: "500 16px sans-serif", textAlign: "right" },
+    },
+  ],
   series: [
     {
       type: "scatter",
