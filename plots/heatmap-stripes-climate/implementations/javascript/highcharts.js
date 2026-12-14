@@ -1,7 +1,7 @@
 // anyplot.ai
 // heatmap-stripes-climate: Climate Warming Stripes
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 82/100 | Updated: 2026-12-14
+// Quality: 83/100 | Updated: 2026-12-14
 // License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
 
 const t = window.ANYPLOT_TOKENS;
@@ -48,30 +48,6 @@ const colorForAnomaly = (value) => rampAt(t.divFields, 0.5 - value / (2 * maxAbs
 
 const stripes = data.map((d, i) => ({ x: i, y: 1, color: colorForAnomaly(d[ANOMALY]) }));
 
-// Subtle radial vignette drawn with the SVGRenderer (a genuinely
-// Highcharts-distinctive capability, not available via plain CSS on the
-// mount node) so the stripe field reads with a touch more depth instead of
-// flat edge-to-edge color, without adding any forbidden chrome. Fixed to a
-// single ink-based tint (not theme-branched) and confined to the plot box
-// (excludes the title band) so it never touches title legibility and never
-// breaks the required pixel-identical data colors across themes.
-const drawVignette = function () {
-  const { plotLeft, plotTop, plotWidth, plotHeight } = this;
-  this.renderer
-    .rect(plotLeft, plotTop, plotWidth, plotHeight)
-    .attr({
-      fill: {
-        radialGradient: { cx: 0.5, cy: 0.5, r: 0.75 },
-        stops: [
-          [0, "rgba(26,26,23,0)"],
-          [1, "rgba(26,26,23,0.14)"],
-        ],
-      },
-      zIndex: 6,
-    })
-    .add();
-};
-
 // --- Chart -------------------------------------------------------------------
 Highcharts.chart("container", {
   palette: { colorScheme: t.theme },
@@ -81,7 +57,6 @@ Highcharts.chart("container", {
     animation: false,
     spacing: [40, 0, 0, 0],
     style: { fontFamily: "inherit" },
-    events: { load: drawVignette },
   },
   credits: { enabled: false },
   title: {
