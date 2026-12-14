@@ -17,10 +17,15 @@ function randn(mean, std) {
   return mean + std * Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * rnd());
 }
 
-// --- Shot data generation (realistic NBA half-court distribution) ---
-// Made = #009E73 (green, semantic "good"), Missed = #AE3030 (red, semantic "miss")
-const shots = []; // each: [x, y, made:bool]
+// Columns: set these to your data's column names
+const X = "x (ft from basket)";  // role: x
+const Y = "y (ft from basket)";  // role: y
+const MADE = "made";  // role: made
+const SHOT_TYPE = "shot_type";  // role: shot_type
 
+// Data: replace this block with your own records, one row per shot attempt
+// (realistic NBA half-court distribution, seeded)
+const shots = [];
 // Zone 1: Paint / close range (< 5 ft), high FG%
 for (let i = 0; i < 180; i++) {
   const r = rnd() * 4.5;
@@ -28,20 +33,18 @@ for (let i = 0; i < 180; i++) {
   const x = r * Math.cos(th);
   const y = r * Math.sin(th);
   if (y > -4.5 && y < 10 && Math.abs(x) < 24) {
-    shots.push([x, y, rnd() < 0.62]);
+    shots.push({ [X]: x, [Y]: y, [MADE]: rnd() < 0.62, [SHOT_TYPE]: "2-pointer" });
   }
 }
-
 // Zone 2: Mid-range (5–22 ft), moderate FG%
 for (let i = 0; i < 180; i++) {
   const x = randn(0, 11);
   const y = randn(12, 5);
   const d = Math.sqrt(x * x + y * y);
   if (d > 5 && d < 22.5 && y > -4.5 && Math.abs(x) < 24) {
-    shots.push([x, y, rnd() < 0.40]);
+    shots.push({ [X]: x, [Y]: y, [MADE]: rnd() < 0.40, [SHOT_TYPE]: "2-pointer" });
   }
 }
-
 // Zone 3: Three-point arc, lower FG%
 for (let i = 0; i < 220; i++) {
   const deg = 12 + rnd() * 156;
@@ -50,22 +53,24 @@ for (let i = 0; i < 220; i++) {
   const x = r * Math.cos(a);
   const y = r * Math.sin(a);
   if (r > 22 && y > -4.5 && Math.abs(x) < 24.5) {
-    shots.push([x, y, rnd() < 0.36]);
+    shots.push({ [X]: x, [Y]: y, [MADE]: rnd() < 0.36, [SHOT_TYPE]: "3-pointer" });
   }
 }
-
 // Zone 4: Corner threes (straight segments of 3pt line)
 for (let i = 0; i < 60; i++) {
   const side = i < 30 ? 1 : -1;
   const x = randn(side * 22, 1.2);
   const y = randn(3, 2.5);
   if (y > -4.5 && y < 9.5 && Math.abs(x) > 20.5 && Math.abs(x) < 24.5) {
-    shots.push([x, y, rnd() < 0.38]);
+    shots.push({ [X]: x, [Y]: y, [MADE]: rnd() < 0.38, [SHOT_TYPE]: "3-pointer" });
   }
 }
+const data = shots;
 
-const madeData   = shots.filter(s => s[2]).map(s => [s[0], s[1]]);
-const missedData = shots.filter(s => !s[2]).map(s => [s[0], s[1]]);
+// Plot: reads only data and the constants above
+// Made = #009E73 (green, semantic "good"), Missed = #AE3030 (red, semantic "miss")
+const madeData   = data.filter((d) => d[MADE]).map((d) => [d[X], d[Y]]);
+const missedData = data.filter((d) => !d[MADE]).map((d) => [d[X], d[Y]]);
 
 // --- Court geometry helpers (coordinates in feet, basket at origin) ---
 function arc(cx, cy, r, a0Deg, a1Deg, n) {
