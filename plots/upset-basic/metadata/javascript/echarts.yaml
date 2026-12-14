@@ -2,118 +2,122 @@ library: echarts
 language: javascript
 specification_id: upset-basic
 created: '2026-09-09T21:04:01Z'
-updated: '2026-09-09T21:19:49Z'
+updated: '2026-12-14T18:50:03Z'
 generated_by: claude-sonnet
-workflow_run: 34403926466
+workflow_run: 49363532939
 issue: 5250
-language_version: 22.23.2
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/upset-basic/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/upset-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/upset-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/upset-basic/javascript/echarts/plot-dark.html
-quality_score: 89
+quality_score: 83
 review:
   strengths:
-  - 'Multi-grid ECharts composition (topBar, leftBar, matrix grids sharing aligned
-    axes) faithfully reproduces the canonical UpSet layout: horizontal set-size bars,
-    vertical intersection-size bars, and a dot matrix with connecting lines.'
-  - 'Attempt-1 weaknesses are both resolved: a discrete ''Intersection degree'' gradient
-    legend (built via graphic text + LinearGradient rect, labeled ''1 set'' / ''5
-    sets'') now decodes the degree color-coding, and the top intersection bar is highlighted
-    with a border plus a ''456'' value label, giving the chart a clear focal point.'
-  - Custom renderItem series for the connecting lines and membership dots is the idiomatic
-    ECharts approach given there is no native UpSet chart type; filled-vs-open circle
-    convention (not color alone) faithfully reproduces canonical UpSet plots and is
-    CVD-safe.
-  - Degree-based sequential color gradient on the intersection bars is a genuine value-add
-    matching the spec's suggestion to distinguish intersection degree, correctly interpolating
-    between the two imprint_seq stops and now explained via the added legend.
-  - Fully deterministic, dependency-free, KISS top-level script; theme-adaptive chrome
-    is correct — data colors are identical between light and dark renders, only chrome
-    (background, ink, grid, dot fill) flips, and both renders pass the legibility
-    check.
+  - Three aligned ECharts grids (topBar, leftBar, matrix) sharing category axes reproduce
+    the canonical UpSet layout, with every intersection bar exactly above its matrix
+    column and every set-size bar on its matrix row.
+  - 'Custom series with renderItem and api.coord draw the membership dots and connectors
+    in data coordinates: filled ink dots joined by 4 px lines against muted open circles,
+    distinguishable in both themes without relying on color.'
+  - Intersections are counted from boolean membership records and sorted by size,
+    so the columns read in descending order from both the bars and the matrix.
+  - 'Adaptable structure: TOP_N, ELEMENT and SETS constants above a single Data block
+    that builds one record per customer; the Plot section reads only the data.'
+  - 'Theme-adaptive chrome is correct: warm off-white and near-black backgrounds,
+    ink/inkSoft text and grid tokens flip, data colors stay identical.'
   weaknesses:
-  - Grid layout still uses hard-coded pixel offsets (left/right/top/bottom in the
-    grid array) rather than ECharts' containLabel/percentage sizing — acceptable for
-    this fixed-size render harness, but less robust/idiomatic than a self-adjusting
-    layout.
-  - Legend gradient labels ('1 set' / '5 sets') and axis name text sit at fontSize
-    10-12, noticeably smaller than the rest of the chrome — legible but could be bumped
-    a point or two for better balance with the 12-15px used elsewhere.
-  - Design still leans mostly on the shared token defaults beyond the new legend and
-    top-bar highlight — a touch more polish (e.g. subtle alternating row shading in
-    the matrix, or a data-driven annotation on the second-largest intersection) would
-    push it from competent to distinctive.
+  - 'VQ-01 (both): the degree-legend labels ''1 set'' / ''5 sets'' render at 10 px,
+    the legend title and all tick labels at 12 px and the axis names at 14 px, below
+    the ECharts prompt''s 14 px ticks, 16 px axis titles and 14-16 px legend text
+    → tick labels 14 px (+2), axis names 16 px (+2), legend title and labels 14 px
+    (+2 / +4). Likely cause: fontSize 10/12 in the graphic text elements and axisLabel,
+    fontSize 14 in nameTextStyle.'
+  - 'VQ-07 (both): the intersection bars and the degree key are colored from the deprecated
+    t.seq two-stop ramp (#009E73 → #4467A3, identical in both themes) instead of ordered
+    steps of the theme''s imprint_seq marks ramp → sample t.seqMarks with the prompt''s
+    rampAt helper for each degree and for the key''s gradient stops. Likely cause:
+    seqColor() reads t.seq[0]/t.seq[1] and the LinearGradient uses t.seq.'
+  - 'VQ-04 (both): the two degree steps present, degree 1 (#009E73) and degree 2 (about
+    rgb(17,144,128)), differ only by a slight hue shift, so neighbouring ordered steps
+    are hard to tell apart → clearly distinct steps of the marks ramp. Likely cause:
+    ratio = (degree - 1) / (maxDegree - 1) places degree 2 at 25 % of a short two-stop
+    ramp.'
+  - 'Suggestion: the matrix separator between Social and Newsletter renders darker
+    than the other row separators; drawing all separators in one tone would keep the
+    matrix even.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1), matching the light-theme spec.
-      Chrome: Title "upset-basic · javascript · echarts · anyplot.ai" is centered at the top in dark ink, clearly legible. "Intersection size" (rotated, left of top bars) and "Set size" (bottom-left, below horizontal bars) axis names are readable in a softer ink tone. Tick labels (0-500 on the intersection axis; 1,200/600/0 on the set-size axis; Email/App/Loyalty/Social/Newsletter row labels) all have clear contrast against the light background. A new top-right legend reads "Intersection degree" over a green-to-teal gradient swatch labeled "1 set" / "5 sets".
-      Data: Twelve intersection bars sorted descending by size, colored on the green-to-teal imprint_seq gradient keyed to intersection degree; the largest bar (456, single-set Email) is outlined with a dark border and a bold value label above it. Five horizontal set-size bars on the left are solid brand green (#009E73), decreasing Email > App > Loyalty > Social > Newsletter. The dot matrix below uses solid black-ink filled circles for set membership and open (light-fill, gray-stroke) circles for non-membership, connected by black vertical lines where an intersection spans multiple sets.
-      Legibility verdict: PASS — all text, including the new legend labels, is clearly readable against the light background; no light-on-light issues.
+      Background: warm off-white #FAF8F1.
+      Chrome: centered title 'upset-basic · javascript · echarts · anyplot.ai' in dark ink; rotated 'Intersection size' axis name with 0-500 ticks; 'Set size' axis name with 1,200 / 600 / 0 ticks under the left bars; set names Email, App, Loyalty, Social, Newsletter in dark ink; small top-right 'Intersection degree' key (green-to-blue gradient, '1 set' / '5 sets'). All readable, the key labels small.
+      Data: twelve intersection bars sorted descending (about 456 down to 52), single-set bars in #009E73 and two-set bars in a slightly bluer teal; five #009E73 set-size bars extending left (Email longest, Newsletter shortest); dot matrix with filled near-black member dots joined by thick black lines and pale grey open non-member circles; light row separators.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17), matching the dark-theme spec.
-      Chrome: Same title, axis names, tick labels, and the "Intersection degree" legend are now rendered in light ink tones, clearly legible against the dark background. Grid lines remain subtle but visible.
-      Data: The intersection-bar gradient, the highlighted top bar with its "456" label, and the brand-green set-size bars are pixel-identical in hue to the light render — confirmed unchanged. The membership dots flip from black-ink fill/stroke to a light off-white fill/stroke (theme-adaptive ink token) while keeping the same filled-vs-open convention and connecting lines, now rendered in white.
-      Legibility verdict: PASS — all text is clearly readable against the dark background; no dark-on-dark failures observed.
+      Background: warm near-black #1A1A17.
+      Chrome: title, set names, tick labels, axis names and the degree key all flip to light ink and read clearly; grid/separators subtle grey. No dark-on-dark text.
+      Data: bar colors identical to the light render (#009E73 and the teal degree-2 step, set-size bars #009E73); member dots and connectors flip to off-white, non-member circles to dim grey outlines, both kinds clearly distinguishable.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 26
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 6
         max: 8
-        passed: true
-        comment: Explicit font sizes throughout; all text including the new legend
-          labels reads clearly in both themes, though legend text at fontSize 10 is
-          a touch small.
+        passed: false
+        comment: Every text element readable in both themes, but the degree-legend
+          labels (10 px), legend title and tick labels (12 px) and axis names (14
+          px) sit below the ECharts prompt's 14/16 px references (defect line).
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text/data collisions in either render; the added legend and top-bar
-          label do not collide with anything.
+        comment: No text collides with text or marks in either render; the degree
+          legend sits clear of the bars.
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Dot sizes (r=15 filled / r=10 open) and bar widths are appropriate
-          for the 12-column x 5-row density.
+        comment: Filled member dots (r=15) and open non-member circles (r=10), 4 px
+          connector lines and wide bars suit the 12 x 5 matrix; the legend gradient
+          swatch is visible in both themes.
       - id: VQ-04
         name: Color Accessibility
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Membership relies on filled-vs-open shape, not color alone; sequential
-          gradient is CVD-safe.
+        passed: false
+        comment: Membership is carried by filled vs open circles, not color; but the
+          degree-1 and degree-2 bar colors differ only slightly (defect line).
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Multi-grid layout is well-proportioned with no overlap or clipping;
-          canvas gate passed (no gate file present).
+        comment: Three aligned grids fill the 3200x1800 canvas well; nothing clipped
+          or overflowing; canvas gate passed.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Intersection size'' and ''Set size'' are descriptive; title matches
-          required format exactly.'
+        comment: '''Intersection size'' and ''Set size'' are descriptive count axes;
+          set names are reader-facing.'
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Set-size bars use palette[0] brand green; intersection bars use imprint_seq
-          gradient; backgrounds correct in both themes.
+        passed: false
+        comment: 'Set-size bars use palette[0] #009E73 and backgrounds are correct,
+          but the degree steps come from the deprecated t.seq two-stop ramp instead
+          of the theme''s imprint_seq marks stops (defect line).'
     design_excellence:
-      score: 13
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -121,23 +125,24 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Added gradient legend and highlighted top bar show real design thought,
-          but the rest of the composition still leans on default token styling.
+        comment: 'Clear typographic hierarchy: ink-colored set names larger than the
+          soft-ink ticks, a compact top-right degree key and a calm two-tone matrix
+          — some decisions beyond the baseline.'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Clean, no spines on the matrix, subtle grid lines, but minimal customization
-          beyond shared token defaults and the new legend.
+        comment: Matrix row separators instead of a full grid, no spines on the matrix
+          or set-size panel, generous column spacing and exact column alignment between
+          bars and dots.
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Descending sort plus the highlighted, labeled top bar create a clear
-          focal point; the degree color gradient is now explained via the legend,
-          restoring its storytelling value.
+        passed: false
+        comment: The descending sort and the degree coloring are what the Notes ask
+          for; no further hierarchy chosen.
     spec_compliance:
       score: 15
       max: 15
@@ -147,27 +152,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct UpSet plot: matrix, set-size bars, intersection-size bars.'
+        comment: 'Correct UpSet plot: dot matrix, top intersection bars, left set-size
+          bars, with only the degree coloring the Notes allow.'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Sorted intersections, connecting lines, degree-based color, set totals
-          — all present.
+        comment: Descending sort, connected filled dots with muted open non-member
+          dots, left set-size bars, top intersection bars and degree coloring all
+          present; C1-C4 met.
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Rows=sets, columns=intersections; axes correctly scaled.
+        comment: Rows = sets, columns = intersections; bars rise from zero against
+          count axes (0-500, 0-1,200); each bar counts its exact mask.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required 'upset-basic · javascript · echarts · anyplot.ai'
-          format; new legend labels the degree gradient.
+        comment: Title matches 'upset-basic · javascript · echarts · anyplot.ai';
+          the degree color has a gradient key labeled '1 set' / '5 sets'.
     data_quality:
       score: 15
       max: 15
@@ -177,22 +185,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all UpSet aspects: set sizes, intersection sizes, membership
-          matrix, degree encoding.'
+        comment: Set sizes, intersection sizes, single- and two-set intersections,
+          membership matrix all shown; the tail of small combinations left out (permitted).
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Marketing-engagement channels (Email/App/Loyalty/Social/Newsletter)
-          are plausible and neutral.
+        comment: Customers across five marketing-engagement channels (Email, App,
+          Loyalty, Social, Newsletter) — plausible and neutral.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 5 sets, 3200 elements — within the spec's 4-15 sets / 100-10,000
-          elements range.
+        comment: 5 sets, ~3,200 customers inside the spec's 4-15 sets / 100-10,000
+          elements; set totals (~1,090 Email down to ~420 Newsletter) consistent with
+          the membership probabilities; bars counted from the data, not placed.
     code_quality:
       score: 10
       max: 10
@@ -202,63 +211,69 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-level script; only tiny helper functions (lcg, seqColor).
+        comment: 'Top-to-bottom: Constants, Columns, Data, Plot, Option; only the
+          seeded lcg() and a short seqColor() helper.'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seeded LCG, fully deterministic.
+        comment: Seeded LCG (42), fully deterministic.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; uses only the provided globals.
+        comment: No imports; uses only the harness globals.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI/interactivity; appropriate complexity for the composite
-          layout.
+        comment: Appropriate complexity for a composite layout; no fake UI.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Correct mount-node contract, animation: false, current API.'
+        comment: 'Renders into #container, animation: false, current ECharts API;
+          harness saves plot-{theme}.png/html.'
     library_mastery:
-      score: 8
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Multi-grid/multi-axis composition with gridId linkage is advanced
-          idiomatic ECharts; hard-coded pixel grid offsets keep it just short of top
-          marks.
+        passed: false
+        comment: Multi-grid, multi-axis composition with gridId linkage and inverse
+          category axes is idiomatic ECharts; hard-coded pixel grid boxes keep it
+          short of the top.
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 3
         max: 5
-        passed: true
-        comment: Custom renderItem series for lines/dots and a graphic-based gradient
-          legend are genuinely distinctive ECharts techniques for a chart type with
-          no native support.
+        passed: false
+        comment: Custom series with renderItem and api.coord for the dot matrix and
+          connectors, and a graphic LinearGradient key — distinctive ECharts techniques.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-14T18:46:25Z'
 impl_tags:
   dependencies: []
   techniques:
+  - subplots
+  - layer-composition
   - custom-legend
-  - annotations
+  - html-export
   patterns:
   - data-generation
   - matrix-construction
-  - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - groupby-aggregation
   styling:
+  - minimal-chrome
+  - custom-colormap
   - gradient-fill
-  - edge-highlighting
