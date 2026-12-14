@@ -43,8 +43,9 @@ const spiral = data
   });
 const cyclesCount = Math.ceil(Math.max(...spiral.map((p) => p[0])) + 1e-9);
 const values = spiral.map((p) => p[2]);
-const valueMin = Math.min(...values);
-const valueMax = Math.max(...values);
+// Color bar bounds sit on round values so its ticks read cleanly
+const barMin = Math.floor(Math.min(...values) / 5) * 5;
+const barMax = Math.ceil(Math.max(...values) / 5) * 5;
 
 // Imprint sequential ramp for marks (lines on the page), as [position, hex] stops
 const rampAt = (stops, v) => {
@@ -71,7 +72,7 @@ const spiralSegments = spiral.slice(1).map(([r2, a2, v2], i) => {
     ],
     showSymbol: false,
     silent: true,
-    lineStyle: { width: 3.5, color: rampAt(t.seqMarks, ((v1 + v2) / 2 - valueMin) / (valueMax - valueMin)) },
+    lineStyle: { width: 3.5, color: rampAt(t.seqMarks, ((v1 + v2) / 2 - barMin) / (barMax - barMin)) },
   };
 });
 
@@ -113,30 +114,62 @@ chart.setOption({
     min: 0,
     max: cyclesCount,
     interval: 1,
-    axisLabel: {
-      color: t.inkSoft,
-      fontSize: 14,
-      formatter: (value) => (value < cyclesCount ? `Year ${Math.round(value) + 1}` : ""),
-      backgroundColor: t.pageBg,
-      padding: [2, 4],
-    },
+    axisLabel: { show: false },
     axisLine: { lineStyle: { color: t.inkSoft } },
     axisTick: { show: false },
     splitLine: { show: true, lineStyle: { color: t.grid } },
   },
-  series: spiralSegments,
-  visualMap: {
-    type: "continuous",
-    seriesIndex: [],
-    min: valueMin,
-    max: valueMax,
-    orient: "vertical",
-    right: 16,
-    top: "middle",
-    itemWidth: 20,
-    itemHeight: 220,
-    text: ["High", "Low"],
-    inRange: { color: even(t.seqMarks) },
-    textStyle: { color: t.ink, fontSize: 14 },
+  grid: { right: 90, width: 24, top: "32%", bottom: "32%" },
+  xAxis: { type: "category", data: [""], show: false },
+  yAxis: {
+    type: "value",
+    min: barMin,
+    max: barMax,
+    interval: 5,
+    position: "right",
+    name: OUTPUT,
+    nameLocation: "end",
+    nameGap: 18,
+    nameTextStyle: { color: t.ink, fontSize: 14, align: "right" },
+    axisLabel: { color: t.inkSoft, fontSize: 14 },
+    axisLine: { show: false },
+    axisTick: { show: true, lineStyle: { color: t.inkSoft } },
+    splitLine: { show: false },
   },
+  series: [
+    ...spiralSegments,
+    // Cycle-start labels sit just above the spiral where each revolution begins, clear of the line
+    {
+      type: "scatter",
+      coordinateSystem: "polar",
+      data: Array.from({ length: cyclesCount }, (_, k) => [k, 0]),
+      symbolSize: 7,
+      silent: true,
+      z: 5,
+      itemStyle: { color: t.ink },
+      label: {
+        show: true,
+        position: "top",
+        distance: 12,
+        color: t.inkSoft,
+        fontSize: 14,
+        backgroundColor: t.pageBg,
+        padding: [2, 4],
+        formatter: (p) => `Year ${p.value[0] + 1}`,
+      },
+    },
+    // Color bar: a gradient bar on a value axis, so round kWh ticks can be read off
+    {
+      type: "bar",
+      data: [barMax],
+      barWidth: 24,
+      silent: true,
+      itemStyle: {
+        color: new echarts.graphic.LinearGradient(
+          0, 1, 0, 0,
+          even(t.seqMarks).filter((_, n) => n % 16 === 0 || n === 255).map((c, n, a) => ({ offset: n / (a.length - 1), color: c })),
+        ),
+      },
+    },
+  ],
 });
