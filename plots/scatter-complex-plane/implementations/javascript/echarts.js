@@ -43,28 +43,40 @@ function formatComplex(re, im) {
   return `${fmtNum(re)}${sign}${fmtNum(Math.abs(im))}i`;
 }
 
+// Plot area is 1200 css px square minus the grid margins (130 + 90 left/right), so one data unit is this many px
+const PX_PER_UNIT = (1200 - 130 - 90) / (2 * lim);
+// Each vector stops this far (px) short of its point: marker radius plus the arrowhead's half length
+const GAP_PX = 12 + 1;
+
 function toVectorData(points) {
-  return points.map((p) => ({
-    coords: [
-      [0, 0],
-      [p[REAL], p[IMAG]],
-    ],
-  }));
+  return points.map((p) => {
+    const mod = Math.hypot(p[REAL], p[IMAG]);
+    const k = Math.max(0, mod - GAP_PX / PX_PER_UNIT) / mod;
+    return {
+      coords: [
+        [0, 0],
+        [p[REAL] * k, p[IMAG] * k],
+      ],
+    };
+  });
 }
 
 function toPointData(points) {
   return points.map((p) => {
-    // Points sitting exactly on the imaginary axis (re === 0) would have their
-    // label centered at x=0, so the vertical axis line cuts through the text;
-    // nudge those labels sideways and left-align them clear of the line.
+    // A point on the imaginary axis (re === 0) would have its label cut by the axis line, and a point
+    // on the real axis (im === 0) by the unit circle crossing it vertically; push those labels sideways
+    // away from the line they would sit on.
     const onImaginaryAxis = p[REAL] === 0;
+    const onRealAxis = p[IMAG] === 0;
+    const sideways = onImaginaryAxis || onRealAxis;
+    const toRight = onImaginaryAxis || p[REAL] > 0;
     return {
       value: [p[REAL], p[IMAG]],
       label: {
         show: true,
         position: p[IMAG] >= 0 ? "top" : "bottom",
-        align: onImaginaryAxis ? "left" : "center",
-        offset: onImaginaryAxis ? [10, 0] : [0, 0],
+        align: sideways ? (toRight ? "left" : "right") : "center",
+        offset: sideways ? [toRight ? 10 : -10, 0] : [0, 0],
         formatter: () => formatComplex(p[REAL], p[IMAG]),
         color: t.ink,
         fontSize: 15,
@@ -135,7 +147,7 @@ const rootsMarkers = {
   type: "scatter",
   data: toPointData(rowsOf(kinds[0])),
   symbol: "circle",
-  symbolSize: 20,
+  symbolSize: 22,
   itemStyle: { color: t.palette[0], borderColor: t.pageBg, borderWidth: 2 },
   z: 5,
 };
@@ -188,9 +200,9 @@ chart.setOption({
     nameLocation: "end",
     nameGap: 16,
     nameTextStyle: { color: t.ink, fontSize: 16 },
-    axisLabel: { color: t.inkSoft, fontSize: 13 },
+    axisLabel: { color: t.inkSoft, fontSize: 14 },
     axisLine: { onZero: true, lineStyle: { color: t.inkSoft, width: 1.5 } },
-    axisTick: { show: false },
+    axisTick: { show: true, length: 8, lineStyle: { color: t.inkSoft, width: 1.5 } },
     splitLine: { show: true, lineStyle: { color: t.grid } },
   },
   yAxis: {
@@ -202,9 +214,9 @@ chart.setOption({
     nameLocation: "end",
     nameGap: 16,
     nameTextStyle: { color: t.ink, fontSize: 16 },
-    axisLabel: { color: t.inkSoft, fontSize: 13 },
+    axisLabel: { color: t.inkSoft, fontSize: 14 },
     axisLine: { onZero: true, lineStyle: { color: t.inkSoft, width: 1.5 } },
-    axisTick: { show: false },
+    axisTick: { show: true, length: 8, lineStyle: { color: t.inkSoft, width: 1.5 } },
     splitLine: { show: true, lineStyle: { color: t.grid } },
   },
   tooltip: {
