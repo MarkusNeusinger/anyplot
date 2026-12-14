@@ -2,9 +2,9 @@ library: highcharts
 language: javascript
 specification_id: heatmap-basic
 created: '2026-08-20T20:16:08Z'
-updated: '2026-12-14T22:33:26Z'
+updated: '2026-12-14T22:42:23Z'
 generated_by: claude-sonnet
-workflow_run: 49408402421
+workflow_run: 49410081004
 issue: 691
 language_version: 22.23.5
 library_version: 13.1.1
@@ -12,56 +12,33 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-b
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-basic/javascript/highcharts/plot-dark.html
-quality_score: 74
+quality_score: 85
 review:
   strengths:
-  - 'Continuous color uses imprint_seq field stops from t.seqFields with the theme''s
-    stops: low hours recede into the page and the weekday peak stands out in both
-    renders'
-  - Axis titles from the role constants ('Hour of day', 'Day of week') and a titled
-    color bar make every encoding readable
-  - Native Highcharts tooltip (day, hour and views) in the HTML output, styled from
-    the theme tokens
-  - The data block follows the records format with role constants, and rows and columns
-    come from the data in their natural order
-  - The bimodal weekday curve with a damped weekend gives clear blocks and gradients
+  - 'Cells are a Highcharts core column series (stacked, one unit per cell, reversedStacks:
+    false) with per-point imprint_seq field colors, so the library draws every cell'
+  - In-cell numbers via native dataLabels with a per-point color that flips between
+    the light and dark page ink by cell luminance, legible in both themes
+  - Color bar built as an SVG linearGradient from t.seqFields with ticks every 500
+    views and a 'Page views' title
+  - Native tooltip shows day, hour and views from a custom point property, styled
+    with theme tokens
+  - Data block follows the records format with role constants; rows and columns keep
+    their natural order and the subtitle names the mapped measure
   weaknesses:
-  - 'SC-02 (both): the cells are about 67x120 CSS px, large enough for a 4-digit number,
-    yet they show none, which misses the Notes bullet ''Add value annotations in cells
-    when readable'' and C3 → draw each cell''s rounded value at about 12px in the
-    cell center, with ink that switches with cell lightness (t.ink on light cells,
-    the page color on dark cells). Likely cause: the grid loop in drawAll draws only
-    rects.'
-  - 'SC-03 (both): the color bar labels only its endpoints, 45 and 3,230, so a reader
-    cannot read an intermediate value off it → 4-6 evenly spaced round ticks (e.g.
-    500, 1,000, ..., 3,000) with short tick marks. Likely cause: only two text() calls
-    for maxViews and minViews.'
-  - 'DQ-02 (both): the subtitle says ''Simulated hourly logins'' while the mapped
-    measure is ''Page views'' → make the subtitle name the same measure (e.g. ''Simulated
-    hourly page views ...''). Likely cause: the subtitle text.'
-  - 'CQ-01 (code): line 82 `function drawAll()`, run as chart.events.load/redraw,
-    holds the whole grid, the row and column labels, the axis titles and the color
-    bar, with a nested `text` helper inside it → let a core series carry the cells
-    in the top-level options so that no load callback holds the chart. Likely cause:
-    the renderer-drawn grid.'
-  - 'LM-01 (code): the cells are drawn by chart.renderer.rect (lines 99-109) and the
-    only series is an invisible scatter hover layer → hand the values to a core series,
-    e.g. a scatter series with square markers sized to the cell and a per-point color
-    from t.seqFields, or column series per row. Likely cause: the heatmap module is
-    not loaded.'
-  - 'Suggestion: tighten the empty band of about 100 CSS px between the subtitle and
-    the top row of the grid.'
+  - 'Suggestion: the gap of about 50 CSS px between the subtitle and the top row could
+    shrink so the grid gains height.'
   image_description: |-
     Light render (plot-light.png):
       Background: Warm off-white matching #FAF8F1, not pure white.
-      Chrome: Bold dark title "Dashboard Page Views · heatmap-basic · javascript · highcharts · anyplot.ai", soft-gray subtitle, day labels Mon-Sun on the left with the rotated axis title "Day of week", hour labels every third hour (12am ... 9pm) with the axis title "Hour of day", and a vertical color bar on the right titled "Page views" with only the endpoints 45 and 3,230. All text is dark ink and readable.
-      Data: A 7x24 grid of cells with thin page-colored separators. imprint_seq field stops run from light mint (low) through green and teal-blue to dark navy/aubergine (high). The weekday band from 9am to 6pm is dark, the Monday 11am cell is darkest, and weekends stay light green. No in-cell numbers.
+      Chrome: Bold dark title 'Dashboard Page Views · heatmap-basic · javascript · highcharts · anyplot.ai', soft-gray subtitle 'Simulated hourly page views of a B2B analytics dashboard across one week', day labels Mon-Sun on the left with rotated 'Day of week', hour labels every 3 hours (12am ... 9pm) with 'Hour of day', vertical color bar right with title 'Page views' and ticks 500 to 3,000. All dark ink, readable.
+      Data: 7x24 grid of cells with thin page-colored separators, imprint_seq field stops from light mint (low) through brand green and teal-blue to dark navy/aubergine (peak Mon 11am = 3,230). Every cell carries its value; dark ink on light cells, off-white ink on dark cells. Weekday 9am-6pm block is dark, weekends stay light.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: Warm near-black matching #1A1A17, not pure black.
-      Chrome: The same title, subtitle, labels, axis titles and color bar text in light/soft-light ink, all readable, with no dark-on-dark text. The color bar outline is light.
-      Data: The same grid with the dark-theme stops of imprint_seq: low cells are dark olive and recede into the page, mid values are brand green #009E73 and teal, and the peak is pale blue/lavender, so the ramp runs dark to bright as it should for fields on the dark page. The pattern is identical to the light render.
+      Chrome: Same title, subtitle, labels, axis titles and color bar text in light ink, all readable, no dark-on-dark text.
+      Data: Same grid with the dark field stops of imprint_seq: low cells dark olive receding into the page, mid values brand green and teal, peak pale lavender; dark-cell separators. In-cell numbers are light on dark cells and dark on the pale peak cells, all readable. Pattern identical to the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -73,78 +50,78 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes set explicitly (title 22px scaled, axis titles 16px,
-          ticks 14-15px, color bar 13-14px); every label is readable in both themes
+        comment: All sizes set explicitly (title 20px, axis titles 16px, ticks 14-15px,
+          in-cell numbers 13px); every label readable in both themes, in-cell ink
+          flips with cell luminance
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; every third hour label keeps the 24 columns from
-          crowding
+        comment: No text collisions; 4-digit in-cell numbers fit their cells with
+          room to spare
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All 168 cells are clearly visible; the low cells read as light mint
-          on the light page and dark olive on the dark page
+        comment: 168 cells tile the grid with thin page-colored separators; numbers
+          sized to the cells
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: The ramp is monotone in lightness and changes hue; it does not use
-          red and green as the only signal
+        comment: imprint_seq runs monotonically in luminance, readable without hue
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: The grid fills the canvas, the color bar sits in the right margin
-          and nothing is cut off
+        comment: Grid fills the canvas; color bar sits right next to it; balanced
+          margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axis titles 'Hour of day' and 'Day of week' and the color bar title
-          'Page views'
+        comment: '''Hour of day'', ''Day of week'', ''Page views'': descriptive, counts
+          need no unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq field stops from t.seqFields, with the theme''s stops
-          (light to dark on the light page, dark to bright on the dark page); backgrounds
-          are #FAF8F1 and #1A1A17'
+        comment: 't.seqFields (imprint_seq field stops) with the theme''s stops; backgrounds
+          #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
-      score: 10
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: false
-        comment: 'Clear type hierarchy: a bold title, a soft-ink context subtitle
-          and a medium-weight color bar title above the bar'
+        passed: true
+        comment: 'Style-guide baseline: title/subtitle hierarchy and token colors;
+          nothing beyond it in doubt'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: false
-        comment: Thin page-colored separators between cells, axes hidden in favor
-          of labels placed at the cells, and an outlined color bar
+        passed: true
+        comment: 'Beyond the baseline: no axis lines or tick marks on the grid, a
+          3-hour tick density chosen for 24 columns, short tick marks only on the
+          color bar'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Displays the data; the implementation chose no focal point or hierarchy
-          of its own
+        comment: Data displayed; the weekday peak emerges from the data, no hierarchy
+          chosen beyond the Notes
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -152,32 +129,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: A plain value-grid heatmap with no unrequested layers
+        comment: Correct basic heatmap, no extra layers
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'The color bar, the sequential ramp and the logical order are present.
-          The Notes bullet ''Add value annotations in cells when readable'' and C3
-          are missed: the cells are large enough for numbers but show none (defect
-          line)'
+        passed: true
+        comment: 'Color bar with title, in-cell numbers with switching ink (C3), logical
+          natural order, page-colored separators: all Notes bullets and A good version
+          shows bullets met'
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Hour on x, day on y and views on color, with all 168 cells shown.
-          The color bar labels only its endpoints, 45 and 3,230 (defect line)
+        passed: true
+        comment: Hours on x, days on y, cells at their positions; color bar ticks
+          every 500 views let a reader read a value off
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title is 'Dashboard Page Views · heatmap-basic · javascript · highcharts
-          · anyplot.ai' and the color bar is labeled 'Page views'
+        comment: Title in the mandated format with a descriptive prefix; color bar
+          titled 'Page views'; no legend needed (N/A)
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -185,94 +161,98 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: A 7x24 matrix with blocks (weekday vs weekend) and gradients (the
-          daily peaks) that emerge from the ordering
+        comment: Matrix shows gradients, a weekday block, damped weekends and a peak
+          cell
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: Plausible, neutral dashboard-traffic scenario, but the subtitle says
-          'logins' while the measure is 'Page views' (defect line)
+        passed: true
+        comment: 'Hourly page views of a B2B dashboard: plausible and neutral; subtitle
+          names the same measure'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: A range of 45-3,230 hourly views is plausible; the spec has no 'Check
-          values:' to verify
+        comment: '45-3,230 views per hour, weekday 10am-4pm peak, weekend at ~40%:
+          sensible. No Check values in the spec'
     code_quality:
-      score: 7
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 0
+        score: 3
         max: 3
-        passed: false
-        comment: The drawAll callback (chart.events.load/redraw, line 82) holds the
-          whole grid, the labels and the color bar, and contains a nested text helper
-          (defect line)
+        passed: true
+        comment: Top to bottom; hexToRgb/viewsRgb/cellInk are short helpers above
+          use; drawColorBar is a load callback for a part (the color bar), not the
+          whole chart
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG
+        comment: Seeded LCG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; only the harness globals
+        comment: No imports; Highcharts global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI; the invisible scatter layer provides real tooltips; the
-          color interpolation is short
+        comment: Appropriate; color bar uses an SVG linearGradient with the token
+          stops; manual interpolation needed since colorAxis is a module
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract, palette.colorScheme pinned, animation disabled
-          in both places
+        comment: Highcharts.chart('container', ...) with animation off; harness writes
+          PNG and HTML
     library_mastery:
-      score: 0
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 0
+        score: 4
         max: 5
-        passed: false
-        comment: 'The file draws the data: the cells are chart.renderer.rect calls
-          and the only series is an invisible hover layer (defect line)'
+        passed: true
+        comment: 'Core column series with stacking: ''normal'', reversedStacks: false
+          and per-point color carry the cells; per-point dataLabels.color override
+          is the idiomatic way to switch ink'
       - id: LM-02
         name: Distinctive Features
-        score: 0
+        score: 2
         max: 5
         passed: false
-        comment: The file draws the data, so no LM credit
+        comment: Custom point property 'views' threaded into both the dataLabels formatter
+          and the tooltip formatter; inactive-state opacity disabled. Renderer color
+          bar earns nothing
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  rendered_at: '2026-12-14T22:29:04Z'
-  drawn_by_file: file
+  rendered_at: '2026-12-14T22:38:22Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
+  - annotations
   - hover-tooltips
   - html-export
+  - manual-ticks
   patterns:
   - data-generation
-  - matrix-construction
+  - iteration-over-groups
   dataprep:
   - normalization
   styling:
-  - minimal-chrome
   - custom-colormap
   - edge-highlighting
+  - minimal-chrome

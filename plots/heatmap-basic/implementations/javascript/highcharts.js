@@ -1,7 +1,7 @@
 // anyplot.ai
 // heatmap-basic: Basic Heatmap
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 74/100 | Updated: 2026-12-14
+// Quality: 85/100 | Updated: 2026-12-14
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
@@ -12,7 +12,7 @@ const DAY = 'Day of week'; // role: y
 const VIEWS = 'Page views'; // role: value
 
 // Data: replace this block with your own records, one object per row
-// (hourly logins to a B2B analytics dashboard across one week)
+// (hourly page views of a B2B analytics dashboard across one week)
 const data = (() => {
   const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   // Deterministic LCG — the browser has no seeded RNG.
@@ -38,8 +38,6 @@ const data = (() => {
 })();
 
 // Plot: reads only data and the constants above
-// The core Highcharts bundle has no heatmap module, so the grid is drawn
-// cell by cell with the SVG renderer.
 const days = [...new Set(data.map((d) => d[DAY]))];
 const hours = [...new Set(data.map((d) => d[HOUR]))];
 const N_ROWS = days.length;
@@ -50,111 +48,60 @@ const values = data.map((d) => d[VIEWS]).filter((v) => v != null);
 const minViews = Math.min(...values);
 const maxViews = Math.max(...values);
 
-// imprint_seq (fields): single-polarity data, the theme's [position, hex] stops.
+// Title (fontsize scaled off the 67-char baseline)
+const TITLE_TEXT = 'Dashboard Page Views · heatmap-basic · javascript · highcharts · anyplot.ai';
+const TITLE_FS = Math.max(Math.round(22 * Math.min(1, 67 / TITLE_TEXT.length)), 14);
+
+// imprint_seq (fields): the theme's [position, hex] stops, interpolated per cell.
 function hexToRgb(hex) {
   return [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
 }
-function viewsFill(value) {
+function viewsRgb(value) {
   const f = maxViews > minViews ? (value - minViews) / (maxViews - minViews) : 0;
   const hi = Math.max(t.seqFields.findIndex(([pos]) => pos >= f), 1);
   const [p0, c0] = t.seqFields[hi - 1];
   const [p1, c1] = t.seqFields[hi];
   const k = (f - p0) / (p1 - p0);
-  const a = hexToRgb(c0);
   const b = hexToRgb(c1);
-  return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * k)).join(',')})`;
+  return hexToRgb(c0).map((v, i) => Math.round(v + (b[i] - v) * k));
+}
+// In-cell number ink: the light page color on dark cells, the dark one on light cells (both themes).
+const INK_ON_DARK = '#FAF8F1';
+const INK_ON_LIGHT = '#1A1A17';
+function cellInk([r, g, b]) {
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b < 140 ? INK_ON_DARK : INK_ON_LIGHT;
 }
 
-// Title (fontsize scaled off the 67-char baseline)
-const TITLE_TEXT = 'Dashboard Page Views · heatmap-basic · javascript · highcharts · anyplot.ai';
-const TITLE_FS = Math.max(Math.round(22 * Math.min(1, 67 / TITLE_TEXT.length)), 14);
+// Fixed plot margins (CSS px) leave room for the color bar on the right.
+const CHART_MARGIN = [100, 190, 90, 100]; // [top, right, bottom, left]
+const BAR_STEP = 500;
+const barTicks = [];
+for (let v = Math.ceil(minViews / BAR_STEP) * BAR_STEP; v <= maxViews; v += BAR_STEP) barTicks.push(v);
 
-// Fixed chart geometry (landscape mount, 1600x900 CSS px): one source for the
-// margin, the grid and the hover layer.
-const CHART_MARGIN = [130, 210, 100, 100]; // [top, right, bottom, left]
-const CELL_W = (window.ANYPLOT_SIZE.width - CHART_MARGIN[1] - CHART_MARGIN[3]) / N_COLS;
-const CELL_H = (window.ANYPLOT_SIZE.height - CHART_MARGIN[0] - CHART_MARGIN[2]) / N_ROWS;
-const MARKER_RADIUS = Math.max(Math.min(CELL_W, CELL_H) / 2 - 2, 3);
-
-const drawn = [];
-
-function drawAll() {
-  const chart = this;
-  drawn.forEach((el) => el.destroy());
-  drawn.length = 0;
-  const r = chart.renderer;
-  const cellW = chart.plotWidth / N_COLS;
-  const cellH = chart.plotHeight / N_ROWS;
-  const text = (str, x, y, align, size, extra = {}, rotation) => {
-    const el = r
-      .text(str, x, y)
-      .attr({ align, zIndex: 2, ...(rotation ? { rotation, rotationOriginX: x, rotationOriginY: y } : {}) })
-      .css({ color: t.inkSoft, fontSize: size, ...extra })
+// The core bundle has no color axis: draw the vertical color bar in the right margin.
+function drawColorBar() {
+  const r = this.renderer;
+  const left = this.plotLeft + this.plotWidth + 40;
+  const top = this.plotTop + 24;
+  const height = this.plotHeight - 24;
+  r.rect(left, top, 26, height)
+    .attr({
+      fill: { linearGradient: { x1: 0, y1: 1, x2: 0, y2: 0 }, stops: t.seqFields },
+      stroke: t.inkSoft,
+      'stroke-width': 1,
+      zIndex: 3,
+    })
+    .add();
+  barTicks.forEach((v) => {
+    const y = top + height * (1 - (v - minViews) / (maxViews - minViews));
+    r.path(['M', left + 26, y, 'L', left + 32, y]).attr({ stroke: t.inkSoft, 'stroke-width': 1, zIndex: 3 }).add();
+    r.text(v.toLocaleString('en-US'), left + 38, y + 4)
+      .css({ color: t.inkSoft, fontSize: '13px' })
+      .attr({ zIndex: 3 })
       .add();
-    drawn.push(el);
-  };
-
-  // Grid cells
-  data.forEach((d) => {
-    const x = chart.plotLeft + hours.indexOf(d[HOUR]) * cellW;
-    const y = chart.plotTop + days.indexOf(d[DAY]) * cellH;
-    if (d[VIEWS] == null) return;
-    drawn.push(
-      r
-        .rect(x + 0.5, y + 0.5, cellW - 1, cellH - 1, 1)
-        .attr({ fill: viewsFill(d[VIEWS]), stroke: 'none', zIndex: 2 })
-        .add()
-    );
   });
-
-  // Row labels, then every 3rd column label to avoid crowding
-  days.forEach((lbl, row) => text(lbl, chart.plotLeft - 14, chart.plotTop + (row + 0.5) * cellH + 5, 'right', '15px'));
-  hourLabels.forEach((lbl, col) => {
-    if (col % 3 === 0) text(lbl, chart.plotLeft + (col + 0.5) * cellW, chart.plotTop + chart.plotHeight + 24, 'center', '14px');
-  });
-
-  // Axis titles
-  text(HOUR, chart.plotLeft + chart.plotWidth / 2, chart.plotTop + chart.plotHeight + 62, 'center', '16px');
-  text(DAY, chart.plotLeft - 66, chart.plotTop + chart.plotHeight / 2, 'center', '16px', {}, 270);
-
-  // Vertical colorbar in the right margin
-  const barLeft = chart.plotLeft + chart.plotWidth + 55;
-  const barTop = chart.plotTop + 10;
-  const barWidth = 26;
-  const barHeight = chart.plotHeight - 20;
-  const segments = 50;
-  const segH = barHeight / segments;
-  for (let i = 0; i < segments; i++) {
-    const value = maxViews - ((maxViews - minViews) * i) / (segments - 1);
-    drawn.push(
-      r
-        .rect(barLeft, barTop + i * segH, barWidth, segH + 0.5)
-        .attr({ fill: viewsFill(value), zIndex: 2 })
-        .add()
-    );
-  }
-  drawn.push(
-    r
-      .rect(barLeft, barTop, barWidth, barHeight)
-      .attr({ fill: 'none', stroke: t.inkSoft, 'stroke-width': 1, zIndex: 2 })
-      .add()
-  );
-  text(Math.round(maxViews).toLocaleString('en-US'), barLeft + barWidth + 10, barTop + 5, 'left', '13px');
-  text(Math.round(minViews).toLocaleString('en-US'), barLeft + barWidth + 10, barTop + barHeight + 5, 'left', '13px');
-  text(VIEWS, barLeft, barTop - 16, 'left', '14px', { fontWeight: '500' });
+  r.text(VIEWS, left, top - 12).css({ color: t.inkSoft, fontSize: '14px', fontWeight: '500' }).attr({ zIndex: 3 }).add();
 }
-
-// Invisible scatter layer aligned to each cell so hovering shows a real
-// Highcharts tooltip.
-const cellPoints = data
-  .filter((d) => d[VIEWS] != null)
-  .map((d) => ({
-    x: hours.indexOf(d[HOUR]),
-    y: days.indexOf(d[DAY]),
-    views: d[VIEWS],
-    dayLabel: d[DAY],
-    hourLabel: hourLabels[hours.indexOf(d[HOUR])],
-  }));
 
 Highcharts.chart('container', {
   palette: { colorScheme: t.theme },
@@ -163,7 +110,7 @@ Highcharts.chart('container', {
     animation: false,
     style: { fontFamily: 'inherit' },
     margin: CHART_MARGIN,
-    events: { load: drawAll, redraw: drawAll },
+    events: { load: drawColorBar },
   },
   credits: { enabled: false },
   colors: t.palette,
@@ -172,37 +119,72 @@ Highcharts.chart('container', {
     style: { color: t.ink, fontSize: TITLE_FS + 'px', fontWeight: '600' },
   },
   subtitle: {
-    text: 'Simulated hourly logins to a B2B analytics dashboard across one week',
+    text: 'Simulated hourly page views of a B2B analytics dashboard across one week',
     style: { color: t.inkSoft, fontSize: '14px' },
   },
-  xAxis: { visible: false, min: -0.5, max: N_COLS - 0.5 },
-  yAxis: { visible: false, gridLineWidth: 0, min: -0.5, max: N_ROWS - 0.5, reversed: true, startOnTick: false, endOnTick: false },
+  xAxis: {
+    min: -0.5,
+    max: N_COLS - 0.5,
+    tickPositions: hours.map((_, i) => i).filter((i) => i % 3 === 0),
+    lineWidth: 0,
+    tickLength: 0,
+    labels: { formatter: function () { return hourLabels[this.value]; }, style: { color: t.inkSoft, fontSize: '14px' } },
+    title: { text: HOUR, margin: 12, style: { color: t.inkSoft, fontSize: '16px' } },
+  },
+  // One stacked column series per day, each cell one unit tall; the first day on top.
+  yAxis: {
+    min: 0,
+    max: N_ROWS,
+    reversed: true,
+    reversedStacks: false,
+    startOnTick: false,
+    endOnTick: false,
+    tickPositions: days.map((_, i) => i + 0.5),
+    gridLineWidth: 0,
+    lineWidth: 0,
+    labels: { formatter: function () { return days[Math.floor(this.value)]; }, style: { color: t.inkSoft, fontSize: '15px' } },
+    title: { text: DAY, margin: 12, style: { color: t.inkSoft, fontSize: '16px' } },
+  },
   legend: { enabled: false },
   tooltip: {
-    enabled: true,
     backgroundColor: t.elevatedBg,
     borderColor: t.inkSoft,
     borderRadius: 6,
     style: { color: t.ink, fontSize: '13px' },
     formatter: function () {
       const p = this.point;
-      return `<b>${p.dayLabel} ${p.hourLabel}</b><br/>${p.views.toLocaleString('en-US')} ${VIEWS.toLowerCase()}`;
+      return `<b>${this.series.name} ${hourLabels[p.x]}</b><br/>${p.views.toLocaleString('en-US')} ${VIEWS.toLowerCase()}`;
     },
   },
   plotOptions: {
-    series: { animation: false },
-    scatter: {
-      enableMouseTracking: true,
-      stickyTracking: false,
-      marker: {
+    series: { animation: false, stacking: 'normal', states: { inactive: { opacity: 1 } } },
+    column: {
+      pointPadding: 0,
+      groupPadding: 0,
+      borderWidth: 1.5,
+      borderColor: t.pageBg,
+      dataLabels: {
         enabled: true,
-        symbol: 'circle',
-        radius: MARKER_RADIUS,
-        fillColor: 'rgba(0,0,0,0.001)',
-        lineWidth: 0,
-        states: { hover: { enabled: false } },
+        inside: true,
+        style: { fontSize: '13px', fontWeight: '500', textOutline: 'none' },
+        formatter: function () { return this.point.views.toLocaleString('en-US'); },
       },
     },
   },
-  series: [{ type: 'scatter', name: VIEWS, data: cellPoints }],
+  series: days.map((day) => ({
+    type: 'column',
+    name: day,
+    data: hours.map((hour) => {
+      const row = data.find((d) => d[DAY] === day && d[HOUR] === hour);
+      if (row == null || row[VIEWS] == null) return null;
+      const rgb = viewsRgb(row[VIEWS]);
+      return {
+        x: hours.indexOf(hour),
+        y: 1,
+        views: row[VIEWS],
+        color: `rgb(${rgb.join(',')})`,
+        dataLabels: { color: cellInk(rgb) },
+      };
+    }),
+  })),
 });
