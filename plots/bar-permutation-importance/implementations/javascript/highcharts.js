@@ -36,7 +36,8 @@ const means = rows.map((d) => d[MEAN]);
 const minMean = Math.min(...means);
 const span = Math.max(...means) - minMean || 1;
 
-// Imprint sequential ramp for marks: value position -> interpolated stop color
+// The color axis is an add-on module that is not loaded, so the bar colors
+// come from the Imprint sequential ramp for marks: value position -> interpolated stop color
 function rampColor(frac) {
   const stops = t.seqMarks;
   const hi = stops.findIndex(([pos]) => pos >= frac);
@@ -58,7 +59,7 @@ function rampColor(frac) {
 let whiskers = null;
 function drawErrorBars(chart) {
   if (whiskers) whiskers.destroy();
-  whiskers = chart.renderer.g("error-bars").add();
+  whiskers = chart.renderer.g("error-bars").attr({ zIndex: 10 }).add();
   const xAxis = chart.xAxis[0];
   const yAxis = chart.yAxis[0];
   const cap = 9;
