@@ -1,36 +1,45 @@
 // anyplot.ai
 // chessboard-pieces: Chess Board with Pieces for Position Diagrams
 // Library: highcharts 12.6.0 | JavaScript 22.23.2
+// License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
 // Quality: 92/100 | Created: 2026-09-01
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
+// Constants: unicode chess symbols; hollow glyphs U+2654-2659 read as white
+// pieces, filled glyphs U+265A-265F as black pieces, so no data color is needed.
+const GLYPHS = {
+  K: "♔", Q: "♕", R: "♖", B: "♗", N: "♘", P: "♙",
+  k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟",
+};
+const FILES = ["a", "b", "c", "d", "e", "f", "g", "h"];
+
+// Columns: set these to your data's column names
+const SQUARE = "square";  // role: square
+const PIECE = "piece";  // role: piece
+
+// Data: replace this block with your own position, one object per piece
 // Scholar's mate, final position after 1.e4 e5 2.Bc4 Nc6 3.Qh5 Nf6?? 4.Qxf7#
-// Square -> piece code (uppercase = white, lowercase = black).
-const pieces = {
+// (uppercase = white, lowercase = black).
+const position = {
   e1: "K", a1: "R", h1: "R", c1: "B", b1: "N", g1: "N",
   f7: "Q", c4: "B", a2: "P", b2: "P", c2: "P", d2: "P",
   e4: "P", f2: "P", g2: "P", h2: "P",
   e8: "k", a8: "r", h8: "r", c8: "b", f8: "b", c6: "n", f6: "n",
   d8: "q", a7: "p", b7: "p", c7: "p", d7: "p", e5: "p", g7: "p", h7: "p",
 };
+const data = Object.entries(position).map(([sq, pc]) => ({ [SQUARE]: sq, [PIECE]: pc }));
 
-// Unicode chess symbols: hollow glyphs U+2654-2659 read as white pieces,
-// filled glyphs U+265A-265F read as black pieces — no extra data color needed.
-const GLYPHS = {
-  K: "♔", Q: "♕", R: "♖", B: "♗", N: "♘", P: "♙",
-  k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟",
-};
-
-const FILES = ["a", "b", "c", "d", "e", "f", "g", "h"];
+// Plot: reads only data and the constants above
+const pieces = Object.fromEntries(data.map((d) => [d[SQUARE], d[PIECE]]));
 
 // --- Chart -------------------------------------------------------------------
 const title = "chessboard-pieces · javascript · highcharts · anyplot.ai";
 const titleFontSize = Math.round(22 * (title.length > 67 ? 67 / title.length : 1));
 
 const chart = Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: { backgroundColor: "transparent", animation: false,
            style: { fontFamily: "inherit" } },
   credits: { enabled: false },
