@@ -2,149 +2,155 @@ library: echarts
 language: javascript
 specification_id: violin-box
 created: '2026-09-09T21:30:56Z'
-updated: '2026-09-09T21:35:38Z'
+updated: '2026-12-14T18:56:56Z'
 generated_by: claude-sonnet
-workflow_run: 34406138146
+workflow_run: 49364952260
 issue: 2646
-language_version: 22.23.2
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/violin-box/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/violin-box/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/violin-box/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/violin-box/javascript/echarts/plot-dark.html
-quality_score: 90
+quality_score: 86
 review:
   strengths:
-  - Custom ECharts renderItem series correctly builds a true violin (KDE-based polygon)
-    with an embedded box plot (whiskers, quartile box, median line) and outlier scatter
-    -- a combination ECharts has no native chart type for.
-  - Public Transit's bimodal distribution (direct vs. transfer route) is clearly visible
-    in the violin shape, demonstrating exactly why KDE + box together beat a box plot
-    alone -- the spec's core teaching point.
-  - 'Full Imprint theme compliance: green #009E73 violin fill identical across themes,
-    box fill/stroke and outlier color correctly flip via page-background/ink tokens,
-    backgrounds match #FAF8F1/#1A1A17.'
-  - Per-group local KDE range (data extent +/- 3 bandwidths) avoids the common mistake
-    of stretching every violin's tail out to the tallest group's max.
+  - ECharts custom series with renderItem builds the violin polygon and box/whisker
+    group from api.coord/api.size, so widths follow the category band
+  - Public Transit's bimodal shape (direct vs transfer route) shows exactly what the
+    box alone hides
+  - 'Theme-correct in both renders: Imprint #009E73 violins identical across themes,
+    box fill and strokes flip via pageBg/ink tokens'
+  - Per-group local KDE range avoids stretching every violin to the tallest group's
+    maximum
   weaknesses:
-  - Title font size (19px) is on the small side for the 3200px canvas -- occupies
-    only ~40% of plot width versus the ~70-85% expected for the long mandated title;
-    a slightly larger size would improve visual weight without risking overflow.
-  - Outlier markers (8px) are a bit small relative to canvas size given only 1-2 outliers
-    per group are shown -- could be sized up slightly (10-12px) for better visibility
-    at the mobile/400px scale.
-  - No legend distinguishes the three underlying series ('Distribution', 'Quartiles',
-    'Outliers'), though acceptable since color/shape make the roles self-evident.
+  - 'SC-02 (both): each violin''s KDE runs about 3 bandwidths past its group''s data,
+    so thin needles trail far beyond the data (Public Transit to ~75 min with no value
+    above ~63, Car down to ~2 min below its lowest point at ~9, Bike to ~45 above
+    its 39.5 outlier), against the spec''s ''tails ending near its data range'' →
+    end the tails within about 1 bandwidth of the data extent (−2 bandwidths each
+    side). Likely cause: kde() localMin/localMax = data extent ± 3 * bandwidth.'
+  - 'Suggestion: the y-axis minimum is typed as 0 (gridMin); taking it from the data
+    would follow the library prompt''s limits rule, though the data already starts
+    near 2 min.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 -- not pure white.
-      Chrome: Title "Commute Time by Transport Mode · violin-box · javascript · echarts · anyplot.ai" centered at top in dark ink, fully visible, not clipped. Y-axis title "Commute Time (minutes)" rotated on the left in dark ink. X-axis category labels (Car, Bike, Public Transit) and Y-axis tick labels (0-80) in a softer dark gray. Subtle horizontal gridlines only.
-      Data: Three green (#009E73-looking) translucent violin shapes, one per transport mode, each with a solid box-and-whisker plot cut into the center (median line, IQR box, whisker caps) and 1-2 dark outlier dots per group where present. Public Transit's violin visibly bulges in two places (bimodal), the other two are unimodal.
-      Legibility verdict: PASS -- all title, axis, and tick text is clearly readable against the light background.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'Commute Time by Transport Mode · violin-box · javascript · echarts · anyplot.ai' centered in dark ink (~52% of width); y-axis title 'Commute Time (minutes)' rotated left; ticks 0-80 and categories Car, Bike, Public Transit in soft ink; subtle horizontal grid only. All readable.
+      Data: three translucent #009E73 violins with green outlines; each holds a page-colored IQR box with dark median line, whiskers and caps; dark outlier dots (Car ~9, Bike ~39.5). Public Transit is clearly bimodal (~27 and ~48 min); thin KDE needles trail past the data (Transit to ~75).
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 -- not pure black.
-      Chrome: Same title, axis title, and tick labels now rendered in light/off-white ink against the dark background -- no dark-on-dark text anywhere. Gridlines remain subtle and visible.
-      Data: The violin fill is the identical green hue and shape as the light render (only chrome flipped). The box interior and outlier dots are now light-colored instead of dark, correctly following the ink/page-background tokens so they still read clearly against the dark violin and dark canvas.
-      Legibility verdict: PASS -- all text and data elements remain clearly legible; no dark-on-dark or light-on-light failures observed.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis title and ticks in light ink; grid subtle; no dark-on-dark text.
+      Data: same #009E73 hue and shapes (lower apparent brightness from the translucency on dark); box interior dark page color with light strokes; outlier dots light. Identical geometry to the light render.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes throughout, readable in both themes; title is
-          comfortably sized but slightly conservative (~40% width) for the long mandated
-          string
+        comment: Explicit sizes (title 24, axis title 16, ticks 14/16 CSS px), all
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text/data collisions in either render
+        comment: No text collisions; outlier dots sit clear of whisker caps
       - id: VQ-03
         name: Element Visibility
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: Violin, box, and whisker elements are well-visible; outlier dots
-          (8px) are a touch small
+        comment: Violins, boxes, whiskers and outlier dots all clearly visible in
+          both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Good contrast between translucent violin fill and solid box; not
-          reliant on red-green
+        comment: Single hue plus ink box; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the majority of the canvas with balanced margins
+        comment: Plot area fills the landscape canvas with balanced margins; title
+          ~52% of width
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Y-axis labeled 'Commute Time (minutes)' with units
+        comment: '''Commute Time (minutes)'' with unit; categories self-explanatory'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First/only series is Imprint #009E73, identical across themes; backgrounds
-          and chrome are theme-correct'
+        comment: 'Imprint #009E73 violins identical in both themes; #FAF8F1 / #1A1A17
+          backgrounds, chrome from tokens'
     design_excellence:
-      score: 15
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        comment: Custom-built violin+box combo with a deliberate cutout box interior;
-          clearly above library defaults
+        passed: true
+        comment: 'Translucent violin with a same-hue outline and a page-colored box
+          cut-out with a heavier median stroke: a clear hierarchy beyond the baseline'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        comment: Subtle single-axis gridlines, no vertical gridlines, generous whitespace
+        passed: true
+        comment: Category ticks removed, value axis line hidden, box width tuned to
+          ~22% of the band so the violin reads on both sides
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        comment: Bimodal Public Transit shape creates a visible focal point/insight,
-          though not explicitly annotated
+        passed: true
+        comment: Bimodal Public Transit (direct vs transfer route) chosen so the violin
+          shows what the box alone hides
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
         name: Plot Type
         score: 5
         max: 5
-        comment: Correct violin-with-embedded-box-plot type
+        passed: true
+        comment: Violin with embedded box plot
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        comment: Median, quartile box, whiskers, KDE shape, and outliers all present
+        passed: true
+        comment: 'Median, quartile box, whiskers, outliers present; C4 partly missed:
+          KDE tails run ~3 bandwidths past each group''s data (see defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
-        comment: Groups on X, values on Y, full data range shown
+        passed: true
+        comment: Groups on x, minutes on y, shared axis; outliers at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
-        comment: Title format correct; no legend needed given single visual encoding
-          per group
+        passed: true
+        comment: Title format correct with descriptive prefix; single encoding, legend
+          N/A
     data_quality:
       score: 15
       max: 15
@@ -153,69 +159,87 @@ review:
         name: Feature Coverage
         score: 6
         max: 6
-        comment: Shows outliers, differing spreads, and a genuinely bimodal group
+        passed: true
+        comment: Unimodal, skew-free and bimodal groups, differing spreads, outliers
+          on both sides
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
-        comment: Commute time by transport mode -- realistic, neutral scenario
+        passed: true
+        comment: 'Commute time by transport mode: neutral, plausible'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
-        comment: Commute-time ranges and mode ordering (Bike < Car < Transit) are
-          plausible
+        passed: true
+        comment: Bike ~22, car ~28, transit 28/48 min modes are plausible; no Check
+          values in the spec
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        comment: Several helper functions, but they are required for the custom renderItem/KDE
-          approach, not gratuitous
+        passed: true
+        comment: Top to bottom; short stat helpers and named renderItem callbacks
+          (library-required)
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
-        comment: Seeded LCG (seed 42) for deterministic data
+        passed: true
+        comment: Seeded LCG (42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
-        comment: No imports beyond the global echarts
+        passed: true
+        comment: Only the echarts global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
-        comment: Appropriate complexity for a custom violin+box series; no fake UI
+        passed: true
+        comment: Hand quartiles justified by the custom renderItem (library prompt
+          allows); KDE has no built-in
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
-        comment: Correct mount-node contract, animation:false, no devicePixelRatio
-          override
+        passed: true
+        comment: Mount-node contract, animation:false, no devicePixelRatio, ready
+          flag on finished
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        comment: Idiomatic use of ECharts custom series with renderItem/api.coord/api.size
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
-        comment: Leverages ECharts' custom-series renderItem API, distinctive to this
-          library
+        passed: true
+        comment: Custom series with renderItem, api.coord and api.size so widths follow
+          the category band
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: ECharts custom-series graphic groups (polygon, polyline, rect) layered
+          by z with a native scatter for outliers
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-14T18:53:32Z'
 impl_tags:
   dependencies: []
   techniques:
+  - layer-composition
   - patches
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
@@ -223,4 +247,4 @@ impl_tags:
   - kde
   styling:
   - alpha-blending
-  - edge-highlighting
+  - minimal-chrome

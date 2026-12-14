@@ -1,147 +1,106 @@
 // anyplot.ai
 // errorbar-basic: Basic Error Bar Plot
-// Library: highcharts 12.6.0 | JavaScript 22.23.0
-// Quality: 92/100 | Created: 2026-06-30
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 84/100 | Updated: 2026-12-14
 
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
 
-// Enzyme activity measurements across temperature conditions (mean ± SD, n=12 per group)
-const measurements = [
-    { label: "20°C", mean: 18.4, error: 2.3 },
-    { label: "25°C", mean: 31.7, error: 3.1 },
-    { label: "30°C", mean: 52.3, error: 4.2 },
-    { label: "35°C", mean: 67.8, error: 3.8 },
-    { label: "37°C", mean: 74.5, error: 5.1 },
-    { label: "40°C", mean: 71.2, error: 4.9 },
-    { label: "45°C", mean: 48.6, error: 6.3 },
-    { label: "50°C", mean: 22.1, error: 3.7 },
+// Columns: set these to your data's column names
+const TEMPERATURE = "Temperature (°C)"; // role: x
+const ACTIVITY = "Enzyme activity (nmol/min)"; // role: y
+const SD = "Standard deviation (nmol/min)"; // role: error
+
+// Data: enzyme activity across temperature conditions (mean ± SD, n=12 per group)
+const data = [
+    { [TEMPERATURE]: 20, [ACTIVITY]: 18.4, [SD]: 2.3 },
+    { [TEMPERATURE]: 25, [ACTIVITY]: 31.7, [SD]: 3.1 },
+    { [TEMPERATURE]: 30, [ACTIVITY]: 52.3, [SD]: 4.2 },
+    { [TEMPERATURE]: 35, [ACTIVITY]: 67.8, [SD]: 3.8 },
+    { [TEMPERATURE]: 37, [ACTIVITY]: 74.5, [SD]: 5.1 },
+    { [TEMPERATURE]: 40, [ACTIVITY]: 71.2, [SD]: 4.9 },
+    { [TEMPERATURE]: 45, [ACTIVITY]: 48.6, [SD]: 6.3 },
+    { [TEMPERATURE]: 50, [ACTIVITY]: 22.1, [SD]: 3.7 },
 ];
 
-const PEAK_IDX = 4; // 37°C — optimal temperature peak
-const categories = measurements.map(function (d) { return d.label; });
-const means = measurements.map(function (d, i) {
-    if (i === PEAK_IDX) {
-        return {
-            y: d.mean,
-            marker: { radius: 11, lineWidth: 3, lineColor: t.pageBg, fillColor: t.palette[0] }
-        };
-    }
-    return d.mean;
+// Plot: one null-separated line series draws every stem and both caps
+const xs = data.map((d) => d[TEMPERATURE]);
+const gaps = xs.slice(1).map((x, i) => x - xs[i]);
+const capHalf = Math.min(...gaps) * 0.3;
+const errorPath = data.flatMap((d) => {
+    const x = d[TEMPERATURE];
+    const lo = d[ACTIVITY] - d[SD];
+    const hi = d[ACTIVITY] + d[SD];
+    return [
+        [x - capHalf, hi], [x + capHalf, hi], null,
+        [x, hi], [x, lo], null,
+        [x - capHalf, lo], [x + capHalf, lo], null,
+    ];
 });
 
 Highcharts.chart("container", {
+    palette: { colorScheme: t.theme },
     chart: {
-        type: "scatter",
         backgroundColor: "transparent",
         animation: false,
         plotBorderWidth: 0,
         style: { fontFamily: "inherit" },
-        events: {
-            render: function () {
-                const c = this;
-                const series = c.series[0];
-
-                // Clean up SVG overlays from previous renders
-                if (c._errorBars) {
-                    c._errorBars.forEach(function (el) { el.destroy(); });
-                }
-                if (c._peakLabel) { c._peakLabel.destroy(); }
-                c._errorBars = [];
-
-                series.points.forEach(function (point, i) {
-                    const px = point.plotX + c.plotLeft;
-                    const yH = c.yAxis[0].toPixels(measurements[i].mean + measurements[i].error);
-                    const yL = c.yAxis[0].toPixels(measurements[i].mean - measurements[i].error);
-                    const cap = 10;
-                    const col = t.palette[0];
-                    const sw = 2.5;
-
-                    // Vertical stem
-                    c._errorBars.push(
-                        c.renderer.path(["M", px, yH, "L", px, yL])
-                            .attr({ stroke: col, "stroke-width": sw, zIndex: 3 })
-                            .add()
-                    );
-                    // Top cap
-                    c._errorBars.push(
-                        c.renderer.path(["M", px - cap, yH, "L", px + cap, yH])
-                            .attr({ stroke: col, "stroke-width": sw, zIndex: 3 })
-                            .add()
-                    );
-                    // Bottom cap
-                    c._errorBars.push(
-                        c.renderer.path(["M", px - cap, yL, "L", px + cap, yL])
-                            .attr({ stroke: col, "stroke-width": sw, zIndex: 3 })
-                            .add()
-                    );
-                });
-
-                // Focal point annotation at peak 37°C — positioned right of the marker
-                const peakPoint = series.points[PEAK_IDX];
-                const peakPx = peakPoint.plotX + c.plotLeft;
-                const peakAbsY = peakPoint.plotY + c.plotTop;
-                c._peakLabel = c.renderer.text(
-                    "← Optimal: 37°C",
-                    peakPx + 15,
-                    peakAbsY + 5
-                )
-                    .attr({ zIndex: 5 })
-                    .css({ color: t.inkSoft, fontSize: "13px", fontWeight: "500" })
-                    .add();
-            }
-        }
     },
     credits: { enabled: false },
     colors: t.palette,
     title: {
         text: "errorbar-basic · javascript · highcharts · anyplot.ai",
-        style: { color: t.ink, fontSize: "22px", fontWeight: "600" }
+        style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
     },
     subtitle: {
         text: "Error bars represent ± 1 standard deviation",
-        style: { color: t.inkSoft, fontSize: "14px" }
+        style: { color: t.inkSoft, fontSize: "14px" },
     },
     xAxis: {
-        categories: categories,
-        lineWidth: 1,
         lineColor: t.inkSoft,
         tickColor: t.inkSoft,
+        tickInterval: 5,
+        min: Math.min(...xs) - 2.5,
+        max: Math.max(...xs) + 2.5,
+        startOnTick: false,
+        endOnTick: false,
         labels: { style: { color: t.inkSoft, fontSize: "14px" } },
-        title: {
-            text: "Temperature",
-            style: { color: t.inkSoft, fontSize: "16px" }
-        }
+        title: { text: TEMPERATURE, style: { color: t.inkSoft, fontSize: "16px" } },
     },
     yAxis: {
-        min: 0,
-        lineWidth: 1,
         lineColor: t.inkSoft,
-        title: {
-            text: "Enzyme Activity (nmol/min)",
-            style: { color: t.inkSoft, fontSize: "16px" }
-        },
         gridLineColor: t.grid,
-        labels: { style: { color: t.inkSoft, fontSize: "14px" } }
+        labels: { style: { color: t.inkSoft, fontSize: "14px" } },
+        title: { text: ACTIVITY, style: { color: t.inkSoft, fontSize: "16px" } },
     },
     legend: { enabled: false },
     tooltip: { enabled: false },
-    plotOptions: {
-        series: { animation: false },
-        scatter: {
+    plotOptions: { series: { animation: false, enableMouseTracking: false } },
+    series: [
+        {
+            type: "line",
+            name: SD,
+            data: errorPath,
+            color: t.palette[0],
+            lineWidth: 2.5,
+            marker: { enabled: false },
+            zIndex: 1,
+        },
+        {
+            type: "scatter",
+            name: ACTIVITY,
+            data: data.map((d) => [d[TEMPERATURE], d[ACTIVITY]]),
+            color: t.palette[0],
+            zIndex: 2,
             marker: {
                 enabled: true,
-                radius: 7,
                 symbol: "circle",
+                radius: 7,
                 lineWidth: 2,
                 lineColor: t.pageBg,
-                fillColor: t.palette[0]
-            }
-        }
-    },
-    series: [{
-        name: "Mean Enzyme Activity",
-        data: means
-    }]
+                fillColor: t.palette[0],
+            },
+        },
+    ],
 });
