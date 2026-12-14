@@ -2,9 +2,9 @@ library: echarts
 language: javascript
 specification_id: scatter-marginal
 created: '2026-09-09T06:50:25Z'
-updated: '2026-12-14T17:23:34Z'
+updated: '2026-12-14T17:30:52Z'
 generated_by: claude-sonnet
-workflow_run: 49345817334
+workflow_run: 49347320734
 issue: 2005
 language_version: 22.23.5
 library_version: 6.1.0
@@ -21,30 +21,30 @@ review:
     value-aligned bars, including the sideways right marginal growing away from the
     scatter
   - 'Translucent #009E73 points with a page-coloured edge and quiet theme-adaptive
-    grey marginals keep the scatter the main panel in both themes'
+    inkSoft marginals keep the scatter the main panel in both themes'
   - Theme tokens threaded through every chrome element; both renders fully readable
   weaknesses:
-  - 'DE-02 (both): the scatter panel keeps a faint frame on all four sides and draws
-    its axis lines at x=0 and y=0 inside that frame, so the panel shows top and right
-    spines plus a second inner L → one L-shaped left/bottom spine at the panel edge,
-    no top/right frame. Likely cause: the axes'' default onZero axisLine with min
-    below zero (xAxis/yAxis without axisLine.onZero: false) and the grid edge lines.'
-  - 'DQ-03 (both): Math.min/Math.max clamping piles points onto an artificial floor,
-    a row at exactly 3 min and a column at exactly 1 km in the lower-left corner →
-    values that fall out of the generating distribution without hard floors. Likely
-    cause: Math.max(1, …) and Math.max(3, …) in the Data block.'
+  - 'DE-02 (both): a faint grid-coloured line still closes the top and right edges
+    of the scatter panel, so the panel reads as a four-sided frame instead of the
+    L-shaped left/bottom spine → no line on the top and right edges. Likely cause:
+    splitLine drawn at the integer axis extents (xMax/yMax from Math.ceil) of the
+    main grid''s axes.'
+  - 'DQ-03 (both): five or so points sit at 0-3 min for 4-7 km (e.g. ~0.3 min at ~4.4
+    km), implying speeds of 80-900 km/h → commute times that stay above a plausible
+    minimum for their distance (e.g. noise that scales with the mean). Likely cause:
+    additive 6*randNormal() noise on 2.1*distance+5 with no lower bound tied to distance.'
   - 'Suggestion: a density curve over the histograms could add shape detail to the
     marginals.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: centred title 'scatter-marginal · javascript · echarts · anyplot.ai' in dark ink; axis titles 'Commute Distance (km)' and 'Commute Time (min)' in dark ink; tick labels 0-25 and 0-60 in soft grey; subtle grey grid. A thin grid-coloured frame encloses all four sides of the scatter panel, and the axis lines sit at x=0 / y=0 inside it. All text readable.
-      Data: 420 brand-green #009E73 translucent points with a page-coloured edge show a clear positive distance-time correlation; a muted inkSoft histogram (18 bins) above the scatter and a sideways one to its right, both aligned to the scatter axes and rising from the scatter's edge with a small gap. Clamped values pile up at distance 1 km and time 3 min.
+      Chrome: centred title 'scatter-marginal · javascript · echarts · anyplot.ai' in dark ink; axis titles 'Commute Distance (km)' and 'Commute Time (min)'; x ticks 10/20/30, y ticks 0-80 in soft grey; subtle grid. Left and bottom axis lines now sit on the panel edge; a faint grid-coloured line still closes the top and right of the scatter panel. All text readable.
+      Data: 420 brand-green #009E73 translucent points with a page-coloured edge show a clear positive distance-time correlation with a long right tail up to ~35 km / ~78 min; an inkSoft histogram (18 bins) above, right-skewed, and a sideways one at right, both aligned to the scatter axes and rising from its edge with a small gap. A few points sit at 0-3 min for 4-7 km.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title and axis titles in light ink, tick labels in light grey, grid subtle but visible; no dark-on-dark text. Same four-sided faint frame.
+      Chrome: title and axis titles in light ink, tick labels light grey, grid subtle but visible; no dark-on-dark text. Same faint top/right edge lines.
       Data: points are the same #009E73 as in the light render; marginal histograms in the dark theme's inkSoft grey, clearly visible. Layout identical to the light render.
       Legibility verdict: PASS
   criteria_checklist:
@@ -57,48 +57,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 22, axis titles 16, ticks 14); readable in
-          both themes
+        comment: Explicit sizes (title 22, axis titles 16, ticks 14); all text readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; point overlap handled with alpha and page-coloured
+        comment: No text collisions; point overlap handled with alpha 0.55 and a page-coloured
           edge
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 420 points at symbolSize 10 with opacity 0.55 suit the density; marginal
-          bars clearly visible
+        comment: 420 points at symbolSize 10, translucent; marginal bars clearly visible
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green on neutral grey, good contrast, no red-green signal
+        comment: Green points on neutral grey marginals, good contrast, no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Three panels fill the landscape canvas; nothing cut off; title proportion
-          acceptable
+        comment: Three panels fill the 3200x1800 canvas; nothing cut off; title proportion
+          fine
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles with units
+        comment: 'Descriptive axis titles with units: Commute Distance (km), Commute
+          Time (min)'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Points #009E73 in both themes, marginals in theme inkSoft, backgrounds
-          theme-correct'
+        comment: 'Points #009E73 in both themes, marginals in the theme inkSoft token,
+          backgrounds theme-correct'
     design_excellence:
       score: 7
       max: 20
@@ -113,14 +115,14 @@ review:
         name: Visual Refinement
         score: 1
         max: 6
-        passed: false
-        comment: Scatter panel keeps a faint four-sided frame plus axis lines at zero
-          inside it, short of the L-shaped spine baseline (defect line)
+        passed: true
+        comment: 'Axis lines now on the panel edge (onZero: false), but a faint grid-coloured
+          line still closes the top and right of the scatter panel (defect line)'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
+        passed: true
         comment: Data displayed; the muted marginals keep the scatter primary as the
           Notes suggest, no hierarchy beyond that
     spec_compliance:
@@ -132,21 +134,21 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Scatter with top and right marginal histograms
+        comment: Scatter with a top and a right marginal histogram
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'Lower-left scatter, aligned marginals, quiet marginal tone, translucent
-          points: all Notes and C1-C4 met'
+        comment: 'Lower-left scatter, axis-aligned marginals, quiet marginal tone,
+          translucent points: all Notes and C1-C4 met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Marks at their exact values; marginals share the scatter's axis ranges;
-          axes fitted with a little room
+        comment: Marks at their exact values; marginals share the scatter's axis ranges
+          and rise from the scatter's edge
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -162,7 +164,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Correlation, skewed x marginal and wider y marginal all shown
+        comment: Positive correlation, right-skewed x marginal with a long tail, near-normal
+          y marginal
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -174,8 +177,8 @@ review:
         score: 3
         max: 4
         passed: false
-        comment: Implied speeds ~25-30 km/h plausible; but clamped values pile at
-          1 km and 3 min (defect line)
+        comment: Implied speeds of ~25-30 km/h are plausible in the bulk; a handful
+          of points at 0-3 min for 4-7 km imply impossible speeds (defect line)
     code_quality:
       score: 10
       max: 10
@@ -185,8 +188,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom; histogram and rectRenderItem helpers above use, renderItem
-          is library-asked
+        comment: Top-to-bottom; histogram and rectRenderItem helpers above first use,
+          renderItem is library-asked
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -204,8 +207,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Custom series needed for horizontal value-aligned bars; no named
-          shorter call
+        comment: Custom series needed for horizontal value-aligned bars; ECharts has
+          no histogram transform to replace the short binning helper
       - id: CQ-05
         name: Output & API
         score: 1
@@ -228,21 +231,21 @@ review:
         score: 2
         max: 5
         passed: true
-        comment: Custom series renderItem with api.coord and graphic.clipRectByRect
-          to draw value-aligned bars
+        comment: Custom series renderItem with api.coord and echarts.graphic.clipRectByRect
+          draws value-aligned, clipped bars
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-14T17:20:28Z'
+  rendered_at: '2026-12-14T17:27:34Z'
 impl_tags:
   dependencies: []
   techniques:
-  - custom-renderer
   - subplots
-  - histogram
+  - layer-composition
+  - patches
+  - html-export
   patterns:
   - data-generation
-  - helper-functions
   dataprep:
   - binning
   styling:

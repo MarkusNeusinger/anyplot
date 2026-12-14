@@ -1,14 +1,17 @@
 // anyplot.ai
 // scatter-matrix: Scatter Plot Matrix
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 88/100 | Created: 2026-09-09
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 80/100 | Updated: 2026-12-14
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
 const size = window.ANYPLOT_SIZE;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Iris-like flower measurements: 3 species x 40 points x 4 variables.
+// Columns: set these to your data's column names
+const VARIABLES = ["Sepal Length (cm)", "Sepal Width (cm)", "Petal Length (cm)", "Petal Width (cm)"]; // role: variable_
+const SPECIES = "Species"; // role: group
+
+// Data: replace this block with your own records, one object per row
 function makeLcg(seed) {
   let state = seed >>> 0;
   return function () {
@@ -16,34 +19,34 @@ function makeLcg(seed) {
     return state / 4294967296;
   };
 }
-const rng = makeLcg(42);
+const nextRandom = makeLcg(42);
 function randNormal(mean, std) {
-  const u1 = Math.max(rng(), 1e-9);
-  const u2 = rng();
+  const u1 = Math.max(nextRandom(), 1e-9);
+  const u2 = nextRandom();
   const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
   return mean + z * std;
 }
-
-const variables = ["Sepal Length", "Sepal Width", "Petal Length", "Petal Width"];
-const axisNames = variables.map((v) => `${v} (cm)`);
-const species = [
+const profiles = [
   { name: "Setosa", means: [5.0, 3.4, 1.5, 0.25], stds: [0.35, 0.38, 0.17, 0.1] },
   { name: "Versicolor", means: [5.9, 2.77, 4.26, 1.33], stds: [0.51, 0.31, 0.47, 0.2] },
   { name: "Virginica", means: [6.59, 2.97, 5.55, 2.03], stds: [0.64, 0.32, 0.55, 0.27] },
 ];
-const pointsPerSpecies = 40;
+const data = profiles.flatMap((sp) =>
+  Array.from({ length: 40 }, () => ({
+    [SPECIES]: sp.name,
+    ...Object.fromEntries(VARIABLES.map((name, v) => [name, Math.max(0.05, randNormal(sp.means[v], sp.stds[v]))])),
+  })),
+);
 
-const points = [];
-species.forEach((sp, speciesIndex) => {
-  for (let i = 0; i < pointsPerSpecies; i++) {
-    const values = sp.means.map((mean, v) => Math.max(0.05, randNormal(mean, sp.stds[v])));
-    points.push({ values, speciesIndex });
-  }
-});
+// Plot: reads only data and the constants above
+const isNum = (v) => typeof v === "number" && Number.isFinite(v);
+const groups = [...new Set(data.map((d) => d[SPECIES]))];
+const variables = VARIABLES;
+const axisNames = VARIABLES;
 
 // Shared axis ranges per variable, padded, so columns/rows align across cells.
-const varMin = variables.map((_, v) => Math.min(...points.map((p) => p.values[v])));
-const varMax = variables.map((_, v) => Math.max(...points.map((p) => p.values[v])));
+const varMin = variables.map((name) => Math.min(...data.map((d) => d[name]).filter(isNum)));
+const varMax = variables.map((name) => Math.max(...data.map((d) => d[name]).filter(isNum)));
 const varRange = variables.map((_, v) => {
   const pad = (varMax[v] - varMin[v]) * 0.1;
   return [varMin[v] - pad, varMax[v] + pad];
@@ -117,8 +120,8 @@ for (let row = 0; row < N; row++) {
       const [lo, hi] = varRange[col];
       const binWidth = (hi - lo) / histBins;
       const counts = new Array(histBins).fill(0);
-      points.forEach((p) => {
-        const bin = Math.min(histBins - 1, Math.floor((p.values[col] - lo) / binWidth));
+      data.filter((d) => isNum(d[variables[col]])).forEach((d) => {
+        const bin = Math.min(histBins - 1, Math.floor((d[variables[col]] - lo) / binWidth));
         counts[bin] += 1;
       });
       const maxCount = Math.max(...counts);
@@ -128,7 +131,7 @@ for (let row = 0; row < N; row++) {
         gridIndex: idx,
         type: "value",
         min: 0,
-        max: maxCount,
+        max: maxCount * 1.1,
         name: "",
         axisLabel: { show: false },
         axisTick: { show: false },
@@ -168,18 +171,18 @@ for (let row = 0; row < N; row++) {
         splitLine: { show: true, lineStyle: { color: t.grid } },
       });
 
-      species.forEach((sp, speciesIndex) => {
-        const cellPoints = points
-          .filter((p) => p.speciesIndex === speciesIndex)
-          .map((p) => [p.values[col], p.values[row]]);
+      groups.forEach((group, groupIndex) => {
+        const cellPoints = data
+          .filter((d) => d[SPECIES] === group && isNum(d[variables[col]]) && isNum(d[variables[row]]))
+          .map((d) => [d[variables[col]], d[variables[row]]]);
         series.push({
-          name: sp.name,
+          name: group,
           type: "scatter",
           xAxisIndex: idx,
           yAxisIndex: idx,
           data: cellPoints,
           symbolSize: 6,
-          itemStyle: { color: t.palette[speciesIndex], opacity: 0.6 },
+          itemStyle: { color: t.palette[groupIndex], opacity: 0.6 },
         });
       });
     }
@@ -199,7 +202,7 @@ chart.setOption({
     textStyle: { color: t.ink, fontSize: 22, fontWeight: 500 },
   },
   legend: {
-    data: species.map((sp) => sp.name),
+    data: groups,
     top: "7.5%",
     left: "center",
     itemWidth: 14,

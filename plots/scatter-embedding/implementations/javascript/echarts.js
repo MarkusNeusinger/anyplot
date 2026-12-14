@@ -1,7 +1,7 @@
 // anyplot.ai
 // scatter-embedding: t-SNE and UMAP Embedding Visualization
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-14
+// Quality: 86/100 | Updated: 2026-12-14
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -134,7 +134,7 @@ chart.setOption({
     subtextStyle: { color: t.inkSoft, fontSize: 15 },
   },
   legend: {
-    data: labels,
+    data: [...labels, noiseSeries.name],
     icon: "circle",
     orient: "vertical",
     right: 24,
@@ -157,8 +157,8 @@ chart.setOption({
     type: "value",
     name: DIM1,
     nameLocation: "middle",
-    nameGap: 28,
-    nameTextStyle: { color: t.inkSoft, fontSize: 14 },
+    nameGap: 30,
+    nameTextStyle: { color: t.inkSoft, fontSize: 16 },
     axisLabel: { show: false },
     axisTick: { show: false },
     axisLine: { show: false },
@@ -169,7 +169,7 @@ chart.setOption({
     name: DIM2,
     nameLocation: "middle",
     nameGap: 40,
-    nameTextStyle: { color: t.inkSoft, fontSize: 14 },
+    nameTextStyle: { color: t.inkSoft, fontSize: 16 },
     axisLabel: { show: false },
     axisTick: { show: false },
     axisLine: { show: false },

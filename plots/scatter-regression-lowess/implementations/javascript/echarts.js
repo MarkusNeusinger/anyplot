@@ -1,11 +1,15 @@
 // anyplot.ai
 // scatter-regression-lowess: Scatter Plot with LOWESS Regression
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 89/100 | Created: 2026-09-09
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 88/100 | Updated: 2026-12-14
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
+// Columns: set these to your data's column names
+const TEMPERATURE = "Temperature (°C)"; // role: x
+const RATE = "Reaction Rate (µmol/min)"; // role: y
+
+// Data: replace this block with your own records, one object per row
 // Enzyme reaction rate vs. temperature: rate climbs as the enzyme warms toward
 // its optimum, then collapses past ~38 C as the protein denatures — a
 // non-monotonic curve no single polynomial captures cleanly, which is exactly
@@ -21,21 +25,17 @@ function randNormal() {
   const u2 = rand();
   return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
 }
-
-const n = 160;
-const optimum = 38;
-const width = 7;
-const peak = 95;
-const temperatures = [];
-const reactionRates = [];
-for (let i = 0; i < n; i++) {
+const data = Array.from({ length: 160 }, () => {
   const temp = 5 + rand() * 45;
-  const gaussian = peak * Math.exp(-((temp - optimum) ** 2) / (2 * width * width));
-  const denatureDrop = temp > optimum ? (temp - optimum) * 1.4 : 0;
-  const rate = Math.max(2, gaussian - denatureDrop + randNormal() * 6);
-  temperatures.push(temp);
-  reactionRates.push(rate);
-}
+  const gaussian = 95 * Math.exp(-((temp - 38) ** 2) / (2 * 7 * 7));
+  const denatureDrop = temp > 38 ? (temp - 38) * 1.4 : 0;
+  return { [TEMPERATURE]: temp, [RATE]: Math.max(2, gaussian - denatureDrop + randNormal() * 6) };
+});
+
+// Plot: reads only data and the constants above
+const n = data.length;
+const temperatures = data.map((d) => d[TEMPERATURE]);
+const reactionRates = data.map((d) => d[RATE]);
 
 // --- LOWESS (locally weighted linear regression, single pass) --------------
 const order = temperatures
@@ -138,12 +138,11 @@ chart.setOption({
   },
   xAxis: {
     type: "value",
-    name: "Temperature (°C)",
+    name: TEMPERATURE,
     nameLocation: "middle",
     nameGap: 40,
     nameTextStyle: { color: t.ink, fontSize: 18 },
-    min: 0,
-    max: 55,
+    scale: true,
     axisLabel: { color: t.inkSoft, fontSize: 14 },
     axisLine: { lineStyle: { color: t.inkSoft } },
     axisTick: { lineStyle: { color: t.inkSoft } },
@@ -151,7 +150,7 @@ chart.setOption({
   },
   yAxis: {
     type: "value",
-    name: "Reaction Rate (µmol/min)",
+    name: RATE,
     nameLocation: "middle",
     nameGap: 60,
     nameTextStyle: { color: t.ink, fontSize: 18 },
@@ -207,6 +206,7 @@ chart.setOption({
         shadowColor: t.palette[2],
         shadowBlur: 10,
       },
+      itemStyle: { color: t.palette[2] },
       z: 10,
       markLine: {
         silent: true,
