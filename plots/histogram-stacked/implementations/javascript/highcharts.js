@@ -94,7 +94,7 @@ Highcharts.chart("container", {
     series: { animation: false, stacking: "normal" },
     column: {
       borderWidth: 0,
-      pointPadding: 0.05,
+      pointPadding: 0,
       groupPadding: 0,
       borderRadius: { radius: 4, scope: "stack" },
     },
