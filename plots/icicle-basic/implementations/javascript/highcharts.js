@@ -152,14 +152,8 @@ const GAP = 3;
 // Root spans the full row; each child's width is its value's share of the
 // parent's width. A node without children stretches down to the last row
 // (classic icicle behaviour) instead of leaving blank space beneath it.
-const DEPTH_COUNT = (() => {
-  let max = 0;
-  (function walk(node, depth) {
-    max = Math.max(max, depth);
-    node.children.forEach((c) => walk(c, depth + 1));
-  })(ROOT, 0);
-  return max + 1;
-})();
+const levelsBelow = (node) => 1 + Math.max(0, ...node.children.map(levelsBelow));
+const DEPTH_COUNT = levelsBelow(ROOT);
 // The root row only ever shows a single label, so giving it a full 1/DEPTH_COUNT
 // share leaves a near-empty band at the top. Shrink it to ~55% of a normal row
 // and redistribute the freed height across the deeper, information-dense rows.
@@ -213,9 +207,8 @@ TILES.forEach(({ node, x0, x1, y0, y1, depth, color }) => {
   // uniform 2px everywhere, plus a subtle corner radius for polish.
   const strokeWidth = Math.max(2.5 - depth * 0.4, 1.2);
   const pct = ((node.value / ROOT.value) * 100).toFixed(1);
-  const path = (function ancestry(n) {
-    return n.parent != null && nodesByName.has(n.parent) ? `${ancestry(nodesByName.get(n.parent))} → ${n.name}` : n.name;
-  })(node);
+  const chain = ancestorsOf(node);
+  const path = chain.map((n) => n.name).reverse().join(" → ");
 
   const rect = chart.renderer
     .rect(bx, by, bw, bh, 3)
@@ -233,7 +226,6 @@ TILES.forEach(({ node, x0, x1, y0, y1, depth, color }) => {
   // thickens+recolors the stroke of every ancestor up to the root, tracing
   // the lineage chain — a native mouseover/mouseout touch on top of the
   // hand-drawn rects, most useful in the interactive HTML view.
-  const chain = ancestorsOf(node);
   rect.element.addEventListener("mouseenter", () => {
     chain.forEach((n, i) => {
       const entry = nodeElements.get(n.name);
