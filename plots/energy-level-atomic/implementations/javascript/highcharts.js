@@ -1,151 +1,152 @@
 // anyplot.ai
 // energy-level-atomic: Atomic Energy Level Diagram
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 89/100 | Updated: 2026-08-25
-
+// Library: Highcharts | Node
+// License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
+// Quality: pending | Created: 2026-08-25
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: hydrogen atom energy levels (E_n = -13.6 / n^2 eV) ---------------
-// `energy` is the real physical value (shown in labels); `yPos` is a
-// schematic plotting position — levels above n=3 sit within ~1 eV of each
-// other and would collide on a literal linear axis, so yPos compresses the
-// lower levels and keeps generous, legible spacing near the ionization limit
-// while preserving the true ordering and the visual sense of convergence.
-// n=1 is pulled up from its literal -13.6 to -10.6 to shrink the otherwise
-// empty gap below n=2 while it still reads as clearly the most-isolated level.
+// Constants
+const IONIZATION_EV = 0; // the ionization limit sits at zero binding energy
+const SERIES_NAMES = { "n = 1": "Lyman", "n = 2": "Balmer", "n = 3": "Paschen" }; // spectral series named by their lower level
+const ABSORPTION = "Absorption"; // series key and legend name of upward transitions
+const SERIES_SHORT = { Lyman: "Ly", Balmer: "Hα", Paschen: "Pa" };
+// Schematic layout (horizontal position is layout, not data)
 const LEVEL_X0 = 0.6;
 const LEVEL_X1 = 5.6;
+const ARROW_X0 = 7.0;
+const ARROW_STEP = 1.0;
+const FAMILY_GAP = 0.2;
+// Schematic energy axis: logarithmic compression that keeps the converging
+// upper levels apart; the lowest level lands Y_SPAN below the ionization limit.
+const Y_SPAN = 10.6;
+const COMPRESS_E0 = 0.05;
 
-const levels = [
-  { n: 1, energy: -13.6, yPos: -10.6 },
-  { n: 2, energy: -3.4, yPos: -5.9 },
-  { n: 3, energy: -1.51, yPos: -3.5 },
-  { n: 4, energy: -0.85, yPos: -2.2 },
-  { n: 5, energy: -0.54, yPos: -1.3 },
-  { n: 6, energy: -0.38, yPos: -0.6 },
+// Columns: set these to your data's column names
+const LEVEL = "Level"; // role: level
+const ENERGY = "Energy (eV)"; // role: energy
+const TRANSITION_TO = "Transition to"; // role: transition_to
+const WAVELENGTH = "Wavelength (nm)"; // role: wavelength
+
+// Data: hydrogen atom, E_n = -13.6 / n^2 eV; one row per level and transition
+const data = [
+  { [LEVEL]: "n = 1", [ENERGY]: -13.6, [TRANSITION_TO]: "n = 3", [WAVELENGTH]: 102.6 },
+  { [LEVEL]: "n = 2", [ENERGY]: -3.4, [TRANSITION_TO]: "n = 1", [WAVELENGTH]: 121.6 },
+  { [LEVEL]: "n = 3", [ENERGY]: -1.51, [TRANSITION_TO]: "n = 1", [WAVELENGTH]: 102.6 },
+  { [LEVEL]: "n = 3", [ENERGY]: -1.51, [TRANSITION_TO]: "n = 2", [WAVELENGTH]: 656.3 },
+  { [LEVEL]: "n = 4", [ENERGY]: -0.85, [TRANSITION_TO]: "n = 2", [WAVELENGTH]: 486.1 },
+  { [LEVEL]: "n = 4", [ENERGY]: -0.85, [TRANSITION_TO]: "n = 3", [WAVELENGTH]: 1875 },
+  { [LEVEL]: "n = 5", [ENERGY]: -0.54, [TRANSITION_TO]: null, [WAVELENGTH]: null },
+  { [LEVEL]: "n = 6", [ENERGY]: -0.38, [TRANSITION_TO]: null, [WAVELENGTH]: null },
 ];
 
-// --- Data: spectral transitions, grouped into series (emission/absorption) -
-// Each transition is drawn as a short vertical segment at its own x column;
-// the marker on the target point renders as the arrowhead.
-const transitionFamilies = [
-  {
-    name: "Lyman series (n → 1, emission)",
-    color: t.palette[0],
-    dashStyle: "Solid",
-    transitions: [
-      { x: 7.0, fromN: 2, toN: 1, label: "121.6 nm", highlight: true },
-      { x: 8.0, fromN: 3, toN: 1, label: "102.6 nm" },
-    ],
-  },
-  {
-    name: "Balmer series (n → 2, emission)",
-    color: t.palette[1],
-    dashStyle: "Solid",
-    transitions: [
-      { x: 9.2, fromN: 3, toN: 2, label: "656.3 nm" },
-      { x: 10.2, fromN: 4, toN: 2, label: "486.1 nm" },
-    ],
-  },
-  {
-    name: "Paschen series (n → 3, emission)",
-    color: t.palette[2],
-    dashStyle: "Solid",
-    transitions: [{ x: 11.2, fromN: 4, toN: 3, label: "1875 nm" }],
-  },
-  {
-    name: "Absorption (1 → 3)",
-    color: t.palette[3],
-    dashStyle: "ShortDash",
-    transitions: [{ x: 12.2, fromN: 1, toN: 3, label: "102.6 nm" }],
-  },
-];
+// Plot: reads only data and the constants above
+const levels = [];
+data.forEach((d) => {
+  if (d[ENERGY] != null && !levels.some((l) => l.name === d[LEVEL])) {
+    levels.push({ name: d[LEVEL], energy: d[ENERGY] });
+  }
+});
+const lowest = Math.min(...levels.map((l) => l.energy));
+const compress = (e) =>
+  -Y_SPAN *
+  (Math.log(1 + Math.abs(e - IONIZATION_EV) / COMPRESS_E0) /
+    Math.log(1 + Math.abs(lowest - IONIZATION_EV) / COMPRESS_E0));
+levels.forEach((l) => {
+  l.y = compress(l.energy);
+});
+const levelOf = (name) => levels.find((l) => l.name === name);
 
-const yPosOf = (n) => levels.find((lvl) => lvl.n === n).yPos;
+// Transitions between known levels, grouped into families
+const transitions = data
+  .filter((d) => d[TRANSITION_TO] != null && levelOf(d[LEVEL]) && levelOf(d[TRANSITION_TO]))
+  .map((d) => {
+    const from = levelOf(d[LEVEL]);
+    const to = levelOf(d[TRANSITION_TO]);
+    const emission = to.energy < from.energy;
+    return { from, to, emission, wavelength: d[WAVELENGTH], key: emission ? to.name : ABSORPTION };
+  });
+const keys = [...new Set(transitions.map((tr) => tr.key))].sort((a, b) => {
+  const rank = (k) => (k === ABSORPTION ? Infinity : levelOf(k).energy);
+  return rank(a) - rank(b);
+});
+// Emission into the lowest level with the longest wavelength is the series' first (alpha) line
+const alphaTr = transitions
+  .filter((tr) => tr.emission && tr.to.energy === lowest && tr.wavelength != null)
+  .sort((a, b) => b.wavelength - a.wavelength)[0];
 
-// Build one line series per family: real point pairs separated by a null
-// point so unrelated transitions in the same family don't get connected.
-const transitionSeries = transitionFamilies.map((family) => {
-  const data = [];
-  family.transitions.forEach((tr, i) => {
-    const yFrom = yPosOf(tr.fromN);
-    const yTo = yPosOf(tr.toN);
-    const emission = yTo < yFrom;
-    const topY = Math.max(yFrom, yTo);
-    const label = tr.highlight ? `<b>${tr.label} (Ly-α)</b>` : tr.label;
-    data.push(
+let slot = 0;
+const transitionSeries = keys.map((key, fi) => {
+  const members = transitions.filter((tr) => tr.key === key);
+  const seriesName = SERIES_NAMES[key] ?? key;
+  const points = [];
+  members.forEach((tr, i) => {
+    const x = ARROW_X0 + slot * ARROW_STEP + fi * FAMILY_GAP;
+    slot += 1;
+    const isAlpha = tr === alphaTr;
+    const wl = tr.wavelength != null ? `${tr.wavelength} nm` : "";
+    const label = isAlpha ? `<b>${wl} (${SERIES_SHORT[seriesName] ?? seriesName}-α)</b>` : wl;
+    const topIsFrom = tr.from.y > tr.to.y;
+    points.push(
       {
-        x: tr.x,
-        y: yFrom,
+        x,
+        y: tr.from.y,
         marker: { enabled: false },
-        dataLabels: {
-          enabled: yFrom === topY,
-          custom: { label },
-        },
+        dataLabels: { enabled: topIsFrom, custom: { label } },
       },
       {
-        x: tr.x,
-        y: yTo,
+        x,
+        y: tr.to.y,
         marker: {
           enabled: true,
-          symbol: emission ? "triangle-down" : "triangle",
-          radius: tr.highlight ? 12 : 9,
-          fillColor: family.color,
+          symbol: tr.emission ? "triangle-down" : "triangle",
+          radius: isAlpha ? 12 : 9,
+          fillColor: t.palette[fi],
           lineWidth: 0,
         },
-        dataLabels: {
-          enabled: yTo === topY,
-          custom: { label },
-        },
-      }
+        dataLabels: { enabled: !topIsFrom, custom: { label } },
+      },
     );
-    if (i < family.transitions.length - 1) {
-      data.push({ x: tr.x, y: null });
-    }
+    if (i < members.length - 1) points.push({ x, y: null });
   });
   return {
     type: "line",
-    name: family.name,
-    color: family.color,
-    dashStyle: family.dashStyle,
+    name: key === ABSORPTION ? ABSORPTION : `${seriesName} series (→ ${key}, emission)`,
+    color: t.palette[fi],
+    dashStyle: key === ABSORPTION ? "ShortDash" : "Solid",
     lineWidth: 3,
-    showInLegend: true,
     marker: { enabled: false },
     dataLabels: {
       formatter: function () {
-        return this.point.options.dataLabels &&
-          this.point.options.dataLabels.custom
-          ? this.point.options.dataLabels.custom.label
-          : "";
+        return this.point.options.dataLabels?.custom?.label ?? "";
       },
       rotation: -90,
       align: "left",
       x: 10,
       y: 0,
-      style: { color: t.inkSoft, fontSize: "13px", textOutline: "none" },
+      style: { color: t.inkSoft, fontSize: "14px", textOutline: "none" },
     },
-    data,
+    data: points,
   };
 });
+const lastX = ARROW_X0 + Math.max(slot - 1, 0) * ARROW_STEP + Math.max(keys.length - 1, 0) * FAMILY_GAP;
 
-// Level lines: structural reference elements, not categorical data — drawn
-// in the neutral/ink tone so they read as part of the chart's chrome.
+// Level lines: structural reference elements drawn in the ink tone
 const levelSeries = levels.map((lvl) => ({
   type: "line",
-  name: `n = ${lvl.n}`,
+  name: lvl.name,
   color: t.ink,
   lineWidth: 3,
   showInLegend: false,
   enableMouseTracking: false,
   marker: { enabled: false },
   data: [
-    { x: LEVEL_X0, y: lvl.yPos },
+    { x: LEVEL_X0, y: lvl.y },
     {
       x: LEVEL_X1,
-      y: lvl.yPos,
+      y: lvl.y,
       dataLabels: {
         enabled: true,
-        format: `n = ${lvl.n}  (${lvl.energy.toFixed(2)} eV)`,
+        format: `${lvl.name}  (${lvl.energy.toFixed(2)} eV)`,
         align: "left",
         x: 10,
         style: { color: t.ink, fontSize: "14px", textOutline: "none" },
@@ -170,7 +171,7 @@ const ionizationSeries = {
       y: 0,
       dataLabels: {
         enabled: true,
-        format: "Ionization limit (0 eV)",
+        format: `Ionization limit (${IONIZATION_EV} eV)`,
         align: "left",
         x: 10,
         style: { color: t.inkSoft, fontSize: "14px", textOutline: "none" },
@@ -179,8 +180,8 @@ const ionizationSeries = {
   ],
 };
 
-// --- Chart -------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "line",
     backgroundColor: "transparent",
@@ -200,7 +201,7 @@ Highcharts.chart("container", {
   },
   xAxis: {
     min: 0,
-    max: 14,
+    max: lastX + 1.8,
     lineWidth: 0,
     tickLength: 0,
     gridLineWidth: 0,
@@ -208,13 +209,13 @@ Highcharts.chart("container", {
     title: { text: null },
   },
   yAxis: {
-    min: -11.6,
-    max: 1.3,
+    min: Math.min(...levels.map((l) => l.y)) - 1,
+    max: Y_SPAN * 0.12,
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     gridLineWidth: 0,
     title: {
-      text: "Energy (eV, increasing ↑, non-linear scale)",
+      text: `${ENERGY.replace(")", ", increasing ↑, non-linear scale)")}`,
       style: { color: t.inkSoft, fontSize: "16px" },
     },
     labels: { enabled: false },
