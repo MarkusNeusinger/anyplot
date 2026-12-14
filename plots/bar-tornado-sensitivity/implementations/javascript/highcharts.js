@@ -1,7 +1,7 @@
 // anyplot.ai
 // bar-tornado-sensitivity: Tornado Diagram for Sensitivity Analysis
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: pending | Updated: 2026-12-14
+// Quality: 88/100 | Updated: 2026-12-14
 
 const t = window.ANYPLOT_TOKENS;
 // Value labels sit on the mid-light green and lavender fills, so they take the
