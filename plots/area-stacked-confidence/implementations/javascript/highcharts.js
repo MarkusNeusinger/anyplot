@@ -1,7 +1,7 @@
 // anyplot.ai
 // area-stacked-confidence: Stacked Area Chart with Confidence Bands
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-14
+// Quality: 85/100 | Updated: 2026-12-14
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -13,7 +13,7 @@ const REVENUE_UPPER = ["Cloud Services upper", "Hardware upper", "Professional S
 const REVENUE_TITLE = "Revenue ($M)"; // role: extra
 
 // Data: replace this block with your own records, one object per row
-// Quarterly revenue forecast by product line, with 90% prediction intervals
+// Monthly revenue forecast by product line, with 90% prediction intervals
 // that widen the further out the forecast horizon extends.
 const data = (() => {
   let seed = 42;
@@ -138,7 +138,7 @@ Highcharts.chart("container", {
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
   subtitle: {
-    text: "Quarterly revenue forecast by product line, shaded bands show the 90% prediction interval",
+    text: "Monthly revenue forecast by product line, shaded bands show the 90% prediction interval",
     style: { color: t.inkSoft, fontSize: "14px" },
   },
   xAxis: {
