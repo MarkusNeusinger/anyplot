@@ -149,6 +149,10 @@ tiles.forEach((d, index) => {
     // during Axis#render(), which the chart skips for visible:false axes, so
     // the chrome is stripped by hand instead.
     yAxis: {
+      min: Math.min(...values),
+      max: Math.max(...values),
+      startOnTick: false,
+      endOnTick: false,
       lineWidth: 0,
       gridLineWidth: 0,
       tickLength: 0,
@@ -172,6 +176,7 @@ tiles.forEach((d, index) => {
         enableMouseTracking: false,
         marker: { enabled: false },
         lineWidth: 2.5,
+        threshold: null,
       },
       area: { fillOpacity: 0.16 },
     },
