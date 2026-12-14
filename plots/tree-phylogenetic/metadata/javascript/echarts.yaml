@@ -2,143 +2,135 @@ library: echarts
 language: javascript
 specification_id: tree-phylogenetic
 created: '2026-09-09T20:44:01Z'
-updated: '2026-09-09T21:00:33Z'
+updated: '2026-12-14T18:45:48Z'
 generated_by: claude-sonnet
-workflow_run: 34401851779
+workflow_run: 49362861586
 issue: 3070
-language_version: 22.23.2
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/tree-phylogenetic/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/tree-phylogenetic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/tree-phylogenetic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/tree-phylogenetic/javascript/echarts/plot-dark.html
-quality_score: 95
+quality_score: 85
 review:
   strengths:
-  - 'Technically correct phylogram: x-axis encodes cumulative branch length (x = parentX
-    + node.length), so branches are truly proportional to evolutionary distance rather
-    than an equal-spaced dendrogram.'
-  - 'Both attempt-1 weaknesses are now fixed: the tooltip is enabled with a rich formatter
-    (species, clade, branch length, cumulative distance), and a static callout annotates
-    the shortest split (Human-Chimpanzee, 0.018) as a clear focal point.'
-  - 'emphasis.focus: ''adjacency'' plus matching blur states give the graph series
-    a genuine ECharts interaction showcase (trace a lineage on hover) at zero cost
-    to the static PNG.'
-  - 'Correct Imprint palette usage: first clade (Prosimians) is brand green #009E73,
-    remaining three clades follow canonical positions 2-4; data colors are pixel-identical
-    between light and dark renders.'
-  - Biologically realistic, neutral primate phylogeny with a correct taxonomic structure
-    (Prosimians/Anthropoidea -> New World Monkeys/Catarrhini -> Old World Monkeys/Apes)
-    and sensible branch-length magnitudes.
-  - 'Sound library choice: uses the graph series with invisible corner nodes to get
-    right-angle cladogram routing that ECharts'' native tree series (depth-based only)
-    cannot provide.'
-  - Clean theme-adaptive chrome with no legibility failures in either theme; muted
-    grey correctly distinguishes unclustered basal splits from the four highlighted
-    clades.
+  - 'True phylogram: x = cumulative branch length, so every branch length is proportional
+    to its substitutions per site (C1, C4)'
+  - Right-angled routing via invisible corner nodes on a graph series gives a clean
+    rectangular tree (C2)
+  - Clade colors follow canonical Imprint order with a muted grey backbone, legend
+    bound to graph categories (C5)
+  - emphasis.focus 'adjacency' with blur states and a branch-length tooltip make the
+    HTML view explorable
+  - Data block uses named column constants and parent links, adaptable to a user's
+    tree
   weaknesses:
-  - 'The focal-point annotation text (''Shortest split: Human-Chimpanzee (0.018)'')
-    is set at fontSize 12 in italic, noticeably smaller than the 14-15px used elsewhere
-    in the chart chrome — fine at full size but the first element to lose legibility
-    if scaled down for a mobile-width thumbnail.'
-  - The spec's 'add a scale bar' note is still satisfied only indirectly via the labeled
-    continuous x-axis rather than a dedicated in-plot scale-bar glyph; acceptable
-    but a minor nice-to-have.
-  - No circular/radial layout variant is offered (spec lists it as one option among
-    rectangular); the rectangular phylogram chosen is fully valid and matches most
-    published trees, so this is not a deduction, just unexplored breadth.
+  - 'VQ-03 (both): branch lines render at about 50 % opacity (ECharts'' graph default)
+    and look washed out, the blue and amber clades dim on #1A1A17 → full-opacity branches
+    (opacity 1). Likely cause: series lineStyle.opacity not set on the graph series.'
+  - 'SC-04 (both): the root, Anthropoidea and Catarrhini split markers render in Prosimians
+    green although they belong to no clade, and the grey backbone has no key → split
+    markers in the muted grey of their branches. Likely cause: data items with category
+    undefined fall back to the series'' first palette color.'
+  - 'VQ-05 (both): grid.right 300 leaves an empty band of roughly 500 px (full size)
+    right of the longest tip label ''Chimpanzee'' → about 200 (−100). Likely cause:
+    grid right: 300.'
+  - 'Suggestion: a radial layout (polar coordinates) would show off another ECharts
+    coordinate system.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Bold dark title "tree-phylogenetic · javascript · echarts · anyplot.ai" centered at top; 4-item legend below (Prosimians, New World Monkeys, Old World Monkeys, Apes (Hominoidea)) with matching swatch colors; x-axis labeled "Evolutionary distance (substitutions per site)" with clear tick labels (0-0.7) and subtle vertical gridlines. All chrome text is dark ink on the light surface and fully readable.
-      Data: Rectangular cladogram with right-angle branch routing. First clade (Prosimians) uses brand green #009E73; the other three clades use violet, blue, and amber. Deep/unclustered splits (root and the Anthropoidea internal branch) render in muted grey, visually distinct from the four highlighted clades. 11 species leaf labels sit to the right of their nodes in dark ink with no overlap. A small italic grey annotation calls out the shortest split (Human-Chimpanzee, 0.018) near the bottom-right without colliding with any branch or label.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title "tree-phylogenetic · javascript · echarts · anyplot.ai" centred at top; four-entry clade legend below it; x-axis "Evolutionary distance (substitutions per site)" with ticks 0-0.7 and subtle vertical grid; all text dark and readable.
+      Data: rectangular phylogram of 11 primates with right-angled branches; Prosimians #009E73 (first series), New World Monkeys #C475FD, Old World Monkeys #4467A3, Apes #BD8233, grey unclustered backbone; tip markers 16 px with dark labels, split markers 9 px. Branches look faded at half opacity; the root, Anthropoidea and Catarrhini split dots are green. 14 px italic callout "Shortest internal branch: Human-Chimp (0.020)" sits clear of the branches left of the Human-Chimp node. Empty band right of the tip labels.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Same title, legend, and axis text flip to light ink (white/near-white) and remain fully legible against the dark surface — no dark-on-dark failures anywhere (title, legend, axis label, tick labels, leaf labels, and the italic callout are all clearly visible).
-      Data: Branch and node colors (green #009E73, violet, blue, amber, muted grey) are pixel-identical to the light render — only the background/chrome flipped, confirming correct theme-adaptive implementation. Layout and topology are identical to the light render.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, legend and tip labels in light ink; ticks, axis title and callout in soft light ink; no dark-on-dark text.
+      Data: categorical clade colors identical to the light render; the half-opacity branches read dimmer on the dark page (blue and amber most), markers stay bright.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All chrome text and leaf labels readable in both themes; the italic
-          12px focal-callout is the smallest element and the first to strain at mobile
-          scale.
+        comment: All sizes explicit (title 22, tips 15, legend 15, ticks 14, callout
+          14); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between labels, branches, legend, or the new focal-point
-          annotation.
+        comment: Callout sits clear of the Apes branches; no tip-label, legend or
+          axis collisions
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
         passed: true
-        comment: Leaf nodes (16px) vs internal nodes (9px) sized to hierarchy; branch
-          line widths (2.2/3) distinguish muted vs. clade-colored edges.
+        comment: Branch lines render at ECharts' default graph-edge opacity 0.5 and
+          look washed out, most in the dark render (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Four hue-distinct clade colors plus grey; no red-green-only encoding.
+        comment: Four hue- and lightness-distinct clades plus grey backbone, tip labels
+          carry the names
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); nothing clipped; generous right margin
-          for leaf labels.
+        comment: grid.right 300 leaves an empty band right of the longest tip label
+          (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: X-axis descriptive with units; title matches required format.
+        comment: '''Evolutionary distance (substitutions per site)'' with unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First clade = #009E73; remaining clades follow canonical Imprint
-          order; backgrounds correct in both themes.'
+        comment: 'Prosimians #009E73, then #C475FD, #4467A3, #BD8233 in canonical
+          order; muted anchor for backbone; backgrounds and chrome correct in both
+          themes'
     design_excellence:
-      score: 18
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 7
+        score: 5
         max: 8
         passed: true
-        comment: Clade coloring, right-angle corner routing, muted basal branches,
-          and a deliberate focal-point callout show real design intent.
+        comment: Muted backbone against clade colors and a two-tier node size (16
+          px tips, 9 px splits) set a decided hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: No frame/spines, subtle gridlines, generous whitespace, bottom-only
-          axis line.
+        comment: Bottom-only axis line without ticks, tip labels set close to their
+          markers, no frame; right margin oversized
       - id: DE-03
         name: Data Storytelling
-        score: 6
+        score: 3
         max: 6
         passed: true
-        comment: 'Attempt-1 weakness fixed: the Human-Chimpanzee shortest-split callout
-          gives the chart a clear narrative focal point beyond the base clade encoding.'
+        comment: Grey unclustered backbone pushes the four clades forward as the focus;
+          the callout layer earns no credit
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -146,27 +138,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Rectangular phylogram/cladogram with proportional branch lengths.
+        comment: Rectangular phylogram with right-angled branches
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Proportional branch lengths, clade color-coding, labeled scale axis
-          all present.
+        comment: 'C1 proportional lengths, C2 rectangular layout, C3 tip labels, C4
+          labelled distance axis, C5 clade colors with legend: all present'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = cumulative evolutionary distance, Y = leaf order; all 11 species
-          shown.
+        comment: x = cumulative branch length, axis 0-0.7 fits the data with readable
+          0.1 ticks
       - id: SC-04
         name: Title & Legend
-        score: 3
+        score: 2
         max: 3
         passed: true
-        comment: Title format correct; legend labels match clade names exactly.
+        comment: Title correct; unclustered split nodes are drawn in Prosimians green
+          and the grey backbone has no key (defect line)
     data_quality:
       score: 15
       max: 15
@@ -176,21 +169,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Branch lengths, clade grouping, root, leaf labels, scale axis all
-          present.
+        comment: Unequal tip depths, short internal branches, long basal branches,
+          nested clades
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real, neutral primate mtDNA phylogeny with correct taxonomic structure.
+        comment: Primate mtDNA phylogeny, neutral, correct topology
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Branch lengths (0.014-0.32) are plausible substitutions-per-site
-          magnitudes.
+        comment: 'Checked: tips end at 0.60-0.675 matching cumulative sums (e.g. Human
+          0.32+0.14+0.09+0.045+0.035+0.02+0.018=0.668); callout 0.020 matches the
+          Human-Chimp row'
     code_quality:
       score: 10
       max: 10
@@ -200,35 +194,35 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: The recursive walk() function is necessary tree-layout logic, not
-          incidental complexity.
+        comment: Data -> Plot top to bottom; recursive walk() is a layout computation,
+          colorFor() a short helper
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully hardcoded, deterministic tree data.
+        comment: Deterministic hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; uses the global echarts only.
+        comment: No imports, global echarts
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI; appropriate complexity for a custom tree layout.
+        comment: Shortest branch computed from data rather than hard-coded; appropriate
+          complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: animation:false, no explicit width/height/devicePixelRatio on init,
-          correct mount-node contract.
+        comment: '#container mount, animation:false, current API'
     library_mastery:
-      score: 8
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -236,23 +230,30 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Well-justified use of the graph series on cartesian2d for true quantitative
-          branch-length positioning, since the native tree series can't do that.
+        comment: graph series on cartesian2d with categories bound to the legend,
+          so legend toggling and clade colors come from ECharts itself
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: 'Attempt-1 weakness fixed: tooltip formatter, emphasis.focus:''adjacency'',
-          and matching blur states now showcase ECharts'' interaction model.'
+        comment: emphasis.focus 'adjacency' with blur states traces a lineage on hover;
+          rich tooltip formatter
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-14T18:42:06Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - hover-tooltips
+  - html-export
+  - custom-legend
   patterns:
   - data-generation
   dataprep:
   - cumulative-sum
   styling:
   - minimal-chrome
+  - alpha-blending

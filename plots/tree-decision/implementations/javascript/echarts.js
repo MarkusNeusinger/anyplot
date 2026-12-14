@@ -1,101 +1,152 @@
 // anyplot.ai
 // tree-decision: Decision Tree Visualization with Probabilities
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 92/100 | Created: 2026-08-26
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-14
 
 const t = window.ANYPLOT_TOKENS;
 const W = window.ANYPLOT_SIZE.width;
 const H = window.ANYPLOT_SIZE.height;
 
-// --- Data: a two-stage product-launch investment decision -------------------
-// Mirrors the spec's node schema directly (node_id/node_type/parent_id/
-// branch_label/probability/payoff/emv/pruned), values in $ thousands. EMV is
-// rolled back from the terminal payoffs: at each chance node it's the
-// probability-weighted average of its children; at each decision node it's
-// the max EMV among its option children (the losing option is "pruned").
-const records = [
-  { node_id: "d1", node_type: "decision", parent_id: null, name: "Launch investment?", branch_label: null, probability: null, payoff: null, emv: 352, pruned: false },
-  { node_id: "t_hold", node_type: "terminal", parent_id: "d1", name: "Hold — no investment", branch_label: "Don't invest", probability: null, payoff: 0, emv: null, pruned: true },
-  { node_id: "c1", node_type: "chance", parent_id: "d1", name: "Market demand", branch_label: "Invest ($200k)", probability: null, payoff: null, emv: 352, pruned: false },
-  { node_id: "t_low", node_type: "terminal", parent_id: "c1", name: "Low demand", branch_label: "Low demand", probability: 0.4, payoff: -80, emv: null, pruned: false },
-  { node_id: "d2", node_type: "decision", parent_id: "c1", name: "Expand capacity?", branch_label: "High demand", probability: 0.6, payoff: null, emv: 640, pruned: false },
-  { node_id: "t_noexp", node_type: "terminal", parent_id: "d2", name: "Hold capacity", branch_label: "Don't expand", probability: null, payoff: 300, emv: null, pruned: true },
-  { node_id: "c2", node_type: "chance", parent_id: "d2", name: "Demand sustained?", branch_label: "Expand (+$150k)", probability: null, payoff: null, emv: 640, pruned: false },
-  { node_id: "t_decline", node_type: "terminal", parent_id: "c2", name: "Demand declines", branch_label: "Declines", probability: 0.3, payoff: 150, emv: null, pruned: false },
-  { node_id: "t_sustain", node_type: "terminal", parent_id: "c2", name: "Demand sustained", branch_label: "Sustained", probability: 0.7, payoff: 850, emv: null, pruned: false },
+// Columns: set these to your data's column names
+const NODE_ID = "node_id"; // role: node_id
+const NODE_TYPE = "node_type"; // role: node_type
+const PARENT_ID = "parent_id"; // role: parent_id
+const BRANCH = "branch_label"; // role: branch_label
+const PROBABILITY = "probability"; // role: probability
+const PAYOFF = "payoff"; // role: payoff
+const EMV = "emv"; // role: emv
+const PRUNED = "pruned"; // role: pruned
+const NODE_NAME = "name"; // role: extra
+
+// Data: a two-stage product-launch investment decision, values in $ thousands.
+// EMV is rolled back from the terminal payoffs: at a chance node it is the
+// probability-weighted average of its children, at a decision node the best
+// option's EMV (the losing option is pruned).
+const data = [
+  { [NODE_ID]: "d1", [NODE_TYPE]: "decision", [PARENT_ID]: null, [NODE_NAME]: "Launch investment?", [BRANCH]: null, [PROBABILITY]: null, [PAYOFF]: null, [EMV]: 352, [PRUNED]: false },
+  { [NODE_ID]: "t_hold", [NODE_TYPE]: "terminal", [PARENT_ID]: "d1", [NODE_NAME]: "Hold — no investment", [BRANCH]: "Don't invest", [PROBABILITY]: null, [PAYOFF]: 0, [EMV]: null, [PRUNED]: true },
+  { [NODE_ID]: "c1", [NODE_TYPE]: "chance", [PARENT_ID]: "d1", [NODE_NAME]: "Market demand", [BRANCH]: "Invest ($200k)", [PROBABILITY]: null, [PAYOFF]: null, [EMV]: 352, [PRUNED]: false },
+  { [NODE_ID]: "t_low", [NODE_TYPE]: "terminal", [PARENT_ID]: "c1", [NODE_NAME]: "Low demand", [BRANCH]: "Low demand", [PROBABILITY]: 0.4, [PAYOFF]: -80, [EMV]: null, [PRUNED]: false },
+  { [NODE_ID]: "d2", [NODE_TYPE]: "decision", [PARENT_ID]: "c1", [NODE_NAME]: "Expand capacity?", [BRANCH]: "High demand", [PROBABILITY]: 0.6, [PAYOFF]: null, [EMV]: 640, [PRUNED]: false },
+  { [NODE_ID]: "t_noexp", [NODE_TYPE]: "terminal", [PARENT_ID]: "d2", [NODE_NAME]: "Hold capacity", [BRANCH]: "Don't expand", [PROBABILITY]: null, [PAYOFF]: 300, [EMV]: null, [PRUNED]: true },
+  { [NODE_ID]: "c2", [NODE_TYPE]: "chance", [PARENT_ID]: "d2", [NODE_NAME]: "Demand sustained?", [BRANCH]: "Expand (+$150k)", [PROBABILITY]: null, [PAYOFF]: null, [EMV]: 640, [PRUNED]: false },
+  { [NODE_ID]: "t_decline", [NODE_TYPE]: "terminal", [PARENT_ID]: "c2", [NODE_NAME]: "Demand declines", [BRANCH]: "Declines", [PROBABILITY]: 0.3, [PAYOFF]: 150, [EMV]: null, [PRUNED]: false },
+  { [NODE_ID]: "t_sustain", [NODE_TYPE]: "terminal", [PARENT_ID]: "c2", [NODE_NAME]: "Demand sustained", [BRANCH]: "Sustained", [PROBABILITY]: 0.7, [PAYOFF]: 850, [EMV]: null, [PRUNED]: false },
 ];
 
-// --- Layout: fixed left-to-right coordinates as fractions of the mount ------
-const COL = [0.08, 0.28, 0.48, 0.68, 0.87].map((f) => f * W);
-const ROW = {
-  d1: 0.69, t_hold: 0.84,
-  c1: 0.54, t_low: 0.68,
-  d2: 0.40, t_noexp: 0.52,
-  c2: 0.28, t_decline: 0.36, t_sustain: 0.20,
-};
-const COL_OF = { d1: 0, t_hold: 1, c1: 1, t_low: 2, d2: 2, t_noexp: 3, c2: 3, t_decline: 4, t_sustain: 4 };
+// Plot: reads only data and the constants above
+const money = (v) => `${v < 0 ? "-" : ""}$${Math.abs(v)}k`;
 
-// --- Visual mapping per node type -------------------------------------------
+// Layout from the tree: depth sets the column, leaves are spread evenly down the
+// canvas (last child on top), a parent sits at the mean height of its children.
+const childrenOf = (id) => data.filter((d) => d[PARENT_ID] === id).reverse();
+const depth = {};
+const row = {};
+let leafCount = 0;
+const place = (id, level) => {
+  if (id in depth) return; // a malformed table must not loop
+  depth[id] = level;
+  const kids = childrenOf(id);
+  if (kids.length === 0) {
+    row[id] = leafCount++;
+    return;
+  }
+  kids.forEach((k) => place(k[NODE_ID], level + 1));
+  row[id] = kids.reduce((sum, k) => sum + row[k[NODE_ID]], 0) / kids.length;
+};
+const ids = new Set(data.map((d) => d[NODE_ID]));
+const roots = data.filter((d) => d[PARENT_ID] == null || !ids.has(d[PARENT_ID]));
+roots.forEach((d) => place(d[NODE_ID], 0));
+data.forEach((d) => place(d[NODE_ID], 0));
+const isLeaf = (d) => childrenOf(d[NODE_ID]).length === 0;
+const maxDepth = Math.max(...Object.values(depth));
+const px = (id) => (0.08 + (0.79 * depth[id]) / maxDepth) * W;
+const py = (id) => (0.2 + (0.64 * row[id]) / Math.max(1, leafCount - 1)) * H;
+
 const SYMBOL = { decision: "rect", chance: "circle", terminal: "triangle" };
 const SIZE = { decision: 52, chance: 52, terminal: [40, 40] };
 const CATEGORY = { decision: 0, chance: 1, terminal: 2 };
-const money = (v) => `${v < 0 ? "-" : ""}$${Math.abs(v)}k`;
+const CATEGORY_NAMES = ["Decision node", "Chance node", "Terminal node"];
 
-const nodes = records.map((r) => ({
-  id: r.node_id,
-  name: r.name,
-  x: COL[COL_OF[r.node_id]],
-  y: ROW[r.node_id] * H,
-  symbol: SYMBOL[r.node_type],
-  symbolSize: SIZE[r.node_type],
-  symbolRotate: r.node_type === "terminal" ? 90 : 0, // right-pointing triangle
-  category: CATEGORY[r.node_type],
-  itemStyle: { color: t.palette[CATEGORY[r.node_type]], opacity: r.pruned ? 0.4 : 1 },
+const nodes = data.filter((d, i) => data.findIndex((e) => e[NODE_ID] === d[NODE_ID]) === i).map((d) => ({
+  id: d[NODE_ID],
+  name: d[NODE_NAME],
+  x: px(d[NODE_ID]),
+  y: py(d[NODE_ID]),
+  symbol: SYMBOL[d[NODE_TYPE]] ?? "circle",
+  symbolSize: SIZE[d[NODE_TYPE]] ?? 40,
+  symbolRotate: isLeaf(d) ? 90 : 0, // right-pointing triangle
+  category: (CATEGORY[d[NODE_TYPE]] ?? 1),
+  itemStyle: { color: t.palette[(CATEGORY[d[NODE_TYPE]] ?? 1)], opacity: d[PRUNED] ? 0.4 : 1 },
   label: {
     show: true,
     position: "top",
-    distance: r.node_type === "terminal" ? 12 : 14,
-    formatter: r.node_type === "terminal" ? `{name|${r.name}}\n{val|${money(r.payoff)}}` : `{name|${r.name}}\n{val|EMV ${money(r.emv)}}`,
+    distance: isLeaf(d) ? 12 : 14,
+    formatter:
+      isLeaf(d)
+        ? `{name|${d[NODE_NAME]}}\n{val|${money(d[PAYOFF])}}`
+        : `{name|${d[NODE_NAME]}}\n{val|EMV ${money(d[EMV])}}`,
     rich: {
       name: { color: t.ink, fontSize: 14, fontWeight: 600, lineHeight: 18, align: "center" },
       val: { color: t.inkSoft, fontSize: 12, lineHeight: 16, align: "center" },
     },
   },
-  record: r,
 }));
 
-const byId = Object.fromEntries(records.map((r) => [r.node_id, r]));
-const links = records
-  .filter((r) => r.parent_id !== null)
-  .map((r) => {
-    const branchText = r.probability !== null ? `${r.branch_label}\np = ${r.probability.toFixed(2)}` : r.branch_label;
-    return {
-      source: r.parent_id,
-      target: r.node_id,
-      lineStyle: {
-        color: r.pruned ? t.inkSoft : t.ink,
-        width: r.pruned ? 2 : 2.5,
-        type: r.pruned ? "dashed" : "solid",
-        opacity: r.pruned ? 0.45 : 0.85,
-        curveness: 0,
-      },
-      label: {
-        show: true,
-        formatter: branchText,
-        fontSize: 12,
-        color: r.pruned ? t.inkSoft : t.ink,
-        opacity: r.pruned ? 0.6 : 1,
-      },
-    };
-  });
-
-// --- Init ---------------------------------------------------------------------
-const chart = echarts.init(document.getElementById("container"));
-chart.on("finished", () => {
-  window.__anyplotReady = true;
+const known = new Set(nodes.map((n) => n.id));
+const branches = data.filter((d) => known.has(d[PARENT_ID]) && known.has(d[NODE_ID]) && d[PARENT_ID] !== d[NODE_ID]);
+const links = branches.map((d) => {
+  const branchText = d[PROBABILITY] !== null ? `${d[BRANCH]}\np = ${d[PROBABILITY].toFixed(2)}` : d[BRANCH];
+  return {
+    source: d[PARENT_ID],
+    target: d[NODE_ID],
+    lineStyle: {
+      color: d[PRUNED] ? t.inkSoft : t.ink,
+      width: d[PRUNED] ? 2 : 2.5,
+      type: d[PRUNED] ? "dashed" : "solid",
+      opacity: d[PRUNED] ? 0.45 : 0.85,
+      curveness: 0,
+    },
+    label: {
+      show: true,
+      formatter: branchText,
+      fontSize: 12,
+      color: d[PRUNED] ? t.inkSoft : t.ink,
+      opacity: d[PRUNED] ? 0.6 : 1,
+    },
+  };
 });
 
-// --- Option ---------------------------------------------------------------
+// Double-strike on every pruned branch: two short slashes across the edge,
+// placed past the branch label, three quarters of the way to the child.
+const STRIKE_AT = 0.72;
+const STRIKE_HALF = 15;
+const STRIKE_GAP = 6;
+const strikesFor = (toPixel) =>
+  branches
+  .filter((d) => d[PRUNED])
+  .flatMap((d) => {
+    const [x0, y0] = toPixel(d[PARENT_ID]);
+    const [x1, y1] = toPixel(d[NODE_ID]);
+    const len = Math.hypot(x1 - x0, y1 - y0);
+    const [ux, uy] = [(x1 - x0) / len, (y1 - y0) / len];
+    const [nx, ny] = [-uy, ux];
+    return [-STRIKE_GAP, STRIKE_GAP].map((shift) => {
+      const cx = x0 + (x1 - x0) * STRIKE_AT + ux * shift;
+      const cy = y0 + (y1 - y0) * STRIKE_AT + uy * shift;
+      // tilt the slash 35° off the edge's normal so it reads as a strike, not a tick
+      const [sx, sy] = [nx * Math.cos(0.6) + ux * Math.sin(0.6), ny * Math.cos(0.6) + uy * Math.sin(0.6)];
+      return {
+        type: "line",
+        shape: { x1: cx - sx * STRIKE_HALF, y1: cy - sy * STRIKE_HALF, x2: cx + sx * STRIKE_HALF, y2: cy + sy * STRIKE_HALF },
+        style: { stroke: t.inkSoft, lineWidth: 3, lineCap: "round" },
+        silent: true,
+      };
+    });
+  });
+
+const chart = echarts.init(document.getElementById("container"));
+
 chart.setOption({
   animation: false,
   color: t.palette,
@@ -107,42 +158,47 @@ chart.setOption({
     textStyle: { color: t.ink, fontSize: 22, fontWeight: 500 },
   },
   legend: {
-    data: ["Decision node", "Chance node", "Terminal node"],
+    data: CATEGORY_NAMES,
     top: 70,
     left: "center",
     textStyle: { color: t.inkSoft, fontSize: 13 },
     itemWidth: 16,
     itemHeight: 16,
   },
-  graphic: [
-    {
-      type: "text",
-      left: 40,
-      bottom: 24,
-      style: {
-        text: "Dashed, faded branches = rejected alternative (not on the optimal path)",
-        fill: t.inkSoft,
-        fontSize: 13,
-      },
-    },
-  ],
   series: [
     {
       type: "graph",
       layout: "none",
-      coordinateSystem: undefined,
       roam: false,
       data: nodes,
       links: links,
-      categories: [
-        { name: "Decision node", itemStyle: { color: t.palette[0] } },
-        { name: "Chance node", itemStyle: { color: t.palette[1] } },
-        { name: "Terminal node", itemStyle: { color: t.palette[2] } },
-      ],
+      categories: CATEGORY_NAMES.map((name, i) => ({ name, itemStyle: { color: t.palette[i] } })),
       edgeSymbol: ["none", "arrow"],
       edgeSymbolSize: [0, 10],
       label: { show: true },
       emphasis: { disabled: true },
     },
   ],
+});
+
+// The graph series maps its x/y into the canvas itself, so the strike marks take
+// their endpoints from the series' own pixel mapping.
+const nodeById = Object.fromEntries(nodes.map((n) => [n.id, n]));
+chart.setOption({
+  graphic: [
+    ...strikesFor((id) => chart.convertToPixel({ seriesIndex: 0 }, [nodeById[id].x, nodeById[id].y])),
+    {
+      type: "text",
+      left: 40,
+      bottom: 24,
+      style: {
+        text: "Dashed, faded, struck-through branches = rejected alternative (not on the optimal path)",
+        fill: t.inkSoft,
+        fontSize: 13,
+      },
+    },
+  ],
+});
+chart.on("finished", () => {
+  window.__anyplotReady = true;
 });
