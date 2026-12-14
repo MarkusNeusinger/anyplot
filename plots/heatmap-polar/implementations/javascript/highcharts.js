@@ -1,7 +1,7 @@
 // anyplot.ai
 // heatmap-polar: Polar Heatmap for Cyclic Two-Dimensional Data
 // Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 90/100 | Created: 2026-09-05
+// Quality: pending | Created: 2026-09-05
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
