@@ -1,7 +1,7 @@
 // anyplot.ai
 // pyramid-basic: Basic Pyramid Chart
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-14
+// Quality: 85/100 | Updated: 2026-12-14
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -45,7 +45,7 @@ const valueAxis = (gridIndex, inverse) => ({
   name: "Population (thousands)",
   nameLocation: "middle",
   nameGap: 40,
-  nameTextStyle: { color: t.inkSoft, fontSize: 13 },
+  nameTextStyle: { color: t.inkSoft, fontSize: 16 },
   axisLabel: { color: t.inkSoft, fontSize: 14 },
   axisLine: { lineStyle: { color: t.grid, width: 1 } },
   splitLine: { lineStyle: { color: t.grid } },

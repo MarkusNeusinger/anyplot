@@ -2,9 +2,9 @@ library: echarts
 language: javascript
 specification_id: pyramid-basic
 created: '2026-09-05T12:24:04Z'
-updated: '2026-12-14T16:34:09Z'
+updated: '2026-12-14T16:41:18Z'
 generated_by: claude-sonnet
-workflow_run: 49334920218
+workflow_run: 49336872820
 issue: 1000
 language_version: 22.23.5
 library_version: 6.1.0
@@ -12,59 +12,56 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/pyramid-b
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/pyramid-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/pyramid-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/pyramid-basic/javascript/echarts/plot-dark.html
-quality_score: 84
+quality_score: 85
 review:
   strengths:
   - Three linked ECharts grids (inverted value axis on the left, label gutter, normal
-    value axis on the right) put the age-group category axis on the pyramid's central
-    spine, with each label centred in its own gutter and level with its pair of bars
+    value axis on the right) put the age-group axis on the pyramid's central spine,
+    each label centred and level with its pair of bars
   - One symmetric scale computed from the data (axisMax rounded up to the next 10)
-    drives both value axes, and the inverted left axis shows positive magnitudes 50…0
-    instead of negative numbers
-  - 'Imprint palette in canonical order: Male #009E73, Female lavender, identical
-    in both themes; chrome threaded from ANYPLOT_TOKENS so both renders are fully
+    drives both value axes; the inverted left axis shows positive magnitudes instead
+    of negative numbers
+  - 'Imprint palette in canonical order (Male #009E73, Female lavender), identical
+    in both themes; all chrome threaded from ANYPLOT_TOKENS so both renders are fully
     legible'
-  - 'Clean basic variant: two mirrored series only, no overlays, bands or callouts'
-  - 'Adaptable structure: role constants above one Data block of records, plot code
-    reads only the data and the constants; native axis tooltip with shadow pointer
-    in the HTML'
+  - 'Explicit, balanced type scale: 22 px title, 16 px axis titles, 14 px ticks, category
+    labels and legend'
+  - 'Clean basic variant with adaptable structure: role constants, one Data block
+    of records, native axis tooltip with shadow pointer in the HTML'
   weaknesses:
-  - 'VQ-01 (both): the two ''Population (thousands)'' axis titles are set at 13 px,
-    below the ~16 px axis-title reference for the JavaScript family, and read smaller
-    than the 14 px tick labels beneath them → 16 px (+3 px). Likely cause: nameTextStyle
-    fontSize: 13 in the valueAxis helper.'
   - 'Suggestion: the legend text could use t.ink at 16 px, as the ECharts chrome mapping
     shows, to give the side names a little more presence.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white, matches #FAF8F1.
-      Chrome: bold centred title "pyramid-basic · javascript · echarts · anyplot.ai" in dark ink; legend "Male / Female" below it; age-group labels 0-9 … 70+ centred in a central gutter, ascending bottom to top and level with their bars; both value axes tick 0–50 (left axis inverted, 50 at the outer edge) with "Population (thousands)" names; subtle vertical split lines. All text readable.
+      Chrome: bold centred title "pyramid-basic · javascript · echarts · anyplot.ai" in dark ink; legend "Male / Female" below it; age-group labels 0-9 ... 70+ centred in a central gutter, ascending bottom to top and level with their bars; both value axes tick 0-50 (left axis inverted, 50 at the outer edge) with "Population (thousands)" axis titles at 16 px, now slightly larger than the 14 px ticks; subtle vertical split lines. All text readable.
       Data: Male bars extend left in brand green #009E73, Female bars extend right in Imprint lavender; bulge at 20-29, females exceed males in the oldest cohorts. No overlays, bands or annotations.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black, matches #1A1A17.
-      Chrome: title, legend, category labels, tick labels and axis names flip to light ink; split lines subtle dark grey. No dark-on-dark text.
+      Chrome: title, legend, category labels, tick labels and axis titles flip to light ink; split lines subtle dark grey. No dark-on-dark text.
       Data: bar colours identical to the light render (#009E73 and lavender); only chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title 22 px, ticks and labels 14 px readable in both themes; axis
-          titles at 13 px sit below the ~16 px reference (defect line)
+        comment: 'Explicit sizes: title 22 px, axis titles 16 px, ticks/labels/legend
+          14 px; all readable in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Labels centred in their own gutter, clear of the bars; no collisions
+        comment: Age-group labels sit in their own central gutter, clear of the bars;
+          no collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -84,21 +81,21 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; the three grids fill the width with balanced
+        comment: Canvas gate passed; the three grids span the width with balanced
           margins, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Population (thousands)'' with plain 0–50 ticks, consistent unit'
+        comment: '''Population (thousands)'' on both value axes, with unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Male #009E73, Female Imprint position 2, identical across themes;
-          correct backgrounds'
+          #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
       score: 9
       max: 20
@@ -108,21 +105,22 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: Style-guide baseline, nothing beyond it
+        comment: The style-guide baseline, nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Labels centred in a dedicated gutter with no spine line, value axis
-          lines muted to the grid colour so the bars meet a clean central gap
+        comment: Category labels centred in a dedicated spine-free gutter and value
+          axis lines muted to the grid colour, so the two halves meet a clean central
+          gap
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
-        comment: Data displayed, no hierarchy chosen beyond the Notes (correct for
-          a basic variant)
+        passed: true
+        comment: Data displayed, no hierarchy chosen beyond the Notes (appropriate
+          for the basic variant)
     spec_compliance:
       score: 15
       max: 15
@@ -132,26 +130,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Mirrored pyramid, basic variant only
+        comment: 'Mirrored pyramid, basic variant only: two series, no overlays (C5)'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Opposing bars, symmetric scale, distinct side colours, central labels,
-          legend; C1–C5 all met
+        comment: Opposing bars from a shared centre (C1), one symmetric 0-50 scale
+          with positive ticks on both sides (C2), one colour per side plus legend
+          (C3), age groups ascending bottom to top and level with their bars (C4)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Bars from zero at the spine, lengths at their values, both axes 0–50
+        comment: Bars start at zero at the spine, lengths at their values; both axes
+          0-50 from data-derived axisMax
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend names both sides
+        comment: Mandated title; legend names Male and Female
     data_quality:
       score: 15
       max: 15
@@ -161,7 +161,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 8 age groups, both sides, visible asymmetry in older cohorts
+        comment: '8 age groups, bulge at 20-29, females outnumber males in older cohorts:
+          the asymmetry the chart exists to show'
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -173,8 +174,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 15–47 thousand per cohort, plausible for a mid-size town; no Check
-          values in the Notes
+        comment: 15-47 thousand per cohort, plausible for a mid-size town; the spec
+          has no Check values
     code_quality:
       score: 10
       max: 10
@@ -202,13 +203,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Lean; axis max derived from the data
+        comment: Lean; axis max derived from the data, no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract, animation false, no size/devicePixelRatio
+        comment: Mount-node contract, animation false, no explicit size or devicePixelRatio
     library_mastery:
       score: 6
       max: 10
@@ -218,27 +219,28 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Grid/xAxis/yAxis arrays with gridIndex, xAxisIndex and yAxisIndex
-          wiring, palette passed as color
+        comment: Grid/xAxis/yAxis arrays wired with gridIndex, xAxisIndex and yAxisIndex;
+          inverse value axis gives positive magnitudes on the left; palette passed
+          as color
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: Linked multi-grid layout with an inverse value axis and a hidden
-          helper axis for the label gutter
+        passed: true
+        comment: Linked multi-grid layout with a hidden helper axis for the label
+          gutter; axis tooltip with shadow pointer in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-14T16:30:53Z'
+  rendered_at: '2026-12-14T16:38:28Z'
 impl_tags:
   dependencies: []
   techniques:
   - subplots
   - hover-tooltips
   - html-export
-  patterns:
-  - data-generation
+  patterns: []
   dataprep: []
   styling:
+  - minimal-chrome
   - grid-styling
