@@ -2,125 +2,124 @@ library: echarts
 language: javascript
 specification_id: spectrum-nmr
 created: '2026-06-03T12:24:30Z'
-updated: '2026-06-03T12:45:39Z'
+updated: '2026-12-14T18:00:15Z'
 generated_by: claude-sonnet
-workflow_run: 26883742161
+workflow_run: 49353572148
 issue: 4676
-language_version: 22.22.3
-library_version: 5.5.1
+language_version: 22.23.5
+library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/spectrum-nmr/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/spectrum-nmr/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/spectrum-nmr/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/spectrum-nmr/javascript/echarts/plot-dark.html
-quality_score: 88
+quality_score: 84
 review:
   strengths:
-  - Scientifically accurate Lorentzian peak simulation with correct J-coupling constants
-    and 1:2:1 / 1:3:3:1 intensity ratios for triplet/quartet
-  - Both themes render correctly with proper token usage — no dark-on-dark or light-on-light
-    failures
-  - 'Full spec compliance: reversed x-axis, TMS reference, all required splitting
-    patterns and peak labels'
-  - Clean NMR-appropriate styling (hidden y-axis tick labels, subtle grid, gradient
-    fill)
+  - 'Physically grounded data: Lorentzian lines with J = 7 Hz at 300 MHz give 1:2:1
+    and 1:3:3:1 multiplets, evenly spaced and resolved'
+  - Peak labels are anchored to the computed trace maximum near each group, so every
+    label sits clear above its multiplet in both themes
+  - Native markPoint annotations with data-coordinate anchors and an inverse value
+    axis for the NMR convention
+  - Theme tokens threaded through all chrome; both renders fully legible
   weaknesses:
-  - markPoint annotation fontSize (13) is slightly small for mobile readability; consider
-    increasing to 15
-  - 'DE-02: Visual refinement could be stronger — consider hiding the x-axis spine
-    line for a fully floating spectrum look common in scientific NMR plots'
-  - 'LM-02: markLine could enhance storytelling by adding a horizontal zero-intensity
-    baseline marker; tooltip (present in interactive HTML output) could show exact
-    ppm/intensity on hover'
+  - 'SC-03 (both): x ticks fall on half-ppm values (4.5, 3.5 … −0.5), so 0 ppm (TMS)
+    and the integer shifts have no tick to read against → ticks on integer ppm (4,
+    3, 2, 1, 0). Likely cause: xAxis min −0.5 with interval: 1 starts the tick sequence
+    at −0.5.'
+  - 'Suggestion: peak labels at 13 px could match the 14 px tick labels.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct light theme surface
-      Chrome: Title "spectrum-nmr · javascript · echarts · anyplot.ai" in dark ink, centered, clearly readable. X-axis label "Chemical Shift (ppm)" visible at bottom. Y-axis label "Intensity (a.u.)" rotated on left, readable. X-axis tick labels (4.5, 4, 3.5, 3, 2.5, 2, 1.5, 1, 0.5, 0, -0.5) in dark soft ink, readable. Y-axis tick labels hidden (intentional NMR style). Peak annotations (CH₂, CH₃, OH, TMS) in dark ink, all readable.
-      Data: Brand green (#009E73) NMR spectrum line with subtle gradient fill. Four peak groups visible: CH₂ quartet ~3.69 ppm (tallest), CH₃ triplet ~1.17 ppm (tall), OH broad singlet ~2.61 ppm (medium), TMS singlet ~0.00 ppm (small). Reversed x-axis correct (high ppm on left).
+      Background: warm off-white #FAF8F1.
+      Chrome: centered title "spectrum-nmr · javascript · echarts · anyplot.ai" in dark ink; x axis title "Chemical Shift (ppm)" and rotated y title "Intensity (a.u.)" in soft ink; x ticks 4.5, 3.5, 2.5, 1.5, 0.5, −0.5 on a reversed axis; y ticks hidden; vertical dashed grid. All readable.
+      Data: one #009E73 trace with a faint green gradient fill: CH₂ quartet near 3.69 ppm (tallest, inner lines taller than outer), broad OH singlet at 2.61, CH₃ triplet at 1.17 (tall center, two shorter sides), small sharp TMS line at 0.00 near the right end. Four labels with green dots sit clearly above each signal.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct dark theme surface
-      Chrome: Title, axis labels, tick labels, and peak annotations all appear in off-white/light text, clearly readable against the dark background. No dark-on-dark failures observed. Dashed grid lines visible and subtle.
-      Data: Brand green (#009E73) spectrum line is identical to light render — data colors unchanged, only chrome flips. All peak groups equally visible on dark background.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles, tick labels and peak labels in light ink, all readable; no dark-on-dark text; dashed grid subtle but visible; baseline axis line light.
+      Data: trace and markPoint dots the same #009E73 as the light render; only chrome flips.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title (22px), axis labels (16px), tick labels (14px) readable in
-          both themes. markPoint fontSize 13 slightly small but acceptable.
+        comment: Title 22 px, axis titles 16 px, ticks 14 px, peak labels 13 px; all
+          readable in both themes, ink tokens thread through
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Peak labels well-spaced, no collisions between labels or data elements.
+        comment: Peak labels sit clear above each multiplet's tallest line; no text
+          collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All Lorentzian peaks sharp and clearly visible; gradient fill is
-          subtle and non-obscuring.
+        comment: 3001-point trace at 2 px, sharp peaks clearly visible; subtle gradient
+          fill; markPoint dots visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Single series brand green #009E73, CVD-safe.'
+        comment: Single brand-green series, high contrast on both surfaces, no color-only
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; generous margins, balanced layout.
+        comment: Canvas gate passed; the spectrum fills the plot area with balanced
+          margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Chemical Shift (ppm) and Intensity (a.u.) with units; correct title
-          format.
+        comment: Chemical Shift (ppm) and Intensity (a.u.) with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'palette[0] (#009E73) as first series; #FAF8F1 light / #1A1A17 dark
-          backgrounds correct.'
+        comment: 'Trace is #009E73; backgrounds #FAF8F1 / #1A1A17; chrome flips correctly'
     design_excellence:
-      score: 12
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Scientifically accurate Lorentzian peaks with J-coupling; gradient
-          fill; clean minimal approach.
+        comment: 'Style-guide baseline: clean typography and hierarchy, nothing decided
+          beyond it'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Y-axis hidden for NMR style; subtle dashed grid; could further remove
-          x-axis spine line.
+        comment: Hidden intensity ticks, axis line and grid, matching NMR convention
+          for an arbitrary-unit axis; vertical-only dashed grid chosen for reading
+          ppm
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: markPoint annotations identify chemical groups; peak height ratios
-          communicate proton count.
+        comment: Labels name the chemical group as well as the shift (CH₃, CH₂, OH,
+          TMS), tying each signal to the molecule beyond the Notes' shift-only labels
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -128,27 +127,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct NMR spectrum as line plot with reversed x-axis.
+        comment: Correct NMR spectrum as one continuous line trace
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: X-axis reversed, sharp Lorentzian peaks, triplet/quartet splitting,
-          peak labels, TMS reference, clean baseline.
+        comment: Reversed x axis, sharp Lorentzian peaks, triplet/quartet/singlet,
+          shift labels, TMS at 0 ppm, clean baseline (C1–C5 all present)
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Chemical shift on x (reversed), intensity on y; all four groups visible.
+        passed: false
+        comment: Shift on reversed x, intensity on y; but ticks fall on half-ppm values
+          (4.5…−0.5), so 0 ppm and the integer shifts carry no tick (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title is spectrum-nmr · javascript · echarts · anyplot.ai; no legend
-          needed for single series.
+        comment: Title in mandated format; single series, no legend needed (N/A)
     data_quality:
       score: 15
       max: 15
@@ -158,21 +157,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Baseline, TMS reference, triplet/quartet/singlet patterns, correct
-          intensity ratios, broad OH peak.
+        comment: Baseline, TMS, 1:2:1 triplet, 1:3:3:1 quartet, broad exchangeable
+          OH singlet, different peak heights
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Ethanol 1H NMR at 300 MHz — scientifically accurate and neutral.
+        comment: Ethanol 1H NMR at 300 MHz, real and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 3001 data points in spec range; -0.5 to 4.5 ppm appropriate for ethanol;
-          realistic amplitudes.
+        comment: Shifts 1.17/2.61/3.69/0.00 ppm match ethanol; J = 7 Hz → 0.0233 ppm
+          at 300 MHz computed, not placed; 3001 points within 1000–8000
     code_quality:
       score: 10
       max: 10
@@ -182,57 +181,63 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Single lorentz() helper justified for DRY physics; rest is flat script.
+        comment: Flat script; one short lorentz() helper above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic; hardcoded physics constants.
+        comment: Deterministic analytic data, no randomness
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; uses browser globals correctly.
+        comment: No imports; uses harness globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; no fake UI.
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'animation: false; echarts.init without explicit size; no devicePixelRatio.'
+        comment: 'echarts.init on #container without size or devicePixelRatio, animation:
+          false'
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: 'Correct patterns: animation: false, showSymbol: false, type: value
-          axes, areaStyle with token mapping.'
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Uses markPoint, areaStyle gradient, inverse axis. Could use markLine
-          for baseline or emphasis styling.
+        comment: 'Idiomatic option object: value axes with inverse: true, showSymbol:
+          false, areaStyle gradient; default level'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: markPoint with data-coord anchors and label formatter for the peak
+          annotations
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-14T17:57:11Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - manual-ticks
+  - html-export
   patterns:
   - data-generation
   dataprep: []
   styling:
-  - alpha-blending
+  - gradient-fill
+  - grid-styling
