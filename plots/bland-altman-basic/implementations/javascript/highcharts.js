@@ -137,7 +137,7 @@ Highcharts.chart("container", {
     scatter: {
       marker: {
         radius: 5,
-        fillOpacity: 0.55,
+        fillColor: Highcharts.color(t.palette[0]).setOpacity(0.55).get(),
         lineWidth: 1,
         lineColor: t.pageBg,
       },
