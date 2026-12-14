@@ -1,15 +1,11 @@
 // anyplot.ai
 // raincloud-basic: Basic Raincloud Plot
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 96/100 | Created: 2026-08-26
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 87/100 | Updated: 2026-12-14
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic LCG) ------------------------------------
-// Reaction time (ms) in a cognitive task, measured under increasing caffeine
-// dosage. "Medium Dose" is a deliberate two-component mixture (responders vs.
-// non-responders) to demonstrate why the cloud (KDE) catches shapes a plain
-// box plot would hide.
+// Deterministic generator, also used for the rain jitter below
 function makeLcg(seed) {
   let state = seed >>> 0;
   return () => {
@@ -19,25 +15,33 @@ function makeLcg(seed) {
 }
 const rand = makeLcg(42);
 
-function randNormal(mean, std) {
+// Columns: set these to your data's column names
+const DOSE = "Caffeine dose"; // role: category
+const REACTION = "Reaction Time (ms)"; // role: value
+
+// Data: replace this block with your own records, one object per row
+// Reaction time (ms) in a cognitive task under increasing caffeine dosage.
+// "Medium Dose" is a deliberate two-component mixture (responders vs.
+// non-responders) that a plain box plot would hide.
+const randNormal = (mean, std) => {
   const u1 = Math.max(rand(), 1e-9);
   const u2 = rand();
-  const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-  return mean + z * std;
-}
-
-const categories = ["Placebo", "Low Dose", "Medium Dose", "High Dose", "Very High Dose"];
-const sampleSizes = [70, 65, 90, 60, 55];
-
-const rawData = [
-  Array.from({ length: sampleSizes[0] }, () => randNormal(520, 42)),
-  Array.from({ length: sampleSizes[1] }, () => randNormal(478, 38)),
-  Array.from({ length: sampleSizes[2] }, () =>
-    rand() < 0.55 ? randNormal(430, 26) : randNormal(505, 30)
-  ),
-  Array.from({ length: sampleSizes[3] }, () => randNormal(452, 48)),
-  Array.from({ length: sampleSizes[4] }, () => randNormal(498, 58)),
+  return mean + Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2) * std;
+};
+const groups = [
+  { name: "Placebo", n: 70, draw: () => randNormal(520, 42) },
+  { name: "Low Dose", n: 65, draw: () => randNormal(478, 38) },
+  { name: "Medium Dose", n: 90, draw: () => (rand() < 0.55 ? randNormal(430, 26) : randNormal(505, 30)) },
+  { name: "High Dose", n: 60, draw: () => randNormal(452, 48) },
+  { name: "Very High Dose", n: 55, draw: () => randNormal(498, 58) },
 ];
+const data = groups.flatMap((g) =>
+  Array.from({ length: g.n }, () => ({ [DOSE]: g.name, [REACTION]: g.draw() }))
+);
+
+// Plot: reads only data and the constants above
+const categories = [...new Set(data.map((d) => d[DOSE]))];
+const rawData = categories.map((c) => data.filter((d) => d[DOSE] === c).map((d) => d[REACTION]));
 
 // --- Statistics helpers -------------------------------------------------
 function quantile(sorted, p) {
@@ -212,7 +216,7 @@ chart.setOption({
   grid: { left: 60, right: 60, top: 100, bottom: 80, containLabel: true },
   xAxis: {
     type: "value",
-    name: "Reaction Time (ms)",
+    name: REACTION,
     nameLocation: "middle",
     nameGap: 40,
     nameTextStyle: { color: t.ink, fontSize: 15 },

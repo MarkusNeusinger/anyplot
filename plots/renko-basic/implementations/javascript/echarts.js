@@ -1,13 +1,12 @@
 // anyplot.ai
 // renko-basic: Basic Renko Chart
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 87/100 | Created: 2026-09-02
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 81/100 | Updated: 2026-12-14
 
 const t = window.ANYPLOT_TOKENS;
 const UP_COLOR = t.palette[0]; // "#009E73" — bullish brick, ALWAYS Imprint position 1
 const DOWN_COLOR = "#AE3030"; // Imprint position 5 — semantic anchor for bearish/loss
 
-// --- Data: simulate daily closes, then convert to Renko bricks -------------
 // Tiny fixed-seed LCG — the browser has no seeded RNG.
 function makeLcg(seed) {
   let state = seed;
@@ -17,37 +16,45 @@ function makeLcg(seed) {
   };
 }
 
+// Constants
+const BRICK_SIZE = 2; // fixed $2 price move per brick
+
+// Columns: set these to your data's column names
+const DATE = "date"; // role: date
+const CLOSE = "close"; // role: close
+
+// Data: replace this block with your own daily closes, one object per row
 const rng = makeLcg(42);
-const brickSize = 2; // fixed $2 price move per brick
 const numDays = 220;
+const start = Date.UTC(2024, 0, 2);
+let price = 150;
+const data = Array.from({ length: numDays }, (_, i) => {
+  if (i > 0) price += (rng() - 0.5) * 3 + 0.08; // slight upward drift random walk
+  return { [DATE]: new Date(start + i * 86400000).toISOString().slice(0, 10), [CLOSE]: price };
+});
 
-const closes = [150];
-for (let i = 1; i < numDays; i++) {
-  const step = (rng() - 0.5) * 3 + 0.08; // slight upward drift random walk
-  closes.push(closes[i - 1] + step);
-}
-
-// Renko conversion: a new brick is emitted only once price has moved a full
-// brickSize away from the last brick's boundary — this is what filters out
-// the day-to-day noise and leaves only significant price action.
+// Plot: Renko conversion — a new brick is emitted only once price has moved a
+// full BRICK_SIZE away from the last brick's boundary, which filters out the
+// day-to-day noise and leaves only significant price action.
+const closes = data.map((d) => d[CLOSE]);
 const bricks = [];
-let level = Math.round(closes[0] / brickSize) * brickSize;
+let level = Math.round(closes[0] / BRICK_SIZE) * BRICK_SIZE;
 for (let i = 1; i < closes.length; i++) {
-  const price = closes[i];
-  while (price - level >= brickSize) {
-    level += brickSize;
-    bricks.push({ low: level - brickSize, high: level, direction: 1 });
+  const close = closes[i];
+  while (close - level >= BRICK_SIZE) {
+    level += BRICK_SIZE;
+    bricks.push({ low: level - BRICK_SIZE, high: level, direction: 1 });
   }
-  while (level - price >= brickSize) {
-    level -= brickSize;
-    bricks.push({ low: level, high: level + brickSize, direction: -1 });
+  while (level - close >= BRICK_SIZE) {
+    level -= BRICK_SIZE;
+    bricks.push({ low: level, high: level + BRICK_SIZE, direction: -1 });
   }
 }
 
 const brickData = bricks.map((b, i) => [i, b.low, b.high, b.direction]);
 const priceLow = Math.min(...bricks.map((b) => b.low));
 const priceHigh = Math.max(...bricks.map((b) => b.high));
-const pricePadding = brickSize * 3;
+const pricePadding = BRICK_SIZE * 3;
 
 // --- Init --------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));

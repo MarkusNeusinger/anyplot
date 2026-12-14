@@ -2,59 +2,47 @@ library: echarts
 language: javascript
 specification_id: qq-basic
 created: '2026-07-24T07:16:00Z'
-updated: '2026-07-24T07:19:58Z'
+updated: '2026-12-14T16:43:08Z'
 generated_by: claude-sonnet
-workflow_run: 30074599218
+workflow_run: 49336968823
 issue: 977
-language_version: 22.23.1
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/qq-basic/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/qq-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/qq-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/qq-basic/javascript/echarts/plot-dark.html
-quality_score: 90
+quality_score: 82
 review:
   strengths:
-  - 'Statistically correct Q-Q plot: Blom''s plotting positions matched to sorted,
-    standardized sample quantiles against a proper inverse-normal-CDF approximation
-    (Acklam''s algorithm), not a naive shortcut.'
-  - 45-degree y=x reference line correctly spans the theoretical-quantile data range
-    and uses the theme-adaptive neutral ink token rather than a data-palette color,
-    matching the style guide's semantic-anchor rule for reference lines.
-  - 'Both renders are fully theme-correct: warm off-white / warm near-black backgrounds,
-    all chrome (title, axis names, ticks, legend, gridlines) readable in both themes,
-    and the brand-green marker color is identical across themes.'
-  - Right-skewed reaction-time dataset (lognormal-like via exp(sigma*z)) gives a genuinely
-    informative Q-Q plot where the tail deviation from the reference line is visible
-    and meaningful, not just noise around the line.
-  - 'Deterministic and reproducible: fixed-seed LCG (seed=42) with no external RNG
-    dependency, appropriate for the browser-only ECharts runtime.'
-  - 'Clean mount-node/harness contract: animation disabled, echarts.init called with
-    no explicit size/devicePixelRatio, single chart instance, satisfying CQ-05 and
-    the canvas gate.'
+  - 'Statistically sound Q-Q construction: sorted, standardized sample quantiles paired
+    with inverse-normal theoretical quantiles, so y = x is the correct reference line
+    for the standardized axes.'
+  - Reference line drawn dashed in the theme's ink token, clearly distinct from the
+    brand-green points in both themes and spanning the whole point pattern; its legend
+    glyph is a matching dashed ink sample.
+  - 'Both renders are theme-correct: warm off-white and warm near-black surfaces,
+    all chrome readable, point color identical across themes.'
+  - Right-skewed reaction-time data makes the bowed pattern and tail departures visible,
+    which is what the plot type is for.
+  - 'Adaptable structure: one sample column constant, a Data block ending in records,
+    plot code that reads only from data, and scale: true value axes that fit any user
+    data.'
   weaknesses:
-  - Three numeric helper functions (makeLcg, standardNormal, invNormCdf) push the
-    script past a strict single-flow KISS structure; largely justified by the lack
-    of a seeded RNG / erfinv in the browser, but keep an eye on further growth.
-  - Styling stays close to the token-driven defaults (standard axisLine/splitLine
-    treatment, no distinctive ECharts-only feature such as a custom legend, visualMap,
-    or graphic annotation calling out the tail deviation) — a bit more visual emphasis
-    on the skewed tails (e.g., a subtle annotation or shaded band) would sharpen the
-    data storytelling and better showcase ECharts' distinctive capabilities.
-  - Legend uses generic default marker styling for the two series; a slightly larger
-    legend text or spacing tweak could improve visual hierarchy against the title,
-    though no actual overlap occurs.
+  - 'Suggestion: the comment at line 63 calls (i + 0.5) / n Blom''s plotting positions;
+    that formula is Hazen''s (Blom is (i + 1 - 3/8) / (n + 1/4)), so correct the comment
+    or switch the formula.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (~#FAF8F1), matches the required light-theme surface.
-      Chrome: Title "qq-basic · javascript · echarts · anyplot.ai" centered at top in dark ink, clearly legible. Legend top-right ("Reaction times" filled green dot, "Reference (y = x)" dashed line with open marker) in dark ink text. X-axis "Theoretical Quantiles" and Y-axis "Sample Quantiles (z-score)" labels in dark ink, tick labels in a slightly softer ink tone, gridlines subtle light gray, axis lines at x=0/y=0 slightly bolder for orientation. All text is readable against the light background.
-      Data: ~120 green (#009E73) scatter points forming a monotonic S-curve, following a black dashed 45-degree reference line down the center, with visible upward/downward deviation at both tails (heavier tails than normal, consistent with the right-skewed reaction-time data). First series is the brand green as required.
+      Background: warm off-white, #FAF8F1.
+      Chrome: centered title "qq-basic · javascript · echarts · anyplot.ai" in dark ink; legend at top right ("Reaction times" green dot, "Reference (y = x)" with a plain two-dash ink line sample); x-axis "Theoretical Quantiles" (-3 to 3), y-axis "Sample Quantiles (z-score)" (-3 to 3), soft-ink tick labels, subtle grid, darker zero axis lines crossing at the origin. All text readable.
+      Data: 120 #009E73 points at 0.8 opacity forming a bowed, right-skewed pattern (lower tail above the line, about -2.05 at theoretical -2.65; upper tail above it, about 2.8 at 2.65); a black dashed y = x line from about (-2.65, -2.65) to (2.65, 2.65). Both tails inside the plot area.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (~#1A1A17), matches the required dark-theme surface.
-      Chrome: Same title, legend, and axis labels now rendered in light ink (off-white), clearly legible against the dark background. Reference line rendered in light/near-white dashed strokes (theme-adaptive neutral token) instead of black. Gridlines subtle, still visible but not dominant. No dark-on-dark or light-on-light failures observed anywhere.
-      Data: Scatter points are the identical green (#009E73) as in the light render — confirmed unchanged across themes, satisfying the Imprint palette identity requirement. Same S-curve shape and tail deviation pattern as the light render.
+      Background: warm near-black, #1A1A17.
+      Chrome: same title, legend and axis names in light ink, soft light tick labels, subtle grid, light zero axis lines. No dark-on-dark text. The reference legend glyph is a light dashed sample matching the line.
+      Data: points the identical #009E73 as in the light render; reference line flips to a light dashed ink line and stays clearly visible. Same point pattern.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -66,76 +54,74 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text (title, legend, axis names, ticks) explicitly sized and
-          clearly readable in both themes.
+        comment: Title 22 px, axis names 16 px, ticks 14 px, legend 15 px, all set
+          explicitly and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Title, legend, axes, and data are all cleanly separated with no collisions.
+        comment: No text collisions; slight marker overlap in the dense centre is
+          handled by 0.8 opacity and hides nothing
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: symbolSize 12 with opacity 0.8 is well-suited to n=120 points; no
-          overplotting issues.
+        comment: 120 points at 12 px are well sized; the reference-line legend glyph
+          is a dashed ink sample that matches the plotted line in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Brand green marker vs. neutral dashed reference line gives strong,
-          CVD-safe contrast; no red-green reliance.
+        comment: 'Green points against a neutral ink dashed line: strong contrast,
+          CVD-safe'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Balanced grid margins, no overflow or clipping, good proportions
-          in both orientations of theme.
+        comment: Plot area fills the 3200x1800 landscape canvas; nothing cut off;
+          balanced axis labels
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis names (Theoretical Quantiles / Sample Quantiles
-          (z-score)) matching spec wording.
+        comment: '''Theoretical Quantiles'' and ''Sample Quantiles (z-score)'', descriptive
+          with unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, reference line uses theme-adaptive neutral
-          ink, backgrounds correct in both themes.'
+        comment: 'First series #009E73 in both renders; backgrounds #FAF8F1 / #1A1A17;
+          reference line in theme ink'
     design_excellence:
-      score: 13
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: false
-        comment: Solid, professional token-driven styling with a thoughtful semantic
-          choice for the reference line color, but stays close to standard defaults
-          without a distinctive custom flourish.
+        passed: true
+        comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
         passed: false
-        comment: Subtle gridlines and generous whitespace; axis chrome is standard
-          ECharts treatment rather than heavily refined.
+        comment: Default ECharts grid and axis treatment; the spine and grid rules
+          met, nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: false
-        comment: The skewed-tail deviation from the reference line is visually apparent
-          and meaningful, though not further emphasized (e.g. no annotation calling
-          out the tail behavior).
+        comment: The skewed tails show through the data choice; no hierarchy chosen
+          beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -145,28 +131,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Genuine Q-Q plot with correct quantile-matching methodology.
+        comment: Genuine Q-Q plot, one sample against the normal; no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 45-degree reference line clearly visible; axis labels use the exact
-          spec-mandated terms.
+        comment: C1 one point per observation at computed quantiles; C2 y = x line
+          on standardized axes, visible in both themes and spanning the pattern; C3
+          axis labels and both tails inside the plot; C4 nothing extra
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Theoretical quantiles on X, standardized sample quantiles on Y, full
-          data range shown.
+        comment: 'Theoretical on x, standardized sample on y, scale: true fits both
+          axes; marks at their values'
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format exactly; legend labels are descriptive
-          and correct.
+        comment: Title in the mandated format; legend names the sample and the y =
+          x reference
     data_quality:
       score: 15
       max: 15
@@ -176,83 +163,85 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Scatter + reference line covers all core Q-Q plot elements; n=120
-          within recommended range.
+        comment: Right-skewed sample shows the bowed pattern and tail departures a
+          Q-Q plot exists to reveal
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Reaction-time (ms) dataset is realistic, neutral, and plausible.
+        comment: 'Reaction times in ms: neutral, plausible normality-check scenario'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: baseMs=230ms with modest lognormal skew is a sensible reaction-time
-          scale.
+        comment: 'Checked: lognormal around 230 ms with sigma 0.28; standardized values
+          span about -2.05 to 2.8, consistent with a right skew; no check values in
+          the spec'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Three small helper functions (LCG, Box-Muller, inverse-normal-CDF)
-          are used, justified by the lack of a browser RNG/erfinv, but add structure
-          beyond a flat script.
+        comment: Top to bottom; invNormCdf is a pure math helper and the LCG lives
+          in a Data-block IIFE, neither deducted
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG (seed=42), fully deterministic.
+        comment: Fixed-seed LCG (42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the provided echarts global.
+        comment: No imports; only the echarts global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Complexity is proportional to the statistical technique required;
-          no fake functionality.
+        comment: Inverse normal CDF has no available call in the JS runtime; written
+          out is fine
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: animation:false set, no explicit size/devicePixelRatio passed to
-          echarts.init, correct mount-node contract.
+        comment: 'Mount-node contract, animation: false, no explicit size or devicePixelRatio'
     library_mastery:
-      score: 8
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: 'Idiomatic ECharts option structure: scatter + line series, correct
-          axisLabel/splitLine/axisLine token wiring.'
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
+        passed: true
+        comment: Standard option object with scatter and line series on value axes;
+          the default
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
         passed: false
-        comment: Solid dual-series composition (z-order via z:1) but doesn't showcase
-          more distinctive ECharts-only capabilities (e.g. visualMap, graphic markLine/markArea,
-          custom tooltip formatting).
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-14T16:40:20Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
+  - custom-legend
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   dataprep:
