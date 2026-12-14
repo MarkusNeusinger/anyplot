@@ -1,197 +1,158 @@
 // anyplot.ai
 // confusion-matrix: Confusion Matrix Heatmap
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 91/100 | Created: 2026-09-04
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 78/100 | Updated: 2026-12-14
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: camera-trap species classifier, true vs. predicted species ------
-// The core Highcharts bundle has no heatmap/colorAxis module loaded, so the
-// grid is filled cell-by-cell with the SVG renderer on top of a native
-// categorical axis pair (which supplies the tick labels and axis titles).
-const SPECIES = ['Deer', 'Fox', 'Rabbit', 'Raccoon', 'Squirrel'];
-const N = SPECIES.length;
+// Columns: set these to your data's column names
+const TRUE_LABEL = 'True Label'; // role: true_labels
+const PREDICTED_LABEL = 'Predicted Label'; // role: predicted_labels
 
-// Approximate cell size from the known CSS mount (square canvas, harness-
-// guaranteed 1200x1200) — only used to size the invisible hover marker below;
-// the visible grid itself is drawn from chart.plotWidth/plotHeight, which is
-// exact after layout.
-const MARKER_RADIUS = Math.min(window.ANYPLOT_SIZE.width, window.ANYPLOT_SIZE.height) / N / 2 - 4;
-
-// COUNTS[row][col] = true label `row` predicted as `col`. Built so the
-// confusions read like real camera-trap mix-ups: Fox/Raccoon (similar size,
-// both nocturnal) and Rabbit/Squirrel (small, fast, easy to blur together).
-const COUNTS = [
+// Data: replace this block with your own records, one object per classified sample.
+// Camera-trap species classifier; the mix-ups read like real ones: Fox/Raccoon
+// (similar size, both nocturnal) and Rabbit/Squirrel (small, fast, easy to blur).
+const species = ['Deer', 'Fox', 'Rabbit', 'Raccoon', 'Squirrel'];
+const tally = [
   [180, 2, 0, 1, 0],
   [3, 142, 1, 18, 2],
   [0, 2, 156, 1, 25],
   [1, 21, 2, 138, 3],
   [0, 1, 19, 2, 149],
 ];
+const data = tally.flatMap((row, i) =>
+  row.flatMap((n, j) => Array.from({ length: n }, () => ({ [TRUE_LABEL]: species[i], [PREDICTED_LABEL]: species[j] })))
+);
 
-const ROW_TOTALS = COUNTS.map((row) => row.reduce((sum, v) => sum + v, 0));
+// Plot: reads only data and the constants above
+const classes = [...new Set(data.map((d) => d[TRUE_LABEL]))];
+const N = classes.length;
+const counts = classes.map((a) =>
+  classes.map((b) => data.filter((d) => d[TRUE_LABEL] === a && d[PREDICTED_LABEL] === b).length)
+);
+const rowTotals = counts.map((row) => row.reduce((sum, v) => sum + v, 0));
+// Row-normalized recall drives the cell color and the percentage, so classes
+// with more test samples do not dominate the ramp.
+const recall = (row, col) => counts[row][col] / rowTotals[row];
 
-// Row-normalized recall drives both the cell color and the headline
-// percentage, so the grid highlights *where* a class is most often confused
-// rather than letting classes with more test samples dominate the palette.
-function recall(row, col) {
-  return COUNTS[row][col] / ROW_TOTALS[row];
+// Imprint sequential ramp for filled cells: piecewise-linear over the theme's stops.
+const hexToRgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+function cellRgb(f) {
+  const stops = t.seqFields;
+  const hi = Math.max(1, stops.findIndex((s) => s[0] >= f));
+  const [p0, c0] = [stops[hi - 1][0], hexToRgb(stops[hi - 1][1])];
+  const [p1, c1] = [stops[hi][0], hexToRgb(stops[hi][1])];
+  const u = Math.min(1, Math.max(0, (f - p0) / (p1 - p0)));
+  return c0.map((v, i) => Math.round(v + (c1[i] - v) * u));
+}
+const cellFill = (f) => `rgb(${cellRgb(f).join(',')})`;
+
+// WCAG relative luminance picks ink-on-fill or paper-on-fill, whichever contrasts more.
+function cellTextColor(f) {
+  const lin = (c) => ((c / 255) <= 0.03928 ? c / 255 / 12.92 : Math.pow((c / 255 + 0.055) / 1.055, 2.4));
+  const [r, g, b] = cellRgb(f).map(lin);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.4 ? '#1A1A17' : '#F0EFE8';
 }
 
-// --- Color: imprint_seq — low recall (green) .. high recall (blue) ---------
-function hexToRgb(hex) {
-  return [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
-}
-const SEQ_LOW = hexToRgb(t.seq[0]); // #009E73
-const SEQ_HIGH = hexToRgb(t.seq[1]); // #4467A3
-
-function lerp(a, b, f) {
-  return a + (b - a) * f;
-}
-function cellRgb(fraction) {
-  return [
-    Math.round(lerp(SEQ_LOW[0], SEQ_HIGH[0], fraction)),
-    Math.round(lerp(SEQ_LOW[1], SEQ_HIGH[1], fraction)),
-    Math.round(lerp(SEQ_LOW[2], SEQ_HIGH[2], fraction)),
-  ];
-}
-function cellFill(fraction) {
-  const [red, green, blue] = cellRgb(fraction);
-  return `rgb(${red},${green},${blue})`;
-}
-
-// Relative luminance (WCAG formula) — pick ink-on-fill or paper-on-fill
-// text color, whichever gives the stronger contrast against the cell.
-function cellTextColor(fraction) {
-  const [red, green, blue] = cellRgb(fraction);
-  const lin = (c) => {
-    const v = c / 255;
-    return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
-  };
-  const luminance = 0.2126 * lin(red) + 0.7152 * lin(green) + 0.0722 * lin(blue);
-  return luminance > 0.4 ? '#1A1A17' : '#F0EFE8';
-}
-
-// --- Title (fontsize scaled off the 67-char baseline) ----------------------
+// Title fontsize scaled off the 67-char baseline so the long title fits the square canvas.
 const TITLE_TEXT = 'Camera-Trap Species ID · confusion-matrix · javascript · highcharts · anyplot.ai';
 const TITLE_FS = Math.max(Math.round(22 * Math.min(1, 67 / TITLE_TEXT.length)), 14);
 
-const drawn = [];
-function clearDrawn() {
-  drawn.forEach((el) => {
-    try {
-      el.destroy();
-    } catch (_err) {
-      // already removed on redraw
-    }
-  });
-  drawn.length = 0;
-}
+// Hover marker radius from the known square mount (grid cell size).
+const MARKER_RADIUS = Math.min(window.ANYPLOT_SIZE.width, window.ANYPLOT_SIZE.height) / N / 2 - 4;
 
+// The core bundle has no heatmap module, so the grid is drawn cell by cell with the
+// SVG renderer over a native categorical axis pair (tick labels and axis titles).
+const drawn = [];
 function drawAll() {
   const chart = this;
-  clearDrawn();
+  drawn.forEach((el) => el.destroy());
+  drawn.length = 0;
   const r = chart.renderer;
-
   const cellW = chart.plotWidth / N;
   const cellH = chart.plotHeight / N;
 
-  for (let row = 0; row < N; row++) {
-    for (let col = 0; col < N; col++) {
-      const fraction = recall(row, col);
-      const onDiagonal = row === col;
-      const x = chart.plotLeft + col * cellW;
-      const y = chart.plotTop + row * cellH;
-
+  counts.forEach((row, i) =>
+    row.forEach((n, j) => {
+      const f = recall(i, j);
+      const onDiagonal = i === j;
+      const x = chart.plotLeft + j * cellW;
+      const y = chart.plotTop + i * cellH;
+      const textColor = cellTextColor(f);
       drawn.push(
         r
           .rect(x + 2, y + 2, cellW - 4, cellH - 4, 4)
           .attr({
-            fill: cellFill(fraction),
+            fill: cellFill(f),
             stroke: onDiagonal ? t.ink : 'none',
             'stroke-width': onDiagonal ? 3 : 0,
             zIndex: 2,
           })
-          .add()
-      );
-
-      const textColor = cellTextColor(fraction);
-      drawn.push(
+          .add(),
         r
-          .text(String(COUNTS[row][col]), x + cellW / 2, y + cellH / 2 - 2)
+          .text(String(n), x + cellW / 2, y + cellH / 2 - 2)
           .attr({ align: 'center', zIndex: 3 })
           .css({ color: textColor, fontSize: '20px', fontWeight: onDiagonal ? '700' : '600' })
-          .add()
-      );
-      drawn.push(
+          .add(),
         r
-          .text(`${(fraction * 100).toFixed(1)}%`, x + cellW / 2, y + cellH / 2 + 20)
+          .text(`${(f * 100).toFixed(1)}%`, x + cellW / 2, y + cellH / 2 + 20)
           .attr({ align: 'center', zIndex: 3 })
           .css({ color: textColor, fontSize: '13px' })
           .add()
       );
-    }
-  }
+    })
+  );
 
   // Vertical recall colorbar, docked in the right margin.
   const barWidth = 26;
   const barLeft = chart.plotLeft + chart.plotWidth + 55;
   const barTop = chart.plotTop + chart.plotHeight * 0.15;
   const barHeight = chart.plotHeight * 0.7;
-
   drawn.push(
     r
       .rect(barLeft, barTop, barWidth, barHeight)
       .attr({
         fill: {
           linearGradient: { x1: 0, y1: 1, x2: 0, y2: 0 },
-          stops: [
-            [0, cellFill(0)],
-            [1, cellFill(1)],
-          ],
+          stops: t.seqFields.map(([p, hex]) => [p, hex]),
         },
         stroke: t.inkSoft,
         'stroke-width': 1,
         zIndex: 2,
       })
+      .add(),
+    r
+      .text('Recall (row %)', barLeft + barWidth / 2, barTop - 16)
+      .attr({ align: 'center', zIndex: 2 })
+      .css({ color: t.inkSoft, fontSize: '14px', fontWeight: '500' })
       .add()
   );
-  [0, 0.5, 1].forEach((frac) => {
+  [0, 0.5, 1].forEach((frac) =>
     drawn.push(
       r
         .text(`${Math.round(frac * 100)}%`, barLeft + barWidth + 10, barTop + (1 - frac) * barHeight + 5)
         .attr({ align: 'left', zIndex: 2 })
         .css({ color: t.inkSoft, fontSize: '13px' })
         .add()
-    );
-  });
-  drawn.push(
-    r
-      .text('Recall', barLeft + barWidth / 2, barTop - 16)
-      .attr({ align: 'center', zIndex: 2 })
-      .css({ color: t.inkSoft, fontSize: '14px', fontWeight: '500' })
-      .add()
+    )
   );
 }
 
-// Invisible scatter layer aligned to each grid cell so hovering exposes a
-// real Highcharts tooltip in the interactive HTML output.
-const cellPoints = [];
-for (let row = 0; row < N; row++) {
-  for (let col = 0; col < N; col++) {
-    cellPoints.push({
-      x: col,
-      y: row,
-      count: COUNTS[row][col],
-      recallPct: recall(row, col) * 100,
-      trueLabel: SPECIES[row],
-      predictedLabel: SPECIES[col],
-    });
-  }
-}
+// Invisible scatter layer aligned to each cell so hovering gives a real Highcharts tooltip.
+const cellPoints = counts.flatMap((row, i) =>
+  row.map((n, j) => ({
+    x: j,
+    y: i,
+    count: n,
+    recallPct: recall(i, j) * 100,
+    trueLabel: classes[i],
+    predictedLabel: classes[j],
+  }))
+);
 
 Highcharts.chart('container', {
+  palette: { colorScheme: t.theme },
   chart: {
     backgroundColor: 'transparent',
     animation: false,
@@ -200,6 +161,7 @@ Highcharts.chart('container', {
     events: { load: drawAll, redraw: drawAll },
   },
   credits: { enabled: false },
+  colors: t.palette,
   title: {
     text: TITLE_TEXT,
     style: { color: t.ink, fontSize: TITLE_FS + 'px', fontWeight: '600' },
@@ -209,25 +171,24 @@ Highcharts.chart('container', {
     style: { color: t.inkSoft, fontSize: '14px' },
   },
   xAxis: {
-    categories: SPECIES,
+    categories: classes,
     lineColor: t.inkSoft,
     tickLength: 0,
     gridLineWidth: 0,
     labels: { style: { color: t.inkSoft, fontSize: '14px' } },
-    title: { text: 'Predicted Label', style: { color: t.inkSoft, fontSize: '16px' } },
+    title: { text: PREDICTED_LABEL, style: { color: t.inkSoft, fontSize: '16px' } },
   },
   yAxis: {
-    categories: SPECIES,
+    categories: classes,
     reversed: true,
     lineColor: t.inkSoft,
     tickLength: 0,
     gridLineWidth: 0,
     labels: { style: { color: t.inkSoft, fontSize: '14px' } },
-    title: { text: 'True Label', style: { color: t.inkSoft, fontSize: '16px' } },
+    title: { text: TRUE_LABEL, style: { color: t.inkSoft, fontSize: '16px' } },
   },
   legend: { enabled: false },
   tooltip: {
-    enabled: true,
     backgroundColor: t.elevatedBg,
     borderColor: t.inkSoft,
     borderRadius: 6,
@@ -243,10 +204,8 @@ Highcharts.chart('container', {
   plotOptions: {
     series: { animation: false },
     scatter: {
-      enableMouseTracking: true,
       stickyTracking: false,
       marker: {
-        enabled: true,
         symbol: 'square',
         radius: MARKER_RADIUS,
         fillColor: 'rgba(0,0,0,0.001)',
@@ -255,11 +214,5 @@ Highcharts.chart('container', {
       },
     },
   },
-  series: [
-    {
-      type: 'scatter',
-      name: 'Confusion cell',
-      data: cellPoints,
-    },
-  ],
+  series: [{ type: 'scatter', name: 'Confusion cell', data: cellPoints }],
 });
