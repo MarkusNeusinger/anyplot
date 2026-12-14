@@ -2,7 +2,7 @@
 // curve-power-duration: Mean-Maximal Power Duration Curve
 // Library: Highcharts | Node
 // License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
-// Quality: 90/100 | Created: 2026-06-13
+// Quality: pending | Created: 2026-06-13
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
