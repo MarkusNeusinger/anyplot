@@ -8,75 +8,81 @@
 const t = window.ANYPLOT_TOKENS;
 const size = window.ANYPLOT_SIZE;
 
-// --- Deterministic PRNG (LCG) so radial jitter is reproducible --------------
-let seed = 42;
+// Columns: set these to your data's column names
+const NAME = "name"; // role: name
+const RING = "ring"; // role: ring
+const SECTOR = "sector"; // role: sector
+
+// Constants
+const SEED = 42;
+const SWEEP = 270; // three-quarter circle; the remaining 90° carries the ring labels
+const SYMBOLS = ["circle", "diamond", "triangle", "roundRect"];
+// Two items get a small visual accent (bigger halo-bordered marker + bold label)
+const HIGHLIGHTS = new Set(["AI Agents", "Post-Quantum Crypto"]);
+
+// Data: replace this block with your own records, one object per row
+const data = [
+  { [NAME]: "LLM Fine-Tuning", [SECTOR]: "AI & ML", [RING]: "Adopt" },
+  { [NAME]: "Vector Databases", [SECTOR]: "AI & ML", [RING]: "Adopt" },
+  { [NAME]: "RAG Pipelines", [SECTOR]: "AI & ML", [RING]: "Trial" },
+  { [NAME]: "AI Agents", [SECTOR]: "AI & ML", [RING]: "Trial" },
+  { [NAME]: "Multimodal Models", [SECTOR]: "AI & ML", [RING]: "Assess" },
+  { [NAME]: "Synthetic Data Gen", [SECTOR]: "AI & ML", [RING]: "Hold" },
+  { [NAME]: "Streaming ETL", [SECTOR]: "Data Platforms", [RING]: "Adopt" },
+  { [NAME]: "Data Mesh", [SECTOR]: "Data Platforms", [RING]: "Trial" },
+  { [NAME]: "Feature Stores", [SECTOR]: "Data Platforms", [RING]: "Trial" },
+  { [NAME]: "Lakehouse Design", [SECTOR]: "Data Platforms", [RING]: "Assess" },
+  { [NAME]: "Graph Databases", [SECTOR]: "Data Platforms", [RING]: "Assess" },
+  { [NAME]: "Data Contracts", [SECTOR]: "Data Platforms", [RING]: "Hold" },
+  { [NAME]: "Kubernetes Autoscaling", [SECTOR]: "Cloud Infrastructure", [RING]: "Adopt" },
+  { [NAME]: "Serverless Functions", [SECTOR]: "Cloud Infrastructure", [RING]: "Adopt" },
+  { [NAME]: "Service Mesh", [SECTOR]: "Cloud Infrastructure", [RING]: "Trial" },
+  { [NAME]: "Edge Computing", [SECTOR]: "Cloud Infrastructure", [RING]: "Assess" },
+  { [NAME]: "WASM Runtimes", [SECTOR]: "Cloud Infrastructure", [RING]: "Hold" },
+  { [NAME]: "Confidential Compute", [SECTOR]: "Cloud Infrastructure", [RING]: "Hold" },
+  { [NAME]: "Zero Trust Network", [SECTOR]: "Security", [RING]: "Adopt" },
+  { [NAME]: "SBOM Tooling", [SECTOR]: "Security", [RING]: "Trial" },
+  { [NAME]: "Passwordless Auth", [SECTOR]: "Security", [RING]: "Trial" },
+  { [NAME]: "Post-Quantum Crypto", [SECTOR]: "Security", [RING]: "Assess" },
+  { [NAME]: "AI Threat Detection", [SECTOR]: "Security", [RING]: "Assess" },
+  { [NAME]: "Homomorphic Encryption", [SECTOR]: "Security", [RING]: "Hold" },
+];
+
+// Plot: reads only data and the constants above
+// Rings (inner = nearest horizon) and sectors keep their order of appearance
+const RINGS = [...new Set(data.map((d) => d[RING]))];
+const SECTORS = [...new Set(data.map((d) => d[SECTOR]))];
+const SECTOR_WIDTH = SWEEP / SECTORS.length;
+
+// Deterministic PRNG (LCG) so radial jitter is reproducible
+let seed = SEED;
 function rand() {
   seed = (seed * 1103515245 + 12345) & 0x7fffffff;
   return seed / 0x7fffffff;
 }
 
-// --- Data: rings = adoption horizon (inner = now), sectors = theme ---------
-const RINGS = ["Adopt", "Trial", "Assess", "Hold"];
-const SECTORS = ["AI & ML", "Data Platforms", "Cloud Infrastructure", "Security"];
-const SYMBOLS = ["circle", "diamond", "triangle", "roundRect"];
-
-const ITEMS = [
-  { name: "LLM Fine-Tuning", sector: "AI & ML", ring: "Adopt" },
-  { name: "Vector Databases", sector: "AI & ML", ring: "Adopt" },
-  { name: "RAG Pipelines", sector: "AI & ML", ring: "Trial" },
-  { name: "AI Agents", sector: "AI & ML", ring: "Trial" },
-  { name: "Multimodal Models", sector: "AI & ML", ring: "Assess" },
-  { name: "Synthetic Data Gen", sector: "AI & ML", ring: "Hold" },
-  { name: "Streaming ETL", sector: "Data Platforms", ring: "Adopt" },
-  { name: "Data Mesh", sector: "Data Platforms", ring: "Trial" },
-  { name: "Feature Stores", sector: "Data Platforms", ring: "Trial" },
-  { name: "Lakehouse Design", sector: "Data Platforms", ring: "Assess" },
-  { name: "Graph Databases", sector: "Data Platforms", ring: "Assess" },
-  { name: "Data Contracts", sector: "Data Platforms", ring: "Hold" },
-  { name: "Kubernetes Autoscaling", sector: "Cloud Infrastructure", ring: "Adopt" },
-  { name: "Serverless Functions", sector: "Cloud Infrastructure", ring: "Adopt" },
-  { name: "Service Mesh", sector: "Cloud Infrastructure", ring: "Trial" },
-  { name: "Edge Computing", sector: "Cloud Infrastructure", ring: "Assess" },
-  { name: "WASM Runtimes", sector: "Cloud Infrastructure", ring: "Hold" },
-  { name: "Confidential Compute", sector: "Cloud Infrastructure", ring: "Hold" },
-  { name: "Zero Trust Network", sector: "Security", ring: "Adopt" },
-  { name: "SBOM Tooling", sector: "Security", ring: "Trial" },
-  { name: "Passwordless Auth", sector: "Security", ring: "Trial" },
-  { name: "Post-Quantum Crypto", sector: "Security", ring: "Assess" },
-  { name: "AI Threat Detection", sector: "Security", ring: "Assess" },
-  { name: "Homomorphic Encryption", sector: "Security", ring: "Hold" },
-];
-
-// A couple of items get a small visual accent (bigger halo-bordered marker +
-// bold label) so the chart points toward a specific insight beyond the base
-// ring/sector position encoding: the fastest-advancing item, and one facing
-// a looming regulatory deadline.
-const HIGHLIGHTS = new Set(["AI Agents", "Post-Quantum Crypto"]);
-
-// --- Angular layout: three-quarter circle, the remaining 90° carries the ---
-// --- legend + ring labels instead of a sector, per the spec's guidance -----
-const SWEEP = 270;
-const SECTOR_WIDTH = SWEEP / SECTORS.length;
-const ringIndexOf = (ring) => RINGS.indexOf(ring);
-
+// Angular layout: items spread evenly inside their sector, radius inside their ring
 const groups = new Map();
-ITEMS.forEach((item) => {
-  const key = `${item.sector}|${item.ring}`;
+data.forEach((d) => {
+  const key = `${d[SECTOR]}|${d[RING]}`;
   if (!groups.has(key)) groups.set(key, []);
-  groups.get(key).push(item);
+  groups.get(key).push(d);
 });
 
-ITEMS.forEach((item) => {
-  const sectorIdx = SECTORS.indexOf(item.sector);
-  const siblings = groups.get(`${item.sector}|${item.ring}`);
-  const pos = siblings.indexOf(item);
+const ITEMS = data.map((d) => {
+  const siblings = groups.get(`${d[SECTOR]}|${d[RING]}`);
+  const pos = siblings.indexOf(d);
   const n = siblings.length;
   const margin = SECTOR_WIDTH * 0.18;
   const usable = SECTOR_WIDTH - margin * 2;
   const spread = n === 1 ? usable / 2 : (pos / (n - 1)) * usable;
-  item.angle = sectorIdx * SECTOR_WIDTH + margin + spread;
-  const band = ringIndexOf(item.ring);
-  item.radius = band + 0.22 + rand() * 0.56; // stay clear of ring boundaries
+  return {
+    name: d[NAME],
+    sector: d[SECTOR],
+    ring: d[RING],
+    angle: SECTORS.indexOf(d[SECTOR]) * SECTOR_WIDTH + margin + spread,
+    radius: RINGS.indexOf(d[RING]) + 0.22 + rand() * 0.56, // clear of ring boundaries
+  };
 });
 
 // --- Polar geometry, shared between the ECharts polar grid and the manual --
@@ -88,7 +94,7 @@ const INNER_R = OUTER_R * 0.13;
 
 function polarPoint(radiusValue, angleValue) {
   const std = ((90 - angleValue) * Math.PI) / 180;
-  const r = INNER_R + (radiusValue / 4) * (OUTER_R - INNER_R);
+  const r = INNER_R + (radiusValue / RINGS.length) * (OUTER_R - INNER_R);
   return [CENTER_X + r * Math.cos(std), CENTER_Y - r * Math.sin(std)];
 }
 
@@ -122,7 +128,7 @@ const ringFills = [0.16, 0.115, 0.07, 0.035].map((a) => `rgba(${inkRgb},${a})`);
 // --- sit beyond the axis's own radius domain and read outward -------------
 const sectorLabels = SECTORS.map((sector, i) => {
   const angle = i * SECTOR_WIDTH + SECTOR_WIDTH / 2;
-  const [x, y] = polarPoint(4.35, angle);
+  const [x, y] = polarPoint(RINGS.length + 0.35, angle);
   return {
     type: "text",
     left: x,
@@ -138,7 +144,7 @@ const sectorLabels = SECTORS.map((sector, i) => {
 });
 
 const ringLabels = RINGS.map((ring, i) => {
-  const angle = 315; // mid-gap, the empty quarter
+  const angle = SWEEP + (360 - SWEEP) / 2; // mid-gap, the empty quarter
   const [x, y] = polarPoint(i + 0.5, angle);
   return {
     type: "text",
@@ -231,7 +237,7 @@ chart.setOption({
   radiusAxis: {
     type: "value",
     min: 0,
-    max: 4,
+    max: RINGS.length,
     interval: 1,
     axisLine: { show: false },
     axisTick: { show: false },
