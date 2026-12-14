@@ -201,45 +201,52 @@ chart.setOption({
   },
 
   series: [
-    // Hull regions + family labels (custom series, one render per family)
+    // Hull regions (custom series, one polygon per family), clipped to the axis box
+    {
+      type: "custom",
+      silent: true,
+      clip: true,
+      legendHoverLink: false,
+      renderItem(params, api) {
+        const fi = params.dataIndex;
+        const col = t.palette[fi % t.palette.length];
+        return {
+          type: "polygon",
+          transition: [],
+          shape: { points: hullData[fi].map((p) => api.coord([p[0], p[1]])) },
+          style: { fill: col, opacity: 0.15, stroke: col, lineWidth: 1.8, strokeOpacity: 0.55 },
+        };
+      },
+      data: logCentroids,
+      z: 1,
+    },
+
+    // Family labels (custom series above the markers so no glyph is covered)
     {
       type: "custom",
       silent: true,
       legendHoverLink: false,
       renderItem(params, api) {
         const fi = params.dataIndex;
-        const col = t.palette[fi % t.palette.length];
-        const pixPoly = hullData[fi].map((p) => api.coord([p[0], p[1]]));
         const [cx, cy] = api.coord(logCentroids[fi]);
         return {
-          type: "group",
-          children: [
-            {
-              type: "polygon",
-              transition: [],
-              shape: { points: pixPoly },
-              style: { fill: col, opacity: 0.15, stroke: col, lineWidth: 1.8, strokeOpacity: 0.55 },
-            },
-            {
-              type: "text",
-              style: {
-                text: families[fi],
-                x: cx,
-                y: cy,
-                textAlign: "center",
-                textVerticalAlign: "middle",
-                font: "bold 22px sans-serif",
-                fill: col,
-                backgroundColor: t.pageBg,
-                padding: [2, 8],
-                borderRadius: 4,
-              },
-            },
-          ],
+          type: "text",
+          style: {
+            text: families[fi],
+            x: cx,
+            y: cy,
+            textAlign: "center",
+            textVerticalAlign: "middle",
+            font: "bold 22px sans-serif",
+            fill: t.palette[fi % t.palette.length],
+            backgroundColor: t.pageBg,
+            padding: [2, 8],
+            borderRadius: 4,
+          },
         };
       },
       data: logCentroids,
-      z: 1,
+      z: 5,
     },
 
     // Scatter series per family
