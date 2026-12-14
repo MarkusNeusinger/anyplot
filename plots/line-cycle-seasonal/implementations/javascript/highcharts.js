@@ -151,7 +151,7 @@ if (warming > 0) {
       chart.xAxis[0].toPixels(peak * groupWidth + (years.length - 1) / 2, false),
       chart.plotTop + 18
     )
-    .css({ color: TREND_COLOR, fontSize: "11px", fontWeight: "700" })
+    .css({ color: TREND_COLOR, fontSize: "14px", fontWeight: "700" })
     .attr({ align: "center", zIndex: 6 })
     .add();
 }
