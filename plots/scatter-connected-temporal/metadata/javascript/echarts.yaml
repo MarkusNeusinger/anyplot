@@ -2,9 +2,9 @@ library: echarts
 language: javascript
 specification_id: scatter-connected-temporal
 created: '2026-06-09T23:40:59Z'
-updated: '2026-12-14T17:15:39Z'
+updated: '2026-12-14T17:23:18Z'
 generated_by: claude-sonnet
-workflow_run: 49343968400
+workflow_run: 49345660491
 issue: 4675
 language_version: 22.23.5
 library_version: 6.1.0
@@ -12,45 +12,44 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-c
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-connected-temporal/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-connected-temporal/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-connected-temporal/javascript/echarts/plot-dark.html
-quality_score: 87
+quality_score: 88
 review:
   strengths:
   - visualMap with dimension:2 maps the time index of each [x, y, t] tuple onto t.seqMarks
-    sampled with rampAt, so the filled markers run green to deep violet (light) and
-    olive to pale blue (dark) with the theme's stops
+    sampled with rampAt, so markers run green to deep violet (light) and olive to
+    pale blue (dark) with each theme's stops
   - markLine with an arrow end symbol on the final segment makes the direction of
     time readable at a glance
   - Milestone years 1980/2000/2010/2023 are enlarged and labeled with per-point positions
     that keep every label clear of the path and markers
   - Axis extents derived from the data and snapped to the tick step give evenly spaced
     10 ppm / 0.2 °C ticks
+  - The path stroke uses the inkSoft token at 0.55 opacity, a neutral connector that
+    leaves the time gradient to the markers and stays on-palette in both themes
   - Column-role constants, a // Data block ending in const data, and all chrome threaded
     through ANYPLOT_TOKENS; both renders fully readable
-  - Factually accurate Mauna Loa / GISTEMP values in a neutral science context
+  - Factually grounded Mauna Loa / GISTEMP values in a neutral science context
   weaknesses:
-  - 'VQ-07 (both): the path stroke is ECharts'' default palette blue #5070DD at 0.65
-    opacity, not an Imprint color (it shows as periwinkle on light and a dim navy
-    on dark) → color the path from the Imprint palette or the marks ramp, e.g. lineStyle
-    color t.inkSoft or a ramp stop. Likely cause: no top-level color: t.palette and
-    no lineStyle.color on the line series, so ECharts falls back to its own palette.'
   - 'Suggestion: the markLine arrow redraws the 2022→2023 segment as a dashed overlay
     on top of the solid path; a shorter stub ending in the arrow would avoid the doubled
     stroke.'
+  - 'Suggestion: the title at 17 px fills about 44 % of the width; a slightly larger
+    size would give it more presence.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white, matches #FAF8F1.
-      Chrome: bold dark title "Temperature Anomaly vs CO₂ · scatter-connected-temporal · javascript · echarts · anyplot.ai" centered at top (~44% of width); axis names "CO₂ concentration (ppm)" and "Global temperature anomaly (°C)" in dark ink; gray tick labels on even steps (x 330-430 by 10, y 0.0-1.2 by 0.2); subtle gray grid both ways, no axis lines. All text readable.
-      Data: 44 filled circle markers (11 px, milestones 18 px) with page-colored rings, colored along t.seqMarks from brand green #009E73 (1980) through deep blue to dark violet (2023); joined in time order by a translucent periwinkle path (ECharts default blue); bold muted year labels 1980 (left), 2000 (top), 2010 (top), 2023 (right); a dashed dark arrow on the 2022→2023 segment points at the 2023 marker. Path climbs lower-left to upper-right with year-to-year zigzags.
+      Chrome: bold dark title "Temperature Anomaly vs CO₂ · scatter-connected-temporal · javascript · echarts · anyplot.ai" centered at top (~44% of width); axis names "CO₂ concentration (ppm)" and "Global temperature anomaly (°C)" in dark ink; gray tick labels (x 330-430 by 10, y 0.0-1.2 by 0.2); subtle gray grid, no axis lines. All text readable.
+      Data: 44 filled circle markers (11 px, milestones 18 px) with page-colored rings, colored along the marks ramp from brand green #009E73 (1980) through teal and deep blue to dark violet (2023); joined in time order by a translucent warm-gray path (inkSoft); bold muted year labels 1980 (left), 2000 (top), 2010 (top), 2023 (right); a dashed dark arrow on the 2022→2023 segment points at the 2023 marker.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black, matches #1A1A17.
       Chrome: title and axis names in light ink, tick labels light gray, grid subtle; no dark-on-dark text.
-      Data: markers use the dark marks ramp (olive 1980 → brand green → pale blue 2023), as a continuous ramp should flip; path is a dim navy stroke (same default blue at 0.65 opacity), still visible; dashed pale-blue arrow on the final segment; year labels light gray, clear of the path.
+      Data: markers use the dark marks ramp (olive 1980 → brand green → pale blue 2023), as a continuous ramp should flip; the path is a light-gray inkSoft stroke, clearly visible; dashed pale-blue arrow on the final segment; year labels light gray, clear of the path.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -58,36 +57,36 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Tick labels 15 px, axis names 16 px, milestone labels 15 px bold,
-          title 16 px; all readable in both themes
+        comment: Tick labels 15 px, axis names 16 px, bold milestone labels 15 px,
+          title 17 px; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Milestone labels (left/top/top/right) sit clear of the path, the
-          markers and each other
+        comment: Milestone labels (1980 left, 2000/2010 top, 2023 right) sit clear
+          of the path, the markers and each other
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Filled 11 px markers (18 px milestones) with a page-colored ring
-          suit 44 points; the gradient reads in the fills in both themes
+        comment: 44 filled 11 px markers (18 px milestones) with page-colored rings
+          suit the sparse data; the gray path stays visible under them in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Sequential marks ramp, lightness-ordered and CVD-safe; time is also
-          carried by labels and the arrow
+        comment: Lightness-ordered sequential marks ramp, CVD-safe; time is also carried
+          by labels and the arrow
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the canvas with balanced margins; axis extents land on
-          the tick step (330-430, 0-1.2)
+        comment: Plot fills the 3200x1800 canvas with balanced margins; extents snapped
+          to the tick step (330-430, 0-1.2)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -97,12 +96,11 @@ review:
           with units'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: 'Markers use t.seqMarks with the theme''s stops and backgrounds are
-          correct, but the path stroke is ECharts'' default palette blue #5070DD (defect
-          line)'
+        comment: 'Markers use t.seqMarks with each theme''s stops, path stroke is
+          the inkSoft chrome token, backgrounds #FAF8F1/#1A1A17'
     design_excellence:
       score: 11
       max: 20
@@ -112,23 +110,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond baseline: page-colored halo rings on filled markers, bold
-          muted milestone labels in a weight hierarchy below the title, translucent
-          path under opaque markers'
+        comment: 'Beyond baseline: page-colored halo rings on the markers, a neutral
+          translucent path that lets the colored markers carry the time gradient,
+          bold muted milestone labels in a weight hierarchy below the title'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
         comment: Grid density chosen from the data step (10 ppm / 0.2 °C) with extents
-          snapped to it, per-label placement per milestone, axis lines and ticks dropped
+          snapped to it, and per-milestone label placement
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: 'Self-chosen focal points: enlarged 1980/2000/2010/2023 milestone
-          markers and an arrowhead on the 2023 terminus'
+        comment: 'Self-chosen focal points: enlarged 1980/2000/2010/2023 markers and
+          an arrowhead on the 2023 terminus'
     spec_compliance:
       score: 15
       max: 15
@@ -146,14 +144,15 @@ review:
         max: 4
         passed: true
         comment: Chronological segments, start/end/notable years labeled, terminal
-          arrow plus light-to-dark gradient, marker at every point; C1-C4 met
+          arrow plus light-to-dark marker gradient, a marker at every point; C1-C4
+          met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = CO₂, y = anomaly; all 44 points at their values; ticks on readable
-          steps
+        comment: x = CO₂, y = anomaly; all 44 points at their values; readable 10
+          ppm / 0.2 °C ticks
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -170,23 +169,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 44 annual points with year-to-year reversals and a long-run drift;
-          shows direction, zigzags and terminal jump
+        comment: 44 annual points with reversals, zigzags and a long-run drift; direction
+          of time shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real, neutral climate-science scenario (Mauna Loa CO₂ vs GISTEMP
-          anomaly)
+        comment: 'Neutral climate-science scenario: Mauna Loa CO₂ vs GISTEMP anomaly'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: CO₂ 338.7 ppm (1980) and 421.1 ppm (2023) Mauna Loa annual
-          means; anomalies 1.01 (2016), 1.02 (2020), 1.17 (2023) GISTEMP, read off
-          the axes'
+        comment: 'Checked against the axes: CO₂ 338.7 (1980) to 421.1 ppm (2023);
+          anomaly peaks 1.01 (2016), 1.02 (2020), 1.17 (2023) °C; plausible annual
+          values. The spec has no Check values'
     code_quality:
       score: 10
       max: 10
@@ -197,7 +195,7 @@ review:
         max: 3
         passed: true
         comment: Column constants, // Data block ending in const data, // Plot zone;
-          rampAt is the library prompt's helper
+          rampAt is the library prompt's ramp helper
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -215,8 +213,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: visualMap does the color mapping; extents derived from the data;
-          nothing to trim
+        comment: visualMap does the color mapping; extents derived from data; nothing
+          to trim
       - id: CQ-05
         name: Output & API
         score: 1
@@ -239,22 +237,23 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: visualMap dimension:2 colors markers from a hidden time index; markLine
-          with an arrow end symbol for the time direction
+        comment: visualMap on dimension 2 colors markers from a hidden time index;
+          markLine with an arrow end symbol for time direction
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-14T17:11:51Z'
+  rendered_at: '2026-12-14T17:20:02Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - hover-tooltips
-  - html-export
-  patterns: []
-  dataprep:
-  - time-series
-  styling:
   - custom-colormap
-  - alpha-blending
-  - edge-highlighting
+  - html-export
+  - manual-ticks
+  patterns:
+  - data-generation
+  dataprep: []
+  styling:
+  - minimal-chrome
+  - grid-styling
+  - publication-ready
