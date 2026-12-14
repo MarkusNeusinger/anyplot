@@ -1,7 +1,7 @@
 // anyplot.ai
 // curve-oc: Operating Characteristic (OC) Curve
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-14
+// Quality: 88/100 | Updated: 2026-12-14
 
 //# anyplot-orientation: landscape
 
@@ -59,7 +59,24 @@ const crossoverSeries = plans.map((plan, i) => ({
     showInLegend: false,
     color: t.palette[i],
     marker: { symbol: "circle", radius: 5 },
-    data: rows.filter((d) => d[PLAN] === plan && (d[FRACTION] === AQL || d[FRACTION] === LTPD)).map((d) => [d[FRACTION], d[ACCEPT]]),
+    data: rows.filter((d) => d[PLAN] === plan && (d[FRACTION] === AQL || d[FRACTION] === LTPD)).map((d) => ({
+        x: d[FRACTION],
+        y: d[ACCEPT],
+        // Risks of the first plan, read off its curve: producer's risk is the gap below 100% at AQL, consumer's risk the height at LTPD
+        dataLabels: i === 0 ? {
+            enabled: true,
+            useHTML: false,
+            align: d[FRACTION] === AQL ? "right" : "left",
+            x: d[FRACTION] === AQL ? -10 : 12,
+            y: d[FRACTION] === AQL ? 26 : -14,
+            style: { color: t.ink, fontSize: "13px", fontWeight: "600", textOutline: "none" },
+            formatter: function () {
+                return this.x === AQL
+                    ? `α = ${((1 - this.y) * 100).toFixed(1)}%`
+                    : `β = ${(this.y * 100).toFixed(1)}%`;
+            },
+        } : { enabled: false },
+    })),
 }));
 
 Highcharts.chart("container", {
