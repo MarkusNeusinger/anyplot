@@ -2,9 +2,9 @@ library: highcharts
 language: javascript
 specification_id: histogram-density
 created: '2026-09-05T04:35:32Z'
-updated: '2026-12-14T22:59:23Z'
+updated: '2026-12-14T23:05:42Z'
 generated_by: claude-sonnet
-workflow_run: 49413524681
+workflow_run: 49414785708
 issue: 2442
 language_version: 22.23.5
 library_version: 13.1.1
@@ -12,32 +12,27 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/histogram
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-density/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/histogram-density/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-density/javascript/highcharts/plot-dark.html
-quality_score: 85
+quality_score: 86
 review:
   strengths:
   - 'Correct density normalization: count / (n * binWidth), so bar areas sum to 1
     and the y axis peaks near 8 for a 0.05 mm spread'
   - 'Native Highcharts histogram idiom: column series on a linear axis with pointRange
     = binWidth and zero point/group padding gives contiguous bins'
-  - Normal PDF fitted to the sample (sample mean and sd) drawn as a dashed ink-token
-    curve over the bars, identified in the legend
-  - 'Theme tokens throughout: bars #009E73 in both renders, curve, mean line and all
+  - Normal PDF fitted to the sample (mean and sd) drawn as a dashed ink-token curve
+    over the bars, identified in the legend
+  - 'Theme tokens throughout: bars #009E73 in both renders; curve, mean line and all
     text flip correctly between themes'
   - Mean xAxis.plotLines label sits beside the line in a page-colored box, readable
     in both themes
   weaknesses:
-  - 'SC-03 (both): x-axis ticks fall every 0.025 mm but are formatted to two decimals,
-    so 9.825 reads ''9.83'', 9.875 ''9.88'' and 10.125 ''10.13''; the labels are not
-    round and misstate the tick values → ticks at round values (every 0.05 mm) or
-    three decimals. Likely cause: xAxis.labels.format ''{value:.2f}'' with the automatic
-    0.025 tickInterval.'
   - 'Suggestion: the areaspline''s faint fill is drawn over the bars, so each bar
     changes shade where the curve crosses it (darker in light, lighter in dark); drawing
     the curve fill under the columns or dropping it would keep the bars one color.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'histogram-density · javascript · highcharts · anyplot.ai' bold dark ink; x title 'Bolt Diameter (mm)', y title 'Density', ticks 0-9 and 9.80-10.20 in soft dark ink; subtle horizontal grid; legend at the bottom ('Empirical density' green dot, 'Normal PDF (fit)' dashed line). Dotted mean line at 10.000 with its label 'Mean 10.000 mm' to the right of the line, clear of it.
+      Chrome: title 'histogram-density · javascript · highcharts · anyplot.ai' bold dark ink; x title 'Bolt Diameter (mm)', y title 'Density', y ticks 0-9, x ticks 9.80-10.20 every 0.05 mm in soft dark ink; subtle horizontal grid; legend at the bottom ('Empirical density' green dot, 'Normal PDF (fit)' dashed line). Dotted mean line at 10.000 with label 'Mean 10.000 mm' beside it.
       Data: 24 contiguous #009E73 bars with cream hairline separators from 9.84 to 10.15 mm, peak about 8.2; black dashed normal PDF with a faint gray fill peaking at about 8; parts of bars above the curve read slightly brighter than the tinted parts below it.
       Legibility verdict: PASS
 
@@ -63,15 +58,15 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No collisions; the mean label sits beside the dotted line, clear
-          of it
+        comment: No collisions; the mean label sits beside the dotted line in a page-colored
+          box
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bars, dashed PDF curve and dotted mean line clearly visible in both
-          themes; legend glyphs match the marks
+        comment: Bars, dashed PDF curve and dotted mean line visible in both themes;
+          legend glyphs match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -123,7 +118,7 @@ review:
         comment: Fit curve and mean line are what the Notes suggest; no hierarchy
           chosen beyond them
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -138,14 +133,14 @@ review:
         max: 4
         passed: true
         comment: Density y-axis, area normalized to 1, theoretical PDF overlay and
-          reference line with legend/label (C1-C4 met)
+          reference line identified by legend/label; C1-C4 met
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Bars at bin centers with zero baseline; x ticks at 0.025 steps rounded
-          to two decimals read 9.83, 9.88, 10.13 (defect line)
+        passed: true
+        comment: Bars at bin centers with zero baseline, curve spans mean ± 4 sd;
+          x ticks at round 0.05 mm steps read exactly
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -161,7 +156,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows the density shape, sampling noise around the fit and tails
+        comment: Shows the density shape, sampling noise around the fit and both tails
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -175,7 +170,8 @@ review:
         max: 4
         passed: true
         comment: 'Checked: peak density about 8 matches 1/(0.05*sqrt(2*pi)) = 7.98
-          for sd 0.05 mm; 600 values in the 50-1000 range'
+          for sd 0.05 mm, computed as count/(n*binWidth); 600 values in the 50-1000
+          range'
     code_quality:
       score: 10
       max: 10
@@ -231,14 +227,12 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  rendered_at: '2026-12-14T22:56:22Z'
+  rendered_at: '2026-12-14T23:02:54Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
   - annotations
-  - hover-tooltips
-  - html-export
   patterns:
   - data-generation
   dataprep:
@@ -246,5 +240,3 @@ impl_tags:
   - normalization
   styling:
   - alpha-blending
-  - minimal-chrome
-  - publication-ready
