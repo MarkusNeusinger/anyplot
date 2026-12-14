@@ -5,53 +5,30 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Web server CPU utilization sampled every 30 minutes over a 24-hour window —
-// low overnight, ramping up through the workday, peaking mid-afternoon.
-function lcg(seed) {
+// Columns: set these to your data's column names
+const TIME = "Time of Day (UTC)"; // role: x
+const CPU = "CPU Utilization (%)"; // role: y
+
+// Data: replace this block with your own records, one object per row.
+// Web server CPU utilization sampled every 30 minutes over a 24-hour window.
+const makeLcg = (seed) => {
   let state = seed;
-  return function next() {
+  return () => {
     state = (state * 1103515245 + 12345) % 2147483648;
     return state / 2147483648;
   };
-}
-const random = lcg(42);
-
-const cpuUtilization = [];
-for (let step = 0; step < 48; step += 1) {
+};
+const random = makeLcg(42);
+const data = Array.from({ length: 48 }, (_, step) => {
   const hour = step * 0.5;
   const dailyCurve = 20 + 58 * Math.exp(-((hour - 14.5) ** 2) / (2 * 4.2 ** 2));
   const noise = (random() - 0.5) * 7;
-  const timestamp = Date.UTC(2026, 0, 12, Math.floor(hour), (hour % 1) * 60);
   const percent = Math.max(3, Math.min(97, dailyCurve + noise));
-  cpuUtilization.push([timestamp, Math.round(percent * 10) / 10]);
-}
+  const time = new Date(Date.UTC(2026, 0, 12, Math.floor(hour), (hour % 1) * 60));
+  return { [TIME]: time.toISOString(), [CPU]: Math.round(percent * 10) / 10 };
+});
 
-// Call out the daily peak with a highlighted marker + data label.
-let peakIndex = 0;
-for (let i = 1; i < cpuUtilization.length; i += 1) {
-  if (cpuUtilization[i][1] > cpuUtilization[peakIndex][1]) peakIndex = i;
-}
-const [peakX, peakY] = cpuUtilization[peakIndex];
-cpuUtilization[peakIndex] = {
-  x: peakX,
-  y: peakY,
-  marker: {
-    enabled: true,
-    radius: 6,
-    fillColor: t.palette[0],
-    lineColor: t.pageBg,
-    lineWidth: 2,
-  },
-  dataLabels: {
-    enabled: true,
-    format: "Peak {y}%",
-    y: -16,
-    style: { color: t.ink, fontSize: "13px", fontWeight: "600", textOutline: "none" },
-  },
-};
-
-// --- Chart -------------------------------------------------------------------
+// Plot: reads only data and the constants above
 Highcharts.chart("container", {
   chart: {
     type: "area",
@@ -69,6 +46,7 @@ Highcharts.chart("container", {
     text: "Web server CPU utilization, 24-hour sample",
     style: { color: t.inkSoft, fontSize: "14px" },
   },
+  time: { timezone: "UTC" },
   xAxis: {
     type: "datetime",
     tickInterval: 4 * 3600 * 1000,
@@ -80,37 +58,21 @@ Highcharts.chart("container", {
       format: "{value:%H:%M}",
     },
     title: {
-      text: "Time of Day (UTC)",
+      text: TIME,
       style: { color: t.inkSoft, fontSize: "16px" },
     },
   },
   yAxis: {
     min: 0,
-    max: 100,
-    tickInterval: 20,
     gridLineColor: t.grid,
     labels: {
       style: { color: t.inkSoft, fontSize: "14px" },
       format: "{value}%",
     },
     title: {
-      text: "CPU Utilization (%)",
+      text: CPU,
       style: { color: t.inkSoft, fontSize: "16px" },
     },
-    plotBands: [
-      {
-        from: 70,
-        to: 100,
-        color: Highcharts.color(t.amber).setOpacity(0.12).get("rgba"),
-        label: {
-          text: "Elevated load",
-          align: "right",
-          x: -8,
-          y: 14,
-          style: { color: t.inkSoft, fontSize: "12px" },
-        },
-      },
-    ],
   },
   legend: { enabled: false },
   plotOptions: {
@@ -129,5 +91,5 @@ Highcharts.chart("container", {
       states: { hover: { lineWidthPlus: 0 } },
     },
   },
-  series: [{ name: "CPU Utilization", data: cpuUtilization }],
+  series: [{ name: CPU, data: data.map((d) => [new Date(d[TIME]).getTime(), d[CPU]]) }],
 });
