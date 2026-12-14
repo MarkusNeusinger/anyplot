@@ -1,7 +1,7 @@
 // anyplot.ai
 // spectrum-nmr: NMR Spectrum (Nuclear Magnetic Resonance)
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-14
+// Quality: 86/100 | Updated: 2026-12-14
 
 //# anyplot-orientation: landscape
 
@@ -13,8 +13,8 @@ function lorentz(x, x0, amp, hw) {
 }
 
 // Constants: spectrometer and sweep window
-const PPM_LO = -0.5;
-const PPM_HI = 4.5;
+const PPM_LO = -1;
+const PPM_HI = 5;
 const N_POINTS = 3001;
 const J = 7 / 300; // 7 Hz coupling constant → 0.0233 ppm at 300 MHz
 const LW = 0.008; // sharp Lorentzian linewidth (ppm half-width)
