@@ -1,7 +1,7 @@
 // anyplot.ai
 // heatmap-risk-matrix: Risk Assessment Matrix (Probability vs Impact)
-// Library: highcharts 12.6.0 | JavaScript 22.22.3
-// Quality: pending | Created: 2026-06-20
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 87/100 | Updated: 2026-12-14
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
