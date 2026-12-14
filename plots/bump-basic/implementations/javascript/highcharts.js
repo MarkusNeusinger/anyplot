@@ -1,26 +1,36 @@
 // anyplot.ai
 // bump-basic: Basic Bump Chart
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 91/100 | Created: 2026-08-24
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-14
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// A regional football league table: rank (1 = top) per team across matchweeks.
-const matchweeks = ["MW1", "MW2", "MW3", "MW4", "MW5", "MW6", "MW7", "MW8"];
-const standings = [
-  { team: "Falcons", ranks: [3, 2, 1, 1, 2, 1, 1, 1], symbol: "circle" },
-  { team: "Comets", ranks: [1, 1, 2, 2, 1, 2, 3, 2], symbol: "diamond" },
-  { team: "Vipers", ranks: [2, 3, 3, 4, 4, 3, 2, 3], symbol: "square" },
-  { team: "Titans", ranks: [5, 4, 4, 3, 3, 4, 4, 4], symbol: "triangle" },
-  { team: "Wolves", ranks: [4, 5, 6, 5, 6, 6, 5, 5], symbol: "triangle-down" },
-  { team: "Sharks", ranks: [6, 6, 5, 6, 5, 5, 6, 6], symbol: "circle" },
-];
-const lastIndex = matchweeks.length - 1;
+// Columns: set these to your data's column names
+const TEAM = "Team"; // role: entity
+const MATCHWEEK = "Matchweek"; // role: period
+const RANK = "League Position (1 = top)"; // role: rank
 
-// --- Chart -------------------------------------------------------------------
+// Data: a regional football league table, rank per team across matchweeks
+const rankTable = {
+  Falcons: [3, 2, 1, 1, 2, 1, 1, 1],
+  Comets: [1, 1, 2, 2, 1, 2, 3, 2],
+  Vipers: [2, 3, 3, 4, 4, 3, 2, 3],
+  Titans: [5, 4, 4, 3, 3, 4, 4, 4],
+  Wolves: [4, 5, 6, 5, 6, 6, 5, 5],
+  Sharks: [6, 6, 5, 6, 5, 5, 6, 6],
+};
+const data = Object.entries(rankTable).flatMap(([team, ranks]) =>
+  ranks.map((rank, i) => ({ [TEAM]: team, [MATCHWEEK]: `MW${i + 1}`, [RANK]: rank }))
+);
+
+// Plot: reads only data and the constants above
+const teams = [...new Set(data.map((d) => d[TEAM]))];
+const matchweeks = [...new Set(data.map((d) => d[MATCHWEEK]))];
+const symbols = ["circle", "diamond", "square", "triangle", "triangle-down", "circle"];
+
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "line",
     backgroundColor: "transparent",
@@ -39,12 +49,12 @@ Highcharts.chart("container", {
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
-    title: { text: "Matchweek", style: { color: t.inkSoft, fontSize: "16px" } },
+    title: { text: MATCHWEEK, style: { color: t.inkSoft, fontSize: "16px" } },
   },
   yAxis: {
-    title: { text: "League Position (1 = top)", style: { color: t.inkSoft, fontSize: "16px" } },
+    title: { text: RANK, style: { color: t.inkSoft, fontSize: "16px" } },
     min: 1,
-    max: standings.length,
+    max: teams.length,
     tickInterval: 1,
     allowDecimals: false,
     reversed: true,
@@ -62,22 +72,23 @@ Highcharts.chart("container", {
       dataLabels: { enabled: false, crop: false, overflow: "allow" },
     },
   },
-  series: standings.map((entry) => ({
-    name: entry.team,
-    marker: { symbol: entry.symbol },
-    data: entry.ranks.map((rank, i) =>
-      i === lastIndex
+  series: teams.map((team, s) => ({
+    name: team,
+    marker: { symbol: symbols[s % symbols.length] },
+    data: matchweeks.map((mw, i) => {
+      const rank = data.find((d) => d[TEAM] === team && d[MATCHWEEK] === mw)?.[RANK] ?? null;
+      return i === matchweeks.length - 1
         ? {
             y: rank,
             dataLabels: {
               enabled: true,
               align: "left",
               x: 10,
-              format: entry.team,
+              format: team,
               style: { color: t.ink, fontSize: "14px", fontWeight: "600", textOutline: "none" },
             },
           }
-        : { y: rank }
-    ),
+        : { y: rank };
+    }),
   })),
 });
