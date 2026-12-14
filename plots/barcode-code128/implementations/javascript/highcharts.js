@@ -1,7 +1,7 @@
 // anyplot.ai
 // barcode-code128: Code 128 Barcode
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 87/100 | Created: 2026-09-01
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-14
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -36,6 +36,9 @@ const STOP = 106;
 const BARCODE_INK = "#1A1A17";
 const BARCODE_BG = "#FAF8F1";
 
+const QUIET_ZONE = 10; // blank modules either side — Code 128 requires >=10x
+
+// Data: replace the content to encode; the block ends in `data`, one record per module
 const content = "SHIP-2024-ABC123";
 
 // Subset B maps printable ASCII 32-126 to symbol values 0-94.
@@ -55,16 +58,17 @@ symbolValues.forEach((value) => {
     isBar = !isBar;
   }
 });
+const data = modules.map((bit, i) => ({ x: i, bar: bit }));
 
-// --- Chart -------------------------------------------------------------
-const QUIET_ZONE = 10; // blank modules either side — Code 128 requires >=10x
-const barData = modules.map((bit, i) => ({
-  x: i,
+// Plot: reads only data and the constants above
+const barData = data.map((d) => ({
+  x: d.x,
   y: 1,
-  color: bit ? BARCODE_INK : "transparent",
+  color: d.bar ? BARCODE_INK : "transparent",
 }));
 
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "column",
     backgroundColor: "transparent",
