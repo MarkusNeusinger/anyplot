@@ -1,8 +1,7 @@
 // anyplot.ai
 // count-basic: Basic Count Plot
-// Library: highcharts 12.6.0 | JavaScript 22.23.1
-// License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
-// Quality: pending | Created: 2026-08-11
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 82/100 | Updated: 2026-12-14
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
