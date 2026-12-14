@@ -1,7 +1,7 @@
 // anyplot.ai
 // recurrence-basic: Recurrence Plot for Nonlinear Time Series
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 82/100 | Updated: 2026-12-14
+// Quality: 81/100 | Updated: 2026-12-14
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -95,7 +95,7 @@ chart.setOption({
     top: "middle",
     itemWidth: 18,
     itemHeight: 180,
-    text: ["Far", "Near"],
+    text: [`${maxDist.toFixed(1)} (far)`, "0 (near)"],
     textStyle: { color: t.inkSoft, fontSize: 15 },
     inRange: { color: ramp },
   },

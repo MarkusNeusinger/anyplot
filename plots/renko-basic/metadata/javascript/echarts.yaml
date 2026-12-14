@@ -2,9 +2,9 @@ library: echarts
 language: javascript
 specification_id: renko-basic
 created: '2026-09-02T05:30:14Z'
-updated: '2026-12-14T16:49:51Z'
+updated: '2026-12-14T16:57:46Z'
 generated_by: claude-sonnet
-workflow_run: 49338560100
+workflow_run: 49340089996
 issue: 3294
 language_version: 22.23.5
 library_version: 6.1.0
@@ -12,53 +12,44 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/renko-bas
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/renko-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/renko-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/renko-basic/javascript/echarts/plot-dark.html
-quality_score: 81
+quality_score: 83
 review:
   strengths:
-  - 'Uses ECharts'' custom series with renderItem, encode {x, y: [low, high]} and
-    api.coord to draw uniform arbitrary-baseline bricks with a small gap, which a
-    plain bar series cannot do.'
-  - 'Semantic colors are right: bullish bricks in Imprint brand green #009E73, bearish
-    in the Imprint red anchor #AE3030, identical in both themes.'
-  - Theme tokens are threaded through title, axis names, ticks, grid and brick outlines;
-    both renders read cleanly.
-  - 'Deterministic data from a fixed-seed LCG: 220 daily closes with a $2 brick produce
-    35 bricks, inside the spec''s 20-50 range.'
-  - 'The data block follows the adaptable layout: DATE and CLOSE role constants and
-    one record per day.'
+  - 'The Renko conversion tracks the last brick''s top and bottom, so a reversal brick
+    sits one brick below or above the brick before it: every run reads as a diagonal
+    staircase, with no two bricks at the same level side by side (C2).'
+  - 'Bullish and bearish bricks are two ECharts custom series with series-level itemStyle
+    read through api.style(), so ECharts builds the two-entry legend itself and its
+    swatches match the marks: a filled #009E73 square and a hollow #AE3030 outline.'
+  - Direction has two cues, hue and fill (filled green vs hollow red with a 3 px outline),
+    so bullish and bearish bricks stay apart without relying on red vs green alone,
+    in both themes.
+  - Theme tokens reach the title, axis names, tick labels, axis lines, grid, legend
+    text and the hollow bricks' page-colored fill; both renders read cleanly.
+  - 'Deterministic data from a fixed-seed LCG: 220 daily closes with the spec''s $2
+    brick give 22 bricks, inside the 20-50 range, and the DATE/CLOSE role constants
+    keep the data block adaptable.'
   weaknesses:
-  - 'DQ-01 (both): every reversal brick is drawn at the same price level as the brick
-    before it (bricks 1-2 both at $146-148, bricks 5-7 all at $152-154, 9-10 at $156-158,
-    25-26 at $172-174, 29-31 at $172-174), so runs break into flat rows instead of
-    diagonal staircases where each brick is one brick higher or lower than the last
-    (C2) → a reversal brick starts one brick beyond the previous brick''s far edge
-    (a down brick after an up brick at [L, L+2] spans [L-2, L]; classic Renko needs
-    a two-brick move to reverse). Likely cause: the conversion tracks a single `level`
-    boundary instead of the last brick''s top and bottom.'
-  - 'SC-04 (both): green and red bricks carry direction, but nothing in either render
-    says which color is bullish and which bearish → a two-entry key (for example split
-    brickData into a ''Bullish'' and a ''Bearish'' custom series with legend: {} and
-    t.ink text). Likely cause: one custom series with the color chosen inside renderItem,
-    so ECharts has no series to put in a legend.'
-  - 'VQ-04 (both): bullish and bearish bricks differ only in green vs red hue with
-    the same ink outline, and with reversal bricks sharing a level their position
-    does not tell direction either → give direction a second cue such as hollow bearish
-    bricks (fill page color, stroke #AE3030) or a clearly different outline. Likely
-    cause: identical `stroke: t.ink, lineWidth: 1` on both directions.'
-  - 'Suggestion: the top y tick reads 186 beside round 10-step ticks; padding the
-    max to a round step (or interval: 10 with max at the next multiple) would keep
-    the tick set even.'
+  - 'VQ-02 (both): the y-axis line is drawn at x = 0 and runs vertically through the
+    middle of brick 0, because the x-axis starts at -0.5 → keep the axis line at the
+    left edge of the grid, clear of the first brick. Likely cause: yAxis.axisLine
+    left at its default onZero: true; set yAxis.axisLine.onZero: false.'
+  - 'Suggestion: the y-axis ends on an odd tick, 186, above round 10-step ticks; rounding
+    the padded limits to the tick step (for example min 140, max 190) would keep the
+    tick set even.'
+  - 'Suggestion: the legend entry ''Bearish (hollow)'' repeats what its swatch already
+    shows; ''Bearish'' would match ''Bullish''.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white, consistent with #FAF8F1 (not pure white).
-      Chrome: bold dark title "renko-basic · javascript · echarts · anyplot.ai" centered at the top, about 30 % of the width; y-axis name "Price ($)" above the axis, x-axis name "Brick Index" centered below; tick labels 140-186 on y and 0/10/20/30 on x in soft ink; subtle horizontal grid only. All text clearly readable.
-      Data: 35 uniform square bricks with a small gap and a thin dark ink outline, green #009E73 (bullish) and red #AE3030 (bearish), climbing from about 148 to 180. Reversal bricks sit at the same price level as the brick before them (e.g. bricks 1-2 at 146-148, bricks 5-7 at 152-154, 29-31 at 172-174), so the staircase flattens at every reversal. No legend.
+      Chrome: bold dark title "renko-basic · javascript · echarts · anyplot.ai" centered at the top, about 30 % of the width; y-axis name "Price ($)" above the axis, ticks 140, 150 … 180, 186; x-axis name "Brick Index" centered below, ticks 0, 5, 10, 15, 20; subtle horizontal grid only; a two-entry legend at the top right ("Bullish" filled green square, "Bearish (hollow)" red outlined square). All text dark ink and clearly readable.
+      Data: 22 uniform wide bricks, each spanning $2, with a small gap between columns, climbing from $146-150 to $178-180. 18 bullish bricks are filled #009E73; 4 bearish bricks (indices 0, 1, 7, 17) are hollow with a 3 px #AE3030 outline. Every brick is one brick above or below the one before it, so the runs read as diagonal staircases. The y-axis line sits at x = 0 and passes through the middle of brick 0.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black, consistent with #1A1A17 (not pure black).
-      Chrome: title, axis names and tick labels in light ink, fully readable; grid subtle but visible. No dark-on-dark text.
-      Data: brick fills identical to the light render (#009E73 / #AE3030); only the outline flips to light ink, and the chrome flips.
+      Chrome: title, axis names, tick labels, axis lines and legend text in light ink, fully readable; grid subtle but visible. No dark-on-dark text.
+      Data: brick colors identical to the light render (#009E73 fill, #AE3030 outline); the hollow bricks' fill follows the dark page color, so they still read as outlines. Same geometry, same axis line through brick 0.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -70,47 +61,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22, axis names 16, ticks 14 set explicitly; readable in both
-          themes
+        comment: Title 22, axis names 16, ticks 14, legend 16 set explicitly; readable
+          in both themes
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
         passed: true
-        comment: No text collisions; bricks separated by gaps
+        comment: No text collisions; the y-axis line runs through brick 0 (defect
+          line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 35 bricks with a clear gap and outline, visible in both themes
+        comment: 22 bricks sized for the count, 3 px outline on hollow bricks; legend
+          swatches match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Bullish/bearish rests on green vs red hue alone; reversal bricks
-          at the same level give position no help (defect line)
+        passed: true
+        comment: Direction carried by hue and by fill (filled vs hollow), not by red
+          vs green alone
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the landscape canvas with balanced margins; nothing cut
-          off
+        comment: Plot fills the landscape canvas; legend tucked at the top right next
+          to the plot; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Price ($) with unit, Brick Index descriptive
+        comment: Price ($) with unit; Brick Index descriptive
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Bullish #009E73, bearish the Imprint red anchor #AE3030; backgrounds
-          theme-correct'
+        comment: 'Bullish #009E73, bearish the Imprint red anchor #AE3030, identical
+          in both themes; backgrounds and chrome theme-correct'
     design_excellence:
       score: 8
       max: 20
@@ -120,7 +113,8 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: 'Style-guide baseline: tokens, explicit sizes; nothing beyond'
+        comment: 'The style-guide baseline: tokens, Imprint colors, explicit sizes;
+          nothing beyond it'
       - id: DE-02
         name: Visual Refinement
         score: 2
@@ -135,7 +129,7 @@ review:
         passed: false
         comment: Bricks displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -149,46 +143,47 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Uniform bricks with a gap (C1), green/red (C3), brick-index axis
-          (C4), bricks alone (C5), subtle grid; C2 is missed by the conversion, scored
-          under DQ-01
+        comment: Uniform $2 bricks with a gap (C1), staircases one brick up or down
+          per column (C2), green/red bricks (C3), brick-index axis (C4), bricks alone
+          (C5), subtle grid
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = brick index, Y = brick low/high; all bricks inside the axes
+        comment: X = brick index, Y = brick low/high; axes fitted with three bricks
+          of room
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title format correct; green/red direction has no legend or direct
-          label (defect line)
+        passed: true
+        comment: Title format correct; two-entry legend explains the bullish/bearish
+          encoding
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: Reversal bricks are placed at the previous brick's level, so runs
-          do not read as diagonal staircases (C2) (defect line)
+        passed: true
+        comment: Bullish runs, bearish runs and reversals in both directions
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral daily stock closes with a $2 brick
+        comment: Daily stock closes with a $2 brick, the spec's own example; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: $146-180 range with $2 bricks from 220 closes, 35 bricks inside the
-          spec's 20-50
+        comment: 'Checked: 220 closes (100-500), 22 bricks (20-50), each brick exactly
+          $2 on the axis, reversal bricks one brick beyond the previous brick''s near
+          edge'
     code_quality:
       score: 10
       max: 10
@@ -198,8 +193,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Reads top to bottom: role constants, Data block with records, conversion,
-          option; makeLcg is the allowed seeded generator'
+        comment: 'Top to bottom: tokens, makeLcg (allowed seeded generator), data,
+          conversion, option; renderItem is the library''s callback'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -217,42 +212,44 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI
+        comment: Appropriate complexity; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract, animation false, no size/DPR passed
+        comment: Mount-node contract, animation false, no size or DPR passed
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: 'Custom series with encode: {x, y:[low, high]} and api.value/api.coord,
-          the idiomatic ECharts route for arbitrary-baseline rectangles'
+        passed: true
+        comment: 'Custom series with encode {x, y: [low, high]}; styling lives in
+          series itemStyle and reaches the rect through api.style(), so the legend
+          glyphs inherit fill and border without a hand-built legend'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: false
-        comment: renderItem custom geometry returning rect primitives is ECharts-specific
+        comment: renderItem returning rect primitives positioned with api.coord is
+          ECharts-specific custom geometry
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-14T16:46:30Z'
+  rendered_at: '2026-12-14T16:53:41Z'
 impl_tags:
   dependencies: []
   techniques:
-  - patches
+  - html-export
   patterns:
   - data-generation
+  - iteration-over-groups
   dataprep:
   - time-series
   styling:
   - edge-highlighting
-  - grid-styling
