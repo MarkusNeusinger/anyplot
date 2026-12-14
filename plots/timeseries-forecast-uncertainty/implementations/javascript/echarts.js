@@ -79,13 +79,6 @@ const col = (name) => data.map((d) => d[name]);
 const span = (lo, hi) => data.map((d) => (d[lo] == null || d[hi] == null ? null : round1(d[hi] - d[lo])));
 const lastActual = data.reduce((k, d, i) => (d[ACTUAL] != null ? i : k), 0);
 
-const hexToRgba = (hex, alpha) => {
-  const r = parseInt(hex.slice(1, 3), 16);
-  const g = parseInt(hex.slice(3, 5), 16);
-  const b = parseInt(hex.slice(5, 7), 16);
-  return `rgba(${r},${g},${b},${alpha})`;
-};
-
 // Tighten the y-axis to the data range
 const spanned = data
   .flatMap((d) => [d[ACTUAL], d[LOWER_95], d[UPPER_95]])
@@ -155,7 +148,7 @@ chart.setOption({
       areaStyle: { color: t.palette[1], opacity: 0.15 },
       // Legend swatch uses a higher alpha than the in-chart band so the
       // 80%/95% entries stay visually distinct at a glance.
-      itemStyle: { color: hexToRgba(t.palette[1], 0.45) },
+      itemStyle: { color: echarts.color.modifyAlpha(t.palette[1], 0.45) },
     },
     // 80% CI band (narrower, drawn on top of the 95% band)
     {
@@ -176,7 +169,7 @@ chart.setOption({
       symbol: "none",
       lineStyle: { opacity: 0 },
       areaStyle: { color: t.palette[1], opacity: 0.32 },
-      itemStyle: { color: hexToRgba(t.palette[1], 0.85) },
+      itemStyle: { color: echarts.color.modifyAlpha(t.palette[1], 0.85) },
     },
     // Historical + forecast lines on top
     {
