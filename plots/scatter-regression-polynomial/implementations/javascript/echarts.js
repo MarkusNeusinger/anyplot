@@ -1,7 +1,7 @@
 // anyplot.ai
 // scatter-regression-polynomial: Scatter Plot with Polynomial Regression
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-14
+// Quality: 88/100 | Updated: 2026-12-14
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
@@ -39,6 +39,13 @@ const rows = data.filter((d) => Number.isFinite(d[NITROGEN]) && Number.isFinite(
 const nitrogen = rows.map((d) => d[NITROGEN]);
 const cropYield = rows.map((d) => d[CROP_YIELD]);
 
+// Cramer's rule helpers for the 3x3 normal equations
+const det3 = (m) =>
+  m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) -
+  m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) +
+  m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
+const withColumn = (m, col, rhs) => m.map((row, i) => row.map((v, j) => (j === col ? rhs[i] : v)));
+
 // Quadratic regression (least squares via normal equations)
 function fitDegree2(xs, ys) {
   let s1 = 0, s2 = 0, s3 = 0, s4 = 0, sy = 0, sxy = 0, sx2y = 0;
@@ -53,13 +60,8 @@ function fitDegree2(xs, ys) {
     [s2, s3, s4],
   ];
   const rhs = [sy, sxy, sx2y];
-  const det3 = (m) =>
-    m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) -
-    m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) +
-    m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
-  const withColumn = (col) => A.map((row, i) => row.map((v, j) => (j === col ? rhs[i] : v)));
   const det = det3(A);
-  return [det3(withColumn(0)) / det, det3(withColumn(1)) / det, det3(withColumn(2)) / det];
+  return [0, 1, 2].map((col) => det3(withColumn(A, col, rhs)) / det);
 }
 
 const [coefC, coefB, coefA] = fitDegree2(nitrogen, cropYield); // y = coefC + coefB*x + coefA*x^2
@@ -110,7 +112,7 @@ chart.setOption({
     data: ["Fertilizer trial plots", "±1.5σ band", "Quadratic fit (degree 2)"],
     top: 64,
     left: "center",
-    textStyle: { color: t.inkSoft, fontSize: 13 },
+    textStyle: { color: t.inkSoft, fontSize: 16 },
     itemWidth: 22,
     itemHeight: 14,
   },
@@ -129,7 +131,7 @@ chart.setOption({
       return params.seriesName;
     },
   },
-  grid: { left: 95, right: 240, top: 118, bottom: 108 },
+  grid: { left: 95, right: 290, top: 118, bottom: 108 },
   xAxis: {
     type: "value",
     name: NITROGEN,
@@ -227,12 +229,12 @@ chart.setOption({
   graphic: [
     {
       type: "group",
-      x: 1374,
+      x: 1322,
       y: 130,
       children: [
         {
           type: "rect",
-          shape: { x: 0, y: 0, width: 210, height: 150, r: 5 },
+          shape: { x: 0, y: 0, width: 264, height: 150, r: 5 },
           style: { fill: t.elevatedBg, stroke: t.inkSoft, lineWidth: 0.8 },
         },
         {
@@ -256,13 +258,13 @@ chart.setOption({
           type: "text",
           x: 14,
           y: 82,
-          style: { text: equationText, fill: t.inkSoft, fontSize: 11 },
+          style: { text: equationText, fill: t.inkSoft, fontSize: 14 },
         },
         {
           type: "text",
           x: 14,
           y: 108,
-          style: { text: "n = " + rows.length + " plots", fill: t.inkSoft, fontSize: 11 },
+          style: { text: "n = " + rows.length + " plots", fill: t.inkSoft, fontSize: 14 },
         },
       ],
     },
