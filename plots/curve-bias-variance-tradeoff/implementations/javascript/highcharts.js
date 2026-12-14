@@ -1,7 +1,7 @@
 // anyplot.ai
 // curve-bias-variance-tradeoff: Bias-Variance Tradeoff Curve
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 91/100 | Created: 2026-08-24
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 90/100 | Updated: 2026-12-14
 
 const t = window.ANYPLOT_TOKENS;
 const hexToRgba = (hex, alpha) => {
@@ -9,31 +9,40 @@ const hexToRgba = (hex, alpha) => {
   return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alpha})`;
 };
 
-// --- Data (theoretical curves, deterministic) -------------------------------
-// Model complexity stands in for e.g. polynomial degree or tree depth.
-const N = 60;
-const complexity = Array.from({ length: N }, (_, i) => 1 + (i * 14) / (N - 1));
+// Columns: set these to your data's column names
+const COMPLEXITY = "Model Complexity (polynomial degree)"; // role: model_complexity
+const BIAS = "Bias²"; // role: bias_squared
+const VARIANCE = "Variance"; // role: variance
+const IRREDUCIBLE = "Irreducible Error"; // role: irreducible_error
+const TOTAL = "Total Error"; // role: total_error
 
-const biasSquared = complexity.map((c) => 6 / (1 + c));
-const variance = complexity.map((c) => 0.018 * c * c);
-const irreducibleValue = 0.5;
-const irreducibleError = complexity.map(() => irreducibleValue);
-const totalError = complexity.map(
-  (_, i) => biasSquared[i] + variance[i] + irreducibleValue,
-);
-
-let optimalIdx = 0;
-totalError.forEach((v, i) => {
-  if (v < totalError[optimalIdx]) optimalIdx = i;
+// Data: theoretical curves, deterministic; replace with your own records
+const data = Array.from({ length: 60 }, (_, i) => {
+  const c = 1 + (i * 14) / 59;
+  const bias = 6 / (1 + c);
+  const variance = 0.018 * c * c;
+  return {
+    [COMPLEXITY]: c,
+    [BIAS]: bias,
+    [VARIANCE]: variance,
+    [IRREDUCIBLE]: 0.5,
+    [TOTAL]: bias + variance + 0.5,
+  };
 });
-const optimalComplexity = complexity[optimalIdx];
-const lastIdx = N - 1;
+
+// Plot: reads only data and the constants above
+const complexity = data.map((d) => d[COMPLEXITY]);
+const xMin = Math.min(...complexity);
+const xMax = Math.max(...complexity);
+const lastIdx = data.length - 1;
+const optimal = data.reduce((best, d) => (d[TOTAL] < best[TOTAL] ? d : best));
+const optimalComplexity = optimal[COMPLEXITY];
 
 // [x, y] pairs so each value lands at its real complexity coordinate.
-const asPairs = (ys) => complexity.map((x, i) => [x, ys[i]]);
+const asPairs = (key) => data.map((d) => [d[COMPLEXITY], d[key]]);
 
-// --- Chart -------------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "spline",
     backgroundColor: "transparent",
@@ -48,41 +57,43 @@ Highcharts.chart("container", {
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
   subtitle: {
-    text: "Total Error = Bias² + Variance + Irreducible Error",
+    text: `${TOTAL} = ${BIAS} + ${VARIANCE} + ${IRREDUCIBLE}`,
     style: { color: t.inkSoft, fontSize: "14px" },
   },
   xAxis: {
-    min: 1,
-    max: 15,
+    min: xMin,
+    max: xMax,
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     gridLineColor: t.grid,
+    labels: { style: { color: t.inkSoft, fontSize: "14px" } },
     title: {
-      text: "Model Complexity",
+      text: COMPLEXITY,
       style: { color: t.inkSoft, fontSize: "16px" },
     },
     plotBands: [
       {
-        from: 1,
+        from: xMin,
         to: optimalComplexity,
         color: t.grid,
         label: {
           text: "Underfitting zone",
-          align: "center",
-          verticalAlign: "bottom",
-          y: -12,
+          align: "left",
+          x: 12,
+          verticalAlign: "top",
+          y: 24,
           style: { color: t.inkSoft, fontSize: "13px" },
         },
       },
       {
         from: optimalComplexity,
-        to: 15,
+        to: xMax,
         color: hexToRgba(t.amber, 0.1),
         label: {
           text: "Overfitting zone",
           align: "center",
-          verticalAlign: "bottom",
-          y: -12,
+          verticalAlign: "top",
+          y: 24,
           style: { color: t.inkSoft, fontSize: "13px" },
         },
       },
@@ -97,7 +108,8 @@ Highcharts.chart("container", {
         label: {
           text: `Optimal complexity ≈ ${optimalComplexity.toFixed(1)}`,
           rotation: 0,
-          align: "center",
+          align: "left",
+          x: 8,
           y: 20,
           style: { color: t.inkSoft, fontSize: "13px" },
         },
@@ -106,8 +118,10 @@ Highcharts.chart("container", {
   },
   yAxis: {
     min: 0,
+    lineColor: t.inkSoft,
+    tickColor: t.inkSoft,
     title: {
-      text: "Prediction Error",
+      text: "Prediction Error (MSE)",
       style: { color: t.inkSoft, fontSize: "16px" },
     },
     gridLineColor: t.grid,
@@ -137,22 +151,23 @@ Highcharts.chart("container", {
   },
   series: [
     {
-      name: "Bias²",
-      data: asPairs(biasSquared),
+      name: BIAS,
+      data: asPairs(BIAS),
       color: t.palette[0],
       dataLabels: { style: { color: t.palette[0] } },
     },
     {
-      name: "Variance",
-      data: asPairs(variance),
+      name: VARIANCE,
+      data: asPairs(VARIANCE),
       color: t.palette[1],
+      dashStyle: "LongDash",
       dataLabels: { style: { color: t.palette[1] } },
     },
     {
-      name: "Irreducible Error",
-      data: asPairs(irreducibleError),
+      name: IRREDUCIBLE,
+      data: asPairs(IRREDUCIBLE),
       color: t.inkSoft,
-      dashStyle: "Dash",
+      dashStyle: "ShortDot",
       lineWidth: 2,
       dataLabels: {
         style: { color: t.inkSoft },
@@ -165,8 +180,8 @@ Highcharts.chart("container", {
       },
     },
     {
-      name: "Total Error",
-      data: asPairs(totalError),
+      name: TOTAL,
+      data: asPairs(TOTAL),
       color: t.ink,
       lineWidth: 4,
       zIndex: 3,
@@ -175,7 +190,7 @@ Highcharts.chart("container", {
     {
       type: "scatter",
       name: "Optimal complexity",
-      data: [[optimalComplexity, totalError[optimalIdx]]],
+      data: [[optimalComplexity, optimal[TOTAL]]],
       color: t.ink,
       marker: {
         enabled: true,
