@@ -5,7 +5,16 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: simulated GPS pings around three city hotspots (deterministic LCG) ---
+// Columns: set these to your data's column names
+const LON = "Longitude offset from city center (km)"; // role: x
+const LAT = "Latitude offset from city center (km)"; // role: y
+
+// Constants
+const HEX_SIZE = 16; // hexagon center-to-vertex radius, CSS px in the mount
+const COUNT_LABEL = "Pings / bin";
+const SQRT3 = Math.sqrt(3);
+
+// Seeded generator: the browser has no seeded RNG
 function makeLcg(seed) {
   let state = seed >>> 0;
   return () => {
@@ -13,79 +22,70 @@ function makeLcg(seed) {
     return state / 4294967296;
   };
 }
+
+// Data: simulated GPS pings around three city hotspots
 const rand = makeLcg(42);
-
-function gaussian() {
-  const u1 = Math.max(rand(), 1e-9);
-  const u2 = rand();
-  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-}
-
+const gaussian = () => Math.sqrt(-2 * Math.log(Math.max(rand(), 1e-9))) * Math.cos(2 * Math.PI * rand());
 const hotspots = [
   { cx: 30, cy: 62, sx: 9, sy: 7, n: 8000 }, // downtown core
   { cx: 74, cy: 50, sx: 11, sy: 9, n: 6200 }, // stadium district
   { cx: 48, cy: 18, sx: 7, sy: 6, n: 5000 }, // airport corridor
 ];
+const data = hotspots.flatMap(({ cx, cy, sx, sy, n }) =>
+  Array.from({ length: n }, () => ({ [LON]: cx + gaussian() * sx, [LAT]: cy + gaussian() * sy })),
+);
 
-const pings = [];
-hotspots.forEach(({ cx, cy, sx, sy, n }) => {
-  for (let i = 0; i < n; i++) {
-    pings.push([cx + gaussian() * sx, cy + gaussian() * sy]);
-  }
-});
+// Plot: reads only data and the constants above
+const xs = data.map((d) => d[LON]).filter((v) => v != null);
+const ys = data.map((d) => d[LAT]).filter((v) => v != null);
+const xMin = xs.reduce((a, b) => Math.min(a, b), Infinity);
+const xMax = xs.reduce((a, b) => Math.max(a, b), -Infinity);
+const yMin = ys.reduce((a, b) => Math.min(a, b), Infinity);
+const yMax = ys.reduce((a, b) => Math.max(a, b), -Infinity);
+const padX = (xMax - xMin) * 0.06;
+const padY = (yMax - yMin) * 0.06;
 
-const xs = pings.map((p) => p[0]);
-const ys = pings.map((p) => p[1]);
-const padX = (Math.max(...xs) - Math.min(...xs)) * 0.06;
-const padY = (Math.max(...ys) - Math.min(...ys)) * 0.06;
-const xMin = Math.min(...xs) - padX;
-const xMax = Math.max(...xs) + padX;
-const yMin = Math.min(...ys) - padY;
-const yMax = Math.max(...ys) + padY;
-
-// --- Hexagonal binning geometry (pointy-top, pixel space — the standard
-// hexbin technique of binning post-projection so cells tile evenly on
-// screen regardless of the underlying data scale) -----------------------
-const HEX_SIZE = 16; // center-to-vertex radius, CSS px in the 1600x900 mount
-const SQRT3 = Math.sqrt(3);
-
-function axialRound(qf, rf) {
-  const x = qf;
-  const z = rf;
-  const y = -x - z;
-  let rx = Math.round(x);
-  let ry = Math.round(y);
-  let rz = Math.round(z);
-  const dx = Math.abs(rx - x);
-  const dy = Math.abs(ry - y);
-  const dz = Math.abs(rz - z);
-  if (dx > dy && dx > dz) rx = -ry - rz;
-  else if (dy > dz) ry = -rx - rz;
-  else rz = -rx - ry;
-  return [rx, rz];
-}
-
-function pixelToAxial(px, py, size) {
-  const qf = ((SQRT3 / 3) * px - (1 / 3) * py) / size;
-  const rf = ((2 / 3) * py) / size;
-  return axialRound(qf, rf);
-}
-
-function axialToPixel(q, r, size) {
-  return [size * (SQRT3 * q + (SQRT3 / 2) * r), size * (1.5 * r)];
-}
-
-function hexPath(cx, cy, size) {
-  const corners = [];
+// Pointy-top hexagon marker: the symbol is centered in its w x h box
+Highcharts.SVGRenderer.prototype.symbols.hexagon = function (x, y, w) {
+  const cx = x + w / 2;
+  const cy = y + w / 2;
+  const r = w / 2;
+  const path = ["M"];
   for (let i = 0; i < 6; i++) {
-    const angle = (Math.PI / 180) * (60 * i - 30);
-    corners.push(`${cx + size * Math.cos(angle)},${cy + size * Math.sin(angle)}`);
+    const a = (Math.PI / 180) * (60 * i - 30);
+    path.push(cx + r * Math.cos(a), cy + r * Math.sin(a), i < 5 ? "L" : "Z");
   }
-  return `M ${corners.join(" L ")} Z`;
+  return path;
+};
+
+// Pixel-space axial binning: cells tile evenly on screen whatever the data scale
+function binToHexes(chart) {
+  const xAxis = chart.xAxis[0];
+  const yAxis = chart.yAxis[0];
+  const bins = new Map();
+  data.forEach((d) => {
+    const px = xAxis.toPixels(d[LON], false) - chart.plotLeft;
+    const py = yAxis.toPixels(d[LAT], false) - chart.plotTop;
+    const qf = ((SQRT3 / 3) * px - py / 3) / HEX_SIZE;
+    const rf = ((2 / 3) * py) / HEX_SIZE;
+    // cube rounding
+    const sf = -qf - rf;
+    let q = Math.round(qf);
+    let r = Math.round(rf);
+    const s = Math.round(sf);
+    const dq = Math.abs(q - qf);
+    const dr = Math.abs(r - rf);
+    const ds = Math.abs(s - sf);
+    if (dq > dr && dq > ds) q = -r - s;
+    else if (dr > ds) r = -q - s;
+    const key = `${q},${r}`;
+    bins.set(key, (bins.get(key) || 0) + 1);
+  });
+  return bins;
 }
 
-// --- Chart -------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "scatter",
     backgroundColor: "transparent",
@@ -95,80 +95,59 @@ Highcharts.chart("container", {
     events: {
       load: function () {
         const chart = this;
-        const xAxis = chart.xAxis[0];
-        const yAxis = chart.yAxis[0];
-
-        // Bin every ping into a pixel-space hex cell.
-        const bins = new Map();
-        pings.forEach(([x, y]) => {
-          const px = xAxis.toPixels(x, false);
-          const py = yAxis.toPixels(y, false);
-          const [q, r] = pixelToAxial(px, py, HEX_SIZE);
-          const key = `${q},${r}`;
-          bins.set(key, (bins.get(key) || 0) + 1);
-        });
-
+        const bins = binToHexes(chart);
         const counts = Array.from(bins.values());
-        const cMin = Math.min(...counts);
-        const cMax = Math.max(...counts);
+        const cMin = counts.reduce((a, b) => Math.min(a, b), Infinity);
+        const cMax = counts.reduce((a, b) => Math.max(a, b), -Infinity);
         const logMin = Math.log1p(cMin);
         const logSpan = Math.log1p(cMax) - logMin || 1;
 
-        const seqLo = Highcharts.color(t.seq[0]);
-        const seqHi = Highcharts.color(t.seq[1]);
+        // Log-scaled count -> position on the sequential fields ramp
+        const stops = t.seqFields.map(([pos, hex]) => [pos, Highcharts.color(hex)]);
+        const colorAt = (norm) => {
+          let i = 1;
+          while (i < stops.length - 1 && norm > stops[i][0]) i++;
+          const [p0, c0] = stops[i - 1];
+          const [p1, c1] = stops[i];
+          return c0.tweenTo(c1, Math.min(1, Math.max(0, (norm - p0) / (p1 - p0))));
+        };
 
-        const hexGroup = chart.renderer.g("hexbin-cells").add();
+        // Hex centers back to data coordinates, one scatter point per filled bin
+        const points = [];
         bins.forEach((count, key) => {
           const [q, r] = key.split(",").map(Number);
-          const [cx, cy] = axialToPixel(q, r, HEX_SIZE);
-          const norm = (Math.log1p(count) - logMin) / logSpan;
-          chart.renderer
-            .path()
-            .attr({
-              d: hexPath(cx, cy, HEX_SIZE * 0.96),
-              fill: seqLo.tweenTo(seqHi, norm),
-              stroke: t.pageBg,
-              "stroke-width": 1,
-            })
-            .add(hexGroup);
+          const px = HEX_SIZE * (SQRT3 * q + (SQRT3 / 2) * r) + chart.plotLeft;
+          const py = HEX_SIZE * 1.5 * r + chart.plotTop;
+          points.push({
+            x: chart.xAxis[0].toValue(px, false),
+            y: chart.yAxis[0].toValue(py, false),
+            color: colorAt((Math.log1p(count) - logMin) / logSpan),
+            custom: { count },
+          });
         });
+        chart.series[0].setData(points, true, false);
 
-        // Manual continuous color bar — colorAxis lives in a module that
-        // isn't loaded in the core bundle, so the density scale is drawn
-        // directly with the SVG renderer, using Highcharts' native gradient
-        // fill (SVGRenderer.complexColor, core — no module needed).
+        // Color bar: colorAxis lives in a module that is not loaded
         const barWidth = 18;
         const barX = chart.chartWidth - barWidth - 78;
         const barTop = chart.plotTop + 6;
         const barHeight = chart.plotHeight - 12;
-
         chart.renderer
           .rect(barX, barTop, barWidth, barHeight)
           .attr({
             fill: {
               linearGradient: { x1: 0, y1: 1, x2: 0, y2: 0 },
-              stops: [
-                [0, t.seq[0]],
-                [1, t.seq[1]],
-              ],
+              stops: t.seqFields,
             },
             stroke: t.inkSoft,
             "stroke-width": 1,
           })
           .add();
-
-        chart.renderer
-          .text("Pings / bin", barX - 6, chart.plotTop - 10)
-          .css({ color: t.inkSoft, fontSize: "13px" })
-          .add();
-        chart.renderer
-          .text(String(cMax), barX + barWidth + 8, barTop + 12)
-          .css({ color: t.inkSoft, fontSize: "13px" })
-          .add();
-        chart.renderer
-          .text(String(cMin), barX + barWidth + 8, barTop + barHeight)
-          .css({ color: t.inkSoft, fontSize: "13px" })
-          .add();
+        const label = (text, x, y) =>
+          chart.renderer.text(text, x, y).css({ color: t.inkSoft, fontSize: "13px" }).add();
+        label(COUNT_LABEL, barX - 6, chart.plotTop - 10);
+        label(String(cMax), barX + barWidth + 8, barTop + 12);
+        label(String(cMin), barX + barWidth + 8, barTop + barHeight);
       },
     },
   },
@@ -178,10 +157,22 @@ Highcharts.chart("container", {
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
   legend: { enabled: false },
-  plotOptions: { series: { animation: false } },
+  tooltip: { enabled: false },
+  plotOptions: {
+    series: { animation: false, clip: false, cropThreshold: Infinity, enableMouseTracking: false },
+    scatter: {
+      marker: {
+        symbol: "hexagon",
+        radius: HEX_SIZE * 0.96,
+        lineWidth: 1,
+        lineColor: t.pageBg,
+        states: { hover: { enabled: false } },
+      },
+    },
+  },
   xAxis: {
-    min: xMin,
-    max: xMax,
+    min: xMin - padX,
+    max: xMax + padX,
     startOnTick: false,
     endOnTick: false,
     lineColor: t.inkSoft,
@@ -189,14 +180,11 @@ Highcharts.chart("container", {
     gridLineColor: t.grid,
     gridLineWidth: 1,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
-    title: {
-      text: "Longitude offset from city center (km)",
-      style: { color: t.inkSoft, fontSize: "16px" },
-    },
+    title: { text: LON, style: { color: t.inkSoft, fontSize: "16px" } },
   },
   yAxis: {
-    min: yMin,
-    max: yMax,
+    min: yMin - padY,
+    max: yMax + padY,
     startOnTick: false,
     endOnTick: false,
     lineColor: t.inkSoft,
@@ -204,24 +192,8 @@ Highcharts.chart("container", {
     gridLineColor: t.grid,
     gridLineWidth: 1,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
-    title: {
-      text: "Latitude offset from city center (km)",
-      style: { color: t.inkSoft, fontSize: "16px" },
-    },
+    title: { text: LAT, style: { color: t.inkSoft, fontSize: "16px" } },
   },
-  // An invisible boundary series — Highcharts only lays out cartesian axes
-  // when at least one series uses them; the hexagons themselves are drawn
-  // by hand in the `load` handler above.
-  series: [
-    {
-      data: [
-        [xMin, yMin],
-        [xMax, yMax],
-      ],
-      marker: { enabled: false },
-      lineWidth: 0,
-      enableMouseTracking: false,
-      showInLegend: false,
-    },
-  ],
+  // Filled in by the load handler once the axes are laid out
+  series: [{ name: COUNT_LABEL, data: [] }],
 });
