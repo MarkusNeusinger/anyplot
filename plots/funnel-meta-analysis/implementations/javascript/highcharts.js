@@ -105,25 +105,25 @@ Highcharts.chart("container", {
       type: "line",
       name: `Pooled OR = ${Math.exp(pooled).toFixed(2)}`,
       data: [
+        { x: pooled, y: 0 },
         {
           x: pooled,
-          y: 0,
+          y: seMax,
           dataLabels: {
             enabled: true,
             format: `Pooled OR = ${Math.exp(pooled).toFixed(2)}`,
             rotation: 0,
             align: "left",
             x: 6,
-            y: 18,
+            y: -14,
             style: {
               color: t.ink,
-              fontSize: "11px",
+              fontSize: "14px",
               fontWeight: "700",
               textOutline: "none"
             }
           }
-        },
-        { x: pooled, y: seMax }
+        }
       ],
       color: t.ink,
       lineWidth: 3,
@@ -167,10 +167,10 @@ Highcharts.chart("container", {
             rotation: 0,
             align: "right",
             x: -6,
-            y: 18,
+            y: 34,
             style: {
               color: t.inkSoft,
-              fontSize: "11px",
+              fontSize: "14px",
               fontWeight: "400",
               textOutline: "none"
             }
