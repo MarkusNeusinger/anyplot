@@ -13,14 +13,16 @@ const size = window.ANYPLOT_SIZE;
 // convention instead of flipping with the page chrome.
 const CELL_BLOCK = "#1A1A17";
 const CELL_ENTRY = "#FAF8F1";
+// Grid lines are the cell outlines: the cell markers cover the axis grid, so
+// the lines between cells are drawn as a fixed mid-grey marker outline.
+const CELL_LINE = "#8F8E86";
 
-// --- Data: symmetric 15x15 crossword grid (180-degree rotational symmetry) -
-const N = 15;
-
-// Only the "first half" of blocked cells is listed; the mirrored partner
-// (N-1-row, N-1-col) is added below, which is how newspaper crosswords keep
-// their traditional 180-degree rotational symmetry.
-const blockedHalf = [
+// Data: replace this block with your own blocked cells, one {row, col} object
+// per cell (the grid size follows from the largest row and column).
+// Only half of the pattern is typed; each cell is mirrored through the centre
+// of a 15x15 grid, which gives the 180-degree rotational symmetry of
+// newspaper crosswords.
+const half = [
   [0, 3], [0, 10],
   [1, 3], [1, 10],
   [2, 6], [2, 8],
@@ -30,11 +32,13 @@ const blockedHalf = [
   [6, 0], [6, 5], [6, 9], [6, 14],
   [7, 7],
 ];
-const blocked = new Set();
-blockedHalf.forEach(([row, col]) => {
-  blocked.add(`${row},${col}`);
-  blocked.add(`${N - 1 - row},${N - 1 - col}`);
-});
+const data = half
+  .flatMap(([r, c]) => [[r, c], [14 - r, 14 - c]])
+  .map(([r, c]) => ({ row: r, col: c }));
+
+// Plot
+const N = Math.max(...data.map((d) => Math.max(d.row, d.col))) + 1;
+const blocked = new Set(data.map((d) => `${d.row},${d.col}`));
 const isBlocked = (row, col) => blocked.has(`${row},${col}`);
 
 // Standard crossword numbering: a cell is numbered when it starts an across
@@ -42,47 +46,32 @@ const isBlocked = (row, col) => blocked.has(`${row},${col}`);
 // follows to its right/below).
 let nextNumber = 1;
 const numberedCells = [];
+const entryCells = [];
 for (let row = 0; row < N; row += 1) {
   for (let col = 0; col < N; col += 1) {
     if (isBlocked(row, col)) continue;
+    entryCells.push({ x: col + 0.5, y: row + 0.5 });
     const startsAcross = (col === 0 || isBlocked(row, col - 1)) &&
       col + 1 < N && !isBlocked(row, col + 1);
     const startsDown = (row === 0 || isBlocked(row - 1, col)) &&
       row + 1 < N && !isBlocked(row + 1, col);
     if (startsAcross || startsDown) {
-      numberedCells.push({ row, col, number: nextNumber });
+      numberedCells.push({ x: col, y: row, name: String(nextNumber) });
       nextNumber += 1;
     }
   }
 }
+const blockedCells = data.map((d) => ({ x: d.col + 0.5, y: d.row + 0.5 }));
 
-// --- Layout: fixed margins keep the plot area an exact square so grid cells
-// stay 1:1, independent of Highcharts' auto layout for title/axes -----------
+// Fixed pixel margins keep the plot area an exact square so grid cells stay
+// 1:1, independent of Highcharts' auto layout for title/axes.
 const MARGIN_TOP = 100;
 const MARGIN_BOTTOM = 40;
 const MARGIN_SIDE = 70;
 const cellPx = (size.width - MARGIN_SIDE * 2) / N;
 
-const blockedCells = [...blocked].map((key) => {
-  const [row, col] = key.split(",").map(Number);
-  return { x: col + 0.5, y: row + 0.5 };
-});
-
-const entryCells = [];
-for (let row = 0; row < N; row += 1) {
-  for (let col = 0; col < N; col += 1) {
-    if (!isBlocked(row, col)) entryCells.push({ x: col + 0.5, y: row + 0.5 });
-  }
-}
-
-const numberPoints = numberedCells.map(({ row, col, number }) => ({
-  x: col,
-  y: row,
-  name: String(number),
-}));
-
-// --- Chart -------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "scatter",
     backgroundColor: "transparent",
@@ -98,6 +87,7 @@ Highcharts.chart("container", {
   colors: t.palette,
   title: {
     text: "crossword-basic · javascript · highcharts · anyplot.ai",
+    y: 32,
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
   tooltip: { enabled: false },
@@ -135,9 +125,10 @@ Highcharts.chart("container", {
       data: entryCells,
       marker: {
         symbol: "square",
-        radius: cellPx / 2 + 0.5,
+        radius: cellPx / 2,
         fillColor: CELL_ENTRY,
-        lineWidth: 0,
+        lineColor: CELL_LINE,
+        lineWidth: 1.5,
       },
       dataLabels: { enabled: false },
     },
@@ -147,16 +138,17 @@ Highcharts.chart("container", {
       data: blockedCells,
       marker: {
         symbol: "square",
-        radius: cellPx / 2 + 0.5,
+        radius: cellPx / 2,
         fillColor: CELL_BLOCK,
-        lineWidth: 0,
+        lineColor: CELL_LINE,
+        lineWidth: 1.5,
       },
       dataLabels: { enabled: false },
     },
     {
       name: "Clue numbers",
       type: "scatter",
-      data: numberPoints,
+      data: numberedCells,
       marker: { enabled: false },
       dataLabels: {
         enabled: true,
