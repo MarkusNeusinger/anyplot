@@ -2,7 +2,7 @@
 // line-reaction-coordinate: Reaction Coordinate Energy Diagram
 // Library: highcharts 12.6.0 | JavaScript 22.22.3
 // License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
-// Quality: 91/100 | Created: 2026-06-24
+// Quality: pending | Created: 2026-06-24
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
