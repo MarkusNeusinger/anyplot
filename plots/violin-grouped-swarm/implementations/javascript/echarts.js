@@ -5,7 +5,12 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Deterministic PRNG (LCG + Box-Muller) so data is reproducible ---------
+// Columns: set these to your data's column names
+const CATEGORY = "Task Type"; // role: category
+const GROUP = "Expertise"; // role: group
+const VALUE = "Response Time (seconds)"; // role: value
+
+// Data: replace this block with your own records, one object per row
 let seed = 42;
 function nextUniform() {
   seed = (seed * 1664525 + 1013904223) % 4294967296;
@@ -17,14 +22,6 @@ function randNormal(mean, std) {
   const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
   return mean + z * std;
 }
-
-// --- Data: response times (seconds) across task types and expertise levels
-const categories = ["Data Entry", "Debugging", "Code Review"];
-const groups = ["Junior", "Senior"];
-const N_PER_COMBO = 40;
-const nCat = categories.length;
-const nGrp = groups.length;
-
 // baseline [mean, std] per task type, scaled by an expertise-level factor
 const categoryBaseline = {
   "Data Entry": [8, 2.2],
@@ -32,29 +29,41 @@ const categoryBaseline = {
   "Code Review": [15, 4.5],
 };
 const groupFactor = { Junior: 1.4, Senior: 0.8 };
+const data = Object.entries(categoryBaseline).flatMap(([cat, [baseMean, baseStd]]) =>
+  Object.entries(groupFactor).flatMap(([grp, factor]) =>
+    Array.from({ length: 40 }, () => ({
+      [CATEGORY]: cat,
+      [GROUP]: grp,
+      [VALUE]: Math.max(1, randNormal(baseMean * factor, baseStd * factor)),
+    })),
+  ),
+);
 
-const combos = categories.map(() => groups.map(() => []));
-categories.forEach((cat, ci) => {
-  const [baseMean, baseStd] = categoryBaseline[cat];
-  groups.forEach((grp, gi) => {
-    const factor = groupFactor[grp];
-    for (let i = 0; i < N_PER_COMBO; i++) {
-      combos[ci][gi].push(Math.max(1, randNormal(baseMean * factor, baseStd * factor)));
-    }
-  });
-});
+// Plot: reads only data and the constants above
+const categories = [...new Set(data.map((d) => d[CATEGORY]))].filter((c) => c != null);
+const groups = [...new Set(data.map((d) => d[GROUP]))].filter((g) => g != null);
+const nCat = categories.length;
+const nGrp = groups.length;
 
-// --- Gaussian KDE (Silverman bandwidth), density self-normalized to [0, 1] --
+// values[ci][gi]: the finite observations of one category/group combination
+const combos = categories.map((cat) =>
+  groups.map((grp) =>
+    data
+      .filter((d) => d[CATEGORY] === cat && d[GROUP] === grp && Number.isFinite(d[VALUE]))
+      .map((d) => d[VALUE]),
+  ),
+);
+
+// Gaussian KDE (Silverman bandwidth), density self-normalized to [0, 1]
 function gaussianKde(values, gridSize) {
   const n = values.length;
   const mean = values.reduce((a, b) => a + b, 0) / n;
-  const variance = values.reduce((a, b) => a + (b - mean) ** 2, 0) / (n - 1);
-  const std = Math.sqrt(variance);
-  const bandwidth = 1.06 * std * Math.pow(n, -0.2);
+  const variance = values.reduce((a, b) => a + (b - mean) ** 2, 0) / Math.max(n - 1, 1);
+  const bandwidth = 1.06 * Math.sqrt(variance) * Math.pow(n, -0.2) || 1;
   const dataMin = Math.min(...values);
   const dataMax = Math.max(...values);
   const pad = bandwidth * 2;
-  const gridMin = Math.max(0, dataMin - pad);
+  const gridMin = dataMin >= 0 ? Math.max(0, dataMin - pad) : dataMin - pad;
   const gridMax = dataMax + pad;
   const grid = [];
   const density = [];
@@ -72,7 +81,7 @@ function gaussianKde(values, gridSize) {
   return { grid, density: density.map((d) => d / maxDensity) };
 }
 
-// --- Slot geometry: categories at integer x, groups dodge within a slot ----
+// Slot geometry: categories at integer x, groups dodge within a slot
 const CATEGORY_SPAN = 0.8; // total width per category reserved for its groups
 const GROUP_WIDTH = CATEGORY_SPAN / nGrp;
 const GROUP_GAP = 0.06; // gap between adjacent group violins in the same category
@@ -84,7 +93,7 @@ function slotX(catIdx, grpIdx) {
   return start + GROUP_WIDTH * (grpIdx + 0.5);
 }
 
-// violinsByGroup[gi] holds one violin polygon per category, in category order
+// violinsByGroup[gi] holds one violin polygon per category (null when empty)
 const violinsByGroup = groups.map(() => []);
 // swarmByGroup[gi] holds [x, y] pairs for every observation
 const swarmByGroup = groups.map(() => []);
@@ -92,6 +101,10 @@ const swarmByGroup = groups.map(() => []);
 categories.forEach((cat, ci) => {
   groups.forEach((grp, gi) => {
     const values = combos[ci][gi];
+    if (values.length === 0) {
+      violinsByGroup[gi].push(null);
+      return;
+    }
     const centerX = slotX(ci, gi);
 
     // Violin: mirrored KDE profile, closed polygon
@@ -126,27 +139,33 @@ categories.forEach((cat, ci) => {
   });
 });
 
-// Explicit y-axis bounds from the full violin extent — the auto-scaled "nice"
+// Explicit y-axis bounds from the full violin extent: the auto-scaled "nice"
 // range would clip the KDE tails, which reach well past the raw data min/max.
-const allViolinYs = violinsByGroup.flatMap((vs) => vs.flatMap((v) => v.points.map((p) => p[1])));
+const allViolinYs = violinsByGroup.flatMap((vs) => vs.flatMap((v) => (v ? v.points.map((p) => p[1]) : [])));
 const yAxisMax = Math.ceil(Math.max(...allViolinYs) / 5) * 5;
+const yAxisMin = Math.min(0, Math.floor(Math.min(...allViolinYs) / 5) * 5);
 
-// Highlight the widest Junior/Senior split (Debugging) with a median-to-median
-// markLine, giving the viewer a focal point beyond "read the chart yourself".
+// Highlight the widest split between the first and last group with a
+// median-to-median markLine, a focal point beyond "read the chart yourself".
 function median(values) {
   const sorted = values.slice().sort((a, b) => a - b);
   const mid = Math.floor(sorted.length / 2);
   return sorted.length % 2 === 0 ? (sorted[mid - 1] + sorted[mid]) / 2 : sorted[mid];
 }
-const gapCatIdx = categories.indexOf("Debugging");
-const gapJuniorMedian = median(combos[gapCatIdx][0]);
-const gapSeniorMedian = median(combos[gapCatIdx][1]);
+const lastGi = nGrp - 1;
+const gaps = categories.map((cat, ci) =>
+  combos[ci][0].length && combos[ci][lastGi].length
+    ? Math.abs(median(combos[ci][lastGi]) - median(combos[ci][0]))
+    : -1,
+);
+const gapCatIdx = gaps.indexOf(Math.max(...gaps));
+const showGap = nGrp > 1 && gaps[gapCatIdx] >= 0;
 
-// --- Chart --------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 
 function renderViolin(params, api) {
   const violin = violinsByGroup[params.seriesIndex][params.dataIndex];
+  if (!violin) return { type: "group", children: [] };
   const points = violin.points.map((p) => api.coord(p));
   return {
     type: "polygon",
@@ -159,7 +178,7 @@ const violinSeries = groups.map((grp, gi) => ({
   name: grp,
   type: "custom",
   renderItem: renderViolin,
-  itemStyle: { color: t.palette[gi] },
+  itemStyle: { color: t.palette[gi % t.palette.length] },
   data: violinsByGroup[gi].map(() => 0),
   z: 2,
   silent: true,
@@ -170,9 +189,9 @@ const swarmSeries = groups.map((grp, gi) => ({
   type: "scatter",
   data: swarmByGroup[gi],
   symbolSize: 9,
-  itemStyle: { color: t.palette[gi], borderColor: t.pageBg, borderWidth: 1 },
+  itemStyle: { color: t.palette[gi % t.palette.length], borderColor: t.pageBg, borderWidth: 1 },
   z: 3,
-  ...(gi === groups.length - 1
+  ...(gi === lastGi && showGap
     ? {
         markLine: {
           symbol: "none",
@@ -180,15 +199,15 @@ const swarmSeries = groups.map((grp, gi) => ({
           z: 4,
           lineStyle: { color: t.ink, type: "dashed", width: 1.5 },
           label: {
-            formatter: `Δ ${Math.abs(gapSeniorMedian - gapJuniorMedian).toFixed(1)}s`,
+            formatter: `Δ ${gaps[gapCatIdx].toFixed(1)}s`,
             color: t.ink,
             fontSize: 13,
             position: "middle",
           },
           data: [
             [
-              { coord: [slotX(gapCatIdx, 0), gapJuniorMedian] },
-              { coord: [slotX(gapCatIdx, 1), gapSeniorMedian] },
+              { coord: [slotX(gapCatIdx, 0), median(combos[gapCatIdx][0])] },
+              { coord: [slotX(gapCatIdx, lastGi), median(combos[gapCatIdx][lastGi])] },
             ],
           ],
         },
@@ -226,7 +245,7 @@ chart.setOption({
     max: nCat - 0.5,
     minInterval: 1,
     maxInterval: 1,
-    name: "Task Type",
+    name: CATEGORY,
     nameLocation: "middle",
     nameGap: 45,
     nameTextStyle: { color: t.ink, fontSize: 16 },
@@ -244,9 +263,9 @@ chart.setOption({
   },
   yAxis: {
     type: "value",
-    min: 0,
+    min: yAxisMin,
     max: yAxisMax,
-    name: "Response Time (seconds)",
+    name: VALUE,
     nameLocation: "middle",
     nameGap: 65,
     nameTextStyle: { color: t.ink, fontSize: 16 },
