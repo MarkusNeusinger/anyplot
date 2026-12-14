@@ -12,17 +12,17 @@ const RATE = "Rate constant k (s⁻¹)"; // role: rate_constant_k
 
 // Data: first-order thermal decomposition with experimental scatter
 const data = [
-    { [TEMPERATURE]: 300, [RATE]: Math.exp(-8.6) },
-    { [TEMPERATURE]: 325, [RATE]: Math.exp(-8.1) },
-    { [TEMPERATURE]: 350, [RATE]: Math.exp(-5.3) },
-    { [TEMPERATURE]: 375, [RATE]: Math.exp(-2.3) },
-    { [TEMPERATURE]: 400, [RATE]: Math.exp(-1.9) },
-    { [TEMPERATURE]: 425, [RATE]: Math.exp(1.1) },
-    { [TEMPERATURE]: 450, [RATE]: Math.exp(0.9) },
-    { [TEMPERATURE]: 475, [RATE]: Math.exp(3.4) },
-    { [TEMPERATURE]: 500, [RATE]: Math.exp(4.5) },
-    { [TEMPERATURE]: 550, [RATE]: Math.exp(4.8) },
-    { [TEMPERATURE]: 600, [RATE]: Math.exp(7.5) },
+    { [TEMPERATURE]: 300, [RATE]: Math.exp(-9.5) },
+    { [TEMPERATURE]: 325, [RATE]: Math.exp(-6.6) },
+    { [TEMPERATURE]: 350, [RATE]: Math.exp(-4.7) },
+    { [TEMPERATURE]: 375, [RATE]: Math.exp(-2.5) },
+    { [TEMPERATURE]: 400, [RATE]: Math.exp(-1.1) },
+    { [TEMPERATURE]: 425, [RATE]: Math.exp(0.7) },
+    { [TEMPERATURE]: 450, [RATE]: Math.exp(1.8) },
+    { [TEMPERATURE]: 475, [RATE]: Math.exp(3.2) },
+    { [TEMPERATURE]: 500, [RATE]: Math.exp(4.0) },
+    { [TEMPERATURE]: 550, [RATE]: Math.exp(6.1) },
+    { [TEMPERATURE]: 600, [RATE]: Math.exp(7.4) },
 ];
 
 // Plot: linear regression ln(k) = ln(A) − (Ea/R)·(1/T)
@@ -88,7 +88,7 @@ const chart = Highcharts.chart("container", {
                 const T = Math.round(1 / this.value);
                 return (
                     this.value.toFixed(4) +
-                    '<br><span style="font-size:11px;color:' + t.inkSoft + '">' + T + " K</span>"
+                    '<br><span style="font-size:13px;color:' + t.inkSoft + '">' + T + " K</span>"
                 );
             },
         },
@@ -153,7 +153,7 @@ const yAnnot = slope * xAnnot + intercept;
 const pxAnnot = chart.xAxis[0].toPixels(xAnnot, false);
 const pyAnnot = chart.yAxis[0].toPixels(yAnnot, false);
 chart.renderer
-    .text("Slope = −Ea/R: Ea/R = " + eaOverR.toLocaleString("en-US") + " K", pxAnnot + 8, pyAnnot - 14)
+    .text("Slope = −Ea/R = −" + eaOverR.toLocaleString("en-US") + " K → Ea ≈ " + ea + " kJ/mol", pxAnnot + 8, pyAnnot - 14)
     .attr({ align: "left", zIndex: 5 })
     .css({ color: t.inkSoft, fontSize: "13px" })
     .add();
