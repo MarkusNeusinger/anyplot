@@ -1,7 +1,7 @@
 // anyplot.ai
 // wordcloud-basic: Basic Word Cloud
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 80/100 | Updated: 2026-12-14
+// Quality: 84/100 | Updated: 2026-12-14
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
@@ -133,21 +133,28 @@ chart.setOption({
     left: "center",
     textStyle: { color: t.ink, fontSize: 22 },
   },
-  graphic: {
-    elements: placed.map((p) => ({
-      type: "text",
-      left: p.x0,
-      top: p.y0,
-      z: 10,
-      style: {
-        text: p.word.text,
-        fontSize: p.word.fontSize,
-        fontWeight: p.word.weight,
-        fontFamily: FONT_FAMILY,
-        fill: t.palette[p.word.rank % t.palette.length],
+  series: [
+    {
+      type: "custom",
+      coordinateSystem: "none",
+      data: placed,
+      renderItem: (params, api) => {
+        const p = placed[params.dataIndex];
+        return {
+          type: "text",
+          x: p.x0,
+          y: p.y0,
+          style: {
+            text: p.word.text,
+            fontSize: p.word.fontSize,
+            fontWeight: p.word.weight,
+            fontFamily: FONT_FAMILY,
+            fill: t.palette[p.word.rank % t.palette.length],
+          },
+        };
       },
-    })),
-  },
+    },
+  ],
 });
 chart.on("finished", () => {
   window.__anyplotReady = true;
