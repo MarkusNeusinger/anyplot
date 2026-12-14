@@ -1,59 +1,67 @@
 // anyplot.ai
 // line-annotated-events: Annotated Line Plot with Event Markers
 // Library: highcharts 12.6.0 | JavaScript 22.23.2
+// License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
 // Quality: 88/100 | Created: 2026-09-05
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Tiny fixed-seed LCG — the browser has no seeded RNG.
-let lcgState = 42;
-function lcgRandom() {
-  lcgState = (lcgState * 1103515245 + 12345) & 0x7fffffff;
-  return lcgState / 0x7fffffff;
-}
+// Columns: set these to your data's column names
+const DATE = "Date"; // role: date
+const USERS = "Daily Active Users"; // role: value
+const EVENT = "Event"; // role: event_label
+const EVENT_KIND = "Event kind"; // role: event_label
 
-const dayMs = 24 * 60 * 60 * 1000;
-const startDate = Date.UTC(2024, 0, 1);
-const numDays = 180;
+// Data: replace this block with your own records, one object per row
+const data = (() => {
+  const rows = [];
+  // Tiny fixed-seed LCG — the browser has no seeded RNG.
+  let lcgState = 42;
+  const lcgRandom = () => {
+    lcgState = (lcgState * 1103515245 + 12345) & 0x7fffffff;
+    return lcgState / 0x7fffffff;
+  };
+  const dayMs = 24 * 60 * 60 * 1000;
+  const startDate = Date.UTC(2024, 0, 1);
+  // Milestones that shift the daily-active-users trajectory.
+  const milestones = [
+    { day: 18, label: "v2.0 Launch", stepGain: 55 },
+    { day: 52, label: "Referral Program", stepGain: 35 },
+    { day: 88, label: "Server Outage", stepGain: -70 },
+    { day: 124, label: "Marketing Campaign", stepGain: 60 },
+    { day: 158, label: "Holiday Surge", stepGain: 40 },
+  ];
+  let growthRate = 20;
+  let level = 9800;
+  for (let day = 0; day < 180; day++) {
+    const milestone = milestones.find((m) => m.day === day);
+    if (milestone) growthRate += milestone.stepGain > 0 ? 6 : -4;
+    const weeklySeasonality = Math.sin((day / 7) * 2 * Math.PI) * 220;
+    const noise = (lcgRandom() - 0.5) * 260;
+    level += growthRate + (lcgRandom() - 0.5) * 8;
+    if (milestone) level += milestone.stepGain;
+    rows.push({
+      [DATE]: new Date(startDate + day * dayMs).toISOString().slice(0, 10),
+      [USERS]: Math.round(level + weeklySeasonality + noise),
+      [EVENT]: milestone ? milestone.label : null,
+      [EVENT_KIND]: milestone ? (milestone.stepGain < 0 ? "negative" : "positive") : null,
+    });
+  }
+  return rows;
+})();
 
-// Milestones that shift the daily-active-users trajectory.
-const events = [
-  { day: 18, label: "v2.0 Launch", stepGain: 55 },
-  { day: 52, label: "Referral Program", stepGain: 35 },
-  { day: 88, label: "Server Outage", stepGain: -70 },
-  { day: 124, label: "Marketing Campaign", stepGain: 60 },
-  { day: 158, label: "Holiday Surge", stepGain: 40 },
-];
+// Plot: reads only data and the constants above
+const series = data
+  .filter((d) => d[DATE] != null)
+  .map((d) => ({ ...d, ms: new Date(d[DATE]).getTime() }));
+const events = series.filter((d) => d[EVENT] != null);
 
-const dailyActiveUsers = [];
-let growthRate = 20;
-let level = 9800;
-for (let day = 0; day < numDays; day++) {
-  const milestone = events.find((e) => e.day === day);
-  if (milestone) growthRate += milestone.stepGain > 0 ? 6 : -4;
+// Positive milestones stay brand-lavender; a negative event gets the Imprint
+// semantic-red anchor so color reinforces the up/down story.
+const eventColor = (d) => (d[EVENT_KIND] === "negative" ? t.palette[4] : t.palette[1]);
 
-  const weeklySeasonality = Math.sin((day / 7) * 2 * Math.PI) * 220;
-  const noise = (lcgRandom() - 0.5) * 260;
-  level += growthRate + (lcgRandom() - 0.5) * 8;
-  if (milestone) level += milestone.stepGain;
-
-  const value = Math.round(level + weeklySeasonality + noise);
-  dailyActiveUsers.push([startDate + day * dayMs, value]);
-}
-
-// Positive milestones stay brand-lavender; the one negative event (the outage)
-// gets the Imprint semantic-red anchor so color reinforces the up/down story.
-const eventColor = (e) => (e.stepGain < 0 ? t.palette[4] : t.palette[1]);
-
-const eventPoints = events.map((e) => ({
-  x: startDate + e.day * dayMs,
-  y: dailyActiveUsers[e.day][1],
-  color: eventColor(e),
-}));
-
-// --- Chart -------------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "spline",
     backgroundColor: "transparent",
@@ -74,15 +82,15 @@ Highcharts.chart("container", {
     tickColor: t.inkSoft,
     gridLineColor: t.grid,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
-    title: { text: "Date", style: { color: t.inkSoft, fontSize: "16px" } },
-    plotLines: events.map((e, i) => ({
-      value: startDate + e.day * dayMs,
-      color: eventColor(e),
+    title: { text: DATE, style: { color: t.inkSoft, fontSize: "16px" } },
+    plotLines: events.map((d, i) => ({
+      value: d.ms,
+      color: eventColor(d),
       dashStyle: "Dash",
       width: 1.5,
       zIndex: 1,
       label: {
-        text: e.label,
+        text: d[EVENT],
         rotation: 0,
         align: "left",
         x: 6,
@@ -93,7 +101,7 @@ Highcharts.chart("container", {
   },
   yAxis: {
     title: {
-      text: "Daily Active Users",
+      text: USERS,
       style: { color: t.inkSoft, fontSize: "16px" },
     },
     gridLineColor: t.grid,
@@ -112,20 +120,18 @@ Highcharts.chart("container", {
   },
   series: [
     {
-      name: "Daily Active Users",
-      data: dailyActiveUsers,
+      name: USERS,
+      data: series.map((d) => [d.ms, d[USERS]]),
       color: t.palette[0],
       zIndex: 1,
     },
     {
       type: "scatter",
       name: "Milestones",
-      data: eventPoints,
+      data: events.map((d) => ({ x: d.ms, y: d[USERS], color: eventColor(d) })),
       color: t.palette[1],
       marker: { radius: 7, symbol: "circle", lineWidth: 1.5, lineColor: t.pageBg },
       zIndex: 10,
-      // legend swatch stays lavender for the series as a whole; the one
-      // negative event (Server Outage) overrides its own marker color above.
     },
   ],
 });
