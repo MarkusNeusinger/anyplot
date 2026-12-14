@@ -9,9 +9,8 @@ const THEME = window.ANYPLOT_THEME;
 const W = window.ANYPLOT_SIZE.width;
 const H = window.ANYPLOT_SIZE.height;
 
-// --- Data -------------------------------------------------------------------
-// Classic Sudoku puzzle (0 = empty cell)
-const puzzle = [
+// Data: replace this block with your own 9×9 grid (0 = empty cell), one array per row
+const data = [
   [5, 3, 0, 0, 7, 0, 0, 0, 0],
   [6, 0, 0, 1, 9, 5, 0, 0, 0],
   [0, 9, 8, 0, 0, 0, 0, 6, 0],
@@ -23,7 +22,7 @@ const puzzle = [
   [0, 0, 0, 0, 8, 0, 0, 7, 9],
 ];
 
-// --- Theme tokens -----------------------------------------------------------
+// Plot: reads only data and the tokens above
 const INK = t.ink;
 const CELL_BG = t.elevatedBg;
 const BOX_ALT_BG = THEME === "light"
@@ -120,7 +119,7 @@ els.push({
 // 5. Numbers — bold, centered in each cell
 for (let row = 0; row < 9; row++) {
   for (let col = 0; col < 9; col++) {
-    const num = puzzle[row][col];
+    const num = data[row][col];
     if (num === 0) continue;
     els.push({
       type: "text",
