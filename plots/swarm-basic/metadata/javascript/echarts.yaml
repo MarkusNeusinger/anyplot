@@ -2,118 +2,125 @@ library: echarts
 language: javascript
 specification_id: swarm-basic
 created: '2026-07-26T07:25:48Z'
-updated: '2026-07-26T07:51:49Z'
+updated: '2026-12-14T18:30:15Z'
 generated_by: claude-sonnet
-workflow_run: 30192609034
+workflow_run: 49359698747
 issue: 974
-language_version: 22.23.1
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/swarm-basic/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/swarm-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/swarm-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/swarm-basic/javascript/echarts/plot-dark.html
-quality_score: 89
+quality_score: 83
 review:
   strengths:
-  - 'All three Attempt 1 weaknesses fixed: legend entry now labels the mean-diamond
-    markers, y-axis tick marks hidden to match x-axis chrome, and beeswarm layout
-    rewritten to a greedy nearest-slot placement in pixel space for an organic swarm
-    silhouette'
-  - Correct Imprint palette assignment across all 4 categories in canonical order
-    (Placebo=#009E73, Low Dose=#C475FD, Medium Dose=#4467A3, High Dose=#BD8233)
-  - Theme-adaptive chrome verified correct in both renders — no dark-on-dark or light-on-light
-    legibility failures
-  - Deterministic seeded LCG data generation, fully reproducible
-  - Realistic, neutral CRP dose-escalation clinical trial dataset with a clear downward
-    dose-response trend, varied spread per group, and visible outliers
+  - Greedy pixel-space beeswarm via chart.convertToPixel/convertFromPixel gives each
+    swarm an organic outline, widest where CRP values are densest
+  - Imprint palette in canonical order, identical in both renders; theme-adaptive
+    chrome with no dark-on-dark or light-on-light text
+  - Group mean diamonds computed from the plotted data, with a page-colored halo that
+    keeps them legible over the swarm cores in both themes
+  - Category labels centred under their swarms by a 0.5 tick interval with a formatter
+    that labels only integer positions
+  - Neutral, plausible CRP dose-escalation scenario with seeded, reproducible data
+    and column constants above the Data block
   weaknesses:
-  - Library Mastery is still fundamentally a generic scatter series; the custom layout
-    uses ECharts' coordinate-conversion API but doesn't showcase a truly ECharts-distinctive
-    series type (e.g. custom renderItem)
-  - Data storytelling is solid but static — no annotation or callout emphasizes the
-    dose-response trend beyond the visual pattern itself
+  - 'VQ-01 (both): the y-axis title ''CRP (mg/L)'' and the legend text are 14 px in
+    inkSoft, below the library prompt''s 16 px axis-name and legend reference, and
+    read small beside the 22 px title → 16 px (+2 px), axis name in t.ink. Likely
+    cause: yAxis.nameTextStyle.fontSize 14 and legend.textStyle.fontSize 14.'
+  - 'Suggestion: the swarms sit in narrow columns; a slightly larger symbol size would
+    give each swarm more presence while keeping the spacing between categories.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white matching #FAF8F1, not pure white.
-      Chrome: Title "swarm-basic · javascript · echarts · anyplot.ai" centered, bold dark charcoal text, fully legible. "Group mean" legend with diamond icon top-right. Y-axis "CRP (mg/L)" label with units. X-axis category labels (Placebo, Low Dose, Medium Dose, High Dose) directly beneath each swarm. Subtle horizontal-only gridlines; both axis tick marks hidden. All readable against the light background.
-      Data: Four swarms in Imprint canonical order — green #009E73 (Placebo), lavender #C475FD (Low Dose), blue #4467A3 (Medium Dose), ochre #BD8233 (High Dose) — each with a dark diamond (light halo border) marking the group mean. Clear downward dose-response trend visible.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'swarm-basic · javascript · echarts · anyplot.ai' centred; 'Group mean' legend with a diamond icon top right; y-axis 'CRP (mg/L)' 0–6 with subtle horizontal grid; category labels Placebo, Low Dose, Medium Dose, High Dose centred under their swarms. All text readable.
+      Data: four beeswarms of 45 points, Placebo #009E73, Low Dose #C475FD, Medium Dose #4467A3, High Dose #BD8233, at 0.8 opacity; dark mean diamonds with light halo descend from about 3.35 to 1.37; outliers near 0.1–0.8 visible.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black matching #1A1A17, not pure black.
-      Chrome: Title, legend text, y-axis title, and all tick labels switch to light off-white/gray and remain fully readable — no dark-on-dark failures anywhere. Gridlines remain subtle but visible.
-      Data: Colors are pixel-identical to the light render — only chrome flipped. Mean-marker diamonds swap to a light fill with dark border to stay visible against the darker page, an appropriate theme-adaptive treatment.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, legend text, axis title, tick and category labels flip to light ink and are fully readable; grid lines subtle but visible; no dark-on-dark text.
+      Data: categorical colors identical to the light render; mean diamonds flip to a light fill with a dark halo and stay visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
         score: 7
         max: 8
-        passed: true
-        comment: All text readable in both themes, correctly sized
+        passed: false
+        comment: Explicit sizes, all text readable in both themes; the y-axis title
+          and legend text are 14 px in inkSoft, below the library prompt's 16 px axis-name/legend
+          reference (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text or marker collisions
+        comment: No text collisions; point overlap is light and handled with 0.8 opacity
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Marker size/alpha appropriate for ~45 points per group
+        comment: 14 px markers suit ~45 points per group; mean diamonds visible with
+          a page-colored halo in both themes; legend diamond matches
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: CVD-safe Imprint palette, adequate contrast
+        comment: Imprint categorical colors, CVD-safe, plus category labels on the
+          axis
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Good proportions, nothing cut off
+        comment: Plot area fills the landscape canvas; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive with units (CRP mg/L)
+        comment: '''CRP (mg/L)'' with units; categories named on the axis'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Canonical Imprint order, correct theme backgrounds both renders
+        comment: '#009E73, #C475FD, #4467A3, #BD8233 in canonical order, identical
+          in both themes; #FAF8F1 / #1A1A17 surfaces'
     design_excellence:
-      score: 15
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
-        passed: true
-        comment: Custom pixel-space beeswarm layout + themed mean markers
+        passed: false
+        comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Subtle grid, generous whitespace, both axis ticks hidden (fixed from
-          Attempt 1)
+        passed: false
+        comment: Mean diamonds carry a page-colored border (pageBg) that separates
+          them from the dense points under them in both themes; tick marks removed
+          on both axes
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Dose-response trend + labeled mean markers create readable hierarchy
+        passed: false
+        comment: Data displayed with the mean marker the Notes suggest; no hierarchy
+          chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -123,26 +130,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct swarm/beeswarm plot
+        comment: Beeswarm per category; only the optional mean marker added, which
+          the Notes allow
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: All spec features present
+        comment: Consistent point size, categories colored, clear space between swarms,
+          mean marker; C1–C4 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X/Y correct, axes show all data
+        comment: Values at their y; sideways offsets are swarm layout (exempt); category
+          labels centred under their swarms
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Exact title format; legend now identifies mean markers (fixed from
-          Attempt 1)
+        comment: Exact mandated title; 'Group mean' legend with diamond icon; categories
+          labelled on the axis
     data_quality:
       score: 15
       max: 15
@@ -152,19 +162,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows distribution shape, outliers, mean markers
+        comment: Dense cores, skew, isolated outliers and differing spreads across
+          four groups
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Realistic, neutral CRP clinical trial data
+        comment: Neutral CRP dose-escalation trial, 45 patients per arm
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Sensible CRP mg/L values
+        comment: 'CRP 0.1–5 mg/L is plausible; checked the mean diamonds: computed
+          from the plotted values (Placebo ≈3.35, High Dose ≈1.37 read off the axis)'
     code_quality:
       score: 10
       max: 10
@@ -174,49 +186,53 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Helper functions justified by lack of native ECharts swarm series
+        comment: Top to bottom; lcg is the exempt seeded generator, randNormal a short
+          data helper, beeswarmLayout a pure layout helper
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seeded LCG RNG, deterministic
+        comment: Seeded LCG (42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports
+        comment: No imports; uses the harness globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake functionality
+        comment: ECharts has no beeswarm layout to call; the greedy placement is appropriate
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Follows mount-node contract correctly
+        comment: 'Renders into #container, animation disabled, current ECharts 6 API'
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Correct token usage, idiomatic setOption pattern
+        passed: false
+        comment: Sets the axes first, then lays out points in pixel space with chart.convertToPixel/convertFromPixel
+          before a second setOption
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
         passed: false
-        comment: Uses convertToPixel/convertFromPixel coordinate API but still a plain
-          scatter series, not a distinctive ECharts technique like custom renderItem
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-14T18:27:13Z'
 impl_tags:
   dependencies: []
   techniques:
