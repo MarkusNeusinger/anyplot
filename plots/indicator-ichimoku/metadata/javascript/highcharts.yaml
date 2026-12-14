@@ -2,128 +2,140 @@ library: highcharts
 language: javascript
 specification_id: indicator-ichimoku
 created: '2026-08-20T21:31:41Z'
-updated: '2026-08-20T21:44:24Z'
+updated: '2026-12-14T23:24:04Z'
 generated_by: claude-sonnet
-workflow_run: 32419027934
+workflow_run: 49417586559
 issue: 4669
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/indicator-ichimoku/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/indicator-ichimoku/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/indicator-ichimoku/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/indicator-ichimoku/javascript/highcharts/plot-dark.html
-quality_score: 91
+quality_score: 76
 review:
   strengths:
-  - 'Fixed both weaknesses from attempt 1: candle up/down colors now have explicit
-    legend entries, and a specific Tenkan/Kijun crossover callout ("Bearish cross")
-    sharpens the storytelling focal point'
-  - Cloud coloring correctly flips green/red depending on whether Senkou Span A or
-    B leads, exactly matching the bullish/bearish requirement in the spec notes
-  - Chikou Span (26 periods back) and Senkou Span A/B (26 periods forward) shifts
-    are implemented precisely via the candleX/chikouX/senkouX index offsets
-  - Deterministic seeded LCG data generation with a two-cycle price walk that produces
-    several genuine cloud color flips
-  - Both themes render correctly - background, chrome, and text adapt while all data
-    colors stay identical between light and dark
+  - Senkou Span A/B shifted 26 periods into the future and Chikou 26 into the past
+    via the candleX/chikouX/senkouX offsets, so the cloud runs past the last candle
+    and the Chikou stops short of it
+  - Kumo tint flips green/red with the leading span and stays translucent enough that
+    the candles show through
+  - Tenkan-sen in Imprint plum (#954477) now stands apart from the green up candles;
+    all five lines distinguishable in both themes
+  - Ichimoku lines are native Highcharts line series with tooltips ($-prefixed, 2
+    decimals) in the HTML output
+  - 'Adaptable data block: role constants, ISO-date records, and Tenkan/Kijun/Senkou
+    computed from the records with the standard 9/26/52 periods'
+  - 'Both themes correct: chrome flips via tokens while data colors stay identical'
   weaknesses:
-  - Tenkan-sen line reuses the exact same brand-green hex as the "Up Candle" color,
-    so the line visually blends with green candle bodies during uptrends - consider
-    shifting Tenkan-sen to a different Imprint slot, or adding a thin contrasting
-    stroke/dash to keep it distinguishable from the candles it overlays
-  - Candlesticks and the Kumo cloud remain manually drawn via renderer primitives
-    rather than a native series type (justified - no candlestick/cloud series in the
-    core Highcharts bundle - but still non-idiomatic base-series usage)
-  - Several helper functions are used instead of a flat script (necessary for the
-    manual-rendering workaround, but costs a small amount against the KISS ideal)
+  - 'LM-01 (code): the candlesticks and the Kumo cloud, the chart''s main content,
+    are drawn by chart.renderer path/rect calls in drawAll (lines 171-249) beside
+    the empty ''Up Candle''/''Down Candle'' legend-proxy series → hand them to core
+    series as data: the cloud as a transparent stacked `area` base plus an `area`
+    band with `zones` for the bullish/bearish tint, the candles as null-separated
+    `line` series (wicks thin, bodies thick) or stacked `column` series. Likely cause:
+    the candlestick/arearange series live in modules that are not loaded, and no core-series
+    form was tried.'
+  - 'CQ-01 (code): lines 171-249 `function drawAll()` passed to chart.events.load/redraw
+    holds the whole candle and cloud drawing → let core series carry it so the drawing
+    reads top to bottom in the chart config. Likely cause: the renderer route of the
+    LM-01 line.'
+  - 'CQ-04 (code): lines 130-135 `hexToRgba` writes out what `Highcharts.color(hex).setOpacity(a).get()`
+    computes → use the library call. Likely cause: a hand-written color helper.'
+  - 'CQ-05 (code): the chart config has no `palette: { colorScheme: t.theme }`, so
+    plot-light.html opened on a dark-mode OS takes Highcharts'' dark defaults for
+    unstyled colors → pin it as the library prompt requires. Likely cause: the option
+    is missing from the config.'
+  - 'Suggestion: the ''Bearish cross'' callout is an annotation the spec does not
+    request; a quieter marker (dot only) would keep focus on the cloud.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (~#FAF8F1), matching the required light-theme surface — not pure white.
-      Chrome: Title "Solara Robotics (SLRA) · indicator-ichimoku · javascript · highcharts · anyplot.ai" and subtitle in dark ink, clearly legible. X-axis "Trading Date" (rotated -35° tick labels, Jan 2 -> Nov 5) and Y-axis "Price (USD)" ($174-$208, $-prefixed ticks) both readable with soft gray-brown ink. Gridlines are subtle horizontal lines. Legend at bottom now lists Up Candle, Down Candle, Tenkan-sen, Kijun-sen, Senkou Span A, Senkou Span B, Chikou Span in matching colors.
-      Data: Candlesticks in green (#009E73, up) / red (#AE3030, down); Tenkan-sen green (same hex as Up Candle), Kijun-sen purple, Senkou Span A blue, Senkou Span B orange, Chikou Span dashed cyan. Kumo cloud fills green when Span A leads, red/pink when Span B leads (visible flip around Aug-Oct). A new "Bearish cross" callout (dot + leader line + label box) marks the most recent Tenkan/Kijun crossover near Oct.
-      Legibility verdict: PASS - all text is clearly readable against the light background, no light-on-light issues.
+      Background: warm off-white (#FAF8F1), not pure white.
+      Chrome: title "Solara Robotics (SLRA) · indicator-ichimoku · javascript · highcharts · anyplot.ai" in dark ink, gray subtitle, y axis "Price (USD)" with $178-$204 ticks, x axis "Trading Date" with -35° date ticks from Nov 27 to Sep 30, subtle horizontal grid, legend at the bottom (Up Candle, Down Candle, Tenkan-sen, Kijun-sen, Senkou Span A, Senkou Span B, Chikou Span). All readable.
+      Data: 180 candles in #009E73 (up) and #AE3030 (down) with wicks; Tenkan-sen plum, Kijun-sen lavender, Senkou A blue, Senkou B ochre, Chikou dashed cyan starting at Nov 27 and ending before the last candle; the Kumo is translucent green (Apr-May), red (Jun-Jul), then green again and runs on to Sep 30 past the last candle; a "Bearish cross" callout box with a red dot marks the last Tenkan/Kijun cross near Sep 2.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (~#1A1A17), matching the required dark-theme surface — not pure black.
-      Chrome: Title and subtitle render in light/white ink, clearly legible. Axis titles and tick labels use a lighter soft-gray ink that reads well against the dark background. Gridlines remain subtle but visible. Legend text is light-colored and legible. The "Bearish cross" callout box adapts to the elevated dark fill with readable ink text.
-      Data: All data colors (candles, five indicator lines, cloud tints, callout dot) are visually identical to the light render — only the chrome (background, text, grid) has flipped, as required. No dark-on-dark issues; every tick label, axis title, and legend entry is clearly distinguishable from the near-black background.
-      Legibility verdict: PASS - all text is clearly readable against the dark background, no dark-on-dark failures observed.
+      Background: warm near-black (#1A1A17), not pure black.
+      Chrome: title, subtitle, axis titles, ticks and legend in light ink; grid subtle but visible; callout box on the elevated dark fill with light text. No dark-on-dark text.
+      Data: candle, line, cloud and callout colors identical to the light render; the plum Tenkan-sen is darker against the background but still clearly visible; cloud tints translucent over the dark surface.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title, subtitle, axis labels, ticks, legend, and the new callout
-          label are all explicitly sized and readable in both themes
+        comment: Title 22px, subtitle 14px, axis titles 16px, ticks 13-14px, legend
+          14px, callout 12px; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between text, candles, indicator lines, callout box,
-          or legend
+        comment: No text collisions; rotated date ticks clear of each other; callout
+          box clear of the candles
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Tenkan-sen reuses the exact Up Candle brand-green hex, so the line
-          visually merges with green candle bodies during uptrends
+        comment: 180 candles at a readable width; Tenkan-sen in plum stands apart
+          from the green candles; legend glyphs visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Distinct hues across lines; candle direction also conveyed by body
-          position, not color alone
+        comment: Distinct hues for the five lines, Chikou also dashed; green/red candles
+          are the convention the spec asks for
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); good proportions, nothing clipped
+        comment: Canvas gate passed (3200x1800); plot fills the canvas, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles with units (Trading Date, Price (USD))
+        comment: Trading Date / Price (USD)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73; remaining Imprint slots used with documented
-          semantic exception for finance red; both renders theme-correct'
+        comment: 'First series #009E73 (Up Candle), finance semantic red #AE3030 for
+          down/bearish, Imprint slots for the lines; #FAF8F1 / #1A1A17 surfaces'
     design_excellence:
-      score: 16
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 7
+        score: 4
         max: 8
-        passed: true
-        comment: Custom cloud shading, semantic candle/line coloring, and the new
-          crossover callout show real design intent beyond defaults
+        passed: false
+        comment: 'Style-guide baseline: tokens, Imprint palette, explicit font sizes;
+          nothing beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Clean chrome, subtle grid, generous whitespace; legend kept minimal
+        passed: false
+        comment: Spine and grid rules met, nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: The new Bearish cross callout gives the chart a concrete focal point
-          beyond the cloud's general trend cue
+        comment: 'A chosen focal point: the most recent Tenkan/Kijun cross is marked
+          as a ''Bearish cross'' callout'
     spec_compliance:
       score: 15
       max: 15
@@ -133,28 +145,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Ichimoku cloud overlay on a candlestick price chart, as specified
+        comment: Ichimoku overlay on a candlestick chart
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: All 5 lines, filled Kumo cloud with directional coloring, and conventional
-          up/down candles present
+        comment: 'C1-C5 all shown: green/red candles with wicks, five lines, cloud
+          tinted by leading span, Senkou shifted +26, Chikou shifted -26'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=trading date, Y=price; Chikou shifted back and Senkou A/B shifted
-          forward exactly per spec
+        comment: Marks at their values; y axis fitted to $178-$204 with readable ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format with descriptive prefix; legend now
-          covers all 7 visual series including candle direction
+        comment: Descriptive prefix + mandated title; legend names candles and all
+          five lines
     data_quality:
       score: 15
       max: 15
@@ -164,87 +175,93 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows all Ichimoku components plus underlying candlesticks
+        comment: Cloud flips bullish/bearish/bullish, crossovers, cloud running past
+          the last candle
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Fictional robotics stock, plausible price path, neutral subject matter
+        comment: Fictional robotics stock, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 180 trading periods within the 120-300 spec range; realistic $174-$208
-          price scale
+        comment: 180 periods inside 120-300; 9/26/52 midpoints computed from high/low;
+          Span A = (Tenkan+Kijun)/2; ~$181-$203 price range
     code_quality:
-      score: 9
+      score: 7
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
         score: 2
         max: 3
-        passed: true
-        comment: Several helper functions used, but justified by the manual candlestick/cloud/callout
-          rendering workaround
+        passed: false
+        comment: drawAll (lines 171-249) hides the candle and cloud drawing in a load/redraw
+          callback (defect line)
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic fixed-seed LCG
+        comment: Seeded LCG in the Data block
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; uses only the global Highcharts and ANYPLOT_TOKENS
+        comment: No imports; globals only
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: No fake UI; complexity is proportional to the manual-series workaround
+        passed: false
+        comment: hexToRgba (lines 130-135) re-implements Highcharts.color(...).setOpacity(...).get()
+          (defect line)
       - id: CQ-05
         name: Output & API
-        score: 1
+        score: 0
         max: 1
-        passed: true
-        comment: Mounts via Highcharts.chart('container', ...), no explicit width/height,
-          animation disabled
+        passed: false
+        comment: palette.colorScheme not pinned to t.theme, so the HTML follows the
+          viewer's OS scheme (defect line)
     library_mastery:
-      score: 8
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 0
         max: 5
-        passed: true
-        comment: Line series used idiomatically; candlesticks/cloud/callout correctly
-          fall back to renderer primitives since the core bundle lacks those series
-          types
+        passed: false
+        comment: 'The file draws the main content: candles and the Kumo are chart.renderer
+          paths beside empty legend-proxy series (defect line)'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 0
         max: 5
-        passed: true
-        comment: Creative use of renderer.path/rect/circle/text for a fully custom
-          candlestick+cloud+callout layer while keeping native tooltips on the line
-          series
+        passed: false
+        comment: 0 by the drawing route
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-14T23:19:52Z'
+  drawn_by_file: file
 impl_tags:
   dependencies: []
   techniques:
-  - patches
+  - custom-renderer
   - annotations
+  - fill-between
+  - html-export
   patterns:
   - data-generation
+  - iteration-over-groups
   dataprep:
   - rolling-window
   - time-series
   styling:
   - alpha-blending
-  - publication-ready
+  - theme-adaptive
