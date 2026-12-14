@@ -2,9 +2,9 @@ library: echarts
 language: javascript
 specification_id: spectrum-nmr
 created: '2026-06-03T12:24:30Z'
-updated: '2026-12-14T18:00:15Z'
+updated: '2026-12-14T18:07:17Z'
 generated_by: claude-sonnet
-workflow_run: 49353572148
+workflow_run: 49354980536
 issue: 4676
 language_version: 22.23.5
 library_version: 6.1.0
@@ -12,27 +12,23 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/spectrum-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/spectrum-nmr/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/spectrum-nmr/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/spectrum-nmr/javascript/echarts/plot-dark.html
-quality_score: 84
+quality_score: 86
 review:
   strengths:
-  - 'Physically grounded data: Lorentzian lines with J = 7 Hz at 300 MHz give 1:2:1
-    and 1:3:3:1 multiplets, evenly spaced and resolved'
-  - Peak labels are anchored to the computed trace maximum near each group, so every
-    label sits clear above its multiplet in both themes
-  - Native markPoint annotations with data-coordinate anchors and an inverse value
-    axis for the NMR convention
+  - 'Physically grounded data: Lorentzian lines with J = 7 Hz at 300 MHz give evenly
+    spaced, resolved 1:2:1 and 1:3:3:1 multiplets'
+  - Native markPoint annotations with data-coordinate anchors label every signal group
+    clear above its multiplet in both themes
+  - 'inverse: true value axis gives the NMR convention natively, with integer-ppm
+    ticks so the TMS line sits on the 0 tick'
   - Theme tokens threaded through all chrome; both renders fully legible
   weaknesses:
-  - 'SC-03 (both): x ticks fall on half-ppm values (4.5, 3.5 … −0.5), so 0 ppm (TMS)
-    and the integer shifts have no tick to read against → ticks on integer ppm (4,
-    3, 2, 1, 0). Likely cause: xAxis min −0.5 with interval: 1 starts the tick sequence
-    at −0.5.'
   - 'Suggestion: peak labels at 13 px could match the 14 px tick labels.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: centered title "spectrum-nmr · javascript · echarts · anyplot.ai" in dark ink; x axis title "Chemical Shift (ppm)" and rotated y title "Intensity (a.u.)" in soft ink; x ticks 4.5, 3.5, 2.5, 1.5, 0.5, −0.5 on a reversed axis; y ticks hidden; vertical dashed grid. All readable.
-      Data: one #009E73 trace with a faint green gradient fill: CH₂ quartet near 3.69 ppm (tallest, inner lines taller than outer), broad OH singlet at 2.61, CH₃ triplet at 1.17 (tall center, two shorter sides), small sharp TMS line at 0.00 near the right end. Four labels with green dots sit clearly above each signal.
+      Chrome: centered title "spectrum-nmr · javascript · echarts · anyplot.ai" in dark ink; x axis title "Chemical Shift (ppm)" and rotated y title "Intensity (a.u.)" in soft ink; x ticks 5, 4, 3, 2, 1, 0, −1 on a reversed axis; y ticks hidden; vertical dashed grid. All readable.
+      Data: one #009E73 trace with a faint green gradient fill: CH₂ quartet near 3.69 ppm (inner lines taller than outer), broad OH singlet at 2.61, CH₃ triplet at 1.17 (tall center, two shorter sides), small sharp TMS line at 0.00 near the right end, on the 0 tick and grid line. Four labels with green dots (CH₂ (3.69 ppm), OH (2.61 ppm), CH₃ (1.17 ppm), TMS (0.00 ppm)) sit clear above each signal.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -50,21 +46,20 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22 px, axis titles 16 px, ticks 14 px, peak labels 13 px; all
-          readable in both themes, ink tokens thread through
+        comment: Title 22 px, axis titles 16 px, ticks 14 px, peak labels 13 px, all
+          explicitly set; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Peak labels sit clear above each multiplet's tallest line; no text
-          collisions
+        comment: Peak labels sit clear above each multiplet; no text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 3001-point trace at 2 px, sharp peaks clearly visible; subtle gradient
+        comment: 3001-point trace at 2 px, sharp peaks clearly visible; faint gradient
           fill; markPoint dots visible
       - id: VQ-04
         name: Color Accessibility
@@ -78,8 +73,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; the spectrum fills the plot area with balanced
-          margins, nothing cut off
+        comment: Canvas gate passed; spectrum fills the plot area with balanced margins,
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -91,7 +86,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Trace is #009E73; backgrounds #FAF8F1 / #1A1A17; chrome flips correctly'
+        comment: 'Trace #009E73; backgrounds #FAF8F1 / #1A1A17; only chrome flips'
     design_excellence:
       score: 10
       max: 20
@@ -101,16 +96,15 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: 'Style-guide baseline: clean typography and hierarchy, nothing decided
-          beyond it'
+        comment: Style-guide baseline typography and hierarchy, nothing decided beyond
+          it
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Hidden intensity ticks, axis line and grid, matching NMR convention
-          for an arbitrary-unit axis; vertical-only dashed grid chosen for reading
-          ppm
+        comment: Hidden intensity ticks and y axis line for an arbitrary-unit axis
+          (NMR convention) and a vertical-only dashed grid chosen for reading ppm
       - id: DE-03
         name: Data Storytelling
         score: 3
@@ -119,7 +113,7 @@ review:
         comment: Labels name the chemical group as well as the shift (CH₃, CH₂, OH,
           TMS), tying each signal to the molecule beyond the Notes' shift-only labels
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -137,17 +131,17 @@ review:
           shift labels, TMS at 0 ppm, clean baseline (C1–C5 all present)
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Shift on reversed x, intensity on y; but ticks fall on half-ppm values
-          (4.5…−0.5), so 0 ppm and the integer shifts carry no tick (defect line)
+        passed: true
+        comment: Shift on reversed x, intensity on y; integer-ppm ticks 5 … −1, so
+          0 ppm (TMS) and the shifts read off directly; marks at their data values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in mandated format; single series, no legend needed (N/A)
+        comment: Title in mandated format; single series, legend N/A
     data_quality:
       score: 15
       max: 15
@@ -170,8 +164,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Shifts 1.17/2.61/3.69/0.00 ppm match ethanol; J = 7 Hz → 0.0233 ppm
-          at 300 MHz computed, not placed; 3001 points within 1000–8000
+        comment: 'Checked: shifts 1.17 / 2.61 / 3.69 / 0.00 ppm match ethanol; J =
+          7 Hz → 0.0233 ppm at 300 MHz computed, not placed; 3001 points within 1000–8000'
     code_quality:
       score: 10
       max: 10
@@ -193,7 +187,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports; uses harness globals
+        comment: No imports; harness globals only
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -208,36 +202,37 @@ review:
         comment: 'echarts.init on #container without size or devicePixelRatio, animation:
           false'
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: true
-        comment: 'Idiomatic option object: value axes with inverse: true, showSymbol:
-          false, areaStyle gradient; default level'
+        comment: 'Idiomatic option object: value axis with inverse: true, showSymbol:
+          false, linear-gradient areaStyle'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: markPoint with data-coord anchors and label formatter for the peak
-          annotations
+        passed: false
+        comment: markPoint with data-coordinate anchors and a {b} label formatter
+          for the peak annotations
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-14T17:57:11Z'
+  rendered_at: '2026-12-14T18:04:23Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - manual-ticks
-  - html-export
+  - peak-labels
+  - inverted-axis
+  - gradient-fill
   patterns:
   - data-generation
   dataprep: []
   styling:
-  - gradient-fill
-  - grid-styling
+  - minimal-chrome
+  - publication-ready
