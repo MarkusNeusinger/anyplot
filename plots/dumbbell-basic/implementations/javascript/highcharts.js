@@ -1,28 +1,48 @@
 // anyplot.ai
 // dumbbell-basic: Basic Dumbbell Chart
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-01
+// Quality: 85/100 | Updated: 2026-12-14
 
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
 
-// Data — Employee satisfaction scores (0–10) before/after a workplace wellness initiative
-const departments = ["Engineering", "Marketing", "Sales", "HR", "Finance", "Operations", "Legal", "Product"];
-const scoreBefore = [6.2, 5.8, 6.5, 7.1, 5.4, 6.8, 6.0, 6.9];
-const scoreAfter  = [7.7, 7.4, 8.0, 8.3, 7.0, 8.2, 7.3, 8.4];
+// Constants
+const LABELLED_ROWS = 3; // rows with the largest gain get a plain difference label
 
-// Sort ascending by improvement so the largest improvement appears at top
-const sortIdx = departments.map((_, i) => i)
-  .sort((a, b) => (scoreAfter[a] - scoreBefore[a]) - (scoreAfter[b] - scoreBefore[b]));
-const labels  = sortIdx.map(i => departments[i]);
-const vBefore = sortIdx.map(i => scoreBefore[i]);
-const vAfter  = sortIdx.map(i => scoreAfter[i]);
-const n       = labels.length;
+// Columns: set these to your data's column names
+const DEPARTMENT = "Department"; // role: category
+const BEFORE = "Before"; // role: start_value
+const AFTER = "After"; // role: end_value
+const SCORE_AXIS = "Satisfaction score (0–10)"; // role: extra
 
-// [score, categoryIndex] pairs — x = score, y = integer row index
-const afterData  = vAfter.map((v,  i) => [v, i]);
-const beforeData = vBefore.map((v, i) => [v, i]);
+// Data: replace this block with your own records, one object per row
+// Employee satisfaction scores (0–10) before/after a workplace wellness initiative
+const data = [
+  { [DEPARTMENT]: "Engineering", [BEFORE]: 6.2, [AFTER]: 7.7 },
+  { [DEPARTMENT]: "Marketing", [BEFORE]: 5.8, [AFTER]: 7.4 },
+  { [DEPARTMENT]: "Sales", [BEFORE]: 6.5, [AFTER]: 8.0 },
+  { [DEPARTMENT]: "HR", [BEFORE]: 7.1, [AFTER]: 8.3 },
+  { [DEPARTMENT]: "Finance", [BEFORE]: 5.4, [AFTER]: 7.0 },
+  { [DEPARTMENT]: "Operations", [BEFORE]: 6.8, [AFTER]: 8.2 },
+  { [DEPARTMENT]: "Legal", [BEFORE]: 6.0, [AFTER]: 7.3 },
+  { [DEPARTMENT]: "Product", [BEFORE]: 6.9, [AFTER]: 8.4 },
+];
+
+// Plot: reads only data and the constants above
+// Ascending by gain, so the largest gain lands on the top row
+const rows = data
+  .filter((d) => d[BEFORE] != null && d[AFTER] != null)
+  .sort((a, b) => (a[AFTER] - a[BEFORE]) - (b[AFTER] - b[BEFORE]));
+const n = rows.length;
+const labels = rows.map((d) => d[DEPARTMENT]);
+const allScores = rows.flatMap((d) => [d[BEFORE], d[AFTER]]);
+const axisMin = Math.floor(Math.min(...allScores)) - 0.5;
+const axisMax = Math.ceil(Math.max(...allScores)) + 0.5;
+
+// [score, row index] pairs: x = score, y = row
+const afterData = rows.map((d, i) => [d[AFTER], i]);
+const beforeData = rows.map((d, i) => [d[BEFORE], i]);
 
 const chart = Highcharts.chart("container", {
   palette: { colorScheme: t.theme },
@@ -48,15 +68,15 @@ const chart = Highcharts.chart("container", {
   },
   xAxis: {
     title: {
-      text: "Satisfaction Score (0–10)",
+      text: SCORE_AXIS,
       style: { color: t.inkSoft, fontSize: "16px" },
     },
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     gridLineColor: t.grid,
     gridLineWidth: 1,
-    min: 4.5,
-    max: 9.5,
+    min: axisMin,
+    max: axisMax,
     tickInterval: 1,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
   },
@@ -93,14 +113,14 @@ const chart = Highcharts.chart("container", {
   },
   series: [
     {
-      name: "After",
+      name: AFTER,
       data: afterData,
       color: t.palette[0],
       marker: { symbol: "circle" },
       zIndex: 5,
     },
     {
-      name: "Before",
+      name: BEFORE,
       data: beforeData,
       color: t.palette[1],
       marker: { symbol: "circle" },
@@ -111,33 +131,21 @@ const chart = Highcharts.chart("container", {
 
 // Draw connecting lines between Before and After dots via the SVG renderer
 const renderer = chart.renderer;
-const plotLeft  = chart.plotLeft;
-const plotTop   = chart.plotTop;
-
-// Build a lookup from category index → before-series point
-const beforeByIdx = {};
-chart.series[1].data.forEach(p => { beforeByIdx[p.y] = p; });
-
-// Improvement per sorted row (label top 3 for focal point)
-const diffs = vAfter.map((v, i) => +(v - vBefore[i]).toFixed(1));
-const topN  = 3;
+const plotLeft = chart.plotLeft;
+const plotTop = chart.plotTop;
 
 chart.series[0].data.forEach((afterPt) => {
-  const beforePt = beforeByIdx[afterPt.y];
-  if (!beforePt) return;
-
-  renderer.path([
-    "M", plotLeft + beforePt.plotX, plotTop + beforePt.plotY,
-    "L", plotLeft + afterPt.plotX,  plotTop + afterPt.plotY,
-  ])
+  const beforePt = chart.series[1].data[afterPt.index];
+  renderer
+    .path(["M", plotLeft + beforePt.plotX, plotTop + beforePt.plotY, "L", plotLeft + afterPt.plotX, plotTop + afterPt.plotY])
     .attr({ stroke: t.inkSoft, "stroke-width": 2.5, "stroke-opacity": 0.35 })
     .add();
 
-  // Annotate top-improvement rows with the gain value
-  if (afterPt.y >= n - topN) {
-    const midX = plotLeft + (beforePt.plotX + afterPt.plotX) / 2;
-    const midY = plotTop + afterPt.plotY - 14;
-    renderer.text(`+${diffs[afterPt.y].toFixed(1)}`, midX, midY)
+  // Plain difference label above the connectors of the largest gains
+  if (afterPt.index >= n - LABELLED_ROWS) {
+    const gain = (rows[afterPt.index][AFTER] - rows[afterPt.index][BEFORE]).toFixed(1);
+    renderer
+      .text(`+${gain}`, plotLeft + (beforePt.plotX + afterPt.plotX) / 2, plotTop + afterPt.plotY - 14)
       .attr({ align: "center", zIndex: 6, fill: t.inkSoft })
       .css({ fontSize: "13px", fontWeight: "700" })
       .add();
