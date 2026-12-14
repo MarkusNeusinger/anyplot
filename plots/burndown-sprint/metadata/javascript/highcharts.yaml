@@ -2,47 +2,60 @@ library: highcharts
 language: javascript
 specification_id: burndown-sprint
 created: '2026-06-14T22:46:40Z'
-updated: '2026-06-14T22:53:01Z'
+updated: '2026-12-14T20:34:21Z'
 generated_by: claude-sonnet
-workflow_run: 27514285123
+workflow_run: 49385044231
 issue: 8654
-language_version: 22.22.3
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/burndown-sprint/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/burndown-sprint/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/burndown-sprint/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/burndown-sprint/javascript/highcharts/plot-dark.html
-quality_score: 91
+quality_score: 82
 review:
   strengths:
-  - 'Perfect spec compliance: all required features (step chart, ideal reference,
-    weekend band, scope change marker, legend) implemented correctly and idiomatically'
-  - 'Semantic color design: amber #DDCC77 for scope change is contextually appropriate
-    and visually creates a narrative focal point'
-  - Ideal burndown uses t.inkSoft rather than a palette slot — correct treatment of
-    a reference/structural line
-  - Weekend plotBand correctly positioned (indices 5.5-7.5 covering only Jun 7-8)
-  - Realistic, detailed sprint data that demonstrates scope creep and team recovery
-  - Deterministic hardcoded data; fully self-contained; no network calls
+  - Native Highcharts xAxis.plotBands derive the weekend band from the data's weekdays
+    and carry their own 'Weekend' label, lined up with the flat Jun 6–8 segment of
+    the actual series in both themes
+  - 'Scope change drawn as an xAxis.plotLine with a native label in the amber warning
+    anchor #DDCC77, placed from the scope_change column on the day the actual series
+    jumps'
+  - 'Actual work as a native step: ''left'' line in brand green #009E73 with markers
+    off, ideal as a ShortDash inkSoft reference line: clearly distinct and both named
+    in the legend'
+  - Legend sits below the x-axis title with clear spacing; all chrome wired to ANYPLOT_TOKENS
+    and palette.colorScheme, so both themes read cleanly
+  - Data block with column-role constants; bands and lines are derived from data rather
+    than hard-coded indices
   weaknesses:
-  - X-axis tick labels (13px) are 1px smaller than y-axis tick labels (14px) — minor
-    visual imbalance; standardize to 14px for both axes
-  - 'Design Excellence could be pushed further: consider adding a light fill area
-    between actual and ideal lines to visually reinforce behind schedule vs ahead
-    regions'
+  - 'SC-02 (both): the ideal guideline holds flat at 20 over Jun 6–8, so it is not
+    one straight line from 40 at the start to 0 on the final day (C2) → one straight
+    line from (Start, 40) to (Jun 13, 0). Likely cause: the IDEAL column repeats 20
+    on the weekend rows instead of falling linearly per row.'
+  - 'SC-02 (both): nothing makes the ahead/behind reading obvious: the area between
+    actual and ideal carries no color and no annotation names above-ideal as behind
+    schedule (C5) → mark the behind/ahead reading through color or an annotation,
+    as the Notes ask. Likely cause: only two plain line series, no zones or fill between
+    them.'
+  - 'VQ-01 (light): the 12px ''Scope +8 pts'' label in amber #DDCC77 on #FAF8F1 has
+    about 1.5:1 contrast and reads faint → a label colour or halo that reads on the
+    light page (e.g. t.ink text beside the amber line). Likely cause: plotLines label
+    style color ''#DDCC77'' in both themes.'
+  - 'Suggestion: the -30° rotation of the x tick labels is unnecessary at 13 short
+    categories on a 3200 px canvas; horizontal labels would read faster.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct theme surface, not pure white.
-      Chrome: Title "burndown-sprint · javascript · highcharts · anyplot.ai" in dark bold text (~65% width). Y-axis title "Remaining Story Points" and X-axis title "Sprint Day" clearly readable. Tick labels at 13px (x-axis, rotated -30°) and 14px (y-axis) — all visible.
-      Data: Actual Remaining = brand green (#009E73) step line from 40 to 0. Ideal Burndown = dashed dark gray (inkSoft) reference line. Amber (#DDCC77) dashed vertical line marks "Scope +8 pts" at Jun 5. Subtle gray weekend plotBand covers Jun 7-8 with "Weekend" label.
-      Legend: "Actual Remaining" (green) and "Ideal Burndown" (dashed gray) — clean, no border.
-      Legibility verdict: PASS — all text readable against light background; no light-on-light issues.
+      Background: warm off-white #FAF8F1, correct.
+      Chrome: title "burndown-sprint · javascript · highcharts · anyplot.ai" in dark bold, centred (~35% of width). Y-axis title "Remaining Story Points", x-axis title "Sprint day", tick labels (x rotated -30°, Start…Jun 13; y 0–45) all dark and readable. Subtle grid lines. Legend below the x-axis title: "Actual Remaining", "Ideal Burndown".
+      Data: actual series is a brand-green #009E73 step line 40 → 0 with a jump 30 → 34 at Jun 5; ideal is a dashed dark-grey line 40 → 20, flat Jun 6–8, then → 0 at Jun 13. Amber #DDCC77 dashed vertical line at Jun 5 labelled "Scope +8 pts" (faint on the light page). Light grey weekend band over Jun 7–8 with a "Weekend" label.
+      Legibility verdict: PASS (the amber scope label is faint but legible)
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct dark theme surface, not pure black.
-      Chrome: Title and all axis labels/ticks invert to light colors and remain fully readable. No dark-on-dark failures.
-      Data: Actual Remaining step line remains identical brand green (#009E73) — data color unchanged from light render. Ideal Burndown dashed line adapts to light gray (inkSoft dark = #B8B7B0). Amber scope change marker unchanged. Weekend band shifts to slightly lighter dark tone, still distinguishable.
-      Legibility verdict: PASS — all text readable against dark background; brand green #009E73 clearly visible on dark surface.
+      Background: warm near-black #1A1A17, correct.
+      Chrome: title, axis titles, tick labels and legend switch to light ink and are fully readable; no dark-on-dark text. Grid subtle.
+      Data: identical brand green step line and amber scope marker as in light; ideal line flips to light grey dashes; weekend band slightly lighter than the page and visible. The amber label reads well on dark.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 29
@@ -53,78 +66,72 @@ review:
         score: 7
         max: 8
         passed: true
-        comment: 'Sizes explicitly set (22px title, 16px axis titles, 13-14px ticks).
-          Minor: x-axis ticks 13px vs y-axis 14px slight imbalance.'
+        comment: Sizes set explicitly (22/16/14px); the amber 12px 'Scope +8 pts'
+          label is faint on the light page (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions. Rotated x-tick labels, weekend label, scope annotation,
-          legend all clear.
+        comment: No text collisions; legend, weekend and scope labels clear
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Step line 2.5px and dashed reference 2px well-sized for 13-point
-          timeline; markers disabled.
+        comment: 2.5px step line and 2px dashed ideal well sized for 13 points; markers
+          off
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs dashed gray clearly distinguishable; amber scope marker
-          distinct; CVD-safe.
+        comment: Green solid vs grey dashed separable by style as well as hue; CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Chart fills canvas well, balanced explicit margins, legend near chart,
-          no content cut off.
+        comment: Plot fills the canvas; legend below the axis title with clear spacing;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Remaining Story Points and Sprint Day are descriptive with context.
+        comment: '''Remaining Story Points'' and ''Sprint day'' descriptive'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73; ideal burndown uses inkSoft (neutral reference);
-          amber #DDCC77 for scope anchor; transparent bg shows correct page surface;
-          both themes pass.'
+        comment: 'First series #009E73, amber anchor for the warning marker, inkSoft
+          reference line, correct backgrounds in both themes'
     design_excellence:
-      score: 13
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: Thoughtful semantic colors (amber for warning event, neutral ink
-          for reference). Above defaults but not FiveThirtyEight publication level.
+        comment: Style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Markers disabled, legend border removed, subtle horizontal grid only,
-          explicit margins. Good refinement above Highcharts defaults.
+        comment: Labelled weekend band anchored at the top of the band and legend
+          moved below the axis title for breathing room
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: 'Amber scope marker creates focal point. Story: team fell behind
-          after mid-sprint scope creep but recovered to finish at zero. Visual hierarchy
-          between actual and muted ideal.'
+        passed: false
+        comment: Data displayed; no hierarchy beyond what the Notes prescribe
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -132,29 +139,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct burndown chart with step series (step: left) and ideal reference
-          line.'
+        comment: Burndown with step actual series and ideal reference
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 2
         max: 4
         passed: true
-        comment: Step actual series, dashed ideal reference, weekend plotBand (correctly
-          Jun 7-8), scope change plotLine with amber label, legend — all present.
+        comment: 'C2 missed: ideal not one straight line (flat on the weekend); C5
+          missed: no colour or annotation for ahead/behind (defect lines)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = sprint days, Y = remaining story points from 0. Both correctly
-          mapped.
+        comment: Y starts at 0, x is the sprint timeline, steps change at the day
+          values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: burndown-sprint · javascript · highcharts · anyplot.ai. Legend:
-          Actual Remaining and Ideal Burndown — clear and descriptive.'
+        comment: Correct title format; legend names actual and ideal
     data_quality:
       score: 15
       max: 15
@@ -164,22 +169,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all burndown aspects: initial scope, daily burn, scope creep
-          event (+8 pts), weekend flat periods, recovery to zero.'
+        comment: Scope jump, weekend flat, ideal crossing region, finish at zero
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Realistic 10-working-day sprint (Jun 2-13 2025), 40 SP initial scope,
-          +8 pts scope creep mid-sprint. Neutral software dev context.
+        comment: 10-working-day sprint, 40 SP plus +8 mid-sprint — neutral software
+          context
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 40 SP / 10-day sprint is industry-standard. Weekend flats correct.
-          Trajectory (lag, catch-up) plausible.
+        comment: 'Checked: start 40 SP, +8 on Jun 5 (30 → 34 after 4 burned), end
+          0 on Jun 13; plausible daily burns'
     code_quality:
       score: 10
       max: 10
@@ -189,60 +193,60 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat: data definition then chart config. No functions or classes.'
+        comment: Constants → Data block → derived bands/lines → chart; only iterator
+          lambdas
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded data; no RNG.
+        comment: Deterministic literal data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports needed; Highcharts is a global. Only uses what's needed.
+        comment: No imports; Highcharts global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean idiomatic JS. No over-engineering. No fake interactive elements.
+        comment: Appropriate complexity; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'animation: false in both required locations; credits disabled; harness
-          handles output.'
+        comment: 'Renders into #container, animation disabled, harness saves'
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: 'plotBands/plotLines on xAxis are idiomatic Highcharts. step: left
-          is correct pattern. All chrome wired to ANYPLOT_TOKENS.'
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: 'xAxis.plotBands and xAxis.plotLines with per-line labels are Highcharts-distinctive.
-          step: left chart mode is library-specific. Doesn''t reach highest bar (no
-          shared-tooltip, drilldown, or Highcharts-specific data grouping).'
+        comment: 'xAxis plotBands/plotLines with native labels, step: ''left'', palette.colorScheme'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Axis plotBands/plotLines with built-in labels are Highcharts-distinctive
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-14T20:30:52Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - html-export
   patterns:
-  - data-generation
+  - explicit-data
   dataprep:
   - time-series
   styling:
-  - alpha-blending
+  - grid-styling
