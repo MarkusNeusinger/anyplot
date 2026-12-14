@@ -1,33 +1,23 @@
 // anyplot.ai
 // indicator-macd: MACD Technical Indicator Chart
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 94/100 | Created: 2026-09-05
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 88/100 | Updated: 2026-12-14
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ---------------------------------------
+// Constants: MACD 12/26/9 parameters
+const FAST = 12;
+const SLOW = 26;
+const SIGNAL_PERIOD = 9;
+
+// Seeded generator, so the sample is the same on every render
 function lcg(seed) {
   let state = seed;
   return () => {
     state = (state * 1103515245 + 12345) % 2147483648;
     return state / 2147483648;
   };
-}
-const random = lcg(42);
-
-const periods = 150;
-const startDate = Date.UTC(2025, 5, 1);
-const dayMs = 24 * 60 * 60 * 1000;
-
-// Simulated daily closing price: cyclical drift + noise, deterministic
-const closingPrices = [];
-let price = 150;
-for (let i = 0; i < periods; i++) {
-  const drift = 0.15 * Math.sin(i / 18);
-  const noise = (random() - 0.5) * 2.2;
-  price += drift + noise;
-  closingPrices.push(price);
 }
 
 // EMA seeded with the SMA of the first `period` values, standard MACD practice
@@ -45,27 +35,50 @@ function ema(values, period) {
   return out;
 }
 
-const ema12 = ema(closingPrices, 12);
-const ema26 = ema(closingPrices, 26);
+// Columns: set these to your data's column names
+const DATE = "Date"; // role: date
+const MACD = "MACD"; // role: macd
+const SIGNAL = "Signal"; // role: signal
+const HISTOGRAM = "Histogram"; // role: histogram
 
-// MACD line starts once the slower 26-day EMA is defined
+// Data: replace this block with your own records, one object per row
+const random = lcg(42);
+const periods = 150;
+const startDate = Date.UTC(2025, 5, 1);
+const dayMs = 24 * 60 * 60 * 1000;
+
+// Simulated daily closing price: cyclical drift + noise
+const closingPrices = [];
+let price = 150;
+for (let i = 0; i < periods; i++) {
+  price += 0.15 * Math.sin(i / 18) + (random() - 0.5) * 2.2;
+  closingPrices.push(price);
+}
+
+const emaFast = ema(closingPrices, FAST);
+const emaSlow = ema(closingPrices, SLOW);
+// MACD line starts once the slower EMA is defined
 const macdValues = [];
-for (let i = 25; i < periods; i++) {
-  macdValues.push(ema12[i] - ema26[i]);
-}
-const signalValues = ema(macdValues, 9);
+for (let i = SLOW - 1; i < periods; i++) macdValues.push(emaFast[i] - emaSlow[i]);
+const signalValues = ema(macdValues, SIGNAL_PERIOD);
 
-const macdSeries = [];
-const signalSeries = [];
-const histogramSeries = [];
-for (let j = 0; j < macdValues.length; j++) {
-  const timestamp = startDate + (25 + j) * dayMs;
-  macdSeries.push([timestamp, macdValues[j]]);
-  if (signalValues[j] !== null) {
-    signalSeries.push([timestamp, signalValues[j]]);
-    histogramSeries.push([timestamp, macdValues[j] - signalValues[j]]);
-  }
-}
+const data = macdValues.map((m, j) => ({
+  [DATE]: new Date(startDate + (SLOW - 1 + j) * dayMs).toISOString(),
+  [MACD]: m,
+  [SIGNAL]: signalValues[j],
+  [HISTOGRAM]: signalValues[j] === null ? null : m - signalValues[j],
+}));
+
+// Plot: reads only data and the constants above
+const macdSeries = data
+  .filter((d) => d[DATE] != null && d[MACD] != null)
+  .map((d) => [new Date(d[DATE]).getTime(), d[MACD]]);
+const signalSeries = data
+  .filter((d) => d[DATE] != null && d[SIGNAL] != null)
+  .map((d) => [new Date(d[DATE]).getTime(), d[SIGNAL]]);
+const histogramSeries = data
+  .filter((d) => d[DATE] != null && d[HISTOGRAM] != null)
+  .map((d) => [new Date(d[DATE]).getTime(), d[HISTOGRAM]]);
 
 // Find the deepest bearish stretch (the contiguous run of negative histogram
 // bars around the global minimum) and shade it; the bar right after it is,
@@ -93,10 +106,12 @@ const crossoverPoint =
         y: signalSeries[crossoverIdx][1] + histogramSeries[crossoverIdx][1],
       }
     : null;
+// MACD and signal use Imprint positions 3-4 (blue, ochre), skipping the
+// lavender at position 2 on purpose: the spec suggests blue and orange lines.
 const mutedMacdColor = Highcharts.color(t.palette[2]).setOpacity(0.35).get();
 
-// --- Chart -----------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     backgroundColor: "transparent",
     animation: false,
@@ -109,9 +124,10 @@ Highcharts.chart("container", {
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
   subtitle: {
-    text: "12/26/9 EMA parameters",
+    text: `${FAST}/${SLOW}/${SIGNAL_PERIOD} EMA parameters`,
     style: { color: t.inkSoft, fontSize: "14px" },
   },
+  time: { timezone: "UTC" },
   xAxis: {
     type: "datetime",
     lineColor: t.inkSoft,
@@ -149,14 +165,14 @@ Highcharts.chart("container", {
   series: [
     {
       type: "column",
-      name: "Histogram",
+      name: HISTOGRAM,
       data: histogramSeries,
       color: t.palette[0],
       negativeColor: t.palette[4],
     },
     {
       type: "line",
-      name: "MACD Line",
+      name: `${MACD} Line`,
       data: macdSeries,
       color: t.palette[2],
       zoneAxis: "x",
@@ -168,7 +184,7 @@ Highcharts.chart("container", {
     },
     {
       type: "line",
-      name: "Signal Line",
+      name: `${SIGNAL} Line`,
       data: signalSeries,
       color: t.palette[3],
     },
