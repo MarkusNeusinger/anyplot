@@ -70,8 +70,9 @@ const boundaryLines = [
   ...midpoints(idealPoints.map((p) => p[1])).map((v) => ({ yAxis: v })),
 ];
 
-// Symmetric limits around the origin, 1.5x the outermost ideal level
-const limit = Math.max(...idealPoints.flat().map(Math.abs)) * 1.5;
+// Symmetric limits around the origin, 1.5x the outermost ideal level rounded up to a whole
+// number, so the unit ticks land on the ideal levels, the boundaries and the origin
+const limit = Math.ceil(Math.max(...idealPoints.flat().map(Math.abs)) * 1.5);
 
 const chart = echarts.init(document.getElementById("container"));
 
@@ -110,7 +111,7 @@ chart.setOption({
     max: limit,
     interval: 1,
     axisLabel: { color: t.inkSoft, fontSize: 13 },
-    axisLine: { lineStyle: { color: t.inkSoft } },
+    axisLine: { onZero: false, lineStyle: { color: t.inkSoft } },
     axisTick: { lineStyle: { color: t.inkSoft } },
     splitLine: { show: false },
   },
@@ -125,7 +126,7 @@ chart.setOption({
     max: limit,
     interval: 1,
     axisLabel: { color: t.inkSoft, fontSize: 13 },
-    axisLine: { lineStyle: { color: t.inkSoft } },
+    axisLine: { onZero: false, lineStyle: { color: t.inkSoft } },
     axisTick: { lineStyle: { color: t.inkSoft } },
     splitLine: { show: false },
   },
@@ -155,9 +156,11 @@ chart.setOption({
       data: idealPoints,
       symbol: "rect",
       symbolSize: [18, 18],
+      // Hollow squares: the outline marks the ideal point, the received dots show through
       itemStyle: {
-        color: t.palette[4],  // #AE3030 matte red — engineering convention for ideal I/Q reference points
-        opacity: 1,
+        color: "transparent",
+        borderColor: t.palette[4],  // #AE3030 matte red — engineering convention for ideal I/Q reference points
+        borderWidth: 3.5,
       },
     },
   ],
