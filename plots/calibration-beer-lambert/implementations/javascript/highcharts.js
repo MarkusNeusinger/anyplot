@@ -1,99 +1,61 @@
 // anyplot.ai
 // calibration-beer-lambert: Beer-Lambert Calibration Curve
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 92/100 | Created: 2026-08-20
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 82/100 | Updated: 2026-12-14
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: nitrate colorimetric assay standards, 540 nm ---------------------
-// concentration in mg/L NO3-N, absorbance dimensionless (incl. reagent blank)
-const standards = [
-  [0, 0.004],
-  [1, 0.089],
-  [2, 0.163],
-  [4, 0.335],
-  [6, 0.492],
-  [8, 0.667],
-  [10, 0.821],
-  [12, 0.991],
-];
-const n = standards.length;
+// Columns: set these to your data's column names
+const CONCENTRATION = "Concentration (mg/L NO₃-N)"; // role: concentration
+const ABSORBANCE = "Absorbance"; // role: absorbance
 
-// --- Ordinary least-squares fit ---------------------------------------------
-const xs = standards.map((p) => p[0]);
-const ys = standards.map((p) => p[1]);
+// Constants
+const UNKNOWN_ABSORBANCE = 0.45; // measured absorbance of the example unknown sample
+const T_CRIT = 2.447; // 95% two-tail critical value at df = 6 (8 standards)
+
+// Data: nitrate colorimetric assay standards at 540 nm, one object per standard (blank included)
+const data = [
+  { [CONCENTRATION]: 0, [ABSORBANCE]: 0.004 },
+  { [CONCENTRATION]: 1, [ABSORBANCE]: 0.089 },
+  { [CONCENTRATION]: 2, [ABSORBANCE]: 0.163 },
+  { [CONCENTRATION]: 4, [ABSORBANCE]: 0.335 },
+  { [CONCENTRATION]: 6, [ABSORBANCE]: 0.492 },
+  { [CONCENTRATION]: 8, [ABSORBANCE]: 0.667 },
+  { [CONCENTRATION]: 10, [ABSORBANCE]: 0.821 },
+  { [CONCENTRATION]: 12, [ABSORBANCE]: 0.991 },
+];
+
+// Plot: ordinary least-squares fit and 95% prediction interval
+const rows = data.filter((d) => d[CONCENTRATION] != null && d[ABSORBANCE] != null);
+const xs = rows.map((d) => d[CONCENTRATION]);
+const ys = rows.map((d) => d[ABSORBANCE]);
+const n = xs.length;
 const xBar = xs.reduce((a, b) => a + b, 0) / n;
 const yBar = ys.reduce((a, b) => a + b, 0) / n;
-let sxx = 0;
-let sxy = 0;
-let syy = 0;
-for (let i = 0; i < n; i++) {
-  const dx = xs[i] - xBar;
-  const dy = ys[i] - yBar;
-  sxx += dx * dx;
-  sxy += dx * dy;
-  syy += dy * dy;
-}
+const sxx = xs.reduce((a, x) => a + (x - xBar) ** 2, 0);
+const sxy = xs.reduce((a, x, i) => a + (x - xBar) * (ys[i] - yBar), 0);
+const syy = ys.reduce((a, y) => a + (y - yBar) ** 2, 0);
 const slope = sxy / sxx;
 const intercept = yBar - slope * xBar;
 const r2 = (sxy * sxy) / (sxx * syy);
-const sse = ys.reduce((acc, y, i) => acc + (y - (slope * xs[i] + intercept)) ** 2, 0);
+const sse = ys.reduce((a, y, i) => a + (y - (slope * xs[i] + intercept)) ** 2, 0);
 const residualStdErr = Math.sqrt(sse / (n - 2));
-const tCrit = 2.447; // 95% two-tail critical value at df=6
 
-// Regression line + 95% prediction interval band across the standards' range.
 const xMin = Math.min(...xs);
 const xMax = Math.max(...xs);
 const steps = 40;
-const lineData = [];
-const piUpper = [];
-const piLower = [];
-for (let i = 0; i <= steps; i++) {
-  const x0 = xMin + ((xMax - xMin) * i) / steps;
-  const yHat = slope * x0 + intercept;
-  const se = residualStdErr * Math.sqrt(1 + 1 / n + (x0 - xBar) ** 2 / sxx);
-  lineData.push([x0, yHat]);
-  piUpper.push([x0, yHat + tCrit * se]);
-  piLower.push([x0, yHat - tCrit * se]);
-}
+const grid = Array.from({ length: steps + 1 }, (_, i) => xMin + ((xMax - xMin) * i) / steps);
+const halfWidth = (x) => T_CRIT * residualStdErr * Math.sqrt(1 + 1 / n + (x - xBar) ** 2 / sxx);
+const lineData = grid.map((x) => [x, slope * x + intercept]);
+const bandLower = grid.map((x) => [x, slope * x + intercept - halfWidth(x)]);
+const bandWidth = grid.map((x) => [x, 2 * halfWidth(x)]);
 
-// Example unknown sample: measured absorbance, back-calculated concentration.
-const unknownAbsorbance = 0.45;
-const unknownConcentration = (unknownAbsorbance - intercept) / slope;
+const unknownConcentration = (UNKNOWN_ABSORBANCE - intercept) / slope;
+const bandColor = Highcharts.color(t.palette[1]).setOpacity(0.28).get();
 
-// --- Chart -------------------------------------------------------------------
-// arearange lives in highcharts-more (not vendored), so the prediction band is
-// drawn as a plain SVG path in the core renderer, redrawn on every chart render.
-let bandPath;
 Highcharts.chart("container", {
-  chart: {
-    type: "scatter",
-    backgroundColor: "transparent",
-    animation: false,
-    style: { fontFamily: "inherit" },
-    events: {
-      render: function () {
-        const xAxis = this.xAxis[0];
-        const yAxis = this.yAxis[0];
-        const upper = piUpper.map(
-          (p, i) => `${i === 0 ? "M" : "L"} ${xAxis.toPixels(p[0], false)} ${yAxis.toPixels(p[1], false)}`,
-        );
-        const lower = piLower
-          .slice()
-          .reverse()
-          .map((p) => `L ${xAxis.toPixels(p[0], false)} ${yAxis.toPixels(p[1], false)}`);
-        const d = `${upper.join(" ")} ${lower.join(" ")} Z`;
-        if (bandPath) {
-          bandPath.attr({ d });
-        } else {
-          bandPath = this.renderer
-            .path()
-            .attr({ d, fill: Highcharts.color(t.palette[2]).setOpacity(0.15).get(), zIndex: 2 })
-            .add();
-        }
-      },
-    },
-  },
+  palette: { colorScheme: t.theme },
+  chart: { type: "scatter", backgroundColor: "transparent", animation: false, style: { fontFamily: "inherit" } },
   credits: { enabled: false },
   colors: t.palette,
   title: {
@@ -105,39 +67,26 @@ Highcharts.chart("container", {
     style: { color: t.inkSoft, fontSize: "15px" },
   },
   xAxis: {
-    title: { text: "Concentration (mg/L NO₃-N)", style: { color: t.inkSoft, fontSize: "16px" } },
+    title: { text: CONCENTRATION, style: { color: t.inkSoft, fontSize: "16px" } },
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     gridLineColor: t.grid,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
-    min: -0.5,
-    max: xMax + 1,
-    plotLines: [
-      {
-        value: unknownConcentration,
-        color: t.inkSoft,
-        dashStyle: "Dash",
-        width: 1.5,
-        zIndex: 3,
-      },
-    ],
+    min: xMin - 0.04 * (xMax - xMin),
+    max: xMax + 0.08 * (xMax - xMin),
+    startOnTick: false,
+    endOnTick: false,
+    plotLines: [{ value: unknownConcentration, color: t.inkSoft, dashStyle: "Dash", width: 1.5, zIndex: 3 }],
   },
   yAxis: {
-    title: { text: "Absorbance", style: { color: t.inkSoft, fontSize: "16px" } },
+    title: { text: ABSORBANCE, style: { color: t.inkSoft, fontSize: "16px" } },
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     gridLineColor: t.grid,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
     min: 0,
-    plotLines: [
-      {
-        value: unknownAbsorbance,
-        color: t.inkSoft,
-        dashStyle: "Dash",
-        width: 1.5,
-        zIndex: 3,
-      },
-    ],
+    reversedStacks: false,
+    plotLines: [{ value: UNKNOWN_ABSORBANCE, color: t.inkSoft, dashStyle: "Dash", width: 1.5, zIndex: 3 }],
   },
   legend: {
     align: "left",
@@ -150,60 +99,65 @@ Highcharts.chart("container", {
   tooltip: {
     pointFormat: "Concentration: {point.x:.2f} mg/L<br/>Absorbance: {point.y:.3f}",
   },
-  plotOptions: {
-    series: { animation: false },
-  },
+  plotOptions: { series: { animation: false } },
   series: [
     {
       type: "scatter",
       name: "Calibration Standards",
-      data: standards,
+      data: rows.map((d) => [d[CONCENTRATION], d[ABSORBANCE]]),
       zIndex: 5,
-      marker: {
-        radius: 6,
-        fillColor: t.palette[0],
-        lineColor: t.pageBg,
-        lineWidth: 1,
-      },
+      marker: { radius: 6, fillColor: t.palette[0], lineColor: t.pageBg, lineWidth: 1 },
     },
     {
       type: "line",
       name: "Regression Fit",
       data: lineData,
-      color: t.palette[2],
+      color: t.palette[1],
       lineWidth: 2.5,
       zIndex: 4,
       marker: { enabled: false },
       enableMouseTracking: false,
     },
+    // Prediction band: a transparent lower-bound area with the band's width stacked on top.
     {
-      type: "column",
+      type: "area",
+      name: "Prediction lower bound",
+      data: bandLower,
+      stacking: "normal",
+      color: "transparent",
+      fillOpacity: 0,
+      lineWidth: 0,
+      zIndex: 1,
+      showInLegend: false,
+      marker: { enabled: false },
+      enableMouseTracking: false,
+    },
+    {
+      type: "area",
       name: "95% Prediction Interval",
-      data: [],
-      color: Highcharts.color(t.palette[2]).setOpacity(0.15).get(),
-      legendSymbol: "rectangle",
-      showInLegend: true,
+      data: bandWidth,
+      stacking: "normal",
+      color: bandColor,
+      fillColor: bandColor,
+      fillOpacity: 1,
+      lineWidth: 0,
+      zIndex: 2,
+      marker: { enabled: false },
       enableMouseTracking: false,
     },
     {
       type: "scatter",
       name: "Unknown Sample",
-      data: [{ x: unknownConcentration, y: unknownAbsorbance }],
+      data: [{ x: unknownConcentration, y: UNKNOWN_ABSORBANCE }],
       zIndex: 6,
-      marker: {
-        symbol: "diamond",
-        radius: 8,
-        fillColor: t.amber,
-        lineColor: t.pageBg,
-        lineWidth: 1,
-      },
+      marker: { symbol: "diamond", radius: 8, fillColor: t.palette[2], lineColor: t.pageBg, lineWidth: 1 },
       dataLabels: {
         enabled: true,
         format: `c ≈ ${unknownConcentration.toFixed(2)} mg/L`,
         style: { color: t.ink, fontSize: "14px", fontWeight: "500", textOutline: "none" },
-        align: "right",
-        x: -16,
-        y: 20,
+        align: "left",
+        x: 16,
+        y: 22,
       },
     },
   ],
