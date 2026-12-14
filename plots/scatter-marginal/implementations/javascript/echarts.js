@@ -1,12 +1,16 @@
 // anyplot.ai
 // scatter-marginal: Scatter Plot with Marginal Distributions
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 91/100 | Created: 2026-09-09
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 82/100 | Updated: 2026-12-14
 
 const t = window.ANYPLOT_TOKENS;
 const size = window.ANYPLOT_SIZE;
 
-// --- Deterministic PRNG (LCG) + Box-Muller normal samples -------------------
+// Columns: set these to your data's column names
+const DISTANCE = "Commute Distance (km)"; // role: x
+const TIME = "Commute Time (min)"; // role: y
+
+// Data: daily commute distance vs. commute time, replace with your own records
 let seed = 42;
 function lcg() {
   seed = (seed * 1103515245 + 12345) & 0x7fffffff;
@@ -17,19 +21,19 @@ function randNormal() {
   const u2 = lcg();
   return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
 }
-
-// --- Data: daily commute distance vs. commute time ---------------------------
-const N = 420;
-const points = [];
-for (let i = 0; i < N; i++) {
+const data = Array.from({ length: 420 }, () => {
   const distance = Math.min(34, Math.max(1, 12 + 5 * randNormal()));
   const time = Math.min(95, Math.max(3, 2.1 * distance + 5 + 6 * randNormal()));
-  points.push([distance, time]);
-}
+  return { [DISTANCE]: distance, [TIME]: time };
+});
+
+// Plot: reads only data and the constants above
+const rows = data.filter((d) => d[DISTANCE] != null && d[TIME] != null);
+const points = rows.map((d) => [d[DISTANCE], d[TIME]]);
 const xs = points.map((p) => p[0]);
 const ys = points.map((p) => p[1]);
 
-// --- Histogram binning --------------------------------------------------------
+// Histogram binning
 function histogram(values, min, max, binCount) {
   const binWidth = (max - min) / binCount;
   const counts = new Array(binCount).fill(0);
@@ -112,7 +116,7 @@ chart.setOption({
       type: "value",
       min: xMin,
       max: xMax,
-      name: "Commute Distance (km)",
+      name: DISTANCE,
       nameLocation: "middle",
       nameGap: 46,
       nameTextStyle: { color: t.ink, fontSize: 16 },
@@ -149,7 +153,7 @@ chart.setOption({
       type: "value",
       min: yMin,
       max: yMax,
-      name: "Commute Time (min)",
+      name: TIME,
       nameLocation: "middle",
       nameGap: 60,
       nameTextStyle: { color: t.ink, fontSize: 16 },
