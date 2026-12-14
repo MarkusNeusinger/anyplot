@@ -185,8 +185,8 @@ Highcharts.chart("container", {
       dataLabels: {
         enabled: true,
         format: touchLabel,
-        y: touchType === "upper" ? -16 : 22,
-        style: { color: t.ink, fontSize: "13px", fontWeight: "600", textOutline: "none" },
+        y: touchType === "upper" ? -16 : -22,
+        style: { color: t.ink, fontSize: "13px", fontWeight: "600", textOutline: `3px ${t.pageBg}` },
       },
       showInLegend: false,
       enableMouseTracking: false,
