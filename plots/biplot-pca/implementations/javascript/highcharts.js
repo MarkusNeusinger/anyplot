@@ -1,7 +1,7 @@
 // anyplot.ai
 // biplot-pca: PCA Biplot with Scores and Loading Vectors
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-14
+// Quality: 89/100 | Updated: 2026-12-14
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
@@ -31,9 +31,9 @@ const data = (() => {
     { base: 2.0, c1: 0.85, c2: -0.2, noise: 0.3 },
   ];
   const cultivars = [
-    { name: "Cultivar A", latent1: 1.3, latent2: 0.4 },
-    { name: "Cultivar B", latent1: 0.0, latent2: -0.7 },
-    { name: "Cultivar C", latent1: -1.3, latent2: 0.3 },
+    { name: "Barolo", latent1: 1.3, latent2: 0.4 },
+    { name: "Grignolino", latent1: 0.0, latent2: -0.7 },
+    { name: "Barbera", latent1: -1.3, latent2: 0.3 },
   ];
   const rows = [];
   cultivars.forEach((g) => {
@@ -136,7 +136,7 @@ const maxScoreAbs = Math.max(...scores.flatMap((s) => [Math.abs(s.x), Math.abs(s
 const magnitudes = loadings.map((l) => Math.hypot(l.x, l.y));
 const loadingScale = (maxScoreAbs * 0.85) / Math.max(...magnitudes);
 const scaledLoadings = loadings.map((l) => ({ name: l.name, x: l.x * loadingScale, y: l.y * loadingScale }));
-const axisMax = Math.max(maxScoreAbs, loadingScale) * 1.2;
+const axisMax = Math.max(maxScoreAbs, loadingScale) * 1.1;
 
 // Callout: the dominant loading and the cultivar whose centroid lies furthest along it
 const dominantIdx = magnitudes.indexOf(Math.max(...magnitudes));
@@ -155,6 +155,48 @@ const circle = Array.from({ length: 73 }, (_, i) => [
   loadingScale * Math.cos((i / 72) * 2 * Math.PI),
   loadingScale * Math.sin((i / 72) * 2 * Math.PI),
 ]);
+
+// Square plot area on the square mount: equal extents on both axes give a round unit circle and true arrow angles
+const MARGIN_TOP = 95;
+const MARGIN_BOTTOM = 150;
+const plotSide = window.ANYPLOT_SIZE.height - MARGIN_TOP - MARGIN_BOTTOM;
+const MARGIN_SIDE = (window.ANYPLOT_SIZE.width - plotSide) / 2;
+const pxPerUnit = plotSide / (2 * axisMax);
+
+// Arrows: shaft, head and a label at the tip; label slots (pixels) are spread apart per side of the origin
+const slots = scaledLoadings.map((l, idx) => ({ idx, side: l.x >= 0 ? 1 : -1, y: -l.y * 1.12 * pxPerUnit }));
+[1, -1].forEach((side) => {
+  const sorted = slots.filter((s) => s.side === side).sort((a, b) => a.y - b.y);
+  for (let i = 1; i < sorted.length; i++) sorted[i].y = Math.max(sorted[i].y, sorted[i - 1].y + 16);
+});
+const arrowData = scaledLoadings.map((l, idx) => {
+  const angle = Math.atan2(-l.y, l.x);
+  const headLen = (idx === dominantIdx ? 14 : 11) / pxPerUnit;
+  const head = [-0.45, 0.45].map((da) => [l.x - headLen * Math.cos(angle + da), l.y + headLen * Math.sin(angle + da)]);
+  const slot = slots[idx];
+  const tip = {
+    x: l.x,
+    y: l.y,
+    dataLabels: {
+      enabled: true,
+      format: l.name,
+      align: slot.side > 0 ? "left" : "right",
+      verticalAlign: "middle",
+      x: slot.side * 8,
+      y: slot.y + l.y * 1.12 * pxPerUnit,
+      allowOverlap: true,
+      crop: false,
+      overflow: "allow",
+      style: {
+        color: idx === dominantIdx ? t.ink : t.inkSoft,
+        fontSize: "14px",
+        fontWeight: idx === dominantIdx ? "700" : "600",
+        textOutline: "none",
+      },
+    },
+  };
+  return [[0, 0], tip, head[0], [l.x, l.y], head[1]];
+});
 
 const axisStyle = (title) => ({
   title: { text: title, style: { color: t.inkSoft, fontSize: "16px" } },
@@ -178,71 +220,11 @@ Highcharts.chart("container", {
     backgroundColor: "transparent",
     animation: false,
     style: { fontFamily: "inherit" },
-    events: {
-      // Plot-area pixels are only known after layout: make one data unit the same length on both axes
-      // (round unit circle, true arrow angles), then give each arrow its head and a non-colliding label.
-      load: function () {
-        const chart = this;
-        const xAxis = chart.xAxis[0];
-        const yAxis = chart.yAxis[0];
-        const ratio = yAxis.len / xAxis.len;
-        const xMax = ratio >= 1 ? axisMax : axisMax / ratio;
-        const yMax = ratio >= 1 ? axisMax * ratio : axisMax;
-        xAxis.setExtremes(-xMax, xMax, false);
-        yAxis.setExtremes(-yMax, yMax, false);
-        const pxPerUnit = xAxis.len / (2 * xMax);
-
-        // Label slots in pixels, spread apart vertically per side of the origin
-        const slots = scaledLoadings.map((l, idx) => ({ idx, side: l.x >= 0 ? 1 : -1, y: -l.y * 1.12 * pxPerUnit }));
-        [1, -1].forEach((side) => {
-          const sorted = slots.filter((s) => s.side === side).sort((a, b) => a.y - b.y);
-          for (let i = 1; i < sorted.length; i++) sorted[i].y = Math.max(sorted[i].y, sorted[i - 1].y + 16);
-        });
-
-        scaledLoadings.forEach((l, idx) => {
-          const series = chart.get("arrow-" + idx);
-          const angle = Math.atan2(-l.y, l.x);
-          const headLen = (idx === dominantIdx ? 14 : 11) / pxPerUnit;
-          const head = [-0.45, 0.45].map((da) => [
-            l.x - headLen * Math.cos(angle + da),
-            l.y + headLen * Math.sin(angle + da),
-          ]);
-          const slot = slots[idx];
-          const dy = slot.y + l.y * 1.12 * pxPerUnit;
-          series.setData(
-            [
-              [0, 0],
-              {
-                x: l.x,
-                y: l.y,
-                dataLabels: {
-                  enabled: true,
-                  format: l.name,
-                  align: slot.side > 0 ? "left" : "right",
-                  verticalAlign: "middle",
-                  x: slot.side * 8,
-                  y: dy,
-                  allowOverlap: true,
-                  crop: false,
-                  overflow: "allow",
-                  style: {
-                    color: idx === dominantIdx ? t.ink : t.inkSoft,
-                    fontSize: "14px",
-                    fontWeight: idx === dominantIdx ? "700" : "600",
-                    textOutline: "none",
-                  },
-                },
-              },
-              head[0],
-              [l.x, l.y],
-              head[1],
-            ],
-            false
-          );
-        });
-        chart.redraw(false);
-      },
-    },
+    // Square plot area (same side on both axes), so one data unit is the same length on x and y
+    marginTop: MARGIN_TOP,
+    marginBottom: MARGIN_BOTTOM,
+    marginLeft: MARGIN_SIDE,
+    marginRight: MARGIN_SIDE,
   },
   credits: { enabled: false },
   colors: t.palette,
@@ -307,7 +289,7 @@ Highcharts.chart("container", {
       enableMouseTracking: false,
       cropThreshold: Infinity,
       marker: { enabled: false },
-      data: [[0, 0], [l.x, l.y]],
+      data: arrowData[idx],
     })),
   ],
 });
