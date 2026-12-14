@@ -60,8 +60,8 @@ const MEL_BANDS = "Mel bands";  // role: n_mels
 // Parameters of the mel-spectrogram (roles sample_rate and n_mels)
 const SR = 22050;  // sample rate in Hz
 const N_MELS = 64;  // mel filter banks
-const N_FFT = 512;
-const HOP = 256;
+const N_FFT = 2048;
+const HOP = 512;
 const F_MIN = 20;
 const F_MAX = 8000;
 const DB_MIN = -80;
@@ -120,6 +120,9 @@ melSpec.forEach((fr, fi) => {
 });
 const dbLo = DB_MIN;
 const dbHi = 0;
+const dbTicks = Array.from({ length: Math.floor((dbHi - dbLo) / 20) + 1 }, (_, i) => dbHi - 20 * i);
+const BAR_H = 320;
+const barTop = (window.ANYPLOT_SIZE.height - BAR_H) / 2;
 
 const timeLabels = Array.from({ length: nFrames }, (_, i) => (i * HOP / SR).toFixed(2));
 const freqLabels = melEdgeHz.slice(1, N_MELS + 1).map((hz) => (hz < 1000 ? Math.round(hz) + " Hz" : (hz / 1000).toFixed(1) + " kHz"));
@@ -142,7 +145,7 @@ chart.setOption({
     textStyle: { color: t.ink, fontSize: titleSize, fontWeight: "bold" },
   },
 
-  grid: { left: 130, right: 155, top: 90, bottom: 90 },
+  grid: { left: 130, right: 190, top: 90, bottom: 90 },
 
   xAxis: {
     type: "category",
@@ -171,25 +174,42 @@ chart.setOption({
   },
 
   // Imprint sequential ramp for filled cells
+  // The visualMap only maps colors; the color bar with 20 dB steps is drawn as graphics
   visualMap: {
+    show: false,
     min: dbLo,
     max: dbHi,
-    calculable: false,
-    orient: "vertical",
-    right: 28,
-    top: "middle",
-    itemWidth: 22,
-    itemHeight: 320,
-    text: [Math.round(dbHi) + " dB", Math.round(dbLo) + " dB"],
-    textStyle: { color: t.inkSoft, fontSize: 14 },
     inRange: { color: even(t.seqFields) },
-    backgroundColor: "transparent",
-    borderWidth: 0,
   },
+
+  graphic: [
+    {
+      type: "text",
+      right: 40,
+      top: barTop - 42,
+      style: { text: "Power (dB re peak)", fill: t.ink, fontSize: 16, fontWeight: "bold", textAlign: "right" },
+    },
+    {
+      type: "rect",
+      right: 70,
+      top: barTop,
+      shape: { width: 24, height: BAR_H },
+      style: {
+        fill: new echarts.graphic.LinearGradient(0, 0, 0, 1, even(t.seqFields).map((c, k, a) => ({ offset: 1 - k / (a.length - 1), color: c })).reverse()),
+      },
+    },
+    ...dbTicks.map((db) => ({
+      type: "text",
+      right: 18,
+      top: barTop + BAR_H * (dbHi - db) / (dbHi - dbLo) - 9,
+      style: { text: db + " dB", fill: t.inkSoft, fontSize: 14, textAlign: "right" },
+    })),
+  ],
 
   series: [{
     type: "heatmap",
     data: cells,
+    progressive: 0,
     emphasis: { disabled: true },
     label: { show: false },
   }],
