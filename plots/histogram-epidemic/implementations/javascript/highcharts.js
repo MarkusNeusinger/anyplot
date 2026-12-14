@@ -138,8 +138,8 @@ Highcharts.chart("container", {
     column: {
       stacking: "normal",
       borderWidth: 0,
-      groupPadding: 0.06,
-      pointPadding: 0.02,
+      groupPadding: 0,
+      pointPadding: 0,
     },
   },
   series: [
