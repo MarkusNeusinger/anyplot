@@ -1,53 +1,46 @@
 // anyplot.ai
 // violin-basic: Basic Violin Plot
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 90/100 | Created: 2026-08-26
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-14
 
-const t = window.ANYPLOT_TOKENS;
+// Columns: set these to your data's column names
+const COURSE = "Course Section"; // role: category
+const SCORE = "Test Score (%)"; // role: value
 
-// --- Data (in-memory, deterministic, LCG-seeded) ----------------------------
+// Data: replace this block with your own records, one object per row
 // Test-score distributions (0-100 scale) across four course sections, each
 // shaped to show a distinct distribution: right-skewed, bimodal, moderate
-// spread, and tightly clustered.
-
-function makeLCG(seed) {
-  let state = seed >>> 0;
-  return function rng() {
+// spread, and tightly clustered. Deterministic, LCG-seeded.
+const data = (() => {
+  let state = 42;
+  const rng = () => {
     state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
     return state / 4294967296;
   };
-}
-
-function randNormal(rng) {
-  let u1 = 0;
-  while (u1 === 0) u1 = rng();
-  const u2 = rng();
-  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-}
-
-function clip(value, lo, hi) {
-  return Math.min(hi, Math.max(lo, value));
-}
-
-const rng = makeLCG(42);
-const sampleSize = 180;
-
-const courses = ["Intro Stats", "Data Structures", "Algorithms", "Capstone"];
-
-function generateScores(centerFn, noiseStd) {
-  const scores = [];
-  for (let i = 0; i < sampleSize; i++) {
-    scores.push(clip(centerFn() + randNormal(rng) * noiseStd, 50, 100));
+  const randNormal = () => {
+    let u1 = 0;
+    while (u1 === 0) u1 = rng();
+    const u2 = rng();
+    return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+  };
+  const courses = [
+    { name: "Intro Stats", center: () => 55 + 45 * Math.pow(rng(), 2.3), noise: 2 }, // right-skewed
+    { name: "Data Structures", center: () => (rng() < 0.52 ? 65 : 89), noise: 3.2 }, // bimodal
+    { name: "Algorithms", center: () => 78, noise: 8 }, // moderate spread
+    { name: "Capstone", center: () => 90, noise: 3 }, // narrow cluster
+  ];
+  const rows = [];
+  for (const c of courses) {
+    for (let i = 0; i < 180; i++) {
+      const score = Math.min(100, Math.max(50, c.center() + randNormal() * c.noise));
+      rows.push({ [COURSE]: c.name, [SCORE]: score });
+    }
   }
-  return scores;
-}
+  return rows;
+})();
 
-const scoresByCourse = [
-  generateScores(() => 55 + 45 * Math.pow(rng(), 2.3), 2), // right-skewed
-  generateScores(() => (rng() < 0.52 ? 65 : 89), 3.2), // bimodal
-  generateScores(() => 78, 8), // moderate spread
-  generateScores(() => 90, 3), // narrow cluster
-];
+// Plot: reads only data and the constants above
+const t = window.ANYPLOT_TOKENS;
 
 // --- Stats + kernel density estimation --------------------------------------
 
@@ -55,8 +48,7 @@ function quantile(sorted, q) {
   const pos = q * (sorted.length - 1);
   const lo = Math.floor(pos);
   const hi = Math.ceil(pos);
-  const frac = pos - lo;
-  return sorted[lo] + (sorted[hi] - sorted[lo]) * frac;
+  return sorted[lo] + (sorted[hi] - sorted[lo]) * (pos - lo);
 }
 
 function computeStats(values) {
@@ -74,9 +66,8 @@ function silvermanBandwidth(values, stats) {
   const n = values.length;
   const mean = values.reduce((sum, v) => sum + v, 0) / n;
   const variance = values.reduce((sum, v) => sum + (v - mean) ** 2, 0) / (n - 1);
-  const std = Math.sqrt(variance);
   const iqr = stats.q3 - stats.q1;
-  const spread = iqr > 0 ? Math.min(std, iqr / 1.34) : std;
+  const spread = iqr > 0 ? Math.min(Math.sqrt(variance), iqr / 1.34) : Math.sqrt(variance);
   return 0.9 * spread * Math.pow(n, -0.2);
 }
 
@@ -92,21 +83,24 @@ function gaussianKDE(values, grid, bandwidth) {
   });
 }
 
-const gridN = 120;
+const courses = [...new Set(data.map((d) => d[COURSE]))];
+const scoresByCourse = courses.map((c) =>
+  data.filter((d) => d[COURSE] === c && d[SCORE] != null).map((d) => d[SCORE]),
+);
+const allScores = scoresByCourse.flat();
+const axisMin = Math.floor(Math.min(...allScores) / 10) * 10;
+const axisMax = Math.ceil(Math.max(...allScores) / 10) * 10;
 
+const gridN = 120;
 const boxStats = scoresByCourse.map(computeStats);
 const violinProfiles = scoresByCourse.map((values, i) => {
   const stats = boxStats[i];
   const bandwidth = silvermanBandwidth(values, stats);
   // Scope the grid to this category's own data range (padded by 3 bandwidths)
-  // instead of a shared fixed range, so tight distributions taper to zero
-  // within their real extent rather than streaking to the axis floor.
-  const gridMin = Math.max(50, stats.min - 3 * bandwidth);
-  const gridMax = Math.min(100, stats.max + 3 * bandwidth);
-  const grid = Array.from(
-    { length: gridN },
-    (_, j) => gridMin + (j * (gridMax - gridMin)) / (gridN - 1),
-  );
+  // so tight distributions taper to zero within their real extent.
+  const gridMin = Math.max(axisMin, stats.min - 3 * bandwidth);
+  const gridMax = Math.min(axisMax, stats.max + 3 * bandwidth);
+  const grid = Array.from({ length: gridN }, (_, j) => gridMin + (j * (gridMax - gridMin)) / (gridN - 1));
   const density = gaussianKDE(values, grid, bandwidth);
   return { grid, density, maxDensity: Math.max(...density) };
 });
@@ -210,7 +204,7 @@ chart.setOption({
     type: "value",
     min: -0.6,
     max: courses.length - 1 + 0.6,
-    name: "Course Section",
+    name: COURSE,
     nameLocation: "middle",
     nameGap: 45,
     nameTextStyle: { color: t.ink, fontSize: 16 },
@@ -226,9 +220,9 @@ chart.setOption({
   },
   yAxis: {
     type: "value",
-    min: 50,
-    max: 100,
-    name: "Test Score (%)",
+    min: axisMin,
+    max: axisMax,
+    name: SCORE,
     nameLocation: "middle",
     nameGap: 60,
     nameTextStyle: { color: t.ink, fontSize: 16 },
