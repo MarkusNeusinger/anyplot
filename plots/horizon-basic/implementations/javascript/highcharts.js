@@ -147,7 +147,7 @@ Highcharts.chart("container", {
     layout: "horizontal",
     align: "center",
     verticalAlign: "top",
-    y: 46,
+    y: 0,
     itemDistance: 14,
     symbolWidth: 12,
     symbolHeight: 12,
