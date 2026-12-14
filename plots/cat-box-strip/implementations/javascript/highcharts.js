@@ -1,14 +1,12 @@
 // anyplot.ai
 // cat-box-strip: Box Plot with Strip Overlay
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 91/100 | Created: 2026-09-02
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 83/100 | Updated: 2026-12-14
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Commute time (minutes) by transportation mode. Sample sizes differ across
-// groups on purpose (comparing groups with sample size awareness).
+// Seeded generator and quantile helper (no seeded RNG in the browser)
 function lcg(seed) {
   let state = seed;
   return function () {
@@ -33,23 +31,34 @@ function quantile(sorted, q) {
     : sorted[base];
 }
 
-const groups = [
+// Columns: set these to your data's column names
+const MODE = "Transportation Mode"; // role: category
+const MINUTES = "Commute Time (minutes)"; // role: value
+
+// Data: replace this block with your own records, one object per row
+// Sample sizes differ across groups on purpose (sample size awareness).
+const data = [
   { name: "Car", n: 80, mean: 28, std: 6 },
   { name: "Bus", n: 65, mean: 42, std: 10 },
   { name: "Bike", n: 50, mean: 22, std: 5 },
   { name: "Walk", n: 35, mean: 48, std: 8 },
-];
-const categories = groups.map((g) => g.name);
-
-const samples = groups.map((g) => {
-  const values = [];
+].flatMap((g) => {
+  const rows = [];
   for (let i = 0; i < g.n; i++) {
-    values.push(Math.max(4, Math.round(g.mean + g.std * randNormal())));
+    rows.push({ [MODE]: g.name, [MINUTES]: Math.max(4, Math.round(g.mean + g.std * randNormal())) });
   }
-  return values;
+  // A couple of delayed-bus outliers, kept alongside the full box context.
+  if (g.name === "Bus") {
+    rows.push({ [MODE]: g.name, [MINUTES]: 95 }, { [MODE]: g.name, [MINUTES]: 91 });
+  }
+  return rows;
 });
-// A couple of delayed-bus outliers, kept alongside the full box context.
-samples[1].push(95, 91);
+
+// Plot: reads only data and the constants above
+const categories = [...new Set(data.map((d) => d[MODE]))];
+const samples = categories.map((c) =>
+  data.filter((d) => d[MODE] === c && d[MINUTES] != null).map((d) => d[MINUTES]),
+);
 
 const stats = samples.map((values) => {
   const sorted = [...values].sort((a, b) => a - b);
@@ -170,13 +179,13 @@ Highcharts.chart("container", {
     gridLineColor: t.grid,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
     title: {
-      text: "Transportation Mode",
+      text: MODE,
       style: { color: t.inkSoft, fontSize: "16px" },
     },
   },
   yAxis: {
     title: {
-      text: "Commute Time (minutes)",
+      text: MINUTES,
       style: { color: t.inkSoft, fontSize: "16px" },
     },
     gridLineColor: t.grid,
