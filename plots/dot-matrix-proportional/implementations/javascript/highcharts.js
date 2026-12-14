@@ -68,17 +68,6 @@ const series = categories.map((cat) => {
     // formatter and tooltip below can surface count/pct without re-parsing
     // the series name.
     custom: { count: cat.count, pct },
-    // Subtle radial gradient (via Highcharts' own Color.brighten helper)
-    // gives the flat circles a touch of depth while keeping uniform size.
-    marker: {
-      fillColor: {
-        radialGradient: { cx: 0.35, cy: 0.35, r: 0.75 },
-        stops: [
-          [0, Highcharts.color(cat.color).brighten(0.3).get()],
-          [1, cat.color],
-        ],
-      },
-    },
     data: points,
   };
 });
@@ -155,7 +144,6 @@ Highcharts.chart("container", {
         lineWidth: 2,
         lineColor: t.pageBg,
       },
-      shadow: { color: "rgba(0,0,0,0.18)", offsetX: 0, offsetY: 2, width: 4 },
       states: { hover: { halo: { size: 0 } } },
     },
   },
