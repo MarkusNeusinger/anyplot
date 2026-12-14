@@ -1,61 +1,80 @@
 // anyplot.ai
 // indicator-ichimoku: Ichimoku Cloud Technical Indicator Chart
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 91/100 | Created: 2026-08-20
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 76/100 | Updated: 2026-12-14
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: synthetic daily OHLC for a fictional robotics stock -------------
+// Synthetic daily OHLC for a fictional robotics stock.
 // The core Highcharts bundle has no candlestick series (that lives in the
 // Highstock/highcharts-more modules, which aren't loaded), so candles and the
 // Kumo cloud fill are drawn cell-by-cell with the SVG renderer instead — the
 // same technique used for the heatmap grid in heatmap-basic. The five
 // Ichimoku lines (Tenkan/Kijun/Senkou A/Senkou B/Chikou) are real Highcharts
 // `line` series, so hovering them still shows a native tooltip.
+
+// Constants: Ichimoku conventions that hold for any price series
 const TENKAN_PERIOD = 9;
 const KIJUN_PERIOD = 26;
 const SENKOU_B_PERIOD = 52;
 const CLOUD_SHIFT = 26;
 
-const N = 180; // visible trading candles
+// Columns: set these to your data's column names
+const DATE = 'Trading Date'; // role: date
+const OPEN = 'Open (USD)'; // role: open
+const HIGH = 'High (USD)'; // role: high
+const LOW = 'Low (USD)'; // role: low
+const CLOSE = 'Close (USD)'; // role: close
 
-// Deterministic LCG — the browser has no seeded RNG.
-let seed = 42;
-function rand() {
-  seed = (seed * 1103515245 + 12345) & 0x7fffffff;
-  return seed / 0x7fffffff;
-}
-function gaussian() {
-  const u1 = Math.max(rand(), 1e-6);
-  const u2 = rand();
-  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-}
+// Data: replace this block with your own records, one object per row
+// (dates as ISO strings, e.g. "2024-01-02")
+const data = (() => {
+  const rows = [];
+  const N = 180; // trading days
+  const BASE_PRICE = 182;
+  // Deterministic LCG - the browser has no seeded RNG.
+  let seed = 42;
+  const rand = () => {
+    seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+    return seed / 0x7fffffff;
+  };
+  const gaussian = () => {
+    const u1 = Math.max(rand(), 1e-6);
+    const u2 = rand();
+    return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+  };
+  const day = new Date(Date.UTC(2024, 0, 2));
+  let price = BASE_PRICE;
+  let prevClose = BASE_PRICE;
+  for (let i = 0; i < N; i++) {
+    // Two overlaid cycles give the price a slow bullish/bearish rhythm so the
+    // cloud flips color a few times instead of drifting one way.
+    const cyclical = 0.35 * Math.sin(i / 26) + 0.15 * Math.sin(i / 9 + 1.3);
+    price = Math.max(20, price + 0.03 + cyclical * 0.05 + gaussian() * 1.1);
+    const open = prevClose + gaussian() * 0.4;
+    const range = Math.abs(gaussian()) * 1.6 + 0.6;
+    rows.push({
+      [DATE]: day.toISOString().slice(0, 10),
+      [OPEN]: open,
+      [HIGH]: Math.max(open, price) + range * 0.5 * rand(),
+      [LOW]: Math.min(open, price) - range * 0.5 * rand(),
+      [CLOSE]: price,
+    });
+    prevClose = price;
+    do {
+      day.setUTCDate(day.getUTCDate() + 1);
+    } while (day.getUTCDay() % 6 === 0);
+  }
+  return rows;
+})();
 
-const BASE_PRICE = 182;
-const closes = [];
-let price = BASE_PRICE;
-for (let i = 0; i < N; i++) {
-  // Two overlaid cycles give the price a slow bullish/bearish rhythm so the
-  // cloud actually flips color a few times over the window, instead of
-  // drifting in one direction the whole way.
-  const cyclical = 0.35 * Math.sin(i / 26) + 0.15 * Math.sin(i / 9 + 1.3);
-  const drift = 0.03 + cyclical * 0.05;
-  price = Math.max(20, price + drift + gaussian() * 1.1);
-  closes.push(price);
-}
-
-const opens = [];
-const highs = [];
-const lows = [];
-for (let i = 0; i < N; i++) {
-  const prevClose = i === 0 ? BASE_PRICE : closes[i - 1];
-  const open = prevClose + gaussian() * 0.4;
-  const range = Math.abs(gaussian()) * 1.6 + 0.6;
-  opens.push(open);
-  highs.push(Math.max(open, closes[i]) + range * 0.5 * rand());
-  lows.push(Math.min(open, closes[i]) - range * 0.5 * rand());
-}
+// Plot: reads only data and the constants above
+const N = data.length;
+const opens = data.map((d) => d[OPEN]);
+const highs = data.map((d) => d[HIGH]);
+const lows = data.map((d) => d[LOW]);
+const closes = data.map((d) => d[CLOSE]);
 
 function rollingMidpoint(period, i) {
   const start = i - period + 1;
@@ -63,10 +82,10 @@ function rollingMidpoint(period, i) {
   let hi = -Infinity;
   let lo = Infinity;
   for (let k = start; k <= i; k++) {
-    if (highs[k] > hi) hi = highs[k];
-    if (lows[k] < lo) lo = lows[k];
+    if (highs[k] != null && highs[k] > hi) hi = highs[k];
+    if (lows[k] != null && lows[k] < lo) lo = lows[k];
   }
-  return (hi + lo) / 2;
+  return Number.isFinite(hi) && Number.isFinite(lo) ? (hi + lo) / 2 : null;
 }
 
 const tenkan = closes.map((_, i) => rollingMidpoint(TENKAN_PERIOD, i));
@@ -74,47 +93,37 @@ const kijun = closes.map((_, i) => rollingMidpoint(KIJUN_PERIOD, i));
 const senkouB = closes.map((_, i) => rollingMidpoint(SENKOU_B_PERIOD, i));
 const senkouA = closes.map((_, i) => (tenkan[i] != null && kijun[i] != null ? (tenkan[i] + kijun[i]) / 2 : null));
 
-// Most recent Tenkan/Kijun crossover — the classic Ichimoku entry/exit
-// signal — gives the chart a specific focal callout beyond the cloud's
-// general bullish/bearish tint.
-function findLastCrossover() {
-  let result = null;
-  for (let i = TENKAN_PERIOD; i < N - 1; i++) {
-    if (tenkan[i] == null || kijun[i] == null || tenkan[i + 1] == null || kijun[i + 1] == null) continue;
-    const d0 = tenkan[i] - kijun[i];
-    const d1 = tenkan[i + 1] - kijun[i + 1];
-    if (d0 === 0) continue;
-    if ((d0 < 0 && d1 >= 0) || (d0 > 0 && d1 <= 0)) result = { i: i + 1, bullish: d1 >= 0 };
-  }
-  return result;
+// Most recent Tenkan/Kijun crossover - the classic Ichimoku entry/exit signal.
+let LAST_CROSS = null;
+for (let i = 0; i < N - 1; i++) {
+  if (tenkan[i] == null || kijun[i] == null || tenkan[i + 1] == null || kijun[i + 1] == null) continue;
+  const d0 = tenkan[i] - kijun[i];
+  const d1 = tenkan[i + 1] - kijun[i + 1];
+  if (d0 !== 0 && ((d0 < 0 && d1 >= 0) || (d0 > 0 && d1 <= 0))) LAST_CROSS = { i: i + 1, bullish: d1 >= 0 };
 }
-const LAST_CROSS = findLastCrossover();
 
 // Chronological x-index: candles sit at i + CLOUD_SHIFT so the chikou span
 // (i - CLOUD_SHIFT) and the leading spans (i + 2*CLOUD_SHIFT) never go
-// negative on the axis, while the spacing between them still reflects the
-// real 26-period shift.
+// negative on the axis, while the spacing still reflects the real shift.
 const candleX = (i) => i + CLOUD_SHIFT;
 const chikouX = (i) => i;
 const senkouX = (i) => i + 2 * CLOUD_SHIFT;
 const TOTAL_X = senkouX(N - 1);
 
-// --- Trading-day calendar for axis labels -----------------------------------
-const START_DATE = new Date(2024, 0, 2);
-function addTradingDays(date, n) {
-  const d = new Date(date);
-  let added = 0;
-  while (added < n) {
-    d.setDate(d.getDate() + 1);
-    const day = d.getDay();
-    if (day !== 0 && day !== 6) added++;
+// Axis labels: the trading day of candle k, walking weekdays (UTC) before
+// the first and past the last candle.
+function tradingDay(k) {
+  const d = new Date(data[Math.min(Math.max(k, 0), N - 1)][DATE]);
+  const step = k < 0 ? -1 : 1;
+  for (let left = k < 0 ? -k : Math.max(k - (N - 1), 0); left > 0; ) {
+    d.setUTCDate(d.getUTCDate() + step);
+    if (d.getUTCDay() % 6 !== 0) left--;
   }
   return d;
 }
 const DATE_LABELS = [];
 for (let x = 0; x <= TOTAL_X; x++) {
-  const d = addTradingDays(START_DATE, x);
-  DATE_LABELS.push(d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }));
+  DATE_LABELS.push(tradingDay(x - CLOUD_SHIFT).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }));
 }
 
 // --- Colors ------------------------------------------------------------------
@@ -133,7 +142,7 @@ const CLOUD_BEAR = hexToRgba(t.palette[4], 0.22);
 
 // Ichimoku line series follow the canonical Imprint order, skipping slot 4
 // (red) since it is already spoken for by the bearish candle/cloud semantics.
-const TENKAN_COLOR = t.palette[0]; // #009E73
+const TENKAN_COLOR = t.palette[6]; // #954477 (distinct from the green candles)
 const KIJUN_COLOR = t.palette[1]; // #C475FD
 const SENKOU_A_COLOR = t.palette[2]; // #4467A3
 const SENKOU_B_COLOR = t.palette[3]; // #BD8233
@@ -193,6 +202,7 @@ function drawAll() {
   const pxPerUnit = Math.abs(xAxis.toPixels(1, false) - xAxis.toPixels(0, false));
   const candleWidth = Math.max(pxPerUnit * 0.62, 2);
   for (let i = 0; i < N; i++) {
+    if (opens[i] == null || highs[i] == null || lows[i] == null || closes[i] == null) continue;
     const x = xAxis.toPixels(candleX(i), false);
     const yOpen = yAxis.toPixels(opens[i], false);
     const yClose = yAxis.toPixels(closes[i], false);
@@ -264,7 +274,7 @@ Highcharts.chart('container', {
     tickColor: t.inkSoft,
     gridLineWidth: 0,
     labels: { style: { color: t.inkSoft, fontSize: '13px' }, step: 20, rotation: -35 },
-    title: { text: 'Trading Date', style: { color: t.inkSoft, fontSize: '16px' } },
+    title: { text: DATE, style: { color: t.inkSoft, fontSize: '16px' } },
   },
   yAxis: {
     lineColor: t.inkSoft,
