@@ -126,7 +126,7 @@ Highcharts.chart("container", {
         },
         style: {
           color: t.ink,
-          fontSize: "11px",
+          fontSize: "14px",
           fontWeight: "600",
           textOutline: `2px ${t.pageBg}`,
         },
