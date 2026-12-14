@@ -2,121 +2,118 @@ library: echarts
 language: javascript
 specification_id: phase-diagram-pt
 created: '2026-06-08T08:59:30Z'
-updated: '2026-06-08T09:20:36Z'
+updated: '2026-12-13T21:09:03Z'
 generated_by: claude-sonnet
-workflow_run: 27125535507
+workflow_run: 49163312525
 issue: 4666
-language_version: 22.22.3
-library_version: 5.5.1
+language_version: 22.23.5
+library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/phase-diagram-pt/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/phase-diagram-pt/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/phase-diagram-pt/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/phase-diagram-pt/javascript/echarts/plot-dark.html
-quality_score: 88
+quality_score: 85
 review:
   strengths:
-  - Scientifically accurate CO₂ phase diagram using Clausius-Clapeyron equations with
-    correct triple point (216.55 K / 5.185 atm) and critical point (304.13 K / 72.8
-    atm) values
-  - 'Full Imprint palette compliance: sublimation curve correctly uses brand green
-    #009E73 as first series, all boundary colors and special-point markers drawn from
-    t.palette'
-  - Correct logarithmic Y-axis spanning 0.01–2000 atm accommodating the wide pressure
-    range required for a realistic P-T diagram
-  - 'Thoughtful multi-layer design: subtle markArea phase region shading (opacity
-    0.08) + bold boundary curves (width 5) + labeled special-point markers + graphic
-    text overlays create clear visual hierarchy'
-  - 'Excellent spec coverage: all three phase boundaries, triple point, critical point,
-    four region labels (SOLID, LIQUID, GAS, SUPERCRITICAL FLUID), and log pressure
-    axis all present'
-  - 'Theme-adaptive chrome fully wired: t.ink for primary text, t.inkSoft for secondary
-    text and annotations, t.grid for grid lines — both renders are legible'
-  - 'Clean idiomatic ECharts: animation:false, transparent background, explicit font
-    sizes throughout, no devicePixelRatio override'
+  - 'Physically based CO₂ diagram: Clausius-Clapeyron sublimation and vaporization
+    curves meeting at the triple point (216.55 K) and ending at the critical point
+    (304.13 K / 72.8 atm), with a steep positive-slope melting curve'
+  - Log pressure axis over 0.01–2,000 atm with decade ticks makes all three boundaries
+    readable on one chart
+  - Triple and critical points use distinct shapes (diamond, circle) with ink borders
+    and value annotations
+  - Theme tokens wired through title, axes, grid, legend and annotations; both renders
+    legible, data colors identical across themes
+  - 'Idiomatic ECharts: line and scatter series carry the data, markArea tints, graphic
+    text for region labels, animation disabled'
+  - Legend glyphs inherit each curve's color via per-series itemStyle, and the triple-point
+    label is offset clear of the curves
+  - Data block with column constants and the triple/critical points derived from the
+    boundary data, so the file adapts to other substances
   weaknesses:
-  - Triple point label (positioned 'bottom') may overlap the sublimation curve at
-    its termination point — the two lines of text sit directly on the curve junction;
-    consider offsetting the label to the right or using 'insideBottomRight' to clear
-    the curve intersection
-  - 'LM-02 partially missed: markArea and graphic are used well but the implementation
-    doesn''t leverage ECharts visualMap, rich-text formatter, or tooltip customization
-    for added sophistication'
-  - Axis label nameTextStyle fontsize 18px is slightly larger than the ECharts guide
-    default (14px for labels); while readable, it creates a mild size imbalance between
-    axis title and tick labels (14px)
+  - 'VQ-02 (both): the lavender vaporization curve passes through the top of the ''LIQUID''
+    region label near 250-265 K / 20 atm → place the label in a clear part of the
+    liquid area (e.g. lower and left, around 235 K / 40-60 atm in the gap between
+    the melting and vaporization curves) so no stroke crosses it. Likely cause: regionLabel(''LIQUID'',
+    ''52%'', ''38%'') positioned in canvas percentages instead of data coordinates.'
+  - 'SC-03 (both): the rectangular region tints do not follow the phase boundaries:
+    the liquid tint fills 216–305 K from 5 to 100 atm, so the gas area below the vaporization
+    curve reads as liquid, the true liquid region above 100 atm is untinted, and a
+    blank band separates the gas and solid tints at 4.5–5 atm → tint each region along
+    its boundary curves, or drop the tints. Likely cause: area() rectangles built
+    from triple/critical multipliers instead of the curve data.'
+  - 'Suggestion: position the region labels in data coordinates (a scatter series
+    with labels or markPoint) so they stay inside their regions when the data changes.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct theme surface, not pure white.
-      Chrome: Title "CO₂ Phase Diagram · phase-diagram-pt · javascript · echarts · anyplot.ai" is dark (#1A1A17) bold text, centered, spanning ~62% of canvas width at fontSize 20. X-axis label "Temperature (K)" and Y-axis label "Pressure (atm)" use dark ink, fontsize 18. Tick labels (140–360 K on X; 0.01–2000 on log Y) use inkSoft color at fontSize 14. Legend at bottom shows three entries with thin rect icons in green/purple/blue. Phase region labels SOLID, LIQUID, GAS, SUPERCRITICAL FLUID rendered as graphic elements at opacity 0.55 in inkSoft — clearly readable.
-      Data: Sublimation curve in brand green #009E73 (palette[0]) ✓ runs from 150K to triple point. Vaporization curve in lavender #C475FD (palette[1]) runs from triple point to critical point. Melting curve in blue #4467A3 (palette[2]) rises nearly vertically from triple point. Subtle phase-region shading (opacity 0.08) fills each region. Triple point diamond (palette[3] ochre) and critical point circle (palette[4] matte red) both at symbolSize 22 with ink-colored borders.
-      Legibility verdict: PASS — all text, axes, tick labels, and annotations are clearly readable against the light background. No light-on-light issues.
+      Background: warm off-white #FAF8F1.
+      Chrome: bold dark title 'CO₂ Phase Diagram · phase-diagram-pt · javascript · echarts · anyplot.ai' centred (~43% of width); 'Temperature (K)' and 'Pressure (atm)' axis names in dark ink; ticks 140–360 K and log 0.01–2,000 atm in inkSoft; subtle grid; legend at bottom with three rect glyphs.
+      Data: sublimation curve #009E73 from 150 K up to the triple point, lavender vaporization curve to the critical point, blue melting curve rising steeply toward higher temperature; ochre diamond at the triple point with label to its lower right, red circle at the critical point with label above; faint tints for solid (left), gas (bottom), liquid (centre box) and supercritical (upper right), labelled SOLID, LIQUID, GAS, SUPERCRITICAL FLUID. Legend glyphs match the curve colors. The vaporization curve crosses the top of 'LIQUID'.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct dark theme surface, not pure black.
-      Chrome: Title and axis labels render in light-colored text (#F0EFE8 range), clearly readable against the dark background. Tick labels use lighter inkSoft (#B8B7B0 range). Phase region labels (SOLID, LIQUID, GAS, SUPERCRITICAL FLUID) remain readable. Grid lines are subtle, consistent with t.grid token. Legend entries readable in light text.
-      Data: Data colors are identical to the light render — sublimation curve still brand green #009E73, vaporization still lavender #C475FD, melting still blue #4467A3. Phase region shading and special point markers unchanged. Only chrome (background, text, grid) flips to dark theme values. Triple point and critical point labels in inkSoft light-on-dark text — readable.
-      Legibility verdict: PASS — no dark-on-dark failures observed. All text is light-colored on the dark background. Brand green #009E73 remains clearly visible on the warm-black surface.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis names and ticks in light ink, grid subtle; legend text light; no dark-on-dark text.
+      Data: curve, marker and legend colors identical to the light render (green, lavender, blue, ochre, red); tints darker but still separable; region labels readable at reduced opacity.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set (title:20, axis-names:18, ticks:14,
-          annotations:14); proportional and readable in both themes. Minor: axis name
-          at 18px vs guide default 14px creates slight size gap vs tick labels.'
+        comment: 'Explicit sizes: title 20 bold, axis names 16 (library prompt reference),
+          ticks 14, legend 15, point annotations 14 bold, region labels 20-22 bold;
+          all readable in both themes, no dark-on-dark.'
       - id: VQ-02
         name: No Overlap
         score: 5
         max: 6
         passed: true
-        comment: Clean overall; triple point label positioned 'bottom' may touch the
-          sublimation curve terminus — text still readable but marginally overlaps
-          the curve at the triple-point junction.
+        comment: Triple-point label now offset clear of the curves; the vaporization
+          curve still runs through the top of the 'LIQUID' region label (defect line).
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Boundary curves at lineWidth 5 are bold and prominent. Special point
-          markers at symbolSize 22 with ink borders are clearly visible. Phase region
-          shading at opacity 0.08 is intentionally subtle.
+        comment: Curves at width 5, markers 22 px with ink borders; legend rect glyphs
+          match their curves' colors in both themes (itemStyle set per series).
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette is CVD-optimised. Special points use redundant shape
-          encoding (diamond vs circle). No red-green sole-signal issue.
+        comment: Imprint hues plus shape redundancy (diamond vs circle) for the two
+          special points; no red-green sole signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Good canvas utilization, balanced grid margins (left:120, right:80,
-          top:86, bottom:120). Legend cleanly anchored at bottom. No content cut off.
+        comment: Plot area fills the 3200x1800 canvas with balanced margins; legend
+          centred at the bottom; nothing clipped.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Temperature (K) and Pressure (atm) both descriptive with units. Title
-          includes descriptive prefix.
+        comment: '''Temperature (K)'' and ''Pressure (atm)'' with units; descriptive
+          title prefix ''CO₂ Phase Diagram''.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: color:t.palette set globally. Sublimation line explicitly t.palette[0]=#009E73
-          (first series). Vaporization t.palette[1], melting t.palette[2]. Special
-          points palette[3] and palette[4]. Background transparent (shows t.pageBg).
-          Chrome tokens wired correctly in both themes.
+        comment: 'Sublimation curve #009E73 first, further curves and markers from
+          t.palette in canonical order; backgrounds #FAF8F1 / #1A1A17, chrome from
+          ink/inkSoft/grid tokens in both themes.'
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -124,29 +121,29 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above well-configured default: intentional multi-layer design (shading
-          + curves + labeled special points + graphic overlays), refined legend with
-          thin rect icons, descriptive title prefix. Not yet at strong-design / publication-ready
-          level.'
+        comment: 'Beyond baseline: a deliberate typographic hierarchy of bold curves
+          > ink-bordered special-point markers > translucent uppercase region labels
+          (opacity 0.55) > 0.08 region tints, plus a thin rect legend icon matched
+          to the curve weight.'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Axis lines and tick marks hidden (show:false); grid uses subtle t.grid
-          token; phase region opacity tuned to 0.08; point labels at opacity 0.55.
-          Clean and above defaults.
+        comment: Region tints tuned to 0.08 so the grid and curves stay dominant,
+          axis lines and ticks dropped, legend icons sized 32x4 to echo the line marks;
+          the rectangular tints do not follow the boundaries, which keeps this from
+          rising further.
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Clear focal points at triple point and critical point with annotated
-          values. Phase region labels orient the viewer immediately. Visual hierarchy:
-          bold curves > labeled markers > subtle shading. Above default data-dump
-          level.'
+        comment: Phase-region tinting (with a separate supercritical tint beyond the
+          critical point) gives the reader a map of states before the curves; the
+          two annotated points read as focal anchors.
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -154,31 +151,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct P-T phase diagram with all three phase boundary curves and
-          log pressure axis.
+        comment: Correct P-T phase diagram with log pressure axis.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec features: solid-liquid, liquid-gas, solid-gas boundaries;
-          triple and critical points marked and annotated; phase regions labeled;
-          log Y-axis; supercritical fluid region; CO2 representative data.'
+        comment: 'All Notes and C1-C5 met: three boundaries meeting at the triple
+          point, distinct annotated triple (diamond) and critical (circle) points,
+          vaporization curve ends at the critical point with the supercritical region
+          beyond it, SOLID/LIQUID/GAS labeled in their areas, CO2 melting curve leans
+          to higher temperature, log axis with decade ticks.'
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
         passed: true
-        comment: Temperature (K) on X, Pressure (atm) on Y with log scale. Correct
-          ranges and data.
+        comment: Temperature on x, pressure on log y, curves at their computed values;
+          but the rectangular region tints misstate the phases (defect line).
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''CO₂ Phase Diagram · phase-diagram-pt · javascript · echarts
-          · anyplot.ai'' — correct prefixed format. Legend: Solid–Gas (Sublimation),
-          Liquid–Gas (Vaporization), Solid–Liquid (Melting) — correct.'
+        comment: Title in mandated format with descriptive prefix; legend entries
+          readable and their glyph colors match the curves.
     data_quality:
       score: 15
       max: 15
@@ -188,22 +185,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'All features shown: three boundaries, two special points (triple
-          + critical), four labeled regions including supercritical fluid.'
+        comment: Shows all three boundaries, triple point, critical point, supercritical
+          region and the steep positive-slope melting curve.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real CO₂ data using Clausius-Clapeyron model. Educational/scientific
-          context, non-controversial.
+        comment: Real substance (CO2) with physically based Clausius-Clapeyron curves;
+          neutral scientific context.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: CO₂ triple point 216.55K/5.185atm and critical point 304.13K/72.8atm
-          match literature values. Curve shapes physically realistic.
+        comment: 'Checked: triple point 216.55 K / 5.18 atm (literature 216.58 K /
+          5.11 atm) and the vaporization curve''s end at 304.13 K / 72.8 atm (literature
+          72.8 atm) read off the axes and fall out of the computation; sublimation
+          pressure at 195 K ≈ 1 atm, consistent with dry ice.'
     code_quality:
       score: 10
       max: 10
@@ -213,37 +212,37 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear: constants → data loops → init → setOption. No functions
-          or classes.'
+        comment: Columns → Data block (IIFE with a local add() inside the Data block,
+          which costs nothing) → short area()/regionLabel() helpers above use → setOption;
+          no wrapping function.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: 'Fully deterministic: all data from fixed physical constants and
-          formulas.'
+        comment: Fully deterministic from physical constants.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; echarts and ANYPLOT_TOKENS are globals used as intended.
+        comment: No imports; echarts and ANYPLOT_TOKENS are harness globals.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity. Three loops for three boundary datasets is
-          clear and minimal.
+        comment: 'Appropriate complexity: triple/critical points derived from the
+          data, curves split by boundary in two lines.'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: animation:false set. ECharts 5 API used correctly. Harness writes
-          plot-{theme}.png + .html.
+        comment: 'animation:false, renders into #container; harness writes plot-{theme}.png/.html;
+          ECharts 5 API.'
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -251,22 +250,25 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Good ECharts idioms: log axis, mixed series types (line+scatter),
-          markArea for region shading, graphic element for text overlays. Well-structured
-          setOption.'
+        comment: 'The library draws the data: line series with the boundary arrays,
+          scatter series for the two points, log axis, markArea tints, per-series
+          itemStyle so legend icons inherit the line color.'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: markArea (ECharts-specific region highlighting) and graphic element
-          (ECharts SVG-layer text) are used appropriately. Could leverage rich-text
-          formatter or visualMap for additional ECharts distinctiveness.
+        passed: false
+        comment: markArea for region tints and graphic text elements are ECharts-specific
+          features used beyond the mandate.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-13T21:05:18Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - layer-composition
   - html-export
   patterns:
   - data-generation
@@ -274,4 +276,5 @@ impl_tags:
   dataprep: []
   styling:
   - alpha-blending
-  - minimal-chrome
+  - edge-highlighting
+  - publication-ready
