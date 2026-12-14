@@ -1,8 +1,7 @@
 // anyplot.ai
 // candlestick-basic: Basic Candlestick Chart
-// Library: Highcharts | Node
-// License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
-// Quality: pending | Created: 2026-08-24
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 83/100 | Updated: 2026-12-14
 
 // The core bundle (no highcharts-more / modules/stock) has no "candlestick"
 // series — that type ships in modules/stock.js, which isn't loaded. Each
