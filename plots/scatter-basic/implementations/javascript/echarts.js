@@ -1,41 +1,39 @@
 // anyplot.ai
 // scatter-basic: Basic Scatter Plot
-// Library: echarts 5.5.1 | JavaScript 22.23.0
-// Quality: 88/100 | Updated: 2026-06-25
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 84/100 | Updated: 2026-12-14
 
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic LCG) -----------------------------------
-// Health study: height (cm) vs weight (kg), 120 participants, r ≈ 0.7
-let seed = 42;
-const rng = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
-const randn = () => {
-  const u = rng() + 1e-10;
-  const v = rng();
-  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
-};
+// Columns: set these to your data's column names
+const HEIGHT = "Height (cm)"; // role: x
+const WEIGHT = "Weight (kg)"; // role: y
 
-const n = 120;
-const heightMean = 170, heightStd = 10;
-const weightMean = 70, weightStd = 12, r = 0.7;
-const points = [];
-for (let i = 0; i < n; i++) {
-  const h = heightMean + randn() * heightStd;
-  const noise = randn() * weightStd * Math.sqrt(1 - r * r);
-  const w = weightMean + r * (weightStd / heightStd) * (h - heightMean) + noise;
-  points.push([+h.toFixed(1), +w.toFixed(1)]);
-}
+// Data: replace this block with your own records, one object per row
+// Health study: height vs weight, 120 participants, r ≈ 0.7 (deterministic LCG)
+const data = (() => {
+  let seed = 42;
+  const rng = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  const randn = () => {
+    const u = rng() + 1e-10;
+    const v = rng();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+  };
+  const heightMean = 170, heightStd = 10;
+  const weightMean = 70, weightStd = 12, r = 0.7;
+  return Array.from({ length: 120 }, () => {
+    const h = heightMean + randn() * heightStd;
+    const noise = randn() * weightStd * Math.sqrt(1 - r * r);
+    const w = weightMean + r * (weightStd / heightStd) * (h - heightMean) + noise;
+    return { [HEIGHT]: +h.toFixed(1), [WEIGHT]: +w.toFixed(1) };
+  });
+})();
 
-// Trend line endpoints from population parameters (slope = r·σy/σx)
-const slope = r * (weightStd / heightStd);
-const intercept = weightMean - slope * heightMean;
-
-// --- Init -------------------------------------------------------------------
+// Plot: reads only data and the constants above
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option -----------------------------------------------------------------
 chart.setOption({
   animation: false,
   color: t.palette,
@@ -48,7 +46,7 @@ chart.setOption({
   },
   tooltip: {
     trigger: "item",
-    formatter: (p) => `Height: ${p.value[0]} cm<br/>Weight: ${p.value[1]} kg`,
+    formatter: (p) => `${HEIGHT}: ${p.value[0]}<br/>${WEIGHT}: ${p.value[1]}`,
     backgroundColor: t.elevatedBg,
     borderColor: t.grid,
     textStyle: { color: t.ink, fontSize: 14 },
@@ -57,9 +55,8 @@ chart.setOption({
   grid: { left: 110, right: 70, top: 90, bottom: 90, borderWidth: 0 },
   xAxis: {
     type: "value",
-    min: 140,
-    max: 205,
-    name: "Height (cm)",
+    scale: true,
+    name: HEIGHT,
     nameLocation: "middle",
     nameGap: 52,
     nameTextStyle: { color: t.inkSoft, fontSize: 16, fontWeight: "normal" },
@@ -70,9 +67,8 @@ chart.setOption({
   },
   yAxis: {
     type: "value",
-    min: 35,
-    max: 100,
-    name: "Weight (kg)",
+    scale: true,
+    name: WEIGHT,
     nameLocation: "middle",
     nameRotate: 90,
     nameGap: 68,
@@ -82,10 +78,11 @@ chart.setOption({
     axisTick: { lineStyle: { color: t.inkSoft } },
     splitLine: { lineStyle: { color: t.grid } },
   },
+  dataset: { source: data },
   series: [
     {
       type: "scatter",
-      data: points,
+      encode: { x: HEIGHT, y: WEIGHT },
       symbolSize: 14,
       itemStyle: {
         color: t.palette[0],
@@ -93,33 +90,8 @@ chart.setOption({
         borderColor: t.pageBg,
         borderWidth: 1,
       },
-      // emphasis + blur: focused points enlarge, unfocused dim — idiomatic ECharts
-      emphasis: {
-        scale: 1.4,
-        itemStyle: { opacity: 1, borderWidth: 2 },
-      },
-      blur: {
-        itemStyle: { opacity: 0.25 },
-      },
-      // markLine: ECharts-native annotation that overlays the regression line
-      markLine: {
-        silent: true,
-        symbol: "none",
-        lineStyle: { color: t.palette[0], opacity: 0.45, width: 2.5, type: "dashed" },
-        label: {
-          show: true,
-          formatter: "r ≈ 0.7",
-          position: "insideEndTop",
-          color: t.inkSoft,
-          fontSize: 13,
-        },
-        data: [
-          [
-            { coord: [140, +(intercept + slope * 140).toFixed(1)] },
-            { coord: [205, +(intercept + slope * 205).toFixed(1)] },
-          ],
-        ],
-      },
+      emphasis: { scale: 1.4, itemStyle: { opacity: 1, borderWidth: 2 } },
+      blur: { itemStyle: { opacity: 0.25 } },
     },
   ],
 });
