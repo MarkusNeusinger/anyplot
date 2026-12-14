@@ -1,51 +1,58 @@
 // anyplot.ai
 // volcano-basic: Volcano Plot for Statistical Significance
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 90/100 | Created: 2026-09-09
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 80/100 | Updated: 2026-12-14
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 const inkMuted = window.ANYPLOT_THEME === "dark" ? "#A8A79F" : "#6B6A63";
 
-// --- Data: simulated RNA-seq differential expression (deterministic LCG) ----
-let seed = 42;
-function rand() {
-  seed = (seed * 1664525 + 1013904223) % 4294967296;
-  return seed / 4294967296;
-}
-function randNormal() {
-  const u1 = Math.max(rand(), 1e-9);
-  const u2 = rand();
-  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-}
-
-const GENE_STEMS = ["TP53", "BRCA1", "EGFR", "MYC", "KRAS", "PTEN", "AKT1", "PIK3CA", "STAT3", "NFKB1", "VEGFA", "CDKN2A"];
+// Constants
 const FC_THRESHOLD = 1; // log2 fold change cutoff (2-fold)
 const P_THRESHOLD = 1.3; // -log10(0.05)
+const TOP_LABELS = 3; // most significant features named on the plot
 
-const notSignificant = [];
-const upRegulated = [];
-const downRegulated = [];
+// Columns: set these to your data's column names
+const LOG2_FOLD_CHANGE = "log2(Fold Change)"; // role: log2_fold_change
+const NEG_LOG10_P = "-log10(p-value)"; // role: neg_log10_pvalue
+const GENE = "Gene"; // role: label
 
-for (let i = 0; i < 650; i += 1) {
-  const log2FoldChange = randNormal() * 1.7;
-  const negLog10Pvalue = Math.max(0, Math.abs(log2FoldChange) * 1.5 + randNormal() * 1.2 + rand() * 0.3);
-  const gene = `${GENE_STEMS[i % GENE_STEMS.length]}${Math.floor(i / GENE_STEMS.length) + 1}`;
-  const point = { name: gene, value: [log2FoldChange, negLog10Pvalue] };
+// Data: simulated RNA-seq differential expression (deterministic LCG); replace with your own records
+const data = (() => {
+  let seed = 42;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) % 4294967296;
+    return seed / 4294967296;
+  };
+  const randNormal = () => {
+    const u1 = Math.max(rand(), 1e-9);
+    const u2 = rand();
+    return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+  };
+  const stems = ["TP53", "BRCA1", "EGFR", "MYC", "KRAS", "PTEN", "AKT1", "PIK3CA", "STAT3", "NFKB1", "VEGFA", "CDKN2A"];
+  return Array.from({ length: 650 }, (_, i) => {
+    const fold = randNormal() * 1.7;
+    const negLogP = Math.max(0, Math.abs(fold) * 1.5 + randNormal() * 1.2 + rand() * 0.3);
+    return {
+      [GENE]: `${stems[i % stems.length]}${Math.floor(i / stems.length) + 1}`,
+      [LOG2_FOLD_CHANGE]: fold,
+      [NEG_LOG10_P]: negLogP,
+    };
+  });
+})();
 
-  if (negLog10Pvalue < P_THRESHOLD || Math.abs(log2FoldChange) < FC_THRESHOLD) {
-    notSignificant.push(point);
-  } else if (log2FoldChange > 0) {
-    upRegulated.push(point);
-  } else {
-    downRegulated.push(point);
-  }
-}
+// Plot: reads only data and the constants above
+const isSignificant = (d) => d[NEG_LOG10_P] >= P_THRESHOLD && Math.abs(d[LOG2_FOLD_CHANGE]) >= FC_THRESHOLD;
+const toPoint = (d) => ({ name: d[GENE], value: [d[LOG2_FOLD_CHANGE], d[NEG_LOG10_P]] });
 
-// Label the top 3 most significant genes by name to add storytelling focus.
+const notSignificant = data.filter((d) => !isSignificant(d)).map(toPoint);
+const upRegulated = data.filter((d) => isSignificant(d) && d[LOG2_FOLD_CHANGE] > 0).map(toPoint);
+const downRegulated = data.filter((d) => isSignificant(d) && d[LOG2_FOLD_CHANGE] < 0).map(toPoint);
+
+// Label the most significant genes by name to add storytelling focus.
 [...upRegulated, ...downRegulated]
   .sort((a, b) => b.value[1] - a.value[1])
-  .slice(0, 3)
+  .slice(0, TOP_LABELS)
   .forEach((point) => {
     point.label = {
       show: true,
@@ -58,10 +65,8 @@ for (let i = 0; i < 650; i += 1) {
     };
   });
 
-// --- Init ---------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option ---------------------------------------------------------------
 chart.setOption({
   animation: false,
   backgroundColor: "transparent",
@@ -79,12 +84,13 @@ chart.setOption({
   },
   tooltip: {
     trigger: "item",
-    formatter: (p) => `${p.data.name}<br/>log2FC: ${p.data.value[0].toFixed(2)}<br/>-log10(p): ${p.data.value[1].toFixed(2)}`,
+    formatter: (p) => `${p.data.name}<br/>${LOG2_FOLD_CHANGE}: ${p.data.value[0].toFixed(2)}<br/>${NEG_LOG10_P}: ${p.data.value[1].toFixed(2)}`,
   },
   grid: { left: 90, right: 70, top: 150, bottom: 90 },
   xAxis: {
     type: "value",
-    name: "log2(Fold Change)",
+    scale: true,
+    name: LOG2_FOLD_CHANGE,
     nameLocation: "middle",
     nameGap: 42,
     nameTextStyle: { color: t.ink, fontSize: 16 },
@@ -94,7 +100,7 @@ chart.setOption({
   },
   yAxis: {
     type: "value",
-    name: "-log10(p-value)",
+    name: NEG_LOG10_P,
     nameLocation: "middle",
     nameGap: 60,
     nameTextStyle: { color: t.ink, fontSize: 16 },
