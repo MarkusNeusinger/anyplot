@@ -1,7 +1,7 @@
 // anyplot.ai
 // stereonet-equal-area: Structural Geology Stereonet (Equal-Area Projection)
-// Library: echarts 5.5.1 | JavaScript 22.22.3
-// Quality: 90/100 | Created: 2026-06-16
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 80/100 | Updated: 2026-12-14
 //# anyplot-orientation: square
 //
 // Schmidt lower-hemisphere equal-area net rendered idiomatically in ECharts.
@@ -12,16 +12,14 @@
 // the theme.
 
 const t = window.ANYPLOT_TOKENS;
-const THEME = window.ANYPLOT_THEME;
 const ink = t.ink;
 const inkSoft = t.inkSoft;
 const grid = t.grid;
-const muted = THEME === "light" ? "#6B6A63" : "#A8A79F";
 
 const DEG = Math.PI / 180;
 const SQRT2 = Math.SQRT2;
 
-// --- Deterministic RNG (LCG + Box-Muller) ----------------------------------
+// Deterministic RNG (LCG + Box-Muller)
 let _seed = 20260616 >>> 0;
 function rand() {
   _seed = (_seed * 1664525 + 1013904223) >>> 0;
@@ -34,6 +32,16 @@ function gauss() {
   return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
 }
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
+
+// Imprint ramp sampler: [position, hex] stops, low -> high
+function rampAt(stops, v) {
+  const x = clamp(v, 0, 1);
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+}
 
 // --- Equal-area (Schmidt) projection helpers -------------------------------
 // Convention: vectors are [E(east), N(north), D(down)]; lower hemisphere is D>=0.
@@ -123,29 +131,45 @@ const cardinals = [
   { t: "N", a: 0 }, { t: "E", a: 90 }, { t: "S", a: 180 }, { t: "W", a: 270 },
 ];
 
-// --- Field data: poles to planes, by feature type --------------------------
-// Imprint palette, canonical order; faults take the matte-red semantic anchor.
-const SETS = [
-  { name: "Bedding", strike: 42, dip: 24, sS: 11, sD: 7, n: 38, color: t.palette[0] },
-  { name: "Joint set 1", strike: 118, dip: 78, sS: 9, sD: 8, n: 32, color: t.palette[1] },
-  { name: "Joint set 2", strike: 205, dip: 66, sS: 12, sD: 9, n: 27, color: t.palette[2] },
-  { name: "Fault", strike: 302, dip: 52, sS: 14, sD: 10, n: 14, color: t.palette[4] },
-];
+// Columns: set these to your data's column names
+const STRIKE = "strike";  // role: strike
+const DIP = "dip";  // role: dip
+const DIP_DIRECTION = "dip_direction";  // role: dip_direction
+const FEATURE_TYPE = "feature_type";  // role: feature_type
 
+// Data: replace this block with your own records, one object per measurement
+const data = [
+  { name: "Bedding", strike: 42, dip: 24, sS: 11, sD: 7, n: 38 },
+  { name: "Joint set 1", strike: 118, dip: 78, sS: 9, sD: 8, n: 32 },
+  { name: "Joint set 2", strike: 205, dip: 66, sS: 12, sD: 9, n: 27 },
+  { name: "Fault", strike: 302, dip: 52, sS: 14, sD: 10, n: 14 },
+].flatMap((set) => Array.from({ length: set.n }, () => {
+  const strike = (((set.strike + gauss() * set.sS) % 360) + 360) % 360;
+  const dip = clamp(set.dip + gauss() * set.sD, 2, 88);
+  return { [STRIKE]: strike, [DIP]: dip, [DIP_DIRECTION]: (strike + 90) % 360, [FEATURE_TYPE]: set.name };
+}));
+
+// Plot: reads only data and the constants above
+// Poles to planes by feature type; faults keep the matte-red semantic anchor,
+// the other types take the Imprint palette in order.
+const SEMANTIC = { Fault: t.palette[4] };
+const freeColors = t.palette.filter((c) => !Object.values(SEMANTIC).includes(c));
+const featureTypes = [...new Set(data.map((d) => d[FEATURE_TYPE]))];
+let nextFree = 0;
 const allPoles = []; // projected [x,y] for density
-const poleSeries = SETS.map((set) => {
-  const data = [];
+const poleSeries = featureTypes.map((name) => {
+  const color = SEMANTIC[name] ?? freeColors[nextFree++ % freeColors.length];
+  const pts = [];
   let mean = [0, 0, 0];
-  for (let i = 0; i < set.n; i++) {
-    const strike = set.strike + gauss() * set.sS;
-    const dip = clamp(set.dip + gauss() * set.sD, 2, 88);
-    const pv = poleVec(strike, dip);
-    mean = [mean[0] + pv[0], mean[1] + pv[1], mean[2] + (pv[2] < 0 ? -pv[2] : pv[2])];
+  for (const d of data) {
+    if (d[FEATURE_TYPE] !== name || d[STRIKE] == null || d[DIP] == null) continue;
+    const pv = poleVec(d[STRIKE], d[DIP]);
+    mean = [mean[0] + pv[0], mean[1] + pv[1], mean[2] + Math.abs(pv[2])];
     const xy = vecToXY(pv);
-    data.push(xy);
+    pts.push(xy);
     allPoles.push(xy);
   }
-  return { ...set, data, mean: norm(mean) };
+  return { name, color, data: pts, mean: norm(mean) };
 });
 
 // --- Kamb-style density (Gaussian KDE in the projection plane) -------------
@@ -171,20 +195,12 @@ for (let j = 0; j <= N; j++) {
     if (s > maxD) maxD = s;
   }
 }
-// Marching squares -> contour segments coloured along imprint_seq (low->high).
-function hex(c) { const n = parseInt(c.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
-const seqLo = hex(t.seq[0]), seqHi = hex(t.seq[1]);
-function seqColor(f) {
-  const r = Math.round(seqLo[0] + (seqHi[0] - seqLo[0]) * f);
-  const g = Math.round(seqLo[1] + (seqHi[1] - seqLo[1]) * f);
-  const b = Math.round(seqLo[2] + (seqHi[2] - seqLo[2]) * f);
-  return `rgb(${r},${g},${b})`;
-}
+// Marching squares -> contour segments coloured along imprint_seq marks (low->high).
 const LEVF = [0.12, 0.25, 0.4, 0.55, 0.7, 0.85];
 const contours = [];
 for (let li = 0; li < LEVF.length; li++) {
   const L = LEVF[li] * maxD;
-  const col = seqColor(li / (LEVF.length - 1));
+  const col = rampAt(t.seqMarks, li / (LEVF.length - 1));
   const lw = 1.4 + 1.4 * (li / (LEVF.length - 1));
   for (let j = 0; j < N; j++) {
     for (let i = 0; i < N; i++) {
@@ -273,7 +289,7 @@ const option = {
     subtextStyle: { color: inkSoft, fontSize: 15 },
   },
   legend: {
-    data: SETS.map((s) => s.name),
+    data: featureTypes,
     orient: "vertical", left: 36, top: 120,
     itemWidth: 20, itemHeight: 14, itemGap: 14,
     icon: "circle",
