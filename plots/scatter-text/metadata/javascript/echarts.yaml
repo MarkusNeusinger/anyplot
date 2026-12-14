@@ -2,59 +2,51 @@ library: echarts
 language: javascript
 specification_id: scatter-text
 created: '2026-09-02T06:08:08Z'
-updated: '2026-09-02T06:27:49Z'
+updated: '2026-12-14T17:43:32Z'
 generated_by: claude-sonnet
-workflow_run: 33596975851
+workflow_run: 49349961078
 issue: 3482
-language_version: 22.23.2
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-text/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-text/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-text/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-text/javascript/echarts/plot-dark.html
-quality_score: 91
+quality_score: 85
 review:
   strengths:
-  - The Nairobi/Perth and Berlin/London label collisions flagged in attempt 1 are
-    resolved via targeted pixel offsets in LABEL_OFFSETS, and both label pairs now
-    read as clearly separate lines in both renders.
-  - Lima and Cairo are lifted off the y=0 gridline with a -22px offset, clearing the
-    axis line in both themes.
-  - 'Clever text-as-marker rendering: symbolSize:0 with per-label textBorderColor
-    matched to the page background keeps every city name legible over gridlines and
-    neighboring labels in both light and dark themes.'
-  - Accurate, realistic city climate dataset (e.g. Singapore 27.0C/2340mm, Riyadh
-    26.0C/100mm, Moscow 5.8C/700mm) closely matches real-world figures.
-  - Clean, idiomatic ECharts option built via REGIONS.map()/cities.map() to generate
-    one series per continent - concise and KISS-compliant.
-  - Correct Imprint palette in canonical order with identical data colors between
-    light and dark renders; theme-adaptive chrome (title, axis, tick, grid) is correctly
-    mapped in both themes.
+  - Text-as-mark via a symbolSize-0 scatter series per continent, every label centered
+    on its exact (x, y), so ECharts' native legend explains the color grouping
+  - Accurate, neutral world-city climate data with a dense mid-range cluster and sparse
+    extremes
+  - Theme tokens on every chrome element; both renders are theme-correct and Imprint
+    is in canonical order
+  - Item tooltips and an emphasis state that grows the hovered city name add value
+    in the HTML view
   weaknesses:
-  - Design Excellence is solid but not yet at publication level (DE-01 5/8) - the
-    plot reads as a well-executed default rather than a distinctively art-directed
-    chart; consider a subtler background rule (e.g. a light diagonal reference band
-    per climate zone) to push aesthetic sophistication further.
-  - Data storytelling relies on continent color-coding alone (DE-03 4/6) - an explicit
-    visual callout (e.g. a shaded 'tropical' quadrant or a annotated outlier note
-    for Singapore/Mumbai's extreme rainfall) would sharpen the insight further, though
-    this is optional polish, not a defect.
-  - Library Mastery is good but generic-adjacent (LM-02 4/5) - the symbolSize:0 +
-    textBorderColor label-only technique is ECharts-idiomatic but not unique to ECharts;
-    a distinctive ECharts-only feature (e.g. visualMap, graphic elements, or markArea
-    zones) would push this further.
+  - 'VQ-01 (dark): the Europe blue (Moscow, Berlin, London, Paris, Rome, Madrid) and
+    Oceania red (Auckland, Sydney, Perth) city labels read dim on #1A1A17 at about
+    2.5:1 contrast, because every label is drawn at 80 % opacity (the legend dot of
+    Europe measures (59, 87, 134) instead of the full palette hex) → draw the labels
+    at full opacity (+20 %). Likely cause: ECharts'' scatter default itemStyle.opacity
+    0.8, which the label inherits; set itemStyle: { opacity: 1 } on each series.'
+  - 'Suggestion: Lima (15 mm) and Cairo (25 mm) are centered so close to y = 0 that
+    the x-axis line runs through the lower half of ''Lima''; a y-axis minimum slightly
+    below 0 would give them room.'
+  - 'Suggestion: the x axis ends on an off-interval ''32'' tick right after ''30'';
+    ending at 30 or 35 would give even ticks.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 - not pure white.
-      Chrome: Title "scatter-text - javascript - echarts - anyplot.ai" in dark ink is clearly readable at top; a centered continent legend (Africa, Asia, Europe, Americas, Oceania) sits below it; axis titles "Average Temperature (C)" and "Average Annual Rainfall (mm)" plus gray tick labels are legible against the light background; grid lines are subtle warm-gray.
-      Data: 26 city names render as colored text with no separate markers (symbolSize:0), each colored by its continent's Imprint palette color (Africa = brand green #009E73) with a background-matched text outline for legibility over gridlines and near other labels. Nairobi/Perth and Berlin/London - the two pairs flagged as overlapping in attempt 1 - now sit on clearly separate lines with visible vertical/horizontal gaps. Lima and Cairo are lifted above the y=0 gridline rather than sitting on it.
-      Legibility verdict: PASS - all text readable against the light background, no light-on-light issues, no remaining label collisions.
+      Background: warm off-white (250, 248, 241) = #FAF8F1, not pure white.
+      Chrome: title "scatter-text · javascript · echarts · anyplot.ai" centered in dark ink, continent legend (Africa, Asia, Europe, Americas, Oceania) below it, axis titles "Average Temperature (°C)" and "Average Annual Rainfall (mm)", tick labels 0-32 and 0-2,500; subtle warm-gray grid. All readable.
+      Data: 26 bold city names, no markers, colored by continent in Imprint order (Africa #009E73 first, Asia lavender, Europe blue, Americas ochre, Oceania red), each centered on its exact coordinate. Berlin/London and Nairobi/Perth sit close but stay separable; Lima touches the x-axis line.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 - not pure black.
-      Chrome: Title, legend, and axis text all render in light ink and are clearly readable against the dark surface - no dark-on-dark failures; grid lines are subtle light-gray at low opacity.
-      Data: Data colors are identical to the light render (Africa confirmed #009E73, same hues for Asia/Europe/Americas/Oceania); only the chrome (background, text, grid) flips. The same text-outline technique now uses the dark background color, keeping labels crisp against the near-black surface. The same Nairobi/Perth, Berlin/London, and Lima/Cairo fixes hold identically in this render.
-      Legibility verdict: PASS - all text readable against the dark background, no dark-on-dark failures, brand green remains visible and identical to the light render.
+      Background: warm near-black (26, 26, 23) = #1A1A17, not pure black.
+      Chrome: title, legend, axis titles and ticks in light ink, all readable; no dark-on-dark text. Grid subtle.
+      Data: same categorical colors and positions as the light render; brand green visible. The labels are drawn at 0.8 opacity, so the Europe blue and Oceania red labels read dim (about 2.5:1) on the near-black page, though every one can still be read.
+      Legibility verdict: PASS (blue and red labels have low contrast)
   criteria_checklist:
     visual_quality:
       score: 29
@@ -64,51 +56,53 @@ review:
         name: Text Legibility
         score: 7
         max: 8
-        passed: true
-        comment: All font sizes explicit, readable in both themes; title fits comfortably
+        passed: false
+        comment: Explicit sizes (title 22, city labels 16 bold, ticks 14, axis titles
+          18); all chrome readable in both themes. In the dark render the Europe blue
+          and Oceania red city labels read dim at about 2.5:1, because the labels
+          are drawn at ECharts' 0.8 scatter opacity (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Nairobi/Perth and Berlin/London offsets resolved the prior overlaps;
-          no collisions remain
+        comment: No text collides with other text; Berlin/London and Nairobi/Perth
+          sit close but stay separable, which C5 permits
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Label-only markers sized and weighted appropriately for 26-point
-          density
+        comment: 26 labels at 16 px bold, every item stands out; legend dots match
+          the label colors
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Text-border outline gives strong contrast against background and
-          gridlines
+        comment: Imprint is CVD-safe; color is redundant with the city names
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Lima/Cairo cleared off the y=0 gridline; balanced margins, no cut-off
-          content
+        comment: Plot fills the landscape canvas with balanced margins; nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis labels with units (C, mm)
+        comment: Descriptive axis titles with units (°C, mm)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, canonical Imprint order, theme-correct chrome
-          in both renders'
+        comment: 'Africa #009E73 first, Imprint in canonical order, identical in both
+          renders; #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
-      score: 14
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -116,22 +110,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Text-outline + continent color-coding shows real design thought,
-          not yet publication-level
+        comment: Bold 700 city labels against the regular-weight 500 title and chrome
+          give the marks a clear typographic hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Subtle theme-matched grid, generous whitespace; label crowding no
-          longer holds this back
+        comment: A thin page-colored text halo keeps the labels clean where they cross
+          gridlines and the axis
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Continent color grouping creates visible climate clusters guiding
-          the reader
+        passed: false
+        comment: Data shown with the continent coloring the Notes allow; no hierarchy
+          chosen beyond that
     spec_compliance:
       score: 15
       max: 15
@@ -141,25 +135,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct scatter-with-text-labels type
+        comment: Text labels in place of markers (symbolSize 0 scatter)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: All spec features present including overlap handling via offsets
+        comment: 'C1-C4 met: every label centered on its exact (x, y), readable size,
+          no labels moved apart, continent legend'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X/Y correctly mapped to temperature/rainfall, all data visible
+        comment: Temperature on x, rainfall on y, axes from 0 cover all data; every
+          label sits on its value
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend labels match continent names
+        comment: Correct title format; continent legend entries match the label colors
     data_quality:
       score: 15
       max: 15
@@ -169,20 +165,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Wide climate variety across 5 continents, dense and sparse regions
-          both shown
+        comment: Dense mid-range cluster, sparse extremes, color grouping by continent
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real, neutral scenario - world city climate data
+        comment: Real, neutral world-city climate data
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values align with real-world climate figures for each city
+        comment: 'Checked: Singapore 27.0 °C / 2340 mm, Riyadh 26.0 °C / 100 mm, Moscow
+          5.8 °C / 700 mm, Lima 15 mm; all plausible'
     code_quality:
       score: 10
       max: 10
@@ -192,33 +188,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Data, init, option - no classes/functions
+        comment: Columns, Data, then the option top to bottom; only .map/.filter callbacks
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded data
+        comment: Hard-coded deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the echarts global
+        comment: Only the echarts global and the theme tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI
+        comment: Appropriate complexity, no fake UI, nothing to replace
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation disabled
+        comment: Mount-node contract kept, animation disabled, current setOption API
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -226,22 +222,26 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Correct high-level setOption usage, doesn't push into advanced ECharts
-          features
+        comment: One scatter series per continent feeds ECharts' native legend; '{b}'
+          label formatter and an item tooltip formatter
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
         passed: true
-        comment: symbolSize:0 label-only scatter with textBorderColor/Width is distinctive
-          to ECharts
+        comment: Native text halo via label textBorderColor/Width; emphasis state
+          grows the hovered city name in the HTML
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-14T17:40:08Z'
 impl_tags:
   dependencies: []
   techniques:
   - hover-tooltips
+  - html-export
   patterns:
   - iteration-over-groups
   dataprep: []
   styling:
-  - edge-highlighting
+  - publication-ready

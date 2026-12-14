@@ -1,29 +1,68 @@
 // anyplot.ai
 // sequence-logo-basic: Sequence Logo for Motif Visualization
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 94/100 | Created: 2026-08-26
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-14
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// 12-position DNA motif: degenerate flanks around a conserved CACGTG (E-box) core
-const positions = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
-const motif = [
-  { A: 0.28, C: 0.24, G: 0.22, T: 0.26 },
-  { A: 0.32, C: 0.2, G: 0.18, T: 0.3 },
-  { A: 0.15, C: 0.55, G: 0.1, T: 0.2 },
-  { A: 0.05, C: 0.85, G: 0.05, T: 0.05 },
-  { A: 0.8, C: 0.07, G: 0.07, T: 0.06 },
-  { A: 0.04, C: 0.88, G: 0.04, T: 0.04 },
-  { A: 0.05, C: 0.05, G: 0.85, T: 0.05 },
-  { A: 0.06, C: 0.06, G: 0.06, T: 0.82 },
-  { A: 0.04, C: 0.05, G: 0.87, T: 0.04 },
-  { A: 0.2, C: 0.3, G: 0.25, T: 0.25 },
-  { A: 0.3, C: 0.22, G: 0.2, T: 0.28 },
-  { A: 0.27, C: 0.25, G: 0.23, T: 0.25 },
-];
-const MAX_BITS = 2; // DNA: log2(4 letters)
+// Columns: set these to your data's column names
+const POSITION = "Position"; // role: position
+const LETTER = "Letter"; // role: letter
+const FREQUENCY = "Frequency"; // role: frequency
 
+// Data: 12-position DNA motif, degenerate flanks around a conserved CACGTG (E-box) core
+const data = [
+  { [POSITION]: 1, [LETTER]: "A", [FREQUENCY]: 0.28 },
+  { [POSITION]: 1, [LETTER]: "C", [FREQUENCY]: 0.24 },
+  { [POSITION]: 1, [LETTER]: "G", [FREQUENCY]: 0.22 },
+  { [POSITION]: 1, [LETTER]: "T", [FREQUENCY]: 0.26 },
+  { [POSITION]: 2, [LETTER]: "A", [FREQUENCY]: 0.32 },
+  { [POSITION]: 2, [LETTER]: "C", [FREQUENCY]: 0.2 },
+  { [POSITION]: 2, [LETTER]: "G", [FREQUENCY]: 0.18 },
+  { [POSITION]: 2, [LETTER]: "T", [FREQUENCY]: 0.3 },
+  { [POSITION]: 3, [LETTER]: "A", [FREQUENCY]: 0.15 },
+  { [POSITION]: 3, [LETTER]: "C", [FREQUENCY]: 0.55 },
+  { [POSITION]: 3, [LETTER]: "G", [FREQUENCY]: 0.1 },
+  { [POSITION]: 3, [LETTER]: "T", [FREQUENCY]: 0.2 },
+  { [POSITION]: 4, [LETTER]: "A", [FREQUENCY]: 0.05 },
+  { [POSITION]: 4, [LETTER]: "C", [FREQUENCY]: 0.85 },
+  { [POSITION]: 4, [LETTER]: "G", [FREQUENCY]: 0.05 },
+  { [POSITION]: 4, [LETTER]: "T", [FREQUENCY]: 0.05 },
+  { [POSITION]: 5, [LETTER]: "A", [FREQUENCY]: 0.8 },
+  { [POSITION]: 5, [LETTER]: "C", [FREQUENCY]: 0.07 },
+  { [POSITION]: 5, [LETTER]: "G", [FREQUENCY]: 0.07 },
+  { [POSITION]: 5, [LETTER]: "T", [FREQUENCY]: 0.06 },
+  { [POSITION]: 6, [LETTER]: "A", [FREQUENCY]: 0.04 },
+  { [POSITION]: 6, [LETTER]: "C", [FREQUENCY]: 0.88 },
+  { [POSITION]: 6, [LETTER]: "G", [FREQUENCY]: 0.04 },
+  { [POSITION]: 6, [LETTER]: "T", [FREQUENCY]: 0.04 },
+  { [POSITION]: 7, [LETTER]: "A", [FREQUENCY]: 0.05 },
+  { [POSITION]: 7, [LETTER]: "C", [FREQUENCY]: 0.05 },
+  { [POSITION]: 7, [LETTER]: "G", [FREQUENCY]: 0.85 },
+  { [POSITION]: 7, [LETTER]: "T", [FREQUENCY]: 0.05 },
+  { [POSITION]: 8, [LETTER]: "A", [FREQUENCY]: 0.06 },
+  { [POSITION]: 8, [LETTER]: "C", [FREQUENCY]: 0.06 },
+  { [POSITION]: 8, [LETTER]: "G", [FREQUENCY]: 0.06 },
+  { [POSITION]: 8, [LETTER]: "T", [FREQUENCY]: 0.82 },
+  { [POSITION]: 9, [LETTER]: "A", [FREQUENCY]: 0.04 },
+  { [POSITION]: 9, [LETTER]: "C", [FREQUENCY]: 0.05 },
+  { [POSITION]: 9, [LETTER]: "G", [FREQUENCY]: 0.87 },
+  { [POSITION]: 9, [LETTER]: "T", [FREQUENCY]: 0.04 },
+  { [POSITION]: 10, [LETTER]: "A", [FREQUENCY]: 0.2 },
+  { [POSITION]: 10, [LETTER]: "C", [FREQUENCY]: 0.3 },
+  { [POSITION]: 10, [LETTER]: "G", [FREQUENCY]: 0.25 },
+  { [POSITION]: 10, [LETTER]: "T", [FREQUENCY]: 0.25 },
+  { [POSITION]: 11, [LETTER]: "A", [FREQUENCY]: 0.3 },
+  { [POSITION]: 11, [LETTER]: "C", [FREQUENCY]: 0.22 },
+  { [POSITION]: 11, [LETTER]: "G", [FREQUENCY]: 0.2 },
+  { [POSITION]: 11, [LETTER]: "T", [FREQUENCY]: 0.28 },
+  { [POSITION]: 12, [LETTER]: "A", [FREQUENCY]: 0.27 },
+  { [POSITION]: 12, [LETTER]: "C", [FREQUENCY]: 0.25 },
+  { [POSITION]: 12, [LETTER]: "G", [FREQUENCY]: 0.23 },
+  { [POSITION]: 12, [LETTER]: "T", [FREQUENCY]: 0.25 },
+];
+
+// Plot: reads only data and the constants above
 // DNA colors — semantic exception: standard A/C/G/T convention mapped onto Imprint
 const LETTER_COLOR = {
   A: t.palette[0],
@@ -36,6 +75,10 @@ const LETTER_COLOR = {
 // as a fraction of font size — used to stretch each glyph to fill its cell exactly.
 const GLYPH_WIDTH_RATIO = { A: 0.722, C: 0.722, G: 0.778, T: 0.611 };
 const CAP_HEIGHT_RATIO = 0.718;
+// textVerticalAlign 'middle' centers the font's em box, which sits above the
+// cap-height midpoint; measured on the flat-topped T, the capital rides this
+// fraction of the font size high, so the anchor is moved down by it.
+const CAP_CENTER_OFFSET = 0.059;
 const REFERENCE_FONT_SIZE = 100;
 
 // Below this rendered height, four stacked glyphs smear into an illegible
@@ -48,23 +91,26 @@ const MIN_STROKE_HEIGHT = 24;
 
 // Per position: Shannon-entropy information content (bits), letters stacked
 // bottom-to-top in ascending frequency order (so the most frequent letter is on top).
+const positions = [...new Set(data.map((d) => d[POSITION]))];
+const alphabetSize = new Set(data.map((d) => d[LETTER])).size;
+const MAX_BITS = Math.log2(alphabetSize); // DNA: 2 bits
 const stackData = [];
 positions.forEach((pos, posIdx) => {
-  const freqs = motif[posIdx];
-  const entropy = Object.values(freqs).reduce(
-    (sum, f) => (f > 0 ? sum - f * Math.log2(f) : sum),
+  const rows = data
+    .filter((d) => d[POSITION] === pos)
+    .sort((a, b) => a[FREQUENCY] - b[FREQUENCY]);
+  const entropy = rows.reduce(
+    (sum, d) => (d[FREQUENCY] > 0 ? sum - d[FREQUENCY] * Math.log2(d[FREQUENCY]) : sum),
     0,
   );
   const infoContent = MAX_BITS - entropy;
-  const orderedLetters = Object.keys(freqs).sort((a, b) => freqs[a] - freqs[b]);
   let cumulative = 0;
-  orderedLetters.forEach((letter) => {
-    const freq = freqs[letter];
-    const height = infoContent * freq;
+  rows.forEach((d) => {
+    const freq = d[FREQUENCY];
     const y0 = cumulative;
-    const y1 = cumulative + height;
+    const y1 = cumulative + infoContent * freq;
     cumulative = y1;
-    stackData.push([posIdx, y0, y1, letter, freq]);
+    stackData.push([posIdx, y0, y1, d[LETTER], freq]);
   });
 });
 
@@ -114,7 +160,7 @@ function renderItem(params, api) {
   return {
     type: "text",
     x: centerX,
-    y: centerY,
+    y: centerY + CAP_CENTER_OFFSET * REFERENCE_FONT_SIZE * scaleY,
     scaleX: scaleX,
     scaleY: scaleY,
     style: {
@@ -150,14 +196,14 @@ chart.setOption({
     textStyle: { color: t.ink },
     formatter: (params) => {
       const [posIdx, , , letter, freq] = params.value;
-      return `Position ${posIdx + 1}<br/>${letter}: ${Math.round(freq * 100)}%`;
+      return `${POSITION} ${positions[posIdx]}<br/>${letter}: ${Math.round(freq * 100)}%`;
     },
   },
   grid: { left: 100, right: 60, top: 110, bottom: 100, containLabel: true },
   xAxis: {
     type: "category",
     data: positions.map(String),
-    name: "Position",
+    name: POSITION,
     nameLocation: "middle",
     nameGap: 40,
     nameTextStyle: { color: t.ink, fontSize: 16 },

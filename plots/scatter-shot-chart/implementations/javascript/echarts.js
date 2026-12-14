@@ -1,7 +1,7 @@
 // anyplot.ai
 // scatter-shot-chart: Basketball Shot Chart
-// Library: echarts 5.5.1 | JavaScript 22.22.3
-// Quality: 93/100 | Created: 2026-06-21
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 87/100 | Updated: 2026-12-14
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -17,31 +17,34 @@ function randn(mean, std) {
   return mean + std * Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * rnd());
 }
 
-// --- Shot data generation (realistic NBA half-court distribution) ---
-// Made = #009E73 (green, semantic "good"), Missed = #AE3030 (red, semantic "miss")
-const shots = []; // each: [x, y, made:bool]
+// Columns: set these to your data's column names
+const X = "x (ft from basket)";  // role: x
+const Y = "y (ft from basket)";  // role: y
+const MADE = "made";  // role: made
+const SHOT_TYPE = "shot_type";  // role: shot_type
 
+// Data: replace this block with your own records, one row per shot attempt
+// (realistic NBA half-court distribution, seeded)
+const shots = [];
 // Zone 1: Paint / close range (< 5 ft), high FG%
 for (let i = 0; i < 180; i++) {
   const r = rnd() * 4.5;
   const th = rnd() * 2 * Math.PI;
   const x = r * Math.cos(th);
   const y = r * Math.sin(th);
-  if (y > -4.5 && y < 10 && Math.abs(x) < 24) {
-    shots.push([x, y, rnd() < 0.62]);
+  if (y > -1 && y < 10 && Math.abs(x) < 24) {
+    shots.push({ [X]: x, [Y]: y, [MADE]: rnd() < 0.62, [SHOT_TYPE]: "2-pointer" });
   }
 }
-
 // Zone 2: Mid-range (5–22 ft), moderate FG%
 for (let i = 0; i < 180; i++) {
   const x = randn(0, 11);
   const y = randn(12, 5);
   const d = Math.sqrt(x * x + y * y);
-  if (d > 5 && d < 22.5 && y > -4.5 && Math.abs(x) < 24) {
-    shots.push([x, y, rnd() < 0.40]);
+  if (d > 5 && d < 22.5 && y > -1 && Math.abs(x) < 24) {
+    shots.push({ [X]: x, [Y]: y, [MADE]: rnd() < 0.40, [SHOT_TYPE]: "2-pointer" });
   }
 }
-
 // Zone 3: Three-point arc, lower FG%
 for (let i = 0; i < 220; i++) {
   const deg = 12 + rnd() * 156;
@@ -49,23 +52,25 @@ for (let i = 0; i < 220; i++) {
   const a = deg * Math.PI / 180;
   const x = r * Math.cos(a);
   const y = r * Math.sin(a);
-  if (r > 22 && y > -4.5 && Math.abs(x) < 24.5) {
-    shots.push([x, y, rnd() < 0.36]);
+  if (r > 22 && y > -1 && Math.abs(x) < 24.5) {
+    shots.push({ [X]: x, [Y]: y, [MADE]: rnd() < 0.36, [SHOT_TYPE]: "3-pointer" });
   }
 }
-
 // Zone 4: Corner threes (straight segments of 3pt line)
 for (let i = 0; i < 60; i++) {
   const side = i < 30 ? 1 : -1;
   const x = randn(side * 22, 1.2);
   const y = randn(3, 2.5);
-  if (y > -4.5 && y < 9.5 && Math.abs(x) > 20.5 && Math.abs(x) < 24.5) {
-    shots.push([x, y, rnd() < 0.38]);
+  if (y > -1 && y < 9.5 && Math.abs(x) > 20.5 && Math.abs(x) < 24.5) {
+    shots.push({ [X]: x, [Y]: y, [MADE]: rnd() < 0.38, [SHOT_TYPE]: "3-pointer" });
   }
 }
+const data = shots;
 
-const madeData   = shots.filter(s => s[2]).map(s => [s[0], s[1]]);
-const missedData = shots.filter(s => !s[2]).map(s => [s[0], s[1]]);
+// Plot: reads only data and the constants above
+// Made = #009E73 (green, semantic "good"), Missed = #AE3030 (red, semantic "miss")
+const madeData   = data.filter((d) => d[MADE]).map((d) => [d[X], d[Y]]);
+const missedData = data.filter((d) => !d[MADE]).map((d) => [d[X], d[Y]]);
 
 // --- Court geometry helpers (coordinates in feet, basket at origin) ---
 function arc(cx, cy, r, a0Deg, a1Deg, n) {
@@ -78,9 +83,9 @@ function arc(cx, cy, r, a0Deg, a1Deg, n) {
 }
 
 // Key NBA half-court constants
-const BL   = -5;      // baseline y (basket is 5 ft from baseline)
+const BL   = -5.25;   // baseline y (basket is 5.25 ft from baseline)
 const CT   = 42;      // midcourt y
-const FT_Y = 10.9;    // free-throw line (15 ft from backboard at y=-4.1)
+const FT_Y = 13.75;   // free-throw line (19 ft from baseline)
 const TP_R = 23.75;   // three-point arc radius
 const TP_X = 22;      // corner three-point x distance
 const TP_JY = Math.sqrt(TP_R * TP_R - TP_X * TP_X); // junction y ≈ 8.95
@@ -99,7 +104,7 @@ const courtSeries = [
   // Court boundary
   cline([[-25, BL], [25, BL], [25, CT], [-25, CT], [-25, BL]]),
   // Backboard
-  cline([[-3, -4.1], [3, -4.1]]),
+  cline([[-3, -1.25], [3, -1.25]]),
   // Paint / key box (16 ft wide, from baseline to free-throw line)
   cline([[-8, BL], [-8, FT_Y], [8, FT_Y], [8, BL]]),
   // Free-throw circle — upper (solid, toward midcourt)
@@ -119,6 +124,12 @@ const courtSeries = [
 
 // --- Chart ---
 const chart = echarts.init(document.getElementById("container"));
+
+const GRID_TOP = 64;
+const GRID_BOTTOM = 56;
+const gridH = chart.getHeight() - GRID_TOP - GRID_BOTTOM;
+const gridW = (gridH * 50) / (CT - BL);
+const gridLeft = (chart.getWidth() - gridW) / 2;
 
 // Title length: 54 chars < 67 baseline, no scaling needed
 const titleText = "scatter-shot-chart · javascript · echarts · anyplot.ai";
@@ -152,7 +163,7 @@ chart.setOption({
   legend: {
     data: [
       { name: "Made",   icon: "circle" },
-      { name: "Missed", icon: "triangle" },
+      { name: "Missed", icon: "path://M0,0L10,0L5,10Z" },
     ],
     bottom: 12,
     left: "center",
@@ -161,9 +172,9 @@ chart.setOption({
     itemHeight: 14,
   },
 
-  // Equal data ranges (50 ft × 50 ft) over an approximately square grid
-  // → preserves the 1:1 court aspect ratio
-  grid: { left: "8%", right: "3%", top: 72, bottom: 55 },
+  // Grid sized in pixels to the court's 50 ft x 47.25 ft extent and centred,
+  // so one foot is the same length on both axes (1:1) and the margins are even
+  grid: { left: gridLeft, width: gridW, top: GRID_TOP, height: gridH },
 
   xAxis: {
     type: "value",
@@ -175,7 +186,7 @@ chart.setOption({
   },
   yAxis: {
     type: "value",
-    min: -5, max: 45,
+    min: BL, max: CT,
     axisLabel: { show: false },
     axisLine: { show: false },
     axisTick: { show: false },
