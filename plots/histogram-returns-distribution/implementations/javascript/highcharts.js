@@ -1,11 +1,11 @@
 // anyplot.ai
 // histogram-returns-distribution: Returns Distribution Histogram
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 92/100 | Created: 2026-09-02
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 88/100 | Updated: 2026-12-14
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic LCG) ------------------------------------
+// Seeded generator and normal density: pure helpers used by the data and the fitted curve
 function makeLcg(seed) {
   let state = seed >>> 0;
   return function () {
@@ -13,47 +13,55 @@ function makeLcg(seed) {
     return state / 4294967296;
   };
 }
-const rand = makeLcg(20260215);
-
-// Small math helpers (LCG sampler + normal PDF) are kept top-level since they
-// are pure functions reused by both the data generation and the fitted-curve
-// section below — inlining them would duplicate the Box-Muller/PDF formulas.
-function randNormal() {
-  const u1 = Math.max(rand(), 1e-9);
-  const u2 = rand();
-  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+function normalPdf(x, mu, sigma) {
+  return Math.exp(-0.5 * ((x - mu) / sigma) ** 2) / (sigma * Math.sqrt(2 * Math.PI));
 }
 
-const nObs = 252; // one trading year of daily returns
-const muDaily = 0.04; // % drift
-const sigmaDaily = 1.1; // % daily vol
-const returns = [];
-for (let i = 0; i < nObs; i++) {
-  let z = randNormal();
-  if (i % 23 === 0) z -= 1.8; // rare drawdown days -> negative skew, fat left tail
-  if (i % 41 === 0) z += 1.3; // rare rally days
-  returns.push(muDaily + sigmaDaily * z);
-}
+// Columns: set these to your data's column names
+const DAY = "Date"; // role: date
+const RETURN = "Daily Return (%)"; // role: returns
 
-// --- Sample statistics --------------------------------------------------
+// Data
+const data = (() => {
+  const rand = makeLcg(20260215);
+  const randNormal = () => {
+    const u1 = Math.max(rand(), 1e-9);
+    const u2 = rand();
+    return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+  };
+  const rows = [];
+  const day = new Date(Date.UTC(2025, 0, 1));
+  for (let i = 0; i < 252; i++) {
+    while (day.getUTCDay() === 0 || day.getUTCDay() === 6) day.setUTCDate(day.getUTCDate() + 1);
+    let z = randNormal();
+    if (i % 23 === 0) z -= 1.8; // rare drawdown days -> negative skew, fat left tail
+    if (i % 41 === 0) z += 1.3; // rare rally days
+    rows.push({ [DAY]: day.toISOString().slice(0, 10), [RETURN]: 0.04 + 1.1 * z });
+    day.setUTCDate(day.getUTCDate() + 1);
+  }
+  return rows;
+})();
+
+// Plot
+// Sample statistics
+const returns = data.map((d) => d[RETURN]).filter((v) => v != null);
+const nObs = returns.length;
 const mean = returns.reduce((a, b) => a + b, 0) / nObs;
 const m2 = returns.reduce((a, b) => a + (b - mean) ** 2, 0) / nObs;
-const std = Math.sqrt((returns.reduce((a, b) => a + (b - mean) ** 2, 0)) / (nObs - 1));
+const std = Math.sqrt((m2 * nObs) / (nObs - 1));
 const m3 = returns.reduce((a, b) => a + (b - mean) ** 3, 0) / nObs;
 const m4 = returns.reduce((a, b) => a + (b - mean) ** 4, 0) / nObs;
 const skewness = m3 / Math.pow(m2, 1.5);
 const kurtosis = m4 / (m2 * m2) - 3; // excess kurtosis
 
-// --- Histogram (density-normalized) --------------------------------------
+// Histogram (density-normalized)
 const binCount = 30;
 const minR = Math.min(...returns);
 const maxR = Math.max(...returns);
 const binWidth = (maxR - minR) / binCount;
 const counts = new Array(binCount).fill(0);
 returns.forEach((r) => {
-  let idx = Math.floor((r - minR) / binWidth);
-  if (idx >= binCount) idx = binCount - 1;
-  if (idx < 0) idx = 0;
+  const idx = Math.min(binCount - 1, Math.max(0, Math.floor((r - minR) / binWidth)));
   counts[idx]++;
 });
 const density = counts.map((c) => c / (nObs * binWidth));
@@ -64,19 +72,12 @@ const tailHi = mean + 2 * std;
 const bodyData = [];
 const tailData = [];
 binCenters.forEach((c, i) => {
-  if (c < tailLo || c > tailHi) {
-    tailData.push({ x: c, y: density[i] });
-    bodyData.push({ x: c, y: null });
-  } else {
-    bodyData.push({ x: c, y: density[i] });
-    tailData.push({ x: c, y: null });
-  }
+  const inTail = c < tailLo || c > tailHi;
+  tailData.push({ x: c, y: inTail ? density[i] : null });
+  bodyData.push({ x: c, y: inTail ? null : density[i] });
 });
 
-// --- Fitted normal distribution curve ------------------------------------
-function normalPdf(x, mu, sigma) {
-  return Math.exp(-0.5 * ((x - mu) / sigma) ** 2) / (sigma * Math.sqrt(2 * Math.PI));
-}
+// Fitted normal curve
 const curvePoints = 100;
 const curveData = [];
 for (let i = 0; i <= curvePoints; i++) {
@@ -84,14 +85,13 @@ for (let i = 0; i <= curvePoints; i++) {
   curveData.push([x, normalPdf(x, mean, std)]);
 }
 
-// --- Chart -------------------------------------------------------------
 const title = "histogram-returns-distribution · javascript · highcharts · anyplot.ai";
-const tailSide = skewness < 0 ? "left" : "right";
 const subtitle =
   "Skews " + (skewness < 0 ? "negative" : "positive") + " (skew " + skewness.toFixed(2) +
-  ") — fat " + tailSide + " tail beyond ±2σ is the story here";
+  ") — fat " + (skewness < 0 ? "left" : "right") + " tail beyond ±2σ is the story here";
 
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "column",
     backgroundColor: "transparent",
@@ -132,7 +132,7 @@ Highcharts.chart("container", {
   title: { text: title, style: { color: t.ink, fontSize: "21px", fontWeight: "600" } },
   subtitle: { text: subtitle, style: { color: t.inkSoft, fontSize: "14px" } },
   xAxis: {
-    title: { text: "Daily Return (%)", style: { color: t.inkSoft, fontSize: "16px" } },
+    title: { text: RETURN, style: { color: t.inkSoft, fontSize: "16px" } },
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     gridLineColor: t.grid,
