@@ -1,14 +1,12 @@
 // anyplot.ai
 // calibration-curve: Calibration Curve
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 91/100 | Created: 2026-09-02
+// Library: Highcharts | Node
+// License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
+// Quality: pending | Created: 2026-09-02
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// 2,000 simulated diagnostic screenings: a latent true disease risk drives the
-// binary outcome, and two classifiers predict probabilities from it — one
-// well-calibrated (logistic regression), one overconfident (random forest).
+// Seeded generator and normal draw for the simulated data
 function lcg(seed) {
   let state = seed >>> 0;
   return () => {
@@ -16,7 +14,6 @@ function lcg(seed) {
     return state / 4294967296;
   };
 }
-const rand = lcg(20260225);
 
 function randNormal() {
   const u1 = Math.max(rand(), 1e-9);
@@ -24,58 +21,67 @@ function randNormal() {
   return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
 }
 
-const patientCount = 2000;
-const actualOutcome = [];
-const probLogReg = [];
-const probRandForest = [];
+// Columns: set these to your data's column names
+const OUTCOME = "Actual outcome";  // role: y_true
+const LOGREG = "Logistic Regression";  // role: y_prob
+const FOREST = "Random Forest";  // role: y_prob
 
-for (let i = 0; i < patientCount; i++) {
+// Data
+// Replace this block with your own records, one object per row.
+// 2,000 simulated diagnostic screenings: a latent true disease risk drives the
+// binary outcome, and two classifiers predict probabilities from it, one
+// well-calibrated (logistic regression), one overconfident (random forest).
+const rand = lcg(20260225);
+const data = Array.from({ length: 2000 }, () => {
   const trueRisk = rand();
-  actualOutcome.push(rand() < trueRisk ? 1 : 0);
-  const calibratedNoise = randNormal() * 0.05;
-  probLogReg.push(Math.min(1, Math.max(0, trueRisk + calibratedNoise)));
-  const sharpenedRisk = 0.5 + (trueRisk - 0.5) * 1.7;
-  const overconfidentNoise = randNormal() * 0.04;
-  probRandForest.push(Math.min(1, Math.max(0, sharpenedRisk + overconfidentNoise)));
-}
+  const outcome = rand() < trueRisk ? 1 : 0;
+  const calibrated = trueRisk + randNormal() * 0.05;
+  const sharpened = 0.5 + (trueRisk - 0.5) * 1.7 + randNormal() * 0.04;
+  return {
+    [OUTCOME]: outcome,
+    [LOGREG]: Math.min(1, Math.max(0, calibrated)),
+    [FOREST]: Math.min(1, Math.max(0, sharpened)),
+  };
+});
 
-function binCalibration(yTrue, yProb, binCount) {
-  const bins = Array.from({ length: binCount }, () => ({ sumProb: 0, sumOutcome: 0, count: 0 }));
-  for (let i = 0; i < yProb.length; i++) {
-    const idx = Math.min(binCount - 1, Math.floor(yProb[i] * binCount));
-    bins[idx].sumProb += yProb[i];
-    bins[idx].sumOutcome += yTrue[i];
+// Plot
+// --- Calibration statistics --------------------------------------------------
+const BIN_COUNT = 10;
+const modelNames = [LOGREG, FOREST];
+
+function binCalibration(name) {
+  const bins = Array.from({ length: BIN_COUNT }, () => ({ sumProb: 0, sumOutcome: 0, count: 0 }));
+  for (const d of data) {
+    const idx = Math.min(BIN_COUNT - 1, Math.floor(d[name] * BIN_COUNT));
+    bins[idx].sumProb += d[name];
+    bins[idx].sumOutcome += d[OUTCOME];
     bins[idx].count += 1;
   }
   return bins.filter((b) => b.count > 0).map((b) => [b.sumProb / b.count, b.sumOutcome / b.count]);
 }
 
-function brierScore(yTrue, yProb) {
-  let sum = 0;
-  for (let i = 0; i < yProb.length; i++) sum += (yProb[i] - yTrue[i]) ** 2;
-  return sum / yProb.length;
+function brierScore(name) {
+  return data.reduce((sum, d) => sum + (d[name] - d[OUTCOME]) ** 2, 0) / data.length;
 }
 
-const calibrationLogReg = binCalibration(actualOutcome, probLogReg, 10);
-const calibrationRandForest = binCalibration(actualOutcome, probRandForest, 10);
-const brierLogReg = brierScore(actualOutcome, probLogReg);
-const brierRandForest = brierScore(actualOutcome, probRandForest);
+const curves = modelNames.map((name) => ({ name, points: binCalibration(name), brier: brierScore(name) }));
 
-// Locate the Random Forest bin with the largest predicted-vs-observed gap so
-// the chart can call out exactly where the overconfidence is worst.
-let maxGapIndex = 0;
+// Locate the bin with the largest predicted-vs-observed gap (across models) so
+// the chart can call out exactly where the miscalibration is worst.
 let maxGap = 0;
-calibrationRandForest.forEach(([predicted, observed], i) => {
-  const gap = Math.abs(predicted - observed);
-  if (gap > maxGap) {
-    maxGap = gap;
-    maxGapIndex = i;
+let maxGapX = 0;
+let maxGapY = 0;
+for (const c of curves) {
+  for (const [predicted, observed] of c.points) {
+    if (Math.abs(predicted - observed) > maxGap) {
+      maxGap = Math.abs(predicted - observed);
+      [maxGapX, maxGapY] = [predicted, observed];
+    }
   }
-});
-const [maxGapX, maxGapY] = calibrationRandForest[maxGapIndex];
+}
 
-// --- Chart -------------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "line",
     backgroundColor: "transparent",
@@ -115,7 +121,7 @@ Highcharts.chart("container", {
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
   subtitle: {
-    text: `Brier score — Logistic Regression: ${brierLogReg.toFixed(3)} · Random Forest: ${brierRandForest.toFixed(3)}`,
+    text: `Brier score — ${curves.map((c) => `${c.name}: ${c.brier.toFixed(3)}`).join(" · ")}`,
     style: { color: t.inkSoft, fontSize: "14px" },
   },
   xAxis: {
@@ -156,14 +162,7 @@ Highcharts.chart("container", {
     line: { lineWidth: 3, marker: { enabled: true, radius: 6, lineWidth: 1.5, lineColor: t.pageBg } },
   },
   series: [
-    {
-      name: `Logistic Regression (Brier ${brierLogReg.toFixed(3)})`,
-      data: calibrationLogReg,
-    },
-    {
-      name: `Random Forest (Brier ${brierRandForest.toFixed(3)})`,
-      data: calibrationRandForest,
-    },
+    ...curves.map((c) => ({ name: `${c.name} (Brier ${c.brier.toFixed(3)})`, data: c.points })),
     {
       name: "Perfect calibration",
       data: [
