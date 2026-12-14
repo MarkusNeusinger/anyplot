@@ -1,7 +1,7 @@
 // anyplot.ai
 // confusion-matrix: Confusion Matrix Heatmap
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 78/100 | Updated: 2026-12-14
+// Quality: 89/100 | Updated: 2026-12-14
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -59,91 +59,30 @@ function cellTextColor(f) {
 const TITLE_TEXT = 'Camera-Trap Species ID · confusion-matrix · javascript · highcharts · anyplot.ai';
 const TITLE_FS = Math.max(Math.round(22 * Math.min(1, 67 / TITLE_TEXT.length)), 14);
 
-// Hover marker radius from the known square mount (grid cell size).
-const MARKER_RADIUS = Math.min(window.ANYPLOT_SIZE.width, window.ANYPLOT_SIZE.height) / N / 2 - 4;
+// Square plot area: side from the mount width, the bottom margin takes the remaining height.
+const MARGIN = { top: 150, right: 170, left: 150 };
+const SIDE = window.ANYPLOT_SIZE.width - MARGIN.left - MARGIN.right;
+MARGIN.bottom = window.ANYPLOT_SIZE.height - MARGIN.top - SIDE;
+const CELL = SIDE / N;
+const GUTTER = 4;
 
-// The core bundle has no heatmap module, so the grid is drawn cell by cell with the
-// SVG renderer over a native categorical axis pair (tick labels and axis titles).
-const drawn = [];
-function drawAll() {
-  const chart = this;
-  drawn.forEach((el) => el.destroy());
-  drawn.length = 0;
-  const r = chart.renderer;
-  const cellW = chart.plotWidth / N;
-  const cellH = chart.plotHeight / N;
-
-  counts.forEach((row, i) =>
-    row.forEach((n, j) => {
-      const f = recall(i, j);
-      const onDiagonal = i === j;
-      const x = chart.plotLeft + j * cellW;
-      const y = chart.plotTop + i * cellH;
-      const textColor = cellTextColor(f);
-      drawn.push(
-        r
-          .rect(x + 2, y + 2, cellW - 4, cellH - 4, 4)
-          .attr({
-            fill: cellFill(f),
-            stroke: onDiagonal ? t.ink : 'none',
-            'stroke-width': onDiagonal ? 3 : 0,
-            zIndex: 2,
-          })
-          .add(),
-        r
-          .text(String(n), x + cellW / 2, y + cellH / 2 - 2)
-          .attr({ align: 'center', zIndex: 3 })
-          .css({ color: textColor, fontSize: '20px', fontWeight: onDiagonal ? '700' : '600' })
-          .add(),
-        r
-          .text(`${(f * 100).toFixed(1)}%`, x + cellW / 2, y + cellH / 2 + 20)
-          .attr({ align: 'center', zIndex: 3 })
-          .css({ color: textColor, fontSize: '13px' })
-          .add()
-      );
-    })
-  );
-
-  // Vertical recall colorbar, docked in the right margin.
-  const barWidth = 26;
-  const barLeft = chart.plotLeft + chart.plotWidth + 55;
-  const barTop = chart.plotTop + chart.plotHeight * 0.15;
-  const barHeight = chart.plotHeight * 0.7;
-  drawn.push(
-    r
-      .rect(barLeft, barTop, barWidth, barHeight)
-      .attr({
-        fill: {
-          linearGradient: { x1: 0, y1: 1, x2: 0, y2: 0 },
-          stops: t.seqFields.map(([p, hex]) => [p, hex]),
-        },
-        stroke: t.inkSoft,
-        'stroke-width': 1,
-        zIndex: 2,
-      })
-      .add(),
-    r
-      .text('Recall (row %)', barLeft + barWidth / 2, barTop - 16)
-      .attr({ align: 'center', zIndex: 2 })
-      .css({ color: t.inkSoft, fontSize: '14px', fontWeight: '500' })
-      .add()
-  );
-  [0, 0.5, 1].forEach((frac) =>
-    drawn.push(
-      r
-        .text(`${Math.round(frac * 100)}%`, barLeft + barWidth + 10, barTop + (1 - frac) * barHeight + 5)
-        .attr({ align: 'left', zIndex: 2 })
-        .css({ color: t.inkSoft, fontSize: '13px' })
-        .add()
-    )
-  );
-}
-
-// Invisible scatter layer aligned to each cell so hovering gives a real Highcharts tooltip.
+// One scatter point per cell: a square marker filled from the ramp, the count and the
+// row-normalized percentage as its data label, the diagonal outlined in ink.
 const cellPoints = counts.flatMap((row, i) =>
   row.map((n, j) => ({
     x: j,
     y: i,
+    color: cellFill(recall(i, j)),
+    marker: {
+      lineWidth: i === j ? 3 : 0,
+      lineColor: t.ink,
+    },
+    dataLabels: {
+      style: { color: cellTextColor(recall(i, j)) },
+      formatter: () =>
+        `<span style="font-size:20px;font-weight:${i === j ? 700 : 600}">${n}</span><br/>` +
+        `<span style="font-size:13px;font-weight:400">${(recall(i, j) * 100).toFixed(1)}%</span>`,
+    },
     count: n,
     recallPct: recall(i, j) * 100,
     trueLabel: classes[i],
@@ -151,14 +90,31 @@ const cellPoints = counts.flatMap((row, i) =>
   }))
 );
 
+// Colorbar: a second axis pair docked in the right margin, with one thin square-marker
+// point per recall step coloured from the same ramp.
+const BAR_STEPS = 64;
+const barPoints = Array.from({ length: BAR_STEPS }, (_, k) => ({
+  x: 0,
+  y: k / (BAR_STEPS - 1),
+  color: cellFill(k / (BAR_STEPS - 1)),
+}));
+const BAR_HEIGHT = CELL * N * 0.7;
+// Marker symbol for the colorbar: a 26 px wide slice one ramp step tall, centred on its point.
+Highcharts.SVGRenderer.prototype.symbols.barstep = (x, y, w, h) => [
+  ['M', x, y + h / 2 - BAR_HEIGHT / BAR_STEPS / 2 - 0.5],
+  ['L', x + w, y + h / 2 - BAR_HEIGHT / BAR_STEPS / 2 - 0.5],
+  ['L', x + w, y + h / 2 + BAR_HEIGHT / BAR_STEPS / 2 + 0.5],
+  ['L', x, y + h / 2 + BAR_HEIGHT / BAR_STEPS / 2 + 0.5],
+  ['Z'],
+];
+
 Highcharts.chart('container', {
   palette: { colorScheme: t.theme },
   chart: {
     backgroundColor: 'transparent',
     animation: false,
     style: { fontFamily: 'inherit' },
-    margin: [130, 170, 110, 150],
-    events: { load: drawAll, redraw: drawAll },
+    margin: [MARGIN.top, MARGIN.right, MARGIN.bottom, MARGIN.left],
   },
   credits: { enabled: false },
   colors: t.palette,
@@ -170,23 +126,68 @@ Highcharts.chart('container', {
     text: 'Wildlife camera-trap classifier — cell color and % show row-normalized recall',
     style: { color: t.inkSoft, fontSize: '14px' },
   },
-  xAxis: {
-    categories: classes,
-    lineColor: t.inkSoft,
-    tickLength: 0,
-    gridLineWidth: 0,
-    labels: { style: { color: t.inkSoft, fontSize: '14px' } },
-    title: { text: PREDICTED_LABEL, style: { color: t.inkSoft, fontSize: '16px' } },
-  },
-  yAxis: {
-    categories: classes,
-    reversed: true,
-    lineColor: t.inkSoft,
-    tickLength: 0,
-    gridLineWidth: 0,
-    labels: { style: { color: t.inkSoft, fontSize: '14px' } },
-    title: { text: TRUE_LABEL, style: { color: t.inkSoft, fontSize: '16px' } },
-  },
+  xAxis: [
+    {
+      tickInterval: 1,
+      minPadding: 0,
+      maxPadding: 0,
+      min: -0.5,
+      max: N - 0.5,
+      startOnTick: false,
+      endOnTick: false,
+      lineColor: t.inkSoft,
+      tickLength: 0,
+      gridLineWidth: 0,
+      labels: { formatter: function () { return classes[this.value]; }, style: { color: t.inkSoft, fontSize: '14px' } },
+      title: { text: PREDICTED_LABEL, style: { color: t.inkSoft, fontSize: '16px' } },
+    },
+    { visible: false, min: -0.5, max: 0.5, left: MARGIN.left + CELL * N + 55, width: 26 },
+  ],
+  yAxis: [
+    {
+      tickInterval: 1,
+      minPadding: 0,
+      maxPadding: 0,
+      reversed: true,
+      min: -0.5,
+      max: N - 0.5,
+      startOnTick: false,
+      endOnTick: false,
+      lineColor: t.inkSoft,
+      tickLength: 0,
+      gridLineWidth: 0,
+      labels: { formatter: function () { return classes[this.value]; }, style: { color: t.inkSoft, fontSize: '14px' } },
+      title: { text: TRUE_LABEL, style: { color: t.inkSoft, fontSize: '16px' } },
+    },
+    {
+      min: -0.5 / BAR_STEPS,
+      max: 1 + 0.5 / BAR_STEPS,
+      startOnTick: false,
+      endOnTick: false,
+      tickPositions: [0, 0.5, 1],
+      top: MARGIN.top + CELL * N * 0.15,
+      height: BAR_HEIGHT,
+      gridLineWidth: 0,
+      lineWidth: 0,
+      opposite: true,
+      tickLength: 0,
+      labels: {
+        x: 12,
+        formatter: function () {
+          return `${Math.round(this.value * 100)}%`;
+        },
+        style: { color: t.inkSoft, fontSize: '13px' },
+      },
+      title: {
+        text: 'Recall (row %)',
+        align: 'high',
+        rotation: 0,
+        y: -20,
+        x: -10,
+        style: { color: t.inkSoft, fontSize: '14px', fontWeight: '500' },
+      },
+    },
+  ],
   legend: { enabled: false },
   tooltip: {
     backgroundColor: t.elevatedBg,
@@ -202,17 +203,23 @@ Highcharts.chart('container', {
     },
   },
   plotOptions: {
-    series: { animation: false },
+    series: { animation: false, states: { hover: { enabled: false }, inactive: { enabled: false } } },
     scatter: {
-      stickyTracking: false,
-      marker: {
-        symbol: 'square',
-        radius: MARKER_RADIUS,
-        fillColor: 'rgba(0,0,0,0.001)',
-        lineWidth: 0,
-        states: { hover: { enabled: false } },
-      },
+      marker: { symbol: 'square', radius: (CELL - GUTTER) / 2 },
+      dataLabels: { enabled: true, useHTML: true, inside: true, verticalAlign: 'middle', align: 'center', y: 0, padding: 0, style: { textOutline: 'none' } },
     },
   },
-  series: [{ type: 'scatter', name: 'Confusion cell', data: cellPoints }],
+  series: [
+    { type: 'scatter', name: 'Confusion cell', data: cellPoints },
+    {
+      type: 'scatter',
+      name: 'Recall scale',
+      xAxis: 1,
+      yAxis: 1,
+      enableMouseTracking: false,
+      data: barPoints,
+      marker: { symbol: 'barstep', radius: 13, lineWidth: 0 },
+      dataLabels: { enabled: false },
+    },
+  ],
 });
