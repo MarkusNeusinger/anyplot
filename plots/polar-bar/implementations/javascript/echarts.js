@@ -1,20 +1,25 @@
 // anyplot.ai
 // polar-bar: Polar Bar Chart (Wind Rose)
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 91/100 | Created: 2026-09-05
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 80/100 | Updated: 2026-12-14
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Wind-rose observations: hourly frequency counts by compass direction and
-// wind-speed bin. Prevailing westerlies with a secondary southerly lobe.
-const directions = [
+// Columns: set these to your data's column names
+const DIRECTION = "Direction"; // role: direction
+const SPEED = "Wind speed"; // stacked wind-speed bin
+const FREQUENCY = "Hours observed"; // role: frequency
+
+// Data: replace this block with your own records, one object per row
+// Wind-rose observations: hourly counts by compass direction and wind-speed
+// bin. Prevailing westerlies with a secondary southerly lobe.
+const compass = [
   "N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE",
   "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW",
 ];
 const speedBins = ["0-5 kt", "5-10 kt", "10-15 kt", "15-20 kt", "20+ kt"];
-const frequencies = [
+const hours = [
   [8, 6, 3, 1, 0], // N
   [6, 5, 2, 1, 0], // NNE
   [5, 4, 2, 1, 0], // NE
@@ -32,43 +37,54 @@ const frequencies = [
   [5, 6, 5, 3, 1], // NW
   [5, 5, 4, 2, 0], // NNW
 ];
+const data = compass.flatMap((direction, i) =>
+  speedBins.map((bin, j) => ({ [DIRECTION]: direction, [SPEED]: bin, [FREQUENCY]: hours[i][j] })),
+);
 
-// --- Init --------------------------------------------------------------------
+// Plot: reads only data and the constants above
+const directions = [...new Set(data.map((d) => d[DIRECTION]))];
+const bins = [...new Set(data.map((d) => d[SPEED]))];
+const valueOf = (direction, bin) =>
+  data.find((d) => d[DIRECTION] === direction && d[SPEED] === bin)?.[FREQUENCY] ?? null;
+const totals = directions.map((dir) =>
+  bins.reduce((sum, bin) => sum + (valueOf(dir, bin) ?? 0), 0),
+);
+// Radial limit: the tallest stack rounded up to the next ten
+const radiusMax = Math.ceil(Math.max(...totals) / 10) * 10;
+
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option --------------------------------------------------------------------
 // barMinHeight reserves a visible radial band for thin stack segments so the
 // calm-direction wind-speed colors stay distinguishable near the center.
-const series = speedBins.map((bin, binIndex) => ({
+const series = bins.map((bin, binIndex) => ({
+  itemStyle: { color: t.palette[binIndex] },
   name: bin,
   type: "bar",
   coordinateSystem: "polar",
   stack: "wind",
   barMinHeight: 5,
-  data: frequencies.map((row) => row[binIndex]),
-  itemStyle: { color: t.palette[binIndex] },
+  data: directions.map((dir) => valueOf(dir, bin)),
 }));
 
-// Subtle amber corridor behind the prevailing SW-WSW-W wind sector — the
-// chart's natural focal point — drawn as a custom polar series so it sits
-// underneath the stacked bars (echarts' own markArea does not support the
-// polar coordinate system). Built as a sampled polygon from api.coord(),
-// which already applies the angleAxis/radiusAxis transform used by the
-// bars, so the wedge always lines up with the SW/WSW/W category bands.
-const sectorStart = directions.indexOf("SW") - 0.5;
-const sectorEnd = directions.indexOf("W") + 0.5;
+// Subtle amber corridor behind the prevailing sector (the tallest stack and
+// its two neighbours), drawn as a custom polar series so it sits underneath
+// the stacked bars (markArea does not support the polar coordinate system).
+// api.coord() applies the same angle/radius transform as the bars, so the
+// wedge lines up with the category bands.
+const peak = totals.indexOf(Math.max(...totals));
+const sectorStart = peak - 1.5;
+const sectorEnd = peak + 0.5;
 const arcSamples = 24;
 const highlightSector = {
-  // No `name` — keeps this annotation series out of the legend.
+  // No `name`: keeps this annotation series out of the legend.
   type: "custom",
   coordinateSystem: "polar",
   silent: true,
   renderItem: (_params, api) => {
-    const [cx, cy] = api.coord([0, sectorStart]);
-    const points = [[cx, cy]];
+    const points = [api.coord([0, sectorStart])];
     for (let i = 0; i <= arcSamples; i += 1) {
       const angle = sectorStart + ((sectorEnd - sectorStart) * i) / arcSamples;
-      points.push(api.coord([60, angle]));
+      points.push(api.coord([radiusMax, angle]));
     }
     return { type: "polygon", shape: { points }, style: { fill: t.amber, opacity: 0.12 } };
   },
@@ -77,6 +93,7 @@ const highlightSector = {
 
 chart.setOption({
   animation: false,
+  color: t.palette,
   backgroundColor: "transparent",
   title: {
     text: "polar-bar · javascript · echarts · anyplot.ai",
@@ -103,9 +120,8 @@ chart.setOption({
   },
   radiusAxis: {
     type: "value",
-    name: "Hours observed",
-    min: 0,
-    max: 60,
+    name: FREQUENCY,
+    max: radiusMax,
     nameTextStyle: { color: t.inkSoft, fontSize: 13 },
     axisLabel: { color: t.inkSoft, fontSize: 13 },
     axisLine: { show: false },
