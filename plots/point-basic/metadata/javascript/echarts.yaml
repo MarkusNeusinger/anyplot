@@ -2,157 +2,123 @@ library: echarts
 language: javascript
 specification_id: point-basic
 created: '2026-09-05T10:50:00Z'
-updated: '2026-09-05T11:06:28Z'
+updated: '2026-12-14T16:19:47Z'
 generated_by: claude-sonnet
-workflow_run: 33961419339
+workflow_run: 49331955145
 issue: 2551
-language_version: 22.23.2
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/point-basic/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/point-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/point-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/point-basic/javascript/echarts/plot-dark.html
-quality_score: 95
+quality_score: 84
 review:
   strengths:
-  - Categories are now sorted descending by estimate, with the top-ranked program
-    ("1-on-1 Coaching") bolded in the y-axis label — turns the chart into a clear
-    ranked comparison with an obvious focal point
-  - Y-axis line and ticks removed per prior review feedback, leaving only the x-axis
-    line for scale reference — a cleaner, less cluttered look
-  - Custom `renderItem` implementation delivers proper capped error bars — a technique
-    ECharts has no native series for
-  - Dashed zero-reference line usefully signals which confidence intervals cross zero
-    (Online Modules)
-  - 'Clean theme-adaptive chrome: identical green (#009E73) data markers and gray
-    error bars, correctly swapped backgrounds/text/grid between light and dark'
-  - 'Spec compliance is complete: category/estimate/bounds, horizontal orientation,
-    capped error bars, and correct title format'
+  - Custom series with a renderItem built on api.value/api.coord draws the capped
+    95% intervals in data coordinates, with the green scatter markers layered above
+    (z 3 over z 2)
+  - Programs are sorted by estimate with an inverse category axis, so the ranking
+    reads from the top, and the single dashed zero line from a series markLine shows
+    at a glance that only Online Modules' interval crosses zero
+  - 'Theme tokens threaded through every chrome element: both renders are theme-correct
+    with identical #009E73 markers'
+  - 'Adaptable structure: role constants above one Data block of records, and the
+    axis title comes from the ESTIMATE constant'
   weaknesses:
-  - Styling is thoughtful but still short of full publication polish — e.g. only the
-    top category is emphasized; a secondary visual cue (color or weight) on the category
-    whose CI crosses zero would push Design Excellence further
-  - Library usage is correct and idiomatic but doesn't lean on any additional ECharts
-    preset (e.g. `dataZoom`, theme registration) beyond the custom renderItem, capping
-    Library Mastery just under full marks
+  - 'Suggestion: an explicit xAxis max near 11 would trim the empty band between the
+    10.1 upper bound and the 12 tick.'
   image_description: |-
-    NOTE: The plot_images/plot-light.png and plot_images/plot-dark.png supplied by the
-    workflow for this review were STALE — they show the pre-repair (attempt 1) row
-    order (categories in raw input order, not sorted by estimate). This does not match
-    the committed implementation (commit bc1984c75), whose sort logic is correct. To
-    verify, the implementation was rendered locally with the actual harness
-    (automation/js-render/render.mjs) against the current plots/point-basic/implementations/javascript/echarts.js,
-    producing plot-light.png/plot-dark.png that correctly show the sorted, bolded-focal-point
-    layout. The description and scoring below are based on this freshly-regenerated,
-    code-accurate render, not the stale staging copy. Recommend the pipeline maintainers
-    check why the GCS staging copy (gs://anyplot-images/staging/point-basic/javascript/echarts/)
-    wasn't refreshed after the repair commit before this review ran.
+    Light render (plot-light.png):
+      Background: warm off-white, #FAF8F1.
+      Chrome: bold dark title 'point-basic · javascript · echarts · anyplot.ai' centered at top; x-axis title 'Score improvement (points)' in dark ink at 16 px; tick labels -2..12 and the eight program names in ink-soft gray; subtle vertical grid lines; no y-axis line or ticks; dashed gray reference line at 0. All readable.
+      Data: eight #009E73 circular markers on dark-gray horizontal interval lines with vertical caps at both ends, sorted by estimate from 1-on-1 Coaching (8.6, top) down to Online Modules (1.5, bottom, interval from -0.3 crossing zero).
+      Legibility verdict: PASS
 
-    Light render (plot-light.png, regenerated locally from current code):
-      Background: Warm off-white (#FAF8F1), matches spec.
-      Chrome: Bold dark title "point-basic · javascript · echarts · anyplot.ai" centered
-        at top. X-axis titled "Score Improvement (points)" with dark tick labels and a
-        visible axis line; y-axis has no line/ticks, just 8 category labels, with the
-        top one ("1-on-1 Coaching") rendered bold. Subtle vertical gridlines, plus a
-        dashed vertical reference line at x=0.
-      Data: 8 green (#009E73) circular markers with gray horizontal error-bar lines
-        capped at both ends, one per program, sorted descending by estimate from
-        "1-on-1 Coaching" (top, ~8.6) down to "Online Modules" (bottom, ~1.5, whose CI
-        crosses the zero line).
-      Legibility verdict: PASS — all title, axis, and tick text is clearly readable
-        against the light background.
-
-    Dark render (plot-dark.png, regenerated locally from current code):
-      Background: Warm near-black (#1A1A17), matches spec.
-      Chrome: Same title now in light/white bold text; axis title and tick labels in
-        light gray; gridlines subtle; dashed zero-reference line in light gray/dashed
-        white. Bold "1-on-1 Coaching" label still emphasized at top.
-      Data: The 8 green (#009E73) markers and gray error bars are identical in color
-        to the light render — only the chrome (background, text, grid) flipped.
-      Legibility verdict: PASS — all text is clearly readable with no dark-on-dark
-        issues.
-
-    Both renders theme-correct; data colors identical across themes; no clipping at
-    canvas edges (AR-09 clear); no fake interactivity (AR-08 not applicable, JS
-    interactive library).
+    Dark render (plot-dark.png):
+      Background: warm near-black, #1A1A17.
+      Chrome: title and axis title in near-white, tick and category labels in light gray, grid subtle, dashed light-gray zero line; no dark-on-dark text.
+      Data: identical #009E73 markers; interval lines and caps switch to light gray ink-soft, clearly visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes (22px title, 14px axis/ticks), readable in both
-          themes, title ~57% of width, no overflow
+        comment: Explicit sizes (title 22, axis title 16 in ink, ticks 14) at the
+          style-guide reference; all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlap between category labels, markers, error bars, or title
+        comment: No text collides with text or data; markers, intervals and labels
+          all separate
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 18px markers and 2.5px capped error-bar lines well-sized for 8 sparse
-          categories
+        comment: 18 px markers and 2.5 px capped interval lines are prominent for
+          8 sparse rows; markers sit on top of the lines (z 3 over z 2)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green markers vs. neutral gray error bars, not relying on hue alone;
+        comment: Green markers against neutral ink-soft intervals; no hue-only signal,
           good contrast in both themes
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the canvas well with balanced margins; nothing cut off
+        comment: 3200x1800 landscape; the plot fills the canvas with balanced margins,
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '"Score Improvement (points)" includes units'
+        comment: Value axis titled with its unit, 'Score improvement (points)'; category
+          labels are self-explanatory program names
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73; backgrounds are #FAF8F1/#1A1A17; chrome
-          flips correctly, data colors identical across themes'
+        comment: 'Single series in #009E73; backgrounds #FAF8F1 / #1A1A17; chrome
+          flips, data color identical in both themes'
     design_excellence:
-      score: 18
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
-        passed: true
-        comment: Custom capped error-bar renderer, bold focal label, dashed zero-reference
-          line show thoughtful design clearly above defaults, though short of full
-          publication-level distinctiveness
+        passed: false
+        comment: 'Style-guide baseline: token chrome, explicit font sizes; nothing
+          decided beyond it (default)'
       - id: DE-02
         name: Visual Refinement
-        score: 6
+        score: 2
         max: 6
-        passed: true
-        comment: Y-axis line/ticks fully removed (per prior feedback), only x-axis
-          line remains, subtle gridlines, generous whitespace
+        passed: false
+        comment: 'Y-axis line and ticks removed, subtle vertical grid: the style-guide
+          spine and grid rules, nothing beyond (default)'
       - id: DE-03
         name: Data Storytelling
-        score: 6
+        score: 2
         max: 6
-        passed: true
-        comment: Categories sorted descending by estimate with top performer bolded;
-          combined with the zero-reference line the viewer immediately sees the ranking
-          and which program's CI crosses zero
+        passed: false
+        comment: Order by estimate is what the spec's characteristic section asks
+          for; no hierarchy chosen beyond it (default)
     spec_compliance:
       score: 15
       max: 15
@@ -162,27 +128,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct point-estimate/forest-style plot with error bars
+        comment: Correct horizontal point-estimate plot; the single dashed zero line
+          is the reference the Notes allow; no unasked additions
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Points, capped confidence intervals, horizontal orientation, reference
-          line all present
+        comment: Horizontal orientation, distinct markers, capped intervals, the optional
+          zero reference line, programs ordered by estimate (C1-C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Estimate on x, category on y, bounds correctly encoded via custom
-          series
+        comment: Estimate on x, program on y; the -2..12 axis spans every interval
+          in full, including the -0.3 lower bound; markers sit at their estimates
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format exactly; no legend needed (single series)
+        comment: Title is exactly 'point-basic · javascript · echarts · anyplot.ai';
+          single series, no legend needed (N/A)
     data_quality:
       score: 15
       max: 15
@@ -192,21 +160,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Varying estimates, varying CI widths, and one program (Online Modules)
-          with a CI crossing zero
+        comment: 'Intervals of different width, one interval crossing zero (Online
+          Modules), a spread of estimates: every aspect of the plot type shown'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, realistic education/tutoring-program evaluation scenario
+        comment: 'Neutral, plausible scenario: randomized evaluations of eight named
+          tutoring programs'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Score-improvement magnitudes and CI widths are plausible for randomized
-          evaluations
+        comment: Score gains of 1.5-8.6 points with 95% CIs of about +-1.2 to +-1.9
+          are plausible; the spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -216,59 +185,65 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear imports/data/init/option structure; the one helper function
-          is the required ECharts custom-series renderItem
+        comment: 'Reads top to bottom: role constants, Data block, Plot; the only
+          function is the ECharts renderItem the library asks for'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic, hard-coded in-memory data
+        comment: Hard-coded deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports; only the global echarts/tokens used
+        comment: No imports; only the echarts global and the tokens are used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for capped error bars; no fake UI
+        comment: Appropriate complexity; the custom renderItem is the ECharts route
+          for capped intervals, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation disabled, current ECharts
-          6 API
+        comment: 'Mount-node contract on #container, animation disabled, current ECharts
+          6 API; the harness saves plot-{theme}.png/.html'
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Correct option-based API, theme tokens threaded through chrome, but
-          grid/axis config is fully manual rather than leveraging a preset
+        passed: false
+        comment: 'Option-based API with encode on a custom series, inverse category
+          axis and a series markLine for the reference: idiomatic beyond the prompt''s
+          template'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: Low-level api.coord()/api.value() custom renderItem for capped error
-          bars plus a silent markLine reference — genuinely ECharts-specific
+        passed: false
+        comment: Custom series with renderItem using api.value/api.coord to draw capped
+          intervals in data coordinates, an ECharts-specific feature
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-14T16:16:27Z'
 impl_tags:
   dependencies: []
   techniques:
-  - error-bars
-  - reference-line
+  - layer-composition
+  - html-export
   patterns:
   - data-generation
   dataprep: []
   styling:
   - minimal-chrome
+  - grid-styling

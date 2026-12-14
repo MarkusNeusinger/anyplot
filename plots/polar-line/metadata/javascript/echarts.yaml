@@ -2,132 +2,143 @@ library: echarts
 language: javascript
 specification_id: polar-line
 created: '2026-09-05T11:20:56Z'
-updated: '2026-09-05T11:35:22Z'
+updated: '2026-12-14T16:24:02Z'
 generated_by: claude-sonnet
-workflow_run: 33962637182
+workflow_run: 49332677917
 issue: 2692
-language_version: 22.23.2
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/polar-line/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/polar-line/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/polar-line/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/polar-line/javascript/echarts/plot-dark.html
-quality_score: 88
+quality_score: 80
 review:
   strengths:
-  - Repair raised the series resolution from 12 sparse monthly vertices to 52 weekly
-    points per ring via a calibrated annual sinusoid, producing smooth, natural-looking
-    curves and pushing point count solidly into the spec's 20-500 recommended range.
-  - 'Clever closeLoop() technique solves the classic ECharts polar gotcha: a category
-    angleAxis can''t close the ring, so the axis runs on a continuous 0-12 value scale
-    with a month-name formatter, and each series repeats its January value at position
-    12 to draw a fully closed loop.'
-  - Marker size and line width were proportionally reduced (9px/3.5px to 6px/3px)
-    to match the new higher point density, avoiding overplotting.
-  - Data choice (Northern vs. Southern hemisphere monthly temperatures, opposite seasonal
-    phase) gives the polar form genuine storytelling value.
-  - Theme tokens correctly threaded through all chrome - both renders fully legible,
-    no dark-on-dark/light-on-light issues, identical data colors across themes.
-  - Correct Imprint palette usage (#009E73 first series, canonical second color).
+  - 'Native ECharts polar coordinate system: line series on coordinateSystem ''polar''
+    with a value angleAxis (one unit per month) and a month-name formatter, each ring
+    closed by repeating its first point one turn later'
+  - '52 weekly points per series at 6 px markers and 3 px lines: the markers sit on
+    the line and the line still reads as a line'
+  - Opposite-phase hemisphere data makes the two loops cross and trade inside/outside
+    positions, showing the seasonal inversion
+  - 'Theme tokens threaded through all chrome: both renders fully readable, categorical
+    colors identical across themes'
+  - Radius axis fitted to the data with round 5 °C ticks labelled in °C
   weaknesses:
-  - 'The outermost radial tick label (''30°C'') still sits directly on the outer grid
-    circle at the Jan axis in both themes, slightly crowding the boundary - the added
-    radiusAxis label margin (18px) did not fully clear this specific top-of-circle
-    case; try radiusAxis.max headroom (e.g. max: 32) or a small negative label offset
-    instead.'
-  - Design excellence is still close to a well-themed default - no distinctive visual
-    touch (e.g. subtle area fill under one series, refined split-line opacity gradient)
-    beyond the dashed angleAxis grid added in this repair.
-  - No explicit descriptive radial-axis title beyond the °C-suffixed tick labels.
+  - 'VQ-02 (both): the outermost ring (the angle axis line at 30 °C) runs straight
+    through the ''30°C'' radius tick label beside the Jan spoke, striking the text
+    → the top label clear of the ring line by at least 4 px. Likely cause: radiusAxis
+    max equals the last tick, so its label is drawn on the polar boundary; radiusAxis.axisLabel
+    showMaxLabel / verticalAlign.'
+  - 'VQ-02 (both): the Northern hemisphere''s January markers (about 0.3–0.6 °C) touch
+    the top of the ''0°C'' tick label next to the Jan spoke → a few px of clearance
+    between the label and the line. Likely cause: the radius labels sit along the
+    Jan spoke (startAngle 90), exactly where that series has its minimum; the label
+    offset, not the data.'
+  - 'VQ-05 (both): the ring is about 60 % of the canvas wide, leaving an empty band
+    of roughly 470 px between the title and the top of the ring and about 300 px between
+    the ring and the legend → a larger ring (polar radius about 72–75 %, +12 to +15
+    points) with title and legend still clear. Likely cause: polar radius ''60%''
+    with center at 54 %.'
+  - 'DQ-03 (both): the ''Northern hemisphere'' weekly average swings from 0.3 °C in
+    January to 26.3 °C in July, about twice the seasonal amplitude of a real hemispheric
+    mean (roughly 8 → 22 °C) → an amplitude near 7 °C around a mean near 15 °C, or
+    labels that name a mid-latitude station whose normals these are. Likely cause:
+    the 13.3 − 13·cos formula calibrated to a single city.'
+  - 'Suggestion: a radius-axis name such as ''Temperature (°C)'' would say what the
+    rings measure without reading the ticks.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 - not pure white.
-      Chrome: Title "polar-line · javascript · echarts · anyplot.ai" centered at top in dark ink, clearly readable. Month labels (Jan-Dec) around the angle axis and °C-suffixed radius ticks (-5°C to 30°C) render in soft dark gray, all legible. Concentric circular grid lines are subtle solid gray; radial spokes are subtle dashed gray (new in this repair). Legend ("Northern hemisphere", "Southern hemisphere") centered at the bottom with matching colored swatches, text crisp and correctly spelled.
-      Data: Two smooth closed rings built from 52 weekly points each (up from 12 in the prior attempt): brand-green "Northern hemisphere" (small inner ring, ~0°C in winter rising to ~26°C in summer) and lavender "Southern hemisphere" (larger outer ring, ~23°C in Jan/Feb dropping to ~12°C in Jul), each with small circular markers (6px) sized appropriately for the higher point density, connected by 3px lines. First series is #009E73 as required.
-      Legibility verdict: PASS. Minor cosmetic note - the "30°C" outer radial tick label touches the outermost grid circle at the Jan axis but no pixels are clipped/missing.
+      Background: warm off-white, consistent with #FAF8F1, not pure white.
+      Chrome: title 'polar-line · javascript · echarts · anyplot.ai' centered at the top in dark ink; month labels Jan–Dec around the ring (Jan at 12 o'clock, clockwise) and radius ticks -5°C to 30°C every 5 °C along the Jan spoke in soft dark gray; solid light-gray concentric rings, dashed radial spokes; legend centered at the bottom. All text readable. The outer ring line strikes through the '30°C' label, and the green January markers touch the top of the '0°C' label.
+      Data: two closed loops of 52 weekly points: brand-green #009E73 'Northern hemisphere' (near 0 °C at Jan, out to about 26 °C at Jul) and lavender #C475FD 'Southern hemisphere' (about 23.5 °C at Jan, 12.5 °C at Jul); the loops cross near Mar/Apr and Sep/Oct. 6 px markers on 3 px lines. Large empty band between title and ring.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 - not pure black.
-      Chrome: Same title, now in light ink, clearly readable. Month and temperature tick labels render in light gray - no dark-on-dark failures anywhere. Grid circles and dashed radial spokes are subtle light gray at low opacity. Legend text is light-colored and reads cleanly.
-      Data: Data rings are in the identical green/lavender colors and positions as the light render - only chrome flipped, confirming theme-adaptive tokens were applied correctly. Same 52-point smooth rings, same marker/line sizing.
-      Legibility verdict: PASS. Same minor "30°C" boundary-touch as the light render, present identically in both themes - not a theme-specific defect.
+      Background: warm near-black, consistent with #1A1A17, not pure black.
+      Chrome: title in light ink, month and radius tick labels in light gray, rings and spokes in subtle dark gray, legend text light. No dark-on-dark text anywhere. Same '30°C' strike-through and '0°C' touch as the light render.
+      Data: green and lavender identical to the light render; only chrome flipped.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 26
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes, readable in both themes; 30°C tick still sits
-          close to the outer grid circle
+        comment: All font sizes set explicitly (title 22, legend 16, angle labels
+          14, radius labels 13 at 2x); every label readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 4
         max: 6
-        passed: true
-        comment: No severe collisions; minor crowding between top radius tick and
-          outer split line, unchanged from prior attempt
+        passed: false
+        comment: The outer ring line runs through the '30°C' label, and the Northern
+          hemisphere's January markers touch the '0°C' label (defect lines)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 6px markers / 3px lines correctly scaled down to match the new 52-points-per-series
-          density
+        comment: '52 points per series at 6 px markers and 3 px lines: the line reads
+          as a line, markers sit on it'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs. lavender clearly distinguishable
+        comment: Green vs. lavender differ in hue and lightness; clear on both surfaces
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 2
         max: 4
-        passed: true
-        comment: Square canvas is the right call; polar center/radius offset leaves
-          clean legend room; nothing clipped
+        passed: false
+        comment: Ring diameter is about 60 % of the canvas, with a large empty band
+          between title and ring and another above the legend (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Month labels + °C-suffixed radius ticks, descriptive with units
+        comment: Month names on the angle axis, °C on every radius tick
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, canonical second color; backgrounds theme-correct
-          in both renders'
+        comment: 'First series #009E73, second #C475FD; #FAF8F1 / #1A1A17 backgrounds,
+          theme-correct chrome in both renders'
     design_excellence:
-      score: 13
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: false
-        comment: Smoother 52-point curves read as more refined than the prior 12-point
-          polygon, but overall still close to a well-themed default
+        comment: The style-guide baseline (Imprint palette, theme tokens, explicit
+          sizes) and nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Repair added dashed angleAxis split lines and denser/smoother curves,
-          a small but real refinement over the prior solid-line default
+        passed: false
+        comment: 'Dashed radial spokes set apart from solid concentric rings, Jan
+          at 12 o''clock running clockwise, label margin tuned for the radius axis:
+          some detail decided beyond the baseline'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Opposite-phase hemisphere data creates a clear inner/outer ring contrast
-          that tells the seasonal story at a glance
+        passed: false
+        comment: The opposite-phase hemisphere data makes the two loops cross and
+          swap inside/outside across the year, a data choice that shows the seasonal
+          inversion at a glance; no further hierarchy
     spec_compliance:
       score: 15
       max: 15
@@ -137,27 +148,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct polar line chart
+        comment: Polar line plot with closed loops
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Closed rings, theta-ordered connection, concentric + radial grid
+        comment: Theta-ordered lines (C1), markers on the line (C2), concentric +
+          radial grid with angle and radius labels (C3), two series named in a legend
+          on shared scales (C4)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Theta/radius correctly mapped
+        comment: Angle = month, radius = temperature; straight segments, no smoothing;
+          radius axis fitted to the data with round 5 °C ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct, legend labels match series
+        comment: Title in the mandated format; legend entries read 'Northern hemisphere'
+          / 'Southern hemisphere'
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -165,20 +180,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 52 unique points per series now covers a full smooth seasonal cycle,
-          resolving the prior attempt's low point count
+        comment: 'Two closed loops, crossing, one small near the center beside a larger
+          one: the plot type''s aspects are shown'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral opposite-hemisphere seasonal temperature data
+        comment: 'Seasonal temperatures by hemisphere: plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Realistic seasonal temperature ranges for both hemispheres
+        passed: false
+        comment: 'Checked the formulas: Northern swings 0.3 → 26.3 °C, Southern 23.5
+          → 12.5 °C; the Northern amplitude is about twice a real hemispheric mean
+          (defect line)'
     code_quality:
       score: 10
       max: 10
@@ -188,55 +205,61 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat data-then-option structure, no classes
+        comment: Constants → Data → Plot, top to bottom; one short ringOf helper above
+          its use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic sinusoid formula, no RNG
+        comment: Deterministic formulas, no RNG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports
+        comment: No imports; only the echarts global and tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI, appropriate complexity
+        comment: Series built by SERIES.map; no fake UI, no hand-rolled algorithm
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'animation: false, current setOption API, mount-node contract respected'
+        comment: 'Mount-node contract, animation: false, ECharts 6 setOption'
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Idiomatic polar series configuration
+        passed: false
+        comment: Native polar coordinate system with line series on coordinateSystem
+          'polar', value angleAxis with a formatter, theme palette via top-level color
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
-        passed: true
-        comment: Continuous-value angleAxis + repeated-endpoint trick to force a closed
-          polar ring is a genuinely distinctive, non-obvious ECharts technique
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-14T16:20:02Z'
 impl_tags:
   dependencies: []
   techniques:
   - polar-projection
+  - html-export
   patterns:
   - data-generation
+  - iteration-over-groups
   dataprep: []
   styling:
   - grid-styling
