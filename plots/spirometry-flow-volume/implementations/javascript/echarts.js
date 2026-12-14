@@ -1,7 +1,7 @@
 // anyplot.ai
 // spirometry-flow-volume: Spirometry Flow-Volume Loop
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-14
+// Quality: 87/100 | Updated: 2026-12-14
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
@@ -169,8 +169,8 @@ chart.setOption({
           color: t.ink,
           fontSize: 14,
           fontWeight: 600,
-          position: "left",
-          distance: 10,
+          position: "bottom",
+          distance: 22,
         },
       },
     },
