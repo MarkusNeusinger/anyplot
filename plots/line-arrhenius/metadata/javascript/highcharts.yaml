@@ -2,9 +2,9 @@ library: highcharts
 language: javascript
 specification_id: line-arrhenius
 created: '2026-06-24T09:43:53Z'
-updated: '2026-12-14T23:40:54Z'
+updated: '2026-12-14T23:47:52Z'
 generated_by: claude-sonnet
-workflow_run: 49420617401
+workflow_run: 49421937812
 issue: 4408
 language_version: 22.23.5
 library_version: 13.1.1
@@ -12,31 +12,19 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-arrh
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-arrhenius/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-arrhenius/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-arrhenius/javascript/highcharts/plot-dark.html
-quality_score: 79
+quality_score: 82
 review:
   strengths:
-  - 'Arrhenius fit line now in Imprint position 2 (#C475FD) beside #009E73 markers,
-    theme colors pinned with palette.colorScheme'
-  - On-line annotation ties the slope to −Ea/R with the correct sign, placed just
-    above the regression line without collisions
-  - Two-line x tick labels give 1/T and the corresponding temperature in K at each
-    tick, decreasing left to right as required
-  - Ea/R, Ea and R² are computed from the data (closed-form least squares) and agree
-    with the drawn slope
+  - 'Fit line in Imprint position 2 beside #009E73 markers, theme colors pinned with
+    palette.colorScheme; both themes fully legible'
+  - On-line annotation ties the slope to −Ea/R with the correct sign and states Ea
+    ≈ 84.3 kJ/mol, placed clear of the line and markers
+  - Two-line x tick labels give 1/T and the matching temperature in K at each tick,
+    decreasing left to right
+  - Ea/R, Ea and R² are computed from the data with closed-form least squares and
+    agree with the drawn slope
   - Role-constant data block of records keeps the file adaptable to user data
   weaknesses:
-  - 'SC-02 (both): the annotation at the line reads ''Slope = −Ea/R: Ea/R = 10,087
-    K'' and does not state the activation energy itself; Ea ≈ 83.9 kJ/mol appears
-    only in the subtitle → add Ea in kJ/mol to the on-line annotation. Likely cause:
-    the renderer.text string omits `ea`.'
-  - 'VQ-01 (both): the secondary temperature labels (''625 K'' … ''294 K'') are 11
-    px, below the 14 px tick-label reference, and read small beside the 13 px 1/T
-    labels → 13–14 px (+2 to +3 px). Likely cause: the inline `font-size:11px` span
-    in xAxis.labels.formatter.'
-  - 'DQ-03 (code): the rate constant falls as temperature rises at 425 → 450 K (ln
-    k 1.1 → 0.9) and barely moves 500 → 550 K, which a positive activation energy
-    does not allow → ln k increasing at every step, with scatter of a few tenths around
-    the fit. Likely cause: the hand-typed ln k values in the data block.'
   - 'Suggestion: a linked secondary x-axis (`opposite: true`, `linkedTo: 0`) could
     carry the temperatures at the measured points instead of a second line under each
     tick.'
@@ -45,69 +33,68 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, landscape 3200x1800
-      Chrome: dark-ink title 'line-arrhenius · javascript · highcharts · anyplot.ai', soft-ink subtitle 'Linear fit — Ea/R = 10,087 K | Ea ≈ 83.9 kJ/mol | R² = 0.979'; y title 'ln(k)' with ticks -12…10; x title '1/T (K⁻¹)' with two-line ticks 0.0016…0.0034 over 625 K…294 K (the K line small, 11 px); subtle grid; legend 'Measured k' / 'Arrhenius fit' under the x title — all readable
-      Data: 11 #009E73 markers with page-colored outlines drawn above a purple #C475FD regression line falling from ~7.7 to ~-10.6; annotation 'Slope = −Ea/R: Ea/R = 10,087 K' just above the line near 1/T = 0.0025
+      Chrome: dark-ink title 'line-arrhenius · javascript · highcharts · anyplot.ai'; soft-ink subtitle 'Linear fit — Ea/R = 10,138 K | Ea ≈ 84.3 kJ/mol | R² = 0.999'; y title 'ln(k)' with ticks -12…10; x title '1/T (K⁻¹)' with two-line ticks 0.0016…0.0034 over 625 K…294 K (both lines 13 px); subtle grid; legend 'Measured k' / 'Arrhenius fit' below — all readable
+      Data: 11 #009E73 markers with page-colored outlines sitting tightly on a purple #C475FD regression line falling from ~8 to ~-10.4; annotation 'Slope = −Ea/R = −10,138 K → Ea ≈ 84.3 kJ/mol' just above the line near 1/T = 0.0025
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: title in light ink, subtitle, axis titles, tick labels, K sub-labels and legend in light soft ink — no dark-on-dark text; grid subtle
-      Data: same #009E73 markers and #C475FD line as the light render (categorical colors identical); annotation readable in light soft ink
+      Chrome: title in light ink; subtitle, axis titles, both tick lines, annotation and legend in light soft ink — no dark-on-dark text; grid subtle but visible
+      Data: same #009E73 markers and #C475FD line as the light render (categorical colors identical)
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: Sizes explicitly set (22/16/14/13 px); the secondary temperature
-          labels at 11 px read small beside the 13 px 1/T tick labels (defect line)
+        passed: true
+        comment: Sizes set explicitly (22/16/14/13 px); every label, including the
+          13 px temperature line, reads clearly in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: No text collisions; the slope annotation sits just above the fit
-          line without touching it or any marker
+          line, clear of every marker
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 11 sparse points at radius 7 with a page-colored outline; 2.5 px
-          fit line; markers drawn above the line (zIndex)
+        comment: 11 sparse points at radius 7 with a page-colored outline, drawn above
+          the 2.5 px fit line (zIndex)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green markers against a purple/blue line, distinct in lightness and
-          hue; no red-green reliance
+        comment: Green markers against the purple fit line differ in hue and lightness;
+          no red-green reliance
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the landscape canvas; title close to the top; legend directly
-          under the axis title; balanced margins
+        comment: Plot fills the 3200x1800 landscape canvas; balanced margins; legend
+          directly under the x-axis title; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'x: ''1/T (K⁻¹)'' with units; y: ''ln(k)'' (dimensionless log of
-          k)'
+        comment: 'x: ''1/T (K⁻¹)'' with units; y: ''ln(k)'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Markers #009E73, fit line #C475FD (Imprint position 2); backgrounds
-          #FAF8F1 / #1A1A17; colorScheme pinned to theme'
+        comment: 'Markers #009E73, fit line Imprint position 2 (#C475FD); backgrounds
+          #FAF8F1 / #1A1A17; colorScheme pinned to the theme'
     design_excellence:
       score: 8
       max: 20
@@ -116,25 +103,25 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
-        comment: Style-guide baseline (tokens, Imprint, explicit sizes); the results
-          subtitle is the spec's required R² display, nothing decided beyond the baseline
+        passed: false
+        comment: Style-guide baseline (tokens, Imprint, explicit sizes); nothing decided
+          beyond it
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
-        passed: true
-        comment: 'Baseline: subtle token grid; a grid line at every 0.0001 tick is
-          inherited density, not chosen'
+        passed: false
+        comment: Spine and grid rules met; a grid line at every 0.0001 tick is the
+          default density, not chosen
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
+        passed: false
         comment: Data displayed with the required annotation; no hierarchy chosen
           beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -146,19 +133,18 @@ review:
           regression line'
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Regression ✓, R² ✓ (subtitle), secondary K labels ✓, markers on top
-          ✓; the on-line annotation ties the slope to −Ea/R but states Ea/R in K,
-          not the activation energy — Ea appears only in the subtitle (defect line)
+        passed: true
+        comment: Regression ✓, R² ✓ (subtitle), annotation ties the slope to −Ea/R
+          and states Ea ≈ 84.3 kJ/mol ✓, secondary K labels ✓, markers on top ✓
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: x = 1/T, y = ln(k); every point at its own value; axes fitted to
-          the data; round readable ticks
+          the data with readable ticks
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -167,7 +153,7 @@ review:
         comment: Title in the mandated format; legend 'Measured k' / 'Arrhenius fit'
           matches the two series
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -175,23 +161,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows the linear trend, scatter around it, regression, R² and the
-          extracted slope
+        comment: Linear trend, scatter about it, regression, R², extracted slope and
+          Ea
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Real physical-chemistry scenario: first-order thermal decomposition,
-          300–600 K'
+        comment: 'First-order thermal decomposition between 300 and 600 K: a plausible,
+          neutral physical-chemistry scenario'
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Checked: Ea/R = 10,087 K consistent with the drawn slope (~-16.2
-          over 0.0016 K⁻¹ ≈ -10,100) and Ea = 10,087·8.314 J = 83.9 kJ/mol; but k
-          falls with rising T at 425→450 K (ln k 1.1 → 0.9) — defect line'
+        passed: true
+        comment: 'Checked: slope from the render (7.4 → −9.5 over 1/600 → 1/300 K⁻¹)
+          ≈ −10,140 K matches Ea/R = 10,138 K; Ea = 10,138 × 8.314 J/mol = 84.3 kJ/mol;
+          ln k rises at every temperature step'
     code_quality:
       score: 10
       max: 10
@@ -220,15 +206,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Closed-form least squares in a few reduce() lines — nothing in core
-          Highcharts computes it
+        comment: Closed-form least squares in a few reduce() lines; the core bundle
+          has no regression helper
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Highcharts.chart('container', …), animation off, credits off, no
-          explicit size; harness writes PNG + HTML
+        comment: Highcharts.chart('container', …), animation off, no explicit size;
+          harness writes PNG + HTML
     library_mastery:
       score: 4
       max: 10
@@ -237,27 +223,27 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
-        comment: Correct scatter + line series, zIndex layering, axis label formatter;
-          default level
+        passed: false
+        comment: Scatter + line series, zIndex layering, axis label formatter; default
+          level
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
-        passed: true
-        comment: Generic usage; the two-line useHTML tick formatter and renderer annotation
-          are what the spec's Notes require
+        passed: false
+        comment: The two-line useHTML tick formatter and renderer annotation are what
+          the Notes require; nothing beyond
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  rendered_at: '2026-12-14T23:36:50Z'
+  rendered_at: '2026-12-14T23:44:53Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - layer-composition
   patterns:
   - data-generation
   dataprep:
   - regression
-  styling: []
+  styling:
+  - publication-ready
