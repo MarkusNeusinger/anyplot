@@ -2,50 +2,65 @@ library: highcharts
 language: javascript
 specification_id: contour-filled
 created: '2026-09-04T23:33:54Z'
-updated: '2026-09-04T23:46:35Z'
+updated: '2026-12-14T21:11:57Z'
 generated_by: claude-sonnet
-workflow_run: 33929099392
+workflow_run: 49392344409
 issue: 2500
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/contour-filled/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/contour-filled/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/contour-filled/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/contour-filled/javascript/highcharts/plot-dark.html
-quality_score: 91
+quality_score: 77
 review:
   strengths:
-  - 'Both attempt-1 weaknesses are directly and correctly fixed: isoline stroke is
-    now a fixed neutral color instead of theme-derived, giving identical visual weight
-    in both renders; colorbar ticks are rounded to clean values (0/600/1200) instead
-    of raw decimals.'
-  - New direct elevation callouts on three isolines ("350 m", "600 m", "950 m") add
-    concrete storytelling value without cluttering the render.
-  - Correct imprint_seq sequential colormap (brand green to blue) for single-polarity
-    elevation data, identical across themes with theme-correct chrome.
-  - 'Real (not faked) interactivity: an invisible scatter overlay drives a native
-    Highcharts tooltip with exact elevation at sampled points.'
-  - Title fontsize scales with title length via an explicit formula, keeping the long
-    mandated title comfortably within bounds in both renders.
+  - 'imprint_seq fields ramp from t.seqFields with the theme''s stops: low values
+    recede into the page and the summit stands out in both renders, with every band
+    distinguishable'
+  - Hand-written marching-squares isobands with linear edge interpolation cover the
+    whole grid with no gaps, as the core bundle has no contour series
+  - Inline level labels anchored on each line's longest segment, in theme-aware elevated
+    boxes, give precise anchor values
+  - Discrete 14-swatch colour bar matches the bands exactly and names the quantity
+  - Native Highcharts tooltip with exact elevation at sampled grid nodes in the HTML
+    view
+  - Data block reads tidy rows through column constants, so the grid is rebuilt from
+    any x/y/z records
   weaknesses:
-  - Library Mastery remains capped by the missing heatmap/colorAxis module in the
-    core bundle -- the hand-drawn SVG-path approach is the correct workaround per
-    the library rules, but it is inherently less "idiomatic Highcharts" than a native
-    series type.
-  - Design Excellence, while improved, is still shy of exceptional -- the cartographic
-    labeling is a nice touch but the overall composition doesn't yet have a truly
-    distinctive focal-point treatment beyond the color gradient itself.
+  - 'SC-02 (both): band boundaries are faceted rather than smooth (C2) — the summit
+    band is a visible polygon and the 950 m band ends in a sharp notch near (-3.5,
+    -2.8) — because the bands are linear clips of a 40×40 grid → about 80×80 nodes
+    (+40 per axis, still inside the spec''s 30–100). Likely cause: n = 40 in the Data
+    block.'
+  - 'SC-03 (both): the level labels and colour-bar ticks state rounded values the
+    levels do not have — ''350 m'' sits on the 340 m line (+10 m), ''950 m'' on the
+    936 m line (+15 m), ''1200'' marks the 1191 m maximum, and only 3 ticks label
+    a 14-level bar → step the levels at round values (e.g. every 100 m from 0 to 1200)
+    and tick the bar at the level boundaries. Likely cause: levelBounds spans zMin..zMax
+    in (zMax-zMin)/LEVELS steps and roundNice() rounds the labels.'
+  - 'CQ-01 (code): line 189 `function drawAll()`, passed to chart.events.load and
+    redraw, holds all of the data drawing — isobands, isolines, level labels and colour
+    bar, about 135 lines → draw them at the top level after `const chart = Highcharts.chart(...)`,
+    cell by cell. Likely cause: the drawing wrapped in a load callback.'
+  - 'LM-01, LM-02 (code): the file draws the data — the isobands with chart.renderer.path
+    (lines 222–227) and the isolines (lines 251–256) beside a scatter series whose
+    markers are invisible (fillColor rgba(0,0,0,0.001), lineWidth 0) → no call of
+    the loaded core bundle takes a gridded field (heatmap/colorAxis/contour live in
+    modules that are not loaded), so a library route needs a core series form such
+    as area or polygon series per band. Likely cause: the module-less bundle.'
+  - 'Suggestion: the 11 px level labels could match the 14 px tick labels.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 (not pure white, not dark).
-      Chrome: Title "Synthetic Mountain Range Elevation · contour-filled · javascript · highcharts · anyplot.ai" in bold dark ink; subtitle in soft gray; axis titles "X (km)"/"Y (km)" and tick labels (-10..10) in soft dark gray. All fully legible against the light background.
-      Data: Filled isobands sweep from brand green (#009E73, low elevation ~0m) through teal to blue (high elevation ~1200m) across three overlapping Gaussian peaks. Thin dark isolines subdivide bands with consistent, moderate contrast. Three isolines carry direct elevation callouts ("350 m", "600 m", "950 m") in white label boxes with dark text. Discrete colorbar on the right shows clean rounded ticks (0 / 600 / 1200).
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold title 'Synthetic Mountain Range Elevation · contour-filled · javascript · highcharts · anyplot.ai' and soft subtitle 'Elevation sampled on a 40×40 grid, banded into 14 levels' in dark ink; axis titles 'X (km)' / 'Y (km)', ticks -10..10, colorbar title 'Elevation (m)' with ticks 0 / 600 / 1200 — all readable.
+      Data: 14 filled isobands covering the whole -10..10 grid on the imprint_seq light fields ramp (pale mint low → brand green #009E73 → deep blue → dark violet peak), each band clearly distinguishable from its neighbours; thin dark isolines on every band boundary; three inline level labels ('350 m', '600 m', '950 m') in light boxes; discrete 14-swatch colorbar right of the plot. Two merged peaks plus a southern shoulder, broad flat band at the corners, narrow bands on the steep flanks. Band boundaries are smooth overall with visible facets at the peak polygon and the sharp notch of the 950 m band near (-3.5, -2.8).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 (not pure black, not light).
-      Chrome: Title/subtitle in light/off-white text; axis titles and tick labels in light gray. All fully legible against the dark background. No dark-on-dark failures.
-      Data: Green-to-blue gradient and peak positions are pixel-identical to the light render, confirming data colors are unchanged across themes. Isoline stroke is now a fixed neutral tone (rgba(26,26,23,0.45)) rather than theme-derived, so it reads with the same visual weight as in the light render -- resolves the attempt-1 cross-theme inconsistency. The three labeled isoline callouts use the same light box/dark text styling and stay legible against the dark bands.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, subtitle, axis titles, ticks and colorbar labels in light ink — all readable, no dark-on-dark text.
+      Data: same geometry; the continuous ramp correctly takes the dark fields stops (dark olive low → brand green → pale blue peak), so high values stand out from the dark page. Bands stay distinguishable; the fixed dark isolines read clearly over the green and blue bands and faintly but visibly over the dark olive outer bands; level labels in dark boxes with light text.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -57,75 +72,75 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizing throughout; title fontsize scales with title length;
-          all text readable in both themes
+        comment: Explicit sizes (title scaled to its length, 16 px axis titles, 14
+          px ticks); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions, including the newly added isoline value labels
+        comment: No text collisions; level labels sit on their isolines without hiding
+          other text
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Isoline stroke is now a fixed neutral tone instead of theme-derived,
-          so contrast is consistent between light and dark renders -- fixes the attempt-1
-          weakness
+        comment: 14 bands fill the grid; isolines thin and visible in both themes;
+          colorbar swatches visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq gradient is CVD-safe
+        comment: Lightness ramp is CVD-safe; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Exact 3200x1800 canvas, plot fills the frame, colorbar sits close
-          with no cutoff
+        comment: Plot fills the 3200x1800 canvas with the colorbar close beside it;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axis units present (km), colorbar labeled Elevation (m)
+        comment: X (km), Y (km), Elevation (m) with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq (green to blue) for single-polarity data, identical across
-          themes, theme-correct chrome
+        comment: imprint_seq via t.seqFields with the theme's field stops; theme-correct
+          backgrounds
     design_excellence:
-      score: 16
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Hand-rolled isoband rendering plus direct elevation callouts gives
-          it a genuinely custom, cartographic feel; not quite top-tier bespoke polish
+        passed: false
+        comment: 'Beyond baseline: inline level labels in elevated boxes, explanatory
+          subtitle naming grid and level count, discrete stepped colorbar'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Rounded colorbar ticks and consistent isoline weight remove the roughness
-          noted in attempt 1
+        passed: false
+        comment: No grid over the field, colorbar top-aligned with the plot area,
+          level labels anchored on each line's longest segment
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Three labeled isolines give the viewer concrete anchor values directly
-          on the map
+        passed: false
+        comment: Three labelled levels give the reader anchor values across the slope
+          from the flank to the summit
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -133,27 +148,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Genuine filled contour with color bands between level curves
+        comment: Filled contour with colour bands between level curves
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Colorbar, overlaid isolines with direct labels, 14 levels, smooth
-          40x40 grid
+        passed: false
+        comment: Colorbar, isolines and 14 levels present; band boundaries faceted
+          on the 40x40 grid (C2, defect line)
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: X/Y correctly mapped, full domain shown
+        passed: false
+        comment: Level labels and colorbar ticks state rounded values the levels do
+          not have (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct with descriptive prefix; colorbar serves as
-          legend for continuous data
+        comment: Title format correct with descriptive prefix; colorbar names the
+          quantity
     data_quality:
       score: 15
       max: 15
@@ -163,8 +179,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Three overlapping peaks of varying amplitude/width cover the full
-          elevation range
+        comment: Two merged peaks and a shoulder show closed peak bands, a saddle
+          region, steep flanks and broad flat corners
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -176,73 +192,79 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Elevation range and spatial extent plausible for a mountainous area
+        comment: 0–1191 m over 20 km is plausible for a mountain range; checked the
+          computed range in the data code
     code_quality:
-      score: 9
+      score: 8
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 1
         max: 3
-        passed: true
-        comment: Several helper functions needed for hand-rolled isoband/isoline computation
-          (no heatmap/colorAxis module available)
+        passed: false
+        comment: drawAll (line 189), the chart.events.load/redraw callback, holds
+          all of the data drawing (defect line)
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic, no randomness
+        comment: Deterministic function, no randomness
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only the provided globals used
+        comment: Only the harness globals are used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriately complex for the constraint, no fake UI
+        comment: 'Hand-written isobands/isolines are allowed: the core bundle has
+          no contour or heatmap series; no fake UI'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract followed, animation disabled everywhere
+        comment: Mount-node contract followed; animation disabled
     library_mastery:
-      score: 6
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 0
         max: 5
         passed: false
-        comment: Correct but low-level chart.renderer usage, forced by the missing
-          heatmap/colorAxis module
+        comment: The file draws the data with chart.renderer beside an invisible scatter
+          series (defect line)
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 0
         max: 5
         passed: false
-        comment: SVGRenderer, load/redraw events, invisible-scatter tooltip layer,
-          and labeled isoline callouts are Highcharts-specific but still a workaround
-          rather than a marquee built-in feature
+        comment: 'The file draws the data: no Library Mastery points'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-14T21:07:15Z'
+  drawn_by_file: file
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - annotations
   - hover-tooltips
+  - html-export
+  - layer-composition
   patterns:
   - data-generation
   - matrix-construction
   dataprep:
   - interpolation
+  - binning
   styling:
   - custom-colormap
-  - gradient-fill
