@@ -258,26 +258,34 @@ function addTitle(el, text) {
 
 const g = chart.renderer.g("circle-packing").add();
 
-// --- Render: recursive, depth drives stroke weight / fill alpha / labels ----
-// depth 0 = root outline, depth 1 = category ring, depth 2+ = nested rings
-// (subtly thinner stroke, higher fill alpha) or solid leaf circles.
-function renderNode(node, parentX, parentY, pathPrefix) {
-  const x = px(parentX + (node.x ?? 0));
-  const y = py(parentY + (node.y ?? 0));
-  const r = pr(node.r);
+// --- Render: flatten the laid-out tree (pre-order, parents before children),
+// then draw it in one top-level loop. Depth drives stroke weight / fill alpha /
+// labels: depth 0 = root outline, depth 1 = category ring, depth 2+ = nested
+// rings (subtly thinner stroke, higher fill alpha) or solid leaf circles.
+function flatten(node, parentX, parentY, pathPrefix, out) {
+  const ox = parentX + (node.x ?? 0);
+  const oy = parentY + (node.y ?? 0);
+  out.push({ node, x: px(ox), y: py(oy), r: pr(node.r), pathPrefix });
+  const childPrefix = node.depth === 0 ? "" : `${pathPrefix}${node.label}`;
+  (node.children ?? []).forEach((child) => flatten(child, ox, oy, childPrefix, out));
+  return out;
+}
 
+flatten(tree, 0, 0, "", []).forEach(({ node, x, y, r, pathPrefix }) => {
   if (node.leaf) {
     const color = categoryColor(node.categoryIndex);
     const leaf = chart.renderer
       .circle(x, y, r)
       .attr({ fill: color, stroke: t.pageBg, "stroke-width": 1.5 })
       .add(g);
-    addTitle(leaf, `${pathPrefix}${node.label} — ${formatSize(node.value)}`);
+    addTitle(leaf, `${pathPrefix}${node.label} \u2014 ${formatSize(node.value)}`);
 
-    if (r >= 28) {
-      const fontSize = Math.max(10, Math.min(13, Math.round(r * 0.26)));
-      const maxChars = Math.max(3, Math.floor((r * 1.7) / (fontSize * 0.58)));
-      const text = node.label.length > maxChars ? `${node.label.slice(0, maxChars - 1)}…` : node.label;
+    // Labels stay at 13-15 px; a circle too small to hold a readable label
+    // stays unlabeled and keeps its hover title.
+    const fontSize = Math.max(13, Math.min(15, Math.round(r * 0.22)));
+    const maxChars = Math.floor((r * 1.7) / (fontSize * 0.58));
+    if (maxChars >= 5) {
+      const text = node.label.length > maxChars ? `${node.label.slice(0, maxChars - 1)}\u2026` : node.label;
       chart.renderer
         .text(text, x, y + fontSize * 0.35)
         .attr({ align: "center" })
@@ -292,42 +300,34 @@ function renderNode(node, parentX, parentY, pathPrefix) {
       .circle(x, y, r)
       .attr({ fill: "transparent", stroke: t.grid, "stroke-width": 1.5 })
       .add(g);
-    addTitle(root, `repository — ${formatSize(node.value)} total`);
-  } else {
-    const isCategory = node.depth === 1;
-    const color = categoryColor(node.categoryIndex);
-    const ring = chart.renderer
-      .circle(x, y, r)
-      .attr({
-        fill: hexToRgba(color, isCategory ? 0.1 : 0.17),
-        stroke: color,
-        "stroke-width": isCategory ? 2.5 : 1.8,
-      })
-      .add(g);
-    addTitle(ring, `${pathPrefix}${node.label} — ${formatSize(node.value)} total`);
-
-    const labelThreshold = isCategory ? 55 : 40;
-    if (r >= labelThreshold) {
-      const fontSize = isCategory ? Math.max(12, Math.min(16, Math.round(r * 0.1))) : Math.max(11, Math.min(13, Math.round(r * 0.12)));
-      const ringLabel = `${node.label} · ${formatSize(node.value)}`;
-      // A nested ring's label sits just above its ring, where no child circle
-      // or stroke can cross it; category labels stay inside the top of the ring.
-      const labelY = isCategory ? y - r + fontSize + 6 : y - r - 8;
-      chart.renderer
-        .text(ringLabel, x, labelY)
-        .attr({ align: "center" })
-        .css({ color: t.ink, fontSize: `${fontSize}px`, fontWeight: "600" })
-        .add(g);
-    }
+    addTitle(root, `repository \u2014 ${formatSize(node.value)} total`);
+    return;
   }
 
-  const childPathPrefix = node.depth === 0 ? "" : `${pathPrefix}${node.label}`;
-  const originX = parentX + (node.x ?? 0);
-  const originY = parentY + (node.y ?? 0);
-  node.children.forEach((child) => renderNode(child, originX, originY, childPathPrefix));
-}
+  const isCategory = node.depth === 1;
+  const color = categoryColor(node.categoryIndex);
+  const ring = chart.renderer
+    .circle(x, y, r)
+    .attr({
+      fill: hexToRgba(color, isCategory ? 0.1 : 0.17),
+      stroke: color,
+      "stroke-width": isCategory ? 2.5 : 1.8,
+    })
+    .add(g);
+  addTitle(ring, `${pathPrefix}${node.label} \u2014 ${formatSize(node.value)} total`);
 
-renderNode(tree, 0, 0, "");
+  if (r >= (isCategory ? 55 : 40)) {
+    const fontSize = isCategory ? Math.max(14, Math.min(16, Math.round(r * 0.1))) : 14;
+    // A nested ring's label sits just above its ring, where no child circle
+    // or stroke can cross it; category labels stay inside the top of the ring.
+    const labelY = isCategory ? y - r + fontSize + 6 : y - r - 8;
+    chart.renderer
+      .text(`${node.label} \u00b7 ${formatSize(node.value)}`, x, labelY)
+      .attr({ align: "center" })
+      .css({ color: t.ink, fontSize: `${fontSize}px`, fontWeight: "600" })
+      .add(g);
+  }
+});
 
 // Static-frame timing signal for the harness.
 window.__anyplotReady = true;
