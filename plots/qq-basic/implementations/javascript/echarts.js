@@ -1,7 +1,7 @@
 // anyplot.ai
 // qq-basic: Basic Q-Q Plot
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 81/100 | Updated: 2026-12-14
+// Quality: 82/100 | Updated: 2026-12-14
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -82,6 +82,10 @@ chart.setOption({
     textStyle: { color: t.ink, fontSize: 15 },
     itemWidth: 20,
     itemHeight: 12,
+    data: [
+      { name: REACTION, icon: "circle" },
+      { name: "Reference (y = x)", icon: "path://M0,4H8V8H0ZM12,4H20V8H12Z", itemStyle: { color: t.ink } },
+    ],
   },
   grid: { left: 100, right: 70, top: 130, bottom: 90 },
   xAxis: {
@@ -118,7 +122,7 @@ chart.setOption({
       name: "Reference (y = x)",
       type: "line",
       data: [[tMin, tMin], [tMax, tMax]],
-      showSymbol: false,
+      symbol: "none",
       lineStyle: { color: t.ink, width: 2, type: "dashed" },
       z: 1,
     },
