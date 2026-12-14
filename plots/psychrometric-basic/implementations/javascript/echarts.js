@@ -4,8 +4,7 @@
 // Quality: 90/100 | Created: 2026-06-16
 //# anyplot-orientation: landscape
 
-const t = window.ANYPLOT_TOKENS;
-
+// Constants
 // --- Psychrometric model (ASHRAE, standard sea-level pressure) --------------
 const P = 101325; // atmospheric pressure, Pa
 const Pk = 101.325; // atmospheric pressure, kPa
@@ -72,19 +71,43 @@ const wetBulbCurve = (tw) => {
   });
 };
 
-// --- Build the property-line families ---------------------------------------
+// Data: named parameters and the curves computed from them
+const RH_VALUES = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
+const ENTHALPY_VALUES = [20, 40, 60, 80, 100];
+const WETBULB_VALUES = [5, 10, 15, 20, 25];
+const VOLUME_VALUES = [0.78, 0.82, 0.86, 0.9, 0.94];
+const COMFORT = { t: [20, 26], rh: [0.3, 0.6] }; // °C, relative humidity
+const STATE_A = { t: 30, rh: 0.6 }; // warm, humid return air
+const STATE_B = { t: 14, rh: 0.95 }; // cooled, dehumidified supply air
+const data = {
+  rh: RH_VALUES.map((rh) => ({ rh, points: rhCurve(rh / 100) })),
+  enthalpy: ENTHALPY_VALUES.map((h) => ({ h, points: enthalpyCurve(h).reverse() })),
+  wetBulb: WETBULB_VALUES.map((tw) => ({ tw, points: wetBulbCurve(tw).reverse() })),
+  volume: VOLUME_VALUES.map((v) => ({ v, points: volumeCurve(v) })),
+  comfort: [
+    [COMFORT.t[0], wAtRH(COMFORT.t[0], COMFORT.rh[0])],
+    [COMFORT.t[1], wAtRH(COMFORT.t[1], COMFORT.rh[1])],
+  ],
+  process: [
+    [STATE_A.t, wAtRH(STATE_A.t, STATE_A.rh)],
+    [STATE_B.t, wAtRH(STATE_B.t, STATE_B.rh)],
+  ],
+};
+
+// Plot: reads only data and the constants above
+const t = window.ANYPLOT_TOKENS;
 const series = [];
 
 // Constant relative-humidity curves: saturation (100 %) is the brand-green
 // boundary; the rest are blue. Label every other curve directly on its top end.
-const RH_VALUES = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
-RH_VALUES.forEach((rh) => {
-  const saturation = rh === 100;
+const rhMax = Math.max(...data.rh.map((d) => d.rh));
+data.rh.forEach(({ rh, points }, i) => {
+  const saturation = rh === rhMax;
   const labelled = rh % 20 === 0;
   series.push({
-    name: saturation ? "Saturation (100% RH)" : rh === 60 ? "Relative humidity" : undefined,
+    name: saturation ? `Saturation (${rhMax}% RH)` : i === 0 ? "Relative humidity" : undefined,
     type: "line",
-    data: rhCurve(rh / 100),
+    data: points,
     smooth: true,
     showSymbol: false,
     silent: true,
@@ -107,12 +130,11 @@ RH_VALUES.forEach((rh) => {
 });
 
 // Constant-enthalpy lines (ochre, dashed), labelled at their upper-left end.
-const ENTHALPY_VALUES = [20, 40, 60, 80, 100];
-ENTHALPY_VALUES.forEach((h, i) => {
+data.enthalpy.forEach(({ h, points }, i) => {
   series.push({
     name: i === 0 ? "Enthalpy (kJ/kg)" : undefined,
     type: "line",
-    data: enthalpyCurve(h).reverse(),
+    data: points,
     showSymbol: false,
     silent: true,
     z: 2,
@@ -129,12 +151,11 @@ ENTHALPY_VALUES.forEach((h, i) => {
 });
 
 // Constant wet-bulb lines (cyan, dotted, subtle).
-const WETBULB_VALUES = [5, 10, 15, 20, 25];
-WETBULB_VALUES.forEach((tw, i) => {
+data.wetBulb.forEach(({ tw, points }, i) => {
   series.push({
     name: i === 0 ? "Wet-bulb (°C)" : undefined,
     type: "line",
-    data: wetBulbCurve(tw).reverse(),
+    data: points,
     showSymbol: false,
     silent: true,
     z: 1,
@@ -151,12 +172,11 @@ WETBULB_VALUES.forEach((tw, i) => {
 });
 
 // Constant specific-volume lines (lavender, dashed), labelled at the bottom end.
-const VOLUME_VALUES = [0.78, 0.82, 0.86, 0.9, 0.94];
-VOLUME_VALUES.forEach((v, i) => {
+data.volume.forEach(({ v, points }, i) => {
   series.push({
     name: i === 0 ? "Specific volume (m³/kg)" : undefined,
     type: "line",
-    data: volumeCurve(v),
+    data: points,
     showSymbol: false,
     silent: true,
     z: 1,
@@ -173,8 +193,7 @@ VOLUME_VALUES.forEach((v, i) => {
 });
 
 // --- Comfort zone (20–26 °C, 30–60 % RH) ------------------------------------
-const comfortLow = wAtRH(20, 0.3);
-const comfortHigh = wAtRH(26, 0.6);
+const [comfortLo, comfortHi] = data.comfort;
 series.push({
   name: "Comfort zone",
   type: "line",
@@ -195,20 +214,18 @@ series.push({
     },
     data: [
       [
-        { xAxis: 20, yAxis: comfortLow },
-        { xAxis: 26, yAxis: comfortHigh },
+        { xAxis: comfortLo[0], yAxis: comfortLo[1] },
+        { xAxis: comfortHi[0], yAxis: comfortHi[1] },
       ],
     ],
   },
 });
 
 // --- Example HVAC process: cooling & dehumidification ------------------------
-const stateA = [30, wAtRH(30, 0.6)]; // warm, humid return air
-const stateB = [14, wAtRH(14, 0.95)]; // cooled, dehumidified supply air
 series.push({
   name: "Process path",
   type: "line",
-  data: [stateA, stateB],
+  data: data.process,
   z: 7,
   symbol: ["circle", "arrow"],
   symbolSize: [12, 16],
@@ -221,7 +238,7 @@ series.push({
     fontSize: 14,
     fontWeight: "bold",
     formatter: (p) =>
-      p.dataIndex === 0 ? "A · 30°C / 60%" : "B · 14°C / 95%",
+      p.dataIndex === 0 ? `A · ${STATE_A.t}°C / ${STATE_A.rh * 100}%` : `B · ${STATE_B.t}°C / ${STATE_B.rh * 100}%`,
     position: (p) => (p.dataIndex === 0 ? "right" : "left"),
   },
 });
