@@ -1,184 +1,144 @@
 // anyplot.ai
 // audiogram-clinical: Clinical Audiogram
-// Library: highcharts 12.6.0 | JavaScript 22.22.3
-// Quality: 92/100 | Updated: 2026-06-15
+// Library: Highcharts | Node
+// License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
+// Quality: pending | Updated: 2026-12-14
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
 
-// Semantic color exception: clinical convention — red = right ear, blue = left ear
-const RIGHT_COLOR = '#AE3030'; // Imprint slot 5 (matte red)
-const LEFT_COLOR  = '#4467A3'; // Imprint slot 3 (blue)
+// Semantic color exception: clinical convention — red = right ear, blue = left ear (Imprint palette)
+const RIGHT_COLOR = "#AE3030"; // Imprint slot 5 (matte red)
+const LEFT_COLOR = "#4467A3"; // Imprint slot 3 (blue)
 
 // Custom X-shaped marker symbol for the left ear (two diagonal strokes)
 Highcharts.SVGRenderer.prototype.symbols.xcross = function (x, y, w, h) {
-    return ['M', x, y, 'L', x + w, y + h, 'M', x + w, y, 'L', x, y + h];
+  return ["M", x, y, "L", x + w, y + h, "M", x + w, y, "L", x, y + h];
 };
 
-// Data: high-frequency sensorineural notch — typical noise-induced hearing loss pattern
-const frequencies = [125, 250, 500, 1000, 2000, 4000, 8000];
-const rightThresh = [10,  10,  15,  20,   30,   65,   75];  // dB HL, right ear
-const leftThresh  = [5,   10,  15,  25,   35,   70,   95];  // dB HL, left ear — 95 dB enters Profound zone
+// Constants: the audiogram's standard hearing-level range and severity bands (dB HL)
+const HL_MIN = -10;
+const HL_MAX = 120;
+const BANDS = [
+  { name: "Normal", from: HL_MIN, to: 25, rgb: "0,158,115", extra: 0 },
+  { name: "Mild", from: 25, to: 40, rgb: "221,204,119", extra: 0.03 },
+  { name: "Moderate", from: 40, to: 55, rgb: "189,130,51", extra: 0.04 },
+  { name: "Mod. Severe", from: 55, to: 70, rgb: "189,130,51", extra: 0.08 },
+  { name: "Severe", from: 70, to: 90, rgb: "174,48,48", extra: 0.09 },
+  { name: "Profound", from: 90, to: HL_MAX, rgb: "174,48,48", extra: 0.17 },
+];
 
-const rightData = frequencies.map((f, i) => [f, rightThresh[i]]);
-const leftData  = frequencies.map((f, i) => [f, leftThresh[i]]);
+// Columns: set these to your data's column names
+const FREQUENCY = "Frequency (Hz)"; // role: frequency
+const RIGHT = "Right Ear (O)"; // role: threshold_right
+const LEFT = "Left Ear (X)"; // role: threshold_left
+const LEVEL = "Hearing Level (dB HL)"; // role: extra
+
+// Data: replace this block with your own records, one object per test frequency
+// High-frequency sensorineural notch — typical noise-induced hearing loss pattern
+const data = [
+  { [FREQUENCY]: 125, [RIGHT]: 10, [LEFT]: 5 },
+  { [FREQUENCY]: 250, [RIGHT]: 10, [LEFT]: 10 },
+  { [FREQUENCY]: 500, [RIGHT]: 15, [LEFT]: 15 },
+  { [FREQUENCY]: 1000, [RIGHT]: 20, [LEFT]: 25 },
+  { [FREQUENCY]: 2000, [RIGHT]: 30, [LEFT]: 35 },
+  { [FREQUENCY]: 4000, [RIGHT]: 65, [LEFT]: 70 },
+  { [FREQUENCY]: 8000, [RIGHT]: 75, [LEFT]: 95 },
+];
+
+// Plot: reads only data and the constants above
+const rows = data.filter((d) => d[FREQUENCY] != null).sort((a, b) => a[FREQUENCY] - b[FREQUENCY]);
+const frequencies = rows.map((d) => d[FREQUENCY]);
+const earSeries = (name, key, color, symbol, dashStyle) => ({
+  name,
+  type: "line",
+  data: rows.filter((d) => d[key] != null).map((d) => [d[FREQUENCY], d[key]]),
+  color,
+  dashStyle,
+  lineWidth: 2,
+  marker: {
+    enabled: true,
+    symbol,
+    radius: 8,
+    lineWidth: 2.5,
+    lineColor: color,
+    fillColor: "transparent",
+  },
+});
 
 // Severity band fill — lighter on dark theme to avoid heavy banding on near-black bg
-const a = window.ANYPLOT_THEME === 'dark' ? 0.07 : 0.09;
+const a = t.theme === "dark" ? 0.07 : 0.09;
+const bandStyle = { color: t.inkSoft, fontSize: "13px", fontStyle: "italic" };
 
-Highcharts.chart('container', {
-    chart: {
-        backgroundColor: 'transparent',
-        animation: false,
-        style: { fontFamily: 'inherit' },
-        spacing: [20, 20, 20, 20],
-        plotBorderWidth: 0,
+Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
+  chart: {
+    backgroundColor: "transparent",
+    animation: false,
+    style: { fontFamily: "inherit" },
+    spacing: [20, 20, 20, 20],
+    plotBorderWidth: 0,
+  },
+  credits: { enabled: false },
+  colors: t.palette,
+
+  title: {
+    text: "audiogram-clinical · javascript · highcharts · anyplot.ai",
+    style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
+  },
+
+  xAxis: {
+    type: "logarithmic",
+    // Highcharts 13 keeps a logarithmic axis in log10 space: tickPositions take log10 values,
+    // and the limits get a hair of slack so the first and last tick are not dropped by rounding.
+    min: Math.min(...frequencies) * (1 - 1e-6),
+    max: Math.max(...frequencies) * (1 + 1e-6),
+    tickPositions: frequencies.map(Math.log10),
+    lineColor: t.inkSoft,
+    tickColor: t.inkSoft,
+    gridLineColor: t.grid,
+    gridLineWidth: 1,
+    title: { text: FREQUENCY, style: { color: t.inkSoft, fontSize: "16px" } },
+    labels: {
+      style: { color: t.inkSoft, fontSize: "14px" },
+      formatter() {
+        const v = this.value;
+        return v >= 1000 ? v / 1000 + "k" : String(v);
+      },
     },
-    credits: { enabled: false },
-    colors: t.palette,
+  },
 
-    title: {
-        text: 'audiogram-clinical · javascript · highcharts · anyplot.ai',
-        style: { color: t.ink, fontSize: '22px', fontWeight: '600' },
-    },
+  yAxis: {
+    reversed: true,
+    min: HL_MIN,
+    max: HL_MAX,
+    tickInterval: 10,
+    lineColor: t.inkSoft,
+    tickColor: t.inkSoft,
+    gridLineColor: t.grid,
+    gridLineWidth: 1,
+    title: { text: LEVEL, style: { color: t.inkSoft, fontSize: "16px" } },
+    labels: { style: { color: t.inkSoft, fontSize: "14px" }, format: "{value}" },
+    plotBands: BANDS.map((b) => ({
+      from: b.from,
+      to: b.to,
+      color: `rgba(${b.rgb},${a + b.extra})`,
+      label: { text: b.name, align: "right", x: -8, y: 14, style: bandStyle },
+    })),
+  },
 
-    xAxis: {
-        type: 'logarithmic',
-        min: 125,
-        max: 8000,
-        tickPositions: [125, 250, 500, 1000, 2000, 4000, 8000],
-        lineColor: t.inkSoft,
-        tickColor: t.inkSoft,
-        gridLineColor: t.grid,
-        gridLineWidth: 1,
-        title: {
-            text: 'Frequency (Hz)',
-            style: { color: t.inkSoft, fontSize: '16px' },
-        },
-        labels: {
-            style: { color: t.inkSoft, fontSize: '14px' },
-            formatter() {
-                const v = this.value;
-                return v >= 1000 ? (v / 1000) + 'k' : String(v);
-            },
-        },
-    },
+  legend: {
+    enabled: true,
+    itemStyle: { color: t.inkSoft, fontSize: "14px" },
+    itemHoverStyle: { color: t.ink },
+  },
 
-    yAxis: {
-        reversed: true,
-        min: -10,
-        max: 120,
-        tickInterval: 10,
-        lineColor: t.inkSoft,
-        tickColor: t.inkSoft,
-        gridLineColor: t.grid,
-        gridLineWidth: 1,
-        title: {
-            text: 'Hearing Level (dB HL)',
-            style: { color: t.inkSoft, fontSize: '16px' },
-        },
-        labels: {
-            style: { color: t.inkSoft, fontSize: '14px' },
-            format: '{value}',
-        },
-        plotBands: [
-            {
-                from: -10, to: 25,
-                color: `rgba(0,158,115,${a})`,
-                label: {
-                    text: 'Normal', align: 'right', x: -8, y: 14,
-                    style: { color: t.inkSoft, fontSize: '13px', fontStyle: 'italic' },
-                },
-            },
-            {
-                from: 25, to: 40,
-                color: `rgba(221,204,119,${a + 0.03})`,
-                label: {
-                    text: 'Mild', align: 'right', x: -8, y: 14,
-                    style: { color: t.inkSoft, fontSize: '13px', fontStyle: 'italic' },
-                },
-            },
-            {
-                from: 40, to: 55,
-                color: `rgba(189,130,51,${a + 0.04})`,
-                label: {
-                    text: 'Moderate', align: 'right', x: -8, y: 14,
-                    style: { color: t.inkSoft, fontSize: '13px', fontStyle: 'italic' },
-                },
-            },
-            {
-                from: 55, to: 70,
-                color: `rgba(189,130,51,${a + 0.08})`,
-                label: {
-                    text: 'Mod. Severe', align: 'right', x: -8, y: 14,
-                    style: { color: t.inkSoft, fontSize: '13px', fontStyle: 'italic' },
-                },
-            },
-            {
-                from: 70, to: 90,
-                color: `rgba(174,48,48,${a + 0.09})`,
-                label: {
-                    text: 'Severe', align: 'right', x: -8, y: 14,
-                    style: { color: t.inkSoft, fontSize: '13px', fontStyle: 'italic' },
-                },
-            },
-            {
-                from: 90, to: 120,
-                color: `rgba(174,48,48,${a + 0.17})`,
-                label: {
-                    text: 'Profound', align: 'right', x: -8, y: 14,
-                    style: { color: t.inkSoft, fontSize: '13px', fontStyle: 'italic' },
-                },
-            },
-        ],
-    },
+  tooltip: { enabled: false },
 
-    legend: {
-        enabled: true,
-        itemStyle: { color: t.inkSoft, fontSize: '14px' },
-        itemHoverStyle: { color: t.ink },
-    },
+  plotOptions: { series: { animation: false } },
 
-    tooltip: { enabled: false },
-
-    plotOptions: {
-        series: {
-            animation: false,
-        },
-    },
-
-    series: [
-        {
-            name: 'Right Ear (O)',
-            type: 'line',
-            data: rightData,
-            color: RIGHT_COLOR,
-            dashStyle: 'Solid',
-            lineWidth: 2,
-            marker: {
-                enabled: true,
-                symbol: 'circle',
-                radius: 8,
-                lineWidth: 2.5,
-                lineColor: RIGHT_COLOR,
-                fillColor: 'transparent',
-            },
-        },
-        {
-            name: 'Left Ear (X)',
-            type: 'line',
-            data: leftData,
-            color: LEFT_COLOR,
-            dashStyle: 'Dash',
-            lineWidth: 2,
-            marker: {
-                enabled: true,
-                symbol: 'xcross',
-                radius: 8,
-                lineWidth: 2.5,
-                lineColor: LEFT_COLOR,
-                fillColor: 'transparent',
-            },
-        },
-    ],
+  series: [
+    earSeries(RIGHT, RIGHT, RIGHT_COLOR, "circle", "Solid"),
+    earSeries(LEFT, LEFT, LEFT_COLOR, "xcross", "Dash"),
+  ],
 });
