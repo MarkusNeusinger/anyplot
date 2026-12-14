@@ -1,38 +1,39 @@
 // anyplot.ai
 // pp-basic: Probability-Probability (P-P) Plot
-// Library: echarts 5.5.1 | JavaScript 22.22.3
-// Quality: 90/100 | Created: 2026-06-09
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 81/100 | Updated: 2026-12-14
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data -------------------------------------------------------------------
-// Deterministic LCG for reproducibility (no seeded Math.random in browser)
-let rngState = 42;
+// Columns: set these to your data's column names
+const OBSERVED = "Observed value"; // role: observed
+const DISTRIBUTION = "Theoretical distribution"; // role: theoretical_distribution
+
+// Data: replace this block with your own records, one object per row
+// 200 process measurement samples with mild right skew (positive half-normal component)
+let rngState = 42; // deterministic LCG, since the browser has no seeded Math.random
 function lcgRand() {
   rngState = ((rngState * 1664525 + 1013904223) | 0) >>> 0;
   return rngState / 4294967296;
 }
-
 function randNormal() {
   const u1 = lcgRand();
   const u2 = lcgRand();
   return Math.sqrt(-2 * Math.log(u1 + 1e-10)) * Math.cos(2 * Math.PI * u2);
 }
-
-// 200 process measurement samples with mild right skew (positive half-normal component)
-const n = 200;
-const rawData = [];
-for (let i = 0; i < n; i++) {
+const data = Array.from({ length: 200 }, () => {
   const z = randNormal();
   const skew = Math.max(0, randNormal()) * 0.35;
-  rawData.push(z + skew);
-}
+  return { [OBSERVED]: z + skew, [DISTRIBUTION]: "normal" };
+});
 
-// Fit normal distribution parameters to the sample
-const mean = rawData.reduce((a, b) => a + b, 0) / n;
-const variance = rawData.reduce((a, b) => a + (b - mean) ** 2, 0) / n;
-const std = Math.sqrt(variance);
+// Plot: reads only data and the constants above
+// Fit a normal distribution to the sample
+const values = data.map((d) => d[OBSERVED]);
+const n = values.length;
+const mean = values.reduce((a, b) => a + b, 0) / n;
+const std = Math.sqrt(values.reduce((a, b) => a + (b - mean) ** 2, 0) / n);
 
 // Normal CDF via Abramowitz & Stegun 7.1.26 (|error| < 1.5e-7)
 function normalCDF(x) {
@@ -48,13 +49,11 @@ function normalCDF(x) {
 }
 
 // Sort and compute empirical CDF with Weibull plotting positions i/(n+1)
-const sorted = [...rawData].sort((a, b) => a - b);
+const sorted = [...values].sort((a, b) => a - b);
 const scatterData = sorted.map((x, i) => [normalCDF(x), (i + 1) / (n + 1)]);
 
-// --- Init -------------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option -----------------------------------------------------------------
 chart.setOption({
   animation: false,
   color: t.palette,
@@ -75,14 +74,15 @@ chart.setOption({
     itemGap: 24,
   },
 
-  // Equal margins so the grid area is square (1200 - 120 - 80 = 1000 each axis)
-  grid: { left: 120, right: 80, top: 90, bottom: 110 },
+  // Square grid area (1200 - 120 - 80 = 1000 wide, 1200 - 70 - 130 = 1000 tall); the
+  // bottom margin keeps the x-axis title clear of the legend
+  grid: { left: 120, right: 80, top: 70, bottom: 130 },
 
   xAxis: {
     type: "value",
     name: "Theoretical Cumulative Probability",
     nameLocation: "middle",
-    nameGap: 52,
+    nameGap: 42,
     nameTextStyle: { color: t.inkSoft, fontSize: 14 },
     min: 0,
     max: 1,
@@ -117,6 +117,7 @@ chart.setOption({
         [1, 1],
       ],
       symbol: "none",
+      itemStyle: { color: t.inkSoft },
       lineStyle: { color: t.inkSoft, width: 2.5, type: "dashed" },
       z: 1,
     },

@@ -1,7 +1,7 @@
 // anyplot.ai
 // polar-bar: Polar Bar Chart (Wind Rose)
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 80/100 | Updated: 2026-12-14
+// Quality: 81/100 | Updated: 2026-12-14
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
@@ -54,15 +54,12 @@ const radiusMax = Math.ceil(Math.max(...totals) / 10) * 10;
 
 const chart = echarts.init(document.getElementById("container"));
 
-// barMinHeight reserves a visible radial band for thin stack segments so the
-// calm-direction wind-speed colors stay distinguishable near the center.
 const series = bins.map((bin, binIndex) => ({
   itemStyle: { color: t.palette[binIndex] },
   name: bin,
   type: "bar",
   coordinateSystem: "polar",
   stack: "wind",
-  barMinHeight: 5,
   data: directions.map((dir) => valueOf(dir, bin)),
 }));
 
@@ -72,8 +69,8 @@ const series = bins.map((bin, binIndex) => ({
 // api.coord() applies the same angle/radius transform as the bars, so the
 // wedge lines up with the category bands.
 const peak = totals.indexOf(Math.max(...totals));
-const sectorStart = peak - 1.5;
-const sectorEnd = peak + 0.5;
+const sectorStart = peak - 1;
+const sectorEnd = peak + 2;
 const arcSamples = 24;
 const highlightSector = {
   // No `name`: keeps this annotation series out of the legend.
@@ -108,7 +105,7 @@ chart.setOption({
     itemHeight: 16,
     textStyle: { color: t.ink, fontSize: 15 },
   },
-  polar: { center: ["50%", "54%"], radius: "62%" },
+  polar: { center: ["50%", "54%"], radius: "73%" },
   angleAxis: {
     type: "category",
     data: directions,
