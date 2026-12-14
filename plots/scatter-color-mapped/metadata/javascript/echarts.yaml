@@ -2,88 +2,110 @@ library: echarts
 language: javascript
 specification_id: scatter-color-mapped
 created: '2026-09-05T13:51:43Z'
-updated: '2026-09-05T14:04:29Z'
+updated: '2026-12-14T17:12:16Z'
 generated_by: claude-sonnet
-workflow_run: 33969911907
+workflow_run: 49343264920
 issue: 2004
-language_version: 22.23.2
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-color-mapped/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-color-mapped/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-color-mapped/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-color-mapped/javascript/echarts/plot-dark.html
-quality_score: 90
+quality_score: 87
 review:
-  strengths: []
-  weaknesses: []
+  strengths:
+  - Native continuous visualMap bound to dimension 2 drives the point fill straight
+    from the data, with the Imprint sequential ramp built from the theme's marks stops
+    (t.seqMarks) sampled at 256 even steps through the library prompt's rampAt helper
+  - 'Theme-adaptive color bar: the light render runs green to deep navy-violet and
+    the dark render olive to green to pale lavender, so both ends of the ramp stay
+    visible against each page'
+  - 16 px markers at 0.75 opacity with a 1 px page-colored outline keep 220 points
+    readable and separable where they touch, and the colors still match the color
+    bar
+  - 'calculable: true gives the color bar draggable handles that filter the points
+    by temperature in the HTML view'
+  - Realistic, neutral Pacific sea-surface-temperature scenario whose color pattern
+    (warm near the equator, cool toward 40°N) reads at a glance
+  - Data zones with role constants, records keyed by them, and axis limits computed
+    from the data, so the file adapts to another table
+  weaknesses:
+  - 'SC-03 (both): the color bar carries only its two end labels, 17 and 31, so a
+    temperature cannot be read off a mid-ramp color → labelled round ticks across
+    the range (for example every 2 °C). Likely cause: the continuous visualMap shows
+    only its handle values; use a visualMap configuration whose labels span the range
+    (for example a piecewise visualMap with round 2 °C pieces) or another way to label
+    intermediate values.'
+  - 'Suggestion: the Warmest/Coldest markPoint rings could use t.inkSoft instead of
+    full ink so the callouts sit a step below the data in the hierarchy.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Title "scatter-color-mapped · javascript · echarts · anyplot.ai" centered at top in dark ink, clearly legible. "Longitude (°W)" and "Latitude (°N)" axis names in dark ink, tick labels in a softer dark gray. Subtle light-gray gridlines on both axes. Vertical colorbar ("Sea Surface Temp (°C)") on the right with min/max labels "17" and "31".
-      Data: 220 scatter points spanning the full green-to-blue imprint_seq range, from brand-green (~17°C, high-latitude stations) to blue (~29-31°C, near-equator stations). White-ish borders on markers for definition against the light background.
-      Legibility verdict: PASS — all text (title, axis names, tick labels, colorbar labels) reads clearly against the light background.
+      Background: warm off-white consistent with #FAF8F1, not pure white.
+      Chrome: centered title "scatter-color-mapped · javascript · echarts · anyplot.ai" in dark ink; axis titles "Longitude (°W)" (x, 110–170) and "Latitude (°N)" (y, −10–40) in dark ink; tick labels in soft dark grey; faint grid; a vertical color bar on the right titled "Sea Surface Temp (°C)" with end labels 31 (top) and 17 (bottom). Two ring callouts in ink: "Coldest 17.6°C" near (137, 39.6) and "Warmest 30.9°C" near (122, 6). All text readable.
+      Data: 220 circular points, ~32 px on the canvas, 0.75 opacity, thin page-colored outline; fill runs from the brand green #009E73 (cool, high latitude) through teal and blue to a deep navy-violet (warm, near the equator), the light-theme marks stops of imprint_seq. No point is lost against the page.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Same title, now in light/off-white ink, clearly legible. Axis names and tick labels rendered in light gray tones. Gridlines are subtle but visible against the dark background. Colorbar labels and title text are light-colored and readable.
-      Data: Same 220 points in the identical green-to-blue imprint_seq gradient as the light render — confirmed data colors are unchanged between themes, only the chrome (background, text, grid, marker border color) flipped.
-      Legibility verdict: PASS — no dark-on-dark or light-on-light failures observed; all text is clearly visible against the near-black surface.
+      Background: warm near-black consistent with #1A1A17, not pure black.
+      Chrome: title, axis titles, tick labels, color-bar title and end labels and both callout labels in light ink; ring callouts in light ink; grid subtle but visible. No dark-on-dark text.
+      Data: same 220 points at the same positions; the continuous ramp uses the dark-theme marks stops: olive at 17 °C through the brand green to pale blue-lavender at 31 °C, so the coldest olive point and the warmest pale points both stand out from the near-black page. Point outlines are near-black page color.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 22px, axis names 16px, tick/visualMap
-          text 14px); readable in both themes, no overflow or clipping
+        comment: Title 22, axis names 16, ticks and color-bar text 14, callouts 13
+          — all explicit and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlap; a few data markers touch in dense clusters but text
-          stays fully clear
+        comment: No text collisions; callout labels sit clear of the title and of
+          the points
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 220 points at symbolSize 20 with 0.85 opacity is visible and mostly
-          well-adapted to medium density; a few dense clusters overlap slightly
+        comment: 16 px markers at 0.75 opacity with page-colored outline suit 220
+          points; ramp ends visible on both pages
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq is a CVD-safe perceptually-uniform gradient; good contrast
-          against both surfaces
+        comment: Single-hue-progression ramp with monotone lightness; no red-green
+          reliance
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot area + colorbar use most of the canvas with balanced margins;
-          nothing cut off
+        comment: Plot area and color bar fill the landscape canvas; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Longitude (°W) / Latitude (°N) — descriptive with units, though the
-          negative-number + W-suffix combination is a minor convention nit
+        comment: Longitude (°W), Latitude (°N), Sea Surface Temp (°C) — descriptive
+          with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Uses imprint_seq (t.seq) correctly for single-polarity continuous
-          data; theme-correct backgrounds and chrome in both renders
+        comment: imprint_seq with the theme's marks stops (t.seqMarks) on scatter
+          marks; backgrounds and chrome theme-correct
     design_excellence:
-      score: 12
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -91,25 +113,25 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: 'Well-configured default: correct palette and border treatment, but
-          no strong custom hierarchy beyond that'
+        comment: 'Style-guide baseline: tokens, explicit sizes, title weight 500;
+          nothing decided beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: false
-        comment: L-shaped implicit axis lines, subtle gridlines, white-bordered markers
-          — some refinement visible
+        comment: Grid softened to 0.6 opacity and a wide right gutter giving the 500
+          px color bar room with its title above
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: false
-        comment: Color pattern visibly correlates with latitude (warm equatorial cluster
-          vs. cool high-latitude cluster), giving the viewer a discoverable insight
-          without explicit annotation
+        comment: 'Self-chosen focal points: the warmest and coldest stations ringed
+          and labelled with their values via markPoint, anchoring the equator-warm
+          / poleward-cool gradient'
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -117,28 +139,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct color-mapped scatter plot
+        comment: Color-mapped scatter
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Perceptually uniform colormap, labeled colorbar with units, moderate
-          marker size, transparency for overlap — all present
+        comment: Perceptually ordered Imprint ramp, labelled color bar with units
+          covering 17–31, moderate markers, mild transparency, outline (C1–C4 met)
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: x=longitude, y=latitude, color=temperature; full data range visible
-          on both axes
+        passed: false
+        comment: Axes fitted from the data with round limits; color bar labelled only
+          at its ends (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format exactly; colorbar substitutes appropriately
-          for a legend on single-series continuous data
+        comment: Mandated title format; color bar titled with variable and unit
     data_quality:
       score: 15
       max: 15
@@ -148,23 +169,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full continuum of color values represented, visualMap bounds set
-          from actual data min/max
+        comment: Full ramp used, clear spatial pattern plus noise, 220 points
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Sea-surface-temperature-by-coordinate is a real, neutral scientific
-          scenario directly matching the spec's suggested application
+        comment: Pacific sea-surface temperature stations — real, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 17-31°C SST range and -10 to 40°N / -170 to -110°W Pacific-basin
-          coordinates are physically plausible, with a correct warmer-near-equator
-          trend
+        comment: 17.6–30.9 °C between 10°S and 40°N is plausible; no Check values
+          in the spec
     code_quality:
       score: 10
       max: 10
@@ -174,32 +192,32 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports/data/init/option, no functions or classes
+        comment: Top-down zones; rampAt is the library prompt's helper and makeLcg
+          a seeded generator, neither deducts
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG (seed=42)
+        comment: Fixed-seed LCG (42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only the echarts global used, no extraneous imports
+        comment: Only the echarts global and tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake functionality
+        comment: No fake UI, nothing hand-computed that ECharts provides
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract respected, animation:false set, no explicit size/devicePixelRatio
-          passed
+        comment: Mount-node contract, animation:false, ECharts 6 API
     library_mastery:
       score: 7
       max: 10
@@ -209,24 +227,29 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Correct high-level setOption usage with continuous visualMap bound
-          to the color dimension
+        comment: 'visualMap with dimension: 2 maps the third array column declaratively;
+          markPoint with coord for the extremes'
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: visualMap.calculable enables an ECharts-distinctive interactive range
-          slider in the HTML detail view, not easily replicated in a static library
-  verdict: REJECTED
+        comment: calculable visualMap (draggable range filter in the HTML) and native
+          markPoint callouts
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-14T17:08:45Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
+  - custom-colormap
+  - annotations
+  - html-export
   patterns:
   - data-generation
   dataprep: []
   styling:
-  - custom-colormap
   - alpha-blending
   - edge-highlighting

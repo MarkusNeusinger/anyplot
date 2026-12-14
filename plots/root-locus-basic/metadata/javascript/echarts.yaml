@@ -2,9 +2,9 @@ library: echarts
 language: javascript
 specification_id: root-locus-basic
 created: '2026-06-18T01:52:02Z'
-updated: '2026-12-14T16:59:40Z'
+updated: '2026-12-14T17:08:00Z'
 generated_by: claude-sonnet
-workflow_run: 49340034557
+workflow_run: 49342200090
 issue: 4414
 language_version: 22.23.5
 library_version: 6.1.0
@@ -12,57 +12,45 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/root-locu
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/root-locus-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/root-locus-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/root-locus-basic/javascript/echarts/plot-dark.html
-quality_score: 81
+quality_score: 85
 review:
   strengths:
-  - 'Mathematically sound locus for G(s) = K/[s(s+1)(s+3)]: breakaway at -0.4514 (root
-    of 3s^2 + 8s + 3 = 0), third real root -3.0972 from Vieta, gain per row computed
-    as |s||s+1||s+3|, and the jw crossing found by interpolation at ±1.73 with K =
-    12'
-  - 'Legend glyphs match the marks: legend.data gives Root Locus a plain green line
-    icon via a path:// icon, the poles a path:// x glyph, and the crossings the ink-stroked
-    lavender diamond'
-  - Equal axis scaling derived from the data (yMax from the largest |imag|, xMax =
-    xMin + 2*yMax on a square 1000x1000 grid), so the omega_n = 2 circle renders round
-  - Theme tokens threaded through all chrome (t.ink titles, t.inkSoft ticks, t.grid
-    split lines and dashed reference lines); both renders read cleanly
-  - 'Text sizes match the ECharts prompt (title 22, axis titles 16, ticks 14, legend
-    16) and the semantic colours are clear: green locus, red open-loop poles, lavender
-    stability-boundary crossings with an ink stroke'
+  - 'Mathematically sound locus for G(s) = K/[s(s+1)(s+3)]: breakaway at -0.4514,
+    third real root -3.0972 from Vieta, gain per row computed as |s||s+1||s+3|, and
+    the jω crossing interpolated at ±1.73 with K = 12'
+  - 'Gain-direction arrows follow each branch tangent toward increasing K: the two
+    [-1, 0] arrows converge on the breakaway, the far-left arrow points to -∞, the
+    complex-pair arrows point up and down along the curve into the right half-plane'
+  - Damping grid labelled directly with ECharts endLabel ('ζ = 0.5' at both ray ends,
+    'ωn = 2' at the circle end) in the soft ink token, so the dashed references read
+    without a legend entry
+  - Equal axis scaling derived from the data on a square 1000x1000 grid, so the ωn
+    = 2 circle renders round and the ζ rays keep their true angle
+  - legend.data with per-entry icon overrides (a path:// line icon for the locus,
+    a path:// x glyph for the poles) and silent / legendHoverLink:false on decorative
+    series
+  - Theme tokens threaded through all chrome; axis titles now carry the s-plane units
+    σ (s⁻¹) and jω (rad/s)
   weaknesses:
-  - 'SC-02 (both): the gain-direction arrows point toward decreasing gain: the two
-    arrows on the real-axis segment [-1, 0] point away from the breakaway at -0.45
-    instead of toward it, the arrow at about -4.7 on the far-left branch points right
-    toward the -3 pole instead of toward -infinity, and the arrows on the complex
-    branches near (0.19, ±2.15) point roughly east, off the curve tangent → every
-    arrow along its branch in the direction of increasing K. Likely cause: symbolRotate
-    = atan2(dx, dy) (line 82) assumes clockwise rotation, while ECharts rotates symbols
-    counter-clockwise (atan2(-dx, dy) would match).'
-  - 'SC-04 (both): the dashed zeta = 0.5 rays and the omega_n = 2 circle have no key
-    or label, so a reader cannot tell which damping ratio and natural frequency they
-    mark → a direct label ("ζ = 0.5", "ωn = 2") or a legend entry for them. Likely
-    cause: the refLine series (lines 93-100) carry no name and no label.'
-  - 'VQ-06 (both): the axis titles "Real Axis" and "Imaginary Axis" carry no unit
-    → "Real Axis σ (s⁻¹)" and "Imaginary Axis jω (rad/s)". Likely cause: xAxis.name
-    / yAxis.name.'
-  - 'Suggestion: a few more constant-damping rays (for example ζ = 0.3, 0.7) and omega_n
-    circles (1, 3) would make the damping grid read as a grid rather than a single
-    reference pair.'
+  - 'Suggestion: the top ''ζ = 0.5'' end label sits right on the plot''s top border
+    line; a small label offset would give it breathing room.'
+  - 'Suggestion: a few more constant-damping rays (ζ = 0.3, 0.7) and ωn circles (1,
+    3) would make the damping grid read as a grid rather than a single reference pair.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white matching #FAF8F1, square 2400x2400 canvas.
-      Chrome: bold dark title "root-locus-basic · javascript · echarts · anyplot.ai" centred at the top; axis titles "Real Axis" and "Imaginary Axis" in dark ink; tick labels -6..2 and -4..4 in soft dark ink; subtle grey 1-unit grid; dark axis lines through the origin; legend at the bottom ("Root Locus" green line, "Open-Loop Poles" red x, "jω Crossings (K=12)" lavender diamond) — all readable.
-      Data: three locus branches in brand green #009E73 (real branch from -3 to -6, the [-1, 0] segment meeting at the breakaway near -0.45, and the mirrored complex pair rising into the right half-plane to about (1, ±3.7)); open-loop poles as red x marks at 0, -1, -3; lavender diamonds with an ink stroke at (0, ±1.73); green arrow heads on the branches (the real-axis ones point away from the breakaway and toward the -3 pole, the complex ones point roughly east); dashed light-grey ζ = 0.5 rays and an ωn = 2 circle behind the locus, round under equal scaling.
+      Chrome: bold dark title "root-locus-basic · javascript · echarts · anyplot.ai" centred at top; axis titles "Real Axis σ (s⁻¹)" and "Imaginary Axis jω (rad/s)" in dark ink; tick labels -6..2 and -4..4 in soft ink; subtle grey 1-unit grid; dark axis lines through the origin; legend at the bottom ("Root Locus" green line, "Open-Loop Poles" red x, "jω Crossings (K=12)" lavender diamond). Direct labels "ζ = 0.5" at the top and bottom ray ends and "ωn = 2" at the right end of the circle. All readable.
+      Data: three locus branches in #009E73 — the real branch from -3 to -6, the [-1, 0] segment meeting at the breakaway near -0.45, and the mirrored complex pair rising into the right half-plane to about (1, ±3.7); open-loop poles as red x marks at 0, -1, -3; ink-stroked lavender diamonds at (0, ±1.73); green arrowheads along the tangent toward increasing gain (both [-1,0] arrows toward the breakaway, the far-left one toward -∞, the complex ones up/down along the curve); dashed light-grey ζ rays and ωn circle behind the locus, round under equal scaling.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black matching #1A1A17.
-      Chrome: title and axis titles in light ink, tick labels in light soft ink, grid subtle and visible, axis lines light; legend text light — no dark-on-dark text anywhere.
-      Data: locus green, pole red, crossing lavender and arrow colours identical to the light render; the crossing diamonds' stroke flips to light ink; dashed reference lines take the dark grid token and stay visible behind the locus.
+      Chrome: title, axis titles and legend text in light ink; tick labels and the ζ / ωn end labels in light soft ink; grid subtle and visible; axis lines light. No dark-on-dark text.
+      Data: locus green, pole red, crossing lavender and arrow colours identical to the light render; the crossing diamonds' stroke flips to light ink; dashed reference lines use the dark grid token and stay visible behind the locus.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -70,8 +58,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22, axis titles 16, ticks 14, legend 16 px, all set explicitly
-          and at the ECharts references; readable in both themes
+        comment: Title 22, axis titles 16, ticks and end labels 14, legend 16 px,
+          set explicitly at the ECharts references; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -83,8 +71,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 3 px locus, 22 px pole x marks, 24 px stroked diamonds; legend glyphs
-          match the marks in both themes
+        comment: 3 px locus, 22 px pole x marks, 24 px stroked diamonds, 16 px arrows;
+          legend glyphs match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -96,14 +84,14 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Square plane fills the square canvas; margins hold title, ticks and
-          legend
+        comment: Square plane fills the square canvas; margins hold title, ticks,
+          legend and end labels
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Descriptive but no unit on the s-plane axes (defect line)
+        passed: true
+        comment: 'Descriptive axis titles with units: σ (s⁻¹), jω (rad/s)'
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -135,7 +123,7 @@ review:
         comment: The critical gain K=12 carried in the crossing legend entry, a focal
           value the Notes do not ask for
     spec_compliance:
-      score: 12
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -143,28 +131,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Standard root locus of one system, no asymptotes or callouts
+        comment: Standard root locus of one system; no asymptotes, callouts or second
+          locus
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: x poles, real-axis segments, crossings, damping grid and equal scaling
-          present; the gain arrows point toward decreasing gain (C2, defect line)
+        passed: true
+        comment: x poles, arrows toward increasing gain along each tangent, real-axis
+          segments, crossings, ζ/ωn grid and equal scaling all present
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Real on x, imaginary on y, axes derived from the data, round integer
-          ticks
+        comment: Real on x, imaginary on y, axes derived from the data with equal
+          scaling, round integer ticks
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title correct, legend matches; the ζ/ωn reference lines have no key
-          (defect line)
+        passed: true
+        comment: Title correct, legend matches; ζ and ωn reference lines labelled
+          directly via endLabel
     data_quality:
       score: 15
       max: 15
@@ -175,20 +164,20 @@ review:
         max: 6
         passed: true
         comment: Three branches, breakaway, complex pair crossing into the RHP, a
-          branch to -infinity; no zeros, which the spec makes conditional
+          branch to -∞; no zeros, which the spec makes conditional
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Canonical third-order plant from control textbooks
+        comment: Canonical third-order plant K/[s(s+1)(s+3)] from control textbooks
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: breakaway -0.4514 solves 3s^2+8s+3=0; crossing at ±1.73
-          read off the axis with K=12 computed by interpolation (line 69); third root
+        comment: 'Checked: breakaway -0.4514 solves 3s²+8s+3=0; crossing at ±1.73
+          (=√3) read off the axis with K=12 from interpolation (line 69); third root
           -3.0972 from the sum of roots'
     code_quality:
       score: 10
@@ -206,7 +195,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Deterministic
+        comment: Deterministic, analytic data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -224,7 +213,8 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: 'echarts.init on #container, animation false, harness saves'
+        comment: 'echarts.init on #container, animation false, harness saves PNG +
+          HTML'
     library_mastery:
       score: 6
       max: 10
@@ -235,7 +225,8 @@ review:
         max: 5
         passed: true
         comment: legend.data with per-entry icon overrides, silent/legendHoverLink:false
-          on decorative series, one legend name shared by three branch series
+          on decorative series, one legend name shared by three branch series; endLabel
+          to label the reference series directly
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -245,13 +236,14 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-14T16:54:31Z'
+  rendered_at: '2026-12-14T17:04:23Z'
 impl_tags:
   dependencies: []
   techniques:
-  - custom-legend
   - layer-composition
+  - custom-legend
   - manual-ticks
+  - annotations
   - html-export
   patterns:
   - data-generation
@@ -259,5 +251,4 @@ impl_tags:
   dataprep:
   - interpolation
   styling:
-  - publication-ready
-  - minimal-chrome
+  - grid-styling
