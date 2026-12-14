@@ -135,24 +135,34 @@ walk(root, 0);
 // graph aesthetic), which is the semantic-exception case in the style guide
 // — so frames don't follow the usual "first series is brand green" rule.
 const warmStops = [t.amber, t.palette[3], t.palette[4]];
-const lerp = (hexA, hexB, f) => {
-  const a = Highcharts.color(hexA).rgba;
-  const b = Highcharts.color(hexB).rgba;
-  const mix = [0, 1, 2].map((i) => Math.round(a[i] + (b[i] - a[i]) * f));
-  return `rgb(${mix[0]}, ${mix[1]}, ${mix[2]})`;
-};
 const hash = (str) => {
   let h = 0;
   for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0;
   return (h % 1000) / 1000;
 };
-// Blend two signals into the ramp position: `heat` (log-scaled share of total
-// samples) pulls hot frames toward the matte-red end; `hash(name)` keeps
-// same-share siblings visually distinct instead of collapsing them onto one shade.
-const warmColor = (name, share) => {
-  const heat = Math.min(1, Math.log1p(share * 12) / Math.log1p(12));
-  const f = heat * 0.65 + hash(name) * 0.35;
-  return f < 0.5 ? lerp(warmStops[0], warmStops[1], f * 2) : lerp(warmStops[1], warmStops[2], (f - 0.5) * 2);
+// The shade comes from the frame name alone, so no frame reads as a hot path:
+// the same name always lands on the same spot of the amber -> ochre -> red ramp.
+const warmColor = (name) => {
+  const f = hash(name);
+  const color = Highcharts.color;
+  return f < 0.5
+    ? color(warmStops[0]).tweenTo(color(warmStops[1]), f * 2)
+    : color(warmStops[1]).tweenTo(color(warmStops[2]), (f - 0.5) * 2);
+};
+// In-bar label ink follows the fill: whichever of the dark and light page inks
+// has the higher WCAG contrast against the frame color.
+const luminance = (css) => {
+  const [r, g, b] = Highcharts.color(css)
+    .rgba.slice(0, 3)
+    .map((v) => {
+      const c = v / 255;
+      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const labelInk = (fill) => {
+  const L = luminance(fill);
+  return (L + 0.05) / (luminance("#1A1A17") + 0.05) >= (luminance("#FAF8F1") + 0.05) / (L + 0.05) ? "#1A1A17" : "#FAF8F1";
 };
 
 const categories = Array.from({ length: maxDepth + 1 }, (_, i) => (i === 0 ? "Depth 0 · root" : `Depth ${i}`));
@@ -161,27 +171,27 @@ const series = frames.map((frame) => {
   const values = new Array(categories.length).fill(null);
   values[frame.depth] = frame.value;
   const widthFraction = frame.value / rootTotal;
+  const fill = frame.real ? warmColor(frame.name) : "transparent";
   return {
     type: "bar",
     name: frame.real ? frame.name : undefined,
     data: values,
     stack: "flame",
-    color: frame.real ? warmColor(frame.name, widthFraction) : "transparent",
+    color: fill,
     borderWidth: frame.real ? 1 : 0,
     borderColor: t.pageBg,
     enableMouseTracking: frame.real,
     showInLegend: false,
-    // Fixed dark ink, not theme-adaptive: the label is only ever shown once
-    // the post-render fit check below (chart.events.render) confirms it sits
-    // fully inside the warm data fill, which is constant across themes — it
-    // never sits on the theme-flipped page background/spacer border.
+    // Ink follows the fill, not the theme: the label only shows once the
+    // post-render fit check below confirms it sits inside the warm fill,
+    // which is the same in both themes.
     dataLabels: {
       enabled: frame.real && widthFraction > 0.02,
       inside: true,
       align: "center",
       verticalAlign: "middle",
       format: frame.name,
-      style: { color: "#1A1A17", fontSize: "13px", fontWeight: "500", textOutline: "none" },
+      style: { color: frame.real ? labelInk(fill) : t.ink, fontSize: "13px", fontWeight: "500", textOutline: "none" },
     },
   };
 });
