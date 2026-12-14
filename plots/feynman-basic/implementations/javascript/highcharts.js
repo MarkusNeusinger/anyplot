@@ -103,7 +103,7 @@ const data = [
   { [FROM]: { x: 0, y: 3.4 }, [TO]: A, [TYPE]: "gluon", [LABEL]: "g", [OFFSET]: { x: -4, y: -26 } },
   { [FROM]: { x: 0, y: -3.4 }, [TO]: B, [TYPE]: "gluon", [LABEL]: "g", [OFFSET]: { x: -4, y: 40 } },
   { [FROM]: A, [TO]: C, [TYPE]: "fermion", [LABEL]: "t", [OFFSET]: { x: 4, y: -24 } },
-  { [FROM]: C, [TO]: B, [TYPE]: "fermion", [LABEL]: "t", [OFFSET]: { x: 4, y: 40 } },
+  { [FROM]: C, [TO]: B, [TYPE]: "fermion", [LABEL]: "t", [OFFSET]: { x: 4, y: 54 } },
   { [FROM]: B, [TO]: A, [TYPE]: "fermion", [LABEL]: "t", [OFFSET]: { x: -26, y: 8 } },
   { [FROM]: C, [TO]: D, [TYPE]: "boson", [LABEL]: "H", [OFFSET]: { x: 0, y: -22 } },
   { [FROM]: D, [TO]: E, [TYPE]: "fermion", [LABEL]: "t", [OFFSET]: { x: -24, y: -14 } },
