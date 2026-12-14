@@ -76,6 +76,7 @@ const meanLineSeries = {
   z: 5,
   data: categoryMeans,
   encode: { x: 0, y: 1 },
+  itemStyle: { color: t.inkSoft },
   renderItem: (params, api) => {
     const point = api.coord([api.value(0), api.value(1)]);
     return {
@@ -97,10 +98,23 @@ chart.setOption({
     left: "center",
     textStyle: { color: t.ink, fontSize: 22, fontWeight: 500 },
   },
-  grid: { left: 100, right: 60, top: 100, bottom: 90 },
+  legend: {
+    data: ["Group Mean"],
+    top: 52,
+    right: 60,
+    icon: "path://M0,4 h5 v2 h-5 z M8,4 h5 v2 h-5 z M16,4 h5 v2 h-5 z",
+    itemWidth: 30,
+    itemHeight: 10,
+    textStyle: { color: t.ink, fontSize: 16 },
+  },
+  grid: { left: 100, right: 60, top: 100, bottom: 100 },
   xAxis: {
     type: "category",
     data: methods,
+    name: METHOD,
+    nameLocation: "middle",
+    nameGap: 42,
+    nameTextStyle: { color: t.ink, fontSize: 16 },
     axisLabel: { color: t.inkSoft, fontSize: 14 },
     axisLine: { lineStyle: { color: t.inkSoft } },
     axisTick: { show: false },
