@@ -226,6 +226,11 @@ chart.setOption({
             lineStyle: { color: t.palette[4], type: "dashed", width: 2 },
           },
           {
+            yAxis: LCL_r,
+            label: limitLabel(LCL, LCL_r, t.palette[4]),
+            lineStyle: { color: t.palette[4], type: "dashed", width: 2 },
+          },
+          {
             yAxis: rBar,
             label: limitLabel(CENTER, rBar, t.ink),
             lineStyle: { color: t.ink, type: "solid", width: 2 },
