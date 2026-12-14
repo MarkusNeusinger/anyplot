@@ -1,7 +1,7 @@
 // anyplot.ai
 // flamegraph-basic: Flame Graph for Performance Profiling
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: pending | Updated: 2026-12-13
+// Quality: 86/100 | Updated: 2026-12-14
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
