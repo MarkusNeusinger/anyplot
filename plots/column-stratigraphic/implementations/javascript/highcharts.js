@@ -1,44 +1,46 @@
 // anyplot.ai
 // column-stratigraphic: Stratigraphic Column with Lithology Patterns
-// Library: highcharts 12.6.0 | JavaScript 22.22.3
-// Quality: 92/100 | Created: 2026-06-17
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 90/100 | Updated: 2026-12-14
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: synthetic borehole section, top → bottom, depth increasing downward
-// `top`/`bottom` are depths below surface in metres. Lithology drives the fill
-// pattern; the tint is assigned in canonical Imprint order by first appearance.
-const layers = [
-  { litho: "sandstone", formation: "Navajo Fm", age: "Jurassic · 190 Ma", top: 0, bottom: 45 },
-  { litho: "shale", formation: "Carmel Fm", age: "Jurassic · 170 Ma", top: 45, bottom: 80 },
-  { litho: "limestone", formation: "Kaibab Fm", age: "Permian · 270 Ma", top: 80, bottom: 140 },
-  { litho: "siltstone", formation: "Toroweap Fm", age: "Permian · 275 Ma", top: 140, bottom: 175 },
-  { litho: "sandstone", formation: "Coconino Fm", age: "Permian · 280 Ma", top: 175, bottom: 230 },
-  { litho: "shale", formation: "Hermit Fm", age: "Permian · 285 Ma", top: 230, bottom: 262 },
-  { litho: "conglomerate", formation: "Supai Group", age: "Pennsylvanian · 310 Ma", top: 262, bottom: 300 },
-  { litho: "limestone", formation: "Redwall Ls", age: "Mississippian · 340 Ma", top: 300, bottom: 360 },
-  { litho: "mudstone", formation: "Bright Angel Sh", age: "Cambrian · 510 Ma", top: 360, bottom: 398 },
+// Columns: set these to your data's column names
+const TOP = "Top depth (m)"; // role: top
+const BOTTOM = "Bottom depth (m)"; // role: bottom
+const LITHOLOGY = "Lithology"; // role: lithology
+const FORMATION = "Formation"; // role: formation
+const AGE = "Age"; // role: age
+
+// Data: replace this block with your own layers, one object per row, top to bottom
+const data = [
+  { [TOP]: 0, [BOTTOM]: 45, [LITHOLOGY]: "sandstone", [FORMATION]: "Navajo Fm", [AGE]: "Jurassic · 190 Ma" },
+  { [TOP]: 45, [BOTTOM]: 80, [LITHOLOGY]: "shale", [FORMATION]: "Carmel Fm", [AGE]: "Jurassic · 170 Ma" },
+  { [TOP]: 80, [BOTTOM]: 140, [LITHOLOGY]: "limestone", [FORMATION]: "Kaibab Fm", [AGE]: "Permian · 270 Ma" },
+  { [TOP]: 140, [BOTTOM]: 175, [LITHOLOGY]: "siltstone", [FORMATION]: "Toroweap Fm", [AGE]: "Permian · 275 Ma" },
+  { [TOP]: 175, [BOTTOM]: 230, [LITHOLOGY]: "sandstone", [FORMATION]: "Coconino Fm", [AGE]: "Permian · 280 Ma" },
+  { [TOP]: 230, [BOTTOM]: 262, [LITHOLOGY]: "shale", [FORMATION]: "Hermit Fm", [AGE]: "Permian · 285 Ma" },
+  { [TOP]: 262, [BOTTOM]: 300, [LITHOLOGY]: "conglomerate", [FORMATION]: "Supai Group", [AGE]: "Pennsylvanian · 310 Ma" },
+  { [TOP]: 300, [BOTTOM]: 360, [LITHOLOGY]: "limestone", [FORMATION]: "Redwall Ls", [AGE]: "Mississippian · 340 Ma" },
+  { [TOP]: 360, [BOTTOM]: 398, [LITHOLOGY]: "mudstone", [FORMATION]: "Bright Angel Sh", [AGE]: "Cambrian · 510 Ma" },
 ];
 
-const total = layers[layers.length - 1].bottom; // deepest depth = stack height
+// Plot: reads only data and the constants above
+const total = Math.max(...data.map((d) => d[BOTTOM])); // deepest depth = stack height
 
 // Assign an Imprint tint to each lithology by order of first appearance
-// (first categorical series is therefore always #009E73 — palette[0]).
-const lithoOrder = [];
-layers.forEach((l) => {
-  if (!lithoOrder.includes(l.litho)) lithoOrder.push(l.litho);
-});
+// (first categorical series is therefore always #009E73, palette[0]).
+const lithoOrder = [...new Set(data.map((d) => d[LITHOLOGY]))];
 const tintFor = {};
 lithoOrder.forEach((k, i) => {
   tintFor[k] = t.palette[i % t.palette.length];
 });
 
-const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+const cap = (s) => String(s ?? "Unknown").replace(/^./, (c) => c.toUpperCase());
 
-// --- SVG pattern texture per lithology (approximating FGDC/USGS symbols).
-// Each entry returns the foreground texture children; the harness injects them
-// into the chart's <defs> after load so the `url(#litho-*)` fills resolve.
+// SVG pattern texture per lithology (approximating FGDC/USGS symbols). The
+// `load` event injects them into the chart's <defs> so `url(#litho-*)` fills resolve.
 const dot = (x, y, r) => ({ tag: "circle", attrs: { cx: x, cy: y, r, fill: t.ink, "fill-opacity": 0.7 } });
 const seg = (x1, y1, x2, y2, w) => ({
   tag: "line",
@@ -63,24 +65,26 @@ const TEXTURE = {
   // Fine horizontal lines → mudstone
   mudstone: { w: 8, h: 6, kids: [seg(0, 3, 8, 3, 0.8)] },
 };
+// A lithology without a named symbol takes the next texture in turn.
+const textureFor = (k, i) => TEXTURE[k] ?? Object.values(TEXTURE)[i % Object.keys(TEXTURE).length];
 
-// --- Build one stacked series per layer (single category column). With the
-// y-axis reversed + normal stacking, series[0] (the shallowest layer) sits at
-// the top, so depth increases downward as required.
+// One stacked series per layer (single category column). With the y-axis
+// reversed + normal stacking, series[0] (the shallowest layer) sits at the top.
 const seen = new Set();
-const series = layers.map((l) => {
-  const firstOfKind = !seen.has(l.litho);
-  seen.add(l.litho);
+const series = data.map((d) => {
+  const firstOfKind = !seen.has(d[LITHOLOGY]);
+  seen.add(d[LITHOLOGY]);
   return {
-    name: cap(l.litho),
-    color: `url(#litho-${l.litho})`,
+    name: cap(d[LITHOLOGY]),
+    color: `url(#litho-${lithoOrder.indexOf(d[LITHOLOGY])})`,
     showInLegend: firstOfKind,
-    data: [{ y: l.bottom - l.top, formation: l.formation, age: l.age }],
+    data: [{ y: d[BOTTOM] - d[TOP], formation: d[FORMATION], age: d[AGE] }],
   };
 });
 
 // --- Chart ------------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "column",
     backgroundColor: "transparent",
@@ -92,10 +96,10 @@ Highcharts.chart("container", {
       // fills resolve (the core bundle ships no pattern-fill module).
       load() {
         const R = this.renderer;
-        lithoOrder.forEach((k) => {
-          const tex = TEXTURE[k];
+        lithoOrder.forEach((k, i) => {
+          const tex = textureFor(k, i);
           const pat = R.createElement("pattern").attr({
-            id: `litho-${k}`,
+            id: `litho-${i}`,
             patternUnits: "userSpaceOnUse",
             width: tex.w,
             height: tex.h,
@@ -111,11 +115,11 @@ Highcharts.chart("container", {
         // fills the otherwise-empty left band and satisfies the spec hint that
         // age/period names belong on the left side.
         const periods = [];
-        layers.forEach((l) => {
-          const name = l.age.split(" · ")[0];
+        data.forEach((d) => {
+          const name = String(d[AGE] ?? "").split(" · ")[0];
           const prev = periods[periods.length - 1];
-          if (prev && prev.name === name) prev.bottom = l.bottom;
-          else periods.push({ name, top: l.top, bottom: l.bottom });
+          if (prev && prev.name === name) prev.bottom = d[BOTTOM];
+          else periods.push({ name, top: d[TOP], bottom: d[BOTTOM] });
         });
         const yA = this.yAxis[0];
         const xLine = this.plotLeft + 34; // vertical spine of the bracket
@@ -161,7 +165,7 @@ Highcharts.chart("container", {
     labels: { format: "{value} m", style: { color: t.inkSoft, fontSize: "14px" } },
   },
   legend: {
-    title: { text: "Lithology", style: { color: t.ink, fontSize: "14px", fontWeight: "600" } },
+    title: { text: LITHOLOGY, style: { color: t.ink, fontSize: "14px", fontWeight: "600" } },
     layout: "vertical",
     align: "right",
     verticalAlign: "middle",
@@ -206,8 +210,8 @@ Highcharts.chart("container", {
           return (
             `<div style="text-align:center;background:${t.pageBg}d9;border:1px solid ${t.grid};` +
             `border-radius:5px;padding:3px 10px;white-space:nowrap;">` +
-            `<span style="color:${t.ink};font-weight:600;font-size:13px;">${formation}</span><br>` +
-            `<span style="color:${t.inkSoft};font-size:11px;">${age}</span></div>`
+            `<span style="color:${t.ink};font-weight:600;font-size:15px;">${formation}</span><br>` +
+            `<span style="color:${t.inkSoft};font-size:12px;">${age}</span></div>`
           );
         },
         style: { textOutline: "none" },
