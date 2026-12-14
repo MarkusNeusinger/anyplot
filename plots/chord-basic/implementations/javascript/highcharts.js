@@ -12,28 +12,59 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: annual migration flows between 6 continents (thousands/year) ------
-// matrix[i][j] = people moving FROM continent i TO continent j. Deterministic,
-// in-memory. Diagonal is 0 (internal moves are not inter-continental flows).
-const labels = [
-  "Africa",
-  "Asia",
-  "Europe",
-  "N. America",
-  "S. America",
-  "Oceania",
+// Columns: set these to your data's column names
+const SOURCE = "Origin"; // role: source
+const TARGET = "Destination"; // role: target
+const VALUE = "Migrants (thousands/year)"; // role: value
+
+// Data: annual migration flows between 6 continents, one record per directed
+// flow. Replace this block with your own records.
+const data = [
+  { [SOURCE]: "Africa", [TARGET]: "Asia", [VALUE]: 120 },
+  { [SOURCE]: "Africa", [TARGET]: "Europe", [VALUE]: 380 },
+  { [SOURCE]: "Africa", [TARGET]: "N. America", [VALUE]: 90 },
+  { [SOURCE]: "Africa", [TARGET]: "S. America", [VALUE]: 20 },
+  { [SOURCE]: "Africa", [TARGET]: "Oceania", [VALUE]: 15 },
+  { [SOURCE]: "Asia", [TARGET]: "Africa", [VALUE]: 60 },
+  { [SOURCE]: "Asia", [TARGET]: "Europe", [VALUE]: 450 },
+  { [SOURCE]: "Asia", [TARGET]: "N. America", [VALUE]: 520 },
+  { [SOURCE]: "Asia", [TARGET]: "S. America", [VALUE]: 40 },
+  { [SOURCE]: "Asia", [TARGET]: "Oceania", [VALUE]: 180 },
+  { [SOURCE]: "Europe", [TARGET]: "Africa", [VALUE]: 110 },
+  { [SOURCE]: "Europe", [TARGET]: "Asia", [VALUE]: 90 },
+  { [SOURCE]: "Europe", [TARGET]: "N. America", [VALUE]: 320 },
+  { [SOURCE]: "Europe", [TARGET]: "S. America", [VALUE]: 70 },
+  { [SOURCE]: "Europe", [TARGET]: "Oceania", [VALUE]: 95 },
+  { [SOURCE]: "N. America", [TARGET]: "Africa", [VALUE]: 40 },
+  { [SOURCE]: "N. America", [TARGET]: "Asia", [VALUE]: 70 },
+  { [SOURCE]: "N. America", [TARGET]: "Europe", [VALUE]: 150 },
+  { [SOURCE]: "N. America", [TARGET]: "S. America", [VALUE]: 110 },
+  { [SOURCE]: "N. America", [TARGET]: "Oceania", [VALUE]: 30 },
+  { [SOURCE]: "S. America", [TARGET]: "Africa", [VALUE]: 15 },
+  { [SOURCE]: "S. America", [TARGET]: "Asia", [VALUE]: 25 },
+  { [SOURCE]: "S. America", [TARGET]: "Europe", [VALUE]: 90 },
+  { [SOURCE]: "S. America", [TARGET]: "N. America", [VALUE]: 280 },
+  { [SOURCE]: "S. America", [TARGET]: "Oceania", [VALUE]: 10 },
+  { [SOURCE]: "Oceania", [TARGET]: "Africa", [VALUE]: 10 },
+  { [SOURCE]: "Oceania", [TARGET]: "Asia", [VALUE]: 60 },
+  { [SOURCE]: "Oceania", [TARGET]: "Europe", [VALUE]: 70 },
+  { [SOURCE]: "Oceania", [TARGET]: "N. America", [VALUE]: 50 },
+  { [SOURCE]: "Oceania", [TARGET]: "S. America", [VALUE]: 15 },
 ];
-// prettier-ignore
-const matrix = [
-  //  Af   As   Eu   NA   SA   Oc
-  [    0, 120, 380,  90,  20,  15 ], // Africa
-  [   60,   0, 450, 520,  40, 180 ], // Asia
-  [  110,  90,   0, 320,  70,  95 ], // Europe
-  [   40,  70, 150,   0, 110,  30 ], // N. America
-  [   15,  25,  90, 280,   0,  10 ], // S. America
-  [   10,  60,  70,  50,  15,   0 ], // Oceania
+
+// Plot: reads only data and the constants above
+const labels = [
+  ...new Set(data.flatMap((d) => [d[SOURCE], d[TARGET]])),
 ];
 const n = labels.length;
+// matrix[i][j] = flow FROM labels[i] TO labels[j]; absent pairs are 0.
+const matrix = labels.map((a) =>
+  labels.map((b) =>
+    data
+      .filter((d) => d[SOURCE] === a && d[TARGET] === b && d[VALUE] != null)
+      .reduce((sum, d) => sum + d[VALUE], 0),
+  ),
+);
 
 // Each continent is an abstract category, so the Imprint palette is used in
 // canonical order — Africa = brand green (palette[0]).
@@ -65,6 +96,7 @@ for (let i = 0; i < n; i++) {
 
 // --- Build the chart shell, then draw with the SVG renderer ------------------
 const chart = Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     backgroundColor: "transparent",
     animation: false,
@@ -81,7 +113,7 @@ const chart = Highcharts.chart("container", {
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
   subtitle: {
-    text: "Annual migration flows between continents — ribbon width ∝ migrants (thousands), coloured by origin",
+    text: `Annual migration flows between continents — ribbon width ∝ ${VALUE.toLowerCase()}, coloured by origin`,
     style: { color: t.inkSoft, fontSize: "14px" },
   },
   xAxis: { visible: false },
