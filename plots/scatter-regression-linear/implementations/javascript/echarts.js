@@ -1,11 +1,11 @@
 // anyplot.ai
 // scatter-regression-linear: Scatter Plot with Linear Regression
-// Library: echarts 6.1.0 | JavaScript 22.23.1
-// Quality: 89/100 | Created: 2026-08-05
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 87/100 | Updated: 2026-12-14
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic mulberry32 PRNG) ------------------------
+// Seeded generator: the browser has no seedable Math.random
 function mulberry32(seed) {
   return function () {
     seed = (seed + 0x6d2b79f5) | 0;
@@ -14,27 +14,30 @@ function mulberry32(seed) {
     return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
   };
 }
+
+// Columns: set these to your data's column names
+const AD_SPEND = "Advertising Spend ($1,000s)"; // role: x
+const SALES = "Weekly Sales Revenue ($1,000s)"; // role: y
+
+// Data: replace this block with your own records, one object per row
 const rng = mulberry32(42);
 const randNormal = () => {
   const u1 = Math.max(rng(), 1e-9);
   const u2 = rng();
   return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
 };
+const data = Array.from({ length: 70 }, () => {
+  const spend = 5 + rng() * 55;
+  return {
+    [AD_SPEND]: spend,
+    [SALES]: Math.max(8, 35 + 4.8 * spend + randNormal() * 32),
+  };
+});
 
-const n = 70;
-const trueSlope = 4.8;
-const trueIntercept = 35;
-const adSpend = [];
-const salesRevenue = [];
-for (let i = 0; i < n; i++) {
-  const spend = 5 + rng() * 55; // $1,000s of weekly ad spend
-  const revenue = Math.max(
-    8,
-    trueIntercept + trueSlope * spend + randNormal() * 32,
-  );
-  adSpend.push(spend);
-  salesRevenue.push(revenue);
-}
+// Plot: reads only data and the constants above
+const adSpend = data.map((d) => d[AD_SPEND]);
+const salesRevenue = data.map((d) => d[SALES]);
+const n = data.length;
 
 // --- Ordinary least squares fit + 95% confidence band -----------------------
 const meanX = adSpend.reduce((a, b) => a + b, 0) / n;
@@ -105,7 +108,7 @@ chart.setOption({
   grid: { left: 110, right: 80, top: 120, bottom: 90 },
   xAxis: {
     type: "value",
-    name: "Advertising Spend ($1,000s)",
+    name: AD_SPEND,
     nameLocation: "middle",
     nameGap: 45,
     nameTextStyle: { color: t.ink, fontSize: 16 },
@@ -115,7 +118,7 @@ chart.setOption({
   },
   yAxis: {
     type: "value",
-    name: "Weekly Sales Revenue ($1,000s)",
+    name: SALES,
     nameLocation: "middle",
     nameGap: 70,
     nameTextStyle: { color: t.ink, fontSize: 16 },
@@ -149,7 +152,7 @@ chart.setOption({
       type: "scatter",
       data: adSpend.map((x, i) => [x, salesRevenue[i]]),
       symbolSize: 12,
-      itemStyle: { color: t.palette[0], opacity: 0.55 },
+      itemStyle: { color: t.palette[0], opacity: 0.55, borderColor: t.pageBg, borderWidth: 1 },
     },
     {
       name: "Linear fit",
