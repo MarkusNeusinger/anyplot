@@ -13,26 +13,36 @@ const t = window.ANYPLOT_TOKENS;
 // the standard ISO/IEC 16022 Annex F "utah" corner-wrap algorithm). Row 0 and
 // the last column carry the alternating timing pattern; column 0 and the
 // last row carry the solid L-shaped finder pattern.
-const DM_MATRIX = [
-  [1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,1],
-  [1,0,1,0,1,1,0,0,1,0,1,0,1,1,1,0],
-  [1,0,0,0,0,1,0,1,0,1,1,0,1,0,0,1],
-  [1,1,1,0,0,0,0,1,0,0,1,1,0,0,1,0],
-  [1,0,0,1,0,1,0,0,0,0,0,0,1,1,0,1],
-  [1,0,0,0,1,1,1,0,0,1,1,1,0,0,1,0],
-  [1,0,1,0,1,0,1,0,0,1,0,1,1,0,1,1],
-  [1,1,1,1,0,0,0,0,0,1,0,0,1,1,0,0],
-  [1,1,1,1,1,1,0,1,0,0,1,0,1,0,0,1],
-  [1,1,0,0,1,0,0,0,1,1,1,0,0,0,1,0],
-  [1,1,0,0,1,0,0,0,1,0,1,0,0,0,0,1],
-  [1,1,0,0,1,1,0,1,0,1,1,0,1,0,0,0],
-  [1,1,0,0,0,1,1,0,0,0,0,0,0,0,0,1],
-  [1,0,1,1,1,0,1,0,0,1,0,1,0,1,0,0],
-  [1,0,1,0,1,0,1,0,0,1,0,0,0,0,1,1],
-  [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
-];
+// Columns: set these to your data's column names
+const CONTENT = "Content"; // role: content
+const SIZE = "Size"; // role: size
+const MODULES = "Modules"; // the encoded ECC 200 module grid, one string of 0/1 per row
 
-const ENCODED_CONTENT = "SERIAL:12345678";
+// Data
+const MODULE_ROWS = [
+  "1010101010101011",
+  "1010110010101110",
+  "1000010101101001",
+  "1110000100110010",
+  "1001010000001101",
+  "1000111001110010",
+  "1010101001011011",
+  "1111000001001100",
+  "1111110100101001",
+  "1100100011100010",
+  "1100100010100001",
+  "1100110101101000",
+  "1100011000000001",
+  "1011101001010100",
+  "1010101001000011",
+  "1111111111111111",
+];
+const data = [{ [CONTENT]: "SERIAL:12345678", [SIZE]: "16x16", [MODULES]: MODULE_ROWS }];
+
+// Plot
+const ENCODED_CONTENT = data[0][CONTENT];
+const DM_MATRIX = data[0][MODULES].map((line) => [...line].map(Number));
+const dmSize = DM_MATRIX.length; // modules per side
 const TITLE = "datamatrix-basic · javascript · highcharts · anyplot.ai";
 
 // Module colors: dark ink on cream (light) / near-white on near-black (dark)
@@ -43,6 +53,7 @@ const DM_BG = t.elevatedBg;
 
 // Chart — square, transparent background, no axes
 const chart = Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     backgroundColor: "transparent",
     animation: false,
@@ -57,7 +68,7 @@ const chart = Highcharts.chart("container", {
     margin: 20,
   },
   subtitle: {
-    text: "Encodes: " + ENCODED_CONTENT + "  |  16×16 modules  ·  ECC 200",
+    text: "Encodes: " + ENCODED_CONTENT + "  |  " + dmSize + "×" + dmSize + " modules  ·  ECC 200",
     style: { color: t.inkSoft, fontSize: "14px" },
   },
   xAxis: { visible: false },
@@ -68,7 +79,6 @@ const chart = Highcharts.chart("container", {
 });
 
 // Draw the Data Matrix using the Highcharts SVG renderer
-const dmSize = DM_MATRIX.length; // 16 modules
 const quietZone = 3; // >= 1 module quiet zone required for reliable scanning
 const totalMods = dmSize + 2 * quietZone;
 
