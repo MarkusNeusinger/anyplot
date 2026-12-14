@@ -2,133 +2,124 @@ library: highcharts
 language: javascript
 specification_id: frequency-polygon-basic
 created: '2026-09-02T00:49:37Z'
-updated: '2026-09-02T01:04:08Z'
+updated: '2026-12-14T22:12:18Z'
 generated_by: claude-sonnet
-workflow_run: 33576661392
+workflow_run: 49404341771
 issue: 3418
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/frequency-polygon-basic/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/frequency-polygon-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/frequency-polygon-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/frequency-polygon-basic/javascript/highcharts/plot-dark.html
-quality_score: 88
+quality_score: 82
 review:
   strengths:
-  - Distinctive Highcharts xAxis.plotLines feature marks each group's mean reaction
-    time directly on the axis, giving the chart a clear storytelling focal point (the
-    dose-response shift).
-  - 'Correct frequency-polygon construction: bin edges are shared across all three
-    groups and each polygon is closed to zero at both ends via padding bins, exactly
-    as the spec requests.'
-  - Redundant color + dashStyle (solid/short-dash/short-dot) encoding keeps the three
-    overlapping groups distinguishable even without color, satisfying the spec's 'distinct
-    line colors and/or styles' note.
-  - Theme-adaptive chrome is correctly threaded through in both renders; Imprint palette
-    applied in canonical order with the brand green first.
-  - Clean, deterministic, appropriately simple code with a seeded LCG generator for
-    reproducibility.
+  - 'Correct frequency-polygon construction: bin edges derived once from all values
+    and shared across groups (lines 41-45), vertices at bin midpoints, and one padded
+    empty bin on each side closes every polygon on the zero baseline.'
+  - Redundant color + dashStyle encoding (solid / dash / dot) keeps the three crossing
+    polygons traceable in both themes without relying on hue.
+  - 'Adaptable structure: role constants, one Data block of records and plot code
+    that reads only data and the constants; groups and bin range come from the data.'
+  - Theme tokens threaded through all chrome and the color scheme pinned with palette.colorScheme,
+    so both renders are theme-correct.
   weaknesses:
-  - The 'High dose mean' plotLine label overlaps the High-dose series' own peak marker
-    (~470ms, frequency ≈94) in both light and dark renders — the marker dot sits inside
-    the rotated label text, partially obscuring both. Offset the plotLine label (e.g.
-    increase the y offset further, right-align it past the peak, or move mean labels
-    to the bottom of the axis) so it clears the series' own peak.
-  - The rotated mean-line labels are quite small (11px CSS) relative to the 3200px
-    canvas — a slightly larger size would improve mobile legibility without adding
-    clutter.
+  - 'Suggestion: enable a shared tooltip (tooltip: { shared: true }) in the HTML so
+    the per-bin counts of all three groups can be read on hover; it is disabled now.'
+  - 'Suggestion: the marker options are set twice, in plotOptions.area.marker and
+    in each series'' marker; one place would do.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 (not pure white).
-      Chrome: Title "frequency-polygon-basic · javascript · highcharts · anyplot.ai" in bold dark ink, clearly visible at top. Axis titles "Reaction Time (ms)" and "Frequency" in medium-grey ink, tick labels in the same soft grey, all legible. Horizontal gridlines are thin and subtle. Legend at the bottom shows "Placebo" (green), "Low dose" (purple), "High dose" (blue) with matching marker swatches.
-      Data: Three overlapping frequency polygons with semi-transparent fills. First series (Placebo) is brand green #009E73, solid line; second (Low dose) is lavender/purple, short-dash line; third (High dose) is blue, short-dot line. Three thin vertical dotted "mean" reference lines with small rotated labels mark each group's mean reaction time. All three curves are closed to zero at both ends. Data colors, markers (radius ~4 circles), and shapes are clearly distinguishable from each other and from the background.
-      Legibility verdict: PASS — all text is readable against the light background. One minor legibility nit: the "High dose mean" label text passes directly through/behind that series' own peak marker, which is a mild overlap but does not make either element unreadable.
+      Background: warm off-white, consistent with #FAF8F1 (not pure white).
+      Chrome: bold dark title "frequency-polygon-basic · javascript · highcharts · anyplot.ai" at top center; axis titles "Reaction Time (ms)" and "Frequency" and tick labels (200-1000 every 50, 0-100 every 10) in soft grey ink; thin subtle horizontal grid; legend centered under the x-axis title. All readable.
+      Data: three frequency polygons with very light fills: Placebo #009E73 solid (peak 69 at 580 ms, long right tail to 940), Low dose #C475FD dashed (peak 88 at 540), High dose #4467A3 dotted (peak 90 at 460). Radius-4 markers at every bin midpoint, all three shapes closed at zero on both ends; vertices of all groups share the same x positions. No reference lines.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 (not pure black).
-      Chrome: Title, axis titles, and tick labels rendered in light off-white/soft-grey ink — all clearly legible against the dark background, no dark-on-dark failures observed. Gridlines are faint but visible. Legend text is light-colored and readable.
-      Data: Data colors are identical to the light render (green #009E73, lavender, blue) — only the chrome (background, text, gridlines) flipped as expected. The same three mean-reference dotted lines and rotated labels appear, with the same minor overlap between the "High dose mean" label and its series' own peak marker observed in the light render.
-      Legibility verdict: PASS — all text is readable against the dark background; no dark-on-dark or light-on-light failures found.
+      Background: warm near-black, consistent with #1A1A17 (not pure black).
+      Chrome: title in light ink, axis titles, ticks and legend text in light soft grey; grid faint but visible. No dark-on-dark text.
+      Data: identical colors and dash styles to the light render (green solid, purple dashed, blue dotted); fills slightly darker tints. The dotted blue line is the dimmest of the three but stays traceable, also where the lines cross.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 22px, axis titles 16px, ticks/legend
-          14px); readable in both themes at full size and proportioned well.
+        comment: All sizes set explicitly (title 22px, axis titles 16px, ticks and
+          legend 14px); every text element reads clearly in both themes; title spans
+          about 40 % of the width.
       - id: VQ-02
         name: No Overlap
-        score: 3
+        score: 6
         max: 6
-        passed: false
-        comment: The 'High dose mean' plotLine label overlaps its own series' peak
-          marker in both renders; main content still readable but this is a real minor
-          collision.
+        passed: true
+        comment: No text collides with text or data in either render.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Markers (radius 4) and lines (width 3) are well-sized for ~400-observation-per-group
-          binned data; nothing overplotted.
+        comment: 3px lines and radius-4 markers suit ~25 vertices per group; legend
+          line samples show color and dash pattern in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Redundant dashStyle + color encoding keeps groups distinguishable
-          without relying on hue alone.
+        comment: Color plus dash style (solid / dash / dot) keeps the three groups
+          apart without relying on hue.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the canvas well, balanced margins, legend anchored below
-          the plot, nothing cut off.
+        comment: Plot area fills the canvas; legend sits directly under the x-axis
+          title; nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Reaction Time (ms)'' has units; ''Frequency'' is descriptive.'
+        comment: '''Reaction Time (ms)'' with unit; ''Frequency'' for a count axis.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73, subsequent series follow canonical Imprint
-          order; backgrounds and chrome are theme-correct in both renders.'
+        comment: 'Placebo #009E73, Low dose #C475FD, High dose #4467A3 in canonical
+          Imprint order, identical in both renders; #FAF8F1 / #1A1A17 backgrounds
+          and theme-correct chrome.'
     design_excellence:
-      score: 15
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
-        passed: true
-        comment: Thoughtful use of dashStyle variety, subtle area fills, and mean-marker
-          plotLines lift this clearly above a default configuration.
+        passed: false
+        comment: Style-guide baseline (Imprint palette, theme tokens, explicit sizes);
+          nothing decided beyond it.
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Subtle grid, generous whitespace, clean legend; axis lines still
-          present but unobtrusive.
+        passed: false
+        comment: Subtle grid and the baseline chrome; no further refinement of whitespace
+          or grid density.
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: The mean-reference lines create a genuine visual hierarchy, letting
-          the viewer immediately see the dose-response shift in central tendency,
-          not just distribution shape.
+        passed: false
+        comment: The data shows the dose shift on its own; no hierarchy or focal point
+          chosen beyond the Notes.
     spec_compliance:
       score: 15
       max: 15
@@ -138,54 +129,57 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct frequency-polygon construction via area series with closed-to-zero
-          endpoints.
+        comment: Frequency polygon per group via area series, no additions beyond
+          the Notes (no mean lines, no bars, no smoothing).
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Distinct colors+styles, legend, markers, zero-closure, shared bin
-          edges, and semi-transparent fill are all present.
+        comment: 'Distinct colors and dash styles, legend, markers, polygons closed
+          to zero at both ends, shared bin edges (C3), light fill: every Notes bullet
+          and C1-C5 present.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = reaction time, Y = frequency, axes show the full data range.
+        comment: x = reaction time, y = frequency starting at 0; bins derived from
+          the data so every observation is counted; x-axis 200-1000 fits the 220-980
+          vertices; round ticks every 50 ms and 10 counts.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend labels ('Placebo', 'Low dose', 'High
-          dose') match the groups.
+        comment: Title in the mandated format; legend entries Placebo / Low dose /
+          High dose with matching line samples.
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Three groups with distinct means/spreads show the comparison feature
-          well, though each group is individually a simple roughly-normal shape.
+        comment: 'Three groups that differ in center and spread, with crossing lines
+          and a long placebo tail: the comparison the plot type is for.'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Placebo / low-dose / high-dose reaction-time comparison is a real,
-          neutral psychology/pharma research scenario matching the spec's suggested
-          applications.
+        comment: 'Placebo / low dose / high dose reaction times: a neutral pharmacology
+          / psychology scenario from the spec''s applications.'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Reaction times (250-850ms) and the dose-dependent mean shift are
-          plausible for a cognitive/psychomotor task.
+        comment: 'Checked: peak frequency ~ n*bin/(sd*sqrt(2pi)) gives 91 for High
+          dose (render 90) and 71 for Placebo (render 69); reaction times 220-980
+          ms are plausible.'
     code_quality:
       score: 10
       max: 10
@@ -195,56 +189,57 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Straightforward data-generation-then-chart structure; helper functions
-          are the minimum needed for binning.
+        comment: Constants -> Data block -> Plot; makeLcg is the allowed seeded generator
+          and frequencyPolygon a short binning helper above its use.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG makes the data deterministic.
+        comment: Fixed-seed LCG (seed 42).
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports; only the ANYPLOT_TOKENS global is used.
+        comment: No imports; only the ANYPLOT_TOKENS and Highcharts globals are used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriately complex, no fake functionality.
+        comment: Hand binning is allowed (no stats helpers in the core bundle) and
+          stays short.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Uses Highcharts.chart('container', ...) with animation disabled per
-          the mount-node contract.
+        comment: Highcharts.chart('container', ...), animation off, colorScheme pinned
+          to the theme.
     library_mastery:
-      score: 8
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
-        passed: true
-        comment: Idiomatic area/plotLines/marker configuration via the high-level
-          options object.
+        passed: false
+        comment: Correct series + plotOptions usage; nothing beyond the mandated patterns.
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 1
         max: 5
-        passed: true
-        comment: xAxis.plotLines with rotated labels marking group means is a genuinely
-          Highcharts-distinctive feature, not trivially replicated elsewhere.
+        passed: false
+        comment: Generic area series with dashStyle; nothing distinctive to Highcharts.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-14T22:07:58Z'
 impl_tags:
   dependencies: []
-  techniques:
-  - annotations
+  techniques: []
   patterns:
   - data-generation
   - iteration-over-groups
