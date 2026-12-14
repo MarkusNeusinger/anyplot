@@ -1,20 +1,23 @@
 // anyplot.ai
 // heatmap-annotated: Annotated Heatmap
-// Library: highcharts 12.6.0 | JavaScript 22.23.1
-// Quality: 92/100 | Created: 2026-08-05
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 75/100 | Updated: 2026-12-14
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: pairwise correlation matrix across macroeconomic indicators -----
-const LABELS = [
+// Columns: set these to your data's column names
+const ROW = 'Row indicator'; // role: y
+const COLUMN = 'Column indicator'; // role: x
+const CORRELATION = 'Correlation (r)'; // role: value
+
+// Data: replace this block with your own records, one object per matrix cell
+// Pairwise correlation matrix across macroeconomic indicators (symmetric, diagonal = 1.00)
+const INDICATORS = [
   'Inflation', 'Unemployment', 'Interest Rate', 'GDP Growth',
   'Consumer Conf.', 'Stock Index', 'Housing Starts',
 ];
-const N = LABELS.length;
-
-// Symmetric correlation matrix, diagonal = 1.00
-const CORR = [
+const MATRIX = [
   [ 1.00, -0.32,  0.68, -0.41, -0.55, -0.38, -0.29],
   [-0.32,  1.00, -0.24, -0.71, -0.62, -0.58, -0.66],
   [ 0.68, -0.24,  1.00, -0.19, -0.35, -0.44, -0.52],
@@ -23,44 +26,55 @@ const CORR = [
   [-0.38, -0.58, -0.44,  0.69,  0.72,  1.00,  0.49],
   [-0.29, -0.66, -0.52,  0.61,  0.58,  0.49,  1.00],
 ];
+const data = INDICATORS.flatMap((rowName, i) =>
+  INDICATORS.map((colName, j) => ({ [ROW]: rowName, [COLUMN]: colName, [CORRELATION]: MATRIX[i][j] }))
+);
 
-// --- Data storytelling: surface the single strongest off-diagonal pair in
-// each direction, so the reader has a focal point beyond raw color scanning.
+// Plot: reads only data and the constants above
+const LABELS = [...new Set(data.map((d) => d[ROW]))];
+const N = LABELS.length;
+const CORR = LABELS.map((rowName) =>
+  LABELS.map((colName) => data.find((d) => d[ROW] === rowName && d[COLUMN] === colName)?.[CORRELATION] ?? null)
+);
+
+// Surface the single strongest off-diagonal pair in each direction, so the
+// reader has a focal point beyond raw color scanning.
 function strongestPair(matrix, n, wantMax) {
-  let best = wantMax ? -Infinity : Infinity;
-  let pair = [0, 1];
+  let best = null;
+  let pair = null;
   for (let i = 0; i < n; i++) {
     for (let j = i + 1; j < n; j++) {
       const v = matrix[i][j];
-      if (wantMax ? v > best : v < best) {
+      if (v != null && (best === null || (wantMax ? v > best : v < best))) {
         best = v;
         pair = [i, j];
       }
     }
   }
-  return { value: best, pair };
+  return pair ? { value: best, pair } : null;
 }
 
 const STRONGEST_POS = strongestPair(CORR, N, true);
 const STRONGEST_NEG = strongestPair(CORR, N, false);
 
-// --- Color: imprint_div (red -0.55, page-bg midpoint 0, blue +1) -----------
+// Color: the diverging Imprint stops (red -1, page-bg midpoint 0, blue +1)
 function hexToRgb(hex) {
   return [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
 }
 
-const DIV_LOW = hexToRgb(t.div[0]);   // #AE3030 — negative correlation
-const DIV_MID = hexToRgb(t.div[1]);   // page bg  — zero correlation (theme-adaptive)
-const DIV_HIGH = hexToRgb(t.div[2]);  // #4467A3 — positive correlation
+const DIV_LOW = hexToRgb(t.divFields[0][1]);   // negative correlation
+const DIV_MID = hexToRgb(t.divFields[1][1]);   // page bg — zero correlation (theme-adaptive)
+const DIV_HIGH = hexToRgb(t.divFields[2][1]);  // positive correlation
 
 function lerp(a, b, f) {
   return a + (b - a) * f;
 }
 
 function colorAt(value) {
-  const a = value <= 0 ? DIV_LOW : DIV_MID;
-  const b = value <= 0 ? DIV_MID : DIV_HIGH;
-  const f = value <= 0 ? value + 1 : value;
+  const v = Math.max(-1, Math.min(1, value));
+  const a = v <= 0 ? DIV_LOW : DIV_MID;
+  const b = v <= 0 ? DIV_MID : DIV_HIGH;
+  const f = v <= 0 ? v + 1 : v;
   return [
     Math.round(lerp(a[0], b[0], f)),
     Math.round(lerp(a[1], b[1], f)),
@@ -109,6 +123,7 @@ function drawAll() {
   for (let row = 0; row < N; row++) {
     for (let col = 0; col < N; col++) {
       const value = CORR[row][col];
+      if (value == null) continue;
       const x = ch.plotLeft + col * cW;
       const y = ch.plotTop + row * cH;
 
@@ -138,7 +153,7 @@ function drawAll() {
         .add()
     );
   }
-  [STRONGEST_POS, STRONGEST_NEG].forEach(({ pair: [i, j] }) => {
+  [STRONGEST_POS, STRONGEST_NEG].filter(Boolean).forEach(({ pair: [i, j] }) => {
     outlineCell(i, j);
     outlineCell(j, i);
   });
@@ -146,9 +161,10 @@ function drawAll() {
   // Caption calling out the two highlighted pairs by name and value.
   const fmtPair = (p) => `${LABELS[p.pair[0]]} ↔ ${LABELS[p.pair[1]]}`;
   const fmtVal = (v) => `${v >= 0 ? '+' : ''}${v.toFixed(2)}`;
-  const caption =
-    `Strongest link: ${fmtPair(STRONGEST_POS)} (${fmtVal(STRONGEST_POS.value)})` +
-    `   ·   Sharpest divide: ${fmtPair(STRONGEST_NEG)} (${fmtVal(STRONGEST_NEG.value)})`;
+  const caption = [
+    STRONGEST_POS && `Strongest link: ${fmtPair(STRONGEST_POS)} (${fmtVal(STRONGEST_POS.value)})`,
+    STRONGEST_NEG && `Sharpest divide: ${fmtPair(STRONGEST_NEG)} (${fmtVal(STRONGEST_NEG.value)})`,
+  ].filter(Boolean).join('   ·   ');
   drawn.push(
     r.text(caption, ch.plotLeft + ch.plotWidth / 2, ch.plotTop - 14)
       .attr({ align: 'center', zIndex: 3 })
@@ -209,7 +225,7 @@ function drawAll() {
   });
 
   drawn.push(
-    r.text('Correlation (r)', barX + barW / 2, ch.plotTop - 10)
+    r.text(CORRELATION, barX + barW / 2, ch.plotTop - 10)
       .attr({ align: 'center', zIndex: 4 })
       .css({ color: t.inkSoft, fontSize: '13px' })
       .add()
@@ -217,6 +233,7 @@ function drawAll() {
 }
 
 Highcharts.chart('container', {
+  palette: { colorScheme: t.theme },
   chart: {
     backgroundColor: 'transparent',
     animation: false,
@@ -230,7 +247,7 @@ Highcharts.chart('container', {
     style: { color: t.ink, fontSize: TITLE_FS + 'px', fontWeight: '600' },
   },
   subtitle: {
-    text: 'Pairwise Pearson correlation across 7 quarterly macroeconomic indicators',
+    text: `Pairwise Pearson correlation across ${N} quarterly macroeconomic indicators`,
     style: { color: t.inkSoft, fontSize: '14px' },
   },
   xAxis: { visible: false },
