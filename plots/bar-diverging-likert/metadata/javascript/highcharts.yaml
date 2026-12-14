@@ -2,9 +2,9 @@ library: highcharts
 language: javascript
 specification_id: bar-diverging-likert
 created: '2026-08-24T16:32:58Z'
-updated: '2026-12-14T19:44:29Z'
+updated: '2026-12-14T19:52:42Z'
 generated_by: claude-sonnet
-workflow_run: 49374975746
+workflow_run: 49376466619
 issue: 4429
 language_version: 22.23.5
 library_version: 13.1.1
@@ -12,90 +12,76 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-diver
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-diverging-likert/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-diverging-likert/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-diverging-likert/javascript/highcharts/plot-dark.html
-quality_score: 84
+quality_score: 88
 review:
   strengths:
   - 'Correct diverging-Likert construction with native Highcharts stacking: signed
     values per side plus two neutral half-series meet exactly at zero, and legendIndex
     restores the SD -> SA legend order against the stack order.'
-  - Net-agreement sort is computed from the data (net() + sort), not hand-ordered,
-    so it holds for any replacement data.
+  - Likert colors are taken from t.divMarks at five evenly spaced positions, so the
+    levels are ordered ramp steps with the theme's grey midpoint, and the white labels
+    read on every fill.
+  - Net-agreement sort and the value-axis limits are computed from the data, so both
+    hold for replacement data.
   - Label-suppression thresholds per category keep narrow segments clean while every
     wide segment carries its percentage.
   - Shared tooltip lists the full five-level breakdown of a question in the HTML view.
-  - Polarized 'I trust leadership' row breaks the smooth decline and shows what the
-    chart reveals about controversy.
   weaknesses:
-  - 'VQ-07 (both): Disagree #D28D8D and Agree #98ABCC are blends toward white, lighter
-    than the neutral step, so the five Likert levels are not ordered steps of the
-    imprint_div marks ramp, and the dark render''s neutral is the muted ink #A8A79F,
-    the brightest segment, where the ramp''s dark midpoint is #686762 → interpolate
-    Disagree/Agree between each pole and the grey midpoint (#6B6A63 light / #686762
-    dark). Likely cause: RED_SOFT/BLUE_SOFT white tints and NEUTRAL = ''#A8A79F''
-    on dark.'
-  - 'VQ-01 (both): the white 13px segment labels sit on the pale Agree (#98ABCC) and
-    Disagree (#D28D8D) fills, and on the light #A8A79F neutral in the dark render,
-    at roughly 2:1 contrast, carried only by a 1px outline → dark ink labels on the
-    light fills, white on the dark ones. Likely cause: LABEL_STYLE color ''#FFFFFF''
-    for every series.'
-  - 'VQ-05 (both): the value axis is fixed at -100..100 while no bar reaches past
-    -53%, so the band from -100% to -55% stays empty, about a fifth of the plot width
-    → a range fitted to the data (for example -60..+90, or symmetric ±90). Likely
-    cause: yAxis min: -100, max: 100.'
+  - 'Suggestion: Highcharts.color(c0).tweenTo(Highcharts.color(c1), f) would replace
+    the hand-written hexToRgb/rampAt interpolation (lines 56-64).'
   - 'Suggestion: a net-agreement figure at the right end of each bar would make the
     sort order explicit.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white, #FAF8F1.
-      Chrome: title 'bar-diverging-likert · javascript · highcharts · anyplot.ai' in dark ink, subtitle 'Employee engagement survey · sorted by net agreement', ten question labels on the left, 'Share of responses' axis title with 100%..0%..100% ticks every 25%, legend below; all readable.
-      Data: ten horizontal diverging bars, matte red #AE3030 Strongly Disagree, pale pink Disagree, grey #6B6A63 Neutral split across a dark zero line, pale blue Agree, blue #4467A3 Strongly Agree; white outlined percentage labels in segments >= 6%; rows sorted by net agreement; the -100%..-55% band is empty.
-      Legibility verdict: PASS (white labels on the pale tints are the weakest text)
+      Chrome: title 'bar-diverging-likert · javascript · highcharts · anyplot.ai' in dark ink, subtitle 'Employee engagement survey · sorted by net agreement', ten full question labels left, 'Share of responses' axis title with 60%..0%..80% ticks every 20%, legend below in SD -> SA order; all readable.
+      Data: ten horizontal diverging bars; Strongly Disagree matte red #AE3030, Disagree muted red-grey, Neutral grey #6B6A63 split across a dark zero line, Agree slate blue-grey, Strongly Agree blue #4467A3 (five steps of the imprint_div marks ramp); white bold percentage labels in segments >= 6% (8% neutral); rows sorted by net agreement; axis fitted, no empty band.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black, #1A1A17.
-      Chrome: title, subtitle, question labels, ticks, axis title and legend in light ink; no dark-on-dark text.
-      Data: red, pink, light blue and blue identical to the light render; neutral switches to the light muted #A8A79F, now the brightest segment; zero line light. White labels with outline remain readable, weakest on the neutral and pale tints.
+      Chrome: title, subtitle, question labels, ticks, axis title and legend in light ink; zero line light; no dark-on-dark text.
+      Data: same five ramp steps as the light render (grey midpoint the dark stop #686762, visually identical); white labels readable on every fill.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Chrome sizes explicit and readable in both themes; white 13px segment
-          labels on the pale Agree/Disagree tints (and the light dark-theme neutral)
-          lean on a thin 1px outline (defect line)
+        comment: Explicit sizes (22/16/14/13px); white bold segment labels on mid-tone
+          ramp fills read clearly in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions; narrow segments suppress their labels
+        comment: No collisions; segments under 6% (8% for the neutral half) stay unlabeled
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bars thick, every segment visible, legend swatches match the fills
+        comment: Thick bars, every segment visible, legend swatches match the fills
           in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red-blue poles avoid red-green; side of the zero line is a redundant
+        comment: Red-blue poles, no red-green; side of the zero line is a redundant
           cue
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Fixed -100..100 axis leaves the -100% to -55% band empty, about a
-          fifth of the plot width (defect line)
+        comment: Value axis fitted to the data (-60%..~90%); bars use the plot width,
+          long question labels fit
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -104,14 +90,14 @@ review:
         comment: '''Share of responses'' with % ticks; full question texts'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: 'Backgrounds and chrome theme-correct; Likert steps are not steps
-          of the imprint_div marks ramp: white-blended tints lighter than the neutral,
-          and #A8A79F instead of #686762 for neutral on dark (defect line)'
+        comment: Five Likert levels are discrete steps (0, .25, .5, .75, 1) of the
+          imprint_div marks ramp from t.divMarks, grey midpoint per theme; backgrounds
+          and chrome theme-correct
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -119,22 +105,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Subtitle stating the sort, rounded segment corners and a bold label
-          weight form a clear hierarchy beyond the baseline
+        comment: Subtitle stating the sort, bold in-segment labels and rounded segment
+          corners form a clear hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Per-category label-suppression thresholds (6% sides, 8% for the half-width
-          neutral) and an emphasized zero line over a subtle grid
+        comment: Per-category label thresholds (6% sides, 8% neutral half), emphasized
+          zero plotLine over a subtle grid, axis fitted to the reach of the data
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Data includes a deliberately polarized row ('I trust leadership...')
-          that breaks the smooth decline and draws the eye
+        comment: Deliberately polarized 'I trust leadership' row (25% SD / 43% SA)
+          breaks the smooth decline and draws the eye
     spec_compliance:
       score: 15
       max: 15
@@ -157,8 +143,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Segment lengths equal percentages, zero at the shared midpoint, readable
-          % ticks
+        comment: Segment lengths equal percentages, zero at the shared midpoint, fitted
+          axis with readable 20% ticks
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -174,7 +160,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Consensus rows, a negative-leaning row and a polarized row
+        comment: Consensus rows, negative-leaning row and a polarized row
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -187,7 +173,7 @@ review:
         max: 4
         passed: true
         comment: Every row sums to 100%; checked net ordering 70,65,62,48,26,24,20,10,8,-5
-          matches the rendered row order
+          against the rendered row order
     code_quality:
       score: 10
       max: 10
@@ -197,8 +183,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom script; small helpers (net, labelIfWide, side) above
-          first use
+        comment: Top-to-bottom script; short helpers (net, labelIfWide, hexToRgb,
+          rampAt, side) above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -216,13 +202,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Sort computed from the data; side() removes repeated series blocks
+        comment: Sort and axis limits computed from the data; side() removes repeated
+          series blocks
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Highcharts.chart('container'), animation disabled
+        comment: Highcharts.chart('container'), animation disabled, colorScheme pinned
     library_mastery:
       score: 6
       max: 10
@@ -234,27 +221,26 @@ review:
         passed: true
         comment: 'Native stacking: ''normal'' with signed values, legendIndex to reorder
           the legend against stack order, yAxis plotLines for the zero line, label
-          formatter'
+          formatters'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: textOutline 'contrast' halo and showInLegend/legendIndex pairing
-          of the two neutral halves; shared tooltip with the full row breakdown in
-          the HTML
+        comment: showInLegend/legendIndex pairing of the two neutral halves; shared
+          tooltip with the full five-level row breakdown in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  rendered_at: '2026-12-14T19:41:06Z'
+  rendered_at: '2026-12-14T19:49:17Z'
 impl_tags:
   dependencies: []
   techniques:
+  - annotations
   - hover-tooltips
   - html-export
   patterns:
-  - iteration-over-groups
-  dataprep: []
-  styling:
-  - publication-ready
-  - grid-styling
+  - data-generation
+  dataprep:
+  - interpolation
+  styling: []
