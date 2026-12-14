@@ -1,7 +1,7 @@
 // anyplot.ai
 // scatter-annotated: Annotated Scatter Plot with Text Labels
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-14
+// Quality: pending | Updated: 2026-12-14
 
 const t = window.ANYPLOT_TOKENS;
 
