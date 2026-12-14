@@ -61,33 +61,28 @@ const RADIUS_SCALE = 122 / Math.sqrt(MAX_VALUE);
 const radiusFor = (value) => RADIUS_SCALE * Math.sqrt(value);
 
 // Fit a data label to its circle: prefer a two-line "name + value" label,
-// fall back to a single shrunk-to-fit line, then an ellipsis-truncated line,
-// so text never spills past the bubble's edge regardless of radius.
+// fall back to a single line, and leave the bubble unlabeled (tooltip only)
+// when the name does not fit at a readable size, so text never spills past
+// the bubble's edge and never shrinks below MIN_FONT.
 const LABEL_PAD = 0.86;
 const AVG_CHAR_WIDTH = 0.6;
-const MIN_FONT = 9;
+const MIN_FONT = 12;
 const MAX_FONT = 14;
+const fits = (text, fontSize, usableWidth) => text.length * fontSize * AVG_CHAR_WIDTH <= usableWidth;
 function fitLabel(name, value, radius) {
   const usableWidth = radius * 2 * LABEL_PAD;
-  const fits = (text, fontSize) => text.length * fontSize * AVG_CHAR_WIDTH <= usableWidth;
 
   let fontSize = Math.min(MAX_FONT, Math.max(MIN_FONT, Math.round(radius * 2 * 0.16)));
   const valueLine = `$${value}K`;
   const twoLineHeight = fontSize * 1.15 * 2;
-  if (twoLineHeight <= usableWidth && fits(name, fontSize) && fits(valueLine, fontSize)) {
+  if (twoLineHeight <= usableWidth && fits(name, fontSize, usableWidth) && fits(valueLine, fontSize, usableWidth)) {
     return { text: `${name}<br/>${valueLine}`, fontSize };
   }
 
-  while (fontSize > MIN_FONT && !fits(name, fontSize)) {
+  while (fontSize > MIN_FONT && !fits(name, fontSize, usableWidth)) {
     fontSize -= 1;
   }
-  if (fits(name, fontSize)) {
-    return { text: name, fontSize };
-  }
-
-  const maxChars = Math.floor(usableWidth / (fontSize * AVG_CHAR_WIDTH));
-  if (maxChars < 3) return null;
-  return { text: `${name.slice(0, maxChars - 1)}…`, fontSize };
+  return fits(name, fontSize, usableWidth) ? { text: name, fontSize } : null;
 }
 
 const GROUP_START_RADIUS = 220;
