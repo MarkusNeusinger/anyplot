@@ -1,7 +1,7 @@
 // anyplot.ai
 // subplot-mosaic: Mosaic Subplot Layout with Varying Sizes
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 87/100 | Updated: 2026-12-14
+// Quality: 88/100 | Updated: 2026-12-14
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
@@ -22,7 +22,7 @@ function makeLcg(seed) {
 }
 const rand = makeLcg(42);
 const P_WEEKLY = "Weekly Website Traffic — Full Year";
-const P_DEVICE = "Traffic Share by Device";
+const P_DEVICE = "Visits by Device";
 const P_SESSION = "Session Duration vs. Pages Viewed";
 const P_BOUNCE = "Bounce Rate (%)";
 const P_AVG = "Avg. Session (min)";
@@ -52,27 +52,42 @@ const data = [
 ];
 
 // Plot: reads only data and the constants above
-// Mosaic pattern:  AAAA / BBCC / DEF, one grid per panel in order of appearance
-// The layout has six cells; further panels would need further cells
-const panels = [...new Set(data.map((d) => d[PANEL]))].slice(0, 6);
+// The layout is a mosaic string: repeated letters span cells, rows split at ";".
+// Letters map to panels in order of appearance in the data.
+const MOSAIC = "AAAAAA;BBBCCC;DDEEFF";
+const ROW_TOP = [13, 46, 76]; // % from the top of the canvas, one entry per mosaic row
+const ROW_HEIGHT = [26, 22, 18]; // % of the canvas height
+const EDGE = 5; // % margin left and right
+const GAP = 2.4; // % gap between neighbouring columns
+const mosaicRows = MOSAIC.split(";");
+const cellW = (100 - 2 * EDGE - (mosaicRows[0].length - 1) * GAP) / mosaicRows[0].length;
+const letters = [...new Set(MOSAIC.replace(/;/g, ""))];
+const cellsOf = (letter) => mosaicRows.flatMap((row, r) => [...row].flatMap((ch, c) => (ch === letter ? [[r, c]] : [])));
+const grids = letters.map((letter) => {
+  const cells = cellsOf(letter);
+  const rs = cells.map(([r]) => r);
+  const cs = cells.map(([, c]) => c);
+  const [r0, r1, c0, c1] = [Math.min(...rs), Math.max(...rs), Math.min(...cs), Math.max(...cs)];
+  return {
+    left: `${EDGE + c0 * (cellW + GAP)}%`,
+    width: `${(c1 - c0 + 1) * cellW + (c1 - c0) * GAP}%`,
+    top: `${ROW_TOP[r0]}%`,
+    height: `${ROW_TOP[r1] + ROW_HEIGHT[r1] - ROW_TOP[r0]}%`,
+    containLabel: true,
+    row: r0,
+  };
+});
+const panels = [...new Set(data.map((d) => d[PANEL]))].slice(0, letters.length);
 const rowsOf = (panel) => data.filter((d) => d[PANEL] === panel);
 const labelsOf = (panel) => rowsOf(panel).map((d) => d[LABEL]);
 const valuesOf = (panel) => rowsOf(panel).map((d) => d[Y]);
 const pointsOf = (panel) => rowsOf(panel).map((d) => [d[X], d[Y]]);
 
-const GRID_A = { left: "5%", right: "5%", top: "13%", height: "26%", containLabel: true };
-const GRID_B = { left: "5%", width: "42%", top: "46%", height: "22%", containLabel: true };
-const GRID_C = { left: "53%", width: "42%", top: "46%", height: "22%", containLabel: true };
-const GRID_D = { left: "5%", width: "27%", top: "76%", height: "18%", containLabel: true };
-const GRID_E = { left: "36.5%", width: "27%", top: "76%", height: "18%", containLabel: true };
-const GRID_F = { left: "68%", width: "27%", top: "76%", height: "18%", containLabel: true };
-const grids = [GRID_A, GRID_B, GRID_C, GRID_D, GRID_E, GRID_F];
-// Panel title position and size per grid (top-left of each cell)
-const titleTop = ["9%", "42%", "42%", "72%", "72%", "72%"];
-const titleSize = [16, 15, 15, 13, 13, 13];
+// Panel title sits above the top-left corner of its grid; size follows the mosaic row
+const titleSize = [16, 15, 14];
 
 const tileAxis = {
-  axisLabel: { color: t.inkSoft, fontSize: 11 },
+  axisLabel: { color: t.inkSoft, fontSize: 14 },
   axisLine: { show: false },
   axisTick: { show: false },
 };
@@ -94,37 +109,39 @@ chart.setOption({
     ...panels.map((panel, i) => ({
       text: panel,
       left: grids[i].left,
-      top: titleTop[i],
-      textStyle: { color: i < 3 ? t.ink : t.inkSoft, fontSize: titleSize[i], fontWeight: 500 },
+      top: `${ROW_TOP[grids[i].row] - 4}%`,
+      textStyle: { color: grids[i].row < 2 ? t.ink : t.inkSoft, fontSize: titleSize[grids[i].row], fontWeight: 500 },
     })),
   ],
   grid: grids,
   xAxis: [
     { gridIndex: 0, type: "category", data: labelsOf(panels[0]), boundaryGap: false,
-      axisLabel: { color: t.inkSoft, fontSize: 12, interval: 7 },
+      axisLabel: { color: t.inkSoft, fontSize: 14, interval: 7 },
       axisLine: { lineStyle: { color: t.inkSoft } }, axisTick: { show: false } },
     { gridIndex: 1, type: "category", data: labelsOf(panels[1]),
-      axisLabel: { color: t.inkSoft, fontSize: 13 },
+      axisLabel: { color: t.inkSoft, fontSize: 14 },
       axisLine: { lineStyle: { color: t.inkSoft } }, axisTick: { show: false } },
-    { gridIndex: 2, type: "value", name: X, nameLocation: "middle", nameGap: 28,
-      nameTextStyle: { color: t.inkSoft, fontSize: 12 },
-      axisLabel: { color: t.inkSoft, fontSize: 12 },
+    { gridIndex: 2, type: "value", name: X, nameLocation: "middle", nameGap: 34,
+      nameTextStyle: { color: t.ink, fontSize: 16 },
+      axisLabel: { color: t.inkSoft, fontSize: 14 },
       axisLine: { lineStyle: { color: t.inkSoft } }, axisTick: { show: false },
       splitLine: { lineStyle: { color: t.grid } } },
     ...[3, 4, 5].map((i) => ({ gridIndex: i, type: "category", data: labelsOf(panels[i]), ...tileAxis })),
   ],
   yAxis: [
-    { gridIndex: 0, type: "value",
-      axisLabel: { color: t.inkSoft, fontSize: 12 },
+    { gridIndex: 0, type: "value", name: "Visits / week", nameLocation: "middle", nameGap: 64,
+      nameTextStyle: { color: t.ink, fontSize: 16 },
+      axisLabel: { color: t.inkSoft, fontSize: 14 },
       axisLine: { lineStyle: { color: t.inkSoft } }, axisTick: { show: false },
       splitLine: { lineStyle: { color: t.grid } } },
-    { gridIndex: 1, type: "value",
-      axisLabel: { color: t.inkSoft, fontSize: 12 },
+    { gridIndex: 1, type: "value", name: "Visits", nameLocation: "middle", nameGap: 64,
+      nameTextStyle: { color: t.ink, fontSize: 16 },
+      axisLabel: { color: t.inkSoft, fontSize: 14 },
       axisLine: { lineStyle: { color: t.inkSoft } }, axisTick: { show: false },
       splitLine: { lineStyle: { color: t.grid } } },
-    { gridIndex: 2, type: "value", name: "Duration (min)", nameLocation: "middle", nameGap: 40,
-      nameTextStyle: { color: t.inkSoft, fontSize: 12 },
-      axisLabel: { color: t.inkSoft, fontSize: 12 },
+    { gridIndex: 2, type: "value", name: "Duration (min)", nameLocation: "middle", nameGap: 48,
+      nameTextStyle: { color: t.ink, fontSize: 16 },
+      axisLabel: { color: t.inkSoft, fontSize: 14 },
       axisLine: { lineStyle: { color: t.inkSoft } }, axisTick: { show: false },
       splitLine: { lineStyle: { color: t.grid } } },
     ...[3, 4, 5].map((i) => ({ gridIndex: i, type: "value", ...tileAxis, splitLine: { show: false } })),
@@ -136,7 +153,7 @@ chart.setOption({
       markLine: {
         symbol: "none",
         lineStyle: { color: t.inkSoft, type: "dashed", width: 1.5 },
-        label: { color: t.inkSoft, fontSize: 12, formatter: (p) => `avg ${Math.round(p.value).toLocaleString()}` },
+        label: { color: t.inkSoft, fontSize: 14, formatter: (p) => `avg ${Math.round(p.value).toLocaleString()}` },
         data: [{ type: "average", name: "Average" }],
       },
       markPoint: {
