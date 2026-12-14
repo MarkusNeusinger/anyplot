@@ -1,7 +1,7 @@
 // anyplot.ai
 // swimmer-clinical-timeline: Swimmer Plot for Clinical Trial Timelines
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-14
+// Quality: 85/100 | Updated: 2026-12-14
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -155,7 +155,7 @@ chart.setOption({
       // the ongoing arrow sits just past the bar end
       symbolOffset: k === "ongoing" ? [MARKER_SIZE, 0] : [0, 0],
       data: data.filter((d) => d[EVENT_TYPE] === k).map((d) => [d[EVENT_TIME], rowOf.get(d[PATIENT])]),
-      itemStyle: { color: EVENT_STYLES[k].color },
+      itemStyle: { color: EVENT_STYLES[k].color, opacity: 1, borderColor: t.pageBg, borderWidth: 2 },
       z: 4,
     })),
   ],

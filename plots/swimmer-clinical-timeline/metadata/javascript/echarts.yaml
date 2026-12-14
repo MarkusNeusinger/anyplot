@@ -2,9 +2,9 @@ library: echarts
 language: javascript
 specification_id: swimmer-clinical-timeline
 created: '2026-06-08T06:32:04Z'
-updated: '2026-12-14T18:32:18Z'
+updated: '2026-12-14T18:38:44Z'
 generated_by: claude-sonnet
-workflow_run: 49360037383
+workflow_run: 49361601599
 issue: 4670
 language_version: 22.23.5
 library_version: 6.1.0
@@ -12,46 +12,40 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/swimmer-c
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/swimmer-clinical-timeline/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/swimmer-clinical-timeline/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/swimmer-clinical-timeline/javascript/echarts/plot-dark.html
-quality_score: 84
+quality_score: 85
 review:
   strengths:
-  - 'All C1–C5 properties shown: one horizontal bar per patient from 0 to duration,
+  - 'All C1-C5 properties shown: one horizontal bar per patient from 0 to duration,
     sorted longest at top, a distinct marker per event type at its time, ongoing arrows
-    flush at the bar ends, arms color-coded and every symbol in the legend'
-  - Ongoing arrow placed with symbolRotate + symbolOffset so it abuts the bar end
-    instead of floating, and the legend uses path:// icons that match the rotated
-    markers
-  - Series and legend entries are generated from one EVENT_STYLES map and the data,
-    so the chart adapts to other cohorts without hand-edited series
+    at the bar ends, arms color-coded and every symbol in the legend'
+  - Event markers drawn at full opacity with a 2 px page-colored outline, so the ochre
+    triangles, blue diamonds and red progression triangles separate from both green
+    and lavender bars in both themes
+  - Ongoing arrow placed with symbolRotate + symbolOffset so it abuts the bar end,
+    and the legend uses path:// icons that match the rotated markers
+  - Series and legend entries generated from one EVENT_STYLES map and the data, so
+    the chart adapts to other cohorts
   - Theme tokens threaded through all chrome; both renders readable, Imprint colors
     identical between themes
-  - Arm legend labels carry the arm size (n=13, n=12) computed from the data
   weaknesses:
-  - 'VQ-03 (both): the event markers have no outline and keep ECharts'' default 0.8
-    scatter opacity, so they blend into the bar fill — the ochre Partial Response
-    triangles read olive on the green Arm A bars and the blue Complete Response diamonds
-    have weak contrast on the lavender Arm B bars (PT-024, PT-016) → full-opacity
-    markers with a 1.5–2 px outline in the page color so each marker separates from
-    its bar. Likely cause: the event scatter itemStyle sets only color (no opacity:
-    1, borderColor: t.pageBg, borderWidth).'
   - 'Suggestion: the Arm A / Arm B legend swatches render a shade lighter than the
-    bars (proxy scatter at default opacity); opacity: 1 on the proxies would match
-    them exactly.'
+    bars (proxy scatter at the default 0.8 opacity); opacity: 1 on the proxies would
+    match them exactly.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title "swimmer-clinical-timeline · javascript · echarts · anyplot.ai" centred at top; patient IDs PT-001 … PT-023 on the y axis with "Patient" centred and rotated; x axis 0–60 in 10-week steps titled "Time on study (weeks)"; subtle vertical grid; one-line legend at the bottom (Arm A (n=13), Arm B (n=12), Partial Response, Complete Response, Progressive Disease, Ongoing). All text dark and readable.
-      Data: 25 horizontal bars sorted longest (PT-001, 52 wk) at top to shortest (PT-023, 6 wk) at bottom, Arm A #009E73 green, Arm B #C475FD lavender. Ochre upward triangles (partial response), blue diamonds (complete response), matte-red downward triangles at the bar ends (progression), grey rightward arrows flush past the bar ends of 7 ongoing patients. Markers sit at their event times; they blend somewhat into the bar fill (no outline, default opacity).
+      Chrome: bold dark title "swimmer-clinical-timeline · javascript · echarts · anyplot.ai" centred at top; patient IDs PT-001 ... PT-023 on the y axis with "Patient" rotated; x axis 0-60 in 10-week steps titled "Time on study (weeks)"; subtle vertical grid; one-line legend at the bottom (Arm A (n=13), Arm B (n=12), Partial Response, Complete Response, Progressive Disease, Ongoing). All text dark and readable.
+      Data: 25 horizontal bars sorted longest (PT-001, 52 wk) at top to shortest (PT-023, 6 wk) at bottom, Arm A #009E73 green, Arm B #C475FD lavender. Ochre upward triangles (partial response), blue diamonds (complete response), matte-red downward triangles at the bar ends (progression), dark-grey arrows flush past the bar ends of 7 ongoing patients. Every marker is opaque with a thin off-white outline and stands clear of its bar.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, patient IDs, axis names, tick labels and legend text in light ink, all readable; grid lines subtle dark grey; no dark-on-dark text.
-      Data: bar and marker colors identical to the light render (green, lavender, ochre, blue, red); the ongoing arrows switch to the light ink token and stay visible. Same mild blending of markers into the bar fill.
+      Chrome: title, patient IDs, axis names, tick labels and legend text in light ink, all readable; grid lines subtle; no dark-on-dark text.
+      Data: bar and marker colors identical to the light render; marker outlines switch to the dark page color and still separate the markers from the bars; ongoing arrows switch to the light ink token and stay visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -59,30 +53,30 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes set (title 27, axis names 18, ticks 14-15, legend
-          16), at or above the library prompt's reference; readable in both themes
+        comment: Font sizes set (title 27, axis names 18, ticks 14-15, legend 16);
+          all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; 'Patient' axis name centred on the y axis clear
-          of the ticks; PD markers sharing the bar end are expected data-mark overlap
+        comment: No text collisions; markers at the bar ends sharing a row with the
+          bar are expected data-mark overlap
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Bars and 18 px markers visible, legend glyphs match the marks; event
-          markers blend into the bar fill without outline at the default 0.8 opacity
-          (defect line)
+        comment: Bars and 18 px markers visible; markers at full opacity with a 2
+          px page-colored outline separate cleanly from both arm colors; legend glyphs
+          match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Event types encoded redundantly by shape and color; arms green vs
-          lavender are CVD-safe
+        comment: Event types encoded redundantly by shape and color; green vs lavender
+          arms are CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -101,9 +95,9 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Arm A #009E73 first, Arm B #C475FD, events on Imprint positions
-          3-5 with matte red for progression; ongoing in theme ink; backgrounds correct
-          in both themes'
+        comment: 'Arm A #009E73 first, Arm B #C475FD; events on Imprint positions
+          3-5 with matte red for progression; ongoing arrow in the theme ink; backgrounds
+          #FAF8F1 / #1A1A17'
     design_excellence:
       score: 9
       max: 20
@@ -113,22 +107,21 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: Style-guide baseline with sensible type hierarchy; nothing decided
+        comment: Style-guide baseline with a clean type hierarchy; nothing decided
           beyond it
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Ongoing arrows sit flush against the bar ends via symbolOffset, rounded
-          bar ends, axis max rounded to the next 10 weeks with a 10-week grid chosen
-          for this range
+        comment: Ongoing arrows flush past the bar ends via symbolOffset, page-colored
+          marker outlines, rounded bar ends, axis max rounded to the next 10 weeks
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
-        comment: Data displayed as the Notes ask; no hierarchy chosen beyond them
+        passed: false
+        comment: Data displayed as the Notes ask; no focal point chosen beyond them
     spec_compliance:
       score: 15
       max: 15
@@ -144,9 +137,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'C1-C5 all shown: sorted bars (longest top), distinct marker per
-          event type at event time, ongoing arrows, arm colors, legend for arms, events
-          and ongoing; patient IDs on y, weeks on x'
+        comment: 'C1-C5 shown: bars 0 to duration, sorted longest at top, distinct
+          marker per event type at its time, ongoing arrows, arm colors with a legend
+          for arms, events and ongoing; patient IDs on y, weeks on x'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -159,7 +152,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend labels readable ('Arm A (n=13)', 'Partial
+        comment: Mandated title; legend entries readable ('Arm A (n=13)', 'Partial
           Response', ...)
     data_quality:
       score: 15
@@ -183,8 +176,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 6-52 weeks on study and event times inside each duration are plausible;
-          no Check values in the Notes
+        comment: 6-52 weeks on study, event times inside each duration; no Check values
+          in the Notes
     code_quality:
       score: 10
       max: 10
@@ -213,13 +206,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Series generated from EVENT_STYLES; no fake UI
+        comment: Series and legend generated from EVENT_STYLES and the data; no fake
+          UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract, animation:false, harness saves png/html
+        comment: Mount-node contract, animation:false; harness saves png/html
     library_mastery:
       score: 6
       max: 10
@@ -236,12 +230,12 @@ review:
         score: 2
         max: 5
         passed: true
-        comment: symbolRotate/symbolOffset to set the ongoing arrow at the bar end;
-          path:// legend icons matching the rotated markers
+        comment: symbolRotate/symbolOffset place the ongoing arrow at the bar end;
+          path:// legend icons match the rotated markers
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-14T18:28:31Z'
+  rendered_at: '2026-12-14T18:35:56Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -249,9 +243,7 @@ impl_tags:
   - custom-legend
   - html-export
   patterns:
-  - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
-  - minimal-chrome
-  - grid-styling
+  - publication-ready
