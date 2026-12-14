@@ -1,7 +1,7 @@
 // anyplot.ai
 // contour-filled: Filled Contour Plot
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: pending | Created: 2026-09-04
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 77/100 | Updated: 2026-12-14
 
 const t = window.ANYPLOT_TOKENS;
 
