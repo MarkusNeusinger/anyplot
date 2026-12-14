@@ -1,36 +1,39 @@
 // anyplot.ai
 // indicator-ema: Exponential Moving Average (EMA) Indicator Chart
 // Library: highcharts 12.6.0 | JavaScript 22.23.2
+// License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
 // Quality: 91/100 | Created: 2026-09-02
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic fixed-seed LCG) -------------------------
-// LCG PRNG (Numerical Recipes constants) — browser has no seeded RNG.
+// Columns: set these to your data's column names
+const DAY = "Date"; // role: date
+const CLOSE = "Close price (USD)"; // role: close
+
+// Data: replace this block with your own records, one object per row
+// LCG PRNG (Numerical Recipes constants) — the browser has no seeded RNG.
 let seed = 42;
 function nextRandom() {
   seed = (seed * 1664525 + 1013904223) % 4294967296;
   return seed / 4294967296;
 }
-
-const numPeriods = 120;
-const dates = [];
-const closePrices = [];
-
 const startDate = Date.UTC(2024, 0, 2);
 let price = 148;
-// Piecewise drift so the price wanders through a downtrend, an uptrend, then
-// a rollover — enough regime change to produce a handful of real EMA crosses.
-for (let i = 0; i < numPeriods; i++) {
-  dates.push(startDate + i * 86400000);
-  let drift;
-  if (i < 35) drift = -0.35;
-  else if (i < 80) drift = 0.55;
-  else drift = -0.25;
-  price += drift + (nextRandom() - 0.5) * 3.2;
-  price = Math.max(price, 20);
-  closePrices.push(Math.round(price * 100) / 100);
-}
+// Piecewise drift: a downtrend, an uptrend, then a rollover, enough regime
+// change to produce real EMA crosses.
+const data = Array.from({ length: 120 }, (_, i) => {
+  const drift = i < 35 ? -0.35 : i < 80 ? 0.55 : -0.25;
+  price = Math.max(price + drift + (nextRandom() - 0.5) * 3.2, 20);
+  return {
+    [DAY]: new Date(startDate + i * 86400000).toISOString(),
+    [CLOSE]: Math.round(price * 100) / 100,
+  };
+});
+
+// Plot: reads only data and the constants above
+// EMA periods to overlay
+const SHORT_PERIOD = 12;
+const LONG_PERIOD = 26;
 
 function computeEma(values, period) {
   const k = 2 / (period + 1);
@@ -42,36 +45,29 @@ function computeEma(values, period) {
   return ema;
 }
 
-const shortPeriod = 12;
-const longPeriod = 26;
-const emaShort = computeEma(closePrices, shortPeriod);
-const emaLong = computeEma(closePrices, longPeriod);
+const rows = data.filter((d) => d[DAY] != null && d[CLOSE] != null);
+const times = rows.map((d) => new Date(d[DAY]).getTime());
+const closes = rows.map((d) => d[CLOSE]);
+const emaShort = computeEma(closes, SHORT_PERIOD);
+const emaLong = computeEma(closes, LONG_PERIOD);
 
-// Crossover points: golden cross (short over long, bullish) vs death cross
-// (short under long, bearish) — the spec explicitly calls out highlighting
-// these, so they carry real information rather than decorative annotation.
-// Scan starts once both EMAs have warmed up past the long period — both
-// series seed from the same first close, so an earlier start would flag
-// that shared seed as a spurious "cross".
+// Crossovers: golden cross (short over long, bullish) vs death cross (short
+// under long, bearish). The scan starts once both EMAs have warmed up past the
+// long period, because both seed from the same first close and an earlier
+// start would flag that shared seed as a cross.
 const goldenCrosses = [];
 const deathCrosses = [];
-for (let i = longPeriod; i < numPeriods; i++) {
+for (let i = LONG_PERIOD; i < rows.length; i++) {
   const prevDiff = emaShort[i - 1] - emaLong[i - 1];
   const diff = emaShort[i] - emaLong[i];
-  if (prevDiff <= 0 && diff > 0) goldenCrosses.push([dates[i], emaShort[i]]);
-  else if (prevDiff >= 0 && diff < 0)
-    deathCrosses.push([dates[i], emaShort[i]]);
+  if (prevDiff <= 0 && diff > 0) goldenCrosses.push([times[i], emaShort[i]]);
+  else if (prevDiff >= 0 && diff < 0) deathCrosses.push([times[i], emaShort[i]]);
 }
 
-const closeSeries = closePrices.map((v, i) => [dates[i], v]);
-const shortSeries = emaShort.map((v, i) => [
-  dates[i],
-  Math.round(v * 100) / 100,
-]);
-const longSeries = emaLong.map((v, i) => [dates[i], Math.round(v * 100) / 100]);
+const round2 = (v) => Math.round(v * 100) / 100;
 
-// --- Chart -------------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "line",
     backgroundColor: "transparent",
@@ -87,13 +83,13 @@ Highcharts.chart("container", {
   xAxis: {
     type: "datetime",
     lineColor: t.inkSoft,
-    tickColor: t.inkSoft,
+    tickWidth: 0,
     gridLineColor: t.grid,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
   },
   yAxis: {
     title: {
-      text: "Price (USD)",
+      text: CLOSE.replace("Close price", "Price"),
       style: { color: t.inkSoft, fontSize: "16px" },
     },
     gridLineColor: t.grid,
@@ -108,7 +104,13 @@ Highcharts.chart("container", {
     itemStyle: { color: t.inkSoft, fontSize: "14px" },
     itemHoverStyle: { color: t.ink },
   },
-  tooltip: { enabled: false },
+  tooltip: {
+    shared: false,
+    xDateFormat: "%b %e, %Y",
+    pointFormatter() {
+      return `<span style="color:${this.color}">●</span> ${this.series.name}: <b>$${this.y.toFixed(2)}</b><br/>`;
+    },
+  },
   plotOptions: {
     series: { animation: false, marker: { enabled: false } },
   },
@@ -116,21 +118,21 @@ Highcharts.chart("container", {
     {
       name: "Close price",
       type: "line",
-      data: closeSeries,
+      data: times.map((x, i) => [x, closes[i]]),
       color: t.palette[0],
       lineWidth: 3,
     },
     {
-      name: `EMA ${shortPeriod}`,
+      name: `EMA ${SHORT_PERIOD}`,
       type: "line",
-      data: shortSeries,
+      data: times.map((x, i) => [x, round2(emaShort[i])]),
       color: t.palette[1],
       lineWidth: 2,
     },
     {
-      name: `EMA ${longPeriod}`,
+      name: `EMA ${LONG_PERIOD}`,
       type: "line",
-      data: longSeries,
+      data: times.map((x, i) => [x, round2(emaLong[i])]),
       color: t.palette[2],
       lineWidth: 2,
     },
@@ -151,7 +153,7 @@ Highcharts.chart("container", {
       name: "Death cross",
       type: "scatter",
       data: deathCrosses,
-      color: "#AE3030",
+      color: t.palette[4],
       marker: {
         enabled: true,
         radius: 7,
