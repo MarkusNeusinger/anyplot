@@ -1,7 +1,7 @@
 // anyplot.ai
 // scatter-annotated: Annotated Scatter Plot with Text Labels
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-14
+// Quality: 89/100 | Updated: 2026-12-14
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -13,13 +13,13 @@ const POPULATION = "Population (millions)"; // role: y
 // Data: illustrative metropolitan-area figures, same definition for area and population
 const data = [
   { [CITY]: "Tokyo", [AREA]: 13452, [POPULATION]: 37.4 },
-  { [CITY]: "Delhi", [AREA]: 1484, [POPULATION]: 30.3 },
+  { [CITY]: "Delhi", [AREA]: 2344, [POPULATION]: 30.3 },
   { [CITY]: "Shanghai", [AREA]: 6341, [POPULATION]: 27.1 },
-  { [CITY]: "São Paulo", [AREA]: 1521, [POPULATION]: 22.0 },
-  { [CITY]: "Mexico City", [AREA]: 1485, [POPULATION]: 21.8 },
-  { [CITY]: "Dhaka", [AREA]: 306, [POPULATION]: 21.7 },
+  { [CITY]: "São Paulo", [AREA]: 7946, [POPULATION]: 22.0 },
+  { [CITY]: "Mexico City", [AREA]: 7866, [POPULATION]: 21.8 },
+  { [CITY]: "Dhaka", [AREA]: 2161, [POPULATION]: 21.7 },
   { [CITY]: "Cairo", [AREA]: 3085, [POPULATION]: 21.3 },
-  { [CITY]: "Mumbai", [AREA]: 603, [POPULATION]: 20.7 },
+  { [CITY]: "Mumbai", [AREA]: 4355, [POPULATION]: 20.7 },
   { [CITY]: "Beijing", [AREA]: 16410, [POPULATION]: 20.5 },
   { [CITY]: "Osaka", [AREA]: 13228, [POPULATION]: 19.1 },
   { [CITY]: "New York", [AREA]: 11875, [POPULATION]: 18.8 },
@@ -75,11 +75,9 @@ const seriesData = data.map((d) => {
       show: true,
       formatter: d[CITY],
       ...LABEL_STYLE,
-      ...(place.dx !== undefined ? { position: [place.dx, place.dy] } : { position: place.position, distance: 10 }),
+      position: place.position ?? "top",
+      distance: 10,
     };
-    // Freeze offset labels: the series-level auto-declutter must not re-shift a
-    // label whose offset already accounts for its leader line.
-    if (place.dx !== undefined) item.labelLayout = { moveOverlap: "none" };
   }
   return item;
 });
@@ -132,7 +130,7 @@ chart.setOption({
     nameLocation: "middle",
     nameGap: 60,
     nameTextStyle: { color: t.ink, fontSize: 16 },
-    min: 0,
+    min: Math.floor(Math.min(...pops) * 0.75),
     max: Math.max(...pops) * 1.07,
     axisLabel: { color: t.inkSoft, fontSize: 14 },
     axisLine: { lineStyle: { color: t.inkSoft } },
@@ -144,25 +142,12 @@ chart.setOption({
       type: "scatter",
       data: seriesData,
       itemStyle: { color: t.palette[0], opacity: 0.75, borderColor: t.pageBg, borderWidth: 1.5 },
-      labelLayout: { hideOverlap: true, moveOverlap: "shiftY" },
+      labelLine: { show: true, lineStyle: { color: t.inkSoft, width: 1, opacity: 0.5 } },
+      // Offset labels move by dx/dy and the labelLine joins them to their point; the rest are decluttered.
+      labelLayout: (p) => {
+        const place = placementOf(data[p.dataIndex]);
+        return place?.dx !== undefined ? { dx: place.dx, dy: place.dy } : { hideOverlap: true, moveOverlap: "shiftY" };
+      },
     },
   ],
 });
-
-// --- Connecting lines for offset labels --------------------------------
-// Dhaka/Mumbai/New York and the near-overlapping São Paulo/Mexico City pair
-// sit close to a neighbour, so their labels above use a fixed pixel offset.
-// A short line back to the point makes the association explicit without
-// reaching all the way to the text.
-const offsetRows = data.filter((d) => placementOf(d)?.dx !== undefined);
-const connectors = offsetRows.map((d) => {
-  const place = placementOf(d);
-  const [px, py] = chart.convertToPixel({ xAxisIndex: 0, yAxisIndex: 0 }, [d[AREA], d[POPULATION]]);
-  return {
-    type: "line",
-    silent: true,
-    shape: { x1: px, y1: py, x2: px + place.dx * 0.55, y2: py + place.dy * 0.55 },
-    style: { stroke: t.inkSoft, lineWidth: 1, opacity: 0.5 },
-  };
-});
-chart.setOption({ graphic: connectors });
