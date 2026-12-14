@@ -2,130 +2,127 @@ library: highcharts
 language: javascript
 specification_id: line-filled
 created: '2026-09-05T07:24:06Z'
-updated: '2026-09-05T07:35:56Z'
+updated: '2026-12-14T23:46:38Z'
 generated_by: claude-sonnet
-workflow_run: 33952204557
+workflow_run: 49421785584
 issue: 2643
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-filled/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-filled/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-filled/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-filled/javascript/highcharts/plot-dark.html
-quality_score: 84
+quality_score: 86
 review:
   strengths:
-  - Idiomatic Highcharts gradient fillColor (linearGradient with two alpha stops)
-    instead of a flat fill — a distinctive, polished touch for a filled-line chart
-  - Baseline correctly anchored at y=0 via yAxis.min:0 and plotOptions.area.threshold:0,
-    matching the spec's baseline requirement
-  - 'Theme-adaptive chrome fully correct: t.ink/t.inkSoft/t.grid tokens applied to
-    title, axis titles, tick labels, and gridlines; chart.backgroundColor transparent
-    so the page surface shows through in both themes'
-  - Realistic, deterministic data via a seeded LCG random walk with a physically sensible
-    floor (min 20m), producing a plausible 30-day reservoir trend
-  - Descriptive axis titles with units ("Water Level (m)", "Day") and correct anyplot
-    title format with a relevant descriptive prefix
-  - animation:false set correctly at both chart and series level, respecting the mount-node/harness
-    contract; no explicit chart.width/height
+  - 'Native Highcharts area series with threshold: 0 and yAxis.min: 0 anchors the
+    fill at the zero baseline, so the filled height stays proportional to the water
+    level (C2)'
+  - Native linearGradient fillColor fades the brand-green fill from about 47 % alpha
+    under the line to about 13 % at the baseline; gridlines stay visible through it
+    in both themes (C3)
+  - 30 sparse vertices drawn as 4.5 px markers with a page-colored outline that separates
+    each point from the 2.5 px line in both renders
+  - 'Palette pinned with palette: { colorScheme: t.theme }, and every chrome element
+    is styled from the theme tokens, so both renders are theme-correct'
+  - 'Data block follows the adaptable layout: role constants, records keyed by them,
+    axis titles, series name and tooltip built from the constants'
+  - Tooltip with a header and point format built from the column constants, for the
+    interactive HTML
   weaknesses:
-  - Markers (radius 3) are barely visible against the line and fill in both renders;
-    with only 30 sparse data points, per the style guide's proportional-sizing check,
-    sparse series should have prominent markers — increase radius to ~4-5 (optionally
-    with a light contrasting stroke) so vertices read clearly.
-  - The fill gradient's top stop uses alpha 0x8C (~55%), slightly above the spec's
-    suggested 0.3-0.5 semi-transparent range at the top of the area; soften the top
-    stop toward ~0x70-0x80 (~0.44-0.5 alpha) so the semi-transparent effect reads
-    consistently across the whole fill.
-  - Data storytelling is fairly flat — no annotation or emphasis calls out the notable
-    dip (day 7, lowest point) or peak (day 27), leaving the overall upward trend as
-    the only visual focal point.
+  - 'Suggestion: the last day (29) has no tick label because tickInterval 5 stops
+    at 25; a numeric x-axis with tickInterval 5 and endOnTick would close the axis
+    at day 30.'
+  - 'Suggestion: a datetime x-axis with real ISO dates would make the daily reservoir
+    series read as a calendar period.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Title "Reservoir Water Level · line-filled · javascript · highcharts · anyplot.ai" in bold dark ink, clearly legible; x-axis title "Day" and y-axis title "Water Level (m)" in a softer dark gray, both readable; tick labels (0-60 in steps of 5 on y, 0/5/10/.../25 on x) legible; subtle horizontal gridlines visible without dominating.
-      Data: Single mint-green area (first series = brand green #009E73) with a gradient fill that fades from more opaque near the line to lighter near the baseline; the line itself is a solid, slightly darker green and clearly visible on top of the fill; baseline sits at y=0. Individual point markers are present but very subtle/hard to distinguish from the line at this data density.
-      Legibility verdict: PASS — all text is clearly readable against the light background, no light-on-light issues.
+      Background: warm off-white consistent with #FAF8F1; not pure white.
+      Chrome: title "Reservoir Water Level · line-filled · javascript · highcharts · anyplot.ai" in bold dark ink, about 45 % of the width; y-axis title "Water Level (m)" and x-axis title "Day" in soft dark gray; y ticks 0–60 in steps of 5, x ticks 0–25 in steps of 5; subtle horizontal gridlines; dark x-axis baseline line at 0. All readable.
+      Data: one brand-green (#009E73) line, 2.5 px, joining 30 daily values from about 41 m down to a 37 m dip at day 7 and up to about 54 m at day 28; each vertex is a green 4.5 px marker with a light page-colored outline. The area under the line down to 0 is filled with a green gradient, stronger under the line and paler toward the baseline; gridlines stay visible through the fill. No legend (single series).
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Same title, axis titles, and tick labels now rendered in light/off-white text, clearly legible against the dark background; gridlines are subtle light horizontal lines, visible but not overpowering.
-      Data: The line and fill use the identical green (#009E73) as the light render — only the chrome (background, text, grid) flipped to the dark theme, which is correct. The fill still fades from a moderately opaque green near the line down to a darker, more transparent green near the baseline, blending into the near-black background at the bottom, which is expected and reads well.
-      Legibility verdict: PASS — no dark-on-dark failures; all title/axis/tick text is clearly visible against the dark surface, and the green data remains distinguishable from the near-black background throughout.
+      Background: warm near-black consistent with #1A1A17; not pure black.
+      Chrome: same title, axis titles and tick labels in light ink, clearly readable; subtle light gridlines; light x-axis line at 0. No dark-on-dark text.
+      Data: identical #009E73 line and markers as the light render; the marker outlines now take the dark page color; the gradient fill reads as a deep green fading toward the background near the baseline, with gridlines visible through it. Categorical color identical to the light render; only chrome flipped.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes (title 22px, axis titles 16px, ticks 14px); all
-          readable in both themes via t.ink/t.inkSoft tokens
+        comment: Explicit sizes (title 22px, axis titles 16px, ticks 14px); all text
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text/data collisions in either render
+        comment: No text collisions; markers and line do not hide information
       - id: VQ-03
         name: Element Visibility
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: Markers (radius 3) too subtle for 30 sparse points — barely distinguishable
-          from the line/fill
+        comment: 30 sparse points shown as prominent 4.5 px markers with page-colored
+          outline; 2.5 px line clearly visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single-series brand green has strong contrast on both surfaces; no
-          red-green reliance
+        comment: Single brand-green series with strong contrast on both surfaces
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Title ~68% width as expected for the mandated title; balanced axis
-          labels; nothing cut off or overflowing
+        comment: Plot fills the 3200x1800 canvas; balanced axis titles; nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '"Day" and "Water Level (m)" are descriptive with units'
+        comment: '"Day" and "Water Level (m)" with unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73 (palette[0]); backgrounds match #FAF8F1/#1A1A17;
-          both renders theme-correct'
+        comment: 'Series is #009E73 (palette[0]); backgrounds #FAF8F1 / #1A1A17; both
+          renders theme-correct'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        comment: Idiomatic gradient fillColor is a genuine polish touch above generic
-          defaults
+        passed: true
+        comment: 'Beyond the baseline: a vertical alpha gradient in the fill that
+          keeps the area light toward the baseline, and page-colored marker halos'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        comment: Subtle gridlines and clean axis lines, but no further refinement
-          beyond library defaults
+        passed: true
+        comment: Marker outlines in the page token separate each vertex from the line
+          in both themes
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
-        comment: Upward trend is a natural focal point, but no annotation/emphasis
-          on the notable dip or peak
+        passed: false
+        comment: Data displayed; the upward trend is the only focal point, no hierarchy
+          chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -135,27 +132,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Highcharts "area" type correctly implements a filled line chart
+        comment: Single filled line (Highcharts area series)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Semi-transparent gradient fill, visible line on top, baseline at
-          y=0 — all present
+        comment: 'Notes and C1-C4 met: straight segments in x order, fill to zero
+          all along, semi-transparent fill with gridlines visible, line on top and
+          stronger in its own color'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=Day, Y=Water Level (m), full 30-day range shown
+        comment: X = day, Y = level; axis from 0 so fill height is proportional; no
+          smoothing
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format with descriptive prefix; legend correctly
-          disabled for single series
+        comment: Title in the mandated format with descriptive prefix; no legend for
+          a single series (permitted)
     data_quality:
       score: 15
       max: 15
@@ -165,19 +164,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows line + fill + baseline, all line-filled aspects covered
+        comment: Line, fill, baseline, dips and a rising trend all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible reservoir-level trend, neutral subject matter
+        comment: Daily reservoir water level, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values in 37-54m range are sensible for a reservoir metric
+        comment: Levels 37-54 m over 30 days with small daily moves are plausible;
+          no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -187,32 +187,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Only a small LCG generator function, no classes; flat script structure
+        comment: Top to bottom; only the seeded lcg() generator, which CQ-01 does
+          not score
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG (seed=42) makes data deterministic
+        comment: Fixed-seed LCG (42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; only window.ANYPLOT_TOKENS and Highcharts global used
+        comment: No imports; only the provided globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI/interactivity
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract; animation disabled at chart and series
-          level; no explicit width/height
+        comment: Mount-node contract, animation disabled at chart and series level,
+          no explicit size, colorScheme pinned
     library_mastery:
       score: 6
       max: 10
@@ -221,15 +222,19 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        comment: Correct use of area type, threshold, categories, and tokens per library
-          conventions
+        passed: true
+        comment: 'Area series with threshold: 0 for the baseline, plotOptions.area
+          for line, fill and marker styling, tooltip formats from constants'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        comment: Gradient fillColor is a nice Highcharts-specific touch but usage
-          is otherwise standard
+        passed: false
+        comment: Native linearGradient fillColor with alpha stops
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-14T23:43:19Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -240,3 +245,4 @@ impl_tags:
   styling:
   - gradient-fill
   - alpha-blending
+  - grid-styling
