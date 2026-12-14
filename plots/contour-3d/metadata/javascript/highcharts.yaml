@@ -2,9 +2,9 @@ library: highcharts
 language: javascript
 specification_id: contour-3d
 created: '2026-09-10T00:25:02Z'
-updated: '2026-12-14T21:05:33Z'
+updated: '2026-12-14T21:14:18Z'
 generated_by: claude-sonnet
-workflow_run: 49390959336
+workflow_run: 49392881400
 issue: 3230
 language_version: 22.23.5
 library_version: 13.1.1
@@ -12,84 +12,68 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/contour-3
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/contour-3d/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/contour-3d/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/contour-3d/javascript/highcharts/plot-dark.html
-quality_score: 81
+quality_score: 85
 review:
   strengths:
   - 'All six contour levels are drawn as complete closed isolines at their own height
     on the surface and repeated at the same levels as dotted contours on the base
-    plane (C2, C3); the cropThreshold: Infinity on the null-separated line series
-    keeps Highcharts from dropping segments.'
+    plane (C2, C3); cropThreshold: Infinity on the null-separated line series keeps
+    Highcharts from dropping segments.'
   - Imprint diverging marks ramp (t.divMarks) centered on sea level ties isoline color
     to elevation, identical in both themes, with a level legend naming every contour
-    value.
-  - 'Clear stroke hierarchy: bold colored isolines over a thin neutral wireframe,
-    so the level curves read as relief from the oblique view with all three axes drawn.'
+    value (C4).
+  - 'Real-world axes: Easting (km) and Northing (km) over a 9 km x 9 km tile and Elevation
+    (m) from about -325 m to 400 m, with z scaled by Z_SCALE so the relief keeps its
+    proportions despite the unit mismatch.'
+  - 'Clear stroke hierarchy: bold colored isolines over a thin neutral wireframe and
+    faint dotted base-plane repeats, so the level curves read as relief from the oblique
+    view with all three axes drawn (C1, C5).'
   - 'Real drag-to-rotate in the HTML export: pointer events reproject every series
-    and redraw with setData(…, false) + chart.redraw(), as the Notes ask for interactive
-    libraries.'
-  - Data block follows the column-constant contract (X, Y, Elevation (m)) with the
-    grid reshaped from long records, so the plot adapts to other tables.
+    through short projectPath/projectLabels helpers and redraw once with setData(...,
+    false) + chart.redraw().'
   weaknesses:
-  - 'VQ-01 (both): axis tick labels and level-legend value labels at 13 px sit below
-    the 14 px tick/legend reference and read small next to the 16 px axis titles →
-    14 px (+1 px). Likely cause: dataLabels.style.fontSize "13px" on tickSeries and
-    legendSwatchSeries.'
-  - 'VQ-06 (both): the horizontal axis titles read only "X" and "Y", with no unit,
-    while z is ''Elevation (m)'' → descriptive titles with units such as "Easting
-    (km)" / "Northing (km)". Likely cause: the X and Y column constants.'
-  - 'DQ-02 (both): the terrain scenario keeps the peaks function''s abstract grid,
-    unitless coordinates -3..3 labelled X/Y, so it reads as a generic math test surface
-    → rename the coordinates to a real distance unit (e.g. Easting/Northing in km)
-    and scale the grid accordingly. Likely cause: the X/Y constants and RANGE in the
-    Data block.'
-  - 'CQ-01 (code): buildFrame() (about 80 lines) holds the projection of every series
-    plus the axis, tick and legend layout, a builder that hides a large part of the
-    drawing → keep a short projection helper and compute the static layout (ticks,
-    titles, legend) at the top level, with the drag handler calling only the helper.
-    Likely cause: one builder reused for the initial pose and for rotation.'
-  - 'Suggestion: align each level-legend value label vertically with its swatch (they
-    sit about 14 px above it).'
+  - 'Suggestion: align each level-legend value label vertically with its swatch (the
+    labels sit about 14 px above their squares).'
   - 'Suggestion: the dotted base-plane contours at 0.55 alpha are faint in the dark
     render; a slightly higher alpha would make the projection read more easily.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct light chrome.
-      Chrome: title 'contour-3d · javascript · highcharts · anyplot.ai' (dark ink) and a grey subtitle; axis titles 'Elevation (m)', 'X', 'Y' and tick labels (-3/0/3, 8.0/0.0/-6.5) dark and readable; 'Elevation levels' legend with six swatches (5.7 … -5.7) on the right.
-      Data: grey low-alpha wireframe of the peaks surface seen obliquely; six bold isolines - blue rings at 5.7/3.4 on the main peak and small peaks, slate 1.1 loops around the central plateau, muted red -1.1 and brick red -3.4/-5.7 rings in the two valleys - all complete closed curves; dotted repeats of every level on the base plane below.
+      Chrome: title 'contour-3d · javascript · highcharts · anyplot.ai' in dark ink with a grey subtitle; axis titles 'Elevation (m)', 'Easting (km)', 'Northing (km)' and tick labels (-4.5/0/4.5 km, -325/0/400 m) dark and readable; 'Elevation levels' legend with six swatches (286, 171, 57, -57, -171, -286) on the right.
+      Data: grey low-alpha wireframe of the peaks terrain seen obliquely; six bold isolines - blue rings at 286/171 m on the main peak and smaller peaks, slate 57 m loops around the central plateau, muted red -57 m and brick red -171/-286 m rings in the two valleys - all complete closed curves; dotted repeats of every level on the base plane below. Diverging ramp, no #009E73 series needed (continuous data).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct dark chrome.
-      Chrome: title, subtitle, axis titles, ticks and legend text flip to light ink and are readable; no dark-on-dark text.
-      Data: identical geometry; isoline and swatch hues are the Imprint diverging marks colors, matching the light render; mesh in a light neutral at low alpha; base-plane dotted contours faint but visible.
+      Chrome: title, subtitle, axis titles, ticks and legend text flip to light ink and are readable; no dark-on-dark text; axis frame lines light.
+      Data: identical geometry; isoline and swatch hues are the Imprint diverging marks colors matching the light render; mesh in a light neutral at low alpha; base-plane dotted contours faint but visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: Explicit sizes, readable in both themes; tick and legend labels at
-          13 px sit below the 14 px reference (defect line).
+        passed: true
+        comment: Explicit sizes (22/16/14 px) at the library prompt's references;
+          all text readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the z tick labels sit over thin mesh lines but
-          stay readable; isolines read above the mesh.
+        comment: No text collisions; z tick labels sit over thin mesh lines but stay
+          readable; the two -4.5 corner labels are separated.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Isolines at 3.2 px clearly stand out from the 1 px low-alpha mesh;
-          dotted base-plane contours faint but visible in both themes; legend swatches
-          visible.
+        comment: Isolines at 3.2 px stand out over the 1 px low-alpha mesh; dotted
+          base contours faint but visible in both themes; legend swatches visible.
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -103,21 +87,21 @@ review:
         max: 4
         passed: true
         comment: Scene, axes and level legend fill the landscape canvas; nothing cut
-          off or overflowing; title at ~30% of width is no deduction.
+          off or overflowing.
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Z title 'Elevation (m)' has units, but the horizontal axes read only
-          'X' and 'Y' without units (defect line).
+        passed: true
+        comment: 'Easting (km), Northing (km), Elevation (m): descriptive with units.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Isolines and swatches use the Imprint diverging ramp centered on
-          sea level; same colors in both themes; backgrounds #FAF8F1 / #1A1A17.'
+        comment: 'Isolines and swatches from the Imprint diverging marks stops (t.divMarks)
+          centered on sea level; same colors in both themes; backgrounds #FAF8F1 /
+          #1A1A17.'
     design_excellence:
       score: 11
       max: 20
@@ -126,7 +110,7 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
+        passed: false
         comment: 'Beyond baseline: a deliberate three-tier stroke hierarchy (bold
           colored isolines, faint neutral mesh, dotted projected contours) and an
           explanatory subtitle.'
@@ -134,17 +118,17 @@ review:
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
+        passed: false
         comment: Mesh kept in one neutral at low alpha so color is reserved for the
-          level encoding; no box or grid clutter; legend labels slightly offset from
-          their swatches.
+          level encoding; no box or grid clutter; legend value labels sit slightly
+          above their swatches, so no further credit.
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: The stroke hierarchy makes the peak/valley isolines the focal point
-          over the structural mesh.
+        passed: false
+        comment: The stroke hierarchy makes the peak and valley isolines the focal
+          point over the structural mesh.
     spec_compliance:
       score: 15
       max: 15
@@ -161,16 +145,16 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Surface isolines, base-plane projections at the same levels, diverging
-          colormap tied to height, level legend and drag rotation all present; C1–C5
-          met.
+        comment: Surface isolines at regular intervals, base-plane projections at
+          the same levels, diverging colormap tied to height, level legend and drag
+          rotation all present; C1-C5 met.
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: All six levels drawn as full closed curves on the surface and on
-          the base plane; marks at their data values.
+        comment: All six levels drawn as full closed curves at their heights and directly
+          below on the base plane; marks at their data values; axes cover the data.
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -179,7 +163,7 @@ review:
         comment: Title in the mandated format; level legend titled 'Elevation levels'
           with one swatch per contour level.
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -190,29 +174,30 @@ review:
         comment: Peaks, valleys, saddle, nested rings and base projections all shown.
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: Peaks function read as terrain elevation is neutral, but unitless
-          X/Y grid coordinates read generic (defect line).
+        passed: true
+        comment: 'Neutral terrain scenario with real units: a 9 km x 9 km tile, elevation
+          about -325 m to 400 m relative to sea level.'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: levels at ±1.1, ±3.4, ±5.7 m evenly spaced (step 2.3) from
-          max |z| = 8.0, z range -6.5..8.0 matches the peaks function on [-3, 3]^2.'
+        comment: 'Checked: levels at +-57, +-171, +-286 m are evenly spaced (step
+          about 114 m) from max |z| of about 400 m, computed in code (levels array),
+          matching the z ticks -325/0/400.'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: buildFrame() (~80 lines) holds the projection of every series and
-          the legend layout (defect line).
+        passed: true
+        comment: Top to bottom; only short helpers (makeProjector, projectPath, projectLabels,
+          triangleSegment, colorAt) and a short applyPose for the drag listeners.
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -247,34 +232,34 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
+        passed: false
         comment: 'Route: Highcharts line series hold the projected isoline and mesh
-          data; setData(…, false) + redraw() batching for rotation; defaults otherwise.'
+          data; setData(..., false) + redraw() batching for rotation; otherwise the
+          prompt''s patterns.'
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
-        passed: true
+        passed: false
         comment: Rotation is asked for by the Notes; nothing distinctive beyond it.
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  rendered_at: '2026-12-14T21:01:23Z'
+  rendered_at: '2026-12-14T21:10:23Z'
 impl_tags:
   dependencies: []
   techniques:
   - 3d-projection
   - custom-legend
-  - manual-ticks
+  - annotations
   - html-export
   patterns:
   - data-generation
-  - iteration-over-groups
   - matrix-construction
-  dataprep:
   - long-to-wide
+  dataprep:
   - interpolation
   styling:
-  - alpha-blending
   - minimal-chrome
   - custom-colormap
+  - alpha-blending
