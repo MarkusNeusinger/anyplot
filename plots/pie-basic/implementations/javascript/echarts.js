@@ -84,7 +84,7 @@ chart.setOption({
     {
       name: SHARE,
       type: "pie",
-      radius: ["0%", "60%"],
+      radius: ["0%", "69%"],
       center: ["50%", "52%"],
       startAngle: 90,
       selectedMode: "single",
