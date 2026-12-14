@@ -1,12 +1,19 @@
 // anyplot.ai
 // upset-basic: UpSet Plot for Multi-Set Intersection Analysis
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 89/100 | Created: 2026-09-09
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 83/100 | Updated: 2026-12-14
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: customer membership across five marketing-engagement criteria ---
+// Constants: the plot type's own settings, true for any data
+const TOP_N = 12; // the largest intersections shown, small combinations are left out
+
+// Columns: set these to your data's column names
+const ELEMENT = "element"; // role: element
+const SETS = ["Email", "App", "Loyalty", "Social", "Newsletter"]; // role: set_
+
+// Data: replace this block with your own records, one object per customer, true where it belongs to a set
 function lcg(seed) {
   let s = seed >>> 0;
   return function () {
@@ -15,24 +22,23 @@ function lcg(seed) {
   };
 }
 const rand = lcg(42);
-
-const setLabels = ["Email", "App", "Loyalty", "Social", "Newsletter"];
 const probabilities = [0.34, 0.27, 0.21, 0.17, 0.13];
-const elementCount = 3200;
+const data = Array.from({ length: 3200 }, (_, i) => ({
+  [ELEMENT]: `customer-${i + 1}`,
+  ...Object.fromEntries(SETS.map((name, s) => [name, rand() < probabilities[s]])),
+})).filter((row) => SETS.some((name) => row[name]));
+
+// Plot: reads only data and the constants above
+const setLabels = SETS;
+const setTotals = SETS.map((name) => data.filter((d) => d[name]).length);
 
 const intersectionCounts = new Map();
-const setTotals = new Array(setLabels.length).fill(0);
-
-for (let i = 0; i < elementCount; i++) {
+for (const d of data) {
   let mask = 0;
-  for (let s = 0; s < setLabels.length; s++) {
-    if (rand() < probabilities[s]) mask |= 1 << s;
-  }
-  if (mask === 0) continue;
+  SETS.forEach((name, s) => {
+    if (d[name]) mask |= 1 << s;
+  });
   intersectionCounts.set(mask, (intersectionCounts.get(mask) || 0) + 1);
-  for (let s = 0; s < setLabels.length; s++) {
-    if (mask & (1 << s)) setTotals[s]++;
-  }
 }
 
 const intersections = Array.from(intersectionCounts.entries())
@@ -42,9 +48,9 @@ const intersections = Array.from(intersectionCounts.entries())
     degree: mask.toString(2).split("1").length - 1,
   }))
   .sort((a, b) => b.size - a.size)
-  .slice(0, 12);
+  .slice(0, TOP_N);
 
-const maxDegree = setLabels.length;
+const maxDegree = SETS.length;
 const setSizeAxisMax = Math.ceil(Math.max(...setTotals) / 200) * 200;
 
 // interpolate between the two imprint_seq stops by intersection degree
@@ -207,16 +213,9 @@ chart.setOption({
       xAxisIndex: 0,
       yAxisIndex: 0,
       barWidth: "62%",
-      data: intersections.map((it, idx) => ({
+      data: intersections.map((it) => ({
         value: it.size,
-        itemStyle:
-          idx === 0
-            ? { color: seqColor(it.degree), borderColor: t.ink, borderWidth: 2 }
-            : { color: seqColor(it.degree) },
-        label:
-          idx === 0
-            ? { show: true, position: "top", color: t.ink, fontSize: 13, fontWeight: 600 }
-            : undefined,
+        itemStyle: { color: seqColor(it.degree) },
       })),
     },
     {
