@@ -2,57 +2,45 @@ library: highcharts
 language: javascript
 specification_id: bar-horizontal
 created: '2026-08-05T17:15:19Z'
-updated: '2026-08-05T17:29:21Z'
+updated: '2026-12-14T19:53:04Z'
 generated_by: claude-sonnet
-workflow_run: 31028676938
+workflow_run: 49376711386
 issue: 1946
-language_version: 22.23.1
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-horizontal/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-horizontal/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-horizontal/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-horizontal/javascript/highcharts/plot-dark.html
-quality_score: 92
+quality_score: 87
 review:
   strengths:
-  - Correct, idiomatic use of Highcharts' native `bar` type for true horizontal bars
-    (not a rotated column workaround).
-  - 'Deliberate visual hierarchy: the top-ranked country (India) is rendered at full
-    brand green (#009E73) with bold data-label text, while all other bars share a
-    consistent 50%-opacity tint of the same hue — creates a clear focal point per
-    the spec''s ''highlight specific bars to draw attention'' guidance.'
-  - Theme tokens threaded through every chrome element correctly — both renders are
-    fully legible with zero dark-on-dark or light-on-light issues; muted bar color
-    verified pixel-identical across all non-highlighted bars.
-  - Clean, readable data labels with thousands-separator formatting (`{y:,.0f}`) that
-    scale well from '130' to '1,441', none clipped at the canvas edge.
-  - Sensible axis range/tick interval (max 1500, interval 300) gives the largest bar
-    (India, 1441) comfortable headroom without wasting canvas.
-  - Prior attempt's code-comment/behavior mismatch is fixed — the comment now accurately
-    describes the highlight/mute color logic instead of a stale claim about axis ordering.
+  - Native Highcharts `bar` series draws true horizontal bars from a zero baseline
+    with per-point option objects carrying the focal color and bold label.
+  - 'Theme tokens threaded through every chrome element and the color scheme pinned
+    with `palette: { colorScheme: t.theme }`; both renders fully legible.'
+  - 'Focal hierarchy chosen by the implementation: India at full #009E73 with a bold
+    value label, the rest at a 50% tint of the same Imprint green via `Highcharts.color().setOpacity()`.'
+  - Axis maximum and the focal index derived from the data, and the data block uses
+    role constants, so the chart adapts to other tables.
   weaknesses:
-  - Design execution still leans on a single hue (green tint variations only) rather
-    than a broader custom palette or typographic hierarchy — solid but not maximal
-    aesthetic sophistication (DE-01).
-  - Only the top-ranked bar (India) is visually distinguished; the second-largest
-    (China, 1425 — nearly tied with India) reads identically to the remaining eight
-    bars despite being an order of magnitude larger, missing an opportunity to reinforce
-    the ranking story further (DE-03).
-  - No Highcharts-distinctive feature beyond a standard bar series and per-point opacity
-    coloring (e.g. custom formatter, dataLabels connector styling) — Library Mastery
-    is solid but not exceptional (LM-02).
+  - 'Suggestion: China (1,425) is nearly tied with India (1,441) yet reads like the
+    tail bars; the focal treatment could cover the top two to match the data''s two-giant
+    story.'
+  - 'Suggestion: ordering the ranking largest-at-top would put the focal bars where
+    the eye lands first.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 (sampled pixel confirms exact match).
-      Chrome: Bold dark-ink title "bar-horizontal · javascript · highcharts · anyplot.ai" centered at top; y-axis (category) labels for 10 countries in dark-ink; x-axis title "Population (millions)" and tick labels (0-1500, interval 300) in a softer ink tone; subtle vertical gridlines on the value axis only. All chrome text is clearly legible against the light background.
-      Data: Nine bars in a muted sage-green (sampled RGB 125,203,178 — confirmed identical across all nine muted bars including China's), the top-ranked bar (India) in full brand green #009E73 (sampled RGB 0,158,115, exact match) with a bold "1,441" data label. Value labels sit just past each bar's end in dark text, not clipped.
-      Legibility verdict: PASS.
+      Background: warm off-white #FAF8F1.
+      Chrome: title "bar-horizontal · javascript · highcharts · anyplot.ai" bold dark ink, centered; ten country labels (Mexico at top to India at bottom) horizontal in soft ink; value axis 0-1500 in steps of 300 with title "Population (millions)"; subtle vertical gridlines only. All readable.
+      Data: nine bars in a 50% tint of #009E73, India in full #009E73 with a bold "1,441" label; value labels in dark ink just past each bar end; China 1,425 and India 1,441 dominate a short tail.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17.
-      Chrome: Same layout; title and category labels render in light ink, axis title/tick labels in a softer light-grey, all legible against the dark background with no dark-on-dark text anywhere.
-      Data: Confirmed the same brand-green (#009E73) highlight on India and the same muted-green tint (now reading as a deeper teal against the dark backdrop, but the underlying RGB channel relationship is preserved via opacity blending — the data hue itself is unchanged) on the other nine bars. Data labels are light/white text, fully legible.
-      Legibility verdict: PASS.
+      Background: warm near-black #1A1A17.
+      Chrome: title and labels in light ink, ticks and axis title in soft light grey; no dark-on-dark text anywhere.
+      Data: identical #009E73 focal bar; the same 50% tint now composites to a deeper green on the dark page; value labels in light ink, fully legible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -63,75 +51,74 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes (22px title, 16px axis title, 14px ticks/labels);
-          fully readable in both themes, no clipping on large data labels
+        comment: Explicit sizes (22px title, 16px axis title, 14px ticks and value
+          labels); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between bars, labels, or ticks
+        comment: No collisions; value labels sit clear past each bar end, including
+          the 1,425/1,441 pair
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bar thickness/padding (pointPadding 0.15, groupPadding 0.1) appropriate
-          for 10 categories
+        comment: Ten thick bars with even gaps, clearly visible on both surfaces
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single-hue palette with strong contrast on both surfaces; no red-green
-          reliance
+        comment: Single hue with a full/half-opacity focal contrast; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas measured 3200x1800 (gate passed, no drift file), generous
-          margins, nothing cut off
+        comment: Plot fills the 3200x1800 canvas; long labels like 'United States'
+          fully shown, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Population (millions)'' is descriptive with units; category axis
-          needs no title'
+        comment: Value axis 'Population (millions)' with unit; country names self-describe
+          the category axis
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Highlighted series is exactly #009E73 (pixel-verified); both backgrounds
-          match Imprint theme tokens exactly'
+        comment: '#009E73 for the focal bar, 50% tint of the same Imprint green for
+          the rest; #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
-      score: 15
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Deliberate highlight/mute color technique and clean data-label formatting
-          show design intent beyond generic defaults, though still single-hue
+        comment: Bold weight on the focal bar's value label adds a typographic hierarchy
+          beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Category-axis gridlines suppressed, subtle value-axis gridlines only,
-          generous bar/group padding
+        comment: Category gridlines removed, bar padding tuned for even gaps, value
+          labels at bar ends replace reading off the grid
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Full-brand-green highlight + bold label on the top-ranked bar creates
-          a clear focal point; second-largest bar (China) not distinguished from the
-          rest despite being close to India in value
+        comment: Implementation chose India as the focal bar via full green vs. tint;
+          China at near-parity stays muted, so the story is only partly drawn
     spec_compliance:
       score: 15
       max: 15
@@ -141,28 +128,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Native Highcharts 'bar' type - correct horizontal-bar orientation
+        comment: Native Highcharts horizontal bar series
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Consistent bar heights, sorted values, adequate spacing, end-of-bar
-          value labels, highlighted focal bar - all spec notes satisfied
+        comment: 'Zero baseline, one thickness, even gaps, sorted order, full horizontal
+          labels, single color with an accent, value labels at bar ends: all present'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Category -> y-axis, value -> x-axis; all 10 categories/values visible
-          within axis range
+        comment: Value axis from 0 to 1500, untruncated; bars at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format exactly; legend correctly omitted for
-          single series
+        comment: Title 'bar-horizontal · javascript · highcharts · anyplot.ai'; single
+          series, legend N/A
     data_quality:
       score: 15
       max: 15
@@ -172,22 +158,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Sorted horizontal bars, value labels, single-color-with-highlight
-          styling, 10 categories within 5-20 recommendation
+        comment: Ten categories, ranking with two dominant bars and a long tail
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real-world, neutral population-by-country dataset with plausible
-          values
+        comment: Ten most populous countries with plausible current population figures;
+          neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Axis max (1500) and tick interval (300) fit the data range (130-1441)
-          with sensible headroom
+        comment: Values in millions match public estimates (India ~1441, China ~1425,
+          US ~342); no Check values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -197,35 +182,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions/classes
+        comment: Top to bottom, no functions holding the drawing
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully hardcoded, deterministic data
+        comment: Hard-coded data, deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; only the injected ANYPLOT_TOKENS global is used
+        comment: No imports; uses the Highcharts global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriately simple; no fake interactivity; prior comment/behavior
-          mismatch from attempt 1 is now fixed
+        comment: Appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Highcharts.chart('container', ...) with no explicit width/height,
-          animation:false on both chart and plotOptions.series, credits disabled
+        comment: Mount-node contract, animation disabled, no deprecated calls
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -233,22 +216,23 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Correct use of plotOptions.bar (pointPadding/groupPadding), formatted
-          dataLabels, native bar type rather than an inverted-column workaround
+        comment: Native bar type with per-point option objects (color and dataLabels
+          overrides per point)
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: false
-        comment: Highcharts.color().setOpacity() utility used for the highlight/mute
-          technique is a nice library-native touch, but no other distinctive feature
-          (custom formatter, connector styling, etc.) is showcased
+        passed: true
+        comment: Highcharts.color().setOpacity().get() for the tint and per-point
+          dataLabels styling; tooltip disabled
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-14T19:49:40Z'
 impl_tags:
   dependencies: []
   techniques: []
-  patterns:
-  - data-generation
+  patterns: []
   dataprep: []
   styling:
   - alpha-blending
