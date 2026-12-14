@@ -1,7 +1,7 @@
 // anyplot.ai
 // histogram-2d: 2D Histogram Heatmap
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 82/100 | Updated: 2026-12-14
+// Quality: 85/100 | Updated: 2026-12-14
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
@@ -79,13 +79,13 @@ counts.forEach((row, iy) => {
 });
 
 // Explicit margins so the square bin markers can be sized exactly
-const MARGIN = { top: 120, right: 190, bottom: 110, left: 120 };
-const plotWidth = size.width - MARGIN.left - MARGIN.right;
-const plotHeight = size.height - MARGIN.top - MARGIN.bottom;
-const markerRadius =
-  (binWidth * Math.min(plotWidth, plotHeight)) / (rangeMax - rangeMin) / 2 + 0.8;
+const PLOT_SIDE = 880;
+const MARGIN = { top: 120, left: 120 };
+MARGIN.right = size.width - MARGIN.left - PLOT_SIDE;
+MARGIN.bottom = size.height - MARGIN.top - PLOT_SIDE;
+const markerRadius = (binWidth * PLOT_SIDE) / (rangeMax - rangeMin) / 2 + 0.5;
 
-// Custom colorbar on the core SVGRenderer (no colorAxis module is loaded).
+// Custom colorbar on the core SVGRenderer (colorAxis needs a module the core bundle lacks).
 // Bar position is linear in log1p(count), matching the bin colors; ticks sit at
 // their real log-spaced counts.
 function drawColorbar(chart) {
@@ -120,7 +120,7 @@ function drawColorbar(chart) {
       .add();
     chart.renderer
       .text(String(value), barX + barWidth + 9, y + 4)
-      .css({ color: t.inkSoft, fontSize: '12px' })
+      .css({ color: t.inkSoft, fontSize: '14px' })
       .add();
   }
 }

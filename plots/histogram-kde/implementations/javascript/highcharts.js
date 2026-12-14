@@ -1,93 +1,79 @@
 // anyplot.ai
 // histogram-kde: Histogram with KDE Overlay
-// Library: highcharts 12.6.0 | JavaScript 22.23.1
-// Quality: 90/100 | Created: 2026-08-05
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-14
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Tiny LCG PRNG + Box-Muller — the browser has no seeded RNG.
-function makeLcg(seed) {
-  let state = seed >>> 0;
-  return function () {
-    state = (1103515245 * state + 12345) >>> 0;
-    return state / 4294967296;
-  };
-}
-const rand = makeLcg(42);
-function randNormal() {
+// Columns: set these to your data's column names
+const DURATION = "Session Duration (minutes)"; // role: values
+
+// Data: replace this block with your own records, one object per row
+// Marketing analytics scenario: right-skewed customer session durations.
+// Tiny LCG PRNG + Box-Muller: the browser has no seeded RNG.
+let state = 42;
+const rand = () => {
+  state = (1103515245 * state + 12345) >>> 0;
+  return state / 4294967296;
+};
+const randNormal = () => {
   let u1 = 0;
   while (u1 === 0) u1 = rand();
   const u2 = rand();
   return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-}
+};
+const data = Array.from({ length: 600 }, () => ({
+  [DURATION]: Math.exp(2.85 + 0.5 * randNormal()),
+}));
 
-// Marketing analytics scenario: right-skewed customer session durations.
-const sampleSize = 600;
-const sessionDurations = [];
-for (let i = 0; i < sampleSize; i++) {
-  sessionDurations.push(Math.exp(2.85 + 0.5 * randNormal()));
-}
+// Plot
+const values = data.map((d) => d[DURATION]).filter((v) => v != null);
+const n = values.length;
+const dataMin = Math.min(...values);
+const dataMax = Math.max(...values);
 
-// --- Histogram (density-scaled, not counts) ---------------------------------
-const dataMin = Math.min(...sessionDurations);
-const dataMax = Math.max(...sessionDurations);
+// Histogram, density-scaled (not counts)
 const binCount = 28;
 const binWidth = (dataMax - dataMin) / binCount;
 const counts = new Array(binCount).fill(0);
-sessionDurations.forEach((v) => {
-  const idx = Math.min(binCount - 1, Math.floor((v - dataMin) / binWidth));
-  counts[idx]++;
+values.forEach((v) => {
+  counts[Math.min(binCount - 1, Math.floor((v - dataMin) / binWidth))]++;
 });
 const histogramData = counts.map((count, i) => [
   dataMin + (i + 0.5) * binWidth,
-  count / (sampleSize * binWidth),
+  count / (n * binWidth),
 ]);
 
-// --- Kernel density estimate (Gaussian kernel, Silverman's rule bandwidth) --
-const mean = sessionDurations.reduce((a, b) => a + b, 0) / sampleSize;
-const variance =
-  sessionDurations.reduce((a, b) => a + (b - mean) ** 2, 0) / (sampleSize - 1);
-const std = Math.sqrt(variance);
-const sorted = [...sessionDurations].sort((a, b) => a - b);
+// Gaussian KDE with Silverman's rule bandwidth
+const mean = values.reduce((a, b) => a + b, 0) / n;
+const std = Math.sqrt(values.reduce((a, b) => a + (b - mean) ** 2, 0) / (n - 1));
+const sorted = [...values].sort((a, b) => a - b);
 function quantile(arr, q) {
   const pos = (arr.length - 1) * q;
   const base = Math.floor(pos);
-  const rest = pos - base;
-  return arr[base + 1] !== undefined
-    ? arr[base] + rest * (arr[base + 1] - arr[base])
-    : arr[base];
+  const next = arr[base + 1] !== undefined ? arr[base + 1] : arr[base];
+  return arr[base] + (pos - base) * (next - arr[base]);
 }
 const iqr = quantile(sorted, 0.75) - quantile(sorted, 0.25);
-const bandwidth =
-  0.9 * Math.min(std, iqr / 1.34) * Math.pow(sampleSize, -0.2);
+const bandwidth = 0.9 * Math.min(std, iqr / 1.34) * Math.pow(n, -0.2);
 
 const gridPoints = 200;
 const kdeMin = Math.max(0, dataMin - 3 * bandwidth);
 const kdeMax = dataMax + 3 * bandwidth;
 const kdeData = [];
-let peakIdx = 0;
 for (let i = 0; i < gridPoints; i++) {
   const x = kdeMin + ((kdeMax - kdeMin) * i) / (gridPoints - 1);
   let sum = 0;
-  for (let j = 0; j < sampleSize; j++) {
-    const u = (x - sessionDurations[j]) / bandwidth;
+  for (const v of values) {
+    const u = (x - v) / bandwidth;
     sum += Math.exp(-0.5 * u * u);
   }
-  kdeData.push([x, sum / (sampleSize * bandwidth * Math.sqrt(2 * Math.PI))]);
-  if (kdeData[i][1] > kdeData[peakIdx][1]) peakIdx = i;
+  kdeData.push([x, sum / (n * bandwidth * Math.sqrt(2 * Math.PI))]);
 }
-const peakX = kdeData[peakIdx][0];
-
-// --- Chart -------------------------------------------------------------------
-function hexToRgba(hex, alpha) {
-  const r = parseInt(hex.slice(1, 3), 16);
-  const g = parseInt(hex.slice(3, 5), 16);
-  const b = parseInt(hex.slice(5, 7), 16);
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-}
+const peakX = kdeData.reduce((best, p) => (p[1] > best[1] ? p : best))[0];
 
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "column",
     backgroundColor: "transparent",
@@ -102,10 +88,7 @@ Highcharts.chart("container", {
   },
   xAxis: {
     type: "linear",
-    title: {
-      text: "Session Duration (minutes)",
-      style: { color: t.inkSoft, fontSize: "16px" },
-    },
+    title: { text: DURATION, style: { color: t.inkSoft, fontSize: "16px" } },
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     gridLineWidth: 0,
@@ -126,10 +109,7 @@ Highcharts.chart("container", {
     ],
   },
   yAxis: {
-    title: {
-      text: "Density",
-      style: { color: t.inkSoft, fontSize: "16px" },
-    },
+    title: { text: "Density", style: { color: t.inkSoft, fontSize: "16px" } },
     gridLineColor: t.grid,
     lineColor: t.inkSoft,
     tickAmount: 6,
@@ -153,7 +133,7 @@ Highcharts.chart("container", {
       type: "column",
       data: histogramData,
       pointRange: binWidth,
-      color: hexToRgba(t.palette[0], 0.5),
+      color: Highcharts.color(t.palette[0]).setOpacity(0.5).get("rgba"),
     },
     {
       name: "KDE",
