@@ -1,8 +1,7 @@
 // anyplot.ai
 // facet-grid: Faceted Grid Plot
-// Library: Highcharts | Node
-// License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
-// Quality: pending | Created: 2026-09-05
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 87/100 | Updated: 2026-12-14
 
 // Only the core `highcharts` bundle is loaded (no highcharts-more / grid module),
 // so the facet grid is built the way Highcharts' own "small multiples" demo does
