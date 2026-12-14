@@ -45,7 +45,7 @@ const valueAxis = (gridIndex, inverse) => ({
   name: "Population (thousands)",
   nameLocation: "middle",
   nameGap: 40,
-  nameTextStyle: { color: t.inkSoft, fontSize: 13 },
+  nameTextStyle: { color: t.inkSoft, fontSize: 16 },
   axisLabel: { color: t.inkSoft, fontSize: 14 },
   axisLine: { lineStyle: { color: t.grid, width: 1 } },
   splitLine: { lineStyle: { color: t.grid } },
