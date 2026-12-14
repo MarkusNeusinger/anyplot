@@ -1,74 +1,52 @@
 // anyplot.ai
 // heatmap-stripes-climate: Climate Warming Stripes
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 85/100 | Created: 2026-08-25
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 82/100 | Updated: 2026-12-14
+// License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Synthetic global-mean temperature anomaly, 1850-2024, relative to a
-// 1961-1990 baseline. An accelerating warming trend plus small year-to-year
+// Columns: set these to your data's column names
+const YEAR = "Year"; // role: year
+const ANOMALY = "Temperature anomaly (°C)"; // role: anomaly
+
+// Data: synthetic global-mean temperature anomaly, 1850-2024, relative to a
+// 1961-1990 baseline: an accelerating warming trend plus small year-to-year
 // noise from a fixed-seed LCG (the browser has no seeded Math.random).
 let seed = 42;
 const lcgRandom = () => {
   seed = (seed * 1103515245 + 12345) & 0x7fffffff;
   return seed / 0x7fffffff;
 };
-
-const startYear = 1850;
-const endYear = 2024;
-const years = [];
-for (let year = startYear; year <= endYear; year += 1) years.push(year);
-
-const anomalies = years.map((year) => {
-  const progress = (year - startYear) / (endYear - startYear);
+const data = Array.from({ length: 175 }, (_, i) => {
+  const progress = i / 174;
   const trend = -0.45 + 1.65 * Math.pow(progress, 1.8);
   const noise = (lcgRandom() - 0.5) * 0.3;
-  return Math.round((trend + noise) * 100) / 100;
+  return { [YEAR]: 1850 + i, [ANOMALY]: Math.round((trend + noise) * 100) / 100 };
 });
 
-// Symmetric color scale around zero so equal +/- anomalies match in intensity.
-// Domain convention (see style guide "Semantic exception"): cold -> blue,
-// warm -> red, so the diverging stops are used in reverse order (t.div is
-// [red, neutral, blue]).
-const maxAbsAnomaly = Math.max(...anomalies.map(Math.abs));
+// Plot: reads only data and the constants above
+// Symmetric scale around zero so equal +/- anomalies get equal intensity.
+const maxAbs = Math.max(...data.map((d) => Math.abs(d[ANOMALY])));
 
-const rgbToHex = (rgb) =>
-  `#${rgb.map((c) => Math.round(c).toString(16).padStart(2, "0")).join("")}`;
-const lerpColor = (colorA, colorB, ratio) => {
-  const parse = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-  const a = parse(colorA);
-  const b = parse(colorB);
-  return rgbToHex(a.map((v, i) => v + (b[i] - v) * ratio));
+// The core bundle has no colorAxis, so each column's color is read from the
+// Imprint diverging field stops (t.divFields, red -> page -> blue). Domain
+// convention: cold -> blue (position 1), warm -> red (position 0), zero -> the
+// palest midpoint.
+const hexToRgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+const rampAt = (stops, pos) => {
+  const k = stops.findIndex(([p]) => p >= pos);
+  if (k <= 0) return stops[Math.max(k, 0)][1];
+  const [p0, c0] = stops[k - 1];
+  const [p1, c1] = stops[k];
+  const a = hexToRgb(c0);
+  const b = hexToRgb(c1);
+  const r = (pos - p0) / (p1 - p0);
+  return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * r)).join(",")})`;
 };
+const colorForAnomaly = (value) => rampAt(t.divFields, 0.5 - value / (2 * maxAbs));
 
-// column series has no built-in colorAxis coloring (that composition ships
-// only with the heatmap/treemap modules, which are not loaded), so each
-// bar's color is computed directly from the diverging Imprint stops.
-// The blend anchor is the midpoint of the two poles (t.div[0]/t.div[2]),
-// not t.div[1] (the page-background-adaptive midpoint): t.div[1] is
-// #FAF8F1 on light / #1A1A17 on dark, so blending toward it would make
-// every low/medium-magnitude year render a different color per theme.
-// The pole midpoint is theme-independent, so a given anomaly reads as the
-// same color in both renders, matching the "data colors are identical,
-// only chrome flips" rule.
-// Magnitude is floored at 10% so a near-zero anomaly still blends slightly
-// toward its pole instead of landing on the exact neutral color (which
-// would make that year hard to distinguish from its neighbors).
-const MIN_TINT = 0.1;
-const neutral = lerpColor(t.div[2], t.div[0], 0.5);
-const colorForAnomaly = (value) => {
-  const cold = t.div[2];
-  const warm = t.div[0];
-  const magnitude = Math.max(Math.abs(value) / maxAbsAnomaly, MIN_TINT);
-  return value >= 0 ? lerpColor(neutral, warm, magnitude) : lerpColor(neutral, cold, magnitude);
-};
-
-const stripes = years.map((year, i) => ({
-  x: i,
-  y: 1,
-  color: colorForAnomaly(anomalies[i]),
-}));
+const stripes = data.map((d, i) => ({ x: i, y: 1, color: colorForAnomaly(d[ANOMALY]) }));
 
 // Subtle radial vignette drawn with the SVGRenderer (a genuinely
 // Highcharts-distinctive capability, not available via plain CSS on the
@@ -96,6 +74,7 @@ const drawVignette = function () {
 
 // --- Chart -------------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "column",
     backgroundColor: "transparent",
@@ -112,7 +91,7 @@ Highcharts.chart("container", {
   xAxis: {
     visible: false,
     min: 0,
-    max: years.length - 1,
+    max: data.length - 1,
     minPadding: 0,
     maxPadding: 0,
   },
@@ -136,7 +115,7 @@ Highcharts.chart("container", {
   },
   series: [
     {
-      name: "Temperature anomaly (°C)",
+      name: ANOMALY,
       data: stripes,
     },
   ],

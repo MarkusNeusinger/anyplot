@@ -2,138 +2,138 @@ library: highcharts
 language: javascript
 specification_id: hexbin-basic
 created: '2026-08-25T01:53:48Z'
-updated: '2026-08-25T02:05:57Z'
+updated: '2026-12-14T22:51:54Z'
 generated_by: claude-sonnet
-workflow_run: 32798258550
+workflow_run: 49411944548
 issue: 859
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/hexbin-basic/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/hexbin-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/hexbin-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/hexbin-basic/javascript/highcharts/plot-dark.html
-quality_score: 89
+quality_score: 83
 review:
   strengths:
-  - Genuine hexagonal-binning geometry (axial-coordinate rounding, pointy-top tiling
-    via a fixed-radius LCG-seeded pixel binning) — a real aggregation, not a faked/simulated
-    one
-  - Continuous density encoding uses imprint_seq exclusively, plus a hand-built gradient
-    colorbar labeled "Pings / bin" with min/max annotations — fully Imprint-compliant,
-    identical data colors across both themes
-  - log1p-scaled color mapping directly answers the spec's note about wide density
-    variance, and now with ~19,200 points the hex tiling reads as a genuinely dense
-    field where a scatter would be illegible
-  - Clean theme-adaptive chrome; title matches the mandated format exactly; axis titles
-    descriptive with units (km)
-  - Deterministic seeded LCG for reproducible data generation
-  - No AR-08/AR-09 violations — no clipped text at the canvas edges, no simulated
-    interactivity
+  - 'Highcharts draws the data: one scatter series holds a point per filled bin, and
+    a custom ''hexagon'' marker symbol registered on SVGRenderer.prototype.symbols
+    turns it into an even pointy-top tiling'
+  - 'The continuous fields ramp comes from t.seqFields with the theme''s stops: pale
+    mint to dark violet on light and dark olive to pale blue on dark, so the dense
+    cores stand out in both themes'
+  - The log1p color mapping follows the Notes and resolves counts from 1 to 173, so
+    all three hotspot cores and the sparse fringes read at a glance
+  - Clean theme-adaptive chrome with palette.colorScheme pinned, an exact mandated
+    title and descriptive axis titles with units
+  - Deterministic seeded LCG data in the adaptable Columns, Data and Plot zones
   weaknesses:
-  - Still relies on a lower-level SVGRenderer workaround (manual chart.renderer.path()
-    hex drawing plus an invisible boundary series only to trigger axis layout) instead
-    of a built-in series type, since colorAxis lives in an unloaded module — well-commented
-    and functional, but non-idiomatic and scores low on Library Mastery (LM-01)
-  - Heavy use of custom helper functions for hex-grid math (makeLcg, gaussian, axialRound,
-    pixelToAxial, axialToPixel, hexPath) runs against strict KISS "no functions" expectations,
-    though justified by the binning algorithm
-  - The three simulated hotspots (downtown, stadium, airport) now merge into one continuous
-    blob at this density — the density gradient still highlights two brighter cores,
-    but the three-cluster structure implied by the code comments is not clearly legible
-    as three distinct peaks in the render
+  - 'SC-03, SC-02 (both): the color bar is labelled only at its ends (1 and 173),
+    and its title ''Pings / bin'' does not say the colors follow a log1p scale (C2),
+    so a value cannot be read off a mid color → add round count ticks at their log
+    positions along the bar (e.g. 1, 3, 10, 30, 100) and name the log scale in the
+    title (e.g. ''Pings / bin (log scale)''). Likely cause: only cMin and cMax labels
+    drawn by the label() calls at lines 149-150.'
+  - 'CQ-01 (code): lines 96-151, the chart.events.load callback, bin the data, build
+    every series point and draw the color bar, so a large part of the drawing sits
+    in a callback → bin in data coordinates at the top level (scale the hex radius
+    by the axis span per mount pixel from window.ANYPLOT_SIZE) and hand the points
+    to series[0].data in the config, leaving only the color bar in load. Likely cause:
+    pixel-space binning needs the laid-out axes.'
+  - 'Suggestion: the 13px color-bar labels could match the 14px tick labels for a
+    more even type scale.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white.
-      Chrome: Title "hexbin-basic · javascript · highcharts · anyplot.ai" is bold, dark, and fully visible at top center. Both axis titles ("Longitude offset from city center (km)" / "Latitude offset from city center (km)") and tick labels render in soft dark ink and are clearly legible. Grid lines are thin and subtle, visible without competing with the data.
-      Data: Hexagonal bins tile a dense, mostly-merged blob spanning the plot area, colored on a green(#009E73)-to-blue sequential ramp (imprint_seq). A manual colorbar on the right is labeled "Pings / bin" with max "167" and min "1", clearly separated from the plot and fully inside the canvas.
-      Legibility verdict: PASS — no light-on-light text anywhere.
+      Background: warm off-white, matching #FAF8F1, not pure white.
+      Chrome: the bold, dark title 'hexbin-basic · javascript · highcharts · anyplot.ai' is centered at the top. The axis titles 'Longitude offset from city center (km)' and 'Latitude offset from city center (km)' and the ticks (-10 to 120, -0 to 90) are in soft dark ink. The grid is thin and subtle. A vertical color bar sits on the right with 'Pings / bin' above it and labels 173 at the top and 1 at the bottom. All of the text is readable.
+      Data: about 600 pointy-top hexagons of one size tile the cloud, with thin page-colored gaps between them. They are colored on the light fields ramp from pale mint (#66E2B2) through brand green (#009E73) and deep blue to dark violet (#351E45). There are three clear dark cores: downtown (~30, 62), the stadium (~74, 50) and the airport (~48, 18). Mint fringes and a few isolated outlier cells surround them.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black.
-      Chrome: Title, axis titles, tick labels, and colorbar labels all switch to light ink and remain fully legible against the dark surface. Grid lines are still subtle but visible.
-      Data: The hex-cell gradient (green→blue, max "167" / min "1") is pixel-identical to the light render — only chrome flipped, as required.
-      Legibility verdict: PASS — no dark-on-dark failures; brand green #009E73 still reads clearly on the dark surface.
-
-    Both renders pass the theme-readability check; no AR-09 edge clipping observed on title, axis labels, tick labels, or colorbar text in either render.
+      Background: warm near-black, matching #1A1A17, not pure black.
+      Chrome: the title, axis titles, ticks and color-bar labels are in light ink and fully legible. The grid is subtle but visible. There is no dark-on-dark text.
+      Data: the same tiling uses the dark fields ramp (continuous, so it flips with the theme), from dark olive (#404C02) through brand green to pale blue (#CDD9FF). The cores are now the brightest cells. The sparsest olive cells recede, as the fields ramp intends, but remain visible against the page. The hexagon gaps take the dark page color.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (22px title, 16px axis titles, 14px
-          ticks, 13px colorbar labels); readable in both themes; title comfortably
-          within width
+        comment: Font sizes set explicitly (title 22px, axis titles 16px, ticks 14px,
+          color-bar labels 13px); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text or data elements in either render
+        comment: No text collisions; hexagons are separated by thin page-colored gaps
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Hex cells sized appropriately for ~19,200-point density; log1p color
-          scale resolves the wide count range
+        comment: Hexagons sized for ~19,200 points; the lowest olive cells on dark
+          recede as the fields ramp intends but stay visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq gradient is CVD-safe and high-contrast against both surfaces
+        comment: imprint_seq fields ramp changes in both hue and lightness; CVD-safe;
+          no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the majority of the canvas with balanced margins; colorbar
-          sits close to the plot, not isolated
+        comment: The plot fills the landscape canvas; the color bar sits right of
+          the plot within the margin; nothing is clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axis titles descriptive with units (km)
+        comment: Axis titles are descriptive and carry units (km)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Continuous data uses imprint_seq exclusively (green->blue), identical
-          across themes; backgrounds are #FAF8F1/#1A1A17'
+        comment: 'Uses t.seqFields, which holds the theme''s fields stops (light:
+          mint, green, blue, violet; dark: olive, green, pale blue); backgrounds and
+          chrome are theme-correct'
     design_excellence:
-      score: 14
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
-        passed: true
-        comment: Custom hex geometry and hand-built gradient colorbar show real polish,
-          a step above configured defaults
+        passed: false
+        comment: 'The style-guide baseline: Imprint fields ramp, theme tokens, explicit
+          font sizes; nothing decided beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Page-bg-stroked hex cells, subtle grid, generous margins
+        passed: false
+        comment: 'Beyond the baseline: page-colored separators make the tiling crisp,
+          and the color bar spans exactly the plot height with its title above it'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Gradient draws the eye to the two brighter density cores, though
-          the three hotspots merge into one blob rather than reading as three distinct
-          peaks
+        passed: false
+        comment: The chosen data (three hotspots with different spreads), with the
+          log color mapping, makes three dark cores clear focal points against the
+          pale fringes
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -141,27 +141,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct hexagonal binning plot
+        comment: A hexbin with no additions; no points, contours or callouts on top
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Color bar present, perceptually-uniform sequential ramp, log-scaled
-          color mapping for wide density variance, gridsize-equivalent HEX_SIZE control
+        passed: false
+        comment: 'Color bar, sequential ramp, log color mapping and a HEX_SIZE control
+          are present; C2: the color bar does not say that its scale is log (defect
+          line)'
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: X/Y correctly assigned with padded bounds showing all data
+        passed: false
+        comment: X/Y mapped correctly and the axes are fitted with 6% padding; the
+          color bar is labelled only at its ends (1 and 173), so a value cannot be
+          read off a mid color (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exact; colorbar used in place of a legend, appropriate
-          for continuous data
+        comment: Title matches the mandated format; the color bar is the key; single
+          series needs no legend
     data_quality:
       score: 15
       max: 15
@@ -171,22 +174,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows both sparse-edge and dense-core density regions across a multimodal
-          spatial distribution
+        comment: Dense cores, gradients and sparse fringes with isolated outliers
+          are all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: GPS pings around city hotspots (downtown/stadium/airport) is a realistic,
-          neutral urban-analytics scenario
+        comment: 'GPS pings around downtown, stadium and airport hotspots: a realistic,
+          neutral urban-analytics scenario'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: ~19,200 points now clearly demonstrates hexbin's value over an illegible
-          scatter, addressing the prior review's low-end point-count weakness
+        comment: 'Checked: 8000 + 6200 + 5000 = 19,200 points (lines 30-32); a peak
+          of 173 pings in a ~1.3 km cell at the downtown core is consistent with sx=9,
+          sy=7 km; offsets in km are plausible'
     code_quality:
       score: 9
       max: 10
@@ -195,64 +199,68 @@ review:
         name: KISS Structure
         score: 2
         max: 3
-        passed: true
-        comment: Several helper functions for hex-grid math, justified by the algorithm
-          but a deviation from strict KISS
+        passed: false
+        comment: The chart.events.load callback (lines 96-151) builds every data point
+          and draws the color bar, so a large part of the drawing sits in a callback
+          (defect line); binToHexes is a pure binning helper and is not deducted
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seeded LCG (seed=42), fully deterministic
+        comment: Seeded LCG (seed 42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports; browser globals only
+        comment: No imports; browser globals only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI or simulated interactivity; complexity matches the task
+        comment: Hand binning and ramp interpolation are allowed because colorAxis
+          and hexbin modules are not loaded; there is no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract respected; animation disabled; credits removed
+        comment: Mount-node contract met; palette.colorScheme pinned; animation off;
+          credits off
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
-        comment: Legitimate core SVGRenderer usage, but bypasses the typical series/colorAxis
-          idiom via a manual boundary-series workaround
+        passed: false
+        comment: A scatter series holds the bins and Highcharts draws the hexagons
+          as markers; filling the series with setData in load is a workaround rather
+          than the config route
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 3
         max: 5
-        passed: true
-        comment: From-scratch axial hex-grid binning, Highcharts.color().tweenTo()
-          interpolation, and a custom SVGRenderer gradient colorbar for a library
-          with no native hexbin support
+        passed: false
+        comment: Registers a custom marker symbol through Highcharts.SVGRenderer.prototype.symbols
+          and interpolates ramp stops with Highcharts.color().tweenTo()
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-14T22:47:58Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
-  - manual-ticks
+  - html-export
   patterns:
   - data-generation
-  - matrix-construction
   dataprep:
   - binning
   styling:
   - custom-colormap
-  - gradient-fill
-  - publication-ready
+  - edge-highlighting
