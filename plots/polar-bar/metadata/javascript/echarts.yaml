@@ -2,134 +2,132 @@ library: echarts
 language: javascript
 specification_id: polar-bar
 created: '2026-09-05T11:11:43Z'
-updated: '2026-09-05T11:36:20Z'
+updated: '2026-12-14T16:19:08Z'
 generated_by: claude-sonnet
-workflow_run: 33962467145
+workflow_run: 49331585708
 issue: 2693
-language_version: 22.23.2
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/polar-bar/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/polar-bar/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/polar-bar/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/polar-bar/javascript/echarts/plot-dark.html
-quality_score: 91
+quality_score: 80
 review:
   strengths:
-  - 'Correct Imprint palette in canonical order (green, lavender, blue, ochre, red)
-    for the five wind-speed bins, first series is brand green #009E73, and both renders
-    are fully theme-correct chrome (backgrounds, text, grid all flip correctly).'
-  - The custom `renderItem` series draws an amber focal-highlight wedge behind the
-    SW-WSW-W sector using `api.coord()` to sample the polar transform, correctly aligning
-    with the prevailing-wind bars — a genuine ECharts-specific technique that also
-    creates real data storytelling (viewer's eye goes straight to the dominant wind
-    direction).
-  - 'Full 16-point compass with correct clockwise N-at-top orientation, 5 stacked
-    wind-speed bins, and `barMinHeight: 5` keeps the thin calm-direction segments
-    visible instead of collapsing to invisible slivers.'
-  - 'Deterministic, realistic meteorological dataset: prevailing westerlies with a
-    secondary southerly lobe, monotonically plausible speed-bin tapering per direction.'
-  - Title format, legend labels, and axis naming all match spec requirements exactly;
-    KISS code structure with no unnecessary abstraction.
+  - Full 16-point compass, clockwise with N on top, every direction labelled at the
+    rim, five stacked speed bins in the same order in every bar.
+  - 'Imprint palette in canonical order with #009E73 as the innermost 0-5 kt bin,
+    identical data colors in both themes, and theme-correct chrome throughout.'
+  - Radial limit derived from the tallest stack and every series built from the record
+    array, so the chart follows the data rather than hard-coded limits.
+  - Neutral, plausible meteorological dataset with prevailing westerlies and a secondary
+    southerly lobe.
   weaknesses:
-  - DE-02 sits at library-default refinement — the concentric grid rings and angle
-    spokes use the token grid color as-is with no additional opacity tuning or ring-count
-    reduction to declutter the sparse-data (E/ESE/NE) side of the chart.
-  - In the calm easterly directions (E, ESE, NE, ENE) the stacked segments are so
-    thin that individual speed-bin boundaries are hard to distinguish even with barMinHeight
-    enforced — consider a slightly larger barMinHeight or a subtle per-segment border
-    stroke to keep the bins legible at that scale.
-  - The amber highlight sector is a strong storytelling device but carries no label
-    — a small 'Prevailing wind' annotation near the wedge would push data storytelling
-    from good to excellent.
+  - 'SC-03 (both): the zero-valued 20+ kt segments of N, NNE, NE, ENE, E, ESE, SE,
+    SSE, S and NNW are drawn as visible red bands about 5 px deep, which shows wind
+    the data does not have and breaks C4 (each segment''s radial length its own value)
+    → zero segments draw nothing (0 px). Likely cause: barMinHeight: 5 on every bar
+    series; drop it or pass null for zero values.'
+  - 'DE-03 (both): the amber prevailing-sector wedge runs from the middle of the SW
+    bar to the middle of the W bar, offset by half a band, so it cuts both bars in
+    half instead of framing the peak sector → shift both edges by half a band so they
+    fall on band boundaries. Likely cause: sectorStart = peak - 1.5 and sectorEnd
+    = peak + 0.5 passed to api.coord, which maps an index to its band''s centre.'
+  - 'VQ-05 (both): the polar area spans about 62% of the canvas width and leaves an
+    empty band of roughly 330 px between the title and the rose → enlarge the rose
+    to about 72-75% (+10 to +13 points). Likely cause: polar.radius: "62%".'
+  - 'Suggestion: lighter angle spokes would let the grid recede further on the sparse
+    eastern side.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white.
-      Chrome: Title "polar-bar · javascript · echarts · anyplot.ai" centered at top in dark ink, fully legible. Radial axis name "Hours observed" and tick labels (20/30/40/50/60) in soft gray-brown, readable. 16 compass-point angle labels (N, NNE, NE, ... NNW) around the circle perimeter, all clearly legible against the light background. Legend at bottom with 5 wind-speed-bin swatches and labels, dark text, fully readable.
-      Data: Stacked polar bars for all 16 directions. First (innermost) segment is brand green #009E73 (0-5 kt), followed by lavender (5-10 kt), blue (10-15 kt), ochre (15-20 kt), and matte red (20+ kt) outermost — matches Imprint canonical order. A subtle amber-tinted wedge sits behind the SW-WSW-W bars, highlighting the prevailing wind sector, clearly distinguishable from the cream background at low opacity.
+      Background: Warm off-white, matching #FAF8F1 — not pure white.
+      Chrome: Title "polar-bar · javascript · echarts · anyplot.ai" centred at the top in dark ink. Radial axis name "Hours observed" and ring values 20-60 in soft ink along the 12 o'clock spoke; 16 compass labels (N … NNW) around the rim; legend with five swatches (0-5 kt … 20+ kt) at the bottom. All readable. The rose takes about 62% of the width, with a wide empty band between the title and the rose.
+      Data: Stacked polar bars per direction, innermost #009E73 (0-5 kt), then lavender, blue, ochre and red outward. WSW is the longest stack (about 58 h), with SW and W next. A pale amber wedge sits behind the SW-WSW sector, running from the middle of the SW bar to the middle of the W bar. Calm directions (N, NE, E, SE …) show a thin red outer band although their 20+ kt value is zero.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black.
-      Chrome: Same title, now in light ink (near-white), fully legible on the dark background. Radial tick labels and 16 compass labels rendered in light gray, all readable, no dark-on-dark issues anywhere. Legend text is light-colored and legible against the dark background.
-      Data: Identical stacked-bar colors to the light render (green, lavender, blue, ochre, red in the same order) — confirms data colors are constant across themes. The amber highlight wedge is still visible as a subtly lighter patch against the dark background, correctly positioned behind SW-WSW-W.
+      Background: Warm near-black, matching #1A1A17 — not pure black.
+      Chrome: Same title, labels, ring values and legend in light ink; no dark-on-dark text anywhere; grid rings and spokes are subtle but visible.
+      Data: Same data colors as the light render (green, lavender, blue, ochre, red); the amber wedge reads as a dim olive patch in the same position.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set; readable in both themes; title fits
-          without clipping at the mandated ~67-char format
+        comment: All font sizes set explicitly (title 22, legend 15, compass labels
+          14, radial ticks 13); every label reads clearly in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlap between compass labels, radial ticks, legend, or bars
+        comment: Compass labels, radial ticks, the axis name and the legend sit clear
+          of each other and of the bars
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: barMinHeight keeps calm-direction segments visible, but the thinnest
-          bins (E/ESE/NE) are hard to individually distinguish
+        comment: Stacked segments and legend swatches are clearly visible in both
+          themes; thin calm-direction segments are permitted by the spec
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette is CVD-safe by design, no red-green-only signaling
+        comment: Imprint palette, CVD-safe, no red-green-only signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Polar plot fills a well-balanced portion of the square canvas, title/legend
-          margins generous, nothing cut off
+        passed: false
+        comment: The polar area uses only about 62% of the canvas width and leaves
+          a wide empty band between the title and the rose (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '"Hours observed" radial axis name is descriptive'
+        comment: Radial axis named 'Hours observed'; compass labels on the angle axis
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, canonical Imprint order for remaining 4 series,
-          theme-correct chrome in both renders'
+        comment: 'First series #009E73, Imprint canonical order, #FAF8F1 / #1A1A17
+          surfaces, theme-correct chrome in both renders'
     design_excellence:
-      score: 15
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Custom amber focal-highlight sector goes clearly beyond library defaults
+        comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: Subtle token-driven grid, no spines to remove in polar coords, but
-          no extra decluttering on the sparse side
+        comment: Token grid rings and spokes; no refinement beyond the style guide
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Highlight wedge creates a clear focal point on the prevailing wind
-          sector; an annotation label would push this to 6
+        passed: false
+        comment: The amber prevailing-sector wedge is offset by half a band and cuts
+          the SW and W bars in half, so it earns no focal-point credit (defect line)
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -137,52 +135,50 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct wind-rose polar bar chart with stacking
+        comment: Stacked polar bar chart (wind rose), as the spec describes
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 16 compass directions, stacked wind-speed ranges, bars radiate outward
-          from center
+        comment: 16 compass directions in clockwise order with N on top, labels at
+          the rim, concentric value rings, stacked speed bins in a legend (C1-C5)
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Direction on angle axis, frequency (hours observed) on radius axis,
-          all data visible
+        passed: false
+        comment: 'barMinHeight: 5 draws zero-valued 20+ kt segments as red bands on
+          N, NNE, NE and other calm directions (defect line)'
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format exactly; legend labels match speed-bin
-          data
+        comment: Mandated title format; legend names each speed bin
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Shows full range from calm to strong-wind directions and all 5 speed
-          bins; near-zero bins for calm directions demonstrate correct edge behavior
+        comment: Prevailing and calm directions, all five speed bins, a lopsided outline
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, real-world meteorological scenario
+        comment: Neutral meteorological wind-rose scenario with prevailing westerlies
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Hour counts and directional distribution are physically plausible
-          for a prevailing-westerly climate
+        comment: Hour counts per direction and bin are plausible; tallest stack (WSW,
+          58 h) reads correctly against the 60 ring. No Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -192,59 +188,63 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear data -> init -> option flow, no classes; map/renderItem callbacks
-          are idiomatic, not over-structured
+        comment: Column constants, one Data block, plot code top to bottom; renderItem
+          is a library callback
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully hard-coded deterministic data
+        comment: Hard-coded deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the echarts global, nothing unused
+        comment: Only the echarts global and the tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Complexity of the custom renderItem is justified by the highlight
-          feature it enables, well commented
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Follows the mount-node contract, animation disabled, current setOption
-          API
+        comment: 'Mount-node contract, animation: false, current ECharts 6 API'
     library_mastery:
-      score: 9
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 3
         max: 5
         passed: true
-        comment: Idiomatic polar coordinateSystem, stack, category angleAxis usage
+        comment: 'Polar coordinateSystem bar series with stack and a category angleAxis:
+          the standard route, nothing beyond it'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 1
         max: 5
         passed: true
-        comment: Custom series with renderItem + api.coord() sampling the polar transform
-          is a genuinely ECharts-specific technique, not trivially replicable elsewhere
+        comment: Nothing beyond what the library prompt mandates; the custom renderItem
+          wedge is an annotation layer and earns no credit
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-14T16:15:03Z'
 impl_tags:
   dependencies: []
   techniques:
   - polar-projection
-  - patches
+  - layer-composition
+  - html-export
   patterns:
-  - matrix-construction
+  - data-generation
+  - iteration-over-groups
   dataprep: []
   styling:
   - alpha-blending

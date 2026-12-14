@@ -2,9 +2,9 @@ library: echarts
 language: javascript
 specification_id: point-and-figure-basic
 created: '2026-09-02T05:20:50Z'
-updated: '2026-12-14T16:13:06Z'
+updated: '2026-12-14T16:20:15Z'
 generated_by: claude-sonnet
-workflow_run: 49164073310
+workflow_run: 49332033775
 issue: 3755
 language_version: 22.23.5
 library_version: 6.1.0
@@ -12,38 +12,42 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/point-and
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/point-and-figure-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/point-and-figure-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/point-and-figure-basic/javascript/echarts/plot-dark.html
-quality_score: 82
+quality_score: 83
 review:
   strengths:
   - 'Correct point-and-figure construction from closes: $2 box quantization and a
     3-box reversal state machine produce ten alternating single-symbol columns.'
   - Scatter series with transparent symbols and an X/O label formatter render authentic
     glyphs on the $2 box grid through the ECharts label system.
+  - Legend draws a path:// X glyph and a red ring for the two symbol series, so the
+    key matches the marks.
   - Support and resistance lines rise and fall at one box per column from the extreme
     low and high, as the spec asks.
-  - 'Theme tokens threaded through every chrome element; both renders are fully legible,
-    X in #009E73 and O in the semantic red in both.'
+  - 'Theme tokens threaded through every chrome element; both renders fully legible
+    with X in #009E73 and O in the semantic red.'
   - Series-level tooltip valueFormatter gives $-formatted prices on hover in the HTML
     output.
   weaknesses:
-  - 'VQ-03 (both): the legend shows four plain rect swatches, so the two trend-line
-    entries are identical gray blocks that do not show the dashed (support) vs dotted
-    (resistance) line, and the X/O entries do not show their glyphs → legend icons
-    that match the marks (line samples with the series'' dash style, X/O glyph icons).
-    Likely cause: legend.data entries forced to icon: "rect" with itemStyle overrides.'
+  - 'VQ-03 (both): the two trend-line legend entries carry a circle marker in the
+    middle of the line sample (hollow in light, filled light-gray in dark) although
+    the support and resistance lines have no markers, so the samples do not match
+    the marks they explain → plain line samples showing only the dashed and dotted
+    styles. Likely cause: the line series keep ECharts'' default symbol ''emptyCircle'',
+    which the legend draws in its icon; set symbol: ''none'' on the two line series
+    or give their legend entries a line icon.'
   - 'Suggestion: anchor the support line one box below the lows so it runs under the
     columns rather than through the X and O glyphs.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title "point-and-figure-basic · javascript · echarts · anyplot.ai" centered in dark ink; legend row below (Rising (X) green, Falling (O) red, Bullish support (45°) and Bearish resistance (45°) as identical dark-gray rect swatches); y-axis "Price ($)" with $72-$106 ticks in $2 steps, x-axis "Column (price reversal)" with ticks 1-10; subtle horizontal grid at each box; all readable.
-      Data: ten columns of bold green X (#009E73) and red O (#AE3030) glyphs alternating O,X,O,X,...; dashed gray support line from column 5 $76 to column 10 $86, dotted gray resistance line from column 2 $104 to column 10 $88, both one box per column; lines pass through some glyphs, which stay readable.
+      Chrome: centered title "point-and-figure-basic · javascript · echarts · anyplot.ai" in dark ink; legend row with a green X glyph (Rising (X)), red ring (Falling (O)), a dashed and a dotted line sample each with a hollow circle in the middle (Bullish support / Bearish resistance (45°)); y-axis "Price ($)" $72-$106 in $2 steps, x-axis "Column (price reversal)" 1-10; subtle grid at every box. All readable.
+      Data: ten alternating columns of bold green X (#009E73) and red O glyphs; dashed support line from column 5 $76 to column 10 $86 and dotted resistance line from column 2 $104 to column 10 $88, one box per column; the lines cross a few glyphs that remain readable.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, legend, axis names and ticks in light ink, clearly readable; no dark-on-dark text; grid subtle but visible; trend-line swatches and lines flip to light gray.
-      Data: same green X / red O colors as the light render; identical layout and trend lines.
+      Chrome: title, legend, axis names and ticks in light ink, clearly readable; no dark-on-dark text; grid subtle but visible; trend-line samples show a filled light-gray circle.
+      Data: identical green X / red O colors and layout as the light render; trend lines flip to light gray.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -55,29 +59,29 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly (title 22, legend 15, axis names 15, ticks
-          14, X/O glyphs 26 bold); every text element reads clearly in both themes.
+        comment: Sizes set explicitly (title 22, legend 15, axis names 15, ticks 14,
+          X/O glyphs 26 bold); every text element reads clearly in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the trend lines pass through some glyphs but
-          every X/O stays readable.
+        comment: No text collisions; the trend lines cross a few glyphs but every
+          X and O stays readable.
       - id: VQ-03
         name: Element Visibility
         score: 5
         max: 6
         passed: false
-        comment: Glyphs prominent for ~60 symbols; legend swatches are plain rects
-          that do not show the dashed/dotted trend lines or the X/O glyphs (defect
-          line).
+        comment: Glyphs prominent for the ~60 symbols; legend X glyph and O ring match
+          the marks, but the trend-line samples carry a circle marker the lines do
+          not have (defect line).
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/red pair is redundantly encoded by X vs O shape.
+        comment: Green/red pair is redundantly encoded by the X vs O shape.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -96,8 +100,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'X in #009E73, O in the semantic red #AE3030, trend lines in theme
-          inkSoft; backgrounds #FAF8F1 / #1A1A17.'
+        comment: 'X in #009E73, O in the semantic red, trend lines in theme inkSoft;
+          backgrounds #FAF8F1 / #1A1A17.'
     design_excellence:
       score: 8
       max: 20
@@ -121,8 +125,8 @@ review:
         score: 2
         max: 6
         passed: false
-        comment: Data and the trend lines the Notes ask for are displayed; no focal
-          hierarchy chosen beyond the Notes.
+        comment: Data and the trend lines the Notes ask for are displayed; no hierarchy
+          chosen beyond the Notes.
     spec_compliance:
       score: 15
       max: 15
@@ -132,16 +136,16 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Genuine P&F: $2 boxes, 3-box reversal, x-axis is column index, no
-          unasked layers.'
+        comment: 'Genuine P&F: $2 boxes, 3-box reversal, x-axis is the column index,
+          no unasked layers.'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: X/O columns, green/red, single-symbol columns, reversal-based columns,
-          support and resistance lines at one box per column (C4), grid at box intervals
-          (C2) all present.
+        comment: X/O columns, green/red, single-symbol alternating columns (C1), box
+          grid at $2 (C2), reversal-based columns (C3), support and resistance at
+          one box per column (C4) all present.
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -165,22 +169,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Ten alternating columns of varied height, multiple reversals, both
+        comment: Ten alternating columns of varied height, several reversals, both
           trend-line types.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral daily stock prices ($76-$104) over 280 trading
-          days.
+        comment: Plausible, neutral simulated daily prices of a mid-cap stock ($76-$104)
+          over 280 trading days.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: $2 box on a ~$100 stock and a 3-box reversal are realistic; checked
-          the box rows on the axis ($2 steps) and the reversal logic in the code;
+          the $2 box rows on the axis and the reversal state machine in the code;
           the spec has no Check values.
     code_quality:
       score: 10
@@ -192,7 +196,7 @@ review:
         max: 3
         passed: true
         comment: Top-to-bottom flow; makeLcg seeded generator and priceToBox arrow
-          are permitted short helpers.
+          are permitted helpers.
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -210,7 +214,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: P&F construction has no built-in in ECharts; appropriate complexity,
+        comment: P&F construction has no ECharts built-in; appropriate complexity,
           no fake UI.
       - id: CQ-05
         name: Output & API
@@ -219,7 +223,7 @@ review:
         passed: true
         comment: 'Mounts into #container, animation:false, current setOption API.'
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -231,24 +235,25 @@ review:
           usage.
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: false
-        comment: Scatter series with transparent symbols and label formatter as the
-          X/O glyph is an ECharts-specific use of the label system; series-level tooltip
-          valueFormatter.
+        comment: Scatter series with transparent symbols and a label formatter render
+          the X/O glyphs through the ECharts label system; series-level tooltip valueFormatter;
+          path:// SVG legend icon draws the X glyph in the legend.
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-13T21:11:15Z'
+  rendered_at: '2026-12-14T16:17:20Z'
 impl_tags:
   dependencies: []
   techniques:
   - custom-legend
+  - layer-composition
   - hover-tooltips
+  - html-export
   patterns:
   - data-generation
-  - iteration-over-groups
-  dataprep:
-  - binning
-  styling: []
+  dataprep: []
+  styling:
+  - publication-ready
