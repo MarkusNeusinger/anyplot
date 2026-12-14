@@ -2,134 +2,126 @@ library: highcharts
 language: javascript
 specification_id: bar-heart-rate-zones
 created: '2026-06-14T21:40:50Z'
-updated: '2026-06-14T22:03:03Z'
+updated: '2026-12-14T19:51:32Z'
 generated_by: claude-sonnet
-workflow_run: 27512764878
+workflow_run: 49376372758
 issue: 8649
-language_version: 22.22.3
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-heart-rate-zones/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-heart-rate-zones/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-heart-rate-zones/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-heart-rate-zones/javascript/highcharts/plot-dark.html
-quality_score: 91
+quality_score: 88
 review:
   strengths:
-  - 'Excellent semantic zone color mapping: all 5 Imprint palette members correctly
-    assigned to fitness zone conventions (grey/blue/green/ochre/red), well-documented
-    in code comments as a semantic exception'
-  - 'Strong data storytelling: subtitle, Z2 label emphasis, and average reference
-    line work together to tell the Z2-dominant story'
-  - Dual-line HTML category labels with HR ranges add fitness-platform context without
-    crowding
-  - 'Both light and dark renders are correct: data colors identical across themes,
-    all chrome tokens properly applied, no dark-on-dark failures'
-  - 'Perfect spec compliance: all required features (zone order, semantic colors,
-    MM:SS labels, HR annotations) implemented correctly'
-  - Clean, idiomatic Highcharts code; deterministic data; all harness requirements
-    satisfied
+  - 'Conventional zone colors mapped onto Imprint hues (grey #6B6A63, blue #4467A3,
+    green #009E73, ochre #BD8233, red #AE3030), identical in both themes and each
+    distinct from both surfaces'
+  - 'Idiomatic Highcharts: one column series with colorByPoint and per-point color/dataLabels
+    overrides, so the dominant zone''s label is enlarged through the library''s own
+    point options'
+  - useHTML two-line category labels put the zone name and its bpm range on the axis
+    tick, clear of the MM:SS duration labels
+  - Subtitle, avg value and y-axis maximum are derived from the data (total, mean,
+    dominant zone and share), so the chart adapts to other sessions
+  - All chrome threads theme tokens (ink, inkSoft, grid); no dark-on-dark text anywhere
+    in the dark render
   weaknesses:
-  - HR range sub-labels at 11px CSS (22px native at 2x DPR) may be borderline-small
-    when the PNG is scaled to mobile viewport (~400px) — consider 12-13px for safer
-    mobile legibility
-  - 'Design Excellence has headroom: DE-01 is above defaults but not yet publication-ready;
-    a subtle bar gradient or zone-intensity background band could push toward 7-8'
+  - 'Suggestion: the empty band between the 20-minute bar and the 25 axis maximum
+    could shrink (a 1.15 headroom factor) so the bars use more of the canvas height.'
+  - 'Suggestion: the 12 px avg label at the far right edge is small next to the 18
+    px duration labels; matching it to the 14 px tick size would balance it.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct theme surface
-      Chrome: Title "bar-heart-rate-zones · javascript · highcharts · anyplot.ai" at 22px in dark ink, clearly readable. Subtitle in inkSoft at 14px. Y-axis title "Time (minutes)" at 16px, tick labels at 14px, all readable. X-axis two-line HTML category labels: zone name at 14px and HR range at 11px — readable at canvas size but borderline at mobile scale.
-      Data: Five bars — Z1 grey (#6B6A63), Z2 blue (#4467A3), Z3 green (#009E73), Z4 ochre (#BD8233), Z5 red (#AE3030). MM:SS data labels above each bar. Z2 "20:00" in larger 22px bold font for emphasis. Dashed avg reference line at y=12 with "avg 12:00" label.
+      Background: warm off-white #FAF8F1, correct.
+      Chrome: title "bar-heart-rate-zones · javascript · highcharts · anyplot.ai" bold dark ink centered at top; subtitle "60-minute criterium road race · Z2 Endurance dominant at 33% of session" in soft ink; y-axis title "Time (minutes)" with ticks 0–25 step 5; x-axis two-line labels (zone name + bpm range, e.g. "Z1 Recovery / 95–124 bpm"); subtle horizontal grid; dashed avg reference line at 12 with "avg 12:00" label at right. All text readable.
+      Data: five rounded columns in Z1→Z5 order from a zero baseline: grey 8:00, blue 20:00 (larger, heavier label), green #009E73 17:00, ochre 9:00, red 6:00. MM:SS labels above each bar.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct dark theme surface
-      Chrome: Title, subtitle, axis title, tick labels, and plotLine label all rendered in light ink tokens (#F0EFE8 / #B8B7B0). All text clearly readable against the dark surface. No dark-on-dark failures observed.
-      Data: Bar colors are pixel-identical to the light render — #6B6A63, #4467A3, #009E73, #BD8233, #AE3030. Z2 "20:00" data label inherits t.ink which resolves to #F0EFE8 in dark mode — white, clearly readable. All other data labels likewise light-colored.
+      Background: warm near-black #1A1A17, correct.
+      Chrome: title, subtitle, axis title, ticks, category labels, avg label all in light ink tokens; dashed avg line in light grey; grid subtle. No dark-on-dark text.
+      Data: bar colors identical to the light render; duration labels switch to light ink and read clearly.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 22px, subtitle 14px, axis title
-          16px, tick/category 14px, data labels 18px/22px). HR sub-labels at 11px
-          CSS may be borderline at mobile scale.
+        comment: All sizes explicit (22/14/16/14 px, 18–22 px data labels, 12 px bpm
+          sub-labels and avg label); everything readable at full size in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text or bar elements. Category labels, data labels,
-          and plotLine annotation are well-separated.
+        comment: No text collisions; duration labels clear of bar tops, bpm ranges
+          on the ticks clear of the duration labels
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bars clearly visible with strong zone colors. Z2 label emphasis reinforces
-          the dominant zone.
+        comment: Five wide rounded bars, all distinct from both backgrounds
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette members are CVD-safe. Each zone has redundant encoding
-          via color and zone label text.
+        comment: Zone identity carried by name on the axis as well as color; Imprint
+          hues CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Bars fill full x-width. Y-axis to 25 gives breathing room above tallest
-          bar (20). Spacing explicitly set. Good canvas utilization.
+        comment: Drawing fills the landscape canvas; nothing cut off; title ~37% of
+          width
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Y-axis 'Time (minutes)' with units; X-axis zone names with HR ranges;
-          title in correct anyplot format.
+        comment: Y-axis 'Time (minutes)' with unit; zone names on x
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Valid semantic exception: fitness zone color convention maps correctly
-          to Imprint palette members. Z1=#6B6A63 (muted anchor, static data color),
-          Z2=#4467A3, Z3=#009E73, Z4=#BD8233, Z5=#AE3030. Light bg #FAF8F1, dark bg
-          #1A1A17. Chrome tokens correct in both themes.'
+        comment: 'Semantic zone colors on Imprint hues (grey, blue, #009E73, ochre,
+          red) as the spec asks; theme backgrounds and chrome correct'
     design_excellence:
-      score: 14
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Strong design: intentional semantic color assignment, Z2 label size
-          emphasis, average reference line, rounded bar corners, two-line HTML category
-          labels. Clearly above defaults. Not yet publication-ready.'
+        comment: 'Beyond baseline: deliberate type hierarchy (heavy 22 px label for
+          the dominant zone vs 18 px others, soft-ink subtitle and bpm sub-lines),
+          rounded column corners'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: 'Good refinement: y-axis grid only (x-axis removed), tick marks suppressed,
-          no bar borders, explicit spacing. Above library defaults.'
+        passed: false
+        comment: 'Beyond baseline: tick marks suppressed, two-line centered category
+          labels, chosen 5-minute grid step'
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: 'Good visual hierarchy: subtitle states the story, Z2 larger label
-          guides eye to insight, average reference line frames context, zone color
-          semantics communicate intensity progression.'
+        comment: 'Own focal point: subtitle names the dominant zone and its share,
+          enlarged label on that bar, mean line frames the distribution'
     spec_compliance:
       score: 15
       max: 15
@@ -139,28 +131,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct vertical bar (column) chart for heart rate zone distribution.
+        comment: Vertical column chart, the spec's type
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: All 5 zones Z1-Z5 in order; conventional zone colors; MM:SS duration
-          labels; HR boundary annotations; y-axis for time in minutes.
+        comment: Fixed Z1→Z5 order, conventional colors, MM:SS duration labels, bpm
+          boundaries on ticks, zone names (C1–C4 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'X-axis: zones Z1-Z5 left-to-right. Y-axis: time in minutes. All
-          data visible.'
+        comment: Bars from a zero baseline, axis 0–25 untruncated, marks at their
+          values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'bar-heart-rate-zones · javascript · highcharts · anyplot.ai'
-          correct. No legend (appropriate for labeled single series).
+        comment: Title in the mandated format; single colorByPoint series with zone
+          names on the axis, no legend needed
     data_quality:
       score: 15
       max: 15
@@ -170,22 +162,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows all 5 zones with varied durations (6-20 min), HR boundary ranges,
-          MM:SS format, sum to 60 min. Average reference line for context.
+        comment: All five zones with varied durations and HR boundaries; uneven distribution
+          typical of the type
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: '''60-minute criterium road race'' — real, neutral fitness scenario.
-          Z2/Z3 dominant distribution is physiologically realistic for a race.'
+        comment: Criterium road race with plausible bpm zone bounds; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: HR ranges (95-190 bpm) are accurate standard zone boundaries. Durations
-          (8+20+17+9+6=60 min) sum exactly to stated session length.
+        comment: Durations 8+20+17+9+6 = 60 min match the subtitle; bpm ranges contiguous
+          95–190; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -195,61 +186,60 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat inline structure: constants → Highcharts.chart() call. No functions/classes.'
+        comment: 'Flat top-to-bottom: constants, data block, short mmss helper, one
+          chart call'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: All data hardcoded; no random elements. Fully deterministic.
+        comment: Deterministic hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; uses only window.ANYPLOT_TOKENS and Highcharts globals
-          as intended.
+        comment: No imports; only the Highcharts global and tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean idiomatic Highcharts config. MM:SS formatter concise. Per-point
-          overrides well-structured.
+        comment: Concise; derived values computed once
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Correct API: Highcharts.chart(''container'', ...), animation: false,
-          credits disabled, backgroundColor: transparent, no explicit width/height.'
+        comment: Highcharts.chart('container'), animation off, credits off, transparent
+          background
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: colorByPoint with per-point color/dataLabels overrides, plotLines
-          with labeled reference annotation, useHTML in xAxis categories, MM:SS formatter
-          — all idiomatic Highcharts patterns.
+        comment: colorByPoint with per-point color and dataLabels overrides, dataLabels
+          formatter, useHTML axis labels
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Highcharts-specific plotLines API for annotated reference line, useHTML
-          in axis categories for rich two-line sub-labels, per-point dataLabels style
-          override for Z2 emphasis. Could explore plotBands for zone shading.
+        passed: false
+        comment: Labeled yAxis.plotLines reference line is a Highcharts-native feature
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-14T19:48:37Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - html-export
-  patterns:
-  - data-generation
+  patterns: []
   dataprep: []
-  styling: []
+  styling:
+  - publication-ready
