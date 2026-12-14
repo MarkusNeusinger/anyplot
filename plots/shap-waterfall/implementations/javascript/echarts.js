@@ -5,35 +5,40 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ---------------------------------------
+// Columns: set these to your data's column names
+const FEATURE = "Feature"; // role: feature
+const SHAP_VALUE = "SHAP value"; // role: shap_value
+const BASE_VALUE = "Base value"; // role: base_value
+
+// Data: replace this block with your own records, one object per row
 // Credit-scoring model explaining one applicant's predicted default probability.
-const baseValue = 0.32;
-const finalValue = 0.385;
-const featureContributions = [
-  { feature: "Credit Score", shap: -0.22 },
-  { feature: "Recent Late Payments", shap: 0.15 },
-  { feature: "Debt-to-Income Ratio", shap: 0.11 },
-  { feature: "Credit Utilization", shap: 0.08 },
-  { feature: "Income", shap: -0.06 },
-  { feature: "Employment Length", shap: -0.04 },
-  { feature: "Loan Amount", shap: 0.03 },
-  { feature: "Number of Open Accounts", shap: 0.02 },
-  { feature: "Age", shap: -0.015 },
-  { feature: "Existing Loans", shap: 0.01 },
+const data = [
+  { [FEATURE]: "Credit Score", [SHAP_VALUE]: -0.22, [BASE_VALUE]: 0.32 },
+  { [FEATURE]: "Recent Late Payments", [SHAP_VALUE]: 0.15, [BASE_VALUE]: 0.32 },
+  { [FEATURE]: "Debt-to-Income Ratio", [SHAP_VALUE]: 0.11, [BASE_VALUE]: 0.32 },
+  { [FEATURE]: "Credit Utilization", [SHAP_VALUE]: 0.08, [BASE_VALUE]: 0.32 },
+  { [FEATURE]: "Income", [SHAP_VALUE]: -0.06, [BASE_VALUE]: 0.32 },
+  { [FEATURE]: "Employment Length", [SHAP_VALUE]: -0.04, [BASE_VALUE]: 0.32 },
+  { [FEATURE]: "Loan Amount", [SHAP_VALUE]: 0.03, [BASE_VALUE]: 0.32 },
+  { [FEATURE]: "Number of Open Accounts", [SHAP_VALUE]: 0.02, [BASE_VALUE]: 0.32 },
+  { [FEATURE]: "Age", [SHAP_VALUE]: -0.015, [BASE_VALUE]: 0.32 },
+  { [FEATURE]: "Existing Loans", [SHAP_VALUE]: 0.01, [BASE_VALUE]: 0.32 },
 ];
+
+// Plot: reads only data and the constants above
+const baseValue = data[0][BASE_VALUE];
+const finalValue = baseValue + data.reduce((sum, d) => sum + d[SHAP_VALUE], 0);
 
 // Smallest |SHAP| first so the largest contribution sits nearest the top,
 // right below the final-prediction bar (categories plot bottom-to-top).
-const orderedFeatures = [...featureContributions].sort(
-  (a, b) => Math.abs(a.shap) - Math.abs(b.shap)
-);
+const orderedFeatures = [...data].sort((a, b) => Math.abs(a[SHAP_VALUE]) - Math.abs(b[SHAP_VALUE]));
 
 // Build the cumulative waterfall: each row knows the invisible "placeholder"
 // offset it stacks on top of, its own visible bar length, and the running
 // total once it has been applied (used to draw the connecting flow line).
 const rows = [
   {
-    name: "Base value",
+    name: BASE_VALUE,
     placeholder: 0,
     value: baseValue,
     after: baseValue,
@@ -42,11 +47,12 @@ const rows = [
   },
 ];
 let running = baseValue;
-orderedFeatures.forEach(({ feature, shap }) => {
+orderedFeatures.forEach((d) => {
+  const shap = d[SHAP_VALUE];
   const start = running;
   const end = running + shap;
   rows.push({
-    name: feature,
+    name: d[FEATURE],
     placeholder: Math.min(start, end),
     value: Math.abs(shap),
     after: end,
@@ -71,6 +77,10 @@ const decreaseData = rows.map((r) => (r.kind === "decrease" ? r.value : "-"));
 const anchorData = rows.map((r) => (r.kind === "anchor" ? r.value : "-"));
 const flowData = rows.map((r) => r.after);
 
+// Headroom right of the longest bar keeps its value label inside the axis.
+const peak = Math.max(...rows.map((r) => r.placeholder + r.value));
+const axisMax = Math.ceil(peak / 0.05) * 0.05 + 0.1;
+
 const barLabel = {
   show: true,
   position: "right",
@@ -79,10 +89,8 @@ const barLabel = {
   formatter: (params) => rows[params.dataIndex].label,
 };
 
-// --- Init -------------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option -----------------------------------------------------------------
 chart.setOption({
   animation: false,
   backgroundColor: "transparent",
@@ -103,8 +111,7 @@ chart.setOption({
   grid: { left: 40, right: 150, top: 125, bottom: 70, containLabel: true },
   xAxis: {
     type: "value",
-    min: 0,
-    max: 0.75,
+    max: axisMax,
     name: "Predicted default probability",
     nameLocation: "middle",
     nameGap: 40,
