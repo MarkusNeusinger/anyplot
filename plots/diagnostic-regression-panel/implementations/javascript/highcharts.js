@@ -1,7 +1,7 @@
 // anyplot.ai
 // diagnostic-regression-panel: Regression Diagnostic Panel (Four-Plot Display)
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-14
+// Quality: 88/100 | Updated: 2026-12-14
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -177,34 +177,36 @@ function scatterPoints(xs, ys) {
 const BASE_MARKER = { symbol: "diamond", radius: MARKER_RADIUS, fillColor: t.palette[0], lineColor: t.pageBg, lineWidth: 1 };
 
 // --- Shared chart chrome ------------------------------------------------------------
-function baseOptions(panelTitle, xTitle, yTitle) {
-  return {
-    palette: { colorScheme: t.theme },
-    chart: { type: "scatter", backgroundColor: "transparent", animation: false,
-             spacing: [10, 14, 10, 10], style: { fontFamily: "inherit" } },
-    credits: { enabled: false },
-    title: { text: panelTitle, style: { color: t.ink, fontSize: "18px", fontWeight: "600" }, margin: 12 },
-    xAxis: { title: { text: xTitle, style: { color: t.inkSoft, fontSize: "16px" } },
-             lineColor: t.inkSoft, tickColor: t.inkSoft, gridLineColor: t.grid, gridLineWidth: 1,
-             labels: { style: { color: t.inkSoft, fontSize: "14px" } } },
-    yAxis: { title: { text: yTitle, style: { color: t.inkSoft, fontSize: "16px" } },
-             gridLineColor: t.grid, lineColor: t.inkSoft, tickColor: t.inkSoft, tickWidth: 1,
-             labels: { style: { color: t.inkSoft, fontSize: "14px" } } },
-    legend: { enabled: false },
-    plotOptions: { series: { animation: false },
-                   scatter: { dataLabels: { allowOverlap: true, crop: false, overflow: "allow" } } },
-    tooltip: {
-      enabled: true,
-      formatter: function () {
-        return `${xTitle}: ${this.x.toFixed(2)}<br/>${yTitle}: ${this.y.toFixed(2)}`;
-      },
+const ZERO_LINE = { value: 0, color: t.inkSoft, dashStyle: "Dash", width: 1.5, zIndex: 2 };
+const TITLE_STYLE = { color: t.ink, fontSize: "18px", fontWeight: "600" };
+const AXIS_CHROME = { gridLineColor: t.grid, gridLineWidth: 1, lineColor: t.inkSoft, tickColor: t.inkSoft,
+                      tickWidth: 1, labels: { style: { color: t.inkSoft, fontSize: "14px" } } };
+const axisTitle = (text) => ({ text, style: { color: t.inkSoft, fontSize: "16px" } });
+const CHROME = {
+  palette: { colorScheme: t.theme },
+  chart: { type: "scatter", backgroundColor: "transparent", animation: false,
+           spacing: [10, 14, 10, 10], style: { fontFamily: "inherit" } },
+  credits: { enabled: false },
+  legend: { enabled: false },
+  plotOptions: { series: { animation: false },
+                 scatter: { dataLabels: { allowOverlap: true, crop: false, overflow: "allow" } } },
+  tooltip: {
+    enabled: true,
+    formatter: function () {
+      const xTitle = this.series.xAxis.options.title.text;
+      const yTitle = this.series.yAxis.options.title.text;
+      return `${xTitle}: ${this.x.toFixed(2)}<br/>${yTitle}: ${this.y.toFixed(2)}`;
     },
-  };
-}
+  },
+};
 
 // Panel 1 — Residuals vs Fitted: reveals non-linearity + heteroscedasticity ---------
-const panel1 = baseOptions("Residuals vs Fitted", FITTED, RESIDUALS);
-panel1.yAxis.plotLines = [{ value: 0, color: t.inkSoft, dashStyle: "Dash", width: 1.5, zIndex: 2 }];
+const panel1 = {
+  ...CHROME,
+  title: { text: "Residuals vs Fitted", style: TITLE_STYLE, margin: 12 },
+  xAxis: { ...AXIS_CHROME, title: axisTitle(FITTED) },
+  yAxis: { ...AXIS_CHROME, title: axisTitle(RESIDUALS), plotLines: [ZERO_LINE] },
+};
 panel1.series = [
   { name: "LOWESS", type: "spline", data: smoothCurve(fitted, residuals),
     color: t.palette[2], lineWidth: 2.5, marker: { enabled: false }, enableMouseTracking: false },
@@ -212,7 +214,12 @@ panel1.series = [
 ];
 
 // Panel 2 — Normal Q-Q: standardized residuals vs theoretical normal quantiles -----
-const panel2 = baseOptions("Normal Q-Q", "Theoretical Quantiles", STD_RESIDUALS);
+const panel2 = {
+  ...CHROME,
+  title: { text: "Normal Q-Q", style: TITLE_STYLE, margin: 12 },
+  xAxis: { ...AXIS_CHROME, title: axisTitle("Theoretical Quantiles") },
+  yAxis: { ...AXIS_CHROME, title: axisTitle(STD_RESIDUALS) },
+};
 const qMin = Math.min(...theoreticalQ, ...stdResiduals);
 const qMax = Math.max(...theoreticalQ, ...stdResiduals);
 panel2.series = [
@@ -222,7 +229,12 @@ panel2.series = [
 ];
 
 // Panel 3 — Scale-Location: spread of residuals across the fitted range -------------
-const panel3 = baseOptions("Scale-Location", FITTED, `√|${STD_RESIDUALS}|`);
+const panel3 = {
+  ...CHROME,
+  title: { text: "Scale-Location", style: TITLE_STYLE, margin: 12 },
+  xAxis: { ...AXIS_CHROME, title: axisTitle(FITTED) },
+  yAxis: { ...AXIS_CHROME, title: axisTitle(`√|${STD_RESIDUALS}|`) },
+};
 panel3.series = [
   { name: "LOWESS", type: "spline", data: smoothCurve(fitted, sqrtAbsStdResiduals),
     color: t.palette[2], lineWidth: 2.5, marker: { enabled: false }, enableMouseTracking: false },
@@ -230,7 +242,14 @@ panel3.series = [
 ];
 
 // Panel 4 — Residuals vs Leverage: Cook's distance contours flag influence ----------
-const panel4 = baseOptions("Residuals vs Leverage", LEVERAGE, STD_RESIDUALS);
+// The y-range follows the data; the Cook's contours run off the plot area and are clipped.
+const Y_LIMIT = Math.ceil(Math.max(...stdResiduals.map(Math.abs)) * 1.5);
+const panel4 = {
+  ...CHROME,
+  title: { text: "Residuals vs Leverage", style: TITLE_STYLE, margin: 12 },
+  xAxis: { ...AXIS_CHROME, title: axisTitle(LEVERAGE) },
+  yAxis: { ...AXIS_CHROME, title: axisTitle(STD_RESIDUALS), min: -Y_LIMIT, max: Y_LIMIT, plotLines: [ZERO_LINE] },
+};
 const hMin = Math.min(...leverage) * 0.55;
 const hMax = Math.min(0.96, Math.max(...leverage) * 1.4);
 const cook05 = cookContour(0.5, hMin, hMax);
@@ -251,7 +270,6 @@ function labelLast(curve, text, yOffset) {
   };
   return points;
 }
-panel4.yAxis.plotLines = [{ value: 0, color: t.inkSoft, dashStyle: "Dash", width: 1.5, zIndex: 2 }];
 panel4.series = [
   { name: "Cook's D = 0.5", type: "line", data: labelLast(cook05.pos, "0.5", 14),
     color: t.inkSoft, dashStyle: "ShortDash", lineWidth: 1.5, marker: { enabled: false }, enableMouseTracking: false },
