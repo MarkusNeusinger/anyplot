@@ -1,9 +1,12 @@
 // anyplot.ai
 // bar-tornado-sensitivity: Tornado Diagram for Sensitivity Analysis
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 87/100 | Updated: 2026-12-14
+// Quality: 88/100 | Updated: 2026-12-14
 
 const t = window.ANYPLOT_TOKENS;
+// Value labels sit on the mid-light green and lavender fills, so they take the
+// dark page ink in both themes rather than the theme-following chrome ink.
+const LABEL_INK = "#1A1A17";
 
 // Columns: set these to your data's column names
 const PARAMETER = "Parameter"; // role: parameter
@@ -150,7 +153,7 @@ Highcharts.chart("container", {
     })),
     dataLabels: {
       enabled: true,
-      color: t.ink,
+      color: LABEL_INK,
       style: { fontSize: "13px", fontWeight: "500", textOutline: "none" },
       formatter: labelFormatter,
     },
