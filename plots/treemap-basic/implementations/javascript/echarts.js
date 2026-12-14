@@ -1,7 +1,7 @@
 // anyplot.ai
 // treemap-basic: Basic Treemap
-// Library: echarts 6.1.0 | JavaScript 22.23.1
-// Quality: pending | Created: 2026-08-04
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-14
 
 const t = window.ANYPLOT_TOKENS;
 // Text drawn on the data-colored tiles themselves (not the page background)
