@@ -1,6 +1,7 @@
 // anyplot.ai
 // climograph-walter-lieth: Walter-Lieth Climate Diagram
 // Library: highcharts 13.1.1 | JavaScript 22.23.4
+// License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
 // Quality: 87/100 | Updated: 2026-11-08
 
 //# anyplot-orientation: landscape
