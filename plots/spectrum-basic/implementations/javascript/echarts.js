@@ -70,7 +70,8 @@ chart.setOption({
     textStyle: { color: t.ink, fontSize: 18, fontWeight: 500 },
   },
   legend: {
-    data: [SPECTRUM, DOMINANT],
+    // plain line glyph: the spectrum series draws no symbols
+    data: [{ name: SPECTRUM, icon: "path://M0,0.4 L1,0.4 L1,0.6 L0,0.6 Z" }, DOMINANT],
     top: 54,
     textStyle: { color: t.ink, fontSize: 14 },
   },
@@ -81,7 +82,7 @@ chart.setOption({
     nameLocation: "middle",
     nameGap: 45,
     nameTextStyle: { color: t.ink, fontSize: 16 },
-    min: Math.min(...frequencies) * 2,
+    min: Math.min(...frequencies),
     max: Math.max(...frequencies),
     axisLabel: { color: t.inkSoft, fontSize: 14 },
     axisLine: { onZero: false, lineStyle: { color: t.inkSoft } },
