@@ -34,15 +34,23 @@ const data = [
 // Nodes in order of appearance; nodes that never send are the terminal bars.
 const sources = new Set(data.map((d) => d[SOURCE]));
 const names = [...new Set(data.flatMap((d) => [d[SOURCE], d[TARGET]]))];
-// Imprint palette without the matte red (#AE3030), which would read as "bad"
-const colors = t.palette.filter((_, i) => i !== 4);
+const targets = new Set(data.map((d) => d[TARGET]));
+const colors = t.palette;
+// Labels stay in link-free space: first-stage labels left, terminal labels right,
+// middle-stage labels on a page-colored plate so the links never run through the text.
 const nodes = names
   .filter((n) => sources.has(n))
-  .map((n, i) => ({ name: n, itemStyle: { color: colors[i % colors.length] } }))
+  .map((n, i) => ({
+    name: n,
+    itemStyle: { color: colors[i % colors.length] },
+    label: targets.has(n)
+      ? { position: "right", backgroundColor: t.pageBg, padding: [3, 6], borderRadius: 4 }
+      : { position: "left" },
+  }))
   .concat(
     names
       .filter((n) => !sources.has(n))
-      .map((n) => ({ name: n, itemStyle: { color: t.ink }, label: { position: "left" } })),
+      .map((n) => ({ name: n, itemStyle: { color: t.ink }, label: { position: "right" } })),
   );
 const links = data.map((d) => ({ source: d[SOURCE], target: d[TARGET], value: d[VALUE] }));
 
@@ -61,8 +69,8 @@ chart.setOption({
   series: [
     {
       type: "sankey",
-      left: 40,
-      right: 90,
+      left: 170,
+      right: 190,
       top: 90,
       bottom: 50,
       nodeWidth: 26,
