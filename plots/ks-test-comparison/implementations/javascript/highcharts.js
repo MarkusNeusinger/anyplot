@@ -169,7 +169,9 @@ Highcharts.chart("container", {
         formatter() {
           return this.point.index === 1 ? `Score ${ksScore}` : null;
         },
-        y: -12,
+        align: "right",
+        x: -10,
+        y: -14,
         backgroundColor: t.elevatedBg,
         borderColor: t.ink,
         borderWidth: 1,
