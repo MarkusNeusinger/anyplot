@@ -2,61 +2,62 @@ library: highcharts
 language: javascript
 specification_id: box-grouped
 created: '2026-08-18T08:56:23Z'
-updated: '2026-08-18T09:10:34Z'
+updated: '2026-12-14T20:19:01Z'
 generated_by: claude-sonnet
-workflow_run: 32118179721
+workflow_run: 49381979539
 issue: 2017
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/box-grouped/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/box-grouped/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/box-grouped/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/box-grouped/javascript/highcharts/plot-dark.html
-quality_score: 91
+quality_score: 77
 review:
   strengths:
-  - 'Correct Imprint palette application: Junior (first legend entry) renders in brand
-    green #009E73, Mid-level in lavender, Senior in blue — identical data colors across
-    both light and dark renders'
-  - 'Creative, correct workaround for the unavailable highcharts-more boxplot module:
-    quartile box, median line, whiskers, caps, and outliers are all drawn manually
-    via the core Highcharts SVG renderer, synced to axis pixel coordinates on the
-    chart ''render'' event'
-  - Deterministic seeded data generation (fixed-seed LCG) with realistic department
-    + seniority-driven means and spreads, plus plausible outliers ('a struggling senior',
-    'a standout junior')
-  - 'Thoughtful visual hierarchy: Senior-level boxes get a bolder stroke and higher
-    fill opacity, calling attention to the seniority → productivity trend the data
-    tells'
-  - Theme-adaptive chrome is fully correct in both renders — background, title, axis
-    labels, tick labels, grid, and legend all use theme tokens correctly, and the
-    median line correctly flips from dark ink to light ink between themes
-  - Consistent box widths across all groups and a clear, correctly labeled legend,
-    as required by the spec
+  - 'All four box-plot elements the Notes ask for are computed from the records: Q1-Q3
+    box, median, whiskers at 1.5 IQR and outliers as rings at their values'
+  - Each department cluster reads as one group, with equal box widths and clear gaps
+    between clusters
+  - Theme tokens threaded through every chrome element; both renders readable, categorical
+    colors identical across themes
+  - Data in the adaptable record form with role constants, so axis titles and legend
+    come from the column names
   weaknesses:
-  - Relies on several helper functions (makeLcg, randNormal, quantile, drawLine) rather
-    than a flat top-down script — acceptable given the custom-rendering requirement,
-    but a minor deviation from the ideal KISS structure
-  - Y-axis title 'Productivity Score' has no explicit scale/unit hint (e.g. '(0-100
-    index)'); minor since it's a synthetic score without a natural physical unit
-  - The core visual bypasses Highcharts' native series abstraction entirely (raw renderer
-    draws instead of a typed series) — the correct workaround for the module constraint,
-    but a lower-level approach than the library's most idiomatic high-level API pattern
+  - 'VQ-07 (both): Junior, Mid-level and Senior are ordered experience levels but
+    are colored in unrelated categorical hues (#009E73, lavender, blue) → three ordered
+    steps of the imprint_seq marks ramp from Junior to Senior, kept in that order
+    in the legend. Likely cause: t.palette[k] used for the box colors and legendSymbolColor.'
+  - 'DQ-03 (both): a ''Productivity Score'' reads as a 0-100 index, but the Support
+    Senior outlier plots at about 104 and Operations Senior whiskers reach about 99
+    → keep all values within 0-100 (about -5 on the top outlier). Likely cause: Senior
+    mean 81-87 with std 6.5 and no clipping in the Data block.'
+  - 'CQ-01 (code): lines 108-180, the chart.events.render callback holds the whole
+    drawing of every box, whisker, cap, median and outlier → let a series draw the
+    boxes so no callback holds the data marks. Likely cause: the renderer-based drawing
+    route.'
+  - 'LM-01 (code): lines 108-180 draw every data mark with chart.renderer.path/rect/circle
+    while the column series (lines 222-229) are transparent placeholders holding medians
+    → Highcharts'' core bundle has no boxplot series; a core form would draw Q1-Q3
+    as stacked or ranged columns of a series (e.g. a column series with low/high via
+    a stacked transparent base) and outliers as a scatter series. Likely cause: the
+    boxplot type lives in highcharts-more, which is not loaded.'
+  - 'Suggestion: add the License line the Highcharts header style asks for.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matching #FAF8F1 - not pure white, not dark.
-      Chrome: Title "box-grouped · javascript · highcharts · anyplot.ai" in bold dark ink, clearly visible; "Department" x-axis title and "Productivity Score" y-axis title in medium-gray ink, both readable; tick labels (department names, y-axis numbers) in a slightly lighter gray, all legible; subtle horizontal gridlines at each y tick; legend "Experience Level" with three swatches (Junior/Mid-level/Senior) below the x-axis, clearly readable.
-      Data: Four department groups (Engineering, Sales, Support, Operations), each with three side-by-side box plots (Junior=green #009E73, Mid-level=lavender/purple, Senior=blue-gray). Each box shows a quartile body, a dark median line, whisker lines with caps, and open-circle outliers (e.g. a low junior outlier in Engineering, a high senior outlier in Sales, a low mid-level outlier in Support, a low senior outlier in Operations). Senior boxes have a visibly bolder outline/fill than Junior/Mid-level, creating a clear seniority-based visual hierarchy.
-      Legibility verdict: PASS - all text is clearly readable against the light background, no light-on-light text found.
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'box-grouped · javascript · highcharts · anyplot.ai' bold dark ink; 'Productivity Score' y title and 'Department' x title in soft ink; y ticks 30-100 and four department labels readable; subtle horizontal grid; legend 'Experience Level' with Junior, Mid-level, Senior dots centered below.
+      Data: four department clusters (Engineering, Sales, Support, Operations), three boxes each: Junior #009E73, Mid-level lavender, Senior blue with a heavier stroke; translucent fills, dark ink median lines, capped whiskers, hollow outlier rings (Engineering Junior ~31, Support Mid-level ~36, Support Senior ~104, Operations Senior ~45).
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matching #1A1A17 - not pure black, not light.
-      Chrome: Title, axis titles, and tick labels all render in light/off-white ink, clearly legible against the dark surface; gridlines are faint and visible; legend text is light-colored and readable; the box median lines correctly flip from dark ink (light render) to light/white ink (dark render) so they remain visible against the fill.
-      Data: Same four departments and three experience levels, identical box colors and structure as the light render (green/lavender/blue-gray, same outlier positions and Senior emphasis). No color drift between themes.
-      Legibility verdict: PASS - no dark-on-dark text; all chrome elements are clearly visible against the near-black background.
+      Background: warm near-black #1A1A17.
+      Chrome: title in light ink, axis titles, ticks and legend in light soft ink, all readable; grid subtle; no dark-on-dark text.
+      Data: same three categorical colors as light; fills darker translucent, median lines drawn light so they read on the fills; outlier rings identical in position.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -64,72 +65,73 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 22px, axis titles 16px, ticks/legend
-          14px); well-proportioned, readable in both themes, no overflow or clipping
+        comment: Title 22px, axis titles 16px, ticks and legend 14px, all readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text or data elements observed in either render
+        comment: No text collisions; outliers clear of boxes
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Box bodies, whiskers, caps, and outlier markers (radius 6.5) are
-          clearly visible and sized appropriately for the 45-sample-per-box density
+        comment: Boxes, whiskers, caps, hollow outliers and legend dots clearly visible
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Good contrast, CVD-safe Imprint palette, no red-green-only signal
+        comment: Green, lavender and blue separate well; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot area uses a large majority of the canvas, balanced margins,
-          legend sits close to the plot
+        comment: Plot fills the 3200x1800 canvas, balanced margins, legend close below
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive 'Department' and 'Productivity Score' axis titles
+        comment: '''Department'' and ''Productivity Score'' are readable descriptive
+          titles'
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
         passed: true
-        comment: 'First series (Junior) is #009E73, subsequent series follow canonical
-          Imprint order, identical across themes, backgrounds theme-correct'
+        comment: 'Backgrounds and chrome theme-correct, Junior is #009E73, but the
+          ordered experience levels use unrelated categorical hues instead of ordered
+          ramp steps (defect line)'
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Strong design: correct palette, rounded box corners, deliberate
-          stroke/opacity contrast for seniority tiers - clearly above default'
+        comment: Translucent fills under full-strength strokes, rounded box corners,
+          ink-colored median line that reads on every fill
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Grid subtle (y-only), y-axis line/ticks removed, generous whitespace,
-          though x-axis keeps a thin line
+        comment: Hollow page-filled outlier rings, x-axis ticks and y-axis line removed,
+          generous gaps between department clusters
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Bolder Senior boxes create visual hierarchy that highlights the seniority-productivity
-          relationship across all departments
+        comment: Senior boxes get a heavier stroke and denser fill, pulling the eye
+          to the seniority-productivity step in every department
     spec_compliance:
       score: 15
       max: 15
@@ -139,28 +141,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct grouped box plot with side-by-side subgroup boxes
+        comment: Grouped box plot, three boxes side by side per department
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Distinct colors per subcategory, clear legend, consistent box widths,
-          median/quartile/whiskers/outliers all present
+        comment: Distinct colors, legend, equal box widths, median, Q1-Q3 box, 1.5
+          IQR whiskers and outliers all present (C1-C4 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = department categories, Y = productivity score, all data visible
+        comment: Department on x, score on y, axis fitted to the data and not forced
+          to zero, outliers at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format, legend labels match subcategory names
+        comment: Mandated title format; legend titled 'Experience Level' with Junior/Mid-level/Senior
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -168,90 +171,89 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows outliers, varying spreads and medians across departments and
-          seniority levels
+        comment: Shows shifts in median, differing spreads, outliers on both sides
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible business scenario (department productivity by
-          experience level)
+        comment: 'Neutral, plausible HR scenario: productivity by department and experience
+          level'
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Productivity scores and seniority-driven trends are internally consistent
-          and plausible
+        comment: A 'Productivity Score' reads as a 0-100 index, yet a Support Senior
+          outlier sits at about 104 (defect line)
     code_quality:
-      score: 9
+      score: 8
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 1
         max: 3
-        passed: true
-        comment: Uses a handful of small helper functions (LCG, quantile, drawLine)
-          needed for the custom-rendering approach, rather than a flat script
+        passed: false
+        comment: The chart.events.render callback holds the whole drawing of every
+          box, whisker, median and outlier (defect line)
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG (seed=42), fully deterministic
+        comment: Seeded LCG (42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports; only the global ANYPLOT_TOKENS and Highcharts
-          are used
+        comment: Only the Highcharts global and ANYPLOT_TOKENS
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriately complex for the required custom rendering; no fake
-          UI or interactivity
+        comment: Hand-written quantiles are allowed (no stats helper in the core bundle)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation disabled, credits disabled,
-          no explicit width/height
+        comment: Mount-node contract kept, animation off, colorScheme pinned to the
+          theme
     library_mastery:
-      score: 8
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 0
         max: 5
-        passed: true
-        comment: Correctly uses Highcharts.chart(), the render event lifecycle, and
-          the SVG renderer API - a lower-level path than a native series type, but
-          the right workaround given the unavailable boxplot module
+        passed: false
+        comment: 'The file draws the data: chart.renderer paths, rects and circles
+          beside invisible column series (color transparent)'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 0
         max: 5
-        passed: true
-        comment: Leverages Highcharts' renderer + axis pixel-coordinate transforms
-          tied to the redraw lifecycle - a technique fairly distinctive to Highcharts'
-          architecture
+        passed: false
+        comment: The file draws the data, so no library-feature credit
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-14T20:15:39Z'
+  drawn_by_file: file
 impl_tags:
   dependencies: []
   techniques:
-  - custom-rendering
+  - layer-composition
+  - custom-legend
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep:
-  - quartile-calculation
+  dataprep: []
   styling:
   - alpha-blending
   - edge-highlighting
+  - grid-styling

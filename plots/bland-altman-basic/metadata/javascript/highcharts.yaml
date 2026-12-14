@@ -2,92 +2,88 @@ library: highcharts
 language: javascript
 specification_id: bland-altman-basic
 created: '2026-08-11T11:04:36Z'
-updated: '2026-08-11T11:17:20Z'
+updated: '2026-12-14T20:13:39Z'
 generated_by: claude-sonnet
-workflow_run: 31484245083
+workflow_run: 49380929212
 issue: 2032
-language_version: 22.23.1
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bland-altman-basic/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bland-altman-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bland-altman-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bland-altman-basic/javascript/highcharts/plot-dark.html
-quality_score: 93
+quality_score: 85
 review:
   strengths:
-  - 'Correctly addressed both prior-attempt weaknesses: tightened device-agreement
-    noise (SD ≈ 3.4, LoA [-7.4, 6.1]) to a clinically realistic range, and added a
-    distinctive Highcharts tooltip.formatter surfacing Device A, Device B, and the
-    paired difference'
-  - Added a shaded plotBand between the ±1.96 SD limits, giving the chart clear visual
-    hierarchy and an 'acceptable range' focal point beyond a raw scatter
-  - 'Removed vertical gridlines (xAxis gridLineWidth: 0), producing a cleaner near-L-frame
-    look versus the previous boxed grid'
-  - 'Correct Bland-Altman construction: solid bias line + dashed ±1.96 SD lines with
-    numeric labels reserved in a dedicated right margin, never overlapping data'
-  - Theme-adaptive chrome fully correct in both renders — identical brand-green (#009E73)
-    data points, all text legible, no dark-on-dark or light-on-light failures
-  - Deterministic in-memory LCG data generation, clean flat script, correct mount-node
-    contract (animation disabled on chart and series, credits disabled, transparent
-    background, no explicit width/height)
+  - 'Correct Bland-Altman construction: x = mean of the two devices, y = Device A
+    − Device B, bias from the mean and limits from the sample SD, all computed in
+    the code'
+  - Bias line in bold ink at 2px set against soft-ink dashed limits, with each value
+    labelled in a reserved right margin so no label touches the data
+  - Native yAxis.plotLines with labels carry the bias and limits, and a tooltip.formatter
+    surfaces both device readings and the difference in the HTML view
+  - 'Theme-correct chrome in both renders with identical #009E73 points; flat script
+    with column constants and a seeded generator'
   weaknesses:
-  - Right-margin reference-line labels (Bias / +1.96 SD / −1.96 SD) are legible but
-    purely functional in styling — a subtle elevated-bg chip behind each label would
-    lift typographic polish further
-  - The leftmost data points (~x=100–102) sit close to the axis start with little
-    left-side breathing room; comfortably inside the canvas, but a touch more padding
-    would balance the composition
+  - 'SC-02 (both): the markers render fully opaque (pixel #009E73 at the marker centre
+    in both themes), so overlapping pairs do not read darker as the Notes'' moderate
+    transparency asks → fill at about 0.5-0.6 opacity. Likely cause: marker.fillOpacity
+    is not a scatter marker option in Highcharts; set marker.fillColor to Highcharts.color(t.palette[0]).setOpacity(0.55).get()
+    or the series opacity.'
+  - 'Suggestion: a zero-difference line, which the Notes allow, would show at a glance
+    how far the bias sits from perfect agreement.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (~#FAF8F1), not pure white.
-      Chrome: Title "bland-altman-basic · javascript · highcharts · anyplot.ai" in bold dark ink at top-center. Axis titles "Mean of Two Devices (mmHg)" (x) and "Difference: Device A − Device B (mmHg)" (y) in dark-soft ink, both with units. Tick labels dark-soft, subtle horizontal-only gridlines. Solid dark "Bias: -0.7" line and two dashed gray "+1.96 SD: 6.1" / "−1.96 SD: -7.4" lines, each labeled in a reserved right margin so nothing overlaps data. A faint green-tinted plotBand shades the region between the two limits of agreement.
-      Data: ~90 brand-green (#009E73) scatter points at moderate fill opacity (~0.55) with pageBg-colored stroke, so overlapping points (e.g. two points near x≈103, y≈-5.3) remain distinguishable. A handful of points sit outside the shaded LoA band (e.g. (135, 11), (161, -8.6), (102, -9.8)), correctly illustrating outliers.
-      Legibility verdict: PASS — all text is clearly readable against the light background, no light-on-light issues.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'bland-altman-basic · javascript · highcharts · anyplot.ai' centred at top; axis titles 'Mean of Two Devices (mmHg)' and 'Difference: Device A − Device B (mmHg)' in soft ink; tick labels 100-180 and -12 to 14 readable; subtle horizontal-only grid. Solid dark bias line at -0.7 and dashed soft-ink limit lines at +6.1 and -7.4, labelled 'Bias: -0.7', '+1.96 SD: 6.1', '−1.96 SD: -7.4' in the right margin.
+      Data: 90 #009E73 points with a page-coloured outline, drawn fully opaque; a few points sit outside both limits (e.g. (135, 11), (161, -8.6), (102, -9.8)). No band between the limits.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (~#1A1A17), not pure black.
-      Chrome: Title, axis titles, and tick labels all flip to light/off-white ink and remain fully legible. The bias/LoA plotLines and their labels also flip to light tones with no dark-on-dark failures anywhere. The shaded plotBand remains faintly visible as a subtle green tint against the dark surface.
-      Data: Points are the identical brand green (#009E73) in identical positions to the light render, confirming data colors are theme-independent — only chrome flipped.
-      Legibility verdict: PASS — all text is clearly readable against the dark background, no dark-on-dark failures observed.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles, ticks and line labels flip to light ink and are fully readable; bias line light, limit lines soft light dashed; no dark-on-dark text.
+      Data: the same #009E73 points in the same positions as the light render; only chrome flipped.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicit (title 22px, axis titles 16px, ticks/annotations
-          14px); readable in both themes with no overflow
+        comment: Explicit sizes (title 22px, axis titles 16px, ticks and line labels
+          14px); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Right-margin annotation labels never collide with data or each other
+        comment: Line labels sit in the reserved right margin, clear of data and of
+          each other
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Marker radius 5 with fillOpacity 0.55 well-suited to ~90 points,
-          overlaps stay visible
+        comment: Radius-5 markers with a page-colored outline suit 90 points; reference
+          lines visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single-series brand green with good contrast on both surfaces, no
-          red-green reliance
+        comment: Single brand-green series with good contrast on both surfaces; no
+          red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Balanced margins, reserved right-margin annotation space, nothing
-          cut off
+        comment: Plot fills the canvas; right margin reserved for the line labels;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -99,35 +95,37 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, theme-correct chrome and backgrounds in both
-          renders'
+        comment: 'Series #009E73; backgrounds #FAF8F1 / #1A1A17; chrome theme-correct
+          in both renders'
     design_excellence:
-      score: 16
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Shaded LoA band, annotated reference lines, and theme-adaptive stroke
-          show above-default polish
+        passed: false
+        comment: 'Above baseline: a deliberate weight hierarchy, bias in bold ink
+          at 2px against soft-ink dashed 1.5px limits, with the bias label set in
+          600 weight'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Vertical gridlines removed for a cleaner near-L-frame look versus
-          attempt 1's boxed grid; generous whitespace
+        passed: false
+        comment: 'Above baseline: vertical grid dropped for a horizontal-only grid
+          that matches the horizontal reading of differences; value labels set outside
+          the plot area in a dedicated margin'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Shaded acceptable-range band plus labeled bias/LoA lines give a clear
-          analytical focal point
+        passed: false
+        comment: Data displayed; the bias emphasis is the Notes' requirement, no further
+          focal point chosen
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -135,25 +133,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Bland-Altman (mean-difference) scatter construction
+        comment: Correct Bland-Altman construction; only the bias and limit lines
+          the Notes ask for, no extra layers
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Bias line, dashed ±1.96 SD lines, and numeric annotations all present
+        passed: false
+        comment: 'Bias line, dashed ±1.96 SD lines and value labels present; missed:
+          moderate point transparency (C4) - markers render fully opaque (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = mean(A,B), y = A-B, correctly mapped
+        comment: x = (A+B)/2, y = A-B; axes cover all points; marks at their data
+          values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend appropriately omitted for single series
+        comment: Title in the mandated format; single series, legend correctly omitted
+          (N/A)
     data_quality:
       score: 15
       max: 15
@@ -163,21 +165,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows in-range points, overlapping points, and outliers beyond the
-          LoA band
+        comment: Shows the scatter of differences, bias off zero, points outside both
+          limits
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, comprehensible medical-device comparison scenario
+        comment: 'Paired systolic readings from two sphygmomanometers: neutral, realistic
+          medical-device scenario'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Noise tightened from attempt 1 (SD now ≈3.4, LoA [-7.4, 6.1]) — a
-          clinically plausible two-sphygmomanometer agreement range
+        comment: Systolic 100-180 mmHg and limits of about -7.4/+6.1 mmHg are plausible;
+          checked that bias and limits are computed (mean, sample SD, ±1.96 SD) and
+          that the lines sit symmetrically about the bias. The spec carries no Check
+          values
     code_quality:
       score: 10
       max: 10
@@ -187,56 +192,64 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, only small RNG helper functions
+        comment: Flat top-to-bottom script with column constants and marked Data/Plot
+          blocks; makeLcg and the small lineLabel helper cost nothing
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG, fully deterministic
+        comment: Fixed-seed LCG, deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; only global Highcharts/tokens used
+        comment: No imports; only Highcharts and the token global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, appropriately complex, no fake functionality
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation disabled, credits disabled
+        comment: 'Renders into #container, animation disabled on chart and series,
+          credits off'
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: Idiomatic scatter + plotLines + plotBands + tooltip.formatter usage
+        passed: false
+        comment: Idiomatic yAxis.plotLines with native labels, point objects carrying
+          custom fields, palette.colorScheme from the theme
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: New custom tooltip.formatter surfacing paired device values/difference
-          is a Highcharts-distinctive touch added this attempt
+        passed: false
+        comment: tooltip.formatter reading the custom deviceA/deviceB point fields
+          for the HTML view
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-14T20:10:25Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   dataprep: []
   styling:
-  - alpha-blending
+  - edge-highlighting
   - grid-styling
