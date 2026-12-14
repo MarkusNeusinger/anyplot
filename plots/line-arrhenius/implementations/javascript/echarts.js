@@ -1,22 +1,33 @@
 // anyplot.ai
 // line-arrhenius: Arrhenius Plot for Reaction Kinetics
-// Library: echarts 5.5.1 | JavaScript 22.22.3
-// Quality: 90/100 | Created: 2026-06-24
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-13
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (deterministic, in-memory) ----------------------------------------
-// First-order thermal decomposition of hydrogen peroxide (H₂O₂ → H₂O + ½O₂)
-const temps_K = [300, 325, 350, 375, 400, 425, 450, 475, 500, 525, 550];
-const R_GAS = 8.314;    // J/(mol·K)
-const EA_TRUE = 95000;  // J/mol — activation energy
-const LN_A = 27.0;      // ln(A) where A is the pre-exponential factor in s⁻¹
+// Constants
+const R_GAS = 8.314;  // J/(mol·K)
 
-// Deterministic perturbations to simulate experimental measurement scatter
+// Columns: set these to your data's column names
+const TEMPERATURE = "Temperature (K)";  // role: temperature_K
+const RATE = "Rate constant k (s⁻¹)";  // role: rate_constant_k
+
+// Data: first-order thermal decomposition of hydrogen peroxide (H₂O₂ → H₂O + ½O₂),
+// deterministic scatter standing in for measurement noise
+const EA_TRUE = 95000;  // J/mol
+const LN_A = 27.0;  // ln of the pre-exponential factor in s⁻¹
+const temps_K = [300, 325, 350, 375, 400, 425, 450, 475, 500, 525, 550];
 const noise = [0.12, -0.08, 0.15, -0.11, 0.09, 0.07, -0.13, 0.10, -0.06, 0.14, -0.09];
-const inv_T = temps_K.map(T => 1 / T);
-const ln_k = temps_K.map((T, i) => LN_A - EA_TRUE / (R_GAS * T) + noise[i]);
+const data = temps_K.map((T, i) => ({
+  [TEMPERATURE]: T,
+  [RATE]: Math.exp(LN_A - EA_TRUE / (R_GAS * T) + noise[i]),
+}));
+
+// Plot: reads only data and the constants above
+const rows = data.filter((d) => d[TEMPERATURE] != null && d[RATE] != null && d[RATE] > 0);
+const inv_T = rows.map((d) => 1 / d[TEMPERATURE]);
+const ln_k = rows.map((d) => Math.log(d[RATE]));
 
 // Linear regression: ln(k) = slope * (1/T) + intercept  (slope = -Ea/R)
 const n = inv_T.length;
@@ -60,7 +71,10 @@ chart.setOption({
     textStyle: { color: t.ink, fontSize: 22, fontWeight: "bold" }
   },
   legend: {
-    data: ["Experimental data", "Arrhenius fit"],
+    data: [
+      "Experimental data",
+      { name: "Arrhenius fit", icon: "path://M0,40 L100,40 L100,60 L0,60 Z" }
+    ],
     top: 60,
     textStyle: { color: t.inkSoft, fontSize: 14 },
     itemWidth: 22,
@@ -89,7 +103,7 @@ chart.setOption({
     name: "1/T  (×10⁻³ K⁻¹)",
     nameLocation: "middle",
     nameGap: 65,
-    nameTextStyle: { color: t.inkSoft, fontSize: 14 },
+    nameTextStyle: { color: t.inkSoft, fontSize: 16 },
     min: x_lo,
     max: x_hi,
     axisLabel: {
@@ -99,7 +113,7 @@ chart.setOption({
         return (val * 1000).toFixed(2) + "\n(" + Math.round(1 / val) + " K)";
       }
     },
-    axisLine: { lineStyle: { color: t.inkSoft } },
+    axisLine: { onZero: false, lineStyle: { color: t.inkSoft } },
     splitLine: { show: false },
     axisTick: { lineStyle: { color: t.inkSoft } }
   },
@@ -108,8 +122,8 @@ chart.setOption({
     name: "ln(k)",
     nameLocation: "middle",
     nameGap: 56,
-    nameTextStyle: { color: t.inkSoft, fontSize: 14 },
-    axisLabel: { color: t.inkSoft, fontSize: 13 },
+    nameTextStyle: { color: t.inkSoft, fontSize: 16 },
+    axisLabel: { color: t.inkSoft, fontSize: 14 },
     axisLine: { lineStyle: { color: t.inkSoft } },
     splitLine: { lineStyle: { color: t.grid } },
     axisTick: { lineStyle: { color: t.inkSoft } }
@@ -130,10 +144,27 @@ chart.setOption({
     {
       name: "Arrhenius fit",
       type: "line",
-      data: line_data,
+      data: line_data.map((p, i) => i === 28
+        ? {
+            value: p,
+            label: {
+              show: true,
+              position: "right",
+              distance: 18,
+              offset: [0, -48],
+              color: t.ink,
+              fontSize: 15,
+              fontWeight: "bold",
+              lineHeight: 22,
+              formatter: "slope = −Ea/R = −" + Ea_over_R + " K\nEa = " + Ea_kJ + " kJ/mol"
+            }
+          }
+        : p),
       lineStyle: { color: t.palette[1], width: 3 },
       itemStyle: { color: t.palette[1] },
-      symbol: "none",
+      symbol: "circle",
+      symbolSize: 0,
+      showSymbol: true,
       smooth: false,
       z: 5
     }

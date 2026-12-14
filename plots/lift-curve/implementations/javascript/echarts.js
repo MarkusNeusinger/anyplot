@@ -1,61 +1,54 @@
 // anyplot.ai
 // lift-curve: Model Lift Chart
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 95/100 | Created: 2026-09-05
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 88/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic fraud-detection scenario) --------------
+// Constants
+const MODEL = "Model"; // legend name of the series
+const STEPS = 20; // number of cumulative cut-offs along the population axis
+const DECILE = 10; // every DECILE percent gets a marker
+
+// Columns: set these to your data's column names
+const Y_TRUE = "Fraud (actual)"; // role: y_true
+const Y_SCORE = "Model score"; // role: y_score
+
+// Data: replace this block with your own records, one object per row
 // Tiny fixed-seed LCG so the ranking of predicted scores is reproducible.
-let seed = 42;
-function rand() {
+const makeLcg = (seed) => () => {
   seed = (seed * 1103515245 + 12345) & 0x7fffffff;
   return seed / 0x7fffffff;
-}
-
-const nTransactions = 2000;
-const fraudRate = 0.06;
-
+};
+const rand = makeLcg(42);
 // Model score correlates with true fraud label but with realistic noise
-// (wide overlap between the two distributions), so the resulting lift curve
-// starts well below the theoretical maximum and decays toward 1 - the shape
-// of a genuinely good, but imperfect, classifier.
-const records = [];
-for (let i = 0; i < nTransactions; i++) {
-  const isFraud = rand() < fraudRate ? 1 : 0;
+// (wide overlap between the two distributions), so the lift curve starts well
+// below the theoretical maximum and decays toward 1, like a good but
+// imperfect classifier.
+const data = Array.from({ length: 2000 }, () => {
+  const isFraud = rand() < 0.06 ? 1 : 0;
   const score = isFraud
     ? Math.min(1, 0.35 + rand() * 0.55)
     : Math.max(0, rand() * 0.7);
-  records.push({ isFraud, score });
+  return { [Y_TRUE]: isFraud, [Y_SCORE]: score };
+});
+
+// Plot: reads only data and the constants above
+const ranked = [...data].sort((a, b) => b[Y_SCORE] - a[Y_SCORE]);
+const baselineRate = ranked.reduce((sum, d) => sum + d[Y_TRUE], 0) / ranked.length;
+
+// Cumulative lift at each cut-off of the targeted population.
+const points = [];
+for (let s = 1; s <= STEPS; s++) {
+  const cutoff = Math.round((s / STEPS) * ranked.length);
+  const captured = ranked.slice(0, cutoff).reduce((sum, d) => sum + d[Y_TRUE], 0);
+  const lift = Number((captured / cutoff / baselineRate).toFixed(2));
+  points.push([Math.round((s / STEPS) * 100), lift]);
 }
-records.sort((a, b) => b.score - a.score);
+const headline = points.find(([pct]) => pct === DECILE);
 
-const totalFraud = records.reduce((sum, r) => sum + r.isFraud, 0);
-const baselineRate = totalFraud / nTransactions;
-
-// Cumulative lift at each decile (10%, 20%, ..., 100%) of targeted population.
-const steps = 20;
-const pctTargeted = [];
-const liftValues = [];
-for (let s = 1; s <= steps; s++) {
-  const cutoff = Math.round((s / steps) * nTransactions);
-  const capturedFraud = records
-    .slice(0, cutoff)
-    .reduce((sum, r) => sum + r.isFraud, 0);
-  const targetedRate = capturedFraud / cutoff;
-  pctTargeted.push(Math.round((s / steps) * 100));
-  liftValues.push(Number((targetedRate / baselineRate).toFixed(2)));
-}
-
-// Decile markers (every other step = every 10%) for emphasis.
-const decileIndices = pctTargeted
-  .map((pct, idx) => (pct % 10 === 0 ? idx : -1))
-  .filter((idx) => idx >= 0);
-
-// --- Init --------------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option --------------------------------------------------------------------
 chart.setOption({
   animation: false,
   color: t.palette,
@@ -64,10 +57,10 @@ chart.setOption({
     text: "Fraud Detection Model · lift-curve · javascript · echarts · anyplot.ai",
     left: "center",
     top: 20,
-    textStyle: { color: t.ink, fontSize: 19, fontWeight: 500 },
+    textStyle: { color: t.ink, fontSize: 21, fontWeight: 500 },
   },
   legend: {
-    data: ["Model"],
+    data: [MODEL],
     top: 70,
     textStyle: { color: t.inkSoft, fontSize: 15 },
   },
@@ -80,11 +73,7 @@ chart.setOption({
     nameTextStyle: { color: t.ink, fontSize: 16 },
     min: 0,
     max: 100,
-    axisLabel: {
-      color: t.inkSoft,
-      fontSize: 14,
-      formatter: "{value}%",
-    },
+    axisLabel: { color: t.inkSoft, fontSize: 14, formatter: "{value}%" },
     axisLine: { lineStyle: { color: t.inkSoft } },
     splitLine: { show: false },
   },
@@ -100,13 +89,12 @@ chart.setOption({
   },
   series: [
     {
-      name: "Model",
+      name: MODEL,
       type: "line",
-      data: pctTargeted.map((pct, idx) => [pct, liftValues[idx]]),
+      data: points,
       smooth: false,
       symbol: "circle",
-      symbolSize: (val, params) =>
-        decileIndices.includes(params.dataIndex) ? 12 : 0,
+      symbolSize: (val) => (val[0] % DECILE === 0 ? 12 : 0),
       lineStyle: { color: t.palette[0], width: 4 },
       itemStyle: { color: t.palette[0] },
       areaStyle: {
@@ -122,9 +110,7 @@ chart.setOption({
           ],
         },
       },
-      // Reference line for random selection (y=1) - a markLine keeps the
-      // "no lift" baseline attached to the Model series instead of a second
-      // full series, avoiding legend/series boilerplate for a constant line.
+      // Random selection (lift of 1) as a markLine attached to the model series.
       markLine: {
         silent: true,
         symbol: "none",
@@ -144,17 +130,12 @@ chart.setOption({
         symbolSize: 56,
         itemStyle: { color: t.palette[0] },
         label: {
-          formatter: `${liftValues[1].toFixed(1)}x`,
+          formatter: `${headline[1].toFixed(1)}x`,
           color: t.pageBg,
           fontSize: 13,
           fontWeight: 600,
         },
-        data: [
-          {
-            name: "Top decile lift",
-            coord: [pctTargeted[1], liftValues[1]],
-          },
-        ],
+        data: [{ name: "Top decile lift", coord: headline }],
       },
     },
   ],

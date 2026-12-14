@@ -1,31 +1,45 @@
 // anyplot.ai
 // funnel-basic: Basic Funnel Chart
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 91/100 | Created: 2026-09-05
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 84/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ---------------------------------------
-const stages = ["Applications", "Screened", "Interviewed", "Offer Extended", "Hired"];
-const counts = [2400, 1450, 620, 240, 150];
+// Columns: set these to your data's column names
+const STAGE = "Stage"; // role: stage
+const VALUE = "Candidates"; // role: value
 
-// Imprint data colors are theme-invariant, so each segment's label needs a
-// fixed color chosen for that segment's own luminance rather than a
-// theme-linked token -- t.pageBg flips near-white/near-black with the theme
-// while the segment fill stays the same, producing dark-on-dark on the two
-// darkest hues (blue, matte red) once the theme flips.
-const labelColors = ["#1A1A17", "#1A1A17", "#FFFFFF", "#1A1A17", "#FFFFFF"];
+// Data: replace this block with your own records, one object per row
+const data = [
+  { [STAGE]: "Applications", [VALUE]: 2400 },
+  { [STAGE]: "Screened", [VALUE]: 1450 },
+  { [STAGE]: "Interviewed", [VALUE]: 620 },
+  { [STAGE]: "Offer Extended", [VALUE]: 240 },
+  { [STAGE]: "Hired", [VALUE]: 150 },
+];
 
-const funnelData = stages.map((stage, i) => ({
-  name: stage,
-  value: counts[i],
-  label: { color: labelColors[i] },
+// Plot: reads only data and the constants above
+const first = Math.max(...data.map((d) => d[VALUE]).filter((v) => v != null));
+const pct = (v) => Math.round((v / first) * 100);
+const fmt = (v) => (v == null ? "n/a" : `${v.toLocaleString()} (${pct(v)}%)`);
+
+// Imprint data colors are theme-invariant, so each label takes a fixed color
+// chosen from its own segment's luminance, not from the theme-linked page
+// token, which would put dark text on the dark blue and red in the dark theme.
+const luminance = (hex) => {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const labelColor = (i) => (luminance(t.palette[i % t.palette.length]) > 0.45 ? "#1A1A17" : "#FFFFFF");
+
+const funnelData = data.map((d, i) => ({
+  name: d[STAGE],
+  value: d[VALUE],
+  label: { color: labelColor(i) },
 }));
 
-// --- Init -------------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option -----------------------------------------------------------------
 chart.setOption({
   animation: false,
   color: t.palette,
@@ -42,8 +56,7 @@ chart.setOption({
     backgroundColor: t.elevatedBg,
     borderColor: t.grid,
     textStyle: { color: t.ink },
-    formatter: (params) =>
-      `${params.name}<br/>${params.value.toLocaleString()} (${Math.round((params.value / counts[0]) * 100)}% of ${stages[0]})`,
+    formatter: (params) => `${params.name}<br/>${fmt(params.value)}`,
   },
   legend: {
     show: false,
@@ -51,13 +64,14 @@ chart.setOption({
   series: [
     {
       type: "funnel",
+      name: VALUE,
       left: "12%",
       right: "12%",
       top: 110,
       bottom: 60,
       width: "76%",
       min: 0,
-      max: counts[0],
+      max: first,
       minSize: "10%",
       maxSize: "100%",
       sort: "descending",
@@ -65,8 +79,7 @@ chart.setOption({
       label: {
         show: true,
         position: "inside",
-        formatter: (params) =>
-          `${params.name}\n${params.value.toLocaleString()} (${Math.round((params.value / counts[0]) * 100)}%)`,
+        formatter: (params) => `${params.name}\n${fmt(params.value)}`,
         fontSize: 16,
         fontWeight: 500,
         lineHeight: 22,

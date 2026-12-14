@@ -2,134 +2,122 @@ library: echarts
 language: javascript
 specification_id: manhattan-gwas
 created: '2026-09-05T09:00:41Z'
-updated: '2026-09-05T09:13:44Z'
+updated: '2026-12-13T20:37:20Z'
 generated_by: claude-sonnet
-workflow_run: 33956528928
+workflow_run: 49159781785
 issue: 2925
-language_version: 22.23.2
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/manhattan-gwas/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/manhattan-gwas/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/manhattan-gwas/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/manhattan-gwas/javascript/echarts/plot-dark.html
-quality_score: 94
+quality_score: 87
 review:
   strengths:
-  - 'Correct Imprint palette application: brand green and lavender alternate by chromosome,
-    matte red is used semantically for genome-wide significant SNPs, and both renders
-    keep data colors identical across themes'
-  - Density-adaptive marker sizing (symbolSize 6 / opacity 0.75 for the ~500k background
-    SNPs vs. symbolSize 8 / opacity 0.95 for significant hits) creates immediate visual
-    hierarchy that highlights the peaks
-  - Idiomatic use of ECharts' markLine to draw and label both the genome-wide (7.3)
-    and suggestive (5) threshold lines directly on the chart
-  - Clever use of customValues + formatter on a value-type xAxis to center chromosome
-    tick labels over their cumulative-position region without a category axis
-  - Realistic, factually grounded simulated GWAS data (approximate GRCh38 chromosome
-    lengths, varied peak heights/widths including a suggestive-only peak) covering
-    the full feature set the spec asks for
-  - Theme-adaptive chrome (ink/inkSoft/grid tokens) correctly threaded through title,
-    axes, and markLine labels in both themes
+  - Matte red ties the dashed genome-wide markLine to the variants that pass it, so
+    the five significant loci read at once in both themes
+  - axisLabel.customValues with a formatter centers each chromosome name under its
+    band on a value axis, keeping exact cumulative bp positions
+  - 'Density-adapted marks: 6 px at 0.75 opacity for the background band, 8 px at
+    0.95 for significant hits'
+  - Theme tokens (ink, inkSoft, grid) threaded through title, axes and markLine labels;
+    data colors identical across themes
   weaknesses:
-  - No legend ties the red 'Genome-wide significant' points or the two alternating
-    chromosome colors to a label; the meaning is inferable from convention and the
-    markLine labels, but an unfamiliar reader has no explicit key for the point colors
-  - markLine threshold labels use fontSize 13, slightly under the ~14px tick-label
-    baseline used elsewhere in the chart — legible but could be bumped for consistency
-  - Visual design is strong but stays close to a standard textbook Manhattan-plot
-    layout without extra distinguishing polish (e.g. no labeling of the top SNP per
-    peak, which the spec lists as optional)
+  - 'Suggestion: label the lead SNP of each genome-wide peak, which the Notes allow.'
+  - 'Suggestion: a compact key for the red significant points would help readers new
+    to Manhattan plots.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white.
-      Chrome: Title "manhattan-gwas · javascript · echarts · anyplot.ai" centered at top in dark ink, clearly readable. Y-axis name "-log10(p)" top-left, x-axis name "Chromosome" centered below tick labels. Tick labels (0-18 on y, chromosome numbers 1-22/X on x) all legible in soft dark-gray ink. Two dashed threshold lines labeled "Genome-wide (p<5×10⁻⁸)" and "Suggestive (p<1×10⁻⁵)" are readable and do not collide with tick labels or data.
-      Data: Dense scatter of SNPs alternating brand green (#009E73) and lavender (#C475FD) by chromosome, with matte red (#AE3030) points marking genome-wide-significant hits above the 7.3 threshold line — six visible peaks of varying height/width, one suggestive-only peak on chr12 that stays below the genome-wide line.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'manhattan-gwas · javascript · echarts · anyplot.ai' centered in dark ink; y-axis name '-log10(p)' top-left, ticks 0-18 every 3; x-axis 'Chromosome' with labels 1-22 and X centered under each band; subtle horizontal grid; threshold labels 'Genome-wide (p<5×10⁻⁸)' and 'Suggestive (p<1×10⁻⁵)' at the left end of their lines. All readable.
+      Data: ~84k points alternating #009E73 green and Imprint lavender by chromosome; red dashed line at 7.3 and amber dashed line at 5; matte red enlarged points above 7.3 at peaks on chr2, 6, 9 (tallest, ~16.7), 15, X and two points on chr12, whose peak is otherwise suggestive.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black.
-      Chrome: Same title, axis names, and tick labels now rendered in light ink/soft-gray, clearly readable against the dark background. No dark-on-dark text anywhere. Threshold-line labels remain legible.
-      Data: Data point colors (green, lavender, matte red) are identical to the light render — only the chrome (background, text, grid, threshold-line hue readability) adapted to the dark theme.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title in light ink, axis names, ticks and threshold labels in light soft-gray, grid subtle; no dark-on-dark text.
+      Data: green, lavender, red and amber identical to the light render; only chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 22, axis name 16, ticks 14);
-          readable in both themes; markLine labels at 13 are slightly below the tick
-          baseline
+        comment: Explicit sizes (title 22, axis names 16, ticks and threshold labels
+          14); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Threshold-line labels sit clear of tick labels and dense data; no
-          collisions found
+        comment: Threshold labels sit at the left end of their lines, clear of ticks
+          and data; no text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: symbolSize 6/alpha 0.75 for dense background SNPs, symbolSize 8/alpha
-          0.95 for significant hits — well matched to the >500k-point density heuristic
+        comment: symbolSize 6 at opacity 0.75 for the ~84k background variants, 8
+          at 0.95 for significant hits; the clotted bottom band is permitted by the
+          spec
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/lavender/red combination is CVD-safe per the Imprint palette
-          design; no red-green-only signal
+        comment: Green/lavender alternation plus red significance with a position
+          cue (above the line); CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the canvas with balanced margins; nothing cut off at any
-          edge
+        comment: 3200x1800, the plot fills the canvas with balanced margins, nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''-log10(p)'' and ''Chromosome'' are descriptive scientific labels'
+        comment: '''-log10(p)'' and ''Chromosome'' are the field''s standard labels'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73; matte red used semantically for significant
-          hits; backgrounds theme-correct in both renders'
+        comment: 'First series #009E73, second Imprint lavender, matte red for significance,
+          amber for the suggestive line; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 16
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Thoughtful semantic color use (red tied consistently to both significant
-          points and the genome-wide threshold line); above a well-configured default
-          but not quite publication-exceptional
+        comment: Matte red ties the genome-wide line to the points that pass it; the
+          size step 6→8 px gives the hits a second cue
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Subtle horizontal-only grid, no boxed spines, generous margins
+        comment: Threshold labels inset at the line start, x tick marks dropped so
+          the centered chromosome labels float under their bands
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Color and size contrast between background SNPs and significant hits
-          creates an immediate focal point on each peak
+        comment: Red line + red hits make the significant loci the focal point; a
+          suggestive-only peak on chr12 adds contrast
     spec_compliance:
       score: 15
       max: 15
@@ -139,29 +127,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Manhattan/scatter plot with chromosome banding
+        comment: Manhattan plot with cumulative genomic x
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Cumulative position, alternating colors, centered chromosome labels,
-          genome-wide + suggestive threshold lines, density-adapted point size all
-          present
+        comment: Cumulative position, centered chromosome labels, alternating colors,
+          dashed genome-wide line, optional suggestive line below it, highlighted
+          significant hits (C1-C5 all met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = cumulative genomic position, Y = -log10(p), correctly mapped
+        comment: x = offset + bp/1e6, y = -log10(p) from 0; no jitter
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exactly matches the mandated pattern; no legend is needed
-          given the self-evident Manhattan-plot color convention plus labeled threshold
-          lines
+        comment: Mandated title; alternation is keyed by the chromosome labels, red
+          by the labeled genome-wide line
     data_quality:
       score: 15
       max: 15
@@ -171,21 +158,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Multiple peaks of varying height/width, plus a suggestive-only (non-genome-wide)
-          peak on chr12
+        comment: Five genome-wide peaks of varied height, one suggestive-only peak,
+          quiet chromosomes
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, real scientific GWAS scenario
+        comment: Simulated human GWAS on GRCh38-like chromosome lengths, chr1-22 and
+          X
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Chromosome lengths approximate GRCh38 Mb values; p-value/threshold
-          scale is factually correct
+        comment: 'Checked: genome-wide line at 7.3 and suggestive at 5 on the axis;
+          -log10(p) range 0-17; no Check values in the Notes'
     code_quality:
       score: 10
       max: 10
@@ -195,55 +183,57 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear imports/data/plot structure; the one rand() helper is a necessary
-          deterministic PRNG, not app logic
+        comment: 'Top to bottom: PRNG helper, constants, column constants, Data block,
+          Plot block; rand() is the harness-allowed seeded generator'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG (seed=42)
+        comment: Seeded LCG (seed 42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; echarts global only
+        comment: No imports; harness-provided echarts global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriately complex for cumulative chromosome layout; no fake functionality
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: chart.setOption + 'finished' event ready-flag, matches the mount-node
-          contract
+        comment: '#container mount, animation off, finished-event ready flag'
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Idiomatic setOption/series/markLine/axisLabel.formatter usage
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: markLine with per-line labels and customValues-driven tick centering
-          are ECharts-distinctive techniques
+        comment: Three scatter series plus markLine data entries with per-line lineStyle
+          and {b} labels
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: axisLabel.customValues + formatter centers chromosome names on a
+          value axis; markLine insideStartTop labels
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-13T20:34:37Z'
 impl_tags:
   dependencies: []
   techniques:
-  - manual-ticks
   - annotations
   patterns:
   - data-generation

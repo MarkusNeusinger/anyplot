@@ -2,118 +2,125 @@ library: echarts
 language: javascript
 specification_id: gantt-basic
 created: '2026-09-05T02:43:08Z'
-updated: '2026-09-05T02:46:50Z'
+updated: '2026-12-13T18:23:59Z'
 generated_by: claude-sonnet
-workflow_run: 33939612763
+workflow_run: 49145940837
 issue: 2377
-language_version: 22.23.2
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/gantt-basic/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/gantt-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/gantt-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/gantt-basic/javascript/echarts/plot-dark.html
-quality_score: 91
+quality_score: 84
 review:
   strengths:
-  - Correct, idiomatic use of ECharts' custom-series API to implement a chart type
-    the library has no native support for
-  - '"Today" markLine adds real analytical value (visual hierarchy) without faking
-    interactivity'
-  - Perfect Imprint palette compliance in canonical order, identical data colors across
-    both themes
-  - Both light and dark renders fully legible, no clipping, no overlap
+  - 'Canonical ECharts Gantt pattern: a custom series whose renderItem maps [start,
+    end] through api.coord and clips with echarts.graphic.clipRectByRect'
+  - 'One series per phase gives a native legend with Imprint colors in canonical order,
+    Design first in #009E73'
+  - Tasks ordered by start date form a clear staircase; the dashed amber current-date
+    markLine is the only extra the Notes ask for
+  - Both themes are fully legible with theme tokens threaded through title, legend,
+    axis names, ticks and grid
+  - 'Adaptable structure: column constants, one Data block of ISO-string records,
+    categories derived from the data, useUTC on the time axis'
   weaknesses:
-  - No explicit axis title text (e.g., a "Timeline" label) — the x/y axes rely entirely
-    on tick labels (dates, task names) to convey meaning
-  - Design Excellence is solid but not yet publication-ready — could push further
-    with e.g. shading to mark the current sprint/phase
+  - 'Suggestion: the ECharts time axis places month-boundary ticks next to the weekly
+    ones (Sep, 5, 8 and Oct, 6, 8); an explicit weekly interval (minInterval / splitNumber)
+    would give an even tick rhythm'
+  - 'Suggestion: the ''Task'' axis name floats above the label column; placing it
+    level with the first row or dropping it in favor of the self-explanatory task
+    names would tidy the top-left corner'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Title "gantt-basic · javascript · echarts · anyplot.ai" centered in dark ink text, clearly readable. Legend (Design/Development/Testing/Deployment) below the title in soft-ink text. X-axis time ticks (day numbers + month labels Sep/Oct/Nov) and y-axis task names both in dark, readable text. Subtle vertical gridlines only.
-      Data: 12 horizontal task bars colored by category — Design=green (#009E73), Development=violet, Testing=blue, Deployment=ochre — matching the canonical Imprint palette order. Dashed amber "Today" line crosses at Sep 5, intersecting in-progress tasks.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'gantt-basic · javascript · echarts · anyplot.ai' centered in dark ink; legend (Design, Development, Testing, Deployment) below it; y-axis name 'Task' above the label column; 12 task names right-aligned on the y-axis; x-axis date ticks (8, 15, 22, 29, Sep, 5, 8, ... Nov, 5) with bold month labels and an x-axis title 'Date'. Subtle vertical gridlines only. All text readable.
+      Data: 12 horizontal bars in a start-date staircase: Design #009E73 green, Development violet, Testing blue, Deployment ochre (Imprint order). Dashed amber 'Today' line at Sep 5 crossing Backend API and Database Migration, with a small vertical 'Today' label near the bottom.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Same title, legend, and axis labels now rendered in light/white text — clearly legible against the dark background. No dark-on-dark failures observed on any text element.
-      Data: Bar colors (green, violet, blue, ochre) are identical to the light render — only chrome flipped, data hues unchanged. "Today" line remains amber and clearly visible.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, legend, 'Task' and 'Date' axis names, task names and date ticks all in light ink; grid lines subtle dark grey. No dark-on-dark text.
+      Data: bar colors identical to the light render (green, violet, blue, ochre); amber today line clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set, readable in both themes, no overflow
+        comment: Title 22, ticks 13-14, axis titles 16 explicitly set; all text readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlap between bars, labels, legend, or today-line label
+        comment: No text collisions; the Today label sits beside the line clear of
+          the bars
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 12 task bars all clearly visible and appropriately sized
+        comment: 12 bars at 60% of row height, clearly visible with gaps; legend swatches
+          match bar colors in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette hues are CVD-safe and well distinguished
+        comment: Four distinct Imprint hues on a CVD-safe palette, no red-green as
+          sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills a good portion of canvas, balanced margins, legend near
-          plot
+        comment: Plot area fills the landscape canvas with balanced margins, nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: No explicit axis title text; ticks (dates, task names) convey meaning
-          implicitly
+        passed: true
+        comment: '''Date'' on the time axis and ''Task'' on the category axis; a time
+          axis carries no unit, so the descriptive titles are complete'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73, remaining categories follow canonical Imprint
-          order, theme-correct chrome in both renders'
+        comment: 'Design=#009E73 first, then canonical Imprint order; amber anchor
+          for the date line; #FAF8F1/#1A1A17 backgrounds with theme-correct chrome'
     design_excellence:
-      score: 14
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
-        passed: true
-        comment: Thoughtful category-color mapping and clean typography for a chart
-          type ECharts has no native support for
+        passed: false
+        comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Subtle vertical-only gridlines, hidden y-axis splitLine, generous
-          margins
+        passed: false
+        comment: The spine and grid rules met (vertical-only grid), nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: '"Today" reference line creates real visual hierarchy showing project
-          progress at a glance'
+        passed: false
+        comment: The today line is asked for by the Notes; no hierarchy chosen beyond
+          them
     spec_compliance:
       score: 15
       max: 15
@@ -123,26 +130,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Gantt chart via custom series renderItem
+        comment: 'Gantt chart: one horizontal bar per task on a time axis; only the
+          Notes'' current-date line and category colors added'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Category coloring, today marker, chronological order, date formatting
-          all present
+        comment: 'Time x-axis, date ticks, category coloring with legend, start-date
+          ordering (C2 staircase), today line, gaps between rows: all present'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x=[start,end] time span, y=task, all 12 tasks visible
+        comment: Bars span start to end at their dates on the shared time axis; all
+          12 tasks shown
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct, legend labels match categories
+        comment: Title in the mandated format; legend names the four phases
     data_quality:
       score: 15
       max: 15
@@ -152,20 +161,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Overlapping task spans across categories, varying durations
+        comment: Overlapping tasks, varied durations including a short launch task,
+          sequential phases
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible software project-management scenario
+        comment: Neutral software-project schedule with real task names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Realistic durations and phase sequencing; today date matches run
-          date
+        comment: Durations of 4 days to ~1 month over a 3-month project are plausible;
+          no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -175,59 +185,64 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Data -> renderItem -> series -> option, no unneeded abstraction
+        comment: Columns -> Data -> Plot top to bottom; renderTaskBar is an ECharts
+          renderItem callback, not scored
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hard-coded data
+        comment: Hard-coded deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports needed, correct global usage
+        comment: No imports; uses the harness globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, no fake UI or interactivity
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation disabled, no explicit size/devicePixelRatio
+        comment: Mount-node contract, animation:false, useUTC with a time axis, no
+          explicit size or devicePixelRatio
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Canonical ECharts custom-series pattern (renderItem + api.coord/api.size
-          + clipRectByRect)
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
-        passed: true
-        comment: Custom series renderItem + markLine today-annotation is genuinely
-          ECharts-specific
+        passed: false
+        comment: 'Custom series with renderItem, api.coord/api.size, encode mapping
+          and echarts.graphic.clipRectByRect: the canonical ECharts Gantt pattern'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Custom series renderItem with clipRectByRect and a series markLine
+          are ECharts-specific
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-13T18:20:54Z'
 impl_tags:
   dependencies: []
   techniques:
-  - custom-series
+  - patches
   - annotations
+  - html-export
   patterns:
-  - data-generation
   - iteration-over-groups
   dataprep:
   - time-series
   styling:
-  - publication-ready
+  - grid-styling

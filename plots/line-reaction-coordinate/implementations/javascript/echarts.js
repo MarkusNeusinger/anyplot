@@ -1,21 +1,36 @@
 // anyplot.ai
 // line-reaction-coordinate: Reaction Coordinate Energy Diagram
-// Library: echarts 5.5.1 | JavaScript 22.22.3
-// Quality: 92/100 | Created: 2026-06-24
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 87/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 
-// Data: single-step exothermic reaction
-// Reactants 50 kJ/mol → Transition State ~120 kJ/mol → Products 20 kJ/mol
+// Columns: set these to your data's column names
+const COORD = "Reaction coordinate (arbitrary units)"; // role: reaction_coordinate
+const ENERGY = "Potential energy (kJ/mol)"; // role: energy
+
+// Data: single-step exothermic reaction, reactants 50 -> transition state ~120 -> products 20 kJ/mol
 const N = 300;
-const curveData = [];
-for (let i = 0; i < N; i++) {
+const data = Array.from({ length: N }, (_, i) => {
   const x = i / (N - 1);
   const sig = 1 / (1 + Math.exp(-15 * (x - 0.55)));
   const baseline = 50 * (1 - sig) + 20 * sig;
-  const bump = 80 * Math.exp(-((x - 0.5) / 0.13) * ((x - 0.5) / 0.13));
-  curveData.push([x, baseline + bump]);
-}
+  const bump = 80 * Math.exp(-(((x - 0.5) / 0.13) ** 2));
+  return { [COORD]: x, [ENERGY]: baseline + bump };
+});
+
+// Plot: reads only data and the constants above
+const energies = data.map((d) => d[ENERGY]);
+const eReact = Math.round(energies[0]);
+const eProd = Math.round(energies[energies.length - 1]);
+const ePeak = Math.max(...energies);
+const dH = eProd - eReact;
+const dHText = `ΔH = ${dH < 0 ? "−" : "+"}${Math.abs(dH)} kJ/mol`;
+
+const EA_X = 0.28; // schematic x of the Ea arrow
+const DH_X = 0.8; // schematic x of the ΔH arrow
+const dashed = { type: "dashed", color: t.inkSoft, width: 1.5, opacity: 0.7 };
+const arrow = { type: "solid", color: t.inkSoft, width: 1.5 };
 
 const chart = echarts.init(document.getElementById("container"));
 
@@ -32,7 +47,7 @@ chart.setOption({
   grid: { left: 120, right: 80, top: 88, bottom: 80 },
   xAxis: {
     type: "value",
-    name: "Reaction Coordinate (arbitrary units)",
+    name: COORD,
     nameLocation: "middle",
     nameGap: 38,
     nameTextStyle: { color: t.inkSoft, fontSize: 15 },
@@ -45,12 +60,12 @@ chart.setOption({
   },
   yAxis: {
     type: "value",
-    name: "Potential Energy (kJ/mol)",
+    name: ENERGY,
     nameLocation: "middle",
     nameGap: 60,
     nameTextStyle: { color: t.inkSoft, fontSize: 15 },
     min: 0,
-    max: 140,
+    max: Math.ceil((ePeak * 7) / 60) * 10,
     axisLabel: { color: t.inkSoft, fontSize: 14 },
     axisLine: { lineStyle: { color: t.inkSoft } },
     splitLine: { show: false },
@@ -58,7 +73,7 @@ chart.setOption({
   series: [
     {
       type: "line",
-      data: curveData,
+      data: data.map((d) => [d[COORD], d[ENERGY]]),
       smooth: false,
       symbol: "none",
       lineStyle: { color: t.palette[0], width: 4 },
@@ -68,12 +83,20 @@ chart.setOption({
         label: { show: false },
         data: [
           [
-            { coord: [0.0, 50], lineStyle: { type: "dashed", color: t.inkSoft, width: 1.5, opacity: 0.7 } },
-            { coord: [0.30, 50] },
+            { coord: [0.0, eReact], lineStyle: dashed },
+            { coord: [DH_X, eReact] },
           ],
           [
-            { coord: [0.68, 20], lineStyle: { type: "dashed", color: t.inkSoft, width: 1.5, opacity: 0.7 } },
-            { coord: [1.0, 20] },
+            { coord: [0.68, eProd], lineStyle: dashed },
+            { coord: [1.0, eProd] },
+          ],
+          [
+            { coord: [EA_X, eReact], symbol: "arrow", symbolSize: 12, lineStyle: arrow },
+            { coord: [EA_X, ePeak], symbol: "arrow", symbolSize: 12 },
+          ],
+          [
+            { coord: [DH_X, eReact], symbol: "arrow", symbolSize: 12, lineStyle: arrow },
+            { coord: [DH_X, eProd], symbol: "arrow", symbolSize: 12 },
           ],
         ],
       },
@@ -84,16 +107,14 @@ chart.setOption({
 // Pixel positions for annotation elements (CSS px on the 1600×900 mount)
 const toP = (xy) => chart.convertToPixel({ gridIndex: 0 }, xy);
 
-const [, yTs]    = toP([0, 120]);
-const [, yReact] = toP([0, 50]);
-const [, yProd]  = toP([0, 20]);
-const [eaX]      = toP([0.28, 0]);
-const [dhX]      = toP([0.80, 0]);
+const [, yTs]    = toP([0, ePeak]);
+const [, yReact] = toP([0, eReact]);
+const [, yProd]  = toP([0, eProd]);
+const [eaX]      = toP([EA_X, 0]);
+const [dhX]      = toP([DH_X, 0]);
 const [tsX]      = toP([0.50, 0]);
 const [rX]       = toP([0.12, 0]);
 const [pX]       = toP([0.88, 0]);
-
-const AH = 9;  // arrowhead height in CSS px
 
 chart.setOption({
   graphic: {
@@ -118,24 +139,6 @@ chart.setOption({
         style: { text: "Products", fill: t.ink, fontSize: 15, fontWeight: "bold", align: "center" },
       },
 
-      // --- Eₐ double-headed arrow (reactant level → TS peak) ---
-      {
-        type: "line",
-        shape: { x1: eaX, y1: yReact, x2: eaX, y2: yTs },
-        style: { stroke: t.inkSoft, lineWidth: 1.5 },
-      },
-      // top arrowhead pointing up (toward TS)
-      {
-        type: "polygon",
-        shape: { points: [[eaX, yTs], [eaX - 5, yTs + AH], [eaX + 5, yTs + AH]] },
-        style: { fill: t.inkSoft },
-      },
-      // bottom arrowhead pointing down (toward reactants)
-      {
-        type: "polygon",
-        shape: { points: [[eaX, yReact], [eaX - 5, yReact - AH], [eaX + 5, yReact - AH]] },
-        style: { fill: t.inkSoft },
-      },
       {
         type: "text",
         x: eaX + 10,
@@ -143,29 +146,11 @@ chart.setOption({
         style: { text: "Eₐ", fill: t.inkSoft, fontSize: 15 },
       },
 
-      // --- ΔH double-headed arrow (product level → reactant level) ---
-      {
-        type: "line",
-        shape: { x1: dhX, y1: yProd, x2: dhX, y2: yReact },
-        style: { stroke: t.inkSoft, lineWidth: 1.5 },
-      },
-      // top arrowhead pointing up (toward reactant level)
-      {
-        type: "polygon",
-        shape: { points: [[dhX, yReact], [dhX - 5, yReact + AH], [dhX + 5, yReact + AH]] },
-        style: { fill: t.inkSoft },
-      },
-      // bottom arrowhead pointing down (toward product level)
-      {
-        type: "polygon",
-        shape: { points: [[dhX, yProd], [dhX - 5, yProd - AH], [dhX + 5, yProd - AH]] },
-        style: { fill: t.inkSoft },
-      },
       {
         type: "text",
         x: dhX + 10,
         y: (yProd + yReact) / 2 - 10,
-        style: { text: "ΔH = −30 kJ/mol", fill: t.inkSoft, fontSize: 14 },
+        style: { text: dHText, fill: t.inkSoft, fontSize: 14 },
       },
     ],
   },

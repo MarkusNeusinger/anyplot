@@ -2,52 +2,42 @@ library: echarts
 language: javascript
 specification_id: funnel-basic
 created: '2026-09-05T02:12:41Z'
-updated: '2026-09-05T02:26:43Z'
+updated: '2026-12-13T18:18:59Z'
 generated_by: claude-sonnet
-workflow_run: 33937633076
+workflow_run: 49145381173
 issue: 789
-language_version: 22.23.2
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/funnel-basic/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/funnel-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/funnel-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/funnel-basic/javascript/echarts/plot-dark.html
-quality_score: 91
+quality_score: 84
 review:
   strengths:
-  - 'Fixed the attempt-1 contrast defect: label colors are now hard-coded per segment
-    based on that segment''s own luminance (dark ink on green/lavender/ochre, white
-    on blue/matte-red) rather than tied to the page-background token, so contrast
-    stays ~5:1-6.4:1 on every segment in BOTH themes instead of collapsing on dark
-    mode'
-  - Tooltip re-enabled with a themed formatter (value + percent-of-first-stage), restoring
-    interactivity value in the generated HTML that attempt 1 had disabled outright
-  - Inline labels now show percent-of-first-stage per segment (100%, 60%, 26%, 10%,
-    6%), adding a real storytelling signal beyond raw counts
-  - Correct Imprint canonical palette order across all 5 stages, identical data colors
-    between light and dark renders; funnel widths are genuinely value-proportional
-    (min:0, max:counts[0]), not evenly spaced
-  - 'Clean KISS structure, deterministic hard-coded data, correct mount-node contract
-    (no explicit width/height/devicePixelRatio, animation: false)'
+  - 'Native ECharts funnel series with min 0 / max first value, minSize/maxSize, sort
+    and gap: widths are truly proportional to the first stage'
+  - Label color derived from each segment's own fill luminance, so every value and
+    percentage label stays readable on its fill in both themes
+  - 'Imprint canonical order starting at #009E73, identical data colors across themes,
+    correct theme chrome'
+  - Themed item tooltip (value and percent of first stage) adds library-native interactivity
+    in the HTML
   weaknesses:
-  - Still no delta-from-previous-stage indicator (e.g. '-40% from Screened') -- the
-    percent-of-first-stage label is a good addition but doesn't show stage-to-stage
-    drop-off, which is the sharper funnel storytelling device
-  - Design remains close to a straightforward idiomatic funnel with no extra polish
-    (no gradient/shadow refinement, no subtitle) -- functional but leaves Design Excellence
-    on the table
+  - 'Suggestion: a slightly heavier weight on the stage name than on the value line
+    would add a typographic hierarchy inside each segment.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 -- not pure white.
-      Chrome: Title "funnel-basic · javascript · echarts · anyplot.ai" is centered, dark ink text, clearly legible. No axes, no legend (appropriate for a single-dimension funnel with inline labels). No grid.
-      Data: Five trapezoidal funnel segments narrowing top to bottom: Applications (2,400, 100%, brand green #009E73), Screened (1,450, 60%, lavender #C475FD), Interviewed (620, 26%, blue #4467A3), Offer Extended (240, 10%, ochre #BD8233), Hired (150, 6%, matte red #AE3030) -- exact Imprint canonical order. Each segment carries a centered two-line label (stage name + value + percent-of-first-stage) in a per-segment fixed color: dark ink on green/lavender/ochre, white on blue/matte-red. Segment widths are visibly proportional to value relative to the first stage, with a thin light-colored border separating segments.
-      Legibility verdict: PASS -- all labels read with strong contrast (~5:1-6.4:1 estimated) against every segment color.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: centered title 'funnel-basic · javascript · echarts · anyplot.ai' in dark ink, fully readable; no axes, legend or grid (appropriate for a funnel).
+      Data: five trapezoid segments narrowing top to bottom - Applications 2,400 (100%) #009E73, Screened 1,450 (60%) lavender, Interviewed 620 (26%) blue, Offer Extended 240 (10%) ochre, Hired 150 (6%) matte red; two-line centered labels, dark ink on green/lavender/ochre, white on blue/red; light borders and gaps between segments.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 -- not pure black.
-      Chrome: Title renders in light ink text, clearly legible against the dark background. Same layout as light render, no axes/legend/grid.
-      Data: Same five segments in the identical Imprint colors as the light render (green, lavender, blue, ochre, matte red) -- confirms data colors are theme-invariant. Label colors are now ALSO identical to the light render per segment (dark ink on green/lavender/ochre, white on blue/matte-red), because label color is tied to each segment's own fixed luminance rather than the page-background token. This resolves the attempt-1 dark-on-dark failure on the matte-red "Hired" and blue "Interviewed" segments -- both now show white text at strong contrast in this theme, same as before.
-      Legibility verdict: PASS -- no dark-on-dark or light-on-light failures observed; contrast is consistent with the light render since it no longer depends on the page background.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title in light ink, clearly readable; no dark-on-dark text anywhere.
+      Data: identical segment colors and label colors to the light render (labels keyed to each segment's own fill); segment separators now in the dark page color.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -58,73 +48,71 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'Fixed: label color is now hard-coded per segment by its own luminance
-          instead of the page-background token, so all 5 labels read with strong contrast
-          in BOTH themes'
+        comment: Title 22 px, stage labels 16 px set explicitly; every label reads
+          against its own fill in both themes (dark ink on green, lavender, ochre;
+          white on blue and red)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Clean segment separation with borders/gaps, no text or shape collisions
+        comment: No text collisions; each two-line label sits inside its segment
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 5 segments sized appropriately for the data density, all distinguishable
+        comment: Five segments, all clearly visible and separated by a 4 px gap
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Estimated contrast ~5:1-6.4:1 for every label/segment pair in both
-          themes; color is never the sole signal (shape narrowing + text labels also
-          carry the meaning)
+        comment: Stages are told apart by position and text labels as well as color;
+          no red-green-only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800), generous margins, no overflow
+        comment: Canvas 3200x1800, funnel fills the height between title and bottom
+          margin; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title matches mandated format exactly; no axes needed for a funnel
+        comment: N/A for axes (a funnel has none); title in the mandated format
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Exact Imprint canonical order (green, lavender, blue, ochre, matte
-          red); backgrounds correct in both themes; data colors identical across themes
+        comment: 'Imprint canonical order starting with #009E73; backgrounds #FAF8F1
+          / #1A1A17; data colors identical across themes'
     design_excellence:
-      score: 14
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: false
-        comment: Clean and on-brand but close to a straightforward idiomatic funnel
-          with no extra polish
+        passed: true
+        comment: Clean style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
-        max: 6
-        passed: false
-        comment: Generous whitespace, subtle segment borders, no legend clutter, but
-          no further refinement touches
-      - id: DE-03
-        name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: New percent-of-first-stage labels sharpen the drop-off narrative
-          on top of the narrowing shape; still lacks a stage-to-stage delta callout
+        comment: Page-colored 2 px segment borders plus a 4 px gap give crisp separation
+          in both themes, a refinement chosen for this chart
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Data displayed; no hierarchy chosen beyond what the spec asks for
     spec_compliance:
       score: 15
       max: 15
@@ -134,27 +122,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct funnel chart
+        comment: Correct basic funnel, single series, no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Trapezoidal narrowing segments, distinct colors, value+percent labels,
-          proportional widths -- all present
+        comment: Ordered largest to smallest, distinct color per stage, value and
+          percentage labels, widths proportional to the first stage (min 0, max first
+          value) - all present
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Stages and values correctly mapped and already ordered descending
+        comment: Widths proportional to value relative to first stage; order matches
+          the process
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exact; legend correctly omitted since inline labels
-          cover it
+        comment: Title exact; legend correctly omitted because each stage is named
+          on its segment
     data_quality:
       score: 15
       max: 15
@@ -164,20 +154,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 5 stages with all core funnel features, now including percent-of-total
-          per stage
+        comment: Five stages with very different drop-offs show the funnel's narrowing
+          fully
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible recruiting funnel
+        comment: Plausible, neutral recruiting pipeline
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Sensible magnitudes and drop-off ratios
+        comment: Sensible magnitudes (2,400 applications to 150 hires); percentages
+          60/26/10/6 match the values (checked)
     code_quality:
       score: 10
       max: 10
@@ -187,7 +178,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, flat script
+        comment: Top to bottom with only short helpers (pct, fmt, luminance, labelColor)
+          above their first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -199,7 +191,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No extraneous imports; echarts is the pinned global
+        comment: No imports beyond the harness-provided echarts global
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -211,9 +203,9 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation disabled, no explicit size/devicePixelRatio
+        comment: Mount-node contract kept, animation disabled, current ECharts 6 API
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -221,22 +213,26 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Proper use of funnel series options (sort, gap, min/max, minSize/maxSize)
+        comment: Native funnel series with min/max, minSize/maxSize, sort, gap and
+          per-item label overrides - the high-level API used idiomatically
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
         passed: false
-        comment: Tooltip re-enabled with a themed formatter, a real improvement over
-          attempt 1's fully-disabled tooltip, but still no other distinctive ECharts-specific
-          interactivity leveraged
+        comment: Themed item tooltip is the only extra; nothing more distinctive
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-13T18:16:11Z'
 impl_tags:
   dependencies: []
   techniques:
-  - hover-tooltips
+  - annotations
+  - html-export
   patterns:
   - data-generation
-  dataprep: []
+  dataprep:
+  - normalization
   styling:
-  - minimal-chrome
+  - publication-ready

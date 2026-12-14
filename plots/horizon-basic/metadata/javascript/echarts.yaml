@@ -2,57 +2,46 @@ library: echarts
 language: javascript
 specification_id: horizon-basic
 created: '2026-08-18T01:11:23Z'
-updated: '2026-08-18T01:27:23Z'
+updated: '2026-12-13T19:28:37Z'
 generated_by: claude-sonnet
-workflow_run: 32086784881
+workflow_run: 49152835663
 issue: 1877
-language_version: 22.23.2
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/horizon-basic/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/horizon-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/horizon-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/horizon-basic/javascript/echarts/plot-dark.html
-quality_score: 91
+quality_score: 86
 review:
   strengths:
-  - Sector rows are now sorted by mean deviation (strongest to weakest), fixing the
-    attempt-1 weakness and giving the chart an immediate top-to-bottom pattern instead
-    of requiring the reader to scan all 10 rows
-  - Title fontSize raised from 20 to 26 (now ~50-55% of plot width) and legend/tick
-    text raised from 11-12px to 13-14px, resolving the attempt-1 undersized-chrome
-    feedback
-  - 'Correct, well-executed horizon-chart folding technique: 3 mirrored opacity-graduated
-    bands per sector row, matching the spec''s folding description exactly'
-  - Correct use of the Imprint diverging colormap (t.div, red negative / blue positive)
-    for signed-deviation continuous data, with a clean gradient legend showing the
-    -15%/0/+15% scale
-  - 'Theme-adaptive chrome is fully correct in both renders: warm off-white/near-black
-    backgrounds, readable ink-soft text, identical data colors between light and dark'
-  - Deterministic seeded LCG data generation with an added mean-reversion term, clean
-    small-multiples layout using ECharts' multi-grid pattern, no overlap or clipping
+  - 'Correct horizon folding: three equal bands per row from one shared BAND_H, each
+    higher band layered over the lower ones with rising intensity, negatives folded
+    into the same row in red'
+  - 'Data exhibits the technique: several rows reach the second and third bands while
+    quiet rows stay in the palest band'
+  - 'Idiomatic ECharts small multiples: ten linked grid/xAxis/yAxis triples with date
+    ticks only on the bottom row'
+  - Rows sorted by mean deviation give a top-to-bottom reading order (blue-leaning
+    sectors on top, red-leaning at the bottom)
+  - Theme-correct chrome in both renders; band hues identical in light and dark
+  - Stepped key built as a detached piecewise ECharts visualMap whose swatches are
+    the layered band colors, so each swatch matches a band in the rows
   weaknesses:
-  - Sustained extreme deviations (multiple sectors saturating the outer +/-15% band
-    for weeks at a time, e.g. Energy and Financials rows) are still visible in this
-    attempt despite the added mean-reversion term -- the reversion pull (0.05-0.08)
-    looks too weak relative to volatility (0.6-1.5) to meaningfully shorten these
-    runs; consider a stronger reversion coefficient or a tighter volatility range
-    so the outer band is reserved for genuine spikes
-  - The diverging legend still uses hand-built graphic elements (rect + text) rather
-    than ECharts' visualMap component -- a piecewise or continuous visualMap would
-    be a more idiomatic, library-distinctive way to drive both the gradient bar and
-    (optionally) live color mapping
+  - 'Suggestion: a slightly smaller gap between the row labels and the plot start
+    (about 100 px now) would tie the labels closer to their rows.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 -- not pure white.
-      Chrome: Title "Sector Return Deviation · horizon-basic · javascript · echarts · anyplot.ai" centered at top in dark ink, fully visible and comfortably sized (~50-55% of plot width). 10 sector row labels (Utilities, Industrials, Technology, Healthcare, Materials, Consumer, Real Estate, Telecom, Financials, Energy, sorted top-to-bottom by mean deviation) in dark-gray ink to the left of each row. Date tick labels (1/2, 1/13, 1/24, 2/4, 2/15, 2/26) only on the bottom row, as expected for a horizon chart. Diverging legend "Deviation from sector avg (%)" with a red-to-blue gradient bar and -15%/0/+15% labels sits top-right.
-      Data: Each row folds its time series into 3 mirrored, opacity-graduated bands -- blue above the sector's own baseline (positive deviation), red below it (negative deviation), darker/more saturated where magnitude is larger. Rows are sorted so blue-leaning (Utilities, Industrials) sit at top and red-leaning (Financials, Energy) sit at bottom, revealing a clear pattern at a glance.
-      Legibility verdict: PASS -- all title, row-label, tick-label, and legend text is clearly readable against the light background; no light-on-light issues.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title "Sector Return Deviation · horizon-basic · javascript · echarts · anyplot.ai" centered in dark ink (~52% of width); ten sector labels in ink-soft left of their rows (Utilities … Energy); date ticks 1/2, 1/13, 1/24, 2/4, 2/15, 2/26 under the bottom row only; key titled "Deviation from sector avg (%)" with six stepped swatches −9 to −6, −6 to −3, −3 to −0, +0 to +3, +3 to +6, +6 to +9. All text readable.
+      Data: ten compact rows, blue above and red below the baseline, folded into three bands at rising opacity; Energy, Financials, Consumer show a dark red second band, Utilities and Industrials dark blue upper bands, quiet rows stay pale. Diverging sign encoding from the Imprint ramp poles; key swatches match the band fills.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 -- not pure black.
-      Chrome: Same title, row labels, tick labels, and legend now rendered in light ink against the dark surface -- fully legible, no dark-on-dark failures.
-      Data: Band colors and positions are identical to the light render (same red/blue hues, same opacity levels, same sort order) -- confirms only chrome flipped between themes and data colors stayed constant.
-      Legibility verdict: PASS -- all text remains clearly readable against the dark background; no low-contrast or invisible elements observed.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: same title, row labels, ticks and stepped key in light ink; no dark-on-dark text. Key swatches are the layered colors over the dark page (navy/maroon pale step to bright blue/red top step).
+      Data: same hues and opacity steps as the light render; intensity rises with magnitude and every step is distinguishable.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -63,73 +52,73 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title, row labels, tick labels, and legend text all explicit and
-          well-sized (13-26px) in both themes; smallest chrome text raised from 11-12px
-          to 13-14px vs attempt 1
+        comment: Title 26px, row labels 15px, date ticks 14px, legend 13-14px; all
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between row labels, bands, or legend across 10 rows
+        comment: No text collisions; row labels in the left margin, the stepped key
+          above the rows
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Opacity-graduated bands clearly distinguishable at all magnitude
-          levels
+        comment: All three intensity steps of both hues distinguishable in both themes;
+          key swatches visible on both pages
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red/blue diverging encoding, CVD-safe, not sole red-green signal
+        comment: Red/blue diverging pair plus intensity steps; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; title ~50-55% width, no overflow or cutoff
+        comment: Ten rows fill the canvas height with even gaps; nothing cut off;
+          title ~52% of width
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive mandated title; date ticks and legend explain the encoded
-          quantity
+        comment: Date ticks self-explanatory; key title names the quantity with its
+          unit (%)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Correct use of imprint_div diverging colormap (t.div[0]/t.div[2])
-          for signed deviation data; theme-correct chrome in both renders
+        comment: 'Band hues from the t.divMarks poles (blue positive, red negative);
+          backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 17
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 7
+        score: 4
         max: 8
-        passed: true
-        comment: Custom diverging legend, multi-row small-multiples layout, refined
-          typography above defaults
+        passed: false
+        comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: No grid competing with data, no spines, generous spacing, polished
-          legend
+        passed: false
+        comment: 'Beyond the spine/grid rules: thin per-row baselines in the grid
+          token and a tuned row gap that separates rows without grid lines'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Rows now sorted by mean deviation, creating an immediate top-to-bottom
-          pattern (fixed vs attempt 1's arbitrary order)
+        passed: false
+        comment: 'Rows sorted by mean deviation: blue-leaning sectors on top, red-leaning
+          at the bottom, a hierarchy the Notes do not prescribe'
     spec_compliance:
       score: 15
       max: 15
@@ -139,52 +128,54 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct horizon chart with folded, color-coded bands
+        comment: A horizon chart with folded bands, no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Mirrored positive/negative coloring, meaningful zero baseline, magnitude-driven
-          intensity
+        comment: C1 labeled rows on a shared time axis; C2 three equal layered bands
+          with rising intensity; C3 negatives folded in red; C4 one shared BAND_H
+          and opacity steps; C5 no overlays
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Date on x, folded deviation value on y per row, sign/magnitude on
-          color
+        comment: Date on x; each row's band range 0..BAND_H shared by all rows; key
+          ranges ±3/±6/±9 fitted to the data's max |value|
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format with descriptive prefix; legend labels
-          match data semantics
+        comment: Title format correct; the piecewise key shows one swatch per band
+          and sign (−9…+9 in steps of 3), each colored as the layered band, so a band
+          color maps to its value range
     data_quality:
-      score: 12
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 10 series, 60 time points, folded bands, sorted rows -- covers the
-          plot type's key aspects
+        comment: Both signs, all three bands reached (Energy, Financials, Consumer
+          in the second band, Utilities/Industrials in the third), plus quiet rows
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral sector-return-deviation framing
+        comment: Neutral sector return-deviation scenario with real sector names
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Several sectors still saturate the outer +/-15% band for weeks at
-          a time; the added mean-reversion term did not visibly shorten these runs
+        comment: Deviations within about ±9 % over 60 days plausible; no Check values
+          in the spec
     code_quality:
       score: 10
       max: 10
@@ -194,62 +185,68 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No classes; small helper functions only
+        comment: Top to bottom; only short helpers (mean, bandValue, hexToRgb/layered
+          for the key colors)
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seeded LCG (seed=42), fully deterministic
+        comment: Seeded LCG (seed 42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports; uses global echarts only
+        comment: Uses the echarts global and harness tokens only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake interactivity; clean layout derivation from mount size
+        comment: Appropriate complexity; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Renders into #container via echarts.init with animation: false'
+        comment: 'echarts.init on #container, animation: false, current tokens'
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Well-executed multi-grid small-multiples pattern (10 synced grid/xAxis/yAxis
-          triples)
+        passed: false
+        comment: Multi-grid small multiples with linked grid/xAxis/yAxis indices,
+          layered line areaStyle bands, a visualMap as the key instead of hand-drawn
+          graphics
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Multi-grid + graphic-API composition is distinctive but the legend
-          is still hand-built rather than using visualMap
+        passed: false
+        comment: 'A detached piecewise visualMap (seriesIndex: []) used purely as
+          a stepped key is an ECharts-specific idiom'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-13T19:25:47Z'
 impl_tags:
   dependencies: []
   techniques:
-  - subplots
+  - faceting
   - custom-legend
-  - colorbar
+  - layer-composition
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
+  - binning
   - time-series
   styling:
   - alpha-blending
-  - gradient-fill
   - minimal-chrome

@@ -12,48 +12,43 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-anno
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-annotated-events/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-annotated-events/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-annotated-events/javascript/echarts/plot-dark.html
-quality_score: 93
+quality_score: 85
 review:
   strengths:
-  - Referral Program and Premium Tier labels now clear the rising data line and their
-    own dashed markLine with real breathing room — the steep-event offset fix (forward-in-time
-    shift, magnitude 40) resolves the prior VQ-02 crowding
-  - New markArea layer shades a 10-business-day post-event window in the same purple
-    accent as the markLine/markPoint, visually tying each event to its growth-acceleration
-    period without adding clutter
-  - Y-axis title now reads "Daily Active Users (thousands)" — explicit units close
-    the prior VQ-06 gap
-  - First series correctly uses Imprint brand green (#009E73); all event accents (markLine,
-    markPoint, markArea) consistently reuse palette[1] in both themes
-  - Idiomatic layering of markLine + markArea + markPoint is the textbook ECharts
-    pattern for annotated time-series events, and combining all three for one narrative
-    purpose is a genuinely distinctive touch
-  - Deterministic in-memory LCG data generation with a plausible SaaS DAU-growth narrative
-    directly tied to the five annotated events
+  - 'Event annotation uses ECharts'' native series mark components: markLine for dashed
+    vertical event lines, markPoint for the event dots with per-item label positions,
+    markArea for post-event windows'
+  - Event labels alternate above/below and shift forward in time when below, so all
+    five clear the data line, the dashed lines and each other in both themes
+  - Theme tokens threaded through all chrome; categorical colors identical in both
+    renders
   weaknesses:
-  - markArea shading opacity (0.06) is quite subtle — a viewer skimming the chart
-    may not register the post-event window as a distinct visual layer versus the plain
-    background
-  - No minimal legend/key naming the event type (e.g. "Product Events") — not required
-    per spec since there is only one event type, but would help a first-time viewer
-    distinguish the purple accents from the main series
+  - 'VQ-05, SC-03 (both): the y-axis runs from 0 to 30k while the series only spans
+    about 12k-25.5k, leaving the lower ~40% of the plot area empty and flattening
+    the event steps → fit the value axis to the data. Likely cause: yAxis without
+    scale: true (ECharts'' default scale: false keeps zero on a line chart).'
+  - 'VQ-06 (both): the y-axis title reads ''Daily Active Users (thousands)'' while
+    the tick formatter already divides by 1000 and appends ''k'' to raw values near
+    12,000, so the axis states 12k thousand = 12 million users → drop ''(thousands)''
+    from the column name or stop dividing in the formatter. Likely cause: the DAU
+    constant''s unit suffix combined with formatter (v / 1000).toFixed(0) + ''k''.'
+  - 'Suggestion: the post-event markArea at opacity 0.06 is barely perceptible; a
+    slightly stronger tint would make the 10-day windows read as a deliberate layer.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Title "line-annotated-events · javascript · echarts · anyplot.ai" is centered in dark ink and fully legible. Y-axis title "Daily Active Users (thousands)" and both axis tick labels (Feb-Dec, 0k-30k) render in soft dark gray, clearly readable. Horizontal gridlines are subtle; vertical gridlines are disabled so only the 5 dashed violet event lines interrupt the plot area.
-      Data: The DAU line is Imprint brand green (#009E73), 3px wide, with per-point symbols hidden (correct for the dense 252-point series). Five violet circle markers sit on the dashed event lines, each paired with a dark-ink text label ("v2.0 Launch", "Referral Program", "Mobile App Release", "Premium Tier", "Holiday Campaign") alternating above/below the marker with enough offset to clear both the data line and its own dashed markLine — confirmed via pixel crop around "Referral Program" and "Premium Tier", both previously flagged as too close in Attempt 1. A subtle violet-tinted markArea band follows each event, shading the ~10-business-day post-event window.
+      Background: warm off-white #FAF8F1 across the whole canvas.
+      Chrome: centered title "line-annotated-events · javascript · echarts · anyplot.ai" in dark ink; rotated y-axis title "Daily Active Users (thousands)"; y ticks 0k-30k in inkSoft; x ticks Feb-Dec month names; subtle horizontal gridlines only. All text readable, nothing clipped.
+      Data: one #009E73 line rising from about 12k to 25.5k with five step-ups; five violet (Imprint position 2) dashed vertical event lines with 12 px violet dots on the line, each followed by a very faint violet shaded 10-day window; labels "v2.0 Launch" (above-left), "Referral Program" (below-right), "Mobile App Release" (above-left), "Premium Tier" (below-right), "Holiday Campaign" (above-left), none touching the line or another label. The lower ~40% of the plot (0-11k) is empty because the axis starts at 0.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Title, y-axis title, and tick labels flip to light/off-white ink and remain clearly legible — no dark-on-dark failures. Gridlines stay subtle but visible.
-      Data: Line and marker colors are pixel-identical to the light render (same green trend line, same violet event accents, same markArea band), confirming only chrome adapted to theme.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis title and event labels in light ink, ticks in light inkSoft, gridlines subtle dark gray. No dark-on-dark text.
+      Data: identical #009E73 line and violet event lines, dots and shaded windows as in the light render; categorical colors unchanged, only chrome flipped.
       Legibility verdict: PASS
-
-    Both renders pass the theme-readability check; no AR-09 edge clipping observed in either render.
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 28
       max: 30
       items:
       - id: VQ-01
@@ -61,77 +56,77 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicit; readable at full size in both themes; no
-          overflow or clipping
+        comment: Title 22, axis title 16, ticks and event labels 14 (CSS px at 2x),
+          all explicit; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Referral Program and Premium Tier labels now clear the data line
-          and their own markLine — Attempt 1's overlap issue is resolved
+        comment: 'No text collides: alternating above/below labels clear the data
+          line, the dashed markLines and each other'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Dense series hides per-point symbols; 5 event points get prominent
-          12px markers
+        comment: 252-point series drawn as a 3 px line without symbols; 12 px event
+          markers prominent in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/violet pairing has good contrast and is not a red-green-only
-          signal
+        comment: 'Green line vs violet dashed event markers: strong hue and luminance
+          separation, not red-green'
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Plot fills most of the canvas with balanced margins; nothing cut
-          off
+        passed: false
+        comment: The y-axis starts at 0 while the series spans about 12k-25.5k, so
+          the lower ~40% of the plot area is empty (defect line)
       - id: VQ-06
         name: Axis Labels & Title
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Y-axis now reads "Daily Active Users (thousands)" with explicit units
+        passed: false
+        comment: Y-axis title says '(thousands)' while the ticks already read '12k'-'25k'
+          for raw values near 12,000, which states 12 million users (defect line)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, event accents use palette[1] consistently
-          in both themes; backgrounds theme-correct'
+        comment: 'First series #009E73, events in Imprint position 2, identical across
+          themes; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Thoughtful green/violet pairing, consistent accent reuse across markLine/markPoint/markArea,
-          clearly above library defaults
+        comment: 'Label weight 500 for event names vs lighter ticks, one violet accent
+          reused across line, marker and shading: a small step beyond the baseline'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Vertical gridlines and y-axis line removed, subtle horizontal splitlines;
-          some refinement beyond defaults but not maximal whitespace polish
+        comment: Label placement alternates and shifts forward in time for below labels
+          to clear the pre-event trace; x splitLines off, y axis line off
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: markArea highlights the post-event growth window, guiding the viewer
-          toward event-to-effect causality, though the 0.06 opacity keeps this subtle
-          rather than immediately obvious
+        comment: Faint post-event shaded windows guide the eye to how each event moves
+          the trend
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -139,27 +134,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct annotated line chart
+        comment: Annotated line chart with vertical event lines
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Vertical event lines, markers, text labels, distinct dashed color,
-          non-overlapping placement — all present
+        comment: Vertical dashed event lines (C1), distinct color (C2), a label beside
+          every marker (C3), alternating heights (C4); single event type so no key
+          needed (C5)
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Date on x-axis, DAU value on y-axis, full range shown
+        passed: false
+        comment: 'X time axis and y values correct, but the y range is not fitted
+          to the line series: scale false keeps 0 on a line chart (defect line)'
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format exactly; no legend needed for single
-          series
+        comment: Title in mandated format; single series and single event type, so
+          no legend needed (N/A)
     data_quality:
       score: 15
       max: 15
@@ -169,21 +166,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows steady growth, noise, and both steep and gradual event-driven
-          boosts
+        comment: Steady growth, noise and five unevenly spaced event steps
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible SaaS DAU-growth scenario tied to real product
-          events
+        comment: Plausible, neutral SaaS DAU scenario with named product events
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 12k-25k DAU growth over a year with plausible event-driven bumps
+        comment: '12k-25k DAU over a business year, 900-1300 user event boosts: sensible;
+          spec has no Check values'
     code_quality:
       score: 10
       max: 10
@@ -193,7 +189,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes beyond the tiny LCG helper
+        comment: Reads top to bottom with section comments; only the LCG helper, which
+          CQ-01 exempts
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -205,38 +202,45 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the global echarts
+        comment: No imports; uses the echarts global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, no fake UI or interactivity simulation
+        comment: No dead code or hand-rolled algorithm that a call would replace
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation disabled, current API
+        comment: Mount-node contract, animation false, time axis, current API
     library_mastery:
-      score: 9
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: markLine + markArea + markPoint layering is the recommended ECharts
-          pattern for annotated events
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: Adding markArea in response to review feedback pushes past the generic
-          markLine+markPoint combo used in Attempt 1
+        comment: Time axis and series-attached markLine/markPoint/markArea is the
+          idiomatic ECharts event-annotation pattern
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: Series mark components (markLine, markPoint with per-item label positions,
+          markArea) plus axis tooltip with valueFormatter
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  last_kept:
+    pr: 21012
+    code: no_visible_improvement
+    note: '#21012 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques:

@@ -1,11 +1,11 @@
 // anyplot.ai
 // histogram-overlapping: Overlapping Histograms
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 93/100 | Created: 2026-08-18
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic LCG) ------------------------------------
+// Short helpers for the in-memory sample (the browser has no seeded RNG)
 function lcg(seed) {
   let state = seed;
   return function next() {
@@ -26,55 +26,33 @@ function normalSamples(rand, mean, stdDev, count) {
   return samples.slice(0, count);
 }
 
-const randControl = lcg(42);
-const randTreatment = lcg(1337);
+// Columns: set these to your data's column names
+const GROUP = "Group"; // role: group
+const SCORE = "Exam Score"; // role: values
 
+// Data: replace this block with your own records, one object per row
 const clampScore = (value) => Math.min(100, Math.max(0, value));
+const data = [
+  ["Control group", lcg(42), 68, 11],
+  ["Treatment group", lcg(1337), 76, 10],
+].flatMap(([group, rand, mean, stdDev]) =>
+  normalSamples(rand, mean, stdDev, 220).map((v) => ({ [GROUP]: group, [SCORE]: clampScore(v) })),
+);
 
-const controlScores = normalSamples(randControl, 68, 11, 220).map(clampScore);
-const treatmentScores = normalSamples(randTreatment, 76, 10, 220).map(clampScore);
+// Plot: reads only data and the constants above
+const groups = [...new Set(data.map((d) => d[GROUP]))];
+const scoresOf = (group) => data.filter((d) => d[GROUP] === group && d[SCORE] != null).map((d) => d[SCORE]);
 
-const meanOf = (samples) => samples.reduce((sum, v) => sum + v, 0) / samples.length;
-const controlMean = meanOf(controlScores);
-const treatmentMean = meanOf(treatmentScores);
-
-// --- Shared bins across both groups ------------------------------------------
-const allScores = controlScores.concat(treatmentScores);
+// Shared bin edges across all groups
+const allScores = data.filter((d) => d[SCORE] != null).map((d) => d[SCORE]);
 const dataMin = Math.min(...allScores);
 const dataMax = Math.max(...allScores);
 const binCount = 20;
 const binWidth = (dataMax - dataMin) / binCount;
+const binIndexFor = (value) => Math.min(binCount - 1, Math.max(0, Math.floor((value - dataMin) / binWidth)));
 
-function toHistogram(samples) {
-  const counts = new Array(binCount).fill(0);
-  for (const value of samples) {
-    let index = Math.floor((value - dataMin) / binWidth);
-    if (index >= binCount) index = binCount - 1;
-    if (index < 0) index = 0;
-    counts[index] += 1;
-  }
-  return counts;
-}
-
-const binLabels = [];
-for (let i = 0; i < binCount; i += 1) {
-  binLabels.push(Math.round(dataMin + i * binWidth));
-}
-
-const controlCounts = toHistogram(controlScores);
-const treatmentCounts = toHistogram(treatmentScores);
-
-const binIndexFor = (value) => {
-  const idx = Math.round((value - dataMin) / binWidth);
-  return Math.min(binCount - 1, Math.max(0, idx));
-};
-const controlMeanIndex = binIndexFor(controlMean);
-const treatmentMeanIndex = binIndexFor(treatmentMean);
-
-// --- Init ---------------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option ---------------------------------------------------------------------
 chart.setOption({
   animation: false,
   color: t.palette,
@@ -90,9 +68,8 @@ chart.setOption({
   },
   grid: { left: 90, right: 60, top: 110, bottom: 80 },
   xAxis: {
-    type: "category",
-    data: binLabels,
-    name: "Exam Score",
+    type: "value",
+    name: SCORE,
     nameLocation: "middle",
     nameGap: 42,
     nameTextStyle: { color: t.ink, fontSize: 16 },
@@ -100,6 +77,7 @@ chart.setOption({
     axisLine: { lineStyle: { color: t.inkSoft } },
     axisTick: { show: false },
     splitLine: { show: false },
+    scale: true,
   },
   yAxis: {
     type: "value",
@@ -112,50 +90,41 @@ chart.setOption({
     axisTick: { show: false },
     splitLine: { lineStyle: { color: t.grid } },
   },
-  series: [
-    {
-      name: "Control group",
-      type: "bar",
-      data: controlCounts,
-      barGap: "-100%",
-      barCategoryGap: "0%",
+  series: groups.map((group, i) => {
+    const scores = scoresOf(group);
+    const counts = new Array(binCount).fill(0);
+    for (const value of scores) counts[binIndexFor(value)] += 1;
+    const mean = scores.reduce((sum, v) => sum + v, 0) / scores.length;
+    return {
+      name: group,
+      type: "custom",
+      // one rectangle per bin, spanning its real [start, end] interval on the value axis
+      renderItem: (params, api) => {
+        const [x0, y0] = api.coord([api.value(0), api.value(2)]);
+        const [x1, yBase] = api.coord([api.value(1), 0]);
+        return {
+          type: "rect",
+          shape: { x: x0, y: y0, width: x1 - x0, height: yBase - y0 },
+          style: api.style(),
+        };
+      },
+      encode: { x: [0, 1], y: 2 },
+      data: counts.map((count, b) => [dataMin + b * binWidth, dataMin + (b + 1) * binWidth, count]),
       itemStyle: {
-        color: t.palette[0],
+        color: t.palette[i],
         opacity: 0.55,
         borderColor: t.pageBg,
         borderWidth: 1,
       },
       emphasis: { disabled: true },
-      z: 2,
+      z: 2 + i,
       markLine: {
         silent: true,
         symbol: "none",
-        lineStyle: { color: t.palette[0], type: "dashed", width: 2 },
-        label: { show: true, formatter: "Control mean", color: t.inkSoft, fontSize: 12 },
-        data: [{ xAxis: controlMeanIndex }],
+        lineStyle: { color: t.palette[i], type: "dashed", width: 2 },
+        label: { show: true, formatter: `${String(group).split(" ")[0]} mean`, color: t.inkSoft, fontSize: 12 },
+        data: [{ xAxis: mean }],
       },
-    },
-    {
-      name: "Treatment group",
-      type: "bar",
-      data: treatmentCounts,
-      barGap: "-100%",
-      barCategoryGap: "0%",
-      itemStyle: {
-        color: t.palette[1],
-        opacity: 0.55,
-        borderColor: t.pageBg,
-        borderWidth: 1,
-      },
-      emphasis: { disabled: true },
-      z: 3,
-      markLine: {
-        silent: true,
-        symbol: "none",
-        lineStyle: { color: t.palette[1], type: "dashed", width: 2 },
-        label: { show: true, formatter: "Treatment mean", color: t.inkSoft, fontSize: 12 },
-        data: [{ xAxis: treatmentMeanIndex }],
-      },
-    },
-  ],
+    };
+  }),
 });

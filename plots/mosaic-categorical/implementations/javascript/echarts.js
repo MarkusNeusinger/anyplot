@@ -1,21 +1,40 @@
 // anyplot.ai
 // mosaic-categorical: Mosaic Plot for Categorical Association Analysis
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 93/100 | Created: 2026-09-02
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 88/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Retail orders cross-tabulated by purchase channel (columns) and product category (rows).
-const channels = ["Online", "Mobile App", "In-Store"];
-const categories = ["Electronics", "Clothing", "Home Goods", "Books"];
-const counts = [
-  [420, 180, 90, 60], // Online
-  [150, 340, 70, 40], // Mobile App
-  [80, 120, 310, 90], // In-Store
+// Columns: set these to your data's column names
+const CHANNEL = "Purchase channel"; // role: category_1
+const PRODUCT = "Product category"; // role: category_2
+const ORDERS = "Orders"; // role: frequency
+
+// Data: replace this block with your own records, one row per table cell
+const data = [
+  { [CHANNEL]: "Online", [PRODUCT]: "Electronics", [ORDERS]: 420 },
+  { [CHANNEL]: "Online", [PRODUCT]: "Clothing", [ORDERS]: 180 },
+  { [CHANNEL]: "Online", [PRODUCT]: "Home Goods", [ORDERS]: 90 },
+  { [CHANNEL]: "Online", [PRODUCT]: "Books", [ORDERS]: 60 },
+  { [CHANNEL]: "Mobile App", [PRODUCT]: "Electronics", [ORDERS]: 150 },
+  { [CHANNEL]: "Mobile App", [PRODUCT]: "Clothing", [ORDERS]: 340 },
+  { [CHANNEL]: "Mobile App", [PRODUCT]: "Home Goods", [ORDERS]: 70 },
+  { [CHANNEL]: "Mobile App", [PRODUCT]: "Books", [ORDERS]: 40 },
+  { [CHANNEL]: "In-Store", [PRODUCT]: "Electronics", [ORDERS]: 80 },
+  { [CHANNEL]: "In-Store", [PRODUCT]: "Clothing", [ORDERS]: 120 },
+  { [CHANNEL]: "In-Store", [PRODUCT]: "Home Goods", [ORDERS]: 310 },
+  { [CHANNEL]: "In-Store", [PRODUCT]: "Books", [ORDERS]: 90 },
 ];
 
-const channelTotals = counts.map((row) => row.reduce((a, b) => a + b, 0));
+// Plot: reads only data and the constants above
+const channels = [...new Set(data.map((d) => d[CHANNEL]))];
+const categories = [...new Set(data.map((d) => d[PRODUCT]))];
+const orders = (channel, category) =>
+  data
+    .filter((d) => d[CHANNEL] === channel && d[PRODUCT] === category)
+    .reduce((sum, d) => sum + (d[ORDERS] ?? 0), 0);
+
+const channelTotals = channels.map((c) => categories.reduce((sum, k) => sum + orders(c, k), 0));
 const grandTotal = channelTotals.reduce((a, b) => a + b, 0);
 
 // Cell rectangles in a 0-1 x 0-1 domain: width = share of grand total per
@@ -30,7 +49,7 @@ channels.forEach((channel, i) => {
   let yCursor = 0;
   categories.forEach((category, j) => {
     const y0 = yCursor;
-    const y1 = yCursor + counts[i][j] / channelTotals[i];
+    const y1 = yCursor + orders(channel, category) / channelTotals[i];
     yCursor = y1;
     cells.push({
       value: [x0, x1, y0, y1],
@@ -42,10 +61,8 @@ channels.forEach((channel, i) => {
   });
 });
 
-// --- Init --------------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option --------------------------------------------------------------------
 chart.setOption({
   animation: false,
   backgroundColor: "transparent",
@@ -78,7 +95,7 @@ chart.setOption({
     type: "value",
     min: 0,
     max: 1,
-    name: "Share of product category within channel",
+    name: `Share of ${PRODUCT.toLowerCase()} within channel`,
     nameLocation: "middle",
     nameGap: 85,
     nameRotate: 90,
@@ -94,7 +111,7 @@ chart.setOption({
       left: "center",
       bottom: 24,
       style: {
-        text: "Purchase channel",
+        text: CHANNEL,
         fill: t.inkSoft,
         fontSize: 18,
         textAlign: "center",
@@ -107,7 +124,7 @@ chart.setOption({
       name: category,
       type: "bar",
       data: [],
-      itemStyle: { color: t.palette[j] },
+      itemStyle: { color: t.palette[j % t.palette.length] },
     })),
     {
       name: "mosaic",
@@ -137,7 +154,7 @@ chart.setOption({
               width: Math.max(rectWidth - gapPx, 0),
               height: Math.max(rectHeight - gapPx, 0),
             },
-            style: { fill: t.palette[cell.colorIndex] },
+            style: { fill: t.palette[cell.colorIndex % t.palette.length] },
           },
         ];
 

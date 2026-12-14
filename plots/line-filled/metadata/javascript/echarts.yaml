@@ -2,139 +2,117 @@ library: echarts
 language: javascript
 specification_id: line-filled
 created: '2026-09-05T07:17:49Z'
-updated: '2026-09-05T07:29:33Z'
+updated: '2026-12-13T19:52:27Z'
 generated_by: claude-sonnet
-workflow_run: 33951970542
+workflow_run: 49155341771
 issue: 2643
-language_version: 22.23.2
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-filled/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-filled/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-filled/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-filled/javascript/echarts/plot-dark.html
-quality_score: 90
+quality_score: 87
 review:
   strengths:
-  - Filled-line spec correctly implemented with an idiomatic ECharts gradient area
-    fill (echarts.graphic.LinearGradient fading brand green from ~0.4 opacity at the
-    line to near-transparent at the baseline), a clearly visible line on top of the
-    fill, and the baseline sitting at y=0 in both renders.
-  - The new markPoint on the July peak (70.7) gives the chart a genuine focal point,
-    directly addressing the spec's 'emphasizing magnitude of values' intent and adding
-    real visual hierarchy that was missing in the previous attempt.
-  - 'Both renders remain fully theme-correct: warm off-white (#FAF8F1) and warm near-black
-    (#1A1A17) backgrounds, all chrome uses theme-adaptive tokens, and the brand green
-    (#009E73) data color is identical across themes.'
-  - 'Clean, idiomatic ECharts usage: boundaryGap:false, showSymbol:false with a moderate
-    smooth factor, animation:false, and no explicit width/height/devicePixelRatio
-    on echarts.init per the mount-node contract.'
-  - Realistic, neutral synthetic dataset (two years of monthly website sessions with
-    a seasonal/trend pattern) generated deterministically via a seeded LCG.
+  - 'Idiomatic ECharts area fill: a line series with areaStyle and a vertical echarts.graphic.LinearGradient
+    in the line''s own #009E73, with the line clearly stronger on top'
+  - Straight segments join the 24 monthly values exactly and the value axis starts
+    at 0, so the filled height stays proportional to the value
+  - Fully theme-correct chrome in both renders via ANYPLOT_TOKENS; the peak label
+    text now uses the page token
+  - Flat, deterministic script with a seeded LCG and named column constants
   weaknesses:
-  - Title still occupies only roughly 40% of the plot width even after raising fontSize
-    from 20 to 24 (up from ~33%) — still short of the ~50-70% guideline for a title
-    carrying a descriptive prefix; consider raising to ~28-30px or trimming the 'Website
-    Traffic ·' prefix.
-  - 'Visual refinement is still mostly default: grid limited to horizontal splitLines
-    with the y-axis line hidden, but no further whitespace or typographic differentiation
-    between title/axis/tick hierarchy was added.'
-  - Only a single focal point (max markPoint) is used — the chart could further differentiate
-    the two seasonal peaks or note the winter trough for a fuller data story, though
-    the current markPoint is already a meaningful improvement.
+  - 'Suggestion: the x-axis repeats Jan-Dec twice; year-qualified labels (e.g. ''Jan
+    2025'') at the year boundary would tell the two years apart at a glance.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Title "Website Traffic · line-filled · javascript · echarts · anyplot.ai" centered near the top in dark ink at a larger fontSize (24px) than the previous attempt; x-axis shows 24 monthly tick labels (Jan-Dec x2) in muted gray-brown; y-axis shows numeric ticks 0-80 in the same muted tone plus a rotated "Sessions (thousands)" axis label in darker ink; subtle horizontal gridlines only.
-      Data: Single brand-green (#009E73) line with a gradient area fill (LinearGradient fading from ~0.4 opacity near the line to ~0.02 near the baseline), clearly visible on top of the fill. A green markPoint pin labeled "70.7" highlights the July peak in the second year, creating a clear focal point. Seasonal double-hump pattern visible (peaks around month 7 and month 19, troughs around month 12-13).
-      Legibility verdict: PASS — all text (title, axis labels, tick labels, markPoint label) is clearly readable against the light background; no light-on-light issues.
+      Background: warm off-white, #FAF8F1.
+      Chrome: title 'Website Traffic · line-filled · javascript · echarts · anyplot.ai' centered in dark ink (~50% of plot width); 24 month tick labels Jan-Dec twice and y ticks 0-80 in muted ink; rotated 'Sessions (thousands)' axis name; subtle horizontal gridlines, x-axis baseline line.
+      Data: single #009E73 line of straight segments over a vertical green gradient fill from ~0.4 opacity to near transparent at y=0; gridlines visible through the fill; a green pin marker labelled 70.7 at the second-year July peak.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Same title, now in light/off-white ink at the same larger fontSize; tick labels and axis label rendered in a lighter muted tone; gridlines still subtle but visible against the dark surface.
-      Data: Same brand-green (#009E73) line and gradient area fill — confirmed identical hue/opacity stops to the light render, only the chrome (text, grid, background) flipped to the dark theme. The markPoint pin and its "70.7" label remain clearly visible.
-      Legibility verdict: PASS — title, axis labels, tick labels, and markPoint label are all clearly legible in light-on-dark ink; no dark-on-dark failures observed.
+      Background: warm near-black, #1A1A17.
+      Chrome: same title and labels in light ink; tick labels in a lighter muted tone; gridlines subtle but visible. No dark-on-dark text.
+      Data: identical #009E73 line, gradient fill and pin as the light render; the pin's 70.7 label is dark page-colored text on green and readable.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title, axis labels, and tick labels are readable in both themes;
-          font sizes explicit throughout, including the enlarged 24px title.
+        comment: Title 28 px, axis name 16 px, ticks 14 px set explicitly; all readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text/data collisions in either render, including the new markPoint
-          label.
+        comment: No text collisions; the peak pin sits clear of the line and title
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 3.5px line, gradient fill, and markPoint are clearly visible over
-          24 monthly points; appropriate for the density.
+        comment: 3.5 px line over 24 points is prominent; fill visible; peak pin visible
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Brand green line/fill/markPoint contrasts well against both surfaces;
-          single-series so no red-green conflict.
+        comment: Single green series with strong contrast on both surfaces; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Margins and no-overflow are fine, but the title still fills only
-          ~40% of the plot width, below the ~50-70% guideline for a descriptive-prefixed
-          title.
+        comment: Plot fills the canvas with balanced margins; nothing cut off or overflowing
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Y-axis labeled 'Sessions (thousands)' with units; title includes
-          descriptive prefix plus mandated spec-id/language/library/brand suffix.
+        comment: Y axis 'Sessions (thousands)' with unit; month x-axis self-explanatory
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73 (Imprint position 1); backgrounds match
-          #FAF8F1/#1A1A17; data colors identical across themes.'
+        comment: 'Line and fill in Imprint #009E73; backgrounds #FAF8F1 / #1A1A17;
+          chrome uses theme tokens'
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: The new gradient area fill (LinearGradient fading brand green to
-          transparent) is a meaningfully more sophisticated look than the previous
-          flat fill.
+        comment: Vertical LinearGradient fill fading from 0.4 to 0.02 opacity gives
+          depth beyond a flat fill
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: false
-        comment: Y-axis line/ticks hidden and grid limited to horizontal splitLines,
-          but no additional whitespace or typographic refinement was added this round.
+        passed: true
+        comment: boundaryGap:false runs the fill edge to edge; y-axis line and ticks
+          removed, x-axis line kept as the baseline anchor
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: The new markPoint on the July peak creates a clear visual hierarchy
-          and focal point the viewer immediately notices, directly serving the spec's
-          magnitude-emphasis goal.
+        comment: A max markPoint the implementation chose puts the eye on the year-two
+          July peak
     spec_compliance:
       score: 15
       max: 15
@@ -144,28 +122,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correctly implemented as a filled line/area chart.
+        comment: Correct filled line chart
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Gradient semi-transparent fill, line visible on top, fill color matches
-          line color, baseline at y=0 — all spec notes satisfied.
+        comment: Semi-transparent fill, line on top in the same color, baseline y=0;
+          C1-C4 met. Straight segments join the 24 values exactly, no smoothing
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = months (time-like), Y = single numeric session count; all 24
-          points shown.
+        comment: 24 months mapped in order; value axis starts at 0 so the fill height
+          is proportional
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the required format with a descriptive prefix; legend
-          correctly omitted for a single series.
+        comment: Title in the required format with a descriptive prefix; no legend
+          needed for a single series (N/A)
     data_quality:
       score: 15
       max: 15
@@ -175,21 +153,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Single series with area emphasis over 24 time points, now with a
-          highlighted peak, covers all aspects of the plot type.
+        comment: Single series with area emphasis, seasonal rise and fall and a trend
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Website traffic with a plausible seasonal/trend pattern; neutral
-          subject matter.
+        comment: 'Monthly website sessions over two years: plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values (25-71 thousand sessions) are sensible for the stated domain.
+        comment: 25-71 thousand sessions per month is sensible; spec has no Check
+          values
     code_quality:
       score: 10
       max: 10
@@ -199,54 +176,54 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions or classes; flat, readable script.
+        comment: Flat top-to-bottom script; only a seeded LCG helper, which CQ-01
+          does not count
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic seeded LCG (seed 42) for the noise term.
+        comment: Seeded LCG (42), deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only uses the provided echarts/ANYPLOT_TOKENS globals; no unused
-          imports.
+        comment: Only the harness globals are used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriately simple; no fake interactivity or UI, gradient/markPoint
-          additions stay concise.
+        comment: Concise; nothing an available call would replace
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Follows the mount-node contract exactly: no explicit size/devicePixelRatio
-          on echarts.init, animation:false set.'
+        comment: 'Renders into #container, animation:false, no explicit size or devicePixelRatio'
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: boundaryGap:false, showSymbol:false, smooth factor, LinearGradient
-          areaStyle, and markPoint are all idiomatic ECharts patterns for area charts.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: The gradient areaStyle via echarts.graphic.LinearGradient and the
-          markPoint peak annotation are genuinely ECharts-distinctive capabilities
-          not trivially replicated in another library.
+        comment: Line series with areaStyle, boundaryGap:false, showSymbol:false and
+          markPoint type 'max' are idiomatic ECharts
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: echarts.graphic.LinearGradient areaStyle and a library-computed max
+          markPoint
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-13T19:49:16Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -255,5 +232,5 @@ impl_tags:
   - data-generation
   dataprep: []
   styling:
-  - alpha-blending
   - gradient-fill
+  - alpha-blending

@@ -12,122 +12,109 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-styl
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-styled/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-styled/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-styled/javascript/echarts/plot-dark.html
-quality_score: 89
+quality_score: 84
 review:
   strengths:
-  - All four standard line styles (solid, dashed, dotted, dash-dot) are correctly
-    demonstrated, with a custom dash-array for dash-dot beyond ECharts' built-in named
-    types
-  - Line width is now consistent across all four series (fixed from attempt 1's 3.5
-    vs 3 inconsistency)
-  - 'X-axis line no longer sits at the y=0 crossing — onZero: false correctly anchors
-    it to the plot bottom (fixed from attempt 1)'
-  - Data density increased from 12 monthly points to 365 daily points per series,
-    comfortably within the spec's recommended 50-500 range and still keeping every
-    line style clearly distinguishable
-  - 'Correct theme-adaptive chrome: identical data colors between light and dark renders,
-    first series is Imprint brand green (#009E73), backgrounds match the warm off-white/near-black
-    tokens'
-  - 'Clean, idiomatic ECharts usage: category axis with a custom interval/formatter
-    callback compresses 365 daily points into clean Jan-Dec tick labels, deterministic
-    in-memory data, animation disabled, correct mount-node contract'
+  - All four standard styles drawn natively through ECharts lineStyle.type, including
+    a [8, 4, 2, 4] dash array for dash-dot, each recognizable along the whole 365-point
+    line
+  - One line width (3 px) for every series
+  - Category axis interval and formatter callbacks turn 365 daily points into clean
+    Jan–Dec ticks
+  - 'Theme tokens threaded through all chrome; Imprint colors identical in both renders,
+    first series #009E73'
+  - Deterministic data with real, neutral cities and plausible seasonal ranges; animation
+    disabled
   weaknesses:
-  - Data Excellence storytelling is still generic — no deliberate emphasis (annotation,
-    callout, or highlight) on peak/trough months as flagged in attempt 1; the visual
-    hierarchy relies only on the natural climate-zone ordering
-  - The added weekly/sub-monthly 'wobble' is a perfectly regular double-cosine ripple
-    rather than natural-looking daily variability, which slightly undercuts the realism
-    of the synthetic dataset even though it usefully keeps the dash/dot patterns visible
-    at 365 points
-  - Aesthetic polish is competent but not exceptional — consider subtle season-band
-    shading or a highlighted focal series to strengthen Design Excellence further
+  - 'Suggestion: legend swatches at 28 px show only one cycle of the dash-dot pattern;
+    a wider itemWidth would show it more fully.'
+  - 'Suggestion: the y-axis runs to 40 °C while the warmest value is about 31 °C;
+    a max near 35 would give the lines more vertical room.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Title "Daily Temperature by City · line-styled · javascript · echarts · anyplot.ai" is centered near the top in dark ink and fully legible. Legend (Berlin, Madrid, Oslo, Cairo) sits below the title with line-style swatches matching each series' dash pattern. Y-axis label "Avg. Temperature (°C)" includes units. X-axis shows Jan-Dec month labels derived from 365 daily data points via a custom interval/formatter. Horizontal gridlines are subtle but visible; the x-axis line now sits at the plot bottom (fixed from attempt 1's onZero issue) instead of crossing at y=0.
-      Data: Four lines with distinct styles — solid green (Berlin), dashed lavender (Madrid), dotted blue (Oslo), dash-dot orange/brown (Cairo) — all rendered at a consistent line width. First series is Imprint brand green (#009E73). Daily wobble keeps the dash/dot patterns visibly distinguishable across all 365 points instead of collapsing into a solid-looking line.
-      Legibility verdict: PASS — no light-on-light or illegible text observed.
+      Background: warm off-white, matches #FAF8F1; not pure white.
+      Chrome: centered title "Daily Temperature by City · line-styled · javascript · echarts · anyplot.ai" in dark ink spanning about 35 % of the width; legend row below it (Berlin, Madrid, Oslo, Cairo) with short (28 px) line-style swatches; y-axis title "Avg. Temperature (°C)" rotated on the left, ticks -10 to 40; x-axis month labels Jan–Dec at month starts; subtle horizontal gridlines only. All text dark on light and readable.
+      Data: four 365-point lines at one width: Berlin solid #009E73, Madrid dashed lavender, Oslo dotted blue, Cairo dash-dot ochre. Annual cosine with a regular short ripple; dots and dashes stay recognizable along the lines.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Title, legend text, and axis labels render in light gray/off-white tones and are clearly legible against the dark background. No dark-on-dark failures — every tick label, the y-axis name, and the legend entries stand out clearly from the background.
-      Data: Line colors (green, lavender, blue, orange) are identical to the light render; only the background, text, and gridline colors flip between themes, as required.
-      Legibility verdict: PASS — no dark-on-dark failures observed.
+      Background: warm near-black, matches #1A1A17; not pure black.
+      Chrome: title, legend labels, axis title and tick labels in light ink, all clearly readable; no dark-on-dark text; gridlines subtle but visible.
+      Data: line colors and patterns identical to the light render; only chrome flips. Brand green remains clearly visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes; sizes are proportional and consistent
+        comment: All text readable in both themes; title 18 pt, legend and axis title
+          15 pt, all read comfortably
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between title, legend, axes, or data
+        comment: No text collisions; line crossings are permitted by the spec
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All four line styles remain clearly distinguishable even at 365 points/series
+        comment: 3 px lines without symbols suit 365 points; legend line samples visible
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Line style differentiation plus Imprint palette avoids color-only
-          signaling
+        comment: Line style carries the distinction; color only on top
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; x-axis line correctly anchored to plot bottom
-          after onZero fix; title well-proportioned, no overflow
+        comment: Canvas gate passed; plot fills the canvas, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Y-axis has units; x-axis month labels are self-descriptive
+        comment: Y title with unit; month ticks self-descriptive
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73, backgrounds match theme tokens in both
-          renders, data colors identical across themes'
+        comment: 'First series #009E73, Imprint order, theme backgrounds correct,
+          colors identical across themes'
     design_excellence:
-      score: 13
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: true
-        comment: Custom dash-dot pattern and consistent line width show deliberate
-          polish, but no exceptional flourishes
+        passed: false
+        comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 5
-        max: 6
-        passed: true
-        comment: Y-axis line/ticks hidden, subtle horizontal-only gridlines, generous
-          whitespace; onZero fix removed the stray axis line
-      - id: DE-03
-        name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Still relies only on natural climate-zone ordering; attempt 1's suggestion
-          to add deliberate emphasis (e.g. peak/trough annotation) was not implemented
+        comment: 'Ticks only at month starts, axis ticks and y-axis line dropped,
+          horizontal grid only: a grid and tick density chosen for daily data'
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Data displayed; no hierarchy chosen beyond the natural climate ordering
     spec_compliance:
       score: 15
       max: 15
@@ -137,30 +124,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct line chart
+        comment: Multi-series line chart distinguished by style
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: All four standard styles present, legend mapping styles to series,
-          line width now consistent (fixed)
+        comment: Solid, dashed, dotted, dash-dot; one width; legend mapping styles
+          to names (28 px swatches show one full cycle of each pattern); C1–C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = day-of-year (shown as month), Y = per-city temperature, all data
-          visible
+        comment: X day of year as months, y temperature; all data visible
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format with descriptive prefix; legend labels
-          match city names
+        comment: Title format correct with descriptive prefix; legend labels are city
+          names
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -168,21 +154,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All four line styles exercised across a full year of dense data
+        comment: All four styles over dense data, with crossings and close runs
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real, neutral cities with plausible seasonal temperature ranges
+        comment: Real, neutral cities with plausible seasonal ranges
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 365 points/series is within the recommended 50-500 range (fixed from
-          12); the periodic double-cosine wobble looks somewhat mechanical rather
-          than naturally noisy
+        comment: Berlin ~0–21, Madrid ~6–29, Oslo ~-5–20, Cairo ~12–31 °C plausible;
+          spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -192,50 +177,57 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No unnecessary classes; one small deterministic helper function
+        comment: Top to bottom; one short seasonalTemp formula helper above its use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic in-memory data generation
+        comment: Deterministic formulas, no randomness
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports; relies only on provided globals
+        comment: Only harness globals used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI or simulated interactivity
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Correct mount-node contract, animation: false, no explicit size/devicePixelRatio'
+        comment: 'Mount-node contract, animation: false, current API'
     library_mastery:
-      score: 8
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Idiomatic option-based config with category axis interval/formatter
-          callback
+        passed: false
+        comment: Option-based config; category axis interval and formatter callbacks
+          thin 365 labels to month starts
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 1
         max: 5
-        passed: true
-        comment: Custom dash-array for dash-dot and month-compressing tick formatter
-          go beyond basic API usage
+        passed: false
+        comment: Nothing beyond what the library prompt mandates; the dash array draws
+          what the spec asks
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  last_kept:
+    pr: 21043
+    code: no_visible_improvement
+    note: '#21043 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques:

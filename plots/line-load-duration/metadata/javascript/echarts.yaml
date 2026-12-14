@@ -12,98 +12,99 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-load
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-load-duration/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-load-duration/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-load-duration/javascript/echarts/plot-dark.html
-quality_score: 90
+quality_score: 80
 review:
   strengths:
-  - Excellent idiomatic use of ECharts markArea and markLine features for semantic
-    region shading and capacity tier reference lines
-  - 'Full spec compliance: all required features implemented including three load
-    regions, capacity tier dashed lines, direct region labels, and total energy annotation'
-  - Correct Imprint palette usage with semantic color assignments — matte red (palette[4])
-    for peak load, ochre (palette[3]) for intermediate, blue (palette[2]) for base
-    load
-  - Clean theme adaptation with all chrome tokens (t.ink, t.inkSoft, t.grid, t.elevatedBg)
-    properly applied in both light and dark renders
-  - Deterministic LCG seeded RNG for reproducible synthetic load data in the browser
-    context where Math.random() cannot be seeded
-  - 'All text elements explicitly sized with proper typographic hierarchy: title 22px,
-    axis names 16px, tick/annotation labels 13-14px'
+  - Series-level markLine draws the 600 MW and 900 MW capacity tiers as dashed lines
+    with labels in elevated pill boxes, clear of the curve
+  - markArea splits the duration axis at the computed tier crossings, so region boundaries
+    follow the data
+  - Total annual energy (6.93 TWh) is computed from the data
+  - Chrome threaded through theme tokens; both renders theme-correct
   weaknesses:
-  - Two helper functions (hexAlpha, rnd) break strict KISS structure; hexAlpha conversion
-    could be inlined or precomputed as top-level variables rather than a function
-  - Tick and annotation labels at 13px are slightly below the recommended 14px from
-    the echarts style guide, marginally reducing mobile readability at 400px viewport
-    width
+  - 'VQ-01 (both): tick and tier labels at 13px, below the library prompt''s 14px
+    reference → 14px (+1px). Likely cause: axisLabel and markLine label fontSize:
+    13.'
+  - 'VQ-01 (dark): "Peak Load" (red at 0.85 alpha on the red tint) and "Base Load"
+    (blue on the slate tint) read with low contrast on the dark page → light ink or
+    a lighter tint of each hue. Likely cause: graphic fill = hexAlpha(palette[i],
+    0.85) in both themes.'
+  - 'SC-03 (both): the load axis starts at 300 MW, so the area under the curve does
+    not read as the year''s energy (C2) → yAxis min 0 (-300 MW). Likely cause: yAxis
+    min: 300.'
+  - 'SC-02 (both): the region fills are full-height markArea bands that also tint
+    the space above the curve, so the area under the curve is not filled as three
+    regions (C3) → fill only under the curve, split at the tier crossings. Likely
+    cause: markArea spans the whole y range; use areaStyle with a piecewise visualMap
+    on dimension 0.'
+  - 'DQ-03 (both): the peak region above the 900 MW tier covers about 2,990 h, 34
+    % of the year, not the brief spikes the Notes describe → a peak tier crossed within
+    a few hundred hours (about -2,500 h). Likely cause: PEAK_CAP = 900 against a profile
+    that stays above 900 MW for a third of the year.'
+  - 'Suggestion: anchor the region labels in data coordinates (markArea label) instead
+    of graphic percentages, so they follow the regions when the data changes.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 surface — correct anyplot light theme background, not pure white
-      Chrome: Title "line-load-duration · javascript · echarts · anyplot.ai" centered in dark ink, clearly readable; Y-axis label "Load (MW)" and X-axis label "Duration (hours per year)" in dark-soft ink; tick labels (300–1,350 on Y, 0–8,760 on X) in dark-soft ink; all text clearly readable against the light background
-      Data: Monotonically decreasing load duration curve in brand green #009E73 (palette[0]); three shaded regions — salmon-pink (matte red palette[4] at 13% alpha) for peak load, warm beige (ochre palette[3] at 13% alpha) for intermediate, light steel-blue (blue palette[2] at 13% alpha) for base load; two horizontal dashed lines at 900 MW ("Intermediate cap: 900 MW") and 600 MW ("Base cap: 600 MW") with labeled pill boxes at right edge; region labels "Peak Load", "Intermediate", "Base Load" in matching palette colors; "Total annual energy: 6.93 TWh" annotation in center-lower area
-      Legibility verdict: PASS — all text clearly readable against the warm off-white background; no light-on-light issues
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title "line-load-duration · javascript · echarts · anyplot.ai" centred in dark ink; y-axis "Load (MW)" from 300 to 1,350, x-axis "Duration (hours per year)" 0–8,760; subtle horizontal grid; all text readable.
+      Data: green #009E73 curve falling monotonically from ~1,225 MW to ~380 MW; three full-height tinted bands (matte red 0–~2,990 h, ochre ~2,990–~6,980 h, blue ~6,980–8,760 h); region labels "Peak Load", "Intermediate", "Base Load" in matching hues at staggered heights; dashed lines at 900 MW and 600 MW with pill labels in the right margin; "Total annual energy: 6.93 TWh" in the lower middle.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 surface — correct anyplot dark theme background, not pure black
-      Chrome: Title in light off-white ink clearly readable; Y-axis and X-axis labels in lighter ink-soft tone; tick labels in light secondary tone; all text clearly readable against the dark background; no dark-on-dark failures observed; dashed line labels ("Intermediate cap: 900 MW", "Base cap: 600 MW") show light text on elevated dark background box — readable
-      Data: Brand green #009E73 load duration curve is identical to the light render — same hue, confirming data colors are unchanged between themes; region fills use the same palette members (matte red, ochre, blue) at 20% alpha in dark mode (slightly higher than 13% in light mode for better contrast visibility); region labels "Peak Load", "Intermediate", "Base Load" in respective palette colors at 85% alpha — all readable against the dark background
-      Legibility verdict: PASS — all text clearly readable against the warm near-black background; chrome correctly flips while data colors remain identical to light render
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis names and ticks in light ink; tier labels light on dark pills; no dark-on-dark chrome.
+      Data: same #009E73 curve as light; fills at higher alpha; region labels keep their hues at 0.85 alpha, so "Peak Load" (red on the dark red tint) and "Base Load" (blue on the slate tint) read with low contrast.
+      Legibility verdict: PASS (region labels low-contrast but readable)
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 6
         max: 8
-        passed: true
-        comment: All sizes explicitly set with good hierarchy (title 22px, axis names
-          16px, tick labels 13px); tick labels at 13px slightly below recommended
-          14px, marginally reduces mobile readability
+        passed: false
+        comment: Ticks and tier labels at 13px, below the 14px reference; dark region
+          labels low-contrast on their own tints (defect lines)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping elements; region labels, capacity line labels, and
-          energy annotation all clear
+        comment: Region labels, energy total and tier labels all clear
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Line width 3px appropriate for 8760-point dense dataset; showSymbol:false
-          correct; region fills at low alpha don't obscure the line
+        comment: 3px line without symbols suits 8,760 points
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: CVD-safe Imprint palette; three region colors from separate perceptual
-          hue families (red, yellow, blue)
+        comment: Distinct hue families plus direct labels
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; generous margins (105/185/88/88); chart fills
-          canvas effectively; no content cut off
+        comment: Canvas used well, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Y-axis: ''Load (MW)'', X-axis: ''Duration (hours per year)'' — both
-          descriptive with units'
+        comment: Descriptive axis titles with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Main line uses palette[0]=#009E73 (brand green); region fills use
-          Imprint palette members with semantic justification; transparent background
-          uses pageBg token; all chrome theme-adaptive
+        comment: 'Curve #009E73, Imprint fills, theme-correct backgrounds'
     design_excellence:
-      score: 13
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -111,25 +112,21 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above generic defaults: semantic color choices for regions, subtle
-          fills, professional engineering visualization style with clean layout'
+        comment: Region labels in their fill hues; tier labels in elevated pill boxes
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Y-axis grid only (no vertical), no tick marks shown, generous whitespace,
-          subtle fill alpha; clearly above minimal defaults
+        comment: Theme-specific fill alpha; labels staggered along the curve's descent
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Color-coded regions guide interpretation of peak/intermediate/base
-          load; capacity tier lines provide context; total energy annotation adds
-          quantitative insight; viewer immediately reads the load structure
+        passed: false
+        comment: Regions, tiers and total are what the Notes prescribe
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -137,32 +134,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct load duration curve: line chart with values sorted descending,
-          monotonically decreasing'
+        comment: Sorted descending load duration curve
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 'All spec features present: monotonic curve, three shaded regions,
-          horizontal dashed capacity lines with labels, region labels on plot, total
-          energy annotation'
+        passed: false
+        comment: 'C3 partly missed: full-height bands instead of the area under the
+          curve (defect line)'
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: X=duration hours (0-8760), Y=load in MW; data sorted descending;
-          peak ~1200 MW, base ~380 MW
+        passed: false
+        comment: Load axis starts at 300 MW, so the area under the curve does not
+          read as energy (C2; defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'line-load-duration · javascript · echarts · anyplot.ai' correct;
-          regions labeled directly on plot (no redundant legend needed)
+        comment: Mandated title; direct labels
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -170,80 +164,80 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full 8760-hour annual profile; all three load regions shown; capacity
-          tiers at 600 and 900 MW; total energy calculation
+        comment: All aspects shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Mid-sized utility annual load profile; plausible seasonal and daily
-          patterns via LCG-seeded simulation; neutral engineering domain
+        comment: Mid-sized utility load; neutral
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Peak ~1200 MW, base ~380 MW, total 6.93 TWh; load factor ~55% — physically
-          realistic for a mid-sized utility
+        passed: false
+        comment: Checked peak ~1,225 MW, minimum ~380 MW, 6.93 TWh computed from the
+          data; peak tier covers ~2,990 h, 34% of the year (defect line)
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Two helper functions (hexAlpha, rnd) break strict KISS; both serve
-          legitimate purposes (RNG seeding, color conversion) but could be inlined
+        comment: Top to bottom; short helpers hexAlpha and the seeded rnd
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic LCG with seed 42 ensures reproducible data generation
+        comment: Seeded LCG (42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; uses window globals (echarts, ANYPLOT_TOKENS, ANYPLOT_THEME)
-          appropriately
+        comment: No imports
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, well-organized; no fake interactive elements; appropriate
-          complexity for the visualization
+        comment: Appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: animation:false set; echarts.init without explicit size; no devicePixelRatio;
-          correct ECharts API usage
+        comment: '#container, animation:false'
     library_mastery:
-      score: 9
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 3
         max: 5
         passed: true
-        comment: Expert use of markLine, markArea, and graphic components — all idiomatic
-          ECharts patterns; showSymbol:false correct for dense data
+        comment: 'Default: line series with markLine/markArea, graphic text for labels'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
         passed: true
-        comment: markArea within series for semantic region shading is distinctly
-          ECharts (not easily replicated in other libs); markLine with custom label
-          formatters; graphic component for overlay text annotations
+        comment: Series-level markArea regions and markLine with styled label pills
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  last_kept:
+    pr: 21025
+    code: criterion_below
+    note: '#21025 was kept because it scored below the live version''s re-score on
+      these criteria: CQ-04 1 < 2: Lines 143–156: a zero-size scatter series used
+      only to carry text labels, a stand-in for markArea''s own label (defect line).
+      Do not score lower than the live version on them.'
 impl_tags:
   dependencies: []
   techniques:

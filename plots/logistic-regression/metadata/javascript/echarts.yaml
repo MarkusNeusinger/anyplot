@@ -2,11 +2,11 @@ library: echarts
 language: javascript
 specification_id: logistic-regression
 created: '2026-09-02T02:08:28Z'
-updated: '2026-09-02T02:23:54Z'
+updated: '2026-12-13T20:34:59Z'
 generated_by: claude-sonnet
-workflow_run: 33581568965
+workflow_run: 49159871805
 issue: 3550
-language_version: 22.23.2
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/logistic-regression/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/logistic-regression/javascript/echarts/plot-dark.png
@@ -15,124 +15,111 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/logistic-
 quality_score: 89
 review:
   strengths:
-  - Real logistic regression fitted in-browser via full-batch gradient descent, with
-    the 95% confidence band derived analytically from the inverted Fisher information
-    matrix (not a decorative approximation)
-  - Confidence band implemented with the idiomatic ECharts stacked-area trick (invisible
-    lower series + visible band-height series) — a genuinely library-specific technique,
-    not a generic fill
-  - Threshold crossing (p = 0.5) is both drawn (dashed markLine) and located (markPoint
-    with an 'x ≈ 10.4' label), and the fitted equation plus accuracy are surfaced
-    in the subtitle exactly as the spec's 'consider displaying coefficients/accuracy'
-    note suggests
-  - Data points are y-jittered around 0/1 with alpha 0.6 exactly as specified, and
-    both classes read clearly against the Imprint palette with the first series correctly
-    on brand green
-  - 'Both light and dark renders are theme-correct: identical data colors, correct
-    backgrounds, fully legible chrome with no dark-on-dark or light-on-light failures'
+  - Real logistic fit in the browser with a 95% band from the inverted Fisher information
+    on the logit scale, so the band widens toward the sparse ends
+  - Confidence band built with ECharts' stacked line areas (invisible lower bound
+    + band-height series), with its own '95% CI' rect legend entry
+  - Threshold drawn as a dashed markLine and the crossing marked with a markPoint
+    on the curve series
+  - Points jittered on y only with alpha 0.6 and page-colored outlines; dense stretches
+    read darker in both themes
+  - Probability axis padded for the jitter while its labels stay within 0–1 through
+    an axisLabel formatter
+  - Theme-correct chrome in both renders with identical Imprint class colors (#009E73
+    first)
   weaknesses:
-  - xAxis.axisLine renders at the y=0 crossing (ECharts' default onZero:true for a
-    value/value grid) instead of at the bottom of the grid, so a solid inkSoft-colored
-    line cuts straight through the 'Not Converted' scatter cluster in both renders
-    — set xAxis.axisLine.onZero = false to keep the line pinned to the grid's bottom
-    edge and remove the chrome/data collision.
-  - The two classes are distinguished by color alone (both use the same circle symbol)
-    — acceptable given the strong hue contrast on the Imprint palette, but a differing
-    symbol (e.g. triangle vs circle) would add a redundant non-color channel for full
-    CVD robustness.
-  - 'Only cosmetic: legend swatch line icon for ''Fitted Probability'' includes a
-    symbol dot even though the series itself uses symbol:''none'' on the curve, a
-    minor inconsistency between legend and rendered series.'
+  - 'Suggestion: tighten the empty band between the legend and the plot top (grid.top
+    190) so the drawing gains height.'
+  - 'Suggestion: a second symbol shape for Converted would add a non-color channel
+    to the class split.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1), matches spec.
-      Chrome: Title "Marketing Conversion · logistic-regression · javascript · echarts · anyplot.ai" in dark ink, subtitle with fitted equation and accuracy in softer ink, legend with three entries (Not Converted, Converted, Fitted Probability) all in dark ink. Axis names ("Ad Exposures per Week", "Probability") and tick labels are dark/soft-ink and clearly legible. Gridlines are light and subtle.
-      Data: Green (#009E73) "Not Converted" points jittered around y≈0, purple/lavender "Converted" points jittered around y≈1, both at alpha 0.6. A steel-blue sigmoid curve (palette[2]) rises from lower-left to upper-right with a light blue-gray 95% confidence band around it, widest at the extremes and narrowest near the midpoint. A black dashed horizontal line marks p = 0.5, and a marked point with label "x ≈ 10.4" shows where the curve crosses the threshold.
-      Legibility verdict: PASS — all text is clearly readable against the light background; only artifact is the x-axis line rendered at y=0 crossing through the green scatter cluster, which is a layout choice, not a legibility failure.
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'Marketing Conversion · logistic-regression · javascript · echarts · anyplot.ai' in dark ink, subtitle 'Fitted: p = σ(-3.92 + 0.38·x) · Accuracy: 88%' in soft ink, centered legend (Not Converted, Converted, Fitted Probability, 95% CI), axis names 'Ad Exposures per Week' and 'Probability', x ticks 0–30, y ticks 0–1 only (padding past 0 and 1 unlabelled); subtle grid.
+      Data: green #009E73 Not Converted points jittered around 0, lavender Converted points around 1, semi-transparent with page-colored outlines; blue S-curve with a grey-blue 95% band widening at the ends; dark dashed line at p = 0.5 labelled 'p = 0.5'; marker labelled 'x ≈ 10.4' at the crossing.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17), matches spec.
-      Chrome: Same title/subtitle/legend text now rendered in light ink, fully legible against the dark background. Axis names and tick labels use a lighter soft-ink tone with good contrast. Gridlines are dark gray, subtle but visible.
-      Data: Data colors (green, purple, steel-blue curve, confidence band) are identical to the light render — only the chrome (background, text, grid, axis lines) flips to dark-theme tokens, band takes on a darker navy tint appropriate to the dark surface.
-      Legibility verdict: PASS — no dark-on-dark text; all title/axis/tick/legend/annotation text remains clearly visible. Same y=0 axis-line-through-data artifact present in both renders (a onZero default, not a theme bug).
+      Background: warm near-black #1A1A17.
+      Chrome: same title, subtitle, legend and axis text in light ink; ticks in light soft ink; grid subtle but visible. No dark-on-dark text.
+      Data: class and curve colors identical to the light render; band a dark navy tint of the curve color, dashed threshold line light grey; legend '95% CI' swatch matches the band.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes; title fontsize correctly scaled
-          down for the long descriptive+mandated title
+        comment: Title (scaled for the long prefix), subtitle 16, legend 16, axis
+          names 18 and ticks 14 all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: No text-on-text overlap; xAxis onZero line crosses the 'Not Converted'
-          scatter cluster (chrome/data collision, not text)
+        comment: No text collisions; 'p = 0.5' and 'x ≈ 10.4' labels sit clear of
+          the points
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Markers sized appropriately for 180 points at alpha 0.6; curve and
-          band clearly visible, slightly muddied by the stray axis line near y=0
+        comment: 180 points at size 10, alpha 0.6 with page-colored outlines; 3 px
+          curve and band clearly visible in both themes; legend glyphs match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/purple pairing has strong contrast and is not a red-green-only
-          signal
+        comment: Green vs purple classes separate for CVD; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Good proportions, no clipping/overflow; onZero axis line is a minor
-          layout blemish
+        comment: Plot fills the canvas, nothing clipped, canvas 3200x1800
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis names, mandated title format
+        comment: '''Ad Exposures per Week'' and ''Probability'' are descriptive'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First categorical series is #009E73, Imprint palette used throughout,
-          correct theme backgrounds in both renders'
+        comment: 'Not Converted on #009E73, Imprint order for classes and curve, correct
+          backgrounds in both themes'
     design_excellence:
-      score: 15
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Subtitle with fitted equation/accuracy, markPoint/markLine annotations
-          go well beyond generic defaults
+        passed: false
+        comment: Title/subtitle hierarchy with the softer-ink equation line; band
+          tinted in the curve's own color
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: No spines, subtle grid, generous whitespace; onZero axis line through
-          data cluster is a refinement flaw
+        passed: false
+        comment: Page-colored point outlines and an inkSoft dashed threshold kept
+          subordinate to the curve
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 4
         max: 6
-        passed: true
-        comment: Clear focal point on the sigmoid curve and threshold crossing, coefficients
-          contextualize the fit
+        passed: false
+        comment: 'Chose the threshold crossing as focal point: markPoint labelled
+          ''x ≈ 10.4'' where the curve meets p = 0.5'
     spec_compliance:
       score: 15
       max: 15
@@ -142,27 +129,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct sigmoid logistic regression curve
+        comment: Logistic regression curve with points, band and threshold
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Jittered points, CI band, threshold line, distinct class colors,
-          coefficient annotation all present
+        comment: Jittered points with alpha 0.6, smooth solid curve, semi-transparent
+          95% band, dashed 0.5 line, coefficients and accuracy shown; C1–C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X/Y mapping correct, full data range shown
+        comment: Points at their exact x, jitter on y only (asked for); y axis padded
+          for the jitter but labelled only 0–1
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format with descriptive prefix, legend labels
-          match series
+        comment: Title in mandated format with descriptive prefix; legend keys both
+          classes, the curve and the 95% CI band
     data_quality:
       score: 15
       max: 15
@@ -172,19 +160,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Points, curve, CI band, threshold all shown
+        comment: Both classes, overlap in the middle, sparse tails with a widening
+          band
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Marketing conversion vs ad exposures is realistic and neutral
+        comment: Ad exposures vs conversion is a plausible, neutral marketing scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: N=180 within recommended range, plausible exposure/accuracy values
+        comment: 'Checked: fitted -3.92 + 0.38x close to the generating -3.5 + 0.35x;
+          crossing 3.92/0.38 ≈ 10.3 matches the ''x ≈ 10.4'' label; accuracy 88% plausible;
+          no Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -194,13 +185,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, only the necessary LCG/sigmoid helper functions
+        comment: Reads top to bottom; only the makeLcg/sigmoid helpers
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG (seed=42)
+        comment: Fixed-seed LCGs (42, 7)
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -212,40 +203,47 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Genuine gradient-descent fit and Fisher-information CI, no fake functionality
+        comment: Gradient-descent fit and Fisher-information band are allowed hand
+          computations (ECharts has no regression)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation disabled
+        comment: Mount-node contract, animation off, current API
     library_mastery:
-      score: 8
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Correct mount/init pattern; onZero axis-line default left unhandled
+        passed: false
+        comment: 'Value/value grid, stacked line areas for the band, markLine for
+          the threshold, onZero: false for the x axis line'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 3
         max: 5
-        passed: true
-        comment: Stacked invisible-lower + band-height series for the confidence band,
-          markLine + markPoint combo
+        passed: false
+        comment: Stacked invisible-lower + band-height areas and markLine/markPoint
+          attached to the curve series
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-13T20:32:00Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - layer-composition
+  - html-export
   patterns:
   - data-generation
-  - iteration-over-groups
+  - explicit-figure
   dataprep:
   - regression
-  - normalization
   styling:
   - alpha-blending
+  - edge-highlighting

@@ -2,134 +2,138 @@ library: echarts
 language: javascript
 specification_id: line-training-load-pmc
 created: '2026-06-13T21:10:25Z'
-updated: '2026-06-13T21:37:45Z'
+updated: '2026-12-13T20:23:14Z'
 generated_by: claude-sonnet
-workflow_run: 27478772839
+workflow_run: 49158476118
 issue: 8646
-language_version: 22.22.3
-library_version: 5.5.1
+language_version: 22.23.5
+library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-training-load-pmc/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-training-load-pmc/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-training-load-pmc/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-training-load-pmc/javascript/echarts/plot-dark.html
-quality_score: 91
+quality_score: 84
 review:
   strengths:
-  - 'Perfect spec compliance: all PMC features implemented correctly (CTL/ATL/TSB/TSS,
-    dual y-axis, two-toned TSB area, TSB=0 reference line, secondary axis)'
-  - Two-tone TSB (positive blue / negative matte-red) is a sophisticated and elegant
-    response to the spec's 'ideally two-toned' requirement, using correct Imprint
-    semantic color for negative form
-  - Phase annotations (Base/Intensity/Peak/Taper) via markArea with subtle background
-    shading create excellent narrative context and data storytelling unique to ECharts
-  - Deterministic xorshift LCG (seed=12345) produces physiologically realistic training
-    data with proper 42-day/7-day EWMA calculations and a realistic taper phase
-  - 'Correct Imprint palette usage throughout: brand green #009E73 for CTL (first
-    series rule), lavender for ATL, blue for positive TSB, matte red semantic anchor
-    for negative form, muted inkSoft for TSS bars'
+  - Two-tone TSB area split into positive and negative series on a secondary axis,
+    with an Imprint blue / matte-red pairing that reads in both themes
+  - 'Clear weight hierarchy: thick brand-green CTL, thinner lavender ATL, muted translucent
+    TSS bars behind'
+  - Load axis rounded to a whole tick step (0–180 by 30) and the zero markLine label
+    hidden, so both axes read cleanly
+  - 'Correct PMC math: 42/7-day EWMA and TSB from previous-day CTL − ATL, with a phased
+    build and taper'
+  - 'Idiomatic ECharts: dual yAxisIndex, series-attached markLine for TSB = 0, legend.data
+    to keep the helper series out of the legend'
   weaknesses:
-  - Phase shading opacity (0.04) is essentially invisible in the dark render — consider
-    branching on isDark to increase to 0.07-0.08 for the dark theme so the phase regions
-    remain visible
-  - markArea and markLine annotation labels use fontSize 10 (CSS px, so 20 native
-    px at 2x DPR) — slightly small; 11-12px would improve legibility at smaller viewport
-    widths without overcrowding
-  - 'Axis lines are kept visible (axisLine: { show: true }) — removing the right/top
-    axis lines or reducing their opacity would add visual refinement toward the L-shaped
-    frame style'
+  - 'SC-02 (both): the daily TSS bars run the full height of the load axis, up to
+    ~158 of 180, through the TSB fill and both lines instead of sitting near the bottom
+    as the Notes ask (C3) → keep the bars in roughly the lower quarter of the plot.
+    Likely cause: TSS bars on yAxisIndex 0 with CTL/ATL; give them their own hidden
+    y axis with max ≈ 4× the TSS maximum.'
+  - 'SC-04 (both): the matte-red negative-form fill has no legend key, and the Form
+    (TSB) entry shows a solid blue dot rather than the translucent fill → key both
+    tones (e.g. ''Form (TSB) +'' / ''Form (TSB) −'') with area-style swatches. Likely
+    cause: the ''_tsb_neg'' series left out of legend.data and legend icon defaulting
+    to the line series symbol.'
+  - 'Suggestion: the vertical ''Peak'' marker label at the foot of the peak-fitness
+    line sits on the TSS bars and repeats the ''Peak'' phase name in the Taper band;
+    a distinct label such as ''Peak CTL'' at the top would read more clearly.'
+  - 'Suggestion: the Taper phase band stops about a week before the last date, leaving
+    an unshaded strip at the right edge.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white surface (#FAF8F1) — correct, not pure white.
-      Chrome: Title "Training Load PMC · line-training-load-pmc · javascript · echarts · anyplot.ai" appears at top center in dark ink at a scaled font size (~20px CSS, appropriate for the long string). Left y-axis label "Load (TSS units)" and right y-axis label "Form (TSB)" both readable. X-axis tick labels (Dec 16 → Jun 2) rendered in t.inkSoft at 13px CSS, clearly readable. Legend at bottom shows all four series correctly labeled.
-      Data: Brand green (#009E73) CTL/Fitness line (3.5px smooth) rises from ~38 to ~85 across the 180-day block. Lavender (#C475FD) ATL/Fatigue line (2.5px) shows higher volatility as expected from 7-day EWMA. Two-toned TSB: positive region filled in blue (#4467A3, opacity 0.45) above the zero line; negative region in matte red (#AE3030, opacity 0.40) below — two large red areas dominate Feb–May as the athlete accumulated fatigue. Muted gray daily TSS bars (opacity 0.35) form the background layer. Subtle phase shading (opacity 0.04) with italic labels "Base / Intensity / Peak / Taper" provide training phase context. Dashed vertical line marks peak CTL with "Peak" label.
-      Legibility verdict: PASS — all text readable against light background; no light-on-light failures.
+      Background: warm off-white #FAF8F1, plot area lightly tinted by phase bands.
+      Chrome: bold dark title 'Training Load PMC · line-training-load-pmc · javascript · echarts · anyplot.ai' centered; left axis 'Load (TSS units)' 0–180 by 30, right axis 'Form (TSB)' −40..30; date ticks Dec 16 … Jun 2; legend at bottom (Fitness (CTL), Fatigue (ATL), Form (TSB) dot, Daily TSS). Italic phase labels Base/Intensity/Peak/Taper at top. All readable.
+      Data: brand-green #009E73 CTL line rising ~38→81 then easing in the taper; lavender ATL spikier, peaking ~107; TSB as translucent blue above and matte-red below a dashed zero line, turning strongly positive in the taper; grey thin TSS bars at 0.35 opacity reaching up to ~158; dashed green vertical line at peak CTL with a small rotated 'Peak' label at the bottom.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct, not pure black.
-      Chrome: Title, axis labels, tick labels, and legend all rendered in light ink (t.ink / t.inkSoft) that reads cleanly against the dark surface. No dark-on-dark failures observed. Both y-axis labels and x-axis tick labels are clearly visible.
-      Data: Data colors are identical to the light render — brand green CTL, lavender ATL, blue positive TSB area, matte red negative TSB area, gray muted TSS bars. Colors read correctly on the dark surface. Phase shading at opacity 0.04 is essentially invisible in dark mode (very minor). The blue positive TSB region at the taper phase (late May/June) stands out clearly against the dark background as a bright recovery signal.
-      Legibility verdict: PASS — all text readable against dark background; no dark-on-dark failures detected.
+      Background: warm near-black #1A1A17, phase bands slightly lighter grey.
+      Chrome: title, axis names, ticks and legend in light ink; no dark-on-dark text.
+      Data: same green, lavender, blue and red as light; fills read as dim navy and maroon but clearly distinct; grey TSS bars visible; dashed zero line visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set; title scaled to length; annotation/phase
-          labels at fontSize 10 CSS (20 native px at 2x) are slightly small but visible
+        comment: Explicit sizes (title scaled ~22px, ticks 13px, legend 14px, annotations
+          12px), all at or above the style-guide reference; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlaps with other text or data elements
+        comment: No text collides with text; the zero markLine label is hidden so
+          the right axis '0' reads cleanly
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: CTL/ATL lines clearly visible; TSB areas well-styled; TSS bars appropriately
-          muted at opacity 0.35
+        comment: CTL 3.5px and ATL 2.5px lines clear over 180 days; fills and muted
+          bars visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette applied; blue vs. matte-red TSB two-tone is CVD-distinguishable
+        comment: Green/lavender lines and blue/red fills separate by hue and lightness;
+          sign also readable from position against zero
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; grid with 80/90/80/62 margins well-proportioned;
-          legend at bottom does not overlap data
+        comment: 3200x1800 landscape; plot fills the canvas, legend and both axis
+          names fit
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Load (TSS units) and Form (TSB) both descriptive with units
+        comment: '''Load (TSS units)'' and ''Form (TSB)'' name what each axis carries'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73 (brand green); Imprint palette positions 1-3
-          for CTL/ATL/TSB+; matte red semantic anchor for negative TSB; backgrounds
-          #FAF8F1/#1A1A17; chrome theme-adaptive in both renders'
+        comment: 'CTL #009E73 first, ATL lavender, TSB+ Imprint blue, TSB- matte red
+          semantic anchor; #FAF8F1/#1A1A17 backgrounds, theme-adaptive chrome'
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Two-tone TSB and phase annotations elevate above default (4); visual
-          hierarchy intentional (CTL 3.5px > ATL 2.5px > muted TSS bars); not yet
-          'strong design' (6)
+        passed: false
+        comment: 'Deliberate weight hierarchy: CTL 3.5px over ATL 2.5px over muted
+          0.35-opacity TSS bars; title size scaled to its length'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Grid subtle via t.grid token; tick marks hidden; TSS bars muted;
-          phase shading very subtle; axis lines still visible (not removed)
+        passed: false
+        comment: Load-axis max rounded to a whole 30-step tick, axis ticks hidden,
+          zero markLine label suppressed, muted bars kept behind the lines
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Phase annotations and peak CTL vertical line provide good training
-          narrative; two-tone TSB communicates form state immediately; effective visual
-          hierarchy
+        passed: false
+        comment: Training-phase bands (Base/Intensity/Peak/Taper) and a peak-fitness
+          marker frame the build-to-taper story; the 'Peak' marker label sits in the
+          Taper band next to a 'Peak' phase label, which muddles it
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -137,31 +141,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct PMC chart: CTL/ATL smooth lines on primary axis, two-toned
-          TSB area on secondary axis, TSS bars'
+        comment: 'PMC: CTL/ATL lines, two-tone TSB area on secondary axis, daily TSS
+          bars, shared date axis'
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 'All features present: CTL/ATL EWMA lines, two-toned TSB (positive
-          blue/negative red), daily TSS bars, shared date x-axis, legend, TSB=0 reference
-          line, secondary y-axis'
+        passed: false
+        comment: 'C3 missed: TSS bars span the full load axis (up to ~158 of 180)
+          instead of sitting near the bottom (defect line); C1, C2, C4, C5 met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Correct dual-axis mapping; CTL smoother than ATL (42-day vs 7-day
-          EWMA clearly visible)
+        comment: Marks at their values; load axis 0–180 in 30 steps, form axis −40..30
+          with zero marked
       - id: SC-04
         name: Title & Legend
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Title 'Training Load PMC · line-training-load-pmc · javascript ·
-          echarts · anyplot.ai' follows {Descriptive} · {spec-id} · {lang} · {lib}
-          · anyplot.ai; legend correctly names all 4 series
+        passed: false
+        comment: Title format correct; the red negative-form fill has no legend key
+          and the Form (TSB) entry shows a solid dot, not the fill (defect line)
     data_quality:
       score: 15
       max: 15
@@ -171,22 +173,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Full PMC feature set: fitness buildup, fatigue spikes, form oscillations,
-          phase structure, taper recovery — all clearly visible'
+        comment: Fitness build, fatigue spikes above CTL, long negative form and taper
+          turning positive are all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 180-day endurance training block with realistic CTL/ATL/TSS values;
-          physiologically correct taper with rising TSB at end
+        comment: 180-day endurance block Dec–Jun with rest days, Sunday off, phased
+          build and taper
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: CTL 30-85, ATL 25-115, TSB -35 to +30, TSS 0-175 are all realistic
-          endurance athlete ranges for a 6-month build
+        comment: 'Checked in code: CTL/ATL as 42/7-day EWMA, TSB = previous-day CTL
+          − ATL; render shows CTL ~38→81, ATL ~25→107, TSB −36..+30, TSS 0–158, plausible'
     code_quality:
       score: 10
       max: 10
@@ -196,66 +198,64 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes; clean data generation then single chart.setOption
-          call
+        comment: 'Top-to-bottom: constants, data, derived arrays, one setOption; only
+          the seeded rand helper'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic xorshift LCG with fixed seed=12345; identical output
-          on every render
+        comment: Seeded xorshift, seed 12345
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Uses globals only (echarts, window.ANYPLOT_TOKENS, window.ANYPLOT_THEME)
-          — no unnecessary imports
+        comment: Only harness globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean tsbPos/tsbNeg split; legend.data array correctly hides _tsb_neg
-          from legend; good comments explaining design choices
+        comment: Appropriate complexity; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Current ECharts 5.5.1 API; harness produces plot-{theme}.html + .png
-          correctly
+        comment: 'Renders into #container, animation false, current ECharts 5 API'
     library_mastery:
-      score: 9
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Expertly uses dual yAxisIndex, markLine, markArea, and legend.data
-          control — all idiomatic ECharts patterns
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
-        passed: true
-        comment: markArea for phase background shading with labels is a distinctive
-          ECharts-specific feature; dual-axis, two-tone split series, and markLine
-          zero reference also ECharts-idiomatic
+        passed: false
+        comment: Dual yAxis with yAxisIndex, series-attached markLine for the zero
+          reference, legend.data to hide the helper negative series
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Nothing beyond the library prompt's baseline for what the spec asks;
+          markArea phases are an addition
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-13T20:19:33Z'
 impl_tags:
   dependencies: []
   techniques:
   - twin-axes
   - annotations
-  - html-export
-  - custom-legend
+  - layer-composition
   patterns:
   - data-generation
   dataprep:
-  - time-series
+  - rolling-window
   styling:
   - alpha-blending
+  - minimal-chrome

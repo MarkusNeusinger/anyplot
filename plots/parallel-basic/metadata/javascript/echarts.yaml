@@ -2,134 +2,125 @@ library: echarts
 language: javascript
 specification_id: parallel-basic
 created: '2026-07-24T11:08:00Z'
-updated: '2026-07-24T11:21:53Z'
+updated: '2026-12-13T21:09:38Z'
 generated_by: claude-sonnet
-workflow_run: 30088046685
+workflow_run: 49163464836
 issue: 820
-language_version: 22.23.1
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/parallel-basic/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/parallel-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/parallel-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/parallel-basic/javascript/echarts/plot-dark.html
-quality_score: 89
+quality_score: 83
 review:
   strengths:
-  - 'Both attempt-1 weaknesses are fixed: RUNS_PER_OPTIMIZER cut to 16 (48 total lines
-    vs. previous 90), and Hidden Units axis now has an explicit max:500 so the crowded
-    512/500 boundary tick is gone'
-  - Deliberate back-to-front draw order (SGD, RMSprop, Adam) with Adam pinned to higher
-    opacity (0.6 vs 0.32) and width (2.2 vs 1.5) so its validation-accuracy edge reads
-    clearly on top of the crossing mesh
-  - 'Correct plot type: idiomatic ECharts parallel-coordinate system built from a
-    dim-mapped parallelAxis array with a matching parallel series'
-  - Learning Rate axis uses a log scale with a custom exponential tick formatter,
-    appropriate for a 1e-4..1e-1 range
-  - Deterministic, seeded data generation (fixed-seed LCG(42)) with no external RNG
-    dependency
-  - 'Correct Imprint palette order and identity: Adam=#009E73 (brand green, always-first),
-    RMSprop=lavender, SGD=blue, identical across both themes'
-  - Theme-adaptive chrome correctly threaded through window.ANYPLOT_TOKENS for title,
-    legend, axis names, tick labels, axis lines, and tooltip
-  - Realistic, neutral ML hyperparameter-search dataset matching the spec's own suggested
-    application
-  - Title format exactly matches the mandated pattern
+  - 'Idiomatic ECharts parallel coordinate system: dim-mapped parallelAxis array with
+    a shared parallelAxisDefault and one native type: ''parallel'' series per optimizer
+    with straight segments (smooth: false)'
+  - 'axisFor() derives every axis from the data: a native log axis with exponent ticks
+    for the learning rate (spans >= 2 decades), scale: true for the others, so the
+    accuracy lines spread over 66-84'
+  - Three optimizers as equal plain polylines at opacity 0.4, so overlapping bundles
+    read darker without any highlighted series
+  - Theme tokens threaded through title, legend, axis names, ticks, axis lines and
+    tooltip; both renders theme-correct with identical Imprint colors
+  - Native emphasis lineStyle and tooltip give hover inspection of single runs in
+    the HTML view
+  - Realistic, neutral ML hyperparameter-search scenario from a fixed-seed LCG
   weaknesses:
-  - Middle axes (Batch Size -> Dropout Rate -> Hidden Units) still show a dense crossing
-    mesh from the RMSprop/SGD lines even at reduced opacity (0.32); a further nudge
-    to ~0.22-0.28 for the non-Adam series would help
-  - 'Design Excellence is still close to a well-configured default: the highlight
-    trick helps storytelling but lacks an additional bespoke touch (per-axis banding,
-    a subtitle naming the insight, or axis reordering by correlation)'
-  - Library Mastery usage is solid but not highly distinctive; consider surfacing
-    more ECharts-specific parallel-coordinate features (e.g. inactiveOpacity, brushing
-    config in the HTML view)
+  - 'VQ-02 (both): polylines run straight through the axis tick labels where they
+    converge on an axis (Batch Size "250" and "50", Dropout "0.3"/"0.4", Hidden Units
+    "400"), so those labels sit under several translucent strokes → keep the tick
+    text clear of the strokes. Likely cause: axisLabel has no page-colored backgroundColor/padding
+    (or textBorderColor: t.pageBg) to separate the label from the lines crossing it.'
+  - 'Suggestion: ordering the axes so Val Accuracy sits next to its strongest driver
+    (learning rate) would make that relationship easier to read, as the Notes allow.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1, not pure white.
-      Chrome: Title centered in dark ink, fully readable. Legend (Adam/RMSprop/SGD) below title with dark text and colored swatches. All five axis names (Learning Rate, Batch Size, Dropout Rate, Hidden Units, Val Accuracy (%)) dark ink and legible. Tick labels lighter soft-ink gray, legible on every axis. Hidden Units axis top tick now reads a clean "500" with even spacing to 0 (previous crowded 512/500 pair resolved).
-      Data: Green (#009E73, Adam) drawn last/on top at higher opacity (0.6) and width (2.2); lavender (RMSprop) and blue (SGD) drawn underneath at lower opacity (0.32)/width (1.5). Adam's brighter, thicker lines are traceable through the crossing mesh and cluster toward the top of Val Accuracy, making the "Adam wins" story readable.
+      Background: Warm off-white, consistent with #FAF8F1.
+      Chrome: Title "parallel-basic · javascript · echarts · anyplot.ai" centered in dark ink; legend Adam / RMSprop / SGD with line swatches below it. Five evenly spaced vertical axes named Learning Rate (log, 1e-4..1e-1), Batch Size (0-300), Dropout Rate (0-0.5), Hidden Units (0-500), Val Accuracy (%) (66-84, ticks every 3). Names in dark ink at 16, ticks in soft ink at 14, all readable. No grid. Nothing clipped.
+      Data: 48 straight polylines, Adam #009E73, RMSprop lavender, SGD blue, opacity 0.4; bundles at batch 64/256 and high hidden units read darker; accuracy lines spread over the whole fitted axis. Lines cross the tick labels where they converge on an axis.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17, not pure black.
-      Chrome: Title, legend, and axis names in light ink, clearly readable. Tick labels in lighter secondary gray, legible. No dark-on-dark failures anywhere.
-      Data: Colors identical to light render (green/lavender/blue), confirming only chrome flipped. Adam's highlighted lines stand out from the RMSprop/SGD mesh with the same accuracy advantage visible on the rightmost axis.
+      Background: Warm near-black, consistent with #1A1A17.
+      Chrome: Title, legend and axis names in light ink, tick labels in light soft ink; no dark-on-dark text.
+      Data: Same three Imprint colors as the light render, dimmer at opacity 0.4 on the dark surface but distinguishable; only chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes at explicit font sizes
+        comment: 'Ticks 14, axis names 16, legend 16, title 22: all at the ECharts
+          reference and readable in both themes'
       - id: VQ-02
         name: No Overlap
+        score: 5
+        max: 6
+        passed: false
+        comment: Lines cross the tick labels where they converge on an axis (defect
+          line); no text-on-text collisions
+      - id: VQ-03
+        name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Previous 512/500 tick crowding on Hidden Units axis fixed via explicit
-          max:500
-      - id: VQ-03
-        name: Element Visibility
-        score: 5
-        max: 6
-        passed: true
-        comment: Overplotting reduced (48 lines vs 90) and Adam highlighted on top;
-          middle axes still a dense mesh from RMSprop/SGD
+        comment: '48 lines at width 1.8, opacity 0.4: visible in both themes, bundles
+          read darker; legend swatches match the lines'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: CVD-safe Imprint palette, no red-green sole signal
+        comment: CVD-safe Imprint hues, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Good proportions, nothing cut off, canvas gate passed
+        comment: Axes fill the canvas with balanced margins; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis names with units (%, log scale)
+        comment: Readable axis names, unit on accuracy
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, canonical order, correct theme-adaptive backgrounds'
+        comment: 'Adam #009E73 first, canonical Imprint order; #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
-      score: 14
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: false
-        comment: Correct theming plus deliberate draw-order/opacity-contrast trick;
-          still short of bespoke composition
+        comment: 'Style-guide baseline: theme tokens, explicit sizes; nothing beyond'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
         passed: false
-        comment: Split lines hidden, subtle axis-line coloring, styled legend, generous
-          margins
+        comment: Split lines hidden and soft axis lines meet the baseline; nothing
+          beyond
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Adam drawn last with higher opacity/width, making its accuracy advantage
-          the clear focal point
+        passed: false
+        comment: Data displayed with no focal point chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -139,51 +130,51 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct parallel-coordinates chart
+        comment: Plain parallel coordinates; no reference lines, highlights or bands
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 5 dimensions, category color-coding, transparency for overlap all
-          present
+        comment: C1 evenly spaced named axes with straight polylines, C2 per-axis
+          scaling, C3 opacity 0.4, C4 color by optimizer with legend
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Each dim mapped to correct axis with appropriate scale (log for learning
-          rate)
+        comment: 'Straight segments at the values; log axis for learning rate, scale:
+          true fits accuracy to 66-84 for data of about 67-82'
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated pattern exactly; legend labels match optimizer
-          names
+        comment: Mandated title; legend names the optimizers
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 5 of recommended 4-10 dimensions covered
+        comment: Five dimensions, three groups; clusters, crossings and the accuracy
+          gradient visible
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Realistic, neutral ML hyperparameter-search data
+        comment: Neutral ML hyperparameter search with real optimizer names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Sensible ranges for learning rate, batch size, dropout, hidden units,
-          accuracy
+        comment: 'LR 1e-4..1e-1, batch 16-256, dropout 0-0.5, hidden 32-500, accuracy
+          about 67-82 %: plausible; the spec has no Check values'
     code_quality:
       score: 10
       max: 10
@@ -193,7 +184,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No unnecessary classes, small helper functions only
+        comment: Reads top to bottom; lcg seed helper and short column/axis helpers
+          only
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -205,45 +197,49 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond global echarts
+        comment: Only the echarts global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI, appropriate complexity
+        comment: Compact; no dead code or hand-rolled computation
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: animation:false, correct mount-node contract, current ECharts API
+        comment: 'Mount-node contract, animation: false, ECharts 6 API'
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Idiomatic parallelAxis/parallel series construction
-      - id: LM-02
-        name: Distinctive Features
-        score: 3
+        score: 4
         max: 5
         passed: false
-        comment: Log-scale axis, custom formatter, per-series emphasis, and draw ordering
-          are moderately distinctive but not highly showcased
+        comment: 'Native parallel coordinate system: dim-mapped parallelAxis array
+          with shared parallelAxisDefault and a native log-type axis'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Native emphasis lineStyle for hover highlighting of single runs plus
+          tooltip in the HTML view
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-13T21:06:13Z'
 impl_tags:
   dependencies: []
   techniques:
-  - custom-legend
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
   - alpha-blending
-  - publication-ready

@@ -2,65 +2,46 @@ library: echarts
 language: javascript
 specification_id: indicator-bollinger
 created: '2026-09-02T01:33:39Z'
-updated: '2026-09-02T01:49:43Z'
+updated: '2026-12-13T19:25:25Z'
 generated_by: claude-sonnet
-workflow_run: 33579257541
+workflow_run: 49152383825
 issue: 3237
-language_version: 22.23.2
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/indicator-bollinger/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/indicator-bollinger/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/indicator-bollinger/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/indicator-bollinger/javascript/echarts/plot-dark.html
-quality_score: 92
+quality_score: 87
 review:
   strengths:
-  - Y-axis now auto-scales to the data range (padded ~10% beyond the close/band extremes)
-    instead of the fixed $0-$100 range from attempt 1, so the price and band lines
-    fill the full canvas height and the squeeze/expansion pattern is far more legible
-  - Band color moved to t.palette[1] (#C475FD, canonical position 2), fixing the palette-order
-    skip flagged in the previous review; first series remains the correct Imprint
-    brand green (#009E73), and theme chrome is fully correct and readable in both
-    renders
-  - New 'Tightest squeeze' markLine annotation locates the genuine minimum band-spread
-    bar (search starts after two full periods to avoid the SMA warm-up edge) and labels
-    it directly, giving the chart a clear focal point and turning the core Bollinger
-    Band insight into an explicit visual story
-  - 'Idiomatic ECharts band-fill technique preserved: two stacked, symbol-less line
-    series with a transparent lower boundary and 15%-opacity fill for the spread,
-    producing a clean semi-transparent envelope between the bands as the spec requests'
-  - Helper fill series ('... (band fill)') are correctly excluded from the legend
-    and filtered out of the tooltip formatter
-  - SMA rendered as a dotted neutral-ink line and bands as dashed, giving three visually
-    distinct line styles that stay legible without relying on hue alone
-  - Deterministic in-memory data via a tiny seeded LCG + Box-Muller gaussian; title/legend
-    exactly match the required format; correct 3200x1800 landscape canvas with no
-    edge clipping
+  - 'Close line is the dominant mark (3 px solid #009E73) above a recessive lavender
+    envelope, dotted ink SMA and dashed bands, so the four lines stay distinct without
+    relying on hue alone'
+  - 'Idiomatic ECharts band fill: two stacked symbol-less line series (transparent
+    lower boundary + spread at 15% opacity) give a semi-transparent envelope that
+    keeps price and SMA visible in both themes'
+  - Squeeze markLine is computed from the minimum band spread after warm-up and sits
+    exactly where the bands narrow, in empty space above the data
+  - Helper fill series are kept out of the legend via legend.data and filtered out
+    of the axis tooltip formatter; HTML hover shows all four values per date
+  - Y-axis is fitted to the close/band extremes with 10% padding, so expansion and
+    contraction use the full plot height
   weaknesses:
-  - Example data still never shows the price line clearly piercing outside a band
-    (a genuine breakout moment) -- it approaches the upper band around Jan 30 but
-    doesn't cross it. Not required by the spec, but a brief overshoot would round
-    out the 'overbought/oversold' feature coverage mentioned in the spec's Applications
-    section.
-  - SMA line still uses the theme-adaptive 'ink' chrome token rather than a palette
-    color -- a defensible convention for a neutral reference line, but it remains
-    a minor blur between 'chrome' and 'data series' color usage worth a one-line code
-    comment if kept long-term.
-  - 'Design excellence is strong but not yet at the ''excellent, immediately obvious''
-    tier: only one annotation is used to convey the squeeze/expansion story -- an
-    additional cue (e.g. subtle shading intensity that tracks band width, or a second
-    annotation on the Feb widening) would push the storytelling further.'
+  - 'Suggestion: the y-axis end ticks $58 and $87 come from Math.floor/ceil of the
+    padded range and sit oddly next to the $5 steps; snapping the range to the $5
+    interval would give a regular tick ladder.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 -- not pure white.
-      Chrome: Title "indicator-bollinger · javascript · echarts · anyplot.ai" in bold dark ink, centered top, occupying ~33% of canvas width (well within bounds, no clipping). Legend below it ("Close", "SMA (20)", "Upper Band", "Lower Band") in dark text. Y-axis titled "Price (USD)" with $-prefixed tick labels now auto-scaled to roughly $58-$87 (tight around the data range instead of a fixed $0-$100). X-axis shows sparse date ticks (Jan 2 through Jun-ish) in medium-gray, no overlap. Subtle horizontal gridlines only, no vertical gridlines. A vertical dashed "Tightest squeeze" annotation sits cleanly in whitespace above the plot, over an April date, with no overlap with the legend or any data line (verified via pixel crop). All chrome text is clearly legible against the light background.
-      Data: Close price is a solid brand-green (#009E73) line, prominent (3px) and thick relative to SMA/bands. SMA (20) is a black dotted line, clearly distinguishable. Upper/Lower Band lines are now light purple/lavender (#C475FD, canonical Imprint position 2 -- corrected from the previous attempt's blue), dashed, with a matching semi-transparent (15% opacity) fill between them. The band visibly widens in mid-February (volatility expansion) and narrows sharply around the annotated April squeeze before widening again into May-June. Because the y-axis is now data-scaled, the price/band lines occupy nearly the full vertical extent of the plot area -- a major improvement over attempt 1's compressed strip.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: centered bold title 'indicator-bollinger · javascript · echarts · anyplot.ai' (~35% of width), legend row below (Close, SMA (20), Upper Band, Lower Band), y-axis name 'Price (USD)', $ ticks $58-$87, date ticks Jan 2 to Jun 4 every 10 trading days; horizontal subtle grid only. All text dark and readable.
+      Data: close is a solid #009E73 line; SMA (20) a black dotted line from Jan 30; upper/lower bands lavender #C475FD dashed with a ~15% lavender fill; bands widen strongly in mid-Feb and narrow around Apr 9-16, where a thin dashed vertical 'Tightest squeeze' marker with a rotated label sits; price rides the upper band in late Apr-Jun.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 -- not pure black.
-      Chrome: Same title and legend text, rendered in white/light gray, fully readable against the dark background. Axis labels and tick labels are light gray, gridlines are subtle and still visible. The "Tightest squeeze" annotation label and dashed line are light-colored and equally legible against the dark background, with no dark-on-dark text anywhere.
-      Data: Close line remains the identical brand green (#009E73) -- confirmed unchanged from the light render. SMA (20) flips to a white dotted line (theme-adaptive ink token), still clearly visible. Upper/Lower Band lines and fill remain the same lavender/purple hue as light mode (data colors unchanged, only chrome flipped, as required). The same volatility expansion/squeeze pattern is visible in the same locations, filling the full canvas height identically to the light render.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: same title, legend, axis name and ticks in light ink / light gray; grid lines subtle but visible; squeeze marker and its label light gray. No dark-on-dark text.
+      Data: close green and band lavender identical to light; SMA flips to a white dotted line via the ink token; fill reads as a dark purple tint and the price and SMA remain visible through it.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -72,78 +53,74 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 22, legend 16, axis labels 14,
-          annotation 12); title measured at ~33% canvas width, no overflow or clipping;
-          readable in both themes
+        comment: Font sizes set explicitly (title 22, legend 16, ticks 14, axis name
+          14, annotation 12); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text or element collisions in either render, including the new
-          squeeze annotation (verified via pixel crop)
+        comment: No text collisions; the rotated 'Tightest squeeze' label sits in
+          empty space above the bands
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Lines well-differentiated (solid/dotted/dashed) and appropriately
-          weighted for a 120-point series; auto-scaled y-axis now lets band-width
-          detail read clearly
+        comment: 120-point lines without markers at sensible widths (close 3 px, SMA
+          2 px dotted, bands 1.5 px dashed); legend glyphs visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Good contrast, not reliant on hue alone (line style also differentiates
-          series)
+        comment: Green vs lavender plus solid/dotted/dashed strokes; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Y-axis auto-scale fix from attempt 1 now fills the vertical canvas
-          well (~80% of height used); balanced margins, legend adjacent to plot, nothing
-          cut off
+        comment: Data-fitted y-range fills the plot area; balanced margins; nothing
+          cut off; 3200x1800
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Y-axis has descriptive label with unit ('Price (USD)')
+        comment: '''Price (USD)'' with unit; dated x ticks are self-explanatory'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Band color corrected to t.palette[1] (#C475FD, canonical position
-          2); first series correctly #009E73; chrome theme-correct in both renders'
+        comment: 'Close #009E73 (palette[0]), bands palette[1] #C475FD, SMA in ink
+          token; #FAF8F1 / #1A1A17 surfaces, theme-correct chrome'
     design_excellence:
-      score: 15
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Corrected palette order, full-height data-scaled axis, and a deliberate
-          squeeze annotation lift this clearly above a configured default
+        passed: false
+        comment: 'Deliberate stroke hierarchy beyond the baseline: heavy solid close,
+          dotted ink SMA, light dashed bands at 0.75 opacity over a 15% fill'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Subtle single-axis gridlines, no spines/chartjunk, and the previously-flagged
-          wasted whitespace is now eliminated by the auto-scaled y-axis
+        passed: false
+        comment: Y-range padded 10% around the data instead of library default, horizontal-only
+          grid, x ticks thinned to every 10th day
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: The new 'Tightest squeeze' markLine directly labels the core Bollinger
-          Band insight, giving the chart a clear focal point beyond color/line-style
-          hierarchy alone
+        passed: false
+        comment: Close line made the clear focal element above a recessive envelope;
+          squeeze marker computed from the data (allowed by the Notes)
     spec_compliance:
       score: 15
       max: 15
@@ -153,55 +130,55 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct Bollinger Bands chart: price line + SMA + upper/lower bands
-          with fill'
+        comment: 'Bollinger Bands: price line with SMA and +-2 SD bands on one price
+          axis'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Prominent close line, same-color semi-transparent band fill, dotted
-          middle band, standard 20-period/2-stddev params labeled; optional band-width
-          secondary indicator not penalized
+        comment: Prominent close (C1), shared band color with semi-transparent fill
+          (C2), dotted middle band (C3), standard 20/2 parameters labelled 'SMA (20)'
+          (C4), squeeze annotation where bands are narrowest (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Dates on x, price on y, all series aligned correctly; SMA/bands correctly
-          start blank for the 19-period warm-up
+        comment: Every line at its computed value; bands begin at day 20 after the
+          warm-up
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly matches required format; legend labels match the data;
-          helper fill series correctly hidden from legend
+        comment: Exact mandated title; legend lists Close, SMA (20), Upper Band, Lower
+          Band; helper fill series hidden
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Shows both volatility expansion (Feb) and a clearly annotated squeeze
-          (Apr); price approaches but never clearly pierces a band, so a genuine breakout
-          moment is still missing
+        comment: Shows band expansion (Feb), contraction (Apr squeeze), price riding
+          and touching the bands
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible fictional stock (Aurora Biotech / ABTX) daily
-          price scenario
+        comment: Fictional Aurora Biotech daily closes, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Price range ($60-$87) and daily volatility are realistic for an equity
+        comment: Prices $62-$83 with ~$1 daily moves; checked that the band envelope
+          widths (~$3-$20) follow from 2x population SD over 20 days; spec has no
+          Check values
     code_quality:
       score: 10
       max: 10
@@ -211,61 +188,63 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script; lcg/gaussian helpers and the new squeeze-search loop
-          are appropriately scoped, no functions/classes beyond the required RNG helper
+        comment: 'Reads top to bottom: role constants, Data IIFE (LCG + Box-Muller
+          + rolling stats), plot prep, setOption; only arrow callbacks'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG (20240102)
+        comment: Fixed-seed LCG (20240102) with Box-Muller
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports; uses only the provided globals
+        comment: No imports; only harness globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for a multi-series indicator chart with auto-scaling
-          and annotation logic; no fake UI
+        comment: Rolling mean/SD written out because ECharts has no rolling transform;
+          no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'echarts.init with no explicit size/devicePixelRatio, animation:
-          false as required'
+        comment: 'echarts.init on #container without size/DPR, animation: false; harness
+          saves PNG + HTML'
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: Expert use of the stack + transparent-line ECharts band-fill idiom,
-          correct z-ordering across five series, tooltip formatter filtering helper
-          series, and idiomatic markLine for the squeeze annotation
+        passed: false
+        comment: Stacked line series with transparent lower area for the band fill,
+          z-ordering, legend.data to hide helpers, axis-trigger tooltip formatter
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Stacked invisible-line band-fill trick plus markLine annotation are
-          genuine ECharts-specific techniques, though the overall chart could be approximated
-          in other libraries with similar effort
+        passed: false
+        comment: markLine with insideEndTop label for the squeeze and the stack-based
+          band envelope are ECharts-native techniques
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-13T19:22:26Z'
 impl_tags:
   dependencies: []
   techniques:
-  - custom-legend
   - annotations
-  - area-fill
+  - layer-composition
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   dataprep:
@@ -273,3 +252,4 @@ impl_tags:
   - time-series
   styling:
   - alpha-blending
+  - publication-ready

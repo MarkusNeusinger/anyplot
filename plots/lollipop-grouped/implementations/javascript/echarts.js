@@ -1,77 +1,88 @@
 // anyplot.ai
 // lollipop-grouped: Grouped Lollipop Chart
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 91/100 | Created: 2026-09-02
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Revenue by product line across regions, sorted by total revenue descending.
-const seriesNames = ["Hardware", "Software", "Services"];
-const regions = [
-  { name: "North America", values: [42, 68, 35] },
-  { name: "Asia Pacific", values: [38, 61, 22] },
-  { name: "Europe", values: [31, 54, 29] },
-  { name: "Latin America", values: [18, 24, 12] },
-  { name: "Middle East & Africa", values: [14, 19, 9] },
-];
-const categories = regions.map((r) => r.name);
+// Columns: set these to your data's column names
+const REGION = "Region"; // role: category
+const PRODUCT = "Product line"; // role: series
+const REVENUE = "Revenue ($M)"; // role: value
 
-// --- Custom lollipop renderer -----------------------------------------------
+// Data: replace this block with your own records, one row per category and series
+const data = [
+  { [REGION]: "North America", [PRODUCT]: "Hardware", [REVENUE]: 42 },
+  { [REGION]: "North America", [PRODUCT]: "Software", [REVENUE]: 68 },
+  { [REGION]: "North America", [PRODUCT]: "Services", [REVENUE]: 35 },
+  { [REGION]: "Asia Pacific", [PRODUCT]: "Hardware", [REVENUE]: 38 },
+  { [REGION]: "Asia Pacific", [PRODUCT]: "Software", [REVENUE]: 61 },
+  { [REGION]: "Asia Pacific", [PRODUCT]: "Services", [REVENUE]: 22 },
+  { [REGION]: "Europe", [PRODUCT]: "Hardware", [REVENUE]: 31 },
+  { [REGION]: "Europe", [PRODUCT]: "Software", [REVENUE]: 54 },
+  { [REGION]: "Europe", [PRODUCT]: "Services", [REVENUE]: 29 },
+  { [REGION]: "Latin America", [PRODUCT]: "Hardware", [REVENUE]: 18 },
+  { [REGION]: "Latin America", [PRODUCT]: "Software", [REVENUE]: 24 },
+  { [REGION]: "Latin America", [PRODUCT]: "Services", [REVENUE]: 12 },
+  { [REGION]: "Middle East & Africa", [PRODUCT]: "Hardware", [REVENUE]: 14 },
+  { [REGION]: "Middle East & Africa", [PRODUCT]: "Software", [REVENUE]: 19 },
+  { [REGION]: "Middle East & Africa", [PRODUCT]: "Services", [REVENUE]: 9 },
+];
+
+// Plot: reads only data and the constants above
+const seriesNames = [...new Set(data.map((d) => d[PRODUCT]))];
+const totalOf = (region) =>
+  data.filter((d) => d[REGION] === region).reduce((sum, d) => sum + (d[REVENUE] ?? 0), 0);
+// Categories sorted by total revenue, largest first
+const categories = [...new Set(data.map((d) => d[REGION]))].sort((a, b) => totalOf(b) - totalOf(a));
+
 // ECharts has no built-in lollipop series; a "custom" series drawing a thin
-// stem + circular head per data point is the native way to build one. Each
-// series gets a small horizontal offset within its category band so the
-// lollipops for a category sit side by side, mirroring grouped-bar layout.
+// stem + circular head per point is the native way to build one. Each series
+// gets a small offset within its category band so a group sits side by side.
 const GROUP_RATIO = 0.62;
 const DOT_RADIUS = 15;
 const STEM_WIDTH = 4;
 
-function makeRenderItem(seriesIndex) {
-  return function (params, api) {
-    const categoryIndex = api.value(0);
-    const value = api.value(1);
-    const start = api.coord([0, categoryIndex]);
-    const end = api.coord([value, categoryIndex]);
-    const bandHeight = api.size([0, 1])[1];
-    const step = (bandHeight * GROUP_RATIO) / seriesNames.length;
-    const offset = (seriesIndex - (seriesNames.length - 1) / 2) * step;
-    start[1] += offset;
-    end[1] += offset;
-    const color = t.palette[seriesIndex];
-    return {
-      type: "group",
-      children: [
-        {
-          type: "line",
-          shape: { x1: start[0], y1: start[1], x2: end[0], y2: end[1] },
-          style: { stroke: color, lineWidth: STEM_WIDTH },
-        },
-        {
-          type: "circle",
-          shape: { cx: end[0], cy: end[1], r: DOT_RADIUS },
-          style: { fill: color, stroke: t.pageBg, lineWidth: 2 },
-        },
-      ],
-    };
+function renderLollipop(params, api) {
+  const seriesIndex = params.seriesIndex;
+  const value = api.value(1);
+  if (value == null) return null;
+  const start = api.coord([0, api.value(0)]);
+  const end = api.coord([value, api.value(0)]);
+  const step = (api.size([0, 1])[1] * GROUP_RATIO) / seriesNames.length;
+  const offset = (seriesIndex - (seriesNames.length - 1) / 2) * step;
+  const color = t.palette[seriesIndex];
+  return {
+    type: "group",
+    children: [
+      {
+        type: "line",
+        shape: { x1: start[0], y1: start[1] + offset, x2: end[0], y2: end[1] + offset },
+        style: { stroke: color, lineWidth: STEM_WIDTH },
+      },
+      {
+        type: "circle",
+        shape: { cx: end[0], cy: end[1] + offset, r: DOT_RADIUS },
+        style: { fill: color, stroke: t.pageBg, lineWidth: 2 },
+      },
+    ],
   };
 }
 
-const series = seriesNames.map((name, seriesIndex) => ({
+const series = seriesNames.map((name) => ({
   name,
   type: "custom",
-  renderItem: makeRenderItem(seriesIndex),
+  renderItem: renderLollipop,
   encode: { x: 1, y: 0 },
-  data: categories.map((_, categoryIndex) => [
+  data: categories.map((region, categoryIndex) => [
     categoryIndex,
-    regions[categoryIndex].values[seriesIndex],
+    data.find((d) => d[REGION] === region && d[PRODUCT] === name)?.[REVENUE] ?? null,
   ]),
   z: 2,
 }));
 
-// --- Init --------------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option -------------------------------------------------------------------
 chart.setOption({
   animation: false,
   color: t.palette,
@@ -95,13 +106,12 @@ chart.setOption({
     backgroundColor: t.elevatedBg,
     borderColor: t.grid,
     textStyle: { color: t.ink },
-    formatter: (p) =>
-      `${p.seriesName} — ${categories[p.value[0]]}<br/>$${p.value[1]}M`,
+    formatter: (p) => `${p.seriesName} — ${categories[p.value[0]]}<br/>$${p.value[1]}M`,
   },
   grid: { left: 280, right: 90, top: 150, bottom: 80 },
   xAxis: {
     type: "value",
-    name: "Revenue ($M)",
+    name: REVENUE,
     nameLocation: "center",
     nameGap: 40,
     nameTextStyle: { color: t.inkSoft, fontSize: 16 },
