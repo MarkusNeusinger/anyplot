@@ -1,6 +1,7 @@
 // anyplot.ai
 // barcode-ean13: EAN-13 Barcode
 // Library: highcharts 12.6.0 | JavaScript 22.23.2
+// License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
 // Quality: 87/100 | Created: 2026-09-01
 
 const t = window.ANYPLOT_TOKENS;
@@ -9,6 +10,11 @@ const t = window.ANYPLOT_TOKENS;
 // theme to remain machine-scannable — fixed, not theme-adaptive like chrome.
 const BARCODE_INK = "#1A1A17";
 const BARCODE_CARD = "#FAF8F1";
+
+// Constants: quiet zones in modules (the spec asks for at least 9 each side)
+const QUIET_LEFT = 13;
+const QUIET_RIGHT = 11;
+const LEADING_DIGIT_OFFSET = 5;
 
 // --- EAN-13 encoding tables (GS1 standard) ----------------------------------
 const L_CODE = [
@@ -47,41 +53,47 @@ function encodeEAN13(digits) {
   return modules;
 }
 
-// --- Data: a specialty-tea retail product code ------------------------------
-const productCode = [8, 9, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
-const digits = [...productCode, checkDigit(productCode)];
+// Column: the one role of the spec's data
+const CODE = "Product code"; // role: code
+
+// Data: replace this block with your own code, 12 or 13 digits (a 12-digit code gets its check digit)
+const data = [{ [CODE]: "890123456789" }]; // a specialty-tea retail product code
+
+// Plot: reads only data and the constants above
+const codeDigits = String(data[0][CODE]).split("").map(Number);
+const digits = codeDigits.length === 12 ? [...codeDigits, checkDigit(codeDigits)] : codeDigits;
 const modules = encodeEAN13(digits);
 
-const START_GUARD = new Set([0, 1, 2]);
-const CENTER_GUARD = new Set([45, 46, 47, 48, 49]);
-const END_GUARD = new Set([92, 93, 94]);
+// Guard modules: start (3), center (5) and end (3) sit at fixed offsets of the symbol
+const centerStart = 3 + 6 * 7;
+const endStart = modules.length - 3;
+const isGuard = (i) => i < 3 || (i >= centerStart && i < centerStart + 5) || i >= endStart;
 const DIGIT_HEIGHT = 1.0;
 const GUARD_HEIGHT = 1.15;
 const MAX_HEIGHT = GUARD_HEIGHT;
 
 const barData = modules.map((bit, i) => {
-  const isGuard = START_GUARD.has(i) || CENTER_GUARD.has(i) || END_GUARD.has(i);
-  const height = isGuard ? GUARD_HEIGHT : DIGIT_HEIGHT;
+  const height = isGuard(i) ? GUARD_HEIGHT : DIGIT_HEIGHT;
   return { x: i, y: bit ? height : 0 };
 });
 const spacerData = modules.map((bit, i) => {
-  const isGuard = START_GUARD.has(i) || CENTER_GUARD.has(i) || END_GUARD.has(i);
-  const height = isGuard ? GUARD_HEIGHT : DIGIT_HEIGHT;
+  const height = isGuard(i) ? GUARD_HEIGHT : DIGIT_HEIGHT;
   return { x: i, y: bit ? MAX_HEIGHT - height : MAX_HEIGHT };
 });
 
 // Human-readable digits: leading digit stands alone in the left quiet zone,
 // the remaining 12 digits center under their own 7-module encoding block.
-const digitLabels = [{ x: -5, text: String(digits[0]) }];
+const digitLabels = [{ x: -LEADING_DIGIT_OFFSET, text: String(digits[0]) }];
 for (let i = 0; i < 6; i += 1) {
   digitLabels.push({ x: 3 + 7 * i + 3.5, text: String(digits[1 + i]) });
 }
 for (let j = 0; j < 6; j += 1) {
-  digitLabels.push({ x: 50 + 7 * j + 3.5, text: String(digits[7 + j]) });
+  digitLabels.push({ x: centerStart + 5 + 7 * j + 3.5, text: String(digits[7 + j]) });
 }
 
 // --- Chart -------------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "column",
     backgroundColor: "transparent",
@@ -99,8 +111,8 @@ Highcharts.chart("container", {
     margin: 30,
   },
   xAxis: {
-    min: -13,
-    max: 106,
+    min: -QUIET_LEFT,
+    max: modules.length + QUIET_RIGHT,
     visible: false,
   },
   yAxis: {
