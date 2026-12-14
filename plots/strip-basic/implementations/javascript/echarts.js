@@ -1,11 +1,11 @@
 // anyplot.ai
 // strip-basic: Basic Strip Plot
-// Library: echarts 6.1.0 | JavaScript 22.23.1
-// Quality: 93/100 | Created: 2026-08-05
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 83/100 | Updated: 2026-12-14
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic LCG + Box-Muller) -----------------------
+// Seeded generators (no seeded RNG in the browser)
 function makeRng(seed) {
   let state = seed;
   return function next() {
@@ -20,45 +20,55 @@ function gaussian(rng) {
   return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
 }
 
-const rng = makeRng(42);
+// Columns: set these to your data's column names
+const METHOD = "Teaching method"; // role: category
+const SCORE = "Exam Score (%)"; // role: value
 
-const methods = [
+// Data: replace this block with your own records, one object per row
+const rng = makeRng(42);
+const groups = [
   { name: "Lecture-Based", mean: 72, std: 9, n: 70 },
   { name: "Flipped Classroom", mean: 78, std: 7, n: 70 },
   { name: "Project-Based", mean: 81, std: 11, n: 70 },
   { name: "Blended", mean: 76, std: 8, n: 70 },
 ];
+const data = groups.flatMap((g) =>
+  Array.from({ length: g.n }, () => ({
+    [METHOD]: g.name,
+    [SCORE]: Math.round(Math.min(100, Math.max(0, g.mean + gaussian(rng) * g.std)) * 10) / 10,
+  })),
+);
 
-// Jitter width: fraction of the category band, spread as a pixel offset so
-// points stay centered on the category tick without perturbing the x value.
+// Plot: reads only data and the constants above
+const methods = [...new Set(data.map((d) => d[METHOD]))];
+const scores = data.map((d) => d[SCORE]).filter((v) => v != null);
+
+// Jitter is layout, not data: a pixel offset from the category tick, so the
+// category coordinate of every point stays exact.
+const jitterRng = makeRng(7);
 const JITTER_PX = 90;
 
+const meanOf = (rows) => rows.reduce((sum, d) => sum + d[SCORE], 0) / rows.length;
 const categoryMeans = [];
 
 const series = methods.map((method, i) => {
-  const scores = Array.from({ length: method.n }, () => {
-    const raw = method.mean + gaussian(rng) * method.std;
-    return Math.round(Math.min(100, Math.max(0, raw)) * 10) / 10;
-  });
-  categoryMeans.push([method.name, scores.reduce((sum, s) => sum + s, 0) / scores.length]);
-
+  const rows = data.filter((d) => d[METHOD] === method && d[SCORE] != null);
+  categoryMeans.push([method, meanOf(rows)]);
   return {
-    name: method.name,
+    name: method,
     type: "scatter",
-    data: scores.map((score) => ({
-      value: [method.name, score],
-      symbolOffset: [(rng() - 0.5) * 2 * JITTER_PX, 0],
+    data: rows.map((d) => ({
+      value: [method, d[SCORE]],
+      symbolOffset: [(jitterRng() - 0.5) * 2 * JITTER_PX, 0],
     })),
     symbolSize: 12,
-    itemStyle: { color: t.palette[i], opacity: 0.6, borderColor: t.pageBg, borderWidth: 1 },
+    itemStyle: { color: t.palette[i % t.palette.length], opacity: 0.6, borderColor: t.pageBg, borderWidth: 1 },
   };
 });
 
-// Group-mean reference line (spec Notes: "adding horizontal lines for group
-// means... as reference"). A category axis snaps any fractional coordinate
-// to its nearest integer index, so a markLine confined to one category's
-// band is impossible via axis coords; instead draw it as a `custom` series
-// with a pixel-space offset, exactly like the jitter above.
+// Group-mean reference line (spec Notes). A category axis snaps any fractional
+// coordinate to an integer index, so a markLine cannot be confined to one
+// band; a `custom` series draws it with the same pixel-space offset as the jitter.
 const meanLineSeries = {
   name: "Group Mean",
   type: "custom",
@@ -70,21 +80,14 @@ const meanLineSeries = {
     const point = api.coord([api.value(0), api.value(1)]);
     return {
       type: "line",
-      shape: {
-        x1: point[0] - JITTER_PX,
-        y1: point[1],
-        x2: point[0] + JITTER_PX,
-        y2: point[1],
-      },
+      shape: { x1: point[0] - JITTER_PX, y1: point[1], x2: point[0] + JITTER_PX, y2: point[1] },
       style: { stroke: t.inkSoft, lineWidth: 2, lineDash: [6, 4] },
     };
   },
 };
 
-// --- Init ---------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option ---------------------------------------------------------------
 chart.setOption({
   animation: false,
   color: t.palette,
@@ -97,7 +100,7 @@ chart.setOption({
   grid: { left: 100, right: 60, top: 100, bottom: 90 },
   xAxis: {
     type: "category",
-    data: methods.map((m) => m.name),
+    data: methods,
     axisLabel: { color: t.inkSoft, fontSize: 14 },
     axisLine: { lineStyle: { color: t.inkSoft } },
     axisTick: { show: false },
@@ -105,12 +108,12 @@ chart.setOption({
   },
   yAxis: {
     type: "value",
-    name: "Exam Score (%)",
+    name: SCORE,
     nameLocation: "middle",
     nameGap: 60,
     nameTextStyle: { color: t.ink, fontSize: 16 },
-    min: 30,
-    max: 100,
+    min: Math.floor((Math.min(...scores) - 2) / 10) * 10,
+    max: Math.min(100, Math.ceil((Math.max(...scores) + 2) / 10) * 10),
     axisLabel: { color: t.inkSoft, fontSize: 14 },
     axisLine: { lineStyle: { color: t.inkSoft } },
     splitLine: { lineStyle: { color: t.grid } },
