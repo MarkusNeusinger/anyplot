@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-impurity-comparison: Gini Impurity vs Entropy Comparison
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 83/100 | Updated: 2026-12-14
+// Quality: pending | Updated: 2026-12-14
 
 const t = window.ANYPLOT_TOKENS;
 
