@@ -1,11 +1,16 @@
 // anyplot.ai
 // line-filled: Filled Line Plot
 // Library: highcharts 12.6.0 | JavaScript 22.23.2
+// License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
 // Quality: 84/100 | Created: 2026-09-05
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic — daily reservoir level over 30 days) --
+// Columns: set these to your data's column names
+const DAY = "Day"; // role: x
+const LEVEL = "Water Level (m)"; // role: y
+
+// Seeded generator so the sample is the same on every render
 function lcg(seed) {
   let state = seed;
   return () => {
@@ -13,19 +18,18 @@ function lcg(seed) {
     return state / 4294967296;
   };
 }
+
+// Data: replace this block with your own records, one object per row
 const rand = lcg(42);
-
-const days = Array.from({ length: 30 }, (_, i) => i);
-const levels = [];
 let level = 42;
-for (let i = 0; i < days.length; i++) {
-  level += (rand() - 0.42) * 4;
-  level = Math.max(20, level);
-  levels.push(Math.round(level * 10) / 10);
-}
+const data = Array.from({ length: 30 }, (_, i) => {
+  level = Math.max(20, level + (rand() - 0.42) * 4);
+  return { [DAY]: i, [LEVEL]: Math.round(level * 10) / 10 };
+});
 
-// --- Chart -------------------------------------------------------------------
+// Plot: reads only data and the constants above
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "area",
     backgroundColor: "transparent",
@@ -39,16 +43,16 @@ Highcharts.chart("container", {
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
   xAxis: {
-    title: { text: "Day", style: { color: t.inkSoft, fontSize: "16px" } },
+    title: { text: DAY, style: { color: t.inkSoft, fontSize: "16px" } },
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     gridLineColor: t.grid,
-    categories: days.map(String),
+    categories: data.map((d) => String(d[DAY])),
     tickInterval: 5,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
   },
   yAxis: {
-    title: { text: "Water Level (m)", style: { color: t.inkSoft, fontSize: "16px" } },
+    title: { text: LEVEL, style: { color: t.inkSoft, fontSize: "16px" } },
     min: 0,
     gridLineColor: t.grid,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
@@ -58,8 +62,8 @@ Highcharts.chart("container", {
     backgroundColor: t.elevatedBg,
     borderColor: t.grid,
     style: { color: t.ink, fontSize: "13px" },
-    headerFormat: "Day {point.key}<br/>",
-    pointFormat: "Water Level: <b>{point.y} m</b>",
+    headerFormat: DAY + " {point.key}<br/>",
+    pointFormat: LEVEL + ": <b>{point.y}</b>",
   },
   plotOptions: {
     series: { animation: false },
@@ -69,13 +73,13 @@ Highcharts.chart("container", {
       fillColor: {
         linearGradient: { x1: 0, y1: 0, x2: 0, y2: 1 },
         stops: [
-          [0, t.palette[0] + "8C"],
+          [0, t.palette[0] + "78"],
           [1, t.palette[0] + "21"],
         ],
       },
-      marker: { enabled: true, radius: 3, fillColor: t.palette[0], lineWidth: 0 },
+      marker: { enabled: true, radius: 4.5, fillColor: t.palette[0], lineColor: t.pageBg, lineWidth: 1.5 },
       threshold: 0,
     },
   },
-  series: [{ name: "Water Level", data: levels }],
+  series: [{ name: LEVEL, data: data.map((d) => d[LEVEL]) }],
 });
