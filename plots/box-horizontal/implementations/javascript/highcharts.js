@@ -13,47 +13,22 @@
 // axes so the category axis reads vertically — the whole point of this spec.
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic LCG) ------------------------------------
+// Columns: set these to your data's column names
+const ROLE = "Job title"; // role: categories
+const SALARY = "Annual Salary ($K)"; // role: values
+
+// Data: replace this block with your own records, one object per observation
+// (long job-title labels are where a horizontal box plot earns its keep)
 let seed = 7;
-function lcg() {
+const lcg = () => {
   seed = (seed * 1103515245 + 12345) & 0x7fffffff;
   return seed / 0x7fffffff;
-}
-function randNormal(mean, std) {
+};
+const randNormal = (mean, std) => {
   const u1 = Math.max(lcg(), 1e-9);
   const u2 = lcg();
-  const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-  return mean + z * std;
-}
-function quartile(sorted, q) {
-  const pos = (sorted.length - 1) * q;
-  const base = Math.floor(pos);
-  const rest = pos - base;
-  return sorted[base + 1] !== undefined
-    ? sorted[base] + rest * (sorted[base + 1] - sorted[base])
-    : sorted[base];
-}
-function boxStats(values) {
-  const sorted = [...values].sort((a, b) => a - b);
-  const q1 = quartile(sorted, 0.25);
-  const median = quartile(sorted, 0.5);
-  const q3 = quartile(sorted, 0.75);
-  const iqr = q3 - q1;
-  const lowerFence = q1 - 1.5 * iqr;
-  const upperFence = q3 + 1.5 * iqr;
-  const inRange = sorted.filter((v) => v >= lowerFence && v <= upperFence);
-  return {
-    q1,
-    median,
-    q3,
-    whiskerLow: inRange[0],
-    whiskerHigh: inRange[inRange.length - 1],
-    outliers: sorted.filter((v) => v < lowerFence || v > upperFence),
-  };
-}
-
-// Long job-title labels are exactly where a horizontal box plot earns its
-// keep — they'd collide or need rotation on a vertical category axis.
+  return mean + Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2) * std;
+};
 const roles = [
   { name: "VP of Engineering", mean: 210, std: 24, n: 22 },
   { name: "Data Science Team Lead", mean: 156, std: 19, n: 38 },
@@ -63,34 +38,57 @@ const roles = [
   { name: "Customer Success Associate", mean: 68, std: 9, n: 70 },
   { name: "Junior Financial Analyst", mean: 62, std: 8, n: 55 },
 ];
+const data = roles.flatMap((r) =>
+  Array.from({ length: r.n }, () => ({
+    [ROLE]: r.name,
+    [SALARY]: +Math.max(35, randNormal(r.mean, r.std)).toFixed(1),
+  }))
+);
+
+// Plot: reads only data and the constants above
+const quartile = (sorted, q) => {
+  const pos = (sorted.length - 1) * q;
+  const base = Math.floor(pos);
+  const next = sorted[base + 1] !== undefined ? sorted[base + 1] : sorted[base];
+  return sorted[base] + (pos - base) * (next - sorted[base]);
+};
+const boxStats = (values) => {
+  const sorted = [...values].sort((a, b) => a - b);
+  const q1 = quartile(sorted, 0.25);
+  const median = quartile(sorted, 0.5);
+  const q3 = quartile(sorted, 0.75);
+  const lowerFence = q1 - 1.5 * (q3 - q1);
+  const upperFence = q3 + 1.5 * (q3 - q1);
+  const inRange = sorted.filter((v) => v >= lowerFence && v <= upperFence);
+  return {
+    q1,
+    median,
+    q3,
+    whiskerLow: inRange[0],
+    whiskerHigh: inRange[inRange.length - 1],
+    outliers: sorted.filter((v) => v < lowerFence || v > upperFence),
+  };
+};
+
+const rows = data.filter((d) => d[SALARY] != null);
+const roleNames = [...new Set(rows.map((d) => d[ROLE]))];
 const statsByRole = {};
-const allSalaries = [];
-roles.forEach((r) => {
-  const salaries = Array.from({ length: r.n }, () =>
-    Math.max(35, randNormal(r.mean, r.std))
-  );
-  statsByRole[r.name] = boxStats(salaries);
-  allSalaries.push(...salaries);
+roleNames.forEach((name) => {
+  statsByRole[name] = boxStats(rows.filter((d) => d[ROLE] === name).map((d) => d[SALARY]));
 });
-// Pooled-median reference line — the storytelling device that lets a reader
-// see at a glance which roles sit above/below the org-wide typical salary.
-const overallMedian = quartile(
-  [...allSalaries].sort((a, b) => a - b),
-  0.5
-);
+// Pooled-median reference line: which roles sit above/below the typical salary.
+const overallMedian = quartile(rows.map((d) => d[SALARY]).sort((a, b) => a - b), 0.5);
 
-// Sort by median so the highest-paid role reads first — easier comparison,
-// per the spec's note on ordering categories by median value.
-const sortedRoles = [...roles].sort(
-  (a, b) => statsByRole[b.name].median - statsByRole[a.name].median
-);
-const categories = sortedRoles.map((r) => r.name);
+// Sort by median so the highest-paid role reads first.
+const categories = [...roleNames].sort((a, b) => statsByRole[b].median - statsByRole[a].median);
 
-// Whiskers (box edge → fence) and caps, one null-separated "line" series for
-// every category so a single series draws all the disconnected segments.
-// Every entry (including gaps) carries an explicit x so a mixed array of real
-// points and null-y gap markers can't be re-bucketed by an auto pointStart/
-// pointInterval index — only the y:null gaps break the connecting line.
+// Value-axis limits come from the data (whiskers and outliers), not zero.
+const allValues = rows.map((d) => d[SALARY]);
+const axisMin = Math.floor((Math.min(...allValues) * 0.85) / 10) * 10;
+const axisMax = Math.max(...allValues);
+
+// Whiskers (box edge to fence) and caps: one null-separated "line" series.
+// Every entry carries an explicit x so the null gaps cannot be re-bucketed.
 const capHalf = 0.13;
 const whiskerData = categories.flatMap((name, i) => {
   const s = statsByRole[name];
@@ -101,9 +99,7 @@ const whiskerData = categories.flatMap((name, i) => {
     { x: i - capHalf, y: s.whiskerLow }, { x: i + capHalf, y: s.whiskerLow }, { x: i, y: null },
   ];
 });
-// Median line spans the same half-width as the box itself (matches the
-// pointPadding/groupPadding below), drawn as its own series so it renders on
-// top of the box fill instead of being covered by it.
+// Median spans the box's half-width, as its own series so it layers over the fill.
 const boxHalf = 0.24;
 const medianData = categories.flatMap((name, i) => [
   { x: i - boxHalf, y: statsByRole[name].median },
@@ -113,6 +109,7 @@ const medianData = categories.flatMap((name, i) => [
 
 // --- Chart -------------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "bar",
     backgroundColor: "transparent",
@@ -134,10 +131,13 @@ Highcharts.chart("container", {
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
   },
   yAxis: {
-    min: 0,
+    min: axisMin,
+    max: axisMax,
+    startOnTick: false,
+    endOnTick: false,
     maxPadding: 0.06, // keeps the last tick label from touching the canvas edge
     reversedStacks: false, // keep series[0] (invisible floor) at the base of the stack
-    title: { text: "Annual Salary ($K)", style: { color: t.inkSoft, fontSize: "16px" } },
+    title: { text: SALARY, style: { color: t.inkSoft, fontSize: "16px" } },
     labels: { style: { color: t.inkSoft, fontSize: "14px" }, format: "{value}K" },
     gridLineColor: t.grid,
     plotLines: [
@@ -224,8 +224,8 @@ Highcharts.chart("container", {
     {
       type: "scatter",
       name: "Outliers",
-      data: sortedRoles.flatMap((r, i) =>
-        statsByRole[r.name].outliers.map((value) => ({
+      data: categories.flatMap((name, i) =>
+        statsByRole[name].outliers.map((value) => ({
           x: i,
           y: +value.toFixed(1),
           color: t.palette[i % t.palette.length],
