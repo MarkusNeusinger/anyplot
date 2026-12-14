@@ -45,20 +45,39 @@ const DM_MATRIX = data[0][MODULES].map((line) => [...line].map(Number));
 const dmSize = DM_MATRIX.length; // modules per side
 const TITLE = "datamatrix-basic · javascript · highcharts · anyplot.ai";
 
-// Module colors: dark ink on cream (light) / near-white on near-black (dark)
-const MODULE_COLOR = t.ink;
-// Elevated (not page) background so the quiet zone reads as a distinct
-// region against the page in both themes, not just in light mode.
-const DM_BG = t.elevatedBg;
+// Black modules on a near-white quiet-zone tile in both themes (the symbology
+// asks for dark on light; only the page chrome flips with the theme).
+const MODULE_COLOR = "#1A1A17";
+const DM_BG = "#FFFDF6";
 
-// Chart — square, transparent background, no axes
-const chart = Highcharts.chart("container", {
+// Quiet zone (modules) around the symbol; >= 1 is required for scanning
+const quietZone = 3;
+const totalMods = dmSize + 2 * quietZone;
+
+// One scatter point per dark module on hidden axes; the square plot area is
+// the quiet-zone tile, so a marker of one cell's width is one module.
+const margin = [90, 60, 30, 60];
+const plotSide = Math.min(
+  window.ANYPLOT_SIZE.width - margin[1] - margin[3],
+  window.ANYPLOT_SIZE.height - margin[0] - margin[2]
+);
+const cellPx = plotSide / totalMods;
+const points = [];
+DM_MATRIX.forEach((line, row) =>
+  line.forEach((v, col) => {
+    if (v) points.push([col, row]);
+  })
+);
+
+Highcharts.chart("container", {
   palette: { colorScheme: t.theme },
   chart: {
     backgroundColor: "transparent",
+    plotBackgroundColor: DM_BG,
     animation: false,
     style: { fontFamily: "inherit" },
-    margin: [90, 60, 30, 60],
+    margin: margin,
+    spacing: [14, 0, 0, 0],
   },
   credits: { enabled: false },
   colors: t.palette,
@@ -71,46 +90,37 @@ const chart = Highcharts.chart("container", {
     text: "Encodes: " + ENCODED_CONTENT + "  |  " + dmSize + "×" + dmSize + " modules  ·  ECC 200",
     style: { color: t.inkSoft, fontSize: "14px" },
   },
-  xAxis: { visible: false },
-  yAxis: { visible: false },
+  xAxis: {
+    visible: false,
+    min: -quietZone - 0.5,
+    max: dmSize - 0.5 + quietZone,
+    startOnTick: false,
+    endOnTick: false,
+  },
+  yAxis: {
+    visible: false,
+    reversed: true,
+    min: -quietZone - 0.5,
+    max: dmSize - 0.5 + quietZone,
+    startOnTick: false,
+    endOnTick: false,
+  },
   legend: { enabled: false },
-  plotOptions: { series: { animation: false } },
-  series: [],
+  tooltip: { enabled: false },
+  plotOptions: { series: { animation: false, enableMouseTracking: false } },
+  series: [
+    {
+      type: "scatter",
+      name: ENCODED_CONTENT,
+      color: MODULE_COLOR,
+      data: points,
+      marker: {
+        symbol: "square",
+        radius: cellPx / 2 + 0.6,
+        lineWidth: 0,
+        fillColor: MODULE_COLOR,
+        states: { hover: { enabled: false } },
+      },
+    },
+  ],
 });
-
-// Draw the Data Matrix using the Highcharts SVG renderer
-const quietZone = 3; // >= 1 module quiet zone required for reliable scanning
-const totalMods = dmSize + 2 * quietZone;
-
-const plotW = chart.plotWidth;
-const plotH = chart.plotHeight;
-
-// Center a square code area within the plot area
-const codeAreaSize = Math.min(plotW, plotH);
-const offsetX = chart.plotLeft + (plotW - codeAreaSize) / 2;
-const offsetY = chart.plotTop + (plotH - codeAreaSize) / 2;
-
-const cellSize = codeAreaSize / totalMods;
-
-// Quiet-zone background
-chart.renderer
-  .rect(offsetX, offsetY, codeAreaSize, codeAreaSize)
-  .attr({ fill: DM_BG, zIndex: 3, "shape-rendering": "crispEdges" })
-  .add();
-
-// Dark modules (finder L-pattern, timing pattern, and encoded data region)
-for (let row = 0; row < dmSize; row++) {
-  for (let col = 0; col < dmSize; col++) {
-    if (DM_MATRIX[row][col]) {
-      chart.renderer
-        .rect(
-          offsetX + (col + quietZone) * cellSize,
-          offsetY + (row + quietZone) * cellSize,
-          cellSize,
-          cellSize
-        )
-        .attr({ fill: MODULE_COLOR, zIndex: 4, "shape-rendering": "crispEdges" })
-        .add();
-    }
-  }
-}
