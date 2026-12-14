@@ -43,7 +43,7 @@ const chart = Highcharts.chart("container", {
     backgroundColor: "transparent",
     animation: false,
     style: { fontFamily: "inherit" },
-    margin: [50, 30, 110, 30]
+    margin: [60, 30, 30, 30]
   },
   credits: { enabled: false },
   colors: t.palette,
@@ -56,7 +56,7 @@ const chart = Highcharts.chart("container", {
       animation: false,
       startAngle: -90,
       endAngle: 90,
-      center: ["50%", "70%"],
+      center: ["50%", "69%"],
       dataLabels: { enabled: false },
       borderWidth: 0
     },
@@ -117,22 +117,25 @@ const midR = (outerR + innerR) / 2;
 });
 
 // Metric name below gauge
-chart.renderer.text(METRIC, cx, cy + 62)
+chart.renderer.text(METRIC, cx, cy + 70)
   .attr({ align: "center", zIndex: 5 })
   .css({ fontSize: "18px", fontWeight: "600", color: t.ink, fontFamily: "inherit" })
   .add();
 
 // Zone legend (3 columns)
-const zoneBaseY = cy + 112;
+const zoneBaseY = cy + 150;
 const colW = chart.chartWidth / zones.length;
 zones.forEach((z, i) => {
   const zx = colW * i + colW / 2;
+  chart.renderer.rect(zx - 36, zoneBaseY - 34, 72, 12, 6)
+    .attr({ fill: z.color, zIndex: 5 })
+    .add();
   chart.renderer.text(z.range, zx, zoneBaseY)
     .attr({ align: "center", zIndex: 5 })
-    .css({ fontSize: "15px", fontWeight: "700", color: z.color, fontFamily: "inherit" })
+    .css({ fontSize: "16px", fontWeight: "700", color: t.ink, fontFamily: "inherit" })
     .add();
-  chart.renderer.text(z.name, zx, zoneBaseY + 24)
+  chart.renderer.text(z.name, zx, zoneBaseY + 26)
     .attr({ align: "center", zIndex: 5 })
-    .css({ fontSize: "14px", color: t.inkSoft, fontFamily: "inherit" })
+    .css({ fontSize: "15px", color: t.inkSoft, fontFamily: "inherit" })
     .add();
 });
