@@ -2,133 +2,130 @@ library: echarts
 language: javascript
 specification_id: residual-plot
 created: '2026-09-05T12:29:53Z'
-updated: '2026-09-05T12:41:59Z'
+updated: '2026-12-14T16:58:00Z'
 generated_by: claude-sonnet
-workflow_run: 33965979122
+workflow_run: 49340479173
 issue: 2332
-language_version: 22.23.2
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/residual-plot/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/residual-plot/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/residual-plot/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/residual-plot/javascript/echarts/plot-dark.html
-quality_score: 84
+quality_score: 85
 review:
   strengths:
-  - 'Correct residual plot structure: fitted/predicted values on x-axis, residuals
-    on y-axis, with a clean horizontal zero-reference line (markLine) representing
-    perfect predictions'
-  - Realistic delivery-time regression context with genuine mild heteroscedasticity
-    baked into the data generation (noise scale grows with predicted minutes) — a
-    real diagnostic scenario, not a random blob
-  - Outliers use a z-score threshold and are differentiated by color, larger marker
-    size, and higher opacity — multi-channel encoding, not color alone, which helps
-    CVD accessibility
-  - Alpha transparency (opacity 0.6) on normal points sensibly reduces overplotting
-    with n=300 observations
-  - Theme-adaptive chrome correctly threads tokens through title/legend/axis/gridlines/reference
-    line in both renders; data colors (green normal, red outlier) are identical between
-    light and dark
-  - Clean, deterministic, dependency-free implementation using a small seeded LCG
-    + Box-Muller-style Gaussian generator
+  - 'Correct residual-vs-fitted scatter: predicted delivery time on x, observed minus
+    predicted on y, every point at its computed values (C1)'
+  - The zero reference line is an ECharts markLine in the ink token, black on light
+    and white on dark, across the full axis and visible through the cloud in both
+    renders (C2)
+  - One SIGMA_LIMIT drives both the shaded markArea band and the outlier colouring,
+    so every point outside the band is red and every point inside is green
+  - Outliers differ by colour, a larger symbol (18 vs 12) and higher opacity
+  - Normal points at opacity 0.6 let the dense middle of the 300-point cloud read
+    darker (C3)
+  - Realistic, neutral delivery-time scenario with mild heteroscedasticity, seeded
+    LCG with Box-Muller
+  - 'Native ECharts idioms: markLine and markArea on the series, item tooltip with
+    a cross axisPointer for the HTML view'
+  - The legend keys all three encodings, including the shaded ±2.5σ band
   weaknesses:
-  - The shaded ±2σ band (markArea, bandLow/bandHigh = 2*std) and the outlier-coloring
-    threshold (2.5*std) don't match — several points sit visibly outside the gray
-    band yet remain colored 'Normal' (e.g. near predicted≈36min/residual≈-7.3, and
-    predicted≈57min/residual≈8.4 in both renders). Align both to the same multiple
-    of sigma so the shaded region and the colored outliers tell one consistent story.
-  - No LOWESS/smoothing trend line through the residuals — optional per spec, but
-    a simple moving-average or binned-mean line would strengthen the non-linearity-detection
-    storytelling and could raise Library Mastery / Data Storytelling further.
-  - Legend text (16px) is noticeably smaller than the title (22px); likely fine at
-    desktop but worth double-checking legibility at the ~400px mobile preview size.
+  - 'Suggestion: the Notes allow a LOWESS or moving-average smoothing line through
+    the residuals, which would make the slight widening at high predicted times easier
+    to judge.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1-style), not pure white.
-      Chrome: Title "residual-plot · javascript · echarts · anyplot.ai" centered at top in dark ink, clearly readable. Legend ("Normal" green dot, "Outlier (|z| > 2.5σ)" red dot) below title in dark ink, readable. X-axis "Predicted Delivery Time (min)" and y-axis "Residual (min)" labels in dark ink, readable. Tick labels in a softer dark gray, legible. Gridlines light gray and subtle. A solid black horizontal reference line marks y=0. A gray shaded band marks the ±2σ region.
-      Data: First series (Normal) uses the brand green #009E73 at opacity 0.6, second series (Outlier) uses a red/terracotta tone at opacity 0.9 with a larger marker. Residuals scatter around zero with visible mild heteroscedasticity (wider spread at higher predicted values) and 6 flagged outliers.
+      Background: warm off-white, matching #FAF8F1; not pure white.
+      Chrome: title "residual-plot · javascript · echarts · anyplot.ai" centred at the top in dark ink; legend below it with "Normal" (green dot), "Outlier (|z| > 2.5σ)" (red dot) and "±2.5σ band" (grey rectangle with an outline); axis titles "Predicted Delivery Time (min)" and "Residual (min)" in dark ink; ticks x 10-65, y -15 to 15 in soft grey; subtle grid. All readable.
+      Data: about 300 green #009E73 points at opacity 0.6 around a solid black zero line spanning the axis; a light grey band from about -8.6 to +8.6 across the fitted range 15-60; 8 larger red outliers outside the band (e.g. +11.7 near 58, -11.3 near 43).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17-style), not pure black.
-      Chrome: Title, legend, and both axis titles render in light/off-white text, clearly readable against the dark background. Tick labels in a lighter soft gray, legible — no dark-on-dark failures observed. Gridlines are subtle dark gray, still visible. The zero-reference line correctly flips to white/light color for dark-mode contrast. The ±2σ band renders as a slightly lighter gray-on-black region, still discernible from the background.
-      Data: Confirmed identical green (#009E73) and red marker colors and identical point positions to the light render — only chrome (background, text, line/band colors) adapted to the theme.
+      Background: warm near-black, matching #1A1A17; not pure black.
+      Chrome: title, legend text and axis titles in light ink; tick labels in light soft grey; grid subtle. No dark-on-dark text. Zero line flips to white; the band and its legend swatch render as a lighter grey, distinct from the background.
+      Data: identical green and red marker colours and point positions to the light render; only chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes; legend/tick sizes slightly small
-          relative to title
+        comment: Explicit sizes (title 22, legend 18, axis titles 16, ticks 14); all
+          text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text/data collisions observed
+        comment: No text collisions; overlap in the dense middle is handled with opacity
+          0.6, which the spec permits
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Alpha 0.6 on 300 points and larger/opaque outlier markers manage
-          density well
+        comment: 12 px points at 0.6 opacity suit 300 observations; outliers 18 px
+          near-opaque; legend glyphs visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Outliers distinguished by size+opacity in addition to color, mitigating
-          CVD risk
+        comment: Outliers differ by size and opacity as well as colour, so the flag
+          does not rest on red against green alone
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; proportions balanced, nothing cut off
+        comment: Canvas gate passed; plot fills the 3200x1800 canvas with balanced
+          margins; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Both axes labeled with units (min)
+        comment: 'Descriptive axis titles with units: Predicted Delivery Time (min),
+          Residual (min)'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73; backgrounds match theme spec in both renders'
+        comment: 'First series #009E73, outliers in an Imprint position; #FAF8F1 /
+          #1A1A17 backgrounds, chrome flips correctly'
     design_excellence:
-      score: 11
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: false
-        comment: Custom palette and shaded-band technique beyond generic defaults
+        passed: true
+        comment: Style-guide baseline typography and hierarchy, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 2
         max: 6
         passed: false
-        comment: Subtle gridlines, reasonable whitespace
+        comment: Default ECharts grid on both axes and the axis box; the spine and
+          grid rules met, nothing beyond
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: false
-        comment: Outlier highlighting and zero-line aid diagnosis, but band/threshold
-          mismatch undercuts the story
+        passed: true
+        comment: 'Outliers raised by a larger, more opaque symbol beyond the colour
+          the Notes ask for: a focal point the implementation chose'
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -136,37 +133,40 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct residual-vs-fitted scatter plot
+        comment: Residual-vs-fitted scatter with zero line; band and outlier colour
+          are offered by the Notes
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Zero reference line, alpha for overlap, and outlier band/coloring
-          all present, but the ±2σ band and 2.5σ outlier threshold disagree
+        comment: Zero line (C2), transparency (C3), coloured outliers beyond the threshold
+          (C4), symmetric horizontal band from the plotted residuals (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x=fitted/predicted, y=residual, correct
+        comment: x = fitted, y = observed minus predicted, every point at its computed
+          value; axes cover all data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend labels match series
+        comment: Title format correct; legend keys Normal, Outlier and the shaded
+          ±2.5σ band
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Shows random scatter, heteroscedasticity, and outliers; no non-linearity
-          pattern shown
+        comment: Random scatter around zero, mild heteroscedasticity and a handful
+          of outliers
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -178,8 +178,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 15-60 min predicted range, residuals in single-digit-to-low-teens
-          minutes, sensible
+        comment: Predicted 15-60 min, residuals within about +/-12 min; the Notes
+          carry no Check values
     code_quality:
       score: 10
       max: 10
@@ -189,33 +189,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, only small arrow-function helpers
+        comment: Flat script top to bottom; small arrow helpers and a seeded LCG only
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seeded LCG, fully deterministic
+        comment: Fixed-seed LCG with Box-Muller
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; uses global echarts only
+        comment: No imports; uses the echarts global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI
+        comment: Appropriate complexity, no fake UI; ECharts has no std/regression
+          transform, so the short hand computation is fine
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation:false, no explicit size/devicePixelRatio
+        comment: 'Mount-node contract, animation: false, no explicit size or devicePixelRatio'
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -223,22 +224,28 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Idiomatic scatter series with markLine/markArea
+        comment: Reference line and band through series markLine/markArea with 'min'/'max'
+          anchors rather than extra drawn series
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: false
-        comment: markLine + markArea are distinctive ECharts features beyond a bare
-          scatter
+        comment: markArea band and item tooltip with cross axisPointer in the HTML
+          view
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-14T16:55:12Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
+  - layer-composition
+  - custom-legend
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
-  dataprep:
-  - outlier-detection
+  dataprep: []
   styling:
   - alpha-blending

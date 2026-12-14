@@ -1,11 +1,16 @@
 // anyplot.ai
 // residual-plot: Residual Plot
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 84/100 | Created: 2026-09-05
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-14
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ---------------------------------------
+// Columns: set these to your data's column names
+const Y_PRED = "Predicted Delivery Time (min)"; // role: y_pred
+const Y_TRUE = "Actual Delivery Time (min)"; // role: y_true
+const RESIDUAL_LABEL = "Residual (min)"; // axis title for the derived residual
+
+// Seeded generator so the sample is the same on every render
 let seed = 42;
 const lcg = () => {
   seed = (seed * 1103515245 + 12345) & 0x7fffffff;
@@ -17,41 +22,33 @@ const gaussian = () => {
   return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
 };
 
-const n = 300;
-const fitted = [];
-const residuals = [];
-for (let i = 0; i < n; i++) {
+// Data: replace this block with your own records, one object per row
+const data = Array.from({ length: 300 }, () => {
   const predictedMinutes = 15 + lcg() * 45; // predicted delivery time, 15-60 min
   const noiseScale = 1.2 + 0.06 * predictedMinutes; // mild heteroscedasticity
-  fitted.push(predictedMinutes);
-  residuals.push(gaussian() * noiseScale);
-}
-
-const mean = residuals.reduce((a, b) => a + b, 0) / n;
-const variance = residuals.reduce((a, b) => a + (b - mean) ** 2, 0) / n;
-const std = Math.sqrt(variance);
-const outlierThreshold = 2.5 * std;
-
-const normalPoints = [];
-const outlierPoints = [];
-fitted.forEach((value, i) => {
-  const point = [value, residuals[i]];
-  if (Math.abs(residuals[i]) > outlierThreshold) {
-    outlierPoints.push(point);
-  } else {
-    normalPoints.push(point);
-  }
+  return { [Y_PRED]: predictedMinutes, [Y_TRUE]: predictedMinutes + gaussian() * noiseScale };
 });
+
+// Plot: reads only data and the constants above
+const SIGMA_LIMIT = 2.5; // one multiple of sigma for both the shaded band and the outlier colour
+const residualOf = (d) => d[Y_TRUE] - d[Y_PRED];
+const residuals = data.map(residualOf);
+const fitted = data.map((d) => d[Y_PRED]);
+const mean = residuals.reduce((a, b) => a + b, 0) / residuals.length;
+const std = Math.sqrt(residuals.reduce((a, b) => a + (b - mean) ** 2, 0) / residuals.length);
+const limit = SIGMA_LIMIT * std;
+
+const isOutlier = (d) => Math.abs(residualOf(d)) > limit;
+const normalPoints = data.filter((d) => !isOutlier(d)).map((d) => [d[Y_PRED], residualOf(d)]);
+const outlierPoints = data.filter(isOutlier).map((d) => [d[Y_PRED], residualOf(d)]);
+const outlierName = `Outlier (|z| > ${SIGMA_LIMIT}σ)`;
+const bandName = `±${SIGMA_LIMIT}σ band`;
 
 const xMin = Math.floor((Math.min(...fitted) - 2) / 5) * 5;
 const xMax = Math.ceil((Math.max(...fitted) + 2) / 5) * 5;
-const bandLow = -2 * std;
-const bandHigh = 2 * std;
 
-// --- Init -------------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option -----------------------------------------------------------------
 chart.setOption({
   animation: false,
   color: [t.palette[0], t.palette[4]],
@@ -63,9 +60,9 @@ chart.setOption({
     textStyle: { color: t.ink, fontSize: 22, fontWeight: 500 },
   },
   legend: {
-    data: ["Normal", "Outlier (|z| > 2.5σ)"],
+    data: ["Normal", outlierName, bandName],
     top: 72,
-    textStyle: { color: t.ink, fontSize: 16 },
+    textStyle: { color: t.ink, fontSize: 18 },
   },
   tooltip: {
     trigger: "item",
@@ -76,7 +73,7 @@ chart.setOption({
   grid: { left: 110, right: 60, top: 130, bottom: 90 },
   xAxis: {
     type: "value",
-    name: "Predicted Delivery Time (min)",
+    name: Y_PRED,
     nameLocation: "middle",
     nameGap: 45,
     nameTextStyle: { color: t.ink, fontSize: 16 },
@@ -88,7 +85,7 @@ chart.setOption({
   },
   yAxis: {
     type: "value",
-    name: "Residual (min)",
+    name: RESIDUAL_LABEL,
     nameLocation: "middle",
     nameGap: 60,
     nameTextStyle: { color: t.ink, fontSize: 16 },
@@ -115,18 +112,26 @@ chart.setOption({
         itemStyle: { color: t.grid },
         data: [
           [
-            { yAxis: bandLow, xAxis: "min" },
-            { yAxis: bandHigh, xAxis: "max" },
+            { yAxis: -limit, xAxis: "min" },
+            { yAxis: limit, xAxis: "max" },
           ],
         ],
       },
     },
     {
-      name: "Outlier (|z| > 2.5σ)",
+      name: outlierName,
       type: "scatter",
       data: outlierPoints,
       symbolSize: 18,
       itemStyle: { color: t.palette[4], opacity: 0.9 },
+    },
+    {
+      // legend key for the shaded markArea band (draws no points)
+      name: bandName,
+      type: "scatter",
+      data: [],
+      symbol: "rect",
+      itemStyle: { color: t.grid, borderColor: t.inkSoft, borderWidth: 1 },
     },
   ],
 });
