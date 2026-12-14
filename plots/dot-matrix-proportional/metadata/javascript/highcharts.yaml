@@ -2,60 +2,52 @@ library: highcharts
 language: javascript
 specification_id: dot-matrix-proportional
 created: '2026-09-05T00:21:19Z'
-updated: '2026-09-05T00:35:41Z'
+updated: '2026-12-14T21:46:49Z'
 generated_by: claude-sonnet
-workflow_run: 33932365602
+workflow_run: 49399598200
 issue: 5241
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/dot-matrix-proportional/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/dot-matrix-proportional/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/dot-matrix-proportional/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/dot-matrix-proportional/javascript/highcharts/plot-dark.html
-quality_score: 93
+quality_score: 87
 review:
   strengths:
-  - Radial-gradient marker fill plus a subtle drop shadow gives the flat 47/31/22
-    dot grid real depth without breaking uniform dot size — a direct, well-executed
-    answer to attempt 1's 'plain flat circles' feedback.
-  - Bolder subtitle now surfaces the headline takeaway ('Satisfied leads at 47%'),
-    giving the chart an immediate story instead of leaving the viewer to compute it
-    from the grid.
-  - useHTML legend formatter renders category name, an inline proportional mini count-bar,
-    and count+percentage together — a genuinely Highcharts-specific technique (labelFormatter
-    + useHTML) that directly answers the prior 'generic scatter-as-grid' Library Mastery
-    critique.
-  - 'Grid math is exact: 10x10 for total=100, dots filled left-to-right/top-to-bottom
-    sequentially across category boundaries with no gaps, matching the spec''s layout
-    note precisely.'
-  - Semantic color mapping (green=Satisfied, theme-adaptive muted=Neutral, Imprint
-    red=Dissatisfied) is a textbook, correctly-documented application of the sentiment/polarity
-    semantic exception, and stays theme-adaptive by design for the muted anchor while
-    palette[0]/palette[4] stay identical across themes.
-  - Theme-adaptive chrome is fully correct in both renders (title/subtitle/legend/tooltip
-    all threaded through tokens); both PNGs are readable at full size with no clipping.
+  - 'Exact grid math: a 10x10 grid for a total of 100, one dot per respondent, filled
+    left to right and top to bottom across category boundaries; any unlisted remainder
+    would be added as a muted ''Other'' run'
+  - 'Semantic sentiment colors (Satisfied #009E73, Dissatisfied Imprint red, Neutral
+    the theme-adaptive muted anchor) applied by category name through a lookup, so
+    the mapping survives reordered data'
+  - useHTML legend labelFormatter combines the category name, an inline proportional
+    count bar and 'count (pct%)' in one item, reading the per-series custom payload
+    - a Highcharts-specific idiom
+  - Theme chrome fully threaded through tokens with palette.colorScheme pinned to
+    the render theme; both renders readable with no clipping
+  - Column-role constants and a records-shaped data block make the file adaptable
+    to a user's own categories and totals
   weaknesses:
-  - 'Design Excellence is strong but not top-tier: the glossy radial-gradient sphere
-    look is a tasteful stylistic choice rather than a Nature/Science-caliber refinement
-    — still reads as ''well-executed infographic'' rather than ''exceptional''.'
-  - Data storytelling emphasis is purely textual (subtitle callout) — there's no visual
-    reinforcement in the grid itself (e.g. a subtle outline or label on the majority
-    block) to reinforce the headline stat.
-  - Library Mastery still rests on a scatter series repurposed as a grid at its core;
-    the useHTML legend and gradient fill are nice Highcharts-specific touches, but
-    the fundamental dot-matrix technique remains generic and portable.
+  - 'DE-01 (both): every dot is drawn as a glossy sphere (radial gradient from a brightened
+    tint to the base color plus a drop shadow on each of the 100 dots), the 3D effect
+    and ''gradient fills for style'' the style guide lists as chartjunk → flat fills
+    in the Imprint color with the page-colored ring only. Likely cause: marker.fillColor
+    radialGradient with Highcharts.color().brighten(0.3) and plotOptions.series.shadow.'
+  - 'Suggestion: the legend''s mini count bars could use the same width scale as a
+    full row (10 dots = 10 %) so they read as a second, consistent count cue.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Bold dark title "dot-matrix-proportional · javascript · highcharts · anyplot.ai" and a soft-grey subtitle "Customer satisfaction survey · 100 respondents, one dot each — Satisfied leads at 47%" are both clearly readable against the light background. Legend below the grid shows category name, a small proportional count-bar, and "count (pct%)" for each of the three categories, all in legible dark-grey text.
-      Data: 10x10 grid of uniform circular dots with a subtle radial-gradient fill and thin light-colored separation ring: 47 brand-green (#009E73) dots for Satisfied, 31 medium-grey dots for Neutral, 22 matte-red (Imprint palette[4], #AE3030) dots for Dissatisfied, filled sequentially left-to-right/top-to-bottom across category boundaries with even gutters and no overlap.
-      Legibility verdict: PASS — no light-on-light or hard-to-read text anywhere.
+      Background: warm off-white, consistent with #FAF8F1; not pure white.
+      Chrome: bold near-black title 'dot-matrix-proportional · javascript · highcharts · anyplot.ai' and soft-grey subtitle 'Customer satisfaction survey · 100 respondents, one dot each — Satisfied leads at 47%' centered at the top; legend centered at the bottom with dot glyph, name, mini count bar and 'count (pct%)' for each category. All text readable.
+      Data: 10x10 grid of uniform large circles with radial-gradient fill and drop shadow: 47 green (#009E73) Satisfied dots, 31 mid-grey (#6B6A63 muted) Neutral dots, 22 matte-red Dissatisfied dots, filled left to right, top to bottom; no axes or grid lines.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Title and subtitle render in light ink and soft light-grey respectively, both clearly legible; legend text and count-bars are light-colored and legible against the dark background. No dark-on-dark failures observed anywhere (title, subtitle, legend, tooltip chrome all flipped correctly).
-      Data: Identical dot grid and identical green/red hex values as the light render — only the Neutral category's dot color shifted from medium-grey to light-grey, which matches the style guide's explicitly theme-adaptive "muted" semantic anchor (not a palette violation). Green (#009E73) and red (#AE3030) data colors are pixel-identical to the light render.
-      Legibility verdict: PASS — no dark-on-dark or unreadable elements detected.
+      Background: warm near-black, consistent with #1A1A17; not pure black.
+      Chrome: title in light ink, subtitle and legend text in soft light grey, count-bar tracks in the dark grid tone; no dark-on-dark text anywhere.
+      Data: same grid; green and red identical to the light render; Neutral flips to the light muted anchor (#A8A79F), the theme-adaptive semantic anchor by design.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -66,76 +58,75 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set; title, subtitle, legend readable in
-          both themes, no clipping
+        comment: Title 22px, subtitle and legend 14px set explicitly; all text readable
+          in both themes at full size
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Uniform gutter spacing (1.12) keeps every dot separated, no text
-          collisions
+        comment: No text collisions; the 1.12 gutter keeps all 100 dots apart
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Dots are large, evenly sized, and clearly distinguishable at 100-count
-          density
+        comment: 100 large uniform dots clearly visible; legend glyphs match the dot
+          colors in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/gray/red distinguished by position, legend text, and count-bar
-          length, not hue alone
+        comment: Green/grey/red also separated by run position, legend text and count
+          bars; not hue alone
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Grid fills most of the square canvas, legend sits close beneath it,
-          balanced margins
+        comment: Grid fills the square canvas with balanced margins; legend sits just
+          below; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes needed for this chart type; legend and subtitle fully descriptive
-          with units (counts/percentages)
+        comment: N/A for axes (layout positions, axes hidden as the spec asks); subtitle
+          states the survey and unit (respondents, one dot each)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, Dissatisfied uses Imprint palette[4] red,
-          Neutral uses the theme-adaptive muted anchor by design; backgrounds theme-correct
-          in both renders'
+        comment: 'Satisfied #009E73 first, Dissatisfied Imprint red, Neutral the theme-adaptive
+          muted anchor per the sentiment semantic exception; backgrounds theme-correct'
     design_excellence:
-      score: 16
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Radial gradient + shadow give the dots real depth, clearly above
-          defaults, but stylistic rather than Nature/Science-caliber
+        comment: Title/subtitle hierarchy and composed legend are beyond the baseline,
+          but the glossy radial-gradient spheres with drop shadows are the style guide's
+          'gradient fills for style / 3D effect' chartjunk (defect line) - net default
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: No grid/spines to clean up, generous whitespace, polished legend
-          with mini bars
+        comment: Gutter chosen for this grid (1.12), page-colored separation ring
+          on every dot, tabular-nums legend figures aligned with mini bars
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Subtitle callout ('Satisfied leads at 47%') gives an immediate takeaway;
-          hierarchy is textual, not reinforced visually in the grid itself
+        comment: Computed subtitle takeaway ('Satisfied leads at 47%') gives a focal
+          statement; the grid itself carries no extra hierarchy
     spec_compliance:
       score: 15
       max: 15
@@ -151,42 +142,48 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Grid matches total, uniform dot size/spacing, legend with count+percentage
+        comment: 10x10 grid for 100, one dot per unit, uniform size and spacing, color
+          by category, sequential fill, legend with label and count; C1-C5 met (C5
+          remainder handled in code, not triggered by the data)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Grid position correctly encodes sequential fill order across categories
+        comment: Dots sit on their grid slots, filled left to right, top to bottom;
+          no displacement
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exact; legend labels match category names with counts
+        comment: Title format exact; legend entries read 'Satisfied 47 (47%)' etc.,
+          matching the dots
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Three categories with varied counts show the core dot-matrix use
-          case well, though only one total size (100) is exercised
+        comment: Three categories of different size, one run ending mid-row each,
+          legend counts - all aspects of the plot type shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Customer satisfaction survey is a realistic, neutral business scenario
+        comment: 'Customer satisfaction survey with 100 respondents: plausible and
+          neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 47+31+22=100, percentages computed correctly, plausible survey proportions
+        comment: Checked 47+31+22=100 dots and 47%/31%/22% computed from count/total;
+          counted runs in the render match
     code_quality:
       score: 10
       max: 10
@@ -196,61 +193,66 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear data-then-chart script, no classes/functions beyond a map/reduce
+        comment: 'Reads top to bottom: tokens, constants, data, derived categories,
+          series, chart; only callbacks passed to the API'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hard-coded data
+        comment: Deterministic hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only the Highcharts global is used, no unused imports
+        comment: Only the harness globals are used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Complexity (gradient, useHTML legend) is justified by the visual
-          payoff, no fake UI
+        comment: Complexity matches the output; no dead code or fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation disabled on chart and series
+        comment: Mount-node contract, palette colorScheme pinned to t.theme, animation
+          off
     library_mastery:
-      score: 8
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: Idiomatic Highcharts.chart config, labelFormatter, pointFormatter,
-          Highcharts.color().brighten() helper
+        comment: 'Idiomatic Highcharts config: scatter series data, reversed hidden
+          yAxis, series custom options read by labelFormatter/pointFormatter, Highcharts.color().brighten()'
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: useHTML legend with inline count-bars and Color.brighten radial gradient
-          are genuine Highcharts-specific touches, though the core scatter-as-grid
-          technique remains generic
+        comment: useHTML legend labelFormatter rendering name, inline count bar and
+          count in one item, plus per-series custom payload - Highcharts-specific
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-14T21:43:03Z'
 impl_tags:
   dependencies: []
   techniques:
   - custom-legend
   - hover-tooltips
+  - html-export
   patterns:
   - data-generation
-  - matrix-construction
-  dataprep: []
+  - iteration-over-groups
+  dataprep:
+  - normalization
   styling:
+  - minimal-chrome
   - gradient-fill
-  - edge-highlighting
