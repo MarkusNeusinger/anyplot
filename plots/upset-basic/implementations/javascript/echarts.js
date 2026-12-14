@@ -53,17 +53,16 @@ const intersections = Array.from(intersectionCounts.entries())
 const maxDegree = SETS.length;
 const setSizeAxisMax = Math.ceil(Math.max(...setTotals) / 200) * 200;
 
-// interpolate between the two imprint_seq stops by intersection degree
-function seqColor(degree) {
-  const ratio = maxDegree > 1 ? (degree - 1) / (maxDegree - 1) : 0;
-  const hex = (c) => parseInt(c, 16);
-  const from = t.seq[0].replace("#", "");
-  const to = t.seq[1].replace("#", "");
-  const r = Math.round(hex(from.slice(0, 2)) + ratio * (hex(to.slice(0, 2)) - hex(from.slice(0, 2))));
-  const g = Math.round(hex(from.slice(2, 4)) + ratio * (hex(to.slice(2, 4)) - hex(from.slice(2, 4))));
-  const b = Math.round(hex(from.slice(4, 6)) + ratio * (hex(to.slice(4, 6)) - hex(from.slice(4, 6))));
-  return `rgb(${r}, ${g}, ${b})`;
-}
+// sample the theme's imprint_seq marks stops at a position between 0 and 1
+const rampAt = (stops, v) => {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
+const seqColor = (degree) => rampAt(t.seqMarks, maxDegree > 1 ? (degree - 1) / (maxDegree - 1) : 0);
 
 // membership matrix dots — one entry per (column, row) cell
 const dotData = [];
@@ -109,31 +108,30 @@ chart.setOption({
       type: "text",
       left: 1410,
       top: 44,
-      style: { text: "Intersection degree", fill: t.inkSoft, fontSize: 12, fontWeight: 500 },
+      style: { text: "Intersection degree", fill: t.inkSoft, fontSize: 14, fontWeight: 500 },
     },
     {
       type: "rect",
       left: 1410,
-      top: 64,
-      shape: { width: 130, height: 8 },
+      top: 68,
+      shape: { width: 160, height: 10 },
       style: {
         fill: new echarts.graphic.LinearGradient(0, 0, 1, 0, [
-          { offset: 0, color: t.seq[0] },
-          { offset: 1, color: t.seq[1] },
+          ...t.seqMarks.map(([offset, color]) => ({ offset, color })),
         ]),
       },
     },
     {
       type: "text",
       left: 1410,
-      top: 76,
-      style: { text: "1 set", fill: t.inkSoft, fontSize: 10 },
+      top: 82,
+      style: { text: "1 set", fill: t.inkSoft, fontSize: 14 },
     },
     {
       type: "text",
-      left: 1410 + 130,
-      top: 76,
-      style: { text: `${maxDegree} sets`, fill: t.inkSoft, fontSize: 10, align: "right" },
+      left: 1410 + 160 - 62,
+      top: 82,
+      style: { text: `${maxDegree} sets`, fill: t.inkSoft, fontSize: 14 },
     },
   ],
   xAxis: [
@@ -156,8 +154,8 @@ chart.setOption({
       name: "Set size",
       nameLocation: "middle",
       nameGap: 34,
-      nameTextStyle: { color: t.inkSoft, fontSize: 14 },
-      axisLabel: { color: t.inkSoft, fontSize: 12 },
+      nameTextStyle: { color: t.ink, fontSize: 16 },
+      axisLabel: { color: t.inkSoft, fontSize: 14 },
       axisLine: { lineStyle: { color: t.inkSoft } },
       splitLine: { show: false },
     },
@@ -177,8 +175,8 @@ chart.setOption({
       name: "Intersection size",
       nameLocation: "middle",
       nameGap: 56,
-      nameTextStyle: { color: t.inkSoft, fontSize: 14 },
-      axisLabel: { color: t.inkSoft, fontSize: 12 },
+      nameTextStyle: { color: t.ink, fontSize: 16 },
+      axisLabel: { color: t.inkSoft, fontSize: 14 },
       axisLine: { lineStyle: { color: t.inkSoft } },
       splitLine: { lineStyle: { color: t.grid } },
     },
@@ -187,7 +185,7 @@ chart.setOption({
       type: "category",
       data: setLabels,
       inverse: true,
-      axisLabel: { color: t.ink, fontSize: 15 },
+      axisLabel: { color: t.ink, fontSize: 16 },
       axisTick: { show: false },
       axisLine: { show: false },
     },
