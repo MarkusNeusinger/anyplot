@@ -2,9 +2,9 @@ library: highcharts
 language: javascript
 specification_id: histogram-epidemic
 created: '2026-08-26T06:22:37Z'
-updated: '2026-12-14T23:01:35Z'
+updated: '2026-12-14T23:08:28Z'
 generated_by: claude-sonnet
-workflow_run: 49413849180
+workflow_run: 49415136667
 issue: 4426
 language_version: 22.23.5
 library_version: 13.1.1
@@ -12,38 +12,35 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/histogram
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-epidemic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/histogram-epidemic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-epidemic/javascript/highcharts/plot-dark.html
-quality_score: 86
+quality_score: 87
 review:
   strengths:
   - 'Stacked columns on a datetime axis with normal stacking: Confirmed (#009E73),
-    Probable, Suspect in Imprint order and the same stacking order in every bar'
+    Probable, Suspect in Imprint order, same stacking order in every bar'
+  - Adjacent daily bins with no gaps (groupPadding and pointPadding 0) read as a true
+    histogram-style epi curve
   - Interventions drawn as native xAxis plotLines with built-in labels in the amber
     semantic anchor, staggered so they never collide
   - Cumulative cases on a labelled opposite yAxis with its grid suppressed, theme-ink
-    colored so it cannot be mistaken for a class
+    colored so it cannot be mistaken for a case class
   - Two-wave data (sharp point-source peak, broader propagated wave, thin tail) shows
     the outbreak patterns the spec describes
   - Theme tokens threaded through every chrome element; both renders fully legible
-  - Tidy column constants and a single Data block make the file adaptable to a user's
-    own records
   weaknesses:
-  - 'SC-02 (both): adjacent daily bars are separated by visible gaps of about 8 %
-    of the bin width (page color shows between every column), so the curve misses
-    the spec''s adjacent-bars property (C1) → no gap between bars (groupPadding and
-    pointPadding 0, optionally a 1 px page-colored border). Likely cause: plotOptions.column
-    groupPadding: 0.06, pointPadding: 0.02.'
   - 'Suggestion: an x-axis tick format of %b %e would drop the zero-padded day ("Jan
     01" -> "Jan 1") for a more natural date reading.'
+  - 'Suggestion: a slightly wider (3 px) event line would stand out more where it
+    crosses the green Confirmed bars.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, transparent chart background.
-      Chrome: bold title "histogram-epidemic · javascript · highcharts · anyplot.ai", soft-ink subtitle, axis titles "Onset Date", "New Cases", "Cumulative Cases" (rotated, right), tick labels Jan 01 ... Mar 25 and 0-55 / 0-1650 — all dark ink, clearly readable. Two amber dashed vertical lines labelled "Lockdown Start" (Jan 22) and "Vaccination Campaign" (Feb 28) with a light grey band between them.
-      Data: 90 daily stacked columns, Confirmed #009E73 on top, Probable lavender, Suspect blue at the base; thin page-colored gaps between columns; black cumulative line rising to ~1,470 on the right axis. Legend at bottom with all four entries.
+      Background: warm off-white #FAF8F1 (transparent chart background on the page color).
+      Chrome: bold title "histogram-epidemic · javascript · highcharts · anyplot.ai", soft-ink subtitle "Daily symptom-onset counts by case classification", axis titles "Onset Date", "New Cases" (left, 0-55) and "Cumulative Cases" (right, rotated, 0-1650), date ticks Jan 01 to Mar 25 weekly — all dark ink and readable. Two amber dashed vertical lines labelled "Lockdown Start" (Jan 22) and "Vaccination Campaign" (Feb 28), a light grey band between them.
+      Data: 90 adjacent daily stacked columns with no gaps: Suspect blue at the base, Probable lavender, Confirmed #009E73 on top; a black cumulative line rises to ~1,470 on the right axis. Legend at the bottom with all four entries.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, subtitle, axis titles, ticks, legend and event labels flip to light ink and are fully readable; no dark-on-dark text. The band reads as a charcoal panel, gridlines subtle.
+      Chrome: title, subtitle, axis titles, ticks, legend and event labels flip to light ink and are fully readable; no dark-on-dark text. The band reads as a charcoal panel, grid lines subtle.
       Data: column colors and amber event lines identical to the light render; the cumulative line switches to off-white ink and stays clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
@@ -56,21 +53,21 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes set explicitly (22/14/16/14 px); title, subtitle,
-          axis titles, ticks, legend and event labels readable in both themes
+        comment: Font sizes set explicitly (22/14/16/14 px); title, subtitle, axis
+          titles, ticks, legend and event labels readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Event labels staggered (y 20/40) and clear of bars and the cumulative
-          line; no text collisions
+        comment: Event labels staggered vertically (y 20/40) and clear of the bars
+          and the cumulative line; no text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 90 daily stacked bars clearly visible; cumulative line 2.5 px without
+        comment: 90 daily stacked bars clearly visible; 2.5 px cumulative line without
           markers suits the dense series; legend glyphs visible in both themes
       - id: VQ-04
         name: Color Accessibility
@@ -84,7 +81,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the 3200x1800 canvas with balanced margins; nothing clipped;
+        comment: Plot uses the 3200x1800 canvas with balanced margins; nothing clipped;
           dual axis titles balanced
       - id: VQ-06
         name: Axis Labels & Title
@@ -98,8 +95,9 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Confirmed = #009E73 first, Imprint order, amber anchor for events,
-          #FAF8F1 / #1A1A17 backgrounds, categorical colors identical across themes'
+        comment: 'Confirmed = #009E73 first, Imprint order, amber semantic anchor
+          for events, #FAF8F1 / #1A1A17 backgrounds, categorical colors identical
+          across themes'
     design_excellence:
       score: 11
       max: 20
@@ -117,7 +115,7 @@ review:
         max: 6
         passed: true
         comment: Secondary-axis grid suppressed to avoid a double grid; event labels
-          staggered vertically
+          staggered so they never collide
       - id: DE-03
         name: Data Storytelling
         score: 3
@@ -126,7 +124,7 @@ review:
         comment: A self-chosen shaded band frames the lockdown-to-vaccination window,
           so the trough and second wave read against the interventions
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -137,26 +135,25 @@ review:
         comment: Stacked daily-bin epi curve on a datetime axis
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Stacking, event lines with labels, daily bins and the cumulative
-          secondary axis are present; C1 missed: visible gaps between adjacent bars
-          (defect line)'
+        passed: true
+        comment: Stacking by classification, labelled event lines, daily bins, cumulative
+          line on its own labelled secondary axis; adjacent bars with no gaps (C1)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Bars at onset dates from zero; axes fitted to the data; readable
-          ticks on both y-axes
+        comment: Bars at their onset dates, zero-based count axis, monotone cumulative
+          line on the right axis
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend names the three classes and the cumulative
-          line; event lines labelled directly
+        comment: Mandated title format; legend names Confirmed/Probable/Suspect and
+          Cumulative Cases
     data_quality:
       score: 15
       max: 15
@@ -166,22 +163,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Two waves (point source + propagated), three classifications, two
-          interventions, zero days and a thin tail
+        comment: Two waves, a trough, a thin tail with zero days, three classes and
+          two interventions show every aspect of an epi curve
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible local respiratory outbreak, neutral
+        comment: Plausible outbreak with lockdown and vaccination campaign; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Peak 48/day, ~1,470 cumulative over 90 days; checked that the cumulative
-          line ends near 1,470 on the right axis and never falls; no Check values
-          in the spec
+        comment: Up to ~48 daily cases and ~1,470 cumulative over 90 days are sensible;
+          spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -191,34 +187,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Columns -> Data -> Plot top to bottom; makeLcg and gaussian are allowed
-          helpers
+        comment: Top-to-bottom Data -> Plot; makeLcg seeded generator and a one-line
+          gaussian helper cost nothing
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seeded LCG
+        comment: Seeded LCG (42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; only harness globals
+        comment: No imports; only the harness tokens and Highcharts global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Short, derived series from one tidy table; binning by hand is allowed
-          by the library prompt
+        comment: Appropriate complexity; cumulative sum and totals are short and direct
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract, animation off, palette.colorScheme pinned to
-          t.theme
+        comment: 'Renders into #container, animation disabled, current Highcharts
+          API'
     library_mastery:
       score: 6
       max: 10
@@ -228,29 +223,32 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: datetime axis with format string {value:%b %d}, normal stacking,
-          two yAxis entries with opposite, shared tooltip with xDateFormat
+        comment: 'Datetime axis, normal stacking via plotOptions, multiple yAxis with
+          opposite: true, palette.colorScheme from the theme'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: Axis plotLines with built-in labels combined with a plotBand for
-          the intervention window
+        passed: false
+        comment: Native xAxis plotLines with built-in labels and a plotBand for the
+          intervention window; shared datetime tooltip in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  rendered_at: '2026-12-14T22:58:29Z'
+  rendered_at: '2026-12-14T23:05:20Z'
 impl_tags:
   dependencies: []
   techniques:
   - twin-axes
   - annotations
-  - layer-composition
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
   - cumulative-sum
+  - groupby-aggregation
+  - time-series
   styling:
   - publication-ready
