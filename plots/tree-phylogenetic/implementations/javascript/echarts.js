@@ -4,6 +4,7 @@
 // Quality: 85/100 | Updated: 2026-12-14
 
 const t = window.ANYPLOT_TOKENS;
+const MUTED = window.ANYPLOT_THEME === "dark" ? "#A8A79F" : "#6B6A63"; // Imprint muted anchor
 
 // Columns: set these to your data's column names
 const NODE = "Node"; // role: species_names
@@ -46,7 +47,7 @@ data.forEach((d) => d[PARENT] != null && childrenOf.get(d[PARENT]).push(d));
 const root = data.find((d) => d[PARENT] == null);
 
 function colorFor(clade) {
-  return clade == null ? t.muted : t.palette[clade];
+  return clade == null ? MUTED : t.palette[clade];
 }
 
 // Layout: cumulative branch length -> x, leaf order -> y. Each parent/child
@@ -71,7 +72,7 @@ function walk(row, parentX, inheritedClade) {
       length: row[LENGTH],
       symbolSize: 16,
       category: clade ?? undefined,
-      itemStyle: clade == null ? { color: t.muted } : undefined,
+      itemStyle: clade == null ? { color: MUTED } : undefined,
       label: { show: true, position: "right", distance: 8, color: t.ink, fontSize: 15, fontWeight: 500 },
     });
     return { x, y, name: row[NODE] };
@@ -88,7 +89,7 @@ function walk(row, parentX, inheritedClade) {
     length: row[LENGTH],
     symbolSize: 9,
     category: clade ?? undefined,
-    itemStyle: clade == null ? { color: t.muted } : undefined,
+    itemStyle: clade == null ? { color: MUTED } : undefined,
     label: { show: false },
   });
 
@@ -148,7 +149,7 @@ chart.setOption({
       );
     },
   },
-  grid: { left: 24, right: 300, top: 108, bottom: 90 },
+  grid: { left: 24, right: 200, top: 108, bottom: 90 },
   xAxis: {
     type: "value",
     min: 0,
@@ -190,7 +191,7 @@ chart.setOption({
       edges: edges.map((e) => ({
         source: e.source,
         target: e.target,
-        lineStyle: { color: e.color, width: e.color === t.muted ? 2.2 : 3, curveness: 0 },
+        lineStyle: { color: e.color, width: e.color === MUTED ? 2.2 : 3, curveness: 0, opacity: 1 },
       })),
       emphasis: {
         focus: "adjacency",
