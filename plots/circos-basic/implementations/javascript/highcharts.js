@@ -162,10 +162,7 @@ function rampColor(stops, ratio) {
   const [p0, c0] = stops[i - 1];
   const [p1, c1] = stops[i];
   const k = Math.min(1, Math.max(0, (ratio - p0) / (p1 - p0)));
-  const a = parseInt(c0.slice(1), 16);
-  const b = parseInt(c1.slice(1), 16);
-  const ch = (shift) => Math.round(((a >> shift) & 255) + ((((b >> shift) & 255) - ((a >> shift) & 255)) * k));
-  return `rgb(${ch(16)}, ${ch(8)}, ${ch(0)})`;
+  return Highcharts.color(c0).tweenTo(Highcharts.color(c1), k);
 }
 
 // --- Ribbons (drawn first, innermost layer) ---------------------------------
@@ -201,7 +198,8 @@ connections.forEach((d) => {
 modules.forEach((m) => {
   const { start, end } = segAngles[m];
   const ratio = (avgLatencyMs[m] - minLatency) / (maxLatency - minLatency);
-  const barR = trackBaseR + ratio * (trackOuterR - trackBaseR);
+  // Bar length is proportional to latency from 0 ms; color spans min..max
+  const barR = trackBaseR + (avgLatencyMs[m] / maxLatency) * (trackOuterR - trackBaseR);
   chart.renderer
     .path()
     .attr({
