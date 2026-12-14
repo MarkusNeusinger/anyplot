@@ -2,72 +2,68 @@ library: highcharts
 language: javascript
 specification_id: kagi-basic
 created: '2026-09-02T02:09:50Z'
-updated: '2026-09-02T02:30:14Z'
+updated: '2026-12-14T23:29:50Z'
 generated_by: claude-sonnet
-workflow_run: 33581625365
+workflow_run: 49418794167
 issue: 3341
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/kagi-basic/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/kagi-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/kagi-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/kagi-basic/javascript/highcharts/plot-dark.html
-quality_score: 86
+quality_score: 82
 review:
   strengths:
-  - 'Technically correct Kagi construction: vertices collapse only on genuine 4% reversal
-    breaches, and the thick/thin (yang/yin) state flips only when a column breaks
-    the prior same-direction extreme, not on every alternation — the authentic Kagi
-    mechanic.'
-  - 'Correct semantic-exception palette use: yang (breakout/gain) is brand green #009E73
-    and yin (breakdown/loss) is matte red #AE3030 (palette[4]), matching the Imprint
-    style guide''s own finance up/down example, with unambiguous legend labels.'
-  - Line thickness (6px vs 2px) is a redundant non-color encoding on top of hue, so
-    the chart doesn't rely on red-green discrimination alone (VQ-04).
-  - 'Both renders are fully theme-correct: identical data colors, warm off-white /
-    near-black backgrounds, all chrome (title, subtitle, axis, grid, legend, tooltip)
-    sourced from window.ANYPLOT_TOKENS, no clipping or overlap.'
-  - Deterministic, seeded LCG random walk for synthetic Brent crude closes; realistic
-    USD/bbl range ($38-$86) with no external fetch/network dependency.
-  - 'Clean idiomatic Highcharts core-bundle usage: transparent chart background, animation
-    disabled on chart and series, credits disabled, no add-on modules, and a legend-proxy
-    pattern (two zero-data series) to label the many per-segment line series.'
+  - 'Correct Kagi construction: vertices collapse only on a genuine 4% reversal from
+    the running extreme, and the yang/yin state persists across reversals until a
+    column breaks the prior same-direction extreme (e.g. index 4 stays thin because
+    $67.0 does not exceed the $75.4 shoulder).'
+  - 'Thickness (6 px vs 2 px) and color (Imprint green #009E73 for yang, matte red
+    palette[4] for yin) agree on every segment and stay identical in both themes,
+    so the state never rests on red-green hue alone.'
+  - 'Native Highcharts `step: "left"` line series draw the vertical-plus-horizontal
+    Kagi geometry directly from the vertex pairs; the x-axis is an integer line index
+    (allowDecimals: false), construction rather than time.'
+  - 'All chrome threaded from ANYPLOT_TOKENS with `palette: { colorScheme: t.theme
+    }` pinned; both renders theme-correct with no clipping or overlap.'
+  - Subtitle states the data's extent from the data itself (260 synthetic daily closes,
+    2025-01-01 to 2025-12-30, 4% threshold), giving context for the 16 Kagi lines.
+  - Library-native tooltip formatter (line index and price) adds inspection in the
+    HTML output; seeded LCG keeps the data deterministic.
   weaknesses:
-  - 'BUG — the standout-move callout (xAxis.plotBands with a tinted color band + ''Standout
-    breakout/breakdown'' label, defined around line 131-146) does not render at all
-    in either PNG: pixel-sampling both plot-light.png and plot-dark.png across the
-    full canvas width shows zero color deviation from the plain background anywhere
-    between the x=15 and x=16 gridlines, and no label text appears near the top of
-    the plot area. The standout/standoutUp/standoutLabel computation runs but has
-    no visible effect — this was the exact fix attempted for last attempt''s DE-03
-    weakness (''no visual callout on the standout move''), and it still doesn''t land,
-    so Data Storytelling is unchanged from the prior attempt despite the added code.
-    Investigate why Highcharts.color(...).setOpacity(0.14).get() combined with the
-    xAxis.plotBands array isn''t producing a visible band+label in the browser harness
-    (try a plain rgba() string for color instead of the Color-module helper, and verify
-    the label options render standalone); if it can''t be made to work, remove the
-    dead code rather than shipping a non-functional feature.'
-  - 'Design Excellence remains at ''well-configured default'' level: the semantic
-    green/red is spec-mandated rather than an added creative flourish, and (per the
-    bug above) there is still no functioning visual emphasis on the standout move.'
-  - 'Library Mastery (LM-02) is only moderately distinctive: the per-segment series
-    + tooltip formatter + dummy-legend-series pattern is a solid Highcharts-idiomatic
-    workaround, but the one genuinely distinctive addition attempted this round (plotBands
-    annotation) doesn''t actually render, so it can''t be credited.'
-  - The x-axis 'Kagi Line Index' gives no sense of how many raw daily observations
-    (260) were collapsed into the 16 shown lines, or what time span they cover — optional
-    polish, not a spec violation.
+  - 'SC-02 (both): thickness switches at whole-segment granularity instead of at the
+    price where the line crosses the prior shoulder or waist (spec bullet C2): the
+    rise at index 6 is thick from its $54.2 waist although it only exceeds the prior
+    $67.0 shoulder in its last ~$0.1, the $38.0 waist at index 13–14 and the $54.2
+    waist at 5–6 are drawn thick, and the $71.3 shoulder at 10–11 is drawn thin →
+    split each breaking vertical at the prior extreme (thin below / thick above, and
+    the reverse for a breakdown) and keep the horizontal in the incoming state. Likely
+    cause: one series per vertex pair with a single `thick` flag set from vertices[i]
+    vs vertices[i-2].'
+  - 'DQ-03 (both): three waists sit at exactly $38.00 (indices 13, 15 and the floor
+    before 16) because the walk is clamped by Math.max(38, …), which reads as an artificial
+    price floor → a walk that turns before the floor (e.g. mean reversion toward ~$70)
+    so no two waists coincide at a clamp value. Likely cause: `price = Math.max(38,
+    price + momentum)`.'
+  - 'CQ-05 (code): the header lacks the `// License: Highcharts — commercial license,
+    free for non-commercial use (highcharts.com/license)` line the library prompt
+    requires in every snippet → add it under the Library line. Likely cause: header
+    written without the library prompt''s Header Style block.'
+  - 'Suggestion: round line caps leave small green nubs poking past the red shoulders
+    at indices 2 and 10; `linecap: "square"` or butt caps on the thick series would
+    give cleaner joints.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 - not pure white, not dark.
-      Chrome: Bold dark title "kagi-basic · javascript · highcharts · anyplot.ai" at top center, gray subtitle "Brent crude oil, synthetic daily close · 4% reversal threshold" beneath it. Y-axis title "Brent Crude Oil Price (USD/bbl)" and x-axis title "Kagi Line Index" in medium-gray, tick labels in the same soft gray on both axes. Subtle horizontal gridlines only (no vertical grid). Legend centered below the x-axis title with two swatches: a thick green line "Yang (breaks prior high)" and a thin red line "Yin (breaks prior low)". All text is clearly legible against the light background - no light-on-light issues found. Pixel-sampled the full canvas width at several y positions looking for the code's intended standout-move shaded plotBand + "Standout breakout/breakdown" label between the x=15 and x=16 gridlines (near the final steep green rise to ~$86): found no color deviation from the plain background and no label text anywhere - the plotBand/label do not render in this PNG.
-      Data: A stepped Kagi line running left to right across 16 line segments (index 0-16), price ranging roughly $38-$86. Segments alternate between a thick green line (#009E73) and a thin red line (matte red #AE3030), with horizontal shoulder/waist ledges at each turning point exactly as a Kagi chart should render. Thickness state persists across some direction reversals and only flips when a column breaks its prior same-direction extreme, matching authentic Kagi semantics.
+      Background: warm off-white consistent with #FAF8F1, not pure white.
+      Chrome: bold dark title "kagi-basic · javascript · highcharts · anyplot.ai" centered at top; gray subtitle "Brent crude oil, 260 synthetic daily closes (2025-01-01 to 2025-12-30) · 4% reversal threshold"; y-axis title "Brent Crude Oil Price (USD/bbl)" with ticks 35–90; x-axis title "Kagi Line Index" with integer ticks 0–16; subtle horizontal gridlines only; legend at bottom center with a thick green "Yang (breaks prior high)" and a thin red "Yin (breaks prior low)" glyph. All text dark on light and readable.
+      Data: one continuous stepped Kagi line across 16 columns, $38–$86; thick #009E73 green for yang, thin matte red (#AE3030, palette[4]) for yin; verticals at integer indices joined by horizontal shoulders/waists. Thickness flips at vertices (e.g. whole rise at index 6 thick). Three waists sit exactly at $38.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 - not pure black, not light.
-      Chrome: Same title/subtitle now rendered in white/light-gray, axis titles and tick labels in light gray, legend swatches and labels in light gray with the same green/red data lines. Gridlines are faint light-gray horizontal lines, subtle but visible against the dark background.
-      Data: Identical green (#009E73) and red (#AE3030) segment colors and identical stepped Kagi geometry to the light render - only the chrome (background, text, grid, legend) flipped, confirming palette consistency across themes. No dark-on-dark text found; all title/axis/tick/legend text is clearly legible. Same pixel check as the light render around x=15-16 confirms the standout plotBand + label are equally absent here.
+      Background: warm near-black consistent with #1A1A17, not pure black.
+      Chrome: title in near-white, subtitle, axis titles, tick and legend labels in light gray; gridlines faint but visible. No dark-on-dark text anywhere.
+      Data: identical green and red segment colors and identical geometry to the light render; only chrome flipped. Brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -79,82 +75,74 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 22px, axis titles 16px, ticks/legend/subtitle
-          14px); well-proportioned, no overflow or clipping, readable in both themes.
+        comment: Title 22px, axis titles 16px, ticks/legend/subtitle 14px per the
+          library prompt; readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text; title/subtitle/axis/legend are all cleanly spaced.
+        comment: No text collisions; legend clear of the x-axis title.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Sparse data (16 segments) rendered with prominent thick (6px) / thin
-          (2px) lines, both clearly visible against the background in both themes.
+        comment: 16 sparse segments at 6 px / 2 px, clearly visible; legend glyphs
+          match the marks in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/red hue is backed by a redundant linewidth encoding (thick
-          vs thin), so it does not rely on red-green discrimination alone.
+        comment: Red/green backed by thickness, a redundant non-color encoding.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot area fills the large majority of the canvas with balanced margins;
-          legend sits close to the plot, not isolated; no clipping.
+        comment: Plot area fills the 3200x1800 canvas with balanced margins; nothing
+          cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Y-axis has descriptive label with units (USD/bbl); x-axis label is
-          descriptive (an index has no natural unit, per spec).
+        comment: Price axis with unit USD/bbl; x-axis 'Kagi Line Index'.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Yang = palette[0] #009E73 (brand green), Yin = palette[4] #AE3030
-          (matte red) - a valid Imprint semantic exception for finance up/down; identical
-          across themes; theme-correct backgrounds and chrome in both renders.'
+        comment: 'Yang = Imprint #009E73, yin = matte red palette[4] (finance up/down
+          semantic exception); theme-correct backgrounds.'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: 'Well-configured: theme tokens threaded throughout, semantic color
-          use, contextual subtitle - but the semantic coloring is spec-mandated, not
-          an added creative choice, so it reads as a well-configured default rather
-          than publication-level polish.'
+        comment: 'Above baseline: a title/subtitle hierarchy with a context subtitle
+          set in inkSoft at 14px beneath the 22px title.'
       - id: DE-02
         name: Visual Refinement
-        score: 4
-        max: 6
-        passed: false
-        comment: Y-axis-only subtle gridlines, generous whitespace, clean legend placement
-          - solid refinement without being exceptional.
-      - id: DE-03
-        name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Color + linewidth variation creates real visual hierarchy (the chart's
-          whole purpose), but the added standout-move plotBand callout does not render
-          in either PNG (verified by pixel sampling) - so there is still no functioning
-          emphasis pointing the viewer at the largest move, same shortfall as the
-          prior attempt.
+        comment: Y-only grid chosen for a price-reading chart and a compact legend
+          placed directly under the axis title; otherwise baseline.
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: 'Default: the yang/yin encoding is what the spec prescribes; no further
+          hierarchy.'
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -162,32 +150,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct Kagi chart: reversal-threshold vertex collapsing with thick/thin
-          lines and horizontal shoulder/waist ledges.'
+        comment: 'A Kagi chart, basic variant: single line, no extra layers.'
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 4% reversal threshold, yang/yin thickness+color coding, index-based
-          x-axis (spec explicitly endorses this over time) - all present.
+        passed: false
+        comment: 'C2 partly missed: thickness switches per whole segment, not where
+          the line crosses the prior shoulder/waist (defect line).'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = Kagi line index, Y = price; all 16 lines fully visible, none
-          clipped.
+        comment: X = line index, Y = turning-point prices; vertices at their computed
+          values; axes fit the data.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly matches 'kagi-basic · javascript · highcharts · anyplot.ai';
-          legend labels ('Yang (breaks prior high)' / 'Yin (breaks prior low)') accurately
-          describe the encoding.
+        comment: Mandated title; legend names both states in reader text.
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -195,23 +180,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Both yang and yin segments present, including runs where thickness
-          persists across a directional reversal until a prior extreme is broken -
-          shows the full Kagi mechanic, not just a simple alternation.
+        comment: Both states, state persistence across reversals (index 4, 12) and
+          long thick runs shown.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Brent crude oil price series, neutral business/finance topic, honestly
-          labeled 'synthetic' in the subtitle.
+        comment: Brent crude, neutral, labelled synthetic.
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: $38-86/bbl is within Brent's realistic historical range; momentum-driven
-          random walk keeps daily moves plausible.
+        passed: false
+        comment: USD/bbl range plausible, but three waists sit exactly at the $38
+          clamp floor (defect line). Checked the 4% reversal against vertex pairs,
+          e.g. 73.7->67.5 (-8%).
     code_quality:
       score: 9
       max: 10
@@ -221,67 +205,63 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports/globals -> data generation -> Kagi construction -> chart,
-          no classes; the tiny lcg() closure is a necessary, single-purpose RNG helper.
+        comment: Columns -> constants -> data -> Kagi construction -> chart, top to
+          bottom; lcg() is the allowed seeded generator.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic seeded LCG (seed 20260902).
+        comment: Seeded LCG (20260902).
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports; only the provided globals are used.
+        comment: Only provided globals used.
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: The standout/standoutUp/standoutLabel block and the xAxis.plotBands
-          entry it feeds are dead code in practice - they compute a value and build
-          a label string that never renders on screen (verified by pixel sampling
-          both PNGs), which is wasted complexity/a latent bug rather than elegant
-          code.
+        passed: true
+        comment: No dead code; the Kagi construction has no library call to replace
+          it.
       - id: CQ-05
         name: Output & API
-        score: 1
+        score: 0
         max: 1
-        passed: true
-        comment: Highcharts.chart('container', ...) with animation disabled on chart
-          and series, matching the mount-node contract.
+        passed: false
+        comment: 'Mount-node contract and animation:false are correct, but the header
+          lacks the required // License: line (defect line).'
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Correct high-level Highcharts.chart API, tokens threaded into every
-          chrome option, sensible legend-proxy series pattern given that zones can't
-          express per-segment dynamic thresholds on an irregular index axis.
+        passed: false
+        comment: 'Native line series with step: ''left'' draws the Kagi geometry from
+          vertex pairs; legend proxies for the two states.'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
         passed: false
-        comment: Custom tooltip formatter and the multi-series segment/legend-proxy
-          trick are genuine Highcharts-specific techniques, but the one attempt at
-          a more distinctive feature this round - an xAxis.plotBands annotation -
-          does not render, so it can't be credited toward mastery.
+        comment: 'Default: tooltip formatter only.'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-14T23:26:09Z'
 impl_tags:
   dependencies: []
   techniques:
   - custom-legend
   - hover-tooltips
-  - annotations
+  - html-export
   patterns:
   - data-generation
+  - iteration-over-groups
   dataprep: []
-  styling:
-  - publication-ready
+  styling: []
