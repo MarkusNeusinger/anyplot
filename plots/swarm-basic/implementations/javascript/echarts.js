@@ -5,8 +5,12 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// CRP (C-reactive protein) biomarker levels across a dose-escalation trial.
+// Columns: set these to your data's column names
+const GROUP = "Treatment group"; // role: category
+const CRP = "CRP (mg/L)"; // role: value
+
+// Data: CRP (C-reactive protein) levels across a dose-escalation trial,
+// one record per patient; replace this block with your own records
 function lcg(seed) {
   let state = seed >>> 0;
   return function () {
@@ -20,17 +24,23 @@ function randNormal() {
   const u2 = rng();
   return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
 }
-
-const groups = [
+const trial = [
   { name: "Placebo", n: 45, mean: 3.2, sd: 0.9 },
   { name: "Low Dose", n: 45, mean: 2.6, sd: 0.8 },
   { name: "Medium Dose", n: 45, mean: 1.9, sd: 0.7 },
   { name: "High Dose", n: 45, mean: 1.3, sd: 0.6 },
 ];
-const categories = groups.map((g) => g.name);
-const groupValues = groups.map((g) =>
-  Array.from({ length: g.n }, () => Math.max(0.1, g.mean + randNormal() * g.sd)),
+const data = trial.flatMap((g) =>
+  Array.from({ length: g.n }, () => ({
+    [GROUP]: g.name,
+    [CRP]: Math.max(0.1, g.mean + randNormal() * g.sd),
+  })),
 );
+
+// Plot: reads only data and the constants above
+const categories = [...new Set(data.map((d) => d[GROUP]))];
+const groupValues = categories.map((c) => data.filter((d) => d[GROUP] === c).map((d) => d[CRP]));
+const groupMeans = groupValues.map((v) => v.reduce((a, b) => a + b, 0) / v.length);
 
 // --- Init ---------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
@@ -41,7 +51,7 @@ const allValues = groupValues.flat();
 const yPad = (Math.max(...allValues) - Math.min(...allValues)) * 0.08;
 const yMin = Math.max(0, Math.floor(Math.min(...allValues) - yPad));
 const yMax = Math.ceil(Math.max(...allValues) + yPad);
-const xPad = 0.36; // 12% of the 3-unit category span, keeps swarms off the plot edge
+const xPad = 0.5; // half a category on each side; ticks every 0.5 land on the integer category positions
 
 chart.setOption({
   animation: false,
@@ -62,17 +72,17 @@ chart.setOption({
   grid: { left: 100, right: 60, top: 100, bottom: 80 },
   tooltip: {
     trigger: "item",
-    formatter: (p) => `${categories[Math.round(p.value[0])] ?? p.seriesName}<br/>CRP: ${p.value[1].toFixed(2)} mg/L`,
+    formatter: (p) => `${categories[Math.round(p.value[0])] ?? p.seriesName}<br/>${CRP}: ${p.value[1].toFixed(2)}`,
   },
   xAxis: {
     type: "value",
     min: -xPad,
     max: categories.length - 1 + xPad,
-    interval: 1,
+    interval: 0.5,
     axisLabel: {
       color: t.inkSoft,
       fontSize: 14,
-      formatter: (v) => categories[Math.round(v)] ?? "",
+      formatter: (v) => (Number.isInteger(v) ? categories[v] ?? "" : ""),
       showMaxLabel: false,
     },
     axisLine: { lineStyle: { color: t.inkSoft }, onZero: false },
@@ -83,7 +93,7 @@ chart.setOption({
     type: "value",
     min: yMin,
     max: yMax,
-    name: "CRP (mg/L)",
+    name: CRP,
     nameLocation: "middle",
     nameGap: 60,
     nameTextStyle: { color: t.inkSoft, fontSize: 14 },
@@ -124,11 +134,11 @@ function beeswarmLayout(ci, values) {
   return finalX;
 }
 
-const pointSeries = groups.map((g, ci) => {
+const pointSeries = categories.map((name, ci) => {
   const values = groupValues[ci];
   const xs = beeswarmLayout(ci, values);
   return {
-    name: g.name,
+    name,
     type: "scatter",
     data: values.map((v, i) => [xs[i], v]),
     symbolSize: SYMBOL_SIZE,
@@ -139,7 +149,7 @@ const pointSeries = groups.map((g, ci) => {
 const meanSeries = {
   name: "Group mean",
   type: "scatter",
-  data: groups.map((g, ci) => [ci, g.mean]),
+  data: groupMeans.map((m, ci) => [ci, m]),
   symbol: "diamond",
   symbolSize: 24,
   itemStyle: { color: t.ink, borderColor: t.pageBg, borderWidth: 2 },
