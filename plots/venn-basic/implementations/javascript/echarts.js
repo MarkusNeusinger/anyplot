@@ -55,21 +55,51 @@ const sets = setNames.map((name, i) => ({
   color: t.palette[i],
 }));
 
-// Symmetric layout: centers sit on a small circle around the canvas center.
-// Each circle's radius scales with sqrt(set total / average total), so the
-// circle areas follow the set sizes.
-const cx = width / 2;
-const cy = height / 2;
-const r = Math.min(width, height) * 0.22;
-const centerOffset = r * 0.62;
-const avgTotal = sets.reduce((s, d) => s + d.total, 0) / sets.length;
-const angles = sets.length === 2 ? [180, 0] : [150, 30, 270];
-const radii = sets.map((s) => r * Math.sqrt(s.total / avgTotal));
+// Layout in unit space: a circle's area is its set total (r = sqrt(total)) and
+// each pair's center distance is chosen so the lens between two circles has the
+// area of that pair's inclusive intersection row. The third center follows from
+// the two remaining distances.
+const lensArea = (r1, r2, d) => {
+  if (d >= r1 + r2) return 0;
+  if (d <= Math.abs(r1 - r2)) return Math.PI * Math.min(r1, r2) ** 2;
+  const a1 = Math.acos((d * d + r1 * r1 - r2 * r2) / (2 * d * r1));
+  const a2 = Math.acos((d * d + r2 * r2 - r1 * r1) / (2 * d * r2));
+  return (
+    r1 * r1 * (a1 - Math.sin(2 * a1) / 2) + r2 * r2 * (a2 - Math.sin(2 * a2) / 2)
+  );
+};
 
-const polar = (angleDeg, radius) => ({
-  x: cx + radius * Math.cos((angleDeg * Math.PI) / 180),
-  y: cy - radius * Math.sin((angleDeg * Math.PI) / 180),
-});
+const pairDistance = (r1, r2, overlap) => {
+  let lo = Math.abs(r1 - r2);
+  let hi = r1 + r2;
+  for (let k = 0; k < 60; k++) {
+    const mid = (lo + hi) / 2;
+    if (lensArea(r1, r2, mid) > Math.PI * overlap) lo = mid;
+    else hi = mid;
+  }
+  return (lo + hi) / 2;
+};
+
+const unitRadii = sets.map((s) => Math.sqrt(s.total));
+const dist = (i, j) =>
+  pairDistance(unitRadii[i], unitRadii[j], inclusive([setNames[i], setNames[j]]));
+const unitCenters = [{ x: 0, y: 0 }, { x: dist(0, 1), y: 0 }];
+if (sets.length === 3) {
+  const [dAB, dAC, dBC] = [dist(0, 1), dist(0, 2), dist(1, 2)];
+  const x = (dAB * dAB + dAC * dAC - dBC * dBC) / (2 * dAB);
+  unitCenters.push({ x, y: Math.sqrt(Math.max(0, dAC * dAC - x * x)) });
+}
+
+// Fit the diagram into the square canvas, below the title
+const minX = Math.min(...unitCenters.map((c, i) => c.x - unitRadii[i]));
+const maxX = Math.max(...unitCenters.map((c, i) => c.x + unitRadii[i]));
+const minY = Math.min(...unitCenters.map((c, i) => c.y - unitRadii[i]));
+const maxY = Math.max(...unitCenters.map((c, i) => c.y + unitRadii[i]));
+const scale = Math.min((width * 0.74) / (maxX - minX), (height * 0.7) / (maxY - minY));
+const originX = width / 2 - ((minX + maxX) / 2) * scale;
+const originY = height * 0.54 - ((minY + maxY) / 2) * scale;
+const centers = unitCenters.map((c) => ({ x: originX + c.x * scale, y: originY + c.y * scale }));
+const radii = unitRadii.map((u) => u * scale);
 
 const OVERLAP_ALPHA = 0.55;
 const hexToRgba = (hex, alpha) => {
@@ -80,68 +110,66 @@ const hexToRgba = (hex, alpha) => {
 const TITLE = "venn-basic · javascript · echarts · anyplot.ai";
 const titleFontSize = TITLE.length > 67 ? Math.round(22 * (67 / TITLE.length)) : 22;
 
-const circles = sets.map((set, i) => {
-  const c = polar(angles[i], centerOffset);
-  return {
-    type: "circle",
-    shape: { cx: c.x, cy: c.y, r: radii[i] },
-    style: { fill: hexToRgba(set.color, OVERLAP_ALPHA), stroke: t.pageBg, lineWidth: 4 },
-    z: 2,
-  };
-});
-
-const setLabels = sets.map((set, i) => {
-  const pos = polar(angles[i], centerOffset + radii[i] + 70);
-  return {
-    type: "text",
-    left: pos.x,
-    top: pos.y,
-    style: {
-      text: `${set.name}\n${set.total}`,
-      fill: t.ink,
-      stroke: t.pageBg,
-      lineWidth: 3,
-      font: "bold 28px sans-serif",
-      textAlign: "center",
-      textVerticalAlign: "middle",
-      lineHeight: 32,
-    },
-    z: 5,
-  };
-});
-
-// One label per region: a set alone sits along its own direction, a pair
-// opposite the set it excludes, the all-sets region at the center.
-const regionPosition = (group) => {
-  if (group.length === sets.length) return { x: cx, y: cy };
-  if (group.length === 1) {
-    const i = setNames.indexOf(group[0]);
-    return polar(angles[i], centerOffset + radii[i] * 0.45);
-  }
-  const idx = group.map((n) => setNames.indexOf(n));
-  const third = setNames.findIndex((_, i) => !idx.includes(i));
-  const mean = (idx.reduce((s, i) => s + radii[i], 0) / idx.length) * 0.75;
-  return polar(angles[third] + 180, mean);
+// Set labels sit outside their circle, pointing away from the diagram's middle
+const meanX = centers.reduce((s, c) => s + c.x, 0) / centers.length;
+const meanY = centers.reduce((s, c) => s + c.y, 0) / centers.length;
+const labelSpot = (i) => {
+  const dx = centers[i].x - meanX;
+  const dy = centers[i].y - meanY;
+  const len = Math.hypot(dx, dy) || 1;
+  const reach = radii[i] + 60;
+  return { x: centers[i].x + (dx / len) * reach, y: centers[i].y + (dy / len) * reach };
 };
 
-const regionLabels = data.map((d) => {
+// Region label spot: the grid point of the region farthest from every circle edge
+const regionSpot = (group) => {
+  const inside = group.map((n) => setNames.indexOf(n));
+  let best = { x: width / 2, y: height / 2, margin: -Infinity };
+  for (let x = 0; x <= width; x += 8) {
+    for (let y = 0; y <= height; y += 8) {
+      let margin = Infinity;
+      centers.forEach((c, i) => {
+        const signed = radii[i] - Math.hypot(x - c.x, y - c.y);
+        margin = Math.min(margin, inside.includes(i) ? signed : -signed);
+      });
+      if (margin > best.margin) best = { x, y, margin };
+    }
+  }
+  return best;
+};
+
+const circleData = sets.map((set, i) => ({
+  value: [centers[i].x, centers[i].y, radii[i]],
+  name: set.name,
+  color: set.color,
+}));
+
+const countData = data.map((d) => {
   const group = flagged(d);
-  const pos = regionPosition(group);
-  return {
-    type: "text",
-    left: pos.x,
-    top: pos.y,
-    style: {
-      text: String(exclusive(group)),
-      fill: t.ink,
-      stroke: t.pageBg,
-      lineWidth: 3,
-      font: "bold 26px sans-serif",
-      textAlign: "center",
-      textVerticalAlign: "middle",
-    },
-    z: 5,
-  };
+  const spot = regionSpot(group);
+  return { value: [spot.x, spot.y, exclusive(group)] };
+});
+
+const nameData = sets.map((set, i) => {
+  const spot = labelSpot(i);
+  return { value: [spot.x, spot.y, `${set.name}\n${set.total}`] };
+});
+
+const textItem = (fontSize) => (params, api) => ({
+  type: "text",
+  x: api.value(0),
+  y: api.value(1),
+  style: {
+    text: String(api.value(2)),
+    fill: t.ink,
+    stroke: t.pageBg,
+    lineWidth: 3,
+    font: `bold ${fontSize}px sans-serif`,
+    textAlign: "center",
+    textVerticalAlign: "middle",
+    lineHeight: 32,
+  },
+  z2: 5,
 });
 
 const chart = echarts.init(document.getElementById("container"));
@@ -155,5 +183,23 @@ chart.setOption({
     top: height * 0.04,
     textStyle: { color: t.ink, fontSize: titleFontSize },
   },
-  graphic: { elements: [...circles, ...setLabels, ...regionLabels] },
+  series: [
+    {
+      type: "custom",
+      name: "sets",
+      coordinateSystem: "none",
+      data: circleData,
+      renderItem: (params, api) => ({
+        type: "circle",
+        shape: { cx: api.value(0), cy: api.value(1), r: api.value(2) },
+        style: {
+          fill: hexToRgba(circleData[params.dataIndex].color, OVERLAP_ALPHA),
+          stroke: t.pageBg,
+          lineWidth: 4,
+        },
+      }),
+    },
+    { type: "custom", name: "set labels", coordinateSystem: "none", data: nameData, renderItem: textItem(28) },
+    { type: "custom", name: "region counts", coordinateSystem: "none", data: countData, renderItem: textItem(26) },
+  ],
 });
