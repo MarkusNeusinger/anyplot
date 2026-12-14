@@ -25,7 +25,7 @@ const ELEVATION = "Elevation (m)"; // role: elevation_m
 const PEAK = "Peak"; // role: peak
 
 // Data: replace this block with your own records, one object per skyline sample
-// Wallis (Valais) Alps panorama seen from the Gornergrat area, SSE (x=0) to NNW (x=1000).
+// Wallis (Valais) Alps panorama seen from the Gornergrat area, SSE (x=0) to NNW (x=1040).
 // Control points [x, elevation, optional summit name]; unnamed ones are saddles.
 const ctrlPts = [
   [0, 2600], [30, 3100],
@@ -41,15 +41,15 @@ const ctrlPts = [
   [640, 4221, "Zinalrothorn"], [668, 3580],
   [720, 4506, "Weisshorn"], [755, 3650],
   [820, 4545, "Dom"], [842, 4200],
-  [858, 4491, "Täschhorn"], [875, 3850],
-  [890, 4206, "Alphubel"], [908, 3900],
-  [925, 4027, "Allalinhorn"], [942, 3950],
-  [955, 4199, "Rimpfischhorn"], [970, 4020],
-  [980, 4190, "Strahlhorn"], [1000, 3200],
+  [858, 4491, "Täschhorn"], [870, 3850],
+  [884, 4206, "Alphubel"], [897, 3650],
+  [912, 4027, "Allalinhorn"], [926, 3700],
+  [942, 4199, "Rimpfischhorn"], [960, 4020],
+  [978, 4190, "Strahlhorn"], [1000, 3300], [1040, 2600],
 ];
 // Piecewise-linear ridge with deterministic LCG noise (rocky texture); summits stay exact
 let lcgState = 42;
-const data = Array.from({ length: 1001 }, (_, x) => {
+const data = Array.from({ length: 1041 }, (_, x) => {
   const lo = ctrlPts.findLastIndex((p) => p[0] <= x);
   const a = ctrlPts[lo];
   const b = ctrlPts[Math.min(lo + 1, ctrlPts.length - 1)];
@@ -87,7 +87,7 @@ const chart = Highcharts.chart("container", {
     },
     animation: false,
     style: { fontFamily: "inherit" },
-    margin: [170, 40, 60, 90],
+    margin: [80, 40, 60, 90],
   },
   credits: { enabled: false },
   colors: t.palette,
@@ -141,31 +141,41 @@ const chart = Highcharts.chart("container", {
 // and every other leader line (greedy, left to right); leader lines run straight up
 // from the summit.
 const LABEL_H = 30;
-const TIER_STEP = 34;
+const TIER_STEP = 17;
 const ridgePx = data.map((d) => [chart.xAxis[0].toPixels(d[ANGLE], false), chart.yAxis[0].toPixels(d[ELEVATION], false)]);
-const placed = [];
+// Ridge height in pixels at pixel column x (leaders must stay in the sky)
+const ridgeY = (x) => ridgePx[Math.min(ridgePx.length - 1, Math.max(0, Math.round(((x - ridgePx[0][0]) / (ridgePx[ridgePx.length - 1][0] - ridgePx[0][0])) * (ridgePx.length - 1))))][1];
 const leaderPoints = (px, py, lx, bottom) =>
-  Array.from({ length: 9 }, (_, i) => ({ x: px + ((lx - px) * i) / 8, y: py - 4 + ((bottom - py + 2) * i) / 8 }));
+  Array.from({ length: 41 }, (_, i) => ({ x: px + ((lx - px) * i) / 40, y: py - 4 + ((bottom - py + 2) * i) / 40 }));
 const inBox = (p, b) => p.x > b.l - 2 && p.x < b.r + 2 && p.y > b.top && p.y < b.bottom;
-data
-  .filter((d) => d[PEAK] != null)
-  .reverse()
-  .forEach((d) => {
+// True when segment p1-p2 crosses segment p3-p4 (leader lines must not cross)
+const ccw = (a, b, c) => (c.y - a.y) * (b.x - a.x) > (b.y - a.y) * (c.x - a.x);
+const crosses = (p1, p2, p3, p4) => ccw(p1, p3, p4) !== ccw(p2, p3, p4) && ccw(p1, p2, p3) !== ccw(p1, p2, p4);
+// Horizontal label offsets tried per tier, nearest to the summit first
+const DX_STEPS = Array.from({ length: 29 }, (_, i) => (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 15).sort((a, b) => Math.abs(a) - Math.abs(b));
+// Places the summits in the given order; a crowded cluster can leave a label without a
+// slot, so the caller retries other orders.
+const layoutLabels = (order) => {
+  const placed = [];
+  order.forEach((d) => {
     const px = chart.xAxis[0].toPixels(d[ANGLE], false);
     const py = chart.yAxis[0].toPixels(d[ELEVATION], false);
-    const w = d[PEAK].length * (d[PEAK] === FOCAL ? 8.4 : 7.9) + 14;
+    const w = d[PEAK].length * (d[PEAK] === FOCAL ? 8.2 : 7.3) + 8;
     let best = null;
-    for (let tier = 0; tier < 13 && !best; tier++) {
-      for (const dx of [0, -30, 30, -60, 60, -90, 90]) {
+    for (let tier = 0; tier < 40 && !best; tier++) {
+      for (const dx of DX_STEPS) {
         const top = py - 30 - tier * TIER_STEP - LABEL_H + 6;
         const lx = px + dx;
+        if (top < chart.plotTop + 4 || lx - w / 2 < chart.plotLeft || lx + w / 2 > chart.plotLeft + chart.plotWidth) continue;
         const box = { l: lx - w / 2, r: lx + w / 2, top, bottom: top + LABEL_H };
         const mine = leaderPoints(px, py, lx, box.bottom);
         const clash =
           ridgePx.some(([rx, ry]) => rx > box.l && rx < box.r && ry < box.bottom + 4) ||
+          mine.slice(4).some((p) => p.y > ridgeY(p.x) + 10) ||
           placed.some(
           (o) =>
             (box.l < o.r && box.r > o.l && box.top < o.bottom && box.bottom > o.top) ||
+            crosses(mine[0], mine[40], o.leader[0], o.leader[40]) ||
             o.leader.some((p) => inBox(p, box)) ||
             mine.some((p) => inBox(p, o)),
         );
@@ -177,7 +187,24 @@ data
     }
     if (best) placed.push(best);
   });
-
+  return placed;
+};
+// Right to left first, then seeded shuffles until every summit has a label
+const summits = data.filter((d) => d[PEAK] != null);
+let order = [...summits].reverse();
+// Cost of a layout: unplaced labels dominate, then total leader length (short, steep leaders win)
+const cost = (pl) =>
+  (summits.length - pl.length) * 1e6 + pl.reduce((s, p) => s + Math.hypot(p.lx - p.px, p.bottom - p.py) + (p.lx - p.px) ** 2 / 20, 0);
+let placed = layoutLabels(order);
+for (let attempt = 0; attempt < 250 && placed.length < summits.length; attempt++) {
+  const seed = Math.imul(attempt + 1, 1664525) + 1013904223 >>> 0;
+  order = summits
+    .map((d, i) => [d, Math.sin(seed + i * 12.9898) * 43758.5453 % 1])
+    .sort((a, b) => a[1] - b[1])
+    .map(([d]) => d);
+  const trial = layoutLabels(order);
+  if (cost(trial) < cost(placed)) placed = trial;
+}
 placed.forEach((p) => {
   const focal = p.name === FOCAL;
   chart.renderer
