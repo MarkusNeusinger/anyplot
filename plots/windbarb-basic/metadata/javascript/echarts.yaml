@@ -2,9 +2,9 @@ library: echarts
 language: javascript
 specification_id: windbarb-basic
 created: '2026-09-02T10:37:00Z'
-updated: '2026-12-14T19:11:55Z'
+updated: '2026-12-14T19:19:02Z'
 generated_by: claude-sonnet
-workflow_run: 49368183203
+workflow_run: 49369752993
 issue: 3694
 language_version: 22.23.5
 library_version: 6.1.0
@@ -12,39 +12,35 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/windbarb-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/windbarb-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/windbarb-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/windbarb-basic/javascript/echarts/plot-dark.html
-quality_score: 83
+quality_score: 84
 review:
   strengths:
   - 'Wind barb glyphs built with the ECharts custom series (renderItem, api.coord,
     api.style): staff, half and full barbs, filled pennants and an open calm circle
     in standard notation'
   - Staff points upwind via api.coord differencing and every feather sits on the left
-    of the staff (Northern Hemisphere convention)
+    of the staff (Northern Hemisphere convention per the Notes)
   - 'The data exercises the whole notation: single half barbs on the rim, several
     full barbs and pennants near the low, one calm station'
   - Theme tokens on every chrome element; both renders read cleanly
   weaknesses:
-  - 'VQ-05 (both): the x and y axis lines sit at y=0 and x=0 inside the plot (ECharts
-    onZero default) and run through the staffs of the first column and the bottom
-    row of barbs, leaving the -30 and -20 labels detached from them → axis lines on
-    the plot edges. Likely cause: axisLine without onZero: false.'
   - 'Suggestion: an interval on the axes (50 km) would put the grid on every station
     column and drop the irregular -30/430 and -20/220 end labels.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title 'Cyclonic Wind Field · windbarb-basic · javascript · echarts · anyplot.ai' in dark ink, notation subtitle (half barb = 5 kt, full barb = 10 kt, pennant = 50 kt, open circle = calm) in soft gray, axis titles 'Distance east/north of station network origin (km)', ticks -30..430 and -20..220; subtle gray grid; axis lines drawn at x=0 and y=0 inside the plot. All readable.
+      Chrome: title 'Cyclonic Wind Field · windbarb-basic · javascript · echarts · anyplot.ai' in dark ink, notation subtitle (half barb = 5 kt, full barb = 10 kt, pennant = 50 kt, open circle = calm) in soft gray, axis titles 'Distance east/north of station network origin (km)', ticks -30..430 and -20..220; subtle gray grid; axis lines on the left and bottom plot edges. All readable.
       Data: 9x5 grid of #009E73 barbs forming a counterclockwise inward spiral around a low near (190,115); feathers grow toward the center (pennants at (200,150) and (200,100)), single half barbs at the rim, open calm circle at (400,0).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, subtitle, axis titles and ticks in light ink; grid faint; no dark-on-dark text.
+      Chrome: title, subtitle, axis titles and ticks in light ink; grid faint; axis lines on the plot edges; no dark-on-dark text.
       Data: identical #009E73 barbs, positions and feather counts as the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -52,8 +48,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes set explicitly (title 20, subtitle 14, axis names
-          16, ticks 14); every text reads clearly in both themes
+        comment: Font sizes set explicitly (title 20, subtitle 14, axis names 16,
+          ticks 14); every text reads clearly in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -65,8 +61,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Staffs at 2.5 px, half/full barbs and filled pennants countable in
-          both themes; calm circle visible
+        comment: Staffs at 2.5 px; half barbs, full barbs and filled pennants countable
+          in both themes; calm circle visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -75,11 +71,11 @@ review:
         comment: Single hue; speed carried by barb shape, not color
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Axis lines sit at x=0 and y=0 inside the plot and cut through the
-          first column and row of barbs (defect line)
+        passed: true
+        comment: 'Axis lines sit on the plot edges (onZero: false); the barb grid
+          fills the plot area'
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -91,8 +87,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Barbs in #009E73 in both renders; theme-correct backgrounds and
-          chrome'
+        comment: 'Barbs in #009E73 in both renders; #FAF8F1 / #1A1A17 backgrounds,
+          theme-token chrome'
     design_excellence:
       score: 8
       max: 20
@@ -132,21 +128,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Staff points upwind (C1), half/full barbs and pennants on the left
-          side (C2), calm open circle at (400,0) (C3), spacing keeps neighbors apart
-          (C4), key in the subtitle (C6)
+        comment: Staff points upwind (C1); half/full barbs and pennants all on the
+          left of the staff (C2); calm open circle at (400,0) without staff (C3);
+          spacing keeps neighbors apart (C4); key in the subtitle (C6)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Staffs anchored at the station x/y; axes padded around the full grid
+        comment: Staffs anchored at each station's x/y; axes padded around the full
+          grid
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title with descriptive prefix; subtitle decodes the notation
+        comment: Mandated title with descriptive prefix; single series, subtitle decodes
+          the notation
     data_quality:
       score: 15
       max: 15
@@ -156,8 +154,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Half barbs, full barbs, pennants (e.g. ~51 kt at (200,150), ~70 kt
-          at (200,100)) and one calm station
+        comment: Half barbs, full barbs, pennants (~51 kt at (200,150), ~70 kt at
+          (200,100)) and one calm station
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -169,8 +167,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Speeds from ~2 kt to ~70 kt with exponential falloff are plausible
-          for a deep low; no Check values in the spec
+        comment: Speeds from ~2 kt at the rim to ~70 kt near the low are plausible;
+          the spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -222,12 +220,12 @@ review:
         score: 2
         max: 5
         passed: false
-        comment: renderItem glyph composition is ECharts' own extension mechanism,
-          used for a type ECharts lacks
+        comment: renderItem glyph composition, ECharts' own extension mechanism, used
+          for a mark type ECharts lacks
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-14T19:08:39Z'
+  rendered_at: '2026-12-14T19:15:59Z'
 impl_tags:
   dependencies: []
   techniques:
