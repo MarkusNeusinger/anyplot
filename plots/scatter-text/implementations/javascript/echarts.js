@@ -6,17 +6,6 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// Constants: pixel offsets [dx, dy] for labels that would otherwise collide
-// with a neighbor or sit on the y=0 gridline (screen y grows downward)
-const LABEL_OFFSETS = {
-  Nairobi: [20, -18],
-  Perth: [-20, 18],
-  Berlin: [-20, 0],
-  London: [20, 0],
-  Lima: [0, -22],
-  Cairo: [0, -22],
-};
-
 // Columns: set these to your data's column names
 const CITY = "City";  // role: label
 const TEMP = "Average Temperature (°C)";  // role: x
@@ -116,23 +105,16 @@ chart.setOption({
     symbolSize: 0,
     data: data
       .filter((d) => d[CONTINENT] === continent)
-      .map((d) => {
-        const offset = LABEL_OFFSETS[d[CITY]];
-        return {
-          name: d[CITY],
-          value: [d[TEMP], d[RAIN]],
-          ...(offset ? { label: { position: offset } } : {}),
-        };
-      }),
+      .map((d) => ({ name: d[CITY], value: [d[TEMP], d[RAIN]] })),
     label: {
       show: true,
       formatter: "{b}",
       position: "inside",
       color: t.palette[i],
       fontSize: 16,
-      fontWeight: 600,
+      fontWeight: 700,
       textBorderColor: t.pageBg,
-      textBorderWidth: 3,
+      textBorderWidth: 1.5,
     },
     emphasis: {
       label: { fontSize: 19 },
