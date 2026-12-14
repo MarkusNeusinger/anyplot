@@ -1,7 +1,7 @@
 // anyplot.ai
 // boxen-basic: Basic Boxen Plot (Letter-Value Plot)
 // Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 92/100 | Created: 2026-09-01
+// Quality: pending | Created: 2026-09-01
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
