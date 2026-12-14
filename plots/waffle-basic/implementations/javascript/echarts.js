@@ -6,67 +6,50 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Annual engineering-org budget allocation, in whole percentage points
-// (sums to 100 — each of the 100 squares below represents exactly 1%).
-const categories = [
-  { name: "Product Development", value: 32 },
-  { name: "Marketing", value: 24 },
-  { name: "Sales Operations", value: 18 },
-  { name: "Customer Support", value: 14 },
-  { name: "Research & Development", value: 12 },
+// Columns: set these to your data's column names
+const CATEGORY = "Category"; // role: category
+const SHARE = "Share (%)"; // role: value
+
+// Data: annual engineering-org budget allocation, in whole percentage points
+// (sums to 100, so each of the 100 squares represents exactly 1%)
+const data = [
+  { [CATEGORY]: "Product Development", [SHARE]: 32 },
+  { [CATEGORY]: "Marketing", [SHARE]: 24 },
+  { [CATEGORY]: "Sales Operations", [SHARE]: 18 },
+  { [CATEGORY]: "Customer Support", [SHARE]: 14 },
+  { [CATEGORY]: "Research & Development", [SHARE]: 12 },
 ];
 
-// Fill a 10x10 grid top-to-bottom, left-to-right, one cell per percentage
-// point, in category order — the largest category anchors the top row.
-const GRID = 10;
+// Plot: reads only data and the constants above
+// Fill a square grid top-to-bottom, left-to-right, one cell per percentage
+// point, in category order.
+const total = data.reduce((sum, d) => sum + (d[SHARE] ?? 0), 0);
+const GRID = Math.ceil(Math.sqrt(total));
+const cellSize = 720 / GRID;
 let cursor = 0;
-const series = categories.map((cat, i) => {
+const series = data.map((d, i) => {
   const points = [];
-  for (let n = 0; n < cat.value; n += 1) {
-    const col = cursor % GRID;
-    const row = GRID - 1 - Math.floor(cursor / GRID);
-    points.push([col, row]);
+  for (let n = 0; n < (d[SHARE] ?? 0); n += 1) {
+    points.push([cursor % GRID, GRID - 1 - Math.floor(cursor / GRID)]);
     cursor += 1;
   }
-  const s = {
-    name: `${cat.name} — ${cat.value}%`,
+  return {
+    name: `${d[CATEGORY]} — ${d[SHARE]}%`,
     type: "scatter",
     symbol: "rect",
-    symbolSize: 72,
+    symbolSize: cellSize,
     data: points,
     itemStyle: {
-      color: t.palette[i],
+      color: t.palette[i % t.palette.length],
       borderColor: t.pageBg,
       borderWidth: 3,
+      opacity: 1,
     },
   };
-  // Callout on the largest category's corner square, anchored via markPoint
-  // so echarts positions it in data space rather than hand-computed pixels.
-  if (i === 0) {
-    s.markPoint = {
-      symbol: "circle",
-      symbolSize: 1,
-      itemStyle: { color: "transparent", borderColor: "transparent" },
-      label: {
-        show: true,
-        position: "top",
-        distance: 50,
-        color: t.ink,
-        fontSize: 13,
-        fontWeight: 600,
-        formatter: `Largest share — ${cat.value}%`,
-      },
-      data: [{ coord: [0, GRID - 1] }],
-    };
-  }
-  return s;
 });
 
-// --- Init --------------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option -------------------------------------------------------------------
 chart.setOption({
   animation: false,
   backgroundColor: "transparent",
@@ -85,25 +68,8 @@ chart.setOption({
     textStyle: { color: t.inkSoft, fontSize: 15 },
     itemGap: 20,
   },
-  grid: {
-    top: 150,
-    bottom: 150,
-    left: 150,
-    right: 150,
-  },
-  xAxis: {
-    type: "value",
-    min: -0.5,
-    max: GRID - 0.5,
-    interval: 1,
-    show: false,
-  },
-  yAxis: {
-    type: "value",
-    min: -0.5,
-    max: GRID - 0.5,
-    interval: 1,
-    show: false,
-  },
+  grid: { top: 150, bottom: 150, left: 150, right: 150 },
+  xAxis: { type: "value", min: -0.5, max: GRID - 0.5, interval: 1, show: false },
+  yAxis: { type: "value", min: -0.5, max: GRID - 0.5, interval: 1, show: false },
   series,
 });
