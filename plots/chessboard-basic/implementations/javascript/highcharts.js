@@ -1,7 +1,7 @@
 // anyplot.ai
 // chessboard-basic: Chess Board Grid Visualization
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 79/100 | Updated: 2026-12-14
+// Quality: pending | Updated: 2026-12-14
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
