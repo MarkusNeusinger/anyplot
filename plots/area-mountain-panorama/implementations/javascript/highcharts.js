@@ -2,7 +2,7 @@
 // area-mountain-panorama: Mountain Panorama Profile with Labeled Peaks
 // Library: highcharts 12.6.0 | JavaScript 22.23.0
 // License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
-// Quality: 84/100 | Created: 2026-06-30
+// Quality: pending | Created: 2026-06-30
 
 //# anyplot-orientation: landscape
 
