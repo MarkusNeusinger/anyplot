@@ -2,9 +2,9 @@ library: highcharts
 language: javascript
 specification_id: flamegraph-basic
 created: '2026-08-20T19:34:33Z'
-updated: '2026-12-14T22:08:05Z'
+updated: '2026-12-14T22:15:30Z'
 generated_by: claude-sonnet
-workflow_run: 49403646392
+workflow_run: 49405275187
 issue: 4665
 language_version: 22.23.5
 library_version: 13.1.1
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/flamegrap
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/flamegraph-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/flamegraph-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/flamegraph-basic/javascript/highcharts/plot-dark.html
-quality_score: 81
+quality_score: 84
 review:
   strengths:
   - 'Correct flame-graph geometry from a folded-stack table: root at the bottom, each
@@ -21,66 +21,50 @@ review:
   - Labels shown only where they fit, via a chart.events.render hook that measures
     each data label's getBBox against its bar and hides the rest — no label spills
     past its own frame.
+  - 'In-bar label ink follows the frame fill: light ink on the matte-red frames, dark
+    ink on amber and ochre, readable in both themes.'
   - Theme tokens threaded through title, subtitle, axis and tooltip; warm frame colors
     identical in both renders with page-colored 1 px separators keeping siblings distinct.
   - Realistic, neutral web-server CPU profile (TLS, auth, query planning, GC, logging)
     with 63 stacks and towers of varied depth.
   weaknesses:
-  - 'VQ-01 (both): the function names on the matte-red frames (main, routeRequest,
-    handleApi) are fixed #1A1A17 ink at about 2.7:1 on the red fill and read faint
-    → a label color that follows the fill (light ink on the red frames, dark on the
-    yellow/ochre), at least 4.5:1. Likely cause: dataLabels.style.color fixed to "#1A1A17"
-    for every frame (line 185).'
-  - 'SC-01 (both): the fill color maps each frame''s share of total samples (log heat
-    term), so main → routeRequest → handleApi glow matte red as a highlighted hot
-    path, which the basic variant excludes → pick each frame''s warm shade from its
-    name hash alone, without the share term. Likely cause: `heat * 0.65` in warmColor
-    (lines 154–155).'
-  - 'CQ-04 (code): lines 139–144 hand-write an RGB lerp over Highcharts.color(...).rgba
-    → `Highcharts.color(a).tweenTo(Highcharts.color(b), f)` returns the same blended
-    color in one call. Likely cause: interpolation written out instead of the Color
-    API.'
-  - 'Suggestion: a smaller FIT_PADDING (about 6 px) would let wide frames such as
-    authMiddleware and parseResults keep their names.'
+  - 'CQ-04 (code): lines 152–166 hand-write a WCAG luminance function and a dark/light
+    ink pick for the in-bar labels → `dataLabels.style.color: "contrast"` lets Highcharts
+    pick the contrasting ink per point; delete luminance() and labelInk(). Likely
+    cause: contrast computed by hand instead of the data-label contrast keyword.'
+  - 'Suggestion: a smaller FIT_PADDING (about 6 px) would let frames of about 100
+    px such as authMiddleware, garbageCollect and parseResults keep their names.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white, #FAF8F1, not pure white.
-      Chrome: bold dark title 'flamegraph-basic · javascript · highcharts · anyplot.ai', muted subtitle 'CPU profile of a request-handling call stack — bar width is share of total samples', category labels 'Depth 0 · root' … 'Depth 6' and rotated 'Call stack depth' axis title in soft ink; thin left axis line, no grid, value axis hidden. All readable.
-      Data: stacked frames per depth row, root 'main' spanning from the axis line to the right edge; amber → ochre → matte-red warm shades, the widest frames (main, routeRequest, handleApi) red. Names inside wide frames (main, acceptConnections, backgroundJobs, routeRequest, handleApi, businessLogic, queryDatabase, executeQuery, fetchRows) in dark ink; on the red frames the dark ink is low-contrast but legible. Narrow frames unlabeled. 1 px page-colored separators between siblings.
-      Legibility verdict: PASS (labels on the red frames are low-contrast)
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'flamegraph-basic · javascript · highcharts · anyplot.ai', muted subtitle 'CPU profile of a request-handling call stack — bar width is share of total samples', category labels 'Depth 0 · root' … 'Depth 6' and rotated 'Call stack depth' in soft ink; thin left axis line, no grid, value axis hidden. All readable.
+      Data: stacked frames per depth row, root 'main' spanning the full width; warm amber → ochre → matte-red shades scattered by name (main and acceptConnections rust, routeRequest and handleApi red, queryDatabase and executeQuery yellow), no hot-path gradient. Names inside wide frames: main, acceptConnections, backgroundJobs, routeRequest, handleApi in light ink on rust/red; businessLogic, queryDatabase, executeQuery, fetchRows in dark ink on yellow/ochre. Narrow frames unlabeled. 1 px page-colored separators between siblings.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black, #1A1A17, not pure black.
-      Chrome: title, subtitle, depth labels and axis title in light ink, all readable; no dark-on-dark chrome.
-      Data: frame colors identical to the light render; separators now dark page color. Dark label ink sits on the warm fills only, same contrast as in light.
-      Legibility verdict: PASS (labels on the red frames are low-contrast)
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, subtitle, depth labels and axis title in light ink, all readable; no dark-on-dark.
+      Data: frame colors identical to the light render; separators now dark page color. In-bar labels unchanged (ink follows the fill), readable.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
-      - id: VQ-01
-        name: Text Legibility
-        score: 7
-        max: 8
-        passed: false
-        comment: 'All chrome explicitly sized (22/14/16/14 px) and readable in both
-          themes; the fixed #1A1A17 in-bar labels sit at about 2.7:1 on the matte-red
-          frames main, routeRequest, handleApi (defect line)'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; labels that do not fit their bar are hidden by
-          the render-event fit check
+        comment: No text collisions; the render-event fit check hides every label
+          wider than its frame
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: Frames clearly visible at every depth; 1 px page-colored separators
-          keep siblings distinct
+          keep siblings distinct in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -92,82 +76,90 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (no gate file); the flame fills the plot area,
-          nothing cut off
+        comment: Canvas gate passed; the flame fills the plot area from the axis line
+          to the right edge, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
         comment: '''Call stack depth'' axis title with ''Depth 0 · root'' … ''Depth
-          6'' categories; descriptive subtitle'
+          6'' categories; subtitle states width = share of total samples'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Warm flame convention (spec Notes) built from Imprint warm anchors
-          (amber, ochre, matte red); #FAF8F1 / #1A1A17 backgrounds; data colors identical
-          in both renders'
+        comment: 'Warm flame convention the Notes ask for, built from Imprint warm
+          anchors (amber, ochre, matte red); #FAF8F1 / #1A1A17 backgrounds; frame
+          colors identical in both renders'
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: All chrome explicitly sized (22/14/16/14 px) and readable in both
+          themes; in-bar names now pick dark or light ink by fill contrast, light
+          on the red frames
     design_excellence:
-      score: 9
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
-        passed: true
-        comment: 'Style-guide baseline: explicit type scale, theme tokens; nothing
-          decided beyond it'
+        passed: false
+        comment: 'Beyond baseline: a clear title/subtitle/axis type scale and a subtitle
+          that tells the reader how to read width; frame names in a medium weight'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: 'Beyond the baseline: value axis and grid removed for this chart,
-          rows tightly packed, and labels placed only where a measured fit allows'
+        passed: false
+        comment: 'Beyond baseline: page-colored 1 px separators instead of borders,
+          grid and value axis dropped as meaningless for a flame graph, labels only
+          where they fit'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
-        comment: Default; the red emphasis on the widest frames is a derived hot-path
-          highlight the basic variant excludes and earns no credit
+        passed: false
+        comment: Data displayed; no hierarchy chosen beyond the Notes (correctly,
+          for the basic variant)
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
-      - id: SC-01
-        name: Plot Type
-        score: 4
-        max: 5
-        passed: false
-        comment: Genuine flame graph, but the fill color maps each frame's share of
-          samples, so main → routeRequest → handleApi read as a highlighted hot path,
-          which C5 excludes (defect line)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Root at bottom, callees on top of callers within their width, adjacent
-          siblings, warm palette, in-bar names where they fit (C1–C4)
+        comment: 'All Notes and good-version bullets met: root at bottom, callees
+          on their callers, width = samples, warm palette, adjacent siblings, in-bar
+          names where they fit'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Width = share of total samples; the hidden value axis ends exactly
-          at the root total (startOnTick/endOnTick false), so main spans from the
-          axis line to the right edge
+        comment: Folded stacks rolled up correctly; every callee within its caller's
+          width, self time left as gaps; value axis fixed to the root total
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'flamegraph-basic · javascript · highcharts · anyplot.ai' exact;
-          no legend needed (N/A, frames are direct-labeled)
+        comment: Title 'flamegraph-basic · javascript · highcharts · anyplot.ai' correct;
+          no legend needed (N/A — color carries no data)
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Correct flame graph; frame shade from the name hash alone, no hot
+          path highlighted
     data_quality:
       score: 15
       max: 15
@@ -177,22 +169,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Depth, widths, self-time gaps, ragged towers up to depth 6 — all
-          aspects shown
+        comment: Seven depths, towers of different height, self time at several levels,
+          many narrow and a few wide frames
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral web-server CPU profile (TLS, auth, DB query, GC,
-          logging)
+        comment: 'Realistic, neutral web-server CPU profile: TLS handshake, auth,
+          query planning, row deserialization, GC, logging'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 63 folded stacks (within 50–500); sample counts sensible; no Check
-          values in the spec
+        comment: 63 folded stacks (inside 50–500), sample counts 5–70 per stack; root
+          total equals the sum of all stacks
     code_quality:
       score: 9
       max: 10
@@ -202,35 +194,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Reads top to bottom; tree build (rollUp, walk, padDown) and color
-          helpers are short pure helpers above first use; the render callback only
-          toggles label visibility
+        comment: Reads top to bottom; rollUp/padDown/walk are tree-layout helpers,
+          hideOverflowingLabels is a render callback the library asks for
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully hard-coded data
+        comment: Hard-coded data, deterministic name hash
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the harness globals
-      - id: CQ-04
-        name: Code Elegance
-        score: 1
-        max: 2
-        passed: false
-        comment: Hand-written RGB lerp where Highcharts.color().tweenTo() computes
-          it (defect line)
+        comment: No imports; only harness globals
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Renders into #container, animation disabled on chart and series,
-          credits off'
+        comment: 'Renders into #container via Highcharts.chart, animation disabled,
+          current v13 API'
+      - id: CQ-04
+        name: Code Elegance
+        score: 1
+        max: 2
+        passed: false
+        comment: 'Lines 154–166 hand-write a WCAG luminance and contrast pick that
+          dataLabels.style.color: ''contrast'' computes (defect line)'
     library_mastery:
       score: 5
       max: 10
@@ -239,29 +230,30 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
-        comment: 'Default: stacked bar series per frame with transparent spacer series
-          is a workable but non-standard construction'
+        passed: false
+        comment: Stacked inverted bar with transparent spacer series carries the flame
+          layout; a workable core-bundle route, not beyond default
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: chart.events.render hook measuring each dataLabel's getBBox against
-          its point graphic; palette.colorScheme threaded from the theme
+        passed: false
+        comment: chart.events.render hook measuring dataLabel vs point.graphic bounding
+          boxes, plus a tooltip formatter with sample share in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  rendered_at: '2026-12-14T22:03:56Z'
+  rendered_at: '2026-12-14T22:11:57Z'
 impl_tags:
   dependencies: []
   techniques:
-  - custom-colormap
   - hover-tooltips
   - html-export
   patterns:
+  - data-generation
   - iteration-over-groups
   dataprep:
-  - groupby-aggregation
+  - cumulative-sum
   styling:
-  - minimal-chrome
+  - custom-colormap
+  - publication-ready
