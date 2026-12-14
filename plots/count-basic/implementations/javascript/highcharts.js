@@ -1,64 +1,41 @@
 // anyplot.ai
 // count-basic: Basic Count Plot
 // Library: highcharts 12.6.0 | JavaScript 22.23.1
+// License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
 // Quality: 94/100 | Created: 2026-08-11
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ---------------------------------------
-// Raw per-checkout genre observations from a library lending log; the count
-// plot tallies occurrences from these raw records rather than pre-aggregated
-// values.
-function lcg(seed) {
-  let state = seed;
-  return () => {
+// Columns: set these to your data's column names
+const GENRE = "Genre"; // role: category
+const COUNT_TITLE = "Checkouts"; // y-axis title for the counted rows
+
+// Data: replace this block with your own records, one object per row (one checkout each)
+const data = (() => {
+  let state = 42;
+  const random = () => {
     state = (state * 1664525 + 1013904223) % 4294967296;
     return state / 4294967296;
   };
-}
-const random = lcg(42);
+  const genres = ["Fiction", "Fantasy", "Mystery", "Sci-Fi", "Biography", "Romance", "History", "Poetry"];
+  const weights = [0.22, 0.18, 0.15, 0.13, 0.1, 0.09, 0.07, 0.06];
+  const cumulative = weights.map((_, i) => weights.slice(0, i + 1).reduce((a, b) => a + b, 0));
+  return Array.from({ length: 1200 }, () => {
+    const r = random();
+    return { [GENRE]: genres[cumulative.findIndex((c) => r <= c)] };
+  });
+})();
 
-const genres = [
-  "Fiction",
-  "Fantasy",
-  "Mystery",
-  "Sci-Fi",
-  "Biography",
-  "Romance",
-  "History",
-  "Poetry",
-];
-const weights = [0.22, 0.18, 0.15, 0.13, 0.1, 0.09, 0.07, 0.06];
-const cumulative = weights.reduce((acc, w, i) => {
-  acc.push((acc[i - 1] || 0) + w);
-  return acc;
-}, []);
+// Plot: reads only data and the constants above
+const rows = data.filter((d) => d[GENRE] != null);
+const tally = new Map();
+rows.forEach((d) => tally.set(d[GENRE], (tally.get(d[GENRE]) ?? 0) + 1));
+const sorted = [...tally.entries()].sort((a, b) => b[1] - a[1]);
+const total = rows.length;
 
-const checkouts = [];
-for (let i = 0; i < 1200; i++) {
-  const r = random();
-  checkouts.push(genres[cumulative.findIndex((c) => r <= c)]);
-}
-
-const counts = {};
-genres.forEach((genre) => (counts[genre] = 0));
-checkouts.forEach((genre) => (counts[genre] += 1));
-
-const sorted = genres
-  .map((genre) => ({ genre, count: counts[genre] }))
-  .sort((a, b) => b.count - a.count);
-
-const categories = sorted.map((d) => d.genre);
-const values = sorted.map((d) => d.count);
-const total = values.reduce((sum, v) => sum + v, 0);
-const mean = total / values.length;
-const leader = sorted[0];
-const trailer = sorted[sorted.length - 1];
-const leadRatio = (leader.count / trailer.count).toFixed(1);
-
-// --- Chart -----------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "column",
     backgroundColor: "transparent",
@@ -72,35 +49,21 @@ Highcharts.chart("container", {
     text: "count-basic · javascript · highcharts · anyplot.ai",
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
-  subtitle: {
-    text: `${leader.genre} leads with ${leader.count} checkouts — ${leadRatio}× ${trailer.genre}'s ${trailer.count}`,
-    style: { color: t.inkSoft, fontSize: "14px" },
-  },
   xAxis: {
-    categories,
+    categories: sorted.map(([genre]) => genre),
+    title: { text: GENRE, style: { color: t.inkSoft, fontSize: "16px" } },
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
   },
   yAxis: {
-    title: { text: "Checkouts", style: { color: t.inkSoft, fontSize: "16px" } },
+    title: { text: COUNT_TITLE, style: { color: t.inkSoft, fontSize: "16px" } },
+    min: 0,
+    allowDecimals: false,
+    lineColor: t.inkSoft,
+    tickColor: t.inkSoft,
     gridLineColor: t.grid,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
-    plotLines: [
-      {
-        value: mean,
-        color: t.inkSoft,
-        dashStyle: "ShortDash",
-        width: 1.5,
-        zIndex: 5,
-        label: {
-          text: `Mean: ${mean.toFixed(0)}`,
-          align: "right",
-          x: -10,
-          style: { color: t.inkSoft, fontSize: "12px" },
-        },
-      },
-    ],
   },
   legend: { enabled: false },
   plotOptions: {
@@ -108,7 +71,7 @@ Highcharts.chart("container", {
     column: {
       borderWidth: 0,
       borderRadius: 4,
-      colorByPoint: true,
+      color: t.palette[0],
       dataLabels: {
         enabled: true,
         crop: false,
@@ -121,5 +84,5 @@ Highcharts.chart("container", {
       },
     },
   },
-  series: [{ name: "Checkouts", data: values }],
+  series: [{ name: COUNT_TITLE, data: sorted.map(([, count]) => count) }],
 });
