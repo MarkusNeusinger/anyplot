@@ -2,9 +2,9 @@ library: highcharts
 language: javascript
 specification_id: kagi-basic
 created: '2026-09-02T02:09:50Z'
-updated: '2026-12-14T23:29:50Z'
+updated: '2026-12-14T23:37:11Z'
 generated_by: claude-sonnet
-workflow_run: 49418794167
+workflow_run: 49420092622
 issue: 3341
 language_version: 22.23.5
 library_version: 13.1.1
@@ -12,58 +12,47 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/kagi-basi
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/kagi-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/kagi-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/kagi-basic/javascript/highcharts/plot-dark.html
-quality_score: 82
+quality_score: 85
 review:
   strengths:
-  - 'Correct Kagi construction: vertices collapse only on a genuine 4% reversal from
-    the running extreme, and the yang/yin state persists across reversals until a
-    column breaks the prior same-direction extreme (e.g. index 4 stays thin because
-    $67.0 does not exceed the $75.4 shoulder).'
+  - 'Correct Kagi construction: turning points collapse only on a genuine 4% reversal
+    from the running extreme (checked 73.7→67.2 = −8.8%, 63.5→67.9 = +6.9%, 66.2→72.7
+    = +9.8%), and the yang/yin state persists across reversals until a column breaks
+    the prior same-direction extreme (index 4 and 12 stay thin, index 7 and 9 stay
+    thick).'
+  - 'Thickness switches at the exact price where the line crosses the prior shoulder
+    or waist: the verticals at index 2, 6, 14 and 18 turn thick at the previous shoulder,
+    and those at 3, 11 and 15 turn thin at the previous waist, while each horizontal
+    keeps the incoming state.'
   - 'Thickness (6 px vs 2 px) and color (Imprint green #009E73 for yang, matte red
-    palette[4] for yin) agree on every segment and stay identical in both themes,
-    so the state never rests on red-green hue alone.'
-  - 'Native Highcharts `step: "left"` line series draw the vertical-plus-horizontal
-    Kagi geometry directly from the vertex pairs; the x-axis is an integer line index
-    (allowDecimals: false), construction rather than time.'
-  - 'All chrome threaded from ANYPLOT_TOKENS with `palette: { colorScheme: t.theme
-    }` pinned; both renders theme-correct with no clipping or overlap.'
-  - Subtitle states the data's extent from the data itself (260 synthetic daily closes,
-    2025-01-01 to 2025-12-30, 4% threshold), giving context for the 16 Kagi lines.
+    palette[4] for yin) agree on every segment and are identical in both themes, so
+    the state never rests on red-green hue alone.'
+  - 'Native Highcharts line series with step: ''left'' draw the vertical-plus-horizontal
+    Kagi geometry straight from the turning-point pairs; the x-axis is an integer
+    line index (allowDecimals: false), construction rather than time.'
+  - All chrome threaded from ANYPLOT_TOKENS with palette.colorScheme pinned to the
+    theme; both renders theme-correct, no clipping or overlap, and the subtitle states
+    the data's extent from the data itself.
   - Library-native tooltip formatter (line index and price) adds inspection in the
     HTML output; seeded LCG keeps the data deterministic.
   weaknesses:
-  - 'SC-02 (both): thickness switches at whole-segment granularity instead of at the
-    price where the line crosses the prior shoulder or waist (spec bullet C2): the
-    rise at index 6 is thick from its $54.2 waist although it only exceeds the prior
-    $67.0 shoulder in its last ~$0.1, the $38.0 waist at index 13–14 and the $54.2
-    waist at 5–6 are drawn thick, and the $71.3 shoulder at 10–11 is drawn thin →
-    split each breaking vertical at the prior extreme (thin below / thick above, and
-    the reverse for a breakdown) and keep the horizontal in the incoming state. Likely
-    cause: one series per vertex pair with a single `thick` flag set from vertices[i]
-    vs vertices[i-2].'
-  - 'DQ-03 (both): three waists sit at exactly $38.00 (indices 13, 15 and the floor
-    before 16) because the walk is clamped by Math.max(38, …), which reads as an artificial
-    price floor → a walk that turns before the floor (e.g. mean reversion toward ~$70)
-    so no two waists coincide at a clamp value. Likely cause: `price = Math.max(38,
-    price + momentum)`.'
-  - 'CQ-05 (code): the header lacks the `// License: Highcharts — commercial license,
-    free for non-commercial use (highcharts.com/license)` line the library prompt
-    requires in every snippet → add it under the Library line. Likely cause: header
-    written without the library prompt''s Header Style block.'
-  - 'Suggestion: round line caps leave small green nubs poking past the red shoulders
-    at indices 2 and 10; `linecap: "square"` or butt caps on the thick series would
-    give cleaner joints.'
+  - 'Suggestion: round line caps leave small nubs where a thick segment meets a thin
+    one (e.g. the bottom of the thick verticals at index 2 and 6); linecap: ''square''
+    on the thick series would give cleaner joints.'
+  - 'Suggestion: the walk swings from $78.5 to $37.5 and back to $89 within the year;
+    a slightly smaller momentum noise would give a calmer, more typical Brent year
+    while still producing both states.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white consistent with #FAF8F1, not pure white.
-      Chrome: bold dark title "kagi-basic · javascript · highcharts · anyplot.ai" centered at top; gray subtitle "Brent crude oil, 260 synthetic daily closes (2025-01-01 to 2025-12-30) · 4% reversal threshold"; y-axis title "Brent Crude Oil Price (USD/bbl)" with ticks 35–90; x-axis title "Kagi Line Index" with integer ticks 0–16; subtle horizontal gridlines only; legend at bottom center with a thick green "Yang (breaks prior high)" and a thin red "Yin (breaks prior low)" glyph. All text dark on light and readable.
-      Data: one continuous stepped Kagi line across 16 columns, $38–$86; thick #009E73 green for yang, thin matte red (#AE3030, palette[4]) for yin; verticals at integer indices joined by horizontal shoulders/waists. Thickness flips at vertices (e.g. whole rise at index 6 thick). Three waists sit exactly at $38.
+      Chrome: bold dark title "kagi-basic · javascript · highcharts · anyplot.ai" centered at top; gray subtitle "Brent crude oil, 260 synthetic daily closes (2025-01-01 to 2025-12-30) · 4% reversal threshold"; y-axis title "Brent Crude Oil Price (USD/bbl)" with ticks 30–95; x-axis title "Kagi Line Index" with integer ticks 0–19; subtle horizontal gridlines; legend at bottom center with a thick green "Yang (breaks prior high)" and a thin red "Yin (breaks prior low)" glyph. All text dark on light and readable.
+      Data: one continuous stepped Kagi line over 20 columns, $37.5–$89; thick #009E73 green for yang, thin matte red for yin. Thickness flips mid-vertical exactly at the prior shoulder/waist (e.g. index 6 thin up to ~$67.9 then thick to $72; index 15 thick down to ~$43.8 then thin to $37.5; index 18 thin to ~$41 then thick to $89). Last segment open at $84.5.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black consistent with #1A1A17, not pure black.
-      Chrome: title in near-white, subtitle, axis titles, tick and legend labels in light gray; gridlines faint but visible. No dark-on-dark text anywhere.
-      Data: identical green and red segment colors and identical geometry to the light render; only chrome flipped. Brand green clearly visible.
+      Chrome: title near-white, subtitle, axis titles, tick and legend labels light gray; gridlines faint but visible. No dark-on-dark text.
+      Data: identical green and red colors and identical geometry to the light render; only chrome flipped. Brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -88,8 +77,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 16 sparse segments at 6 px / 2 px, clearly visible; legend glyphs
-          match the marks in both themes.
+        comment: Sparse segments at 6 px / 2 px, clearly visible; legend glyphs match
+          the marks in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -114,8 +103,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Yang = Imprint #009E73, yin = matte red palette[4] (finance up/down
-          semantic exception); theme-correct backgrounds.'
+        comment: 'Yang = Imprint #009E73, yin = matte red palette[4] (up/down semantic
+          exception); theme-correct backgrounds.'
     design_excellence:
       score: 10
       max: 20
@@ -125,15 +114,15 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Above baseline: a title/subtitle hierarchy with a context subtitle
-          set in inkSoft at 14px beneath the 22px title.'
+        comment: 'Above baseline: title/subtitle hierarchy with a data-derived context
+          subtitle in inkSoft at 14px under the 600-weight 22px title.'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Y-only grid chosen for a price-reading chart and a compact legend
-          placed directly under the axis title; otherwise baseline.
+        comment: Y-only grid chosen for price reading and a compact two-glyph legend
+          whose glyph weights match the marks; otherwise baseline.
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -142,7 +131,7 @@ review:
         comment: 'Default: the yang/yin encoding is what the spec prescribes; no further
           hierarchy.'
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -153,11 +142,12 @@ review:
         comment: 'A Kagi chart, basic variant: single line, no extra layers.'
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'C2 partly missed: thickness switches per whole segment, not where
-          the line crosses the prior shoulder/waist (defect line).'
+        passed: true
+        comment: 'C1–C5 met: unbroken line, thickness flips at the price where the
+          prior shoulder/waist is crossed, color agrees with thickness, even columns,
+          no extra layers.'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -172,7 +162,7 @@ review:
         passed: true
         comment: Mandated title; legend names both states in reader text.
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -180,8 +170,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Both states, state persistence across reversals (index 4, 12) and
-          long thick runs shown.
+        comment: Both states, mid-vertical flips in both directions, state persistence
+          across reversals and an open last segment.
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -190,14 +180,14 @@ review:
         comment: Brent crude, neutral, labelled synthetic.
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: USD/bbl range plausible, but three waists sit exactly at the $38
-          clamp floor (defect line). Checked the 4% reversal against vertex pairs,
-          e.g. 73.7->67.5 (-8%).
+        passed: true
+        comment: USD/bbl $37.5–$89 plausible for a volatile year; no clamp floor.
+          Checked the 4% reversal against vertex pairs (73.7→67.2 −8.8%, 63.5→67.9
+          +6.9%). No Check values in the spec.
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -205,8 +195,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Columns -> constants -> data -> Kagi construction -> chart, top to
-          bottom; lcg() is the allowed seeded generator.
+        comment: Columns -> constants -> data -> Kagi construction -> chart; lcg()
+          is the allowed seeded generator.
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -228,11 +218,11 @@ review:
           it.
       - id: CQ-05
         name: Output & API
-        score: 0
+        score: 1
         max: 1
-        passed: false
-        comment: 'Mount-node contract and animation:false are correct, but the header
-          lacks the required // License: line (defect line).'
+        passed: true
+        comment: 'Mount-node contract, animation:false, and the required // License:
+          header line present.'
     library_mastery:
       score: 5
       max: 10
@@ -242,8 +232,8 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: 'Native line series with step: ''left'' draws the Kagi geometry from
-          vertex pairs; legend proxies for the two states.'
+        comment: 'Native line series with step: ''left'' draws the Kagi vertical-plus-horizontal
+          geometry from turning-point pairs; legend proxies for the two states.'
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -253,15 +243,15 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  rendered_at: '2026-12-14T23:26:09Z'
+  rendered_at: '2026-12-14T23:33:34Z'
 impl_tags:
   dependencies: []
   techniques:
   - custom-legend
-  - hover-tooltips
-  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep: []
-  styling: []
+  dataprep:
+  - kagi-construction
+  styling:
+  - publication-ready

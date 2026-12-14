@@ -1,7 +1,7 @@
 // anyplot.ai
 // ks-test-comparison: Kolmogorov-Smirnov Plot for Distribution Comparison
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-14
+// Quality: 87/100 | Updated: 2026-12-14
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -169,7 +169,9 @@ Highcharts.chart("container", {
         formatter() {
           return this.point.index === 1 ? `Score ${ksScore}` : null;
         },
-        y: -12,
+        align: "right",
+        x: -10,
+        y: -14,
         backgroundColor: t.elevatedBg,
         borderColor: t.ink,
         borderWidth: 1,
