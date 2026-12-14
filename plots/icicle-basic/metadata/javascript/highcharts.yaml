@@ -2,133 +2,139 @@ library: highcharts
 language: javascript
 specification_id: icicle-basic
 created: '2026-09-05T05:29:29Z'
-updated: '2026-09-05T05:44:00Z'
+updated: '2026-12-14T23:17:57Z'
 generated_by: claude-sonnet
-workflow_run: 33946991297
+workflow_run: 49416652763
 issue: 2497
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/icicle-basic/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/icicle-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/icicle-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/icicle-basic/javascript/highcharts/plot-dark.html
-quality_score: 87
+quality_score: 80
 review:
   strengths:
-  - 'The root-row proportion issue flagged in attempt 1 is fixed: ROW_WEIGHTS gives
-    the root ~0.55x a normal row and redistributes the freed height to the deeper,
-    information-dense rows -- no more large near-empty band at the top.'
-  - New hover interaction (mouseenter/mouseleave on each tile's rect) brightens the
-    hovered tile and thickens/recolors its ancestry chain up to the root, directly
-    addressing the 'generic Library Mastery' weakness from the prior review.
-  - Depth-graded stroke weight (heaviest at root, lightest at leaves) plus a subtle
-    corner radius adds real visual refinement over the previous uniform 2px stroke.
-  - Shrink-to-fit label floor raised from 10px to 11px, improving thumbnail-scale
-    legibility for the smallest tile labels.
-  - Palette, theme-adaptive chrome, spec compliance, and data quality remain excellent
-    and unchanged from the strong prior baseline.
+  - 'Partition layout is exact: each child''s width is its value''s share of the parent,
+    children lie within the parent''s extent, and folder values roll up from the leaves'
+  - Color by top-level branch in canonical Imprint order with depth-graded tints,
+    identical across both themes
+  - 'Shrink-to-fit labels with luma-based text color: names and sizes appear only
+    where they fit and stay legible on every fill in both themes'
+  - Native SVG <title> tooltips give each tile its full path, size and share of the
+    repository in the HTML view
   weaknesses:
-  - Design Excellence is improved but still reads as a fundamentally flat colored-block
-    layout -- a static focal point (e.g. one branch visually emphasized, or a subtler
-    tint gradient) would help storytelling (DE-03) beyond the current area/hover encoding.
-  - The smallest labels ('api', 'unit') are still close to the shrink-to-fit floor
-    (now 11px) -- if a future revision touches this area, consider widening tile padding
-    slightly further or dropping to abbreviated labels rather than lowering the floor
-    again.
-  - LM-01 remains capped by the missing core-bundle module; this is a known, well-documented
-    constraint (not a code quality issue) rather than something to fix further.
+  - 'CQ-01 (code): two functions are defined inside other functions outside the Data
+    block: the DEPTH_COUNT IIFE holds a recursive `walk` (lines 155-162), and the
+    tile forEach callback defines the recursive `ancestry` IIFE (lines 216-218) →
+    compute the depth count and each node''s path with one top-level helper above
+    its first use (or during the partition pass). Likely cause: recursion written
+    as nested IIFEs.'
+  - 'LM-01 (code): the file draws the data: every tile is a chart.renderer.rect()
+    (line 221) and every label a chart.renderer.text() (lines 261-271) beside an empty
+    `series: []` (line 144) → Highcharts'' `icicle` / `treemap` series would take
+    the name/parent/value records, but its module is not in the loaded core bundle,
+    so no core series can carry them. Likely cause: the icicle type lives in an unloaded
+    module.'
+  - 'Suggestion: anchor every label at the tile''s top-left; ''api'' and ''unit''
+    sit vertically centered while all other labels are top-left.'
+  - 'Suggestion: stop leaf tiles at their own level''s row instead of stretching them
+    to the bottom row, so each row reads as exactly one depth.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 -- not pure white, not dark.
-      Chrome: Bold dark title "Repository File Sizes · icicle-basic · javascript · highcharts · anyplot.ai" fully visible with margin above and below; gray subtitle beneath it explaining the tile-width/row-depth encoding. No axes, no legend (by design for an icicle chart).
-      Data: Root "repo" tile is now a much smaller elevated band (~0.55x a normal row) with dark text (2,935 KB) instead of the prior full-row waste. Below it, 5 top-level branches use the Imprint canonical palette in order -- src=brand green #009E73, node_modules=lavender, docs=blue, tests=ochre, assets=matte red -- each with a rounded-corner stroke that is heavier near the root and thinner toward the leaves. Deeper rows (components/utils/api/styles under src; react/webpack/lodash under node_modules; leaf files at the bottom) inherit their branch hue, progressively tinted toward the page background with depth. Labels are bold and readable where the tile is wide/tall enough; the narrowest leaf tiles correctly omit labels rather than overflow.
-      Legibility verdict: PASS -- all title, subtitle, and tile-label text is clearly readable against the light background; no light-on-light issues.
+      Background: warm off-white, consistent with #FAF8F1.
+      Chrome: bold dark title 'Repository File Sizes · icicle-basic · javascript · highcharts · anyplot.ai' and grey subtitle explaining the encoding, both fully readable; no axes or legend.
+      Data: root 'repo' (2,935 KB) as an elevated off-white block with a dark outline across the top; five branches in Imprint order — src #009E73, node_modules lavender, docs blue, tests ochre, assets red; deeper rows inherit the branch hue, tinted toward the page with depth. Labels (name + size) appear top-left where tiles have room; 'api' and 'unit' are vertically centered; thin leaf slivers carry no label.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 -- not pure black, not light.
-      Chrome: Title and subtitle render in light text (white/light-gray) against the dark background, fully legible. Root "repo" tile becomes a dark elevated box with a light-gray border and white text.
-      Data: All five branch hues (green/lavender/blue/ochre/matte red) and every descendant tint are pixel-identical to the light render -- confirming only chrome (backgrounds, borders, title/subtitle color) flips between themes, exactly as required.
-      Legibility verdict: PASS -- tile labels use per-tile luma-based text color (dark text on the light root tile, light text on the colored branch tiles) in both themes; no dark-on-dark or light-on-light failures observed on either render.
+      Background: warm near-black, consistent with #1A1A17.
+      Chrome: title and subtitle in light text, fully readable; root block is a dark elevated box with a light outline and white text. No dark-on-dark text.
+      Data: the five top-level branch hues are identical to the light render; deeper tints mix toward the dark page so they are darker shades of the same hues. Labels switch per fill (dark on lavender, light on green/blue/red/ochre), all readable.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable at full size in both themes; shrink-to-fit floor
-          raised from 10px to 11px, improving thumbnail-scale readability for the
-          smallest labels.
+        comment: Title 22px, subtitle 14px, tile names 11-16px bold, values 12px;
+          all readable in both themes, luma-based label color keeps every label legible
+          on its fill
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text/data collisions; labels stay within their tile bounds.
+        comment: No text collisions; each label stays inside its own tile, labels
+          omitted where they would not fit
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 30 nodes at moderate density, all tiles clearly separated by gap
-          + stroke.
+        comment: 30 tiles separated by a 3px gap and page-colored stroke; even the
+          thinnest leaf slivers are visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint hues distinguishable; per-tile luma-based label color keeps
-          contrast correct on every fill.
+        comment: Imprint hues distinguishable; green and red branches are not neighbors
+          and hue is never the sole signal (tiles are labelled)
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Root row now ~0.55x a normal row instead of a full row, fixing the
-          prior wasted-space issue; no overflow/clipping at any edge.
+        comment: Icicle fills the canvas below title and subtitle; no overflow or
+          clipping
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes needed for an icicle chart; title + subtitle are descriptive
-          with units (KB).
+        comment: N/A for axes (layout-positioned type); subtitle states the encoding
+          with units (KB)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, canonical order for the 5 top-level branches,
-          identical data hues across themes, correct theme backgrounds.'
+        comment: 'Top-level branches in canonical Imprint order starting at #009E73,
+          identical across themes; descendants are tints of their branch hue; backgrounds
+          #FAF8F1 / #1A1A17 with theme-correct chrome'
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: false
-        comment: Depth-graded stroke weight, rounded tile corners, and ancestry-highlight
-          hover interaction add real polish beyond a flat wireframe, but the overall
-          look is still a straightforward colored-block layout.
+        comment: 'Beyond baseline: depth-graded tints of each branch hue, an elevated
+          neutral root block with ink outline, two-line name + size labels with a
+          bold/regular weight hierarchy'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: false
-        comment: Root-row proportion fix and varied stroke weight address the prior
-          main complaint; grid-free, legend-free chrome stays clean.
+        comment: 'Beyond baseline: root row shrunk to 0.55 of a row so the information-dense
+          rows get the height, depth-graded stroke weights, consistent top-left label
+          inset, shrink-to-fit label sizing'
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
         passed: false
-        comment: Hierarchy and category are conveyed via rows/color/hover, but there's
-          still no single emphasized static focal point beyond the inherent area encoding.
+        comment: 'Default: data displayed, no hierarchy or focal point chosen beyond
+          the color-by-branch the Notes ask for'
     spec_compliance:
       score: 15
       max: 15
@@ -138,29 +144,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct icicle layout: adjacent layered rectangles by depth, not
-          nested (unlike a treemap).'
+        comment: 'Correct icicle: layered adjacent rectangles, root at top, no unasked
+          encodings in the PNG'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: name/parent/value hierarchy, top-to-bottom orientation, color-by-branch,
-          labels hidden on small nodes -- all present.
+        comment: Top-to-bottom orientation, color by top-level category, labels only
+          on tiles with room, root at top; C1-C5 all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Value correctly rolled up bottom-up and mapped to tile width; children's
-          total width matches parent.
+        comment: Tile width proportional to rolled-up value; children lie within the
+          parent's extent; layout-positioned type, no axes needed
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches '{Descriptive Title} · icicle-basic · javascript ·
-          highcharts · anyplot.ai'; no formal legend needed since tiles self-label.
+        comment: Title 'Repository File Sizes · icicle-basic · javascript · highcharts
+          · anyplot.ai'; tiles are directly labelled, so no legend needed
     data_quality:
       score: 15
       max: 15
@@ -170,21 +176,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 4 hierarchy levels shown; native <title> tooltip adds full ancestry
-          path + % of repo.
+        comment: Four levels, uneven branch sizes, branches ending at different depths,
+          small and large nodes
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Repository file-size breakdown is realistic and neutral.
+        comment: Software repository file-size breakdown with real-looking folder
+          and file names; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: KB values (25 KB - 890 KB) are sensible for source files vs. node_modules
-          packages.
+        comment: 'Checked roll-ups: src 320+140+110+60=630 KB, repo 2,935 KB; leaf
+          sizes 25-890 KB plausible'
     code_quality:
       score: 9
       max: 10
@@ -193,64 +200,67 @@ review:
         name: KISS Structure
         score: 2
         max: 3
-        passed: true
-        comment: Several small helper functions (mix, luma, fitFontSize, rollUp, partition,
-          ancestorsOf) -- justified by the recursive tree/partition algorithm, not
-          a flat script.
+        passed: false
+        comment: Mostly top to bottom, but two nested functions outside the Data block
+          (defect line)
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic, hard-coded in-memory data.
+        comment: Deterministic hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the provided globals.
+        comment: No imports; only the Highcharts global and the theme tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for a hand-rolled layout; no fake UI/interactivity.
+        comment: 'Hand-written partition layout is allowed: the core bundle has no
+          treemap/icicle module; no dead code, no fake UI'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Uses Highcharts.chart('container', ...) with no explicit width/height,
-          animation disabled.
+        comment: Highcharts.chart('container', ...) with animation disabled; harness
+          saves the PNG/HTML
     library_mastery:
-      score: 6
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 0
         max: 5
         passed: false
-        comment: Necessary manual SVG drawing given the missing core-bundle treemap/icicle
-          module; correctly uses chart.renderer / theme tokens, but isn't the library's
-          high-level series API.
+        comment: 'The file draws the data: chart.renderer.rect() beside series: []
+          (defect line)'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 0
         max: 5
         passed: false
-        comment: 'New this attempt: hovering a tile brightens it and its full ancestry
-          chain via native mouseenter/mouseleave -- a genuinely Highcharts-flavored
-          touch, raising it above the plain native <title> tooltip from attempt 1.'
+        comment: 'The file draws the data: no LM points'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-14T23:14:08Z'
+  drawn_by_file: no_data
 impl_tags:
   dependencies: []
   techniques:
+  - patches
   - hover-tooltips
+  - html-export
   patterns:
-  - data-generation
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - hierarchical-rollup
   styling:
   - minimal-chrome
   - edge-highlighting
