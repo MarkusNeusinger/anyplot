@@ -18,26 +18,26 @@ const HILL = "Hill slope"; // fit parameter (steepness)
 
 // Data: replace this block with your own records, one object per row
 const data = [
-  { [COMPOUND]: "Compound A", [CONCENTRATION]: 1e-9, [RESPONSE]: 2.93, [SEM]: 4.62, [BOTTOM]: 2, [TOP]: 98, [EC50]: 1e-7, [HILL]: 1.5 },
-  { [COMPOUND]: "Compound A", [CONCENTRATION]: 3e-9, [RESPONSE]: 6.76, [SEM]: 4.57, [BOTTOM]: 2, [TOP]: 98, [EC50]: 1e-7, [HILL]: 1.5 },
-  { [COMPOUND]: "Compound A", [CONCENTRATION]: 1e-8, [RESPONSE]: 3.1, [SEM]: 3.28, [BOTTOM]: 2, [TOP]: 98, [EC50]: 1e-7, [HILL]: 1.5 },
-  { [COMPOUND]: "Compound A", [CONCENTRATION]: 3e-8, [RESPONSE]: 18.47, [SEM]: 3.41, [BOTTOM]: 2, [TOP]: 98, [EC50]: 1e-7, [HILL]: 1.5 },
-  { [COMPOUND]: "Compound A", [CONCENTRATION]: 1e-7, [RESPONSE]: 51.62, [SEM]: 5.33, [BOTTOM]: 2, [TOP]: 98, [EC50]: 1e-7, [HILL]: 1.5 },
-  { [COMPOUND]: "Compound A", [CONCENTRATION]: 3e-7, [RESPONSE]: 82.31, [SEM]: 3.19, [BOTTOM]: 2, [TOP]: 98, [EC50]: 1e-7, [HILL]: 1.5 },
-  { [COMPOUND]: "Compound A", [CONCENTRATION]: 1e-6, [RESPONSE]: 97.57, [SEM]: 2.72, [BOTTOM]: 2, [TOP]: 98, [EC50]: 1e-7, [HILL]: 1.5 },
-  { [COMPOUND]: "Compound A", [CONCENTRATION]: 3e-6, [RESPONSE]: 86.11, [SEM]: 4.22, [BOTTOM]: 2, [TOP]: 98, [EC50]: 1e-7, [HILL]: 1.5 },
-  { [COMPOUND]: "Compound A", [CONCENTRATION]: 1e-5, [RESPONSE]: 95.97, [SEM]: 3.02, [BOTTOM]: 2, [TOP]: 98, [EC50]: 1e-7, [HILL]: 1.5 },
-  { [COMPOUND]: "Compound A", [CONCENTRATION]: 1e-4, [RESPONSE]: 97.51, [SEM]: 3.01, [BOTTOM]: 2, [TOP]: 98, [EC50]: 1e-7, [HILL]: 1.5 },
-  { [COMPOUND]: "Compound B", [CONCENTRATION]: 1e-9, [RESPONSE]: 5.34, [SEM]: 3.16, [BOTTOM]: 5, [TOP]: 85, [EC50]: 5e-7, [HILL]: 0.8 },
-  { [COMPOUND]: "Compound B", [CONCENTRATION]: 3e-9, [RESPONSE]: 9.2, [SEM]: 3.71, [BOTTOM]: 5, [TOP]: 85, [EC50]: 5e-7, [HILL]: 0.8 },
-  { [COMPOUND]: "Compound B", [CONCENTRATION]: 1e-8, [RESPONSE]: 6.95, [SEM]: 5.06, [BOTTOM]: 5, [TOP]: 85, [EC50]: 5e-7, [HILL]: 0.8 },
-  { [COMPOUND]: "Compound B", [CONCENTRATION]: 3e-8, [RESPONSE]: 9.49, [SEM]: 2.91, [BOTTOM]: 5, [TOP]: 85, [EC50]: 5e-7, [HILL]: 0.8 },
-  { [COMPOUND]: "Compound B", [CONCENTRATION]: 1e-7, [RESPONSE]: 26, [SEM]: 3.52, [BOTTOM]: 5, [TOP]: 85, [EC50]: 5e-7, [HILL]: 0.8 },
-  { [COMPOUND]: "Compound B", [CONCENTRATION]: 3e-7, [RESPONSE]: 43.32, [SEM]: 4.08, [BOTTOM]: 5, [TOP]: 85, [EC50]: 5e-7, [HILL]: 0.8 },
-  { [COMPOUND]: "Compound B", [CONCENTRATION]: 1e-6, [RESPONSE]: 53.6, [SEM]: 3.38, [BOTTOM]: 5, [TOP]: 85, [EC50]: 5e-7, [HILL]: 0.8 },
-  { [COMPOUND]: "Compound B", [CONCENTRATION]: 3e-6, [RESPONSE]: 69.33, [SEM]: 3.06, [BOTTOM]: 5, [TOP]: 85, [EC50]: 5e-7, [HILL]: 0.8 },
-  { [COMPOUND]: "Compound B", [CONCENTRATION]: 1e-5, [RESPONSE]: 84.08, [SEM]: 4.59, [BOTTOM]: 5, [TOP]: 85, [EC50]: 5e-7, [HILL]: 0.8 },
-  { [COMPOUND]: "Compound B", [CONCENTRATION]: 1e-4, [RESPONSE]: 79.91, [SEM]: 2.6, [BOTTOM]: 5, [TOP]: 85, [EC50]: 5e-7, [HILL]: 0.8 },
+  { [COMPOUND]: "TX-2041", [CONCENTRATION]: 1e-9, [RESPONSE]: 2.93, [SEM]: 4.62, [BOTTOM]: 2, [TOP]: 98, [EC50]: 1e-7, [HILL]: 1.5 },
+  { [COMPOUND]: "TX-2041", [CONCENTRATION]: 3e-9, [RESPONSE]: 6.76, [SEM]: 4.57, [BOTTOM]: 2, [TOP]: 98, [EC50]: 1e-7, [HILL]: 1.5 },
+  { [COMPOUND]: "TX-2041", [CONCENTRATION]: 1e-8, [RESPONSE]: 3.1, [SEM]: 3.28, [BOTTOM]: 2, [TOP]: 98, [EC50]: 1e-7, [HILL]: 1.5 },
+  { [COMPOUND]: "TX-2041", [CONCENTRATION]: 3e-8, [RESPONSE]: 18.47, [SEM]: 3.41, [BOTTOM]: 2, [TOP]: 98, [EC50]: 1e-7, [HILL]: 1.5 },
+  { [COMPOUND]: "TX-2041", [CONCENTRATION]: 1e-7, [RESPONSE]: 51.62, [SEM]: 5.33, [BOTTOM]: 2, [TOP]: 98, [EC50]: 1e-7, [HILL]: 1.5 },
+  { [COMPOUND]: "TX-2041", [CONCENTRATION]: 3e-7, [RESPONSE]: 82.31, [SEM]: 3.19, [BOTTOM]: 2, [TOP]: 98, [EC50]: 1e-7, [HILL]: 1.5 },
+  { [COMPOUND]: "TX-2041", [CONCENTRATION]: 1e-6, [RESPONSE]: 97.57, [SEM]: 2.72, [BOTTOM]: 2, [TOP]: 98, [EC50]: 1e-7, [HILL]: 1.5 },
+  { [COMPOUND]: "TX-2041", [CONCENTRATION]: 3e-6, [RESPONSE]: 86.11, [SEM]: 4.22, [BOTTOM]: 2, [TOP]: 98, [EC50]: 1e-7, [HILL]: 1.5 },
+  { [COMPOUND]: "TX-2041", [CONCENTRATION]: 1e-5, [RESPONSE]: 95.97, [SEM]: 3.02, [BOTTOM]: 2, [TOP]: 98, [EC50]: 1e-7, [HILL]: 1.5 },
+  { [COMPOUND]: "TX-2041", [CONCENTRATION]: 1e-4, [RESPONSE]: 97.51, [SEM]: 3.01, [BOTTOM]: 2, [TOP]: 98, [EC50]: 1e-7, [HILL]: 1.5 },
+  { [COMPOUND]: "TX-2057", [CONCENTRATION]: 1e-9, [RESPONSE]: 5.34, [SEM]: 3.16, [BOTTOM]: 5, [TOP]: 85, [EC50]: 5e-7, [HILL]: 0.8 },
+  { [COMPOUND]: "TX-2057", [CONCENTRATION]: 3e-9, [RESPONSE]: 9.2, [SEM]: 3.71, [BOTTOM]: 5, [TOP]: 85, [EC50]: 5e-7, [HILL]: 0.8 },
+  { [COMPOUND]: "TX-2057", [CONCENTRATION]: 1e-8, [RESPONSE]: 6.95, [SEM]: 5.06, [BOTTOM]: 5, [TOP]: 85, [EC50]: 5e-7, [HILL]: 0.8 },
+  { [COMPOUND]: "TX-2057", [CONCENTRATION]: 3e-8, [RESPONSE]: 9.49, [SEM]: 2.91, [BOTTOM]: 5, [TOP]: 85, [EC50]: 5e-7, [HILL]: 0.8 },
+  { [COMPOUND]: "TX-2057", [CONCENTRATION]: 1e-7, [RESPONSE]: 26, [SEM]: 3.52, [BOTTOM]: 5, [TOP]: 85, [EC50]: 5e-7, [HILL]: 0.8 },
+  { [COMPOUND]: "TX-2057", [CONCENTRATION]: 3e-7, [RESPONSE]: 43.32, [SEM]: 4.08, [BOTTOM]: 5, [TOP]: 85, [EC50]: 5e-7, [HILL]: 0.8 },
+  { [COMPOUND]: "TX-2057", [CONCENTRATION]: 1e-6, [RESPONSE]: 53.6, [SEM]: 3.38, [BOTTOM]: 5, [TOP]: 85, [EC50]: 5e-7, [HILL]: 0.8 },
+  { [COMPOUND]: "TX-2057", [CONCENTRATION]: 3e-6, [RESPONSE]: 69.33, [SEM]: 3.06, [BOTTOM]: 5, [TOP]: 85, [EC50]: 5e-7, [HILL]: 0.8 },
+  { [COMPOUND]: "TX-2057", [CONCENTRATION]: 1e-5, [RESPONSE]: 84.08, [SEM]: 4.59, [BOTTOM]: 5, [TOP]: 85, [EC50]: 5e-7, [HILL]: 0.8 },
+  { [COMPOUND]: "TX-2057", [CONCENTRATION]: 1e-4, [RESPONSE]: 79.91, [SEM]: 2.6, [BOTTOM]: 5, [TOP]: 85, [EC50]: 5e-7, [HILL]: 0.8 },
 ];
 
 // Plot: reads only data and the constants above
@@ -65,11 +65,23 @@ const curves = fits.map((f) =>
   })
 );
 
-// 95% CI band for the first compound: ±8 response units around the fit,
-// drawn as a transparent base area plus a stacked band of the CI width
-const CI_W = 8;
-const ciLower = curves[0].map(([x, y]) => [x, Math.max(0, y - CI_W)]);
-const ciWidth = curves[0].map(([x, y]) => [x, Math.min(100, y + CI_W) - Math.max(0, y - CI_W)]);
+// 95% CI band for the first compound: ±1.96 × SEM, with the SEM interpolated
+// along log concentration between the measured doses. Drawn as a transparent
+// base area plus a stacked band of the CI width, clipped to the 0-100 % range.
+const semPts = rowsOf(compounds[0])
+  .map((d) => [Math.log10(d[CONCENTRATION]), d[SEM]])
+  .sort((a, b) => a[0] - b[0]);
+const semAt = (c) => {
+  const lx = Math.log10(c);
+  let k = 0;
+  while (k < semPts.length - 2 && semPts[k + 1][0] < lx) k++;
+  const [x0, s0] = semPts[k];
+  const [x1, s1] = semPts[k + 1];
+  return s0 + ((s1 - s0) * (lx - x0)) / (x1 - x0);
+};
+const ciHalf = curves[0].map(([x]) => 1.96 * semAt(x));
+const ciLower = curves[0].map(([x, y], i) => [x, Math.max(0, y - ciHalf[i])]);
+const ciWidth = curves[0].map(([x, y], i) => [x, Math.min(100, y + ciHalf[i]) - Math.max(0, y - ciHalf[i])]);
 
 const yTop = Math.max(...fits.map((f) => f.top));
 const half = (f) => (f.bottom + f.top) / 2;
@@ -82,7 +94,7 @@ Highcharts.chart("container", {
     style: { fontFamily: "inherit" },
     marginTop: 90,
     marginRight: 50,
-    marginBottom: 90,
+    marginBottom: 150,
     marginLeft: 80,
     events: {
       // Error bars (SEM) with caps, drawn through the SVG renderer on every render
@@ -117,7 +129,7 @@ Highcharts.chart("container", {
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
   subtitle: {
-    text: "Shaded band: 95% CI for " + compounds[0] + "  |  Dashed lines: EC₅₀ and asymptote references",
+    text: "Shaded band: 95% CI (±1.96 SEM) for " + compounds[0] + "  |Dashed lines: EC₅₀ and asymptote references",
     style: { color: t.inkSoft, fontSize: "14px" },
   },
 
@@ -176,9 +188,9 @@ Highcharts.chart("container", {
 
   legend: {
     enabled: true,
-    align: "right",
-    verticalAlign: "middle",
-    layout: "vertical",
+    align: "center",
+    verticalAlign: "bottom",
+    layout: "horizontal",
     itemStyle: { color: t.inkSoft, fontSize: "14px" },
     itemHoverStyle: { color: t.ink },
     backgroundColor: t.elevatedBg,
