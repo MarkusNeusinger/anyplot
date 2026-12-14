@@ -2,9 +2,9 @@ library: highcharts
 language: javascript
 specification_id: bar-permutation-importance
 created: '2026-08-26T18:37:57Z'
-updated: '2026-12-14T19:58:02Z'
+updated: '2026-12-14T20:05:08Z'
 generated_by: claude-sonnet
-workflow_run: 49377418948
+workflow_run: 49379160942
 issue: 2998
 language_version: 22.23.5
 library_version: 13.1.1
@@ -12,48 +12,43 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-permu
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-permutation-importance/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-permutation-importance/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-permutation-importance/javascript/highcharts/plot-dark.html
-quality_score: 81
+quality_score: 83
 review:
   strengths:
-  - Bars colored by t.seqMarks, the theme's imprint_seq marks stops, so the highest
-    importance stands out in both themes (deep violet on light, pale blue on dark)
-    and the weakest bars stay distinct from the page
-  - Value-axis limits derived from the whisker extent instead of literals, so the
-    axis is fitted to the data (-0.01 to 0.21)
-  - Column constants with role comments and a marked Data block make the file adaptable
-    to real permutation_importance output
+  - Bars colored by t.seqMarks, the theme's imprint_seq marks stops, so color and
+    bar length tell the same ranking in both themes and the weakest bars stay distinct
+    from the page
+  - Full ±1 SD whiskers drawn above the bars with a page-colored halo, so each error
+    bar is centered on its bar end and readable against every fill in both themes
+  - Value-axis limits derived from the whisker extent with startOnTick/endOnTick off,
+    fitting the axis to the data (-0.01 to 0.21)
+  - Reversed category axis keeps the highest importance at the top with every feature
+    name in full
   - Theme tokens threaded through title, subtitle, axis titles, ticks, grid, zero
     line and whiskers; both renders legible
-  - Reversed category axis keeps the sorted order highest-first with each feature
-    name written in full
   weaknesses:
-  - 'SC-02, VQ-03 (both): the error-bar half from mean−SD to the bar''s end and its
-    inner cap are hidden behind every bar (Credit Score shows only 0.182→0.203; Num.
-    Dependents'' whisker vanishes inside its bar), so the bars read as one-sided error
-    bars and C3''s whisker centered on the bar''s end and visible against the fill
-    is missing → draw the whole whisker above the bars. Likely cause: the whisker
-    group is added via chart.renderer.g(...).add() without a group zIndex above the
-    series group; zIndex on the paths only orders them inside the group, so the page-colored
-    halo never shows either.'
-  - 'CQ-04 (code): lines 39–53 rampColor() interpolates the t.seqMarks stops by hand,
-    which Highcharts'' colorAxis computes → colorAxis: { stops: t.seqMarks, visible:
-    false } with the bars colored by their y value. Likely cause: per-point colors
-    instead of the colorAxis the library prompt names.'
+  - 'CQ-04 (code): lines 39–54 rampColor() interpolates the t.seqMarks stops by hand,
+    and its comment says the color axis is an unloaded add-on module, while the library
+    prompt names colorAxis: { stops: t.seqMarks } for bars → colorAxis: { stops: t.seqMarks,
+    visible: false } with the bars colored by their y value, and delete rampColor
+    and the comment. Likely cause: per-point colors instead of colorAxis.'
+  - 'Suggestion: the halo leaves a page-colored double stroke around the inner cap
+    inside each bar; a thinner halo (3 px) would read as one cap.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title 'bar-permutation-importance · javascript · highcharts · anyplot.ai', softer subtitle 'Random-forest loan-default classifier · error bars = ±1 SD across 30 permutation repeats', rotated category-axis title 'Feature', 15 feature names on the left, value ticks -0.01..0.21, axis title 'Decrease in model score', subtle vertical grid, dashed zero line. All readable dark-on-cream.
-      Data: 15 horizontal bars sorted highest at top, colored by the light imprint_seq marks ramp — Credit Score deep violet #351E45, through deep blue and teal, to brand green #009E73 at the bottom; Num. Dependents extends slightly left of zero. Near-black whiskers with caps show only the outer half (bar end to mean+SD); the inner half is hidden behind the bars.
+      Chrome: bold dark title 'bar-permutation-importance · javascript · highcharts · anyplot.ai', softer subtitle 'Random-forest loan-default classifier · error bars = ±1 SD across 30 permutation repeats', rotated category-axis title 'Feature', 15 feature names in full on the left, value ticks -0.01..0.21, axis title 'Decrease in model score', subtle vertical grid, dashed zero line. All readable dark on cream.
+      Data: 15 horizontal bars sorted highest at top, colored by the light imprint_seq marks ramp — Credit Score deep violet, through deep blue and teal, to brand green #009E73 at the bottom; Num. Dependents extends slightly left of zero. Near-black whiskers with caps on both ends span mean ± SD across each bar end; the inner half sits over the bar fill on a page-colored halo.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: same layout with light cream title and soft-gray subtitle, tick labels and axis titles; faint grid, light dashed zero line. No dark-on-dark text.
-      Data: the continuous ramp uses the dark marks stops — Credit Score pale blue #CDD9FF, through teal and brand green, to olive at the bottom; all bars distinct from the page. Whiskers in near-white, again only the outer half visible.
+      Chrome: same layout with light cream title, soft-gray subtitle, tick labels and axis titles; faint grid, light dashed zero line. No dark-on-dark text.
+      Data: the continuous ramp uses the dark marks stops — Credit Score pale blue, through teal and brand green, to olive at the bottom; all bars distinct from the page. Whiskers in near-white with both caps fully visible across the bar ends.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -61,28 +56,28 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text sized explicitly (22 px title, 16 px axis titles, 14 px
-          ticks and subtitle) and readable in both themes
+        comment: All text sized explicitly (22 px title, 14 px subtitle, 16 px axis
+          titles, 14 px ticks) and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; category labels, ticks and whiskers stay clear
+        comment: No text collisions; feature names, ticks and whiskers stay clear
           of each other
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Inner half of every error bar is hidden behind its bar (defect line);
-          bars themselves clearly visible
+        passed: true
+        comment: Bars and full whiskers with both caps visible in both themes; the
+          page-colored halo keeps the inner half readable over every bar fill
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Sequential ramp varies in lightness, bar length carries the same
+        comment: Sequential ramp varies in lightness and bar length carries the same
           ranking; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
@@ -95,16 +90,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Value axis titled 'Decrease in model score', unitless metric; feature
-          names self-explanatory
+        comment: Value axis 'Decrease in model score' (unitless metric), category
+          axis 'Feature'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Bars use t.seqMarks, the theme's imprint_seq marks stops (green →
-          deep blue → violet on light, olive → green → pale blue on dark); backgrounds
-          theme-correct
+        comment: 'Bars use t.seqMarks, the theme''s imprint_seq marks stops (green
+          to violet on light, olive to pale blue on dark); backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 10
       max: 20
@@ -114,15 +108,15 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Context subtitle (model, ±1 SD, 30 repeats) in softer ink gives a
-          clear title/subtitle hierarchy above baseline
+        comment: Context subtitle in softer ink (model, ±1 SD, 30 repeats) gives a
+          title/subtitle hierarchy above the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Explicit bar padding and a dashed zero line on top of the bars; subtle
-          vertical grid only
+        comment: Page-colored halo under each whisker separates it from the bar fill;
+          explicit bar padding; dashed zero line above the bars
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -130,7 +124,7 @@ review:
         passed: false
         comment: Sorting and gradient are spec-mandated; no further hierarchy chosen
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -141,19 +135,19 @@ review:
         comment: Horizontal permutation-importance bar chart
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Sorted bars, zero reference line and gradient present; C3 missed:
-          the error bar is not visible against the bar''s fill, only the outer half
-          shows (defect line)'
+        passed: true
+        comment: Sorted bars, full error bars centered on the bar ends, dashed zero
+          line and sequential gradient all present (C1-C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Feature on the category axis, mean on the value axis; axis min/max
-          derived from the whisker extent (-0.01 to 0.21); bars start at zero
+        comment: Feature on the category axis, mean on the value axis; limits derived
+          from the whisker extent (-0.01 to 0.21); bars start at zero; whiskers at
+          mean ± SD
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -170,7 +164,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Strong, mid and near-zero features plus a negative mean with a whisker
+        comment: Strong, mid and near-zero features plus a negative mean and whiskers
           crossing zero
       - id: DQ-02
         name: Realistic Context
@@ -184,8 +178,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Importances 0.18 down to -0.002 and SDs 0.003-0.024 are realistic
-          for n_repeats permutation output; no Check values in the spec
+        comment: Importances 0.182 down to -0.002 and SDs 0.003-0.024 are plausible
+          permutation output; no Check values in the spec
     code_quality:
       score: 9
       max: 10
@@ -195,8 +189,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; rampColor is a short helper and drawErrorBars is the
-          render-event callback drawing a part of the chart
+        comment: Top to bottom; rampColor is a short helper and drawErrorBars the
+          render-event callback for the whiskers
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -214,8 +208,9 @@ review:
         score: 1
         max: 2
         passed: false
-        comment: lines 39-53 rampColor() interpolates the seqMarks stops by hand where
-          colorAxis stops computes it (defect line)
+        comment: Lines 39-54 interpolate the seqMarks stops by hand where colorAxis
+          stops computes them, with a comment claiming the color axis is an unloaded
+          module (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
@@ -231,19 +226,19 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: Idiomatic config API, reversed category axis and plotLines; colors
-          interpolated by hand instead of colorAxis — default
+        comment: 'Config API, reversed category axis, plotLines and the render event;
+          colors hand-interpolated instead of colorAxis: default'
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: false
-        comment: Renderer-drawn whiskers are an extra the file draws, earning no LM
-          point; nothing beyond the mandated config
+        comment: Renderer-drawn whiskers are a small extra the file draws beside the
+          library's bars, earning no LM point; nothing beyond the mandated config
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  rendered_at: '2026-12-14T19:53:49Z'
+  rendered_at: '2026-12-14T20:01:57Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -251,12 +246,9 @@ impl_tags:
   - custom-colormap
   - html-export
   patterns:
-  - data-generation
-  - explicit-figure
+  - iteration-over-groups
   dataprep:
-  - normalization
   - interpolation
   styling:
   - gradient-fill
-  - minimal-chrome
   - grid-styling

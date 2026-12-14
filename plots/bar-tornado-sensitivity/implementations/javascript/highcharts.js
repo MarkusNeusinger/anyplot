@@ -1,47 +1,56 @@
 // anyplot.ai
 // bar-tornado-sensitivity: Tornado Diagram for Sensitivity Analysis
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 93/100 | Created: 2026-08-20
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 87/100 | Updated: 2026-12-14
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// One-way sensitivity analysis: NPV of a solar farm project ($ millions) under
-// low/high scenarios for each input assumption, varied one at a time.
-const BASE_VALUE = 12.4;
-const parameters = [
-  { name: "Electricity Price", low: 8.9, high: 15.7 },
-  { name: "Discount Rate", low: 15.8, high: 9.1 },
-  { name: "Capital Cost", low: 14.6, high: 10.1 },
-  { name: "O&M Cost", low: 13.5, high: 11.2 },
-  { name: "Panel Degradation Rate", low: 13.1, high: 11.5 },
-  { name: "Debt Interest Rate", low: 13.0, high: 11.7 },
-  { name: "Construction Delay", low: 12.9, high: 11.6 },
-  { name: "Tax Credit Rate", low: 12.0, high: 12.9 },
-].sort((a, b) => Math.abs(b.high - b.low) - Math.abs(a.high - a.low));
+// Columns: set these to your data's column names
+const PARAMETER = "Parameter"; // role: parameter
+const LOW = "Low-input NPV ($ millions)"; // role: low_value
+const HIGH = "High-input NPV ($ millions)"; // role: high_value
+const BASE = "Base-case NPV ($ millions)"; // role: base_value
 
-// Sorted descending by impact range so the widest bar lands at the top —
+// Data: replace this block with your own records, one object per row.
+// One-way sensitivity analysis: NPV of a solar farm project under low/high
+// scenarios for each input assumption, varied one at a time.
+const data = [
+  { [PARAMETER]: "Electricity Price", [LOW]: 8.9, [HIGH]: 15.7, [BASE]: 12.4 },
+  { [PARAMETER]: "Discount Rate", [LOW]: 15.8, [HIGH]: 9.1, [BASE]: 12.4 },
+  { [PARAMETER]: "Capital Cost", [LOW]: 14.6, [HIGH]: 10.1, [BASE]: 12.4 },
+  { [PARAMETER]: "O&M Cost", [LOW]: 13.5, [HIGH]: 11.2, [BASE]: 12.4 },
+  { [PARAMETER]: "Panel Degradation Rate", [LOW]: 13.1, [HIGH]: 11.5, [BASE]: 12.4 },
+  { [PARAMETER]: "Debt Interest Rate", [LOW]: 13.0, [HIGH]: 11.7, [BASE]: 12.4 },
+  { [PARAMETER]: "Construction Delay", [LOW]: 12.9, [HIGH]: 11.6, [BASE]: 12.4 },
+  { [PARAMETER]: "Tax Credit Rate", [LOW]: 12.0, [HIGH]: 12.9, [BASE]: 12.4 },
+];
+
+// Plot: reads only data and the constants above
+// Sorted descending by impact range so the widest bar lands at the top;
 // Highcharts' "bar" (horizontal) type renders category index 0 at the top.
-const categories = parameters.map((p) => p.name);
+const parameters = [...data].sort((a, b) => Math.abs(b[HIGH] - b[LOW]) - Math.abs(a[HIGH] - a[LOW]));
+const baseValue = parameters[0][BASE];
+const categories = parameters.map((d) => d[PARAMETER]);
 const topParam = parameters[0];
-const topRange = Math.abs(topParam.high - topParam.low).toFixed(1);
+const topRange = Math.abs(topParam[HIGH] - topParam[LOW]).toFixed(1);
 
-// --- Round, evenly-spaced value-axis ticks -----------------------------------
-// The stacked series live in "delta from base" space, but riders should read
-// whole-dollar NPV values on the axis. Compute the round absolute tick values
-// first, then convert each back into delta space for Highcharts' tickPositions.
-const allDeltas = parameters.flatMap((p) => [p.high - BASE_VALUE, p.low - BASE_VALUE]);
-const minAbs = Math.floor(BASE_VALUE + Math.min(...allDeltas));
-const maxAbs = Math.ceil(BASE_VALUE + Math.max(...allDeltas));
+// The stacked series live in "delta from base" space, but readers should see
+// whole-dollar NPV values on the axis: compute round absolute ticks first, then
+// convert each back into delta space for Highcharts' tickPositions.
+const allDeltas = parameters.flatMap((d) => [d[HIGH] - baseValue, d[LOW] - baseValue]);
+const minAbs = Math.floor(baseValue + Math.min(...allDeltas));
+const maxAbs = Math.ceil(baseValue + Math.max(...allDeltas));
 const tickPositions = [];
-for (let v = minAbs; v <= maxAbs; v++) tickPositions.push(+(v - BASE_VALUE).toFixed(4));
+for (let v = minAbs; v <= maxAbs; v++) tickPositions.push(+(v - baseValue).toFixed(4));
 
-function pointEffect(value) {
-  return value >= BASE_VALUE ? "raises" : "lowers";
-}
+const pointEffect = (value) => (value >= baseValue ? "raises" : "lowers");
 
-// --- Chart -------------------------------------------------------------------
+const labelFormatter = function () {
+  return "$" + (baseValue + this.y).toFixed(1) + "M";
+};
+
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "bar",
     backgroundColor: "transparent",
@@ -55,7 +64,7 @@ Highcharts.chart("container", {
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
   subtitle: {
-    text: `${topParam.name} is the leading driver of NPV uncertainty (range: $${topRange}M)`,
+    text: `${topParam[PARAMETER]} is the leading driver of NPV uncertainty (range: $${topRange}M)`,
     style: { color: t.inkSoft, fontSize: "14px" },
   },
   xAxis: {
@@ -72,10 +81,12 @@ Highcharts.chart("container", {
     },
     gridLineColor: t.grid,
     tickPositions,
+    startOnTick: false,
+    endOnTick: false,
     labels: {
       style: { color: t.inkSoft, fontSize: "14px" },
       formatter: function () {
-        const v = Math.round((BASE_VALUE + this.value) * 10) / 10;
+        const v = Math.round((baseValue + this.value) * 10) / 10;
         return "$" + (Number.isInteger(v) ? v.toFixed(0) : v.toFixed(1)) + "M";
       },
     },
@@ -86,7 +97,7 @@ Highcharts.chart("container", {
         width: 2,
         zIndex: 5,
         label: {
-          text: "Base case: $" + BASE_VALUE.toFixed(1) + "M",
+          text: "Base case: $" + baseValue.toFixed(1) + "M",
           rotation: 0,
           align: "left",
           verticalAlign: "top",
@@ -103,14 +114,13 @@ Highcharts.chart("container", {
   },
   tooltip: {
     formatter: function () {
-      const outcome = BASE_VALUE + this.y;
-      const scenario = this.point.custom.scenario;
+      const outcome = baseValue + this.y;
       const effect = pointEffect(outcome);
       return (
         "<b>" +
         this.point.category +
         "</b><br/>" +
-        scenario +
+        this.point.custom.scenario +
         " input " +
         effect +
         " NPV to <b>$" +
@@ -124,45 +134,25 @@ Highcharts.chart("container", {
     bar: { borderWidth: 0 },
   },
   series: [
-    {
-      name: "High input scenario",
-      data: parameters.map((p, i) => ({
-        y: +(p.high - BASE_VALUE).toFixed(1),
-        custom: { scenario: "High" },
-        // A subtle frame on the single highest-impact parameter draws the eye
-        // to the tornado's key takeaway without adding a separate annotation.
-        borderWidth: i === 0 ? 2 : 0,
-        borderColor: i === 0 ? t.ink : undefined,
-        dataLabels: i === 0 ? { style: { fontWeight: "800" } } : undefined,
-      })),
-      color: t.palette[0],
-      dataLabels: {
-        enabled: true,
-        color: t.ink,
-        style: { fontSize: "13px", fontWeight: "500", textOutline: "none" },
-        formatter: function () {
-          return "$" + (BASE_VALUE + this.y).toFixed(1) + "M";
-        },
-      },
+    { name: "High input scenario", field: HIGH, scenario: "High", color: t.palette[0] },
+    { name: "Low input scenario", field: LOW, scenario: "Low", color: t.palette[1] },
+  ].map((s) => ({
+    name: s.name,
+    color: s.color,
+    data: parameters.map((d, i) => ({
+      y: +(d[s.field] - baseValue).toFixed(1),
+      custom: { scenario: s.scenario },
+      // A frame on the single highest-impact parameter draws the eye to the
+      // tornado's key takeaway without adding a separate annotation.
+      borderWidth: i === 0 ? 2 : 0,
+      borderColor: i === 0 ? t.ink : undefined,
+      dataLabels: i === 0 ? { style: { fontWeight: "800" } } : undefined,
+    })),
+    dataLabels: {
+      enabled: true,
+      color: t.ink,
+      style: { fontSize: "13px", fontWeight: "500", textOutline: "none" },
+      formatter: labelFormatter,
     },
-    {
-      name: "Low input scenario",
-      data: parameters.map((p, i) => ({
-        y: +(p.low - BASE_VALUE).toFixed(1),
-        custom: { scenario: "Low" },
-        borderWidth: i === 0 ? 2 : 0,
-        borderColor: i === 0 ? t.ink : undefined,
-        dataLabels: i === 0 ? { style: { fontWeight: "800" } } : undefined,
-      })),
-      color: t.palette[1],
-      dataLabels: {
-        enabled: true,
-        color: t.ink,
-        style: { fontSize: "13px", fontWeight: "500", textOutline: "none" },
-        formatter: function () {
-          return "$" + (BASE_VALUE + this.y).toFixed(1) + "M";
-        },
-      },
-    },
-  ],
+  })),
 });
