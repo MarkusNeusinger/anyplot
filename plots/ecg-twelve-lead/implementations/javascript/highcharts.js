@@ -1,7 +1,7 @@
 // anyplot.ai
 // ecg-twelve-lead: ECG/EKG 12-Lead Waveform Display
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: pending | Created: 2026-06-17
+// Quality: 86/100 | Updated: 2026-12-14
 //# anyplot-orientation: landscape
 
 // Standard clinical 12-lead ECG rendered on medical "paper": a 3x4 grid of the
