@@ -2,9 +2,9 @@ library: highcharts
 language: javascript
 specification_id: depth-order-book
 created: '2026-06-15T02:42:08Z'
-updated: '2026-12-14T21:40:54Z'
+updated: '2026-12-14T21:56:05Z'
 generated_by: claude-sonnet
-workflow_run: 49398235198
+workflow_run: 49399964333
 issue: 8657
 language_version: 22.23.5
 library_version: 13.1.1
@@ -12,50 +12,38 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/depth-ord
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/depth-order-book/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/depth-order-book/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/depth-order-book/javascript/highcharts/plot-dark.html
-quality_score: 84
+quality_score: 86
 review:
   strengths:
   - 'Correct depth-chart construction: cumulative sums per side from the best price
     outward, bids left in Imprint green, asks right in Imprint red, empty $6 spread
     gap at the center'
   - 'Highcharts-native area series with step and a vertical linearGradient fillColor:
-    solid outlines over semi-transparent fills that stay readable in both themes'
-  - xAxis.plotLines draws the dashed mid-price line with its label natively, and a
-    labels.formatter renders currency ticks
+    solid outlines over semi-transparent fills readable in both themes'
+  - xAxis.plotLines draws the dashed mid-price line with its label natively; a labels.formatter
+    renders currency ticks
   - Theme tokens threaded through every chrome element; both renders pass the readability
     check
   - Interactive HTML keeps Highcharts tooltips and legend toggling for inspecting
     each level
-  - 'Adaptable layout: column constants, one Data block of records, sides and the
-    mid/spread computed from the data'
   weaknesses:
-  - 'SC-03 (both): the bid staircase holds each cumulative plateau over the $5 interval
-    toward the mid instead of away from it, so the best bid''s own plateau ($59,997)
-    has zero width and every bid step sits one level off its price (C2) → each bid
-    plateau spans from its level outward to the next worse level. Likely cause: plotOptions.area.step
-    ''left'' applied to the price-ascending bid data; set step: ''right'' on the bid
-    series.'
-  - 'VQ-02 (both): the dashed mid-price plotLine runs straight through its ''Mid $60,000''
-    label (between ''$'' and ''60'') → place the label beside the line (align ''left''
-    with x about 6, or textAlign ''left''). Likely cause: plotLines[0].label align
-    ''center'' with no x offset.'
   - 'Suggestion: lighten the vertical grid (every $25) so the staircases carry more
     weight than the grid.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: bold dark title 'depth-order-book · javascript · highcharts · anyplot.ai', subtitle 'BTC/USD · Mid: $60,000 · Spread: $6' in soft ink, axis titles 'Price (USD)' and 'Cumulative BTC Volume', ticks $59,750-$60,250 every $25 and 0-140 every 10 at 14px; legend 'Bids (Buy)' / 'Asks (Sell)' at the bottom. All readable.
-      Data: green #009E73 step area descending from about 130 BTC at $59,752 to under 1 at $59,997; red #AE3030 step area rising from under 1 at $60,003 to about 130 at $60,248; vertical gradient fills; visible walls (e.g. around $59,895 and $60,055); dashed mid line at $60,000 with a 'Mid $60,000' label that the line crosses.
+      Chrome: bold title 'depth-order-book · javascript · highcharts · anyplot.ai', subtitle 'BTC/USD · Mid: $60,000 · Spread: $6', axis titles 'Price (USD)' and 'Cumulative BTC Volume', ticks $59,750-$60,250 every $25 and 0-140 every 10, legend 'Bids (Buy)' / 'Asks (Sell)' at the bottom. All readable dark text.
+      Data: green #009E73 step area from about 130 BTC at $59,752 down to under 1 BTC at $59,997, red #AE3030 step area rising from under 1 at $60,003 to about 130 at $60,248; vertical gradient fills; walls visible (e.g. near $59,885, $59,955, $60,052, $60,122); each bid plateau now spans from its level outward; dashed mid line at $60,000 with the 'Mid $60,000' label placed to its right, clear of the line.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, subtitle, axis titles, ticks and legend in light ink tokens, all readable; grid subtle; no dark-on-dark text.
-      Data: identical green and red series colors as the light render, fills darker through alpha over the dark page; dashed mid line in light soft ink.
+      Chrome: title, subtitle, axis titles, ticks, legend and mid label in light ink tokens, all readable; grid subtle; no dark-on-dark text.
+      Data: identical green and red series colors as the light render; fills darker through alpha over the dark page; dashed mid line in light soft ink.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -64,51 +52,49 @@ review:
         max: 8
         passed: true
         comment: All font sizes explicit (title 22px, subtitle 14px, axis titles 16px,
-          ticks and legend 14px) at the library reference; all text readable in both
-          themes
+          ticks/legend 14px, mid label 12px); all text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: The dashed mid-price line runs through the 'Mid $60,000' label (defect
-          line); no other text collisions
+        comment: No text collisions; the 'Mid $60,000' label sits beside the dashed
+          line in the empty space above the spread
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Both step outlines at 2px with gradient fills are clearly visible;
-          50 levels per side need no markers; legend line samples match the series
+        comment: Both 2px step outlines with gradient fills clearly visible; 50 levels
+          per side need no markers; legend line samples match the series
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/red pair is separated by position (left/right of the mid line)
-          and the legend, not by hue alone; good contrast in both themes
+        comment: Green/red pair separated by position (left/right of the mid line)
+          and the legend, not hue alone; good contrast in both themes
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; plot fills the landscape canvas with balanced
+        comment: Canvas gate passed; plot fills the 3200x1800 canvas with balanced
           margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Price (USD)'' and ''Cumulative BTC Volume'' are descriptive and
-          carry units'
+        comment: '''Price (USD)'' and ''Cumulative BTC Volume'' descriptive with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Bids #009E73 (palette[0]); asks the Imprint red #AE3030 as the spec''s
-          sell semantics ask; backgrounds #FAF8F1 / #1A1A17; data colors identical
-          across themes'
+        comment: 'Bids #009E73 (palette[0]); asks Imprint red #AE3030 per the spec''s
+          sell semantics; backgrounds #FAF8F1 / #1A1A17; data colors identical across
+          themes'
     design_excellence:
       score: 10
       max: 20
@@ -119,16 +105,16 @@ review:
         max: 8
         passed: true
         comment: Vertical linearGradient fills (0.42 to 0.06 alpha) give the areas
-          depth while keeping the staircase outline crisp; a subtitle that carries
-          pair, mid and spread keeps the title clean
+          depth while keeping the stair outline crisp; subtitle carries pair, mid
+          and spread so the title stays clean
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Gradient fades toward the baseline so the grid stays readable through
-          the fills; extra right margin balances the last ask tick; the full x+y grid
-          at $25 spacing is default density
+        comment: Gradient fades toward the baseline so the grid reads through the
+          fills; mid label offset beside the line at the top of the gap; extra right
+          margin for the last ask tick
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -137,7 +123,7 @@ review:
         comment: Mid line and mid/spread annotation are what the Notes allow; no hierarchy
           chosen beyond them
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -152,25 +138,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: C1 bids left/asks right, lowest at the center; C2 step curves; C3
-          green/red semi-transparent fills with solid outlines; C4 visible spread
-          gap with dashed mid line and mid/spread annotation; C5 y from 0, x centered
-          on the mid price
+        comment: C1 bids left/asks right lowest at center; C2 step curves; C3 green/red
+          semi-transparent fills with solid outlines; C4 visible $6 spread gap with
+          dashed mid line and mid/spread annotation; C5 y from 0, x centered on $60,000
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Asks are drawn correctly, but the bid staircase's plateaus are shifted
-          one $5 level toward the mid (step:'left' on ascending bid data), so the
-          best bid's own plateau has zero width (defect line)
+        comment: Bid and ask plateaus each span from their level outward to the next
+          worse level; best bid $59,997 and best ask $60,003 plateaus at their cumulative
+          values; y from 0
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; legend entries 'Bids (Buy)' / 'Asks
-          (Sell)' readable
+        comment: Title in the mandated format; legend 'Bids (Buy)' / 'Asks (Sell)'
     data_quality:
       score: 15
       max: 15
@@ -193,9 +177,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: $5 levels, 50 per side, $6 spread (0.01 %), cumulative
-          totals about 130 BTC per side read off the y-axis: plausible for a liquid
-          exchange; the Notes carry no Check values'
+        comment: 'Checked: $5 levels, 50 per side, $6 spread, cumulative totals about
+          130 BTC per side read off the y-axis: plausible; the Notes carry no Check
+          values'
     code_quality:
       score: 10
       max: 10
@@ -205,20 +189,20 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Top to bottom: column constants, LCG, a short levels() data helper,
-          then short cumulative()/meanPrice() helpers and one Highcharts.chart call'
+        comment: 'Top to bottom: column constants, seeded LCG, short levels() data
+          helper, short cumulative()/meanPrice() helpers, one Highcharts.chart call'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG (42), fully deterministic
+        comment: Fixed-seed LCG (42), deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; only harness globals
+        comment: No imports; harness globals only
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -231,7 +215,7 @@ review:
         max: 1
         passed: true
         comment: Highcharts.chart('container', ...), animations off, palette.colorScheme
-          pinned to t.theme; the harness writes plot-{theme}.png/.html
+          pinned to t.theme; harness writes plot-{theme}.png/.html
     library_mastery:
       score: 6
       max: 10
@@ -241,28 +225,31 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Idiomatic area series with plotOptions.area.step, linearGradient
-          fillColor, xAxis.plotLines with a positioned label, a labels.formatter for
-          currency ticks
+        comment: Area series with step, linearGradient fillColor, xAxis.plotLines
+          with positioned label, labels.formatter for currency ticks
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
         comment: Highcharts-native gradient fillColor objects and plotLines labels;
-          nothing beyond that
+          interactive tooltips/legend toggling in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  rendered_at: '2026-12-14T21:36:56Z'
+  rendered_at: '2026-12-14T21:52:51Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
-  - hover-tooltips
+  - step-area
+  - gradient-fill
+  - reference-line
+  - annotations
+  - custom-tick-formatter
   - html-export
   patterns:
   - data-generation
+  - seeded-random
   dataprep:
   - cumulative-sum
   styling:
