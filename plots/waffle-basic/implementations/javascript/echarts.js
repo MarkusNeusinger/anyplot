@@ -1,7 +1,7 @@
 // anyplot.ai
 // waffle-basic: Basic Waffle Chart
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 81/100 | Updated: 2026-12-14
+// Quality: 82/100 | Updated: 2026-12-14
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -25,7 +25,8 @@ const data = [
 // point, in category order.
 const total = data.reduce((sum, d) => sum + (d[SHARE] ?? 0), 0);
 const GRID = Math.ceil(Math.sqrt(total));
-const cellSize = 720 / GRID;
+const PLOT_AREA = 1020; // px of the square grid area; margins below are (1200 - PLOT_AREA) / 2
+const cellSize = (PLOT_AREA / GRID) * 0.8;
 let cursor = 0;
 const series = data.map((d, i) => {
   const points = [];
@@ -68,7 +69,7 @@ chart.setOption({
     textStyle: { color: t.inkSoft, fontSize: 15 },
     itemGap: 20,
   },
-  grid: { top: 150, bottom: 150, left: 150, right: 150 },
+  grid: { top: 90, bottom: 90, left: 90, right: 90 },
   xAxis: { type: "value", min: -0.5, max: GRID - 0.5, interval: 1, show: false },
   yAxis: { type: "value", min: -0.5, max: GRID - 0.5, interval: 1, show: false },
   series,

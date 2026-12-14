@@ -2,9 +2,9 @@ library: echarts
 language: javascript
 specification_id: waterfall-basic
 created: '2026-08-04T11:32:49Z'
-updated: '2026-12-14T19:09:02Z'
+updated: '2026-12-14T19:16:35Z'
 generated_by: claude-sonnet
-workflow_run: 49367410056
+workflow_run: 49369166277
 issue: 777
 language_version: 22.23.5
 library_version: 6.1.0
@@ -12,99 +12,92 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/waterfall
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/waterfall-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/waterfall-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/waterfall-basic/javascript/echarts/plot-dark.html
-quality_score: 84
+quality_score: 86
 review:
   strengths:
   - 'Idiomatic ECharts waterfall: a transparent stacked base series under Total/Increase/Decrease
-    bar series, so every bar is a library-drawn mark at its data value (lines 127-171)'
-  - Connectors are markLine coord pairs ([i, level] → [i+1, level]) on the base series,
-    so each dashed segment traces the running total along the bar tops and never cuts
-    through a bar (lines 74, 135-142)
-  - Two-tier rich-text labels ({main|} delta at 14 px, {sub|} running total) give
-    every change bar its delta and running total, and every total bar its value, in
-    both themes
-  - 'Semantic colors map directly to meaning: green #009E73 for increases, matte red
-    #AE3030 for decreases, Imprint blue #4467A3 for the two totals; +/- sign prefixes
-    keep the encoding readable without color'
-  - Data is internally consistent (850 + 320 + 180 − 95 − 410 − 145 = 700) and the
-    quarterly revenue-to-net-profit bridge is a realistic, neutral scenario
-  - Data block follows the records-and-role-constants contract; a null value keeps
+    bar series, so every bar is a library-drawn mark at its data value'
+  - Connectors are markLine coord pairs ([i, level] -> [i+1, level]) on the base series,
+    tracing each running total from one bar to the next without cutting through a
+    bar
+  - Two-tier rich-text labels ({main|} delta at 16 px over {sub|} running total at
+    14 px) give every change bar its delta and running total and every total bar its
+    value, readable in both themes
+  - 'Semantic colors: Imprint green #009E73 for increases, matte red #AE3030 for decreases,
+    Imprint blue for the two totals; +/- prefixes keep the encoding readable without
+    color'
+  - Data is internally consistent (850 + 320 + 180 - 95 - 410 - 145 = 700) and the
+    revenue-to-net-profit bridge is realistic and neutral
+  - Data block follows the records-and-role-constants contract; a null value carries
     the running total and draws nothing; animation disabled and mount-node contract
     respected
   weaknesses:
-  - 'VQ-01 (both): the running-total sub-labels ("Total: $1,170k" …), a required part
-    of the plot''s labelling, are set at 11 px, below the 14 px tick-label reference,
-    and read small beside the 14 px delta labels → 14 px (+3 px), or at least 13 px
-    with the delta at 15–16 px to keep the hierarchy. Likely cause: rich.sub fontSize:
-    11.'
-  - 'VQ-05 (both): the y-axis runs to $1,800k while the highest running total and
-    its labels end near $1,450k, leaving the top quarter of the plot area empty →
-    let the axis end at the next round tick above the labels ($1,500k), about −300k
-    of headroom. Likely cause: yAxisMax = ceil(max × 1.3 / 100) × 100.'
   - 'Suggestion: the ''$0k'' bottom tick could read ''$0'' for a cleaner baseline.'
+  - 'Suggestion: a true minus sign (U+2212) in the decrease labels would match typographic
+    convention better than the hyphen.'
   image_description: |-
     Light render (plot-light.png):
       Background: Warm off-white consistent with #FAF8F1, not pure white.
-      Chrome: Title "waterfall-basic · javascript · echarts · anyplot.ai" centered in dark ink (~34% of width); legend row Total / Increase / Decrease below it; y-axis title "Amount ($ thousands)" top-left, ticks $0k–$1,800k every $300k; seven x categories Starting Revenue … Net Profit. All text dark on light and readable; subtle horizontal grid only, y-axis line hidden, x-axis baseline in soft ink.
-      Data: Starting Revenue ($850k) and Net Profit ($700k) total bars in Imprint blue #4467A3 rising from zero; Product Sales (+$320k) and Service Revenue (+$180k) floating green #009E73 bars; Returns & Discounts (−$95k), Operating Costs (−$410k), Taxes (−$145k) floating matte red #AE3030 bars. Grey dashed connectors run horizontally at each running total from one bar's top to the next, tracing bar tops without cutting through any bar. Each change bar carries a delta label plus a smaller "Total: $Xk" running-total label; totals carry their value. The running-total sub-labels are small (11 px). Top quarter of plot (above ~$1,450k) is empty.
+      Chrome: Centered title "waterfall-basic · javascript · echarts · anyplot.ai" in dark ink; legend Total / Increase / Decrease below it; y-axis title "Amount ($ thousands)" top-left, ticks $0k-$1,500k every $300k; seven x categories Starting Revenue ... Net Profit. All text dark on light and readable; subtle horizontal grid, y-axis line hidden.
+      Data: Starting Revenue ($850k) and Net Profit ($700k) blue total bars from zero; Product Sales (+$320k) and Service Revenue (+$180k) floating green #009E73 bars; Returns & Discounts (-$95k), Operating Costs (-$410k), Taxes (-$145k) floating red bars. Grey dashed connectors at each running total. Each change bar carries a 16 px delta over a 14 px "Total: $Xk" label; totals carry their value. Highest labels end near $1,400k, just below the $1,500k top tick - the plot fills the area.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: Warm near-black consistent with #1A1A17, not pure black.
-      Chrome: Same title, legend, axis title, ticks and category labels in light / soft-light ink; all readable, no dark-on-dark text. Grid lines subtle but visible.
-      Data: Blue, green and red bar colors identical to the light render; dashed connectors in soft ink remain visible; labels light on dark and readable. Only chrome flipped.
+      Chrome: Same title, legend, axis title, ticks and category labels in light ink; all readable, no dark-on-dark text; grid subtle but visible.
+      Data: Blue, green and red bars identical to the light render; connectors and labels light on dark and readable. Only chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All sizes explicit and readable in both themes; running-total sub-labels
-          at 11 px sit below the 14 px reference and read small (defect line)
+        comment: All sizes explicit (title 26, labels 16/14, ticks 14) and readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; labels clear the connectors
+        comment: No text collisions; every label clears its connector in both themes
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: Seven wide bars and dashed connectors clearly visible in both themes;
-          legend swatches match bars
+          legend swatches match the bars
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/red supplemented by +/- signs and a blue third class
+        comment: Green/red supplemented by +/- signs and a third blue class for totals
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed, nothing clipped; y-axis to $1,800k leaves the
-          top quarter empty (defect line)
+        comment: Canvas gate passed, nothing clipped; y-axis ends at $1,500k just
+          above the highest labels, the plot fills the canvas
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '"Amount ($ thousands)" with unit; descriptive categories'
+        comment: Y-axis 'Amount ($ thousands)' with unit; descriptive step categories
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Imprint green/red as semantic gain/loss, Imprint blue for totals;
-          correct backgrounds in both themes
+        comment: 'Imprint green #009E73 for increases, matte red #AE3030 for decreases,
+          Imprint blue for totals; #FAF8F1 / #1A1A17 backgrounds, chrome flips correctly'
     design_excellence:
       score: 10
       max: 20
@@ -114,22 +107,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Two-tier rich-text label typography (delta over running total) is
-          a decided hierarchy beyond the baseline
+        comment: Two-tier rich-text labels ({main|} delta over {sub|} running total)
+          give a decided typographic hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Connectors trace bar tops at muted opacity, axis ticks removed, y-axis
-          line hidden; the empty top band holds it back
+        comment: Muted dashed connectors at 0.7 opacity, ticks and y-axis line removed,
+          and the value range fitted tightly above the labels so no empty band remains
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed clearly; no hierarchy chosen beyond the spec's color
-          roles
+        comment: Data displayed clearly with the spec's color roles; no hierarchy
+          chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -139,27 +132,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct basic waterfall, no unasked additions
+        comment: Correct basic waterfall; no subtotals, reference lines or callouts
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
         comment: C1 start/floating/end bars, C2 connectors bar-to-bar, C3 three semantic
-          colors, C4 running total + delta labels, C5 single sequence - all met
+          colors, C4 running total + delta labels on every bar, C5 single sequence
+          - all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Bars at their running totals, zero baseline, readable round ticks
+        comment: Every bar at its running total, zero baseline, round $300k ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend keys the three colors, placeholder series
-          excluded
+        comment: Mandated title; legend keys Total/Increase/Decrease, placeholder
+          series excluded
     data_quality:
       score: 15
       max: 15
@@ -169,20 +163,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Start total, increases, decreases, end total, connectors, labels
+        comment: Start total, two increases, three decreases incl. one large, end
+          total, connectors and labels
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Quarterly revenue-to-net-profit bridge, neutral
+        comment: Revenue-to-net-profit bridge with plausible line items, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: Checked 850+320+180-95-410-145 = 700 against the Net Profit bar and
-          each running-total label
+          running totals 1,170 / 1,350 / 1,255 / 845 / 700 on the labels; computed
+          in the loop, not typed
     code_quality:
       score: 10
       max: 10
@@ -192,20 +188,20 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Top-to-bottom: constants, data, one loop, option; only an inline
-          fmt helper and the label formatter callback'
+        comment: 'Top to bottom: role constants, data records, one accumulation loop,
+          one setOption; only an inline fmt helper and the label formatter callback'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hard-coded data
+        comment: Hard-coded data, deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; echarts global
+        comment: No imports; uses the echarts global
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -227,29 +223,25 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Stacked bar series with a transparent base plus markLine coord pairs
-          for connectors - the idiomatic ECharts waterfall
+        comment: Stacked bar series over a transparent base series plus markLine coord
+          pairs for connectors - the idiomatic ECharts waterfall
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: ECharts rich-text label styles ({main|}/{sub|}) and markLine coord
+        comment: ECharts rich-text label styles ({main|}/{sub|}) and markLine coord-pair
           connectors
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-14T19:05:04Z'
+  rendered_at: '2026-12-14T19:13:24Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - layer-composition
-  - html-export
-  patterns:
-  - data-generation
+  patterns: []
   dataprep:
   - cumulative-sum
   styling:
   - publication-ready
-  - grid-styling
