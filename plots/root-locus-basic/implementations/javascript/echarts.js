@@ -1,7 +1,7 @@
 // anyplot.ai
 // root-locus-basic: Root Locus Plot for Control Systems
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 81/100 | Updated: 2026-12-14
+// Quality: 85/100 | Updated: 2026-12-14
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -72,14 +72,14 @@ rows.forEach((r) => {
 });
 const crossName = `jω Crossings (K=${Math.round(crossGain)})`;
 
-// Gain-direction arrows: symbolRotate is clockwise from up, so atan2(dx, dy)
+// Gain-direction arrows: symbolRotate is counter-clockwise from up, so atan2(-dx, dy)
 const arrowSpots = [[0, 0.16], [1, 0.16], [0, 0.57], [1, 0.57], [2, 0.65]];
 const gainArrows = arrowSpots.filter(([b]) => paths[b]).map(([b, frac]) => {
   const p = paths[b];
   const i = Math.max(1, Math.min(p.length - 2, Math.floor(p.length * frac)));
   const dx = p[i + 1][0] - p[i - 1][0];
   const dy = p[i + 1][1] - p[i - 1][1];
-  return { value: p[i], symbolRotate: (Math.atan2(dx, dy) * 180) / Math.PI };
+  return { value: p[i], symbolRotate: (Math.atan2(-dx, dy) * 180) / Math.PI };
 });
 
 // Constant damping-ratio rays leave the origin at angle acos(ZETA) from the negative real axis
@@ -90,10 +90,11 @@ const wnCircle = Array.from({ length: 361 }, (_, i) => [
   WN * Math.sin((i * Math.PI) / 180),
 ]);
 
-const refLine = (points) => ({
+const refLine = (points, label) => ({
   type: "line",
   data: points,
   showSymbol: false,
+  endLabel: { show: true, formatter: label, color: t.inkSoft, fontSize: 14, distance: 6 },
   lineStyle: { color: t.grid, width: 1.4, type: "dashed" },
   silent: true,
   legendHoverLink: false,
@@ -131,7 +132,7 @@ chart.setOption({
 
   xAxis: {
     type: "value",
-    name: "Real Axis",
+    name: "Real Axis σ (s⁻¹)",
     nameLocation: "middle",
     nameGap: 40,
     nameTextStyle: { color: t.ink, fontSize: 16 },
@@ -146,7 +147,7 @@ chart.setOption({
 
   yAxis: {
     type: "value",
-    name: "Imaginary Axis",
+    name: "Imaginary Axis jω (rad/s)",
     nameLocation: "middle",
     nameGap: 50,
     nameTextStyle: { color: t.ink, fontSize: 16 },
@@ -160,8 +161,8 @@ chart.setOption({
   },
 
   series: [
-    ...zetaRays.map(refLine),
-    refLine(wnCircle),
+    ...zetaRays.map((r) => refLine(r, `ζ = ${ZETA}`)),
+    refLine(wnCircle, `ωn = ${WN}`),
     ...paths.map((p) => ({
       name: "Root Locus",
       type: "line",
