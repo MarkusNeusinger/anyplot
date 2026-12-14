@@ -1,192 +1,164 @@
 // anyplot.ai
 // heatmap-cohort-retention: Cohort Retention Heatmap
 // Library: highcharts 12.6.0 | JavaScript 22.22.3
+// License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
 // Quality: 89/100 | Created: 2026-06-20
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
 
-const COHORT_LABELS = [
-  'Jan 2024', 'Feb 2024', 'Mar 2024', 'Apr 2024', 'May 2024',
-  'Jun 2024', 'Jul 2024', 'Aug 2024', 'Sep 2024', 'Oct 2024'
-];
-const COHORT_SIZES = ['1,842', '1,654', '2,103', '1,798', '2,247', '1,923', '1,756', '2,089', '1,945', '2,312'];
-const N_COHORTS = COHORT_LABELS.length;  // 10
-const N_PERIODS = N_COHORTS;             // 10 periods: Wk 0 … Wk 9
+// Columns: set these to your data's column names
+const COHORT = "Signup cohort";  // role: cohort
+const PERIOD = "Weeks since signup";  // role: period
+const RETENTION = "Retention (%)";  // role: retention_rate
+const COHORT_SIZE = "Cohort size";  // role: cohort_size
 
-// Deterministic week-1 retention rate per cohort (power-decay model)
-const BASE_RETENTION = [0.72, 0.68, 0.75, 0.70, 0.78, 0.65, 0.71, 0.74, 0.69, 0.76];
+// Data: replace this block with your own records, one object per row
+const cohortNames = ["Jan 2024", "Feb 2024", "Mar 2024", "Apr 2024", "May 2024",
+                     "Jun 2024", "Jul 2024", "Aug 2024", "Sep 2024", "Oct 2024"];
+const cohortSizes = [1842, 1654, 2103, 1798, 2247, 1923, 1756, 2089, 1945, 2312];
+// Week-1 retention per cohort, decaying as a power law; later cohorts have fewer weeks observed
+const weekOneRetention = [0.72, 0.68, 0.75, 0.70, 0.78, 0.65, 0.71, 0.74, 0.69, 0.76];
+const data = cohortNames.flatMap((name, c) =>
+  Array.from({ length: cohortNames.length - c }, (_, p) => ({
+    [COHORT]: name,
+    [PERIOD]: p,
+    [RETENTION]: Math.round(100 * Math.pow(weekOneRetention[c], p)),
+    [COHORT_SIZE]: cohortSizes[c]
+  }))
+);
 
-function getRetention(cohort, period) {
-  if (period === 0) return 100;
-  // Triangular: cohort c has data only up to period (N_COHORTS - c - 1)
-  if (period > N_COHORTS - cohort - 1) return null;
-  return Math.round(100 * Math.pow(BASE_RETENTION[cohort], period));
+// Plot: reads only data and the constants above
+const cohorts = [...new Set(data.map((d) => d[COHORT]))];
+const periods = [...new Set(data.map((d) => d[PERIOD]))].sort((a, b) => a - b);
+const sizeOf = (name) => data.find((d) => d[COHORT] === name)[COHORT_SIZE];
+const valueMax = Math.max(...data.map((d) => d[RETENTION]));
+
+// Retention subtitle derived from the first period after signup
+const weekOne = data.filter((d) => d[PERIOD] === periods[1]);
+const best = weekOne.reduce((a, b) => (b[RETENTION] > a[RETENTION] ? b : a));
+const mean = Math.round(weekOne.reduce((s, d) => s + d[RETENTION], 0) / weekOne.length);
+
+// Imprint sequential (fields) ramp: low retention light, high retention dark
+function rampColor(value) {
+  const f = value / valueMax;
+  const stops = t.seqFields;
+  let i = 1;
+  while (i < stops.length - 1 && f > stops[i][0]) i++;
+  const [p0, c0] = stops[i - 1];
+  const [p1, c1] = stops[i];
+  const k = Math.min(1, Math.max(0, (f - p0) / (p1 - p0)));
+  return Highcharts.color(c0).tweenTo(Highcharts.color(c1), k);
 }
 
-const heatData = [];
-for (let c = 0; c < N_COHORTS; c++) {
-  for (let p = 0; p < N_PERIODS; p++) {
-    const v = getRetention(c, p);
-    if (v !== null) heatData.push({ cohort: c, period: p, value: v });
-  }
+// Relative luminance picks the cell text color for contrast
+function textColorFor(rgb) {
+  const [r, g, b] = rgb.match(/\d+(\.\d+)?/g).map(Number);
+  const lin = (x) => (x / 255 <= 0.04045 ? x / 255 / 12.92 : Math.pow((x / 255 + 0.055) / 1.055, 2.4));
+  const L = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+  return L < 0.22 ? "#FAF8F1" : "#1A1A17";
 }
-
-// Imprint sequential: #009E73 (low retention) → #4467A3 (high retention)
-const SEQ0 = { r: 0, g: 158, b: 115 };   // #009E73
-const SEQ1 = { r: 68, g: 103, b: 163 };  // #4467A3
-
-function cellRgb(value) {
-  const f = value / 100;
-  return {
-    r: Math.round(SEQ0.r + f * (SEQ1.r - SEQ0.r)),
-    g: Math.round(SEQ0.g + f * (SEQ1.g - SEQ0.g)),
-    b: Math.round(SEQ0.b + f * (SEQ1.b - SEQ0.b))
-  };
-}
-
-function cellBg(value) {
-  const { r, g, b } = cellRgb(value);
-  return `rgb(${r},${g},${b})`;
-}
-
-// Relative luminance — pick text color for maximum contrast
-function cellTextColor(value) {
-  const { r, g, b } = cellRgb(value);
-  const lin = x => x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4);
-  const L = 0.2126 * lin(r / 255) + 0.7152 * lin(g / 255) + 0.0722 * lin(b / 255);
-  return L < 0.22 ? '#FAF8F1' : t.ink;
-}
-
-const periodLabels = Array.from({ length: N_PERIODS }, (_, i) => `Wk ${i}`);
 
 const drawn = [];
 
-function clearDrawn() {
-  drawn.forEach(el => { try { el.destroy(); } catch (_) {} });
-  drawn.length = 0;
-}
-
 function drawAll() {
   const ch = this;
-  clearDrawn();
+  drawn.forEach((el) => el.destroy());
+  drawn.length = 0;
   const r = ch.renderer;
+  const cW = ch.plotWidth / periods.length;
+  const cH = ch.plotHeight / cohorts.length;
 
-  // Cell dimensions tiling the full plot area
-  const cW = ch.plotWidth / N_PERIODS;
-  const cH = ch.plotHeight / N_COHORTS;
-
-  // Heatmap cells (triangular: older cohorts have more columns)
-  heatData.forEach(d => {
-    const x = ch.plotLeft + d.period * cW;
-    const y = ch.plotTop + d.cohort * cH;
-    const bg = cellBg(d.value);
-
+  // Cells: one rect and one label per record; missing future periods stay empty
+  data.forEach((d) => {
+    const x = ch.plotLeft + periods.indexOf(d[PERIOD]) * cW;
+    const y = ch.plotTop + cohorts.indexOf(d[COHORT]) * cH;
+    const fill = rampColor(d[RETENTION]);
+    drawn.push(r.rect(x + 1, y + 1, cW - 2, cH - 2, 3).attr({ fill, zIndex: 3 }).add());
     drawn.push(
-      r.rect(x + 1, y + 1, cW - 2, cH - 2, 3)
-        .attr({ fill: bg, zIndex: 3 })
-        .add()
-    );
-
-    const fs = cH < 50 ? '9px' : '11px';
-    drawn.push(
-      r.text(d.value + '%', x + cW / 2, y + cH / 2 + 4)
-        .attr({ align: 'center', zIndex: 4 })
-        .css({ color: cellTextColor(d.value), fontSize: fs, fontWeight: '700' })
+      r.text(d[RETENTION] + "%", x + cW / 2, y + cH / 2 + 5)
+        .attr({ align: "center", zIndex: 4 })
+        .css({ color: textColorFor(fill), fontSize: "14px", fontWeight: "700" })
         .add()
     );
   });
 
-  // Y-axis labels: cohort name + size, right-aligned, vertically centered in each row
-  COHORT_LABELS.forEach((lbl, c) => {
-    const py = ch.plotTop + (c + 0.5) * cH + 4;
+  // Y labels: cohort name and size
+  cohorts.forEach((name, c) => {
     drawn.push(
-      r.text(`${lbl}  (n = ${COHORT_SIZES[c]})`, ch.plotLeft - 10, py)
-        .attr({ align: 'right', zIndex: 3 })
-        .css({ color: t.inkSoft, fontSize: '12px' })
+      r.text(`${name}  (n = ${sizeOf(name).toLocaleString("en-US")})`, ch.plotLeft - 10, ch.plotTop + (c + 0.5) * cH + 4)
+        .attr({ align: "right", zIndex: 3 })
+        .css({ color: t.inkSoft, fontSize: "13px" })
         .add()
     );
   });
 
-  // X-axis labels: "Wk 0" … "Wk 9", centered in each column; bold Wk 0 to anchor the 100% baseline
-  periodLabels.forEach((lbl, p) => {
-    const px = ch.plotLeft + (p + 0.5) * cW;
+  // X labels: "Wk N", the signup column in bold
+  periods.forEach((p, i) => {
     drawn.push(
-      r.text(lbl, px, ch.plotTop + ch.plotHeight + 18)
-        .attr({ align: 'center', zIndex: 3 })
-        .css({ color: t.inkSoft, fontSize: '13px', fontWeight: p === 0 ? '700' : '400' })
+      r.text(`Wk ${p}`, ch.plotLeft + (i + 0.5) * cW, ch.plotTop + ch.plotHeight + 18)
+        .attr({ align: "center", zIndex: 3 })
+        .css({ color: t.inkSoft, fontSize: "14px", fontWeight: i === 0 ? "700" : "400" })
         .add()
     );
   });
 
   // Axis titles
   drawn.push(
-    r.text('Weeks Since Signup',
-           ch.plotLeft + ch.plotWidth / 2,
-           ch.plotTop + ch.plotHeight + 44)
-      .attr({ align: 'center', zIndex: 3 })
-      .css({ color: t.inkSoft, fontSize: '15px' })
+    r.text(PERIOD, ch.plotLeft + ch.plotWidth / 2, ch.plotTop + ch.plotHeight + 46)
+      .attr({ align: "center", zIndex: 3 })
+      .css({ color: t.inkSoft, fontSize: "16px" })
       .add()
   );
-
   drawn.push(
-    r.text('Signup Cohort',
-           ch.plotLeft - 168,
-           ch.plotTop + ch.plotHeight / 2)
-      .attr({ align: 'center', rotation: -90, zIndex: 3 })
-      .css({ color: t.inkSoft, fontSize: '15px' })
+    r.text(COHORT, ch.plotLeft - 168, ch.plotTop + ch.plotHeight / 2)
+      .attr({ align: "center", rotation: -90, zIndex: 3 })
+      .css({ color: t.inkSoft, fontSize: "16px" })
       .add()
   );
 
-  // Sequential color legend bar (right of plot, high retention at top)
+  // Color bar: high retention at the top
   const bX = ch.plotLeft + ch.plotWidth + 18;
-  const bY = ch.plotTop;
-  const bH = ch.plotHeight;
   const bW = 14;
-  const N_SEG = 30;
-  const sH = bH / N_SEG;
-
-  for (let i = 0; i < N_SEG; i++) {
-    const f = 1 - i / N_SEG;  // top = 100%, bottom = ~0%
+  const nSeg = 30;
+  const sH = ch.plotHeight / nSeg;
+  for (let i = 0; i < nSeg; i++) {
     drawn.push(
-      r.rect(bX, bY + i * sH, bW, sH + 0.5)
-        .attr({ fill: cellBg(f * 100), zIndex: 3 })
+      r.rect(bX, ch.plotTop + i * sH, bW, sH + 0.5)
+        .attr({ fill: rampColor((1 - i / nSeg) * valueMax), zIndex: 3 })
         .add()
     );
   }
-
-  [['100%', bY + 10], ['50%', bY + bH / 2 + 4], ['0%', bY + bH + 2]].forEach(([txt, cy]) => {
-    drawn.push(
-      r.text(txt, bX + bW + 4, cy)
-        .css({ color: t.inkSoft, fontSize: '13px' })
-        .add()
-    );
-  });
-
+  [[`${valueMax}%`, ch.plotTop + 10], [`${Math.round(valueMax / 2)}%`, ch.plotTop + ch.plotHeight / 2 + 4], ["0%", ch.plotTop + ch.plotHeight + 2]]
+    .forEach(([txt, y]) => {
+      drawn.push(r.text(txt, bX + bW + 4, y).css({ color: t.inkSoft, fontSize: "14px" }).add());
+    });
   drawn.push(
-    r.text('Retention', bX + bW / 2, bY - 6)
-      .attr({ align: 'center', zIndex: 3 })
-      .css({ color: t.inkSoft, fontSize: '13px' })
+    r.text("Retention", bX + bW / 2, ch.plotTop - 8)
+      .attr({ align: "center", zIndex: 3 })
+      .css({ color: t.inkSoft, fontSize: "14px" })
       .add()
   );
 }
 
-Highcharts.chart('container', {
+Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
-    backgroundColor: 'transparent',
+    backgroundColor: "transparent",
     animation: false,
-    style: { fontFamily: 'inherit' },
-    margin: [90, 72, 58, 200],
+    style: { fontFamily: "inherit" },
+    margin: [90, 80, 64, 200],
     events: { load: drawAll, redraw: drawAll }
   },
   credits: { enabled: false },
+  colors: t.palette,
   title: {
-    text: 'heatmap-cohort-retention · javascript · highcharts · anyplot.ai',
-    style: { color: t.ink, fontSize: '22px', fontWeight: '600' }
+    text: "heatmap-cohort-retention · javascript · highcharts · anyplot.ai",
+    style: { color: t.ink, fontSize: "22px", fontWeight: "600" }
   },
   subtitle: {
-    text: 'May 2024 leads all cohorts with 78% week-1 retention — average across cohorts: 72%',
-    style: { color: t.inkSoft, fontSize: '13px' }
+    text: `${best[COHORT]} leads all cohorts with ${best[RETENTION]}% week-${best[PERIOD]} retention — average across cohorts: ${mean}%`,
+    style: { color: t.inkSoft, fontSize: "14px" }
   },
   xAxis: { visible: false },
   yAxis: { visible: false, gridLineWidth: 0 },
