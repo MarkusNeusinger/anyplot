@@ -2,107 +2,114 @@ library: highcharts
 language: javascript
 specification_id: bar-pareto
 created: '2026-06-20T16:54:44Z'
-updated: '2026-06-20T17:13:55Z'
+updated: '2026-12-14T19:54:50Z'
 generated_by: claude-sonnet
-workflow_run: 27877631843
+workflow_run: 49377079884
 issue: 4550
-language_version: 22.22.3
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-pareto/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-pareto/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-pareto/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-pareto/javascript/highcharts/plot-dark.html
-quality_score: 90
+quality_score: 82
 review:
   strengths:
-  - Perfect Pareto chart implementation with all required spec features (descending
-    bars, cumulative line, 80% threshold reference)
-  - 'Correct Imprint palette usage: brand green #009E73 for bars, lavender #C475FD
-    for cumulative line, semantic amber #DDCC77 for 80% threshold — a thoughtful semantic
-    anchor choice'
-  - Native Highcharts dual-axis implementation using yAxis array with opposite:true
-    and plotLines with dashStyle and label — idiomatic library patterns
-  - All font sizes explicitly set (title 22px, axis labels 16px, tick/legend labels
-    14px) — readable in both light and dark themes with no dark-on-dark failures
-  - Deterministic hard-coded data with a realistic manufacturing defect distribution
-    that genuinely demonstrates the Pareto principle
+  - 'Native Highcharts dual-axis Pareto: yAxis array with opposite: true, column series
+    on axis 0 and line series on axis 1, so each mark reads against its own labeled
+    axis'
+  - 80% threshold drawn with the library's yAxis.plotLines (dashStyle, zIndex, inline
+    label) on the percentage axis, visible in both themes
+  - Bars sorted descending from data, cumulative percentages computed from the records,
+    markers centred over each bar rising to 100% at the last one
+  - All chrome threaded through theme tokens (t.ink, t.inkSoft, t.grid) with explicit
+    font sizes; secondary-axis grid suppressed to avoid a double grid
+  - Data block and column constants make the file adaptable to user data (sort happens
+    in the plot block)
   weaknesses:
-  - 'DE-01 moderate: the chart reads as a well-configured default (4/8) rather than
-    publication-ready — bar dataLabels showing counts or a subtitle summarising the
-    80/20 finding would lift the aesthetic and storytelling simultaneously'
-  - 'LM-02 partial: uses Highcharts dual-axis and plotLines API idiomatically but
-    could further leverage Highcharts-specific features such as dataLabels on the
-    column series for count values or a plot band behind the 80% region'
+  - 'VQ-01 (light): the "80% threshold" label is amber #DDCC77 text on the #FAF8F1
+    page (about 1.5:1 contrast) and reads faint → label text in the theme''s ink token
+    (t.inkSoft) or the neutral anchor, at least 3:1. Likely cause: plotLines[0].label.style.color
+    = "#DDCC77".'
+  - 'VQ-07 (both): the 80% reference line uses the amber warning anchor #DDCC77, but
+    the style guide assigns reference lines to the theme-adaptive neutral anchor →
+    neutral (#1A1A17 light / #F0EFE8 dark, or t.inkSoft). Likely cause: plotLines[0].color
+    hard-coded to "#DDCC77".'
+  - 'SC-03 (both): the cumulative-percentage axis runs to 110% and the count axis
+    to 132 in steps of 12, because Highcharts'' alignTicks stretches the secondary
+    axis past its max: 100 → percentage axis 0–100% with count ticks on round values.
+    Likely cause: chart.alignTicks left on (default) while yAxis[1].max = 100; set
+    alignTicks: false or endOnTick: false with tickInterval.'
+  - 'Suggestion: a subtitle naming the vital few (Scratches, Dents, Cracks ≈ 70%)
+    would give the chart a focal point.'
+  - 'Suggestion: column dataLabels with the counts would let the bars be read without
+    the left axis.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct theme surface, not pure white
-      Chrome: Title "bar-pareto · javascript · highcharts · anyplot.ai" in dark ink at 22px occupies ~65% of width — well-proportioned. Left Y-axis "Defect Count" and right Y-axis "Cumulative Percentage (%)" labels visible in dark soft ink. X-axis tick labels (Scratches, Dents, Cracks, Misalignment, Discoloration, Blistering, Warping, Contamination) in dark soft ink at 14px — all readable. Legend at bottom clearly shows green circle (Defect Count) and lavender circle (Cumulative %). Amber dashed 80% threshold line with "80% threshold" label visible on the right side.
-      Data: Bars in brand green #009E73 descend from Scratches (120) to Contamination (8). Cumulative line in lavender #C475FD with circle markers rises from ~33% to 100%. Amber dashed horizontal line marks the 80% threshold.
-      Legibility verdict: PASS — all text clearly readable against the warm off-white background, no light-on-light issues.
+      Background: warm off-white #FAF8F1, transparent chart over the page surface
+      Chrome: title "bar-pareto · javascript · highcharts · anyplot.ai" in dark ink at ~60% width; left axis title "Defect Count" with ticks 0–132 in steps of 12; right axis "Cumulative Percentage (%)" with ticks 0%–110%; category labels Scratches … Contamination; legend at bottom. All dark text, readable. The amber "80% threshold" label at the right end of the dashed line is faint against the light page.
+      Data: 8 brand-green #009E73 columns descending 120→8; lavender #C475FD line with circle markers centred over each bar rising 33%→100%; amber dashed line at 80% crossed between Cracks and Misalignment.
+      Legibility verdict: PASS (threshold label low-contrast but legible)
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct dark surface, not pure black
-      Chrome: Title in light ink clearly visible against dark background. All axis labels (Y-axis titles, tick labels, legend text) rendered in light/soft ink tones — no dark-on-dark failures observed. The 80% threshold label in amber is visible. Legend at bottom with same layout as light render.
-      Data: Bars remain identical brand green #009E73 — data colors are unchanged from light render. Cumulative line is the same lavender #C475FD. Amber threshold line at 80% is visible. All data colors are identical between themes; only chrome (background, text, grid) has flipped.
-      Legibility verdict: PASS — all text clearly readable against the near-black background, no dark-on-dark issues detected.
+      Background: warm near-black #1A1A17
+      Chrome: title, both axis titles, ticks and legend in light ink tokens; no dark-on-dark text. Threshold label in amber reads well on dark.
+      Data: identical #009E73 bars and #C475FD line as in the light render; only chrome flipped.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 8
+        score: 7
         max: 8
-        passed: true
-        comment: All font sizes explicitly set (title 22px, axis labels 16px, tick/legend
-          14px). Readable in both themes. Title ~65% of width — appropriate for this
-          title length.
+        passed: false
+        comment: Sizes set explicitly (22/16/14 px), all chrome readable in both themes;
+          the amber threshold label is faint on the light page (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 8 categories with no overlapping labels. Legend below chart does
-          not overlap data.
+        comment: No text collisions; the threshold label sits clear of the line markers
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bars clearly visible and well-proportioned. Cumulative line markers
-          (radius 5) appropriate for 8 data points.
+        comment: 8 wide bars, line 2.5 px with radius-5 markers; legend glyphs match
+          marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green and lavender (Imprint positions 1 and 2) have sufficient contrast
-          differential. Amber threshold provides additional CVD-safe visual cue.
+        comment: Green bars vs lavender line differ in hue and luminance; not red-green
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 'Landscape 3200x1800. Chart fills canvas well. marginRight: 80 provides
-          proper spacing for secondary right axis.'
+        comment: 3200x1800 landscape, plot fills the canvas, legend below, nothing
+          clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Left Y-axis: Defect Count. Right Y-axis: Cumulative Percentage (%)
-          with % tick format. Title in correct spec format.'
+        comment: Defect Count / Cumulative Percentage (%) with % tick format
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'Bars use t.palette[0]=#009E73 (brand green). Line uses t.palette[1]=#C475FD
-          (lavender). Threshold uses #DDCC77 (amber semantic anchor). Background transparent
-          (inherits pageBg). All chrome via t.ink/t.inkSoft/t.grid tokens.'
+        passed: false
+        comment: 'Bars #009E73, line #C475FD, correct backgrounds and chrome; reference
+          line uses the amber warning anchor instead of the neutral reference-line
+          anchor (defect line)'
     design_excellence:
-      score: 12
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -110,27 +117,23 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: Well-configured library default. Intentional semantic amber for threshold
-          is a thoughtful touch, but overall reads as configured defaults rather than
-          publication-ready design.
+        comment: 'Style-guide baseline: token chrome, explicit sizes; nothing beyond'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: 'Secondary yAxis has transparent gridLineColor (avoids double grid).
-          plotBorderWidth: 0 removes plot border. Column borderWidth: 0. These are
-          above-default refinements.'
+        passed: false
+        comment: Secondary-axis grid made transparent so only one grid shows, tight
+          column padding (0.05) chosen for 8 bars
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: 80% threshold line creates clear focal point. Descending bar ordering
-          explicitly demonstrates Pareto principle. The amber threshold line provides
-          visual emphasis.
+        passed: false
+        comment: Threshold and ordering are what the Notes prescribe; no own focal
+          point
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -138,30 +141,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct Pareto chart: descending column series + cumulative line
-          on secondary y-axis.'
+        comment: 'Pareto: descending columns + cumulative line on a secondary axis'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec features: descending bars, cumulative % line on secondary
-          axis, 80% reference line, primary axis (counts), secondary axis (0-100%),
-          markers at bar centers.'
+        comment: Descending sort, secondary % axis, 80% reference line, both axes
+          labeled, markers centred over bars (C1–C4 met)
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: 'X-axis: category names. Left Y-axis: raw defect counts. Right Y-axis:
-          cumulative percentage.'
+        passed: false
+        comment: Marks at their values, count axis from zero; the % axis stretches
+          to 110% and count ticks run in 12s due to alignTicks (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''bar-pareto · javascript · highcharts · anyplot.ai'' — correct.
-          Legend shows ''Defect Count'' and ''Cumulative %''.'
+        comment: Mandated title; legend Defect Count / Cumulative %
     data_quality:
       score: 15
       max: 15
@@ -171,25 +171,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 8 categories within spec range (5-15). Realistic power-law-like distribution
-          demonstrates the Pareto principle. Includes the example defect types from
-          the spec.
+        comment: 8 categories, a few tall bars plus long tail, crossing of 80% at
+          the 4th bar
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Manufacturing defect quality control scenario — real, neutral, comprehensible.
-          Types (Scratches, Dents, Cracks, Misalignment, Discoloration, Blistering,
-          Warping, Contamination) are realistic.
+        comment: Manufacturing defect types, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Counts (120, 80, 55, 40, 30, 18, 12, 8) form a realistic Pareto distribution.
-          First 3 defects account for ~70% of issues — plausible for quality control
-          data.
+        comment: 'Checked cumulative values: 33.1, 55.1, 70.2, 81.3, 89.5, 94.5, 97.8,
+          100% of 363, matching the line on the right axis'
     code_quality:
       score: 10
       max: 10
@@ -199,62 +195,61 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions or classes. Data → cumulative calculation → Chart. Clean
-          linear flow.
+        comment: 'Linear: constants → column constants → Data → Plot; no functions'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hard-coded deterministic data array. Correct approach for JS (no
-          seeded RNG in browser).
+        comment: Hard-coded deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports needed — uses Highcharts global as specified. Correct.
+        comment: Highcharts global only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean use of map/reduce for category/count extraction and cumulative
-          calculation. No over-engineering.
+        comment: map/reduce for cumulative values; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Highcharts.chart('container', ...) with animation:false in both chart
-          and plotOptions.series. credits disabled. No explicit width/height.
+        comment: 'Renders into #container, animation disabled, current API'
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: Multi-yAxis array with opposite:true for right-side axis. Mixed column+line
-          series with different yAxis bindings. plotLines for threshold reference
-          — all idiomatic Highcharts patterns.
+        passed: false
+        comment: yAxis array with opposite axis, per-series yAxis binding, plotLines
+          — the idiomatic Highcharts combination chart
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Uses Highcharts-specific plotLines with dashStyle, zIndex, and styled
-          label. Dual yAxis binding for Pareto is idiomatic to Highcharts. Could additionally
-          leverage dataLabels or plot bands for higher mastery score.
+        passed: false
+        comment: plotLines with inline styled label and zIndex; hover tooltips in
+          the HTML
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-14T19:51:39Z'
 impl_tags:
   dependencies: []
   techniques:
   - twin-axes
-  patterns:
-  - data-generation
+  - layer-composition
+  - hover-tooltips
+  - html-export
+  patterns: []
   dataprep:
   - cumulative-sum
   styling: []
