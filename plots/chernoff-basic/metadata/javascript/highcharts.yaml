@@ -2,70 +2,49 @@ library: highcharts
 language: javascript
 specification_id: chernoff-basic
 created: '2026-09-02T15:07:55Z'
-updated: '2026-09-02T15:22:03Z'
+updated: '2026-12-14T20:56:21Z'
 generated_by: claude-sonnet
-workflow_run: 33645868920
+workflow_run: 49389292608
 issue: 3003
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/chernoff-basic/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/chernoff-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/chernoff-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/chernoff-basic/javascript/highcharts/plot-dark.html
-quality_score: 89
+quality_score: 86
 review:
   strengths:
-  - 'Faithful chernoff-faces implementation: all 8 spec-suggested feature mappings
-    are present (face width/height, eye size/spacing, eyebrow slant, nose length,
-    mouth curvature/width), built with the library''s core SVGRenderer exactly as
-    prompts/library/highcharts.md recommends for chart types with no native series
-    type.'
-  - Attempt-1 review feedback fully addressed — the title/subtitle crowding is gone
-    (clear vertical gap now visible in both renders) and the empty gap above the face
-    grid is tightened via areaTop 170→130.
-  - 'Correct Imprint palette usage: sectors map to palette[0]/[1]/[2] in canonical
-    order (Tech=brand green, Retail=lavender, Finance=blue), data colors identical
-    between themes, and both renders use the correct #FAF8F1 / #1A1A17 backgrounds
-    with fully theme-adaptive ink/inkSoft chrome — no dark-on-dark or light-on-light
-    failures.'
-  - 3x3 grid + sector-color coding matches the spec's 'Grid layout recommended' and
-    'Consider colorizing faces by group membership' notes, and data stays within the
-    spec's suggested 0-1 normalized scale and 5-50 observation count (9 companies,
-    8 metrics).
-  - 'Clean, deterministic, KISS code: hardcoded in-memory data, no unused imports,
-    animation disabled on both chart.animation and plotOptions.series.animation, credits
-    disabled, no explicit chart.width/height (correct mount-node contract).'
+  - All eight normalized variables drive eight distinct facial features, so the nine
+    faces differ visibly (Nova Systems wide and smiling, Quantum Byte small and frowning,
+    Green Grocer sad)
+  - 'Faces are real Highcharts series: outlines, brows, noses and mouths as line series
+    broken by null points, eyes as a scatter series with per-point marker radius'
+  - Key rendered through Highcharts' caption API and sector key through the native
+    series legend, whose line samples match the colored face outlines
+  - 'Fully theme-adaptive: outlines keep Imprint positions 1-3 in both themes while
+    features and text flip via ink/inkSoft tokens'
+  - Square 3x3 plot area with axes min/max fixed so faces stay undistorted
   weaknesses:
-  - 'Mouth-curvature mapping reads backwards for a ''financial health'' story: mouthCurve
-    = (profit_margin - 0.5) * size * 0.36 combined with the Q control-point formula
-    (mouthY - mouthCurve) makes HIGH profit_margin draw a frown and LOW profit_margin
-    draw a smile (visible comparing Nova Systems, profit_margin=0.78, frowning vs.
-    Quantum Byte, profit_margin=0.22, smiling). Flip the sign (use mouthY + mouthCurve,
-    or negate mouthCurve) so higher profit margin reads as a smile — the current mapping
-    could mislead a reader scanning for ''healthy'' companies.'
-  - The nose (innovation_index -> noseLen) renders as a single faint two-segment stroke
-    that's hard to perceptually compare across the 9 faces at this stroke width/inkSoft
-    color — consider a slightly bolder stroke-width or a small nostril flare so the
-    encoded variable is easier to read at a glance.
-  - 'LM-02: the illustration only uses raw path/circle/text primitives from the renderer;
-    it doesn''t showcase any other distinctive Highcharts capability (e.g. renderer.symbol
-    customization, dataLabels-driven annotations) that would elevate library mastery
-    beyond ''solid but not maximal''.'
+  - 'Suggestion: the empty band between the subtitle and the first face row is wider
+    than the gaps between rows; a smaller MARGIN_TOP would let the grid grow.'
+  - 'Suggestion: the 3x3 grid fills only the middle ~70% of the canvas width; a slightly
+    larger FACE factor would use the side margins.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matching #FAF8F1 — not pure white, not dark.
-      Chrome: Bold dark title "chernoff-basic · javascript · highcharts · anyplot.ai" at top with clear vertical separation from the gray subtitle beneath it (the attempt-1 crowding issue is resolved). A custom-drawn legend (three colored circles + "Tech" / "Retail" / "Finance" labels) sits at the bottom, clearly legible.
-      Data: A 3x3 grid of nine Chernoff faces — colored-outline ellipses (green=Tech, purple=Retail, blue=Finance) on an off-white fill, each containing two black eyes, two eyebrows (slant varies by debt_ratio), a thin angular nose stroke (length varies by innovation_index), and a curved mouth (curvature varies by profit_margin, width by operating_efficiency). Each face is labeled with its company name below it (e.g. "Nova Systems", "Quantum Byte", "Harbor Capital"). First categorical color (Tech) is brand green #009E73 as required.
-      Legibility verdict: PASS — all text (title, subtitle, company labels, legend) is clearly readable against the light background; no overlaps observed.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title "chernoff-basic · javascript · highcharts · anyplot.ai", gray subtitle; company names under each face; a two-line caption key (face width: Revenue growth · ... · mouth width: Operating efficiency) and a native legend (Tech, Retail, Finance with line samples) stacked at the bottom; all readable.
+      Data: 3x3 grid of nine Chernoff faces with transparent fill, outlined in #009E73 (Tech), lavender (Retail) and blue (Finance), with near-black ink eyes, brows, L-shaped noses and mouths. Nova Systems and Harbor Capital smile, Quantum Byte and Green Grocer frown, Pixel Forge and Trend Outlet have flat mouths. First series is #009E73.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matching #1A1A17 — not pure black, not light.
-      Chrome: Identical title/subtitle/legend layout to the light render, now rendered in light ink (#F0EFE8 / #B8B7B0) against the dark background; the title/subtitle gap remains clear, no crowding.
-      Data: Identical face grid and identical sector outline colors (green/purple/blue) to the light render — only the face fill (elevated dark surface #242420), eyes (now light dots), and nose/mouth ink tones flip for the dark theme, confirming data colors are unchanged between themes.
-      Legibility verdict: PASS — no dark-on-dark failures; eyes, brows, nose, mouth, and all text remain clearly visible against the dark face fill and canvas background.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, subtitle, company labels, key and legend in light ink; no dark-on-dark text.
+      Data: outline colors identical to the light render; features flip to light ink and are clearly visible against the dark surface.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -73,77 +52,76 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title/subtitle crowding from attempt 1 is fully resolved (clear vertical
-          gap in both renders); all chrome and company labels readable in both themes.
+        comment: Title 22px, subtitle, company labels, caption key and legend 14px;
+          all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text/data collisions observed; faces, labels, and legend are well
-          separated.
+        comment: No text collisions; labels sit clear below each face; nose ends above
+          the mouth in every face
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Eyes, brows, and mouths are clearly visible; the inkSoft nose stroke
-          is faint and hard to compare across faces.
+        comment: Outlines 3px, features 3-3.5px ink strokes, eyes as filled ink discs;
+          legend line samples match the outline strokes in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint categorical hues used, CVD-safe, no red-green as sole signal.
+        comment: Imprint positions 1-3 on outlines only; facial features in ink; no
+          red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas dimension gate passed (no gate file); good proportions, title
-          well within width bounds, nothing clipped.
+        comment: Square 3x3 grid with undistorted faces, title on top and key plus
+          legend below; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes needed for this plot type; title/subtitle are descriptive.
+        comment: No data axes (correct for this type); subtitle names the scenario
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Sector colors use palette[0..2] in canonical order (brand green first);
-          backgrounds correct in both themes; data colors identical across themes.
+        comment: 'Tech #009E73 first, Retail and Finance Imprint 2 and 3; #FAF8F1
+          / #1A1A17 surfaces; outline colors identical across themes'
     design_excellence:
-      score: 13
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Genuine custom SVGRenderer illustration beyond defaults, but the
-          nose primitive reads as a crude single stroke rather than a polished facial
-          feature.
+        passed: false
+        comment: 'Beyond baseline: title, subtitle, face labels, caption key and legend
+          in one calm ink/ink-soft hierarchy with color confined to the outlines'
       - id: DE-02
         name: Visual Refinement
-        score: 5
-        max: 6
-        passed: true
-        comment: Generous whitespace, no clutter, no unnecessary chrome (axes/legend
-          box hidden in favor of a custom minimal legend).
-      - id: DE-03
-        name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: Sector color-coding groups related companies well, but the inverted
-          profit_margin-to-mouth-curvature polarity works against a clear 'financial
-          health' narrative.
+        passed: false
+        comment: 'Beyond baseline: key caption and legend stacked as one compact footer
+          block under the grid; square plot area keeps faces undistorted'
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: 'Default: faces displayed, colored by sector as the Notes allow;
+          no focal point chosen beyond that'
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -151,28 +129,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Genuine Chernoff faces, not a workaround or unrelated chart type.
+        comment: Genuine Chernoff faces, one per company; no unasked additions
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Normalized 0-1 variables, grid layout, and group-membership colorization
-          are all present per spec notes.
+        comment: Grid (C2), company labels, 0-1 normalized data (C3), sector color
+          with legend, and a two-line key naming each variable-feature pair (C4);
+          all characteristic bullets met
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: 8 variables correctly drive 8 distinct facial features, but the profit_margin
-          -> mouth curvature sign is inverted relative to intuitive expectation.
+        comment: Each normalized variable drives one feature; grid position is layout
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format exactly; legend labels (Tech/Retail/Finance)
-          match the data grouping.
+        comment: Mandated title exact; legend entries Tech/Retail/Finance match the
+          outline colors
     data_quality:
       score: 15
       max: 15
@@ -182,22 +160,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All 8 spec-suggested feature mappings implemented (width, height,
-          eye size/spacing, brow slant, nose length, mouth curvature/width).
+        comment: Eight variables drive eight features; smiling, flat and frowning
+          mouths, wide and narrow faces, large and small eyes all appear
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible fictional companies/sectors and metrics; neutral, non-controversial
-          subject matter.
+        comment: Plausible fictional companies in Tech/Retail/Finance with financial-health
+          metrics; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: All values normalized to 0-1 as the spec instructs; 9 observations
-          within the recommended 5-50 range.
+        comment: All values in 0-1, 9 observations within 5-50; spec has no Check
+          values
     code_quality:
       score: 10
       max: 10
@@ -207,64 +185,66 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Two small helper functions appropriate to the custom-drawing complexity;
-          no over-engineering.
+        comment: 'Top to bottom: Data, feature key, one forEach building the series
+          arrays, one chart call; ellipse and inkLine are short helpers'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic, hardcoded in-memory data.
+        comment: Deterministic hardcoded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; only the global Highcharts/tokens are used.
+        comment: No imports; Highcharts global and tokens only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake interactivity; real SVGRenderer-based construction appropriate
-          for a chart type Highcharts has no native series for.
+        comment: Core Highcharts has no ellipse or curve series, so the 73-point ellipse
+          and 21-point quadratic are the needed geometry; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation disabled on both chart and
-          series level, credits disabled.
+        comment: Mount-node contract, animation off, __anyplotReady set on load, credits
+          off
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Correctly reaches for core SVGRenderer per the library's guidance
-          for chart types with no native series/module support, instead of faking
-          it or importing an add-on module.
+        passed: false
+        comment: 'The library draws the data: line series with null gaps for outlines/brows/noses/mouths,
+          scatter with per-point marker radius for eyes, scatter dataLabels for names'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: Creative use of renderer.g()/path()/circle()/text() grouping and
-          a hand-built legend, but relies solely on raw drawing primitives without
-          other distinctive Highcharts capabilities.
+        passed: false
+        comment: Highcharts caption API carries the key and the series legend supplies
+          the sector key with line symbols; nothing more distinctive
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-14T20:52:53Z'
 impl_tags:
   dependencies: []
   techniques:
-  - patches
-  - custom-legend
+  - layer-composition
   - annotations
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - normalization
   styling:
   - minimal-chrome
