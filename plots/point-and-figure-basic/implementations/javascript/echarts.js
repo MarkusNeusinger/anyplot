@@ -1,7 +1,7 @@
 // anyplot.ai
 // point-and-figure-basic: Point and Figure Chart
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: pending | Updated: 2026-12-14
+// Quality: 83/100 | Updated: 2026-12-14
 
 const t = window.ANYPLOT_TOKENS;
 
