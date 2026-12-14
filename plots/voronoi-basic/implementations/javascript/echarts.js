@@ -6,7 +6,12 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: retail store locations across a service region (km) -------------
+// Columns: set these to your data's column names
+const X = "X coordinate (km)"; // role: x
+const Y = "Y coordinate (km)"; // role: y
+
+// Data: replace this block with your own records, one object per row
+// (retail store locations across a service region, in km)
 function lcg(seed) {
   let state = seed;
   return () => {
@@ -15,14 +20,16 @@ function lcg(seed) {
   };
 }
 const rand = lcg(42);
-const DOMAIN = 100;
-const N_STORES = 14;
-const stores = Array.from({ length: N_STORES }, () => ({
-  x: 6 + rand() * (DOMAIN - 12),
-  y: 6 + rand() * (DOMAIN - 12),
+const data = Array.from({ length: 14 }, () => ({
+  [X]: 6 + rand() * 88,
+  [Y]: 6 + rand() * 88,
 }));
 
-// --- Voronoi cells: clip the bounding box against each pairwise bisector ---
+// Plot: reads only data and the constants above
+// Bounding box: a square from 0 to the next multiple of 10 above the largest coordinate
+const DOMAIN = Math.ceil(Math.max(...data.flatMap((d) => [d[X], d[Y]])) / 10) * 10;
+
+// Clip a polygon to the half-plane a*x + b*y <= c
 function clipPolygon(poly, a, b, c) {
   const eps = 1e-9;
   const out = [];
@@ -42,32 +49,42 @@ function clipPolygon(poly, a, b, c) {
   return out;
 }
 
+// Voronoi cells: clip the bounding box against each pairwise bisector
 const BOUNDS = [
   [0, 0],
   [DOMAIN, 0],
   [DOMAIN, DOMAIN],
   [0, DOMAIN],
 ];
-const cells = stores.map((p, i) => {
+const cells = data.map((p, i) => {
   let poly = BOUNDS;
-  stores.forEach((q, j) => {
+  data.forEach((q, j) => {
     if (i === j) return;
-    const a = q.x - p.x;
-    const b = q.y - p.y;
-    const c = (q.x * q.x + q.y * q.y - p.x * p.x - p.y * p.y) / 2;
+    const a = q[X] - p[X];
+    const b = q[Y] - p[Y];
+    const c = (q[X] * q[X] + q[Y] * q[Y] - p[X] * p[X] - p[Y] * p[Y]) / 2;
     poly = clipPolygon(poly, a, b, c);
   });
   return poly;
 });
 
-// --- Init ---------------------------------------------------------------
+// Greedy coloring: cells that share an edge (two common vertices) never share a fill
+const sharesEdge = (u, v) =>
+  u.filter((pu) => v.some((pv) => Math.hypot(pu[0] - pv[0], pu[1] - pv[1]) < 1e-6)).length >= 2;
+const fillIndex = [];
+cells.forEach((cell, i) => {
+  const taken = new Set(cells.slice(0, i).flatMap((other, j) => (sharesEdge(cell, other) ? [fillIndex[j]] : [])));
+  let k = 0;
+  while (taken.has(k)) k++;
+  fillIndex.push(k % t.palette.length);
+});
+
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Title (fontsize scaled to the descriptive-prefix length) --------------
+// Title (fontsize scaled to the descriptive-prefix length)
 const title = "Retail Store Service Areas · voronoi-basic · javascript · echarts · anyplot.ai";
 const titleFontSize = Math.max(15, Math.round(22 * Math.min(1, 67 / title.length)));
 
-// --- Option -----------------------------------------------------------------
 chart.setOption({
   animation: false,
   backgroundColor: "transparent",
@@ -82,7 +99,7 @@ chart.setOption({
     type: "value",
     min: 0,
     max: DOMAIN,
-    name: "X coordinate (km)",
+    name: X,
     nameLocation: "middle",
     nameGap: 46,
     nameTextStyle: { color: t.ink, fontSize: 16 },
@@ -95,7 +112,7 @@ chart.setOption({
     type: "value",
     min: 0,
     max: DOMAIN,
-    name: "Y coordinate (km)",
+    name: Y,
     nameLocation: "middle",
     nameGap: 60,
     nameTextStyle: { color: t.ink, fontSize: 16 },
@@ -117,19 +134,19 @@ chart.setOption({
           type: "polygon",
           shape: { points },
           style: {
-            fill: t.palette[params.dataIndex % t.palette.length],
+            fill: t.palette[fillIndex[params.dataIndex]],
             opacity: 0.62,
             stroke: t.pageBg,
             lineWidth: 3,
           },
         };
       },
-      data: stores.map((p) => [p.x, p.y]),
+      data: data.map((d) => [d[X], d[Y]]),
       encode: { x: 0, y: 1 },
     },
     {
       type: "scatter",
-      data: stores.map((p) => [p.x, p.y]),
+      data: data.map((d) => [d[X], d[Y]]),
       symbolSize: 18,
       itemStyle: { color: t.ink, borderColor: t.pageBg, borderWidth: 2.5 },
       z: 3,
