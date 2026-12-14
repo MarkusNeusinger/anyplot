@@ -94,7 +94,9 @@ const facetData = facets.map((f) => f.value);
 const originP = project(0, 0, 0);
 const tempTipP = project(GROUND_SPAN * 1.15, 0, 0);
 const pressureTipP = project(0, 0, GROUND_SPAN * 1.15);
-const yieldTipP = project(0, HEIGHT_SPAN * 1.15, 0);
+// The yield axis stands at the near-right corner, where the surface edge leaves it visible.
+const yieldBaseP = project(GROUND_SPAN, 0, 0);
+const yieldTipP = project(GROUND_SPAN, HEIGHT_SPAN * 1.15, 0);
 
 // Frame geometry: lock x/y to one pixels-per-unit scale so the isometric
 // angles survive echarts' cartesian grid (which has no built-in aspect lock).
@@ -151,7 +153,7 @@ chart.setOption({
     textStyle: { color: t.ink, fontSize: titleFontSize, fontWeight: "medium" },
   },
   visualMap: {
-    seriesIndex: 2,
+    seriesIndex: 3,
     dimension: 0,
     min: zMin,
     max: zMax,
@@ -159,7 +161,7 @@ chart.setOption({
     orient: "vertical",
     right: 30,
     top: "middle",
-    text: ["High", "Low"],
+    text: [zMax.toFixed(0), zMin.toFixed(0)],
     textStyle: { color: t.inkSoft, fontSize: 15 },
     itemWidth: 16,
     itemHeight: 150,
@@ -181,6 +183,15 @@ chart.setOption({
       // Pressure axis guide
       type: "line",
       data: [originP, pressureTipP],
+      showSymbol: false,
+      silent: true,
+      lineStyle: { color: t.inkSoft, width: 1.5 },
+      z: 1,
+    },
+    {
+      // Yield axis guide
+      type: "line",
+      data: [yieldBaseP, yieldTipP],
       showSymbol: false,
       silent: true,
       lineStyle: { color: t.inkSoft, width: 1.5 },
@@ -231,8 +242,18 @@ const pressureTicks = [0, 0.5, 1].map((f) => ({
   fill: t.inkSoft,
 }));
 
+const yieldTicks = [0, 0.5, 1].map((f) => ({
+  point: project(GROUND_SPAN, HEIGHT_SPAN * f, 0),
+  text: tickText(zMin + f * (zMax - zMin)),
+  dx: 12,
+  dy: -22,
+  font: "14px sans-serif",
+  fill: t.inkSoft,
+}));
+const yieldTitle = { point: yieldTipP, text: YIELD, dx: -30, dy: -30, font: "18px sans-serif", fill: t.ink };
+
 chart.setOption({
-  graphic: [...axisLabels, ...tempTicks, ...pressureTicks]
+  graphic: [...axisLabels, yieldTitle, ...tempTicks, ...pressureTicks, ...yieldTicks]
     .map((a) => {
       const pixel = toPixel(a.point);
       return {
