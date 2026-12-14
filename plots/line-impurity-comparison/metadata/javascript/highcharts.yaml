@@ -2,52 +2,51 @@ library: highcharts
 language: javascript
 specification_id: line-impurity-comparison
 created: '2026-08-26T06:59:00Z'
-updated: '2026-08-26T07:03:07Z'
+updated: '2026-12-14T23:49:52Z'
 generated_by: claude-sonnet
-workflow_run: 32940024433
+workflow_run: 49422343260
 issue: 4133
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-impurity-comparison/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-impurity-comparison/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-impurity-comparison/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-impurity-comparison/javascript/highcharts/plot-dark.html
-quality_score: 90
+quality_score: 83
 review:
   strengths:
-  - Correct Imprint palette usage (brand green first, canonical lavender second) with
-    fully theme-adaptive chrome in both renders
-  - Clear focal-point storytelling via the vertical p=0.5 reference line plus labeled
-    peak values (0.50, 1.00) on both curves
-  - Correctly handles the p=0 and p=1 entropy edge cases exactly as the spec requires
-  - Legend labels include the explicit mathematical formulas requested by the spec
-  - Dashed line style for entropy gives CVD-safe redundant encoding beyond color alone
-  - Clean 3200x1800 canvas with no clipped or overlapping elements in either theme
+  - 'Gini in brand green #009E73 solid and entropy in Imprint lavender short-dash,
+    distinguishable by color and line style in both themes'
+  - Entropy edge cases at p = 0 and p = 1 set to 0, so both curves reach zero at the
+    ends with no gap
+  - Legend states both formulas as readable Unicode mathematics (2p(1−p), −p·log₂p
+    − (1−p)·log₂(1−p))
+  - Peak point annotated with native per-point marker and dataLabels plus an xAxis
+    plotLine label at p = 0.5
+  - Peak index and label text are computed from the data, and the data is one records
+    block keyed by named constants
   weaknesses:
-  - Entropy line uses lavender (#C475FD), which falls below WCAG 3:1 contrast on the
-    cream background per the style guide; mitigated by the dashed style but a thin
-    ink-color outline stroke on the line would further improve accessibility
-  - Several small helper functions (giniImpurity, entropy, seriesData) are used instead
-    of fully inline data generation — a minor KISS/CQ-01 deduction, though justified
-    here for readability with per-point marker/label overrides
-  - Could lean further into Highcharts-distinctive interactivity (e.g. a tooltip formatter
-    surfacing both formulas on hover) to deepen the library-mastery showing in the
-    HTML detail view
+  - 'VQ-02 (both): the dashed p = 0.5 reference line is drawn above the data labels
+    and runs straight through the bold ''1.00'' and ''0.50'' peak values → the labels
+    sit clear of the line or above it. Likely cause: plotLines zIndex 3 with the dataLabels
+    centred on x = 0.5 (y offsets only).'
+  - 'Suggestion: a tooltip that lists both series at one p (tooltip.shared) would
+    let the HTML view compare the curves point by point.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1-consistent), not pure white.
-      Chrome: Bold dark title "line-impurity-comparison · javascript · highcharts · anyplot.ai" centered at top; dark-gray axis titles "Probability p" / "Impurity Measure (normalized)"; soft-gray tick labels on both axes; subtle light-gray gridlines; legend at bottom with formula-labeled entries; a dashed vertical reference line at p=0.5 labeled "p = 0.5 · maximum impurity". All chrome elements are clearly readable against the light background.
-      Data: Solid brand-green (#009E73) curve for Gini impurity peaking at 0.50 (labeled), dashed lavender (#C475FD) curve for entropy peaking at 1.00 (labeled). Both curves start and end at 0, symmetric bell shapes.
+      Background: warm off-white #FAF8F1.
+      Chrome: bold dark title 'line-impurity-comparison · javascript · highcharts · anyplot.ai' centred at top; axis titles 'Probability p' and 'Impurity Measure (normalized)' in soft ink; ticks 0–1 by 0.1 on x and 0–1 on y (axis ends at 1.05 with no top tick); subtle grey grid; dashed ink vertical line at p = 0.5 with the label 'p = 0.5 · maximum impurity' near the x axis; frameless legend at the bottom. All readable.
+      Data: solid #009E73 Gini arch peaking at 0.5 with a ringed marker and '0.50' label above it; short-dash lavender entropy arch peaking at 1.0 with a diamond marker and '1.00' label below it; both reach 0 at p = 0 and 1. The dashed reference line passes through both peak labels.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17-consistent), not pure black.
-      Chrome: Title, axis titles, and tick labels rendered in light/off-white tones, clearly legible; gridlines are faint light lines; the p=0.5 reference line and its label are rendered in a light tone; legend text is light gray. No dark-on-dark or hard-to-read text found anywhere.
-      Data: Same brand-green solid curve and lavender dashed curve as the light render, confirming data colors are identical across themes and only chrome adapts.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles, ticks, legend and reference label in light ink; grid faint; reference line light dashed. No dark-on-dark text.
+      Data: identical green and lavender curves, markers and labels as the light render (peak labels in light ink); only chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -55,74 +54,73 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicit (title 22px, axis titles 16px, ticks/legend/data-labels
-          14px); readable in both themes
+        comment: Explicit sizes (title 22px, axis titles 16px, ticks/legend/peak labels
+          14px, reference label 13px); all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: No text/data collisions; p=0.5 annotation sits clear of the x-axis
-          tick row
+        passed: false
+        comment: The dashed p = 0.5 reference line (zIndex 3) runs straight through
+          the bold '1.00' and '0.50' peak labels (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Solid vs dashed lines with lineWidth 3 are clearly distinguishable
-          for a 101-point smooth curve
+        comment: Smooth 3px lines, solid vs short-dash; peak markers radius 6 with
+          page-colored ring; legend line samples match
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Dash style provides redundant non-color encoding for the lower-contrast
-          lavender series; no red-green pairing
+        comment: Green vs lavender plus solid vs dashed line style; no red-green pairing
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Correct 3200x1800 canvas, generous margins, no overflow or clipping
+        comment: 3200x1800, plot fills the canvas, legend and title clear, nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles with units/context (Probability p, Impurity
-          Measure normalized)
+        comment: '''Probability p'' and ''Impurity Measure (normalized)'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, second series canonical lavender #C475FD;
-          backgrounds correct per theme'
+        comment: 'Gini #009E73, entropy Imprint lavender; #FAF8F1 / #1A1A17 backgrounds;
+          identical data colors across themes'
     design_excellence:
-      score: 14
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: true
-        comment: Intentional hierarchy via labeled peak markers and reference line,
-          but relies on the mandated system palette rather than a distinctive custom
-          treatment
+        passed: false
+        comment: 'Style-guide baseline: token chrome, Imprint colors, explicit font
+          sizes; nothing beyond'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Soft ink axis lines, subtle grid, no legend box frame, generous whitespace
+        passed: false
+        comment: Spine and grid rules met (subtle full grid, frameless legend); nothing
+          beyond
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Clear focal point at p=0.5 with labeled maxima on both curves guides
-          the viewer to the key takeaway
+        passed: false
+        comment: The p = 0.5 annotation and peak values are what the Notes prescribe;
+          no further hierarchy chosen
     spec_compliance:
       score: 15
       max: 15
@@ -132,26 +130,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct line chart
+        comment: Two-curve line chart on shared axes
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Max-impurity annotation, formula legend, edge-case handling, grid
-          all present
+        comment: Shared 0–1 axes, color + dash distinction, formula legend, p = 0.5
+          maximum annotated, edge cases handled, light grid; C1–C5 all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=probability [0,1], Y=normalized impurity measure, full domain shown
+        comment: x = p over [0, 1], y from 0; marks at their computed values, straight
+          segments (no spline overshoot)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format; legend labels match with formulas
+        comment: Mandated title; legend entries name both metrics with readable Unicode
+          formulas
     data_quality:
       score: 15
       max: 15
@@ -161,77 +161,87 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full domain, edge cases, and the critical p=0.5 point are all represented
+        comment: Full range, both zeros at the ends, both maxima at p = 0.5, close
+          running near the ends
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Theoretical/mathematical plot as the spec calls for, neutral and
-          non-controversial
+        comment: Theoretical ML-education plot, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: p in [0,1], y in [0,1.05] with headroom for the top data label
+        comment: 'Checked: Gini peak reads 0.50 and entropy peak 1.00 at p = 0.5 on
+          the axis and in the labels, both computed from the formulas; both curves
+          at 0 at p = 0 and p = 1'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Three small pure helper functions used instead of fully inline generation
+        comment: Constants → one // Data block ending in const data → // Plot; arrow
+          callbacks passed to map/reduce only
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic formula-based data, no randomness
+        comment: Deterministic formulas, no randomness
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; uses only the global Highcharts/tokens
+        comment: No imports; Highcharts and tokens are harness globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI or simulated interactivity
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation disabled on chart and series
+        comment: Highcharts.chart('container'), animation off on chart and series;
+          harness writes PNG + HTML
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Idiomatic use of dataLabels, plotLines with label, and mixed point-object/array
-          data entries
+        passed: false
+        comment: 'Beyond the mandated chrome: per-point marker and dataLabels overrides
+          on the peak point, an xAxis plotLine with its native label, tooltip valueDecimals'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: plotLines annotation and per-point marker/label overrides show real
-          Highcharts-specific capability; could go further with tooltip customization
+        passed: false
+        comment: Highcharts plotLines with built-in labels and point-level config
+          objects mixed with [x, y] arrays
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-14T23:46:55Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - manual-ticks
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   dataprep: []
