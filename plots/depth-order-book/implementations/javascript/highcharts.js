@@ -99,7 +99,8 @@ Highcharts.chart("container", {
                 text: "Mid " + usd(midPrice),
                 style: { color: t.inkSoft, fontSize: "12px" },
                 rotation: 0,
-                align: "center",
+                align: "left",
+                x: 8,
                 y: 30
             }
         }]
@@ -134,6 +135,7 @@ Highcharts.chart("container", {
         {
             name: "Bids (Buy)",
             data: bidData,
+            step: "right",
             color: t.palette[0],
             fillColor: {
                 linearGradient: { x1: 0, y1: 0, x2: 0, y2: 1 },
