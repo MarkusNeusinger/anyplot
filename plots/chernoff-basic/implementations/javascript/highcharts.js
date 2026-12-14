@@ -6,41 +6,56 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Eight financial-health metrics per company, each pre-normalized to 0-1, drive
-// eight facial features. Companies are grouped by sector (colorizes the face
-// outline) so clusters of similar profiles are easy to spot at a glance.
-const sectorColor = { Tech: t.palette[0], Retail: t.palette[1], Finance: t.palette[2] };
-const sectors = Object.keys(sectorColor);
+// Columns: set these to your data's column names
+const COMPANY = "Company"; // role: observation_id
+const SECTOR = "Sector";
+const VARIABLES = ["Revenue growth", "Market share", "Customer satisfaction", "Employee engagement", "Debt ratio", "Innovation index", "Profit margin", "Operating efficiency"]; // role: variable_
+const [REVENUE, SHARE, SATISFACTION, ENGAGEMENT, DEBT, INNOVATION, MARGIN, EFFICIENCY] = VARIABLES;
 
-const companies = [
-  { name: "Nova Systems", sector: "Tech", revenue_growth: 0.9, market_share: 0.55, profit_margin: 0.78, customer_satisfaction: 0.72, debt_ratio: 0.22, innovation_index: 0.95, employee_engagement: 0.8, operating_efficiency: 0.7 },
-  { name: "Pixel Forge", sector: "Tech", revenue_growth: 0.62, market_share: 0.32, profit_margin: 0.48, customer_satisfaction: 0.58, debt_ratio: 0.38, innovation_index: 0.78, employee_engagement: 0.6, operating_efficiency: 0.55 },
-  { name: "Quantum Byte", sector: "Tech", revenue_growth: 0.35, market_share: 0.18, profit_margin: 0.22, customer_satisfaction: 0.45, debt_ratio: 0.6, innovation_index: 0.58, employee_engagement: 0.4, operating_efficiency: 0.35 },
-  { name: "Urban Mart", sector: "Retail", revenue_growth: 0.5, market_share: 0.72, profit_margin: 0.34, customer_satisfaction: 0.75, debt_ratio: 0.48, innovation_index: 0.28, employee_engagement: 0.65, operating_efficiency: 0.6 },
-  { name: "Green Grocer", sector: "Retail", revenue_growth: 0.3, market_share: 0.45, profit_margin: 0.18, customer_satisfaction: 0.68, debt_ratio: 0.62, innovation_index: 0.18, employee_engagement: 0.5, operating_efficiency: 0.4 },
-  { name: "Trend Outlet", sector: "Retail", revenue_growth: 0.7, market_share: 0.38, profit_margin: 0.52, customer_satisfaction: 0.55, debt_ratio: 0.33, innovation_index: 0.42, employee_engagement: 0.58, operating_efficiency: 0.62 },
-  { name: "Harbor Capital", sector: "Finance", revenue_growth: 0.28, market_share: 0.58, profit_margin: 0.85, customer_satisfaction: 0.48, debt_ratio: 0.14, innovation_index: 0.35, employee_engagement: 0.7, operating_efficiency: 0.8 },
-  { name: "Anchor Trust", sector: "Finance", revenue_growth: 0.18, market_share: 0.4, profit_margin: 0.63, customer_satisfaction: 0.55, debt_ratio: 0.26, innovation_index: 0.24, employee_engagement: 0.55, operating_efficiency: 0.68 },
-  { name: "Ledger Union", sector: "Finance", revenue_growth: 0.48, market_share: 0.25, profit_margin: 0.7, customer_satisfaction: 0.4, debt_ratio: 0.42, innovation_index: 0.46, employee_engagement: 0.48, operating_efficiency: 0.58 },
+// Data: eight financial-health metrics per company, each normalized to 0-1
+const data = [
+  { [COMPANY]: "Nova Systems", [SECTOR]: "Tech", [REVENUE]: 0.9, [SHARE]: 0.55, [MARGIN]: 0.78, [SATISFACTION]: 0.72, [DEBT]: 0.22, [INNOVATION]: 0.95, [ENGAGEMENT]: 0.8, [EFFICIENCY]: 0.7 },
+  { [COMPANY]: "Pixel Forge", [SECTOR]: "Tech", [REVENUE]: 0.62, [SHARE]: 0.32, [MARGIN]: 0.48, [SATISFACTION]: 0.58, [DEBT]: 0.38, [INNOVATION]: 0.78, [ENGAGEMENT]: 0.6, [EFFICIENCY]: 0.55 },
+  { [COMPANY]: "Quantum Byte", [SECTOR]: "Tech", [REVENUE]: 0.35, [SHARE]: 0.18, [MARGIN]: 0.22, [SATISFACTION]: 0.45, [DEBT]: 0.6, [INNOVATION]: 0.58, [ENGAGEMENT]: 0.4, [EFFICIENCY]: 0.35 },
+  { [COMPANY]: "Urban Mart", [SECTOR]: "Retail", [REVENUE]: 0.5, [SHARE]: 0.72, [MARGIN]: 0.34, [SATISFACTION]: 0.75, [DEBT]: 0.48, [INNOVATION]: 0.28, [ENGAGEMENT]: 0.65, [EFFICIENCY]: 0.6 },
+  { [COMPANY]: "Green Grocer", [SECTOR]: "Retail", [REVENUE]: 0.3, [SHARE]: 0.45, [MARGIN]: 0.18, [SATISFACTION]: 0.68, [DEBT]: 0.62, [INNOVATION]: 0.18, [ENGAGEMENT]: 0.5, [EFFICIENCY]: 0.4 },
+  { [COMPANY]: "Trend Outlet", [SECTOR]: "Retail", [REVENUE]: 0.7, [SHARE]: 0.38, [MARGIN]: 0.52, [SATISFACTION]: 0.55, [DEBT]: 0.33, [INNOVATION]: 0.42, [ENGAGEMENT]: 0.58, [EFFICIENCY]: 0.62 },
+  { [COMPANY]: "Harbor Capital", [SECTOR]: "Finance", [REVENUE]: 0.28, [SHARE]: 0.58, [MARGIN]: 0.85, [SATISFACTION]: 0.48, [DEBT]: 0.14, [INNOVATION]: 0.35, [ENGAGEMENT]: 0.7, [EFFICIENCY]: 0.8 },
+  { [COMPANY]: "Anchor Trust", [SECTOR]: "Finance", [REVENUE]: 0.18, [SHARE]: 0.4, [MARGIN]: 0.63, [SATISFACTION]: 0.55, [DEBT]: 0.26, [INNOVATION]: 0.24, [ENGAGEMENT]: 0.55, [EFFICIENCY]: 0.68 },
+  { [COMPANY]: "Ledger Union", [SECTOR]: "Finance", [REVENUE]: 0.48, [SHARE]: 0.25, [MARGIN]: 0.7, [SATISFACTION]: 0.4, [DEBT]: 0.42, [INNOVATION]: 0.46, [ENGAGEMENT]: 0.48, [EFFICIENCY]: 0.58 },
 ];
 
-// --- Face drawing (Highcharts core SVGRenderer — no add-on module needed) ---
+// Plot: reads only data and the constants above
+const sectors = [...new Set(data.map((d) => d[SECTOR]))];
+const sectorColor = Object.fromEntries(sectors.map((s, i) => [s, t.palette[i % t.palette.length]]));
+
+// Facial feature each column drives, in key order
+const featureKey = [
+  [REVENUE, "face width"],
+  [SHARE, "face height"],
+  [SATISFACTION, "eye size"],
+  [ENGAGEMENT, "eye spacing"],
+  [DEBT, "eyebrow slant"],
+  [INNOVATION, "nose length"],
+  [MARGIN, "mouth curve"],
+  [EFFICIENCY, "mouth width"],
+];
+
 function ellipsePath(cx, cy, rx, ry) {
   return ["M", cx - rx, cy, "A", rx, ry, 0, 1, 0, cx + rx, cy, "A", rx, ry, 0, 1, 0, cx - rx, cy, "Z"];
 }
 
 function drawFace(renderer, cx, cy, size, d) {
-  const faceRx = size * (0.32 + 0.14 * d.revenue_growth);
-  const faceRy = size * (0.36 + 0.14 * d.market_share);
-  const eyeR = size * (0.035 + 0.045 * d.customer_satisfaction);
-  const eyeDx = faceRx * (0.34 + 0.16 * d.employee_engagement);
+  const faceRx = size * (0.32 + 0.14 * d[REVENUE]);
+  const faceRy = size * (0.36 + 0.14 * d[SHARE]);
+  const eyeR = size * (0.035 + 0.045 * d[SATISFACTION]);
+  const eyeDx = faceRx * (0.34 + 0.16 * d[ENGAGEMENT]);
   const eyeDy = -faceRy * 0.12;
-  const browSlant = (d.debt_ratio - 0.5) * faceRx * 0.5;
-  const noseLen = size * (0.06 + 0.14 * d.innovation_index);
-  const mouthCurve = (d.profit_margin - 0.5) * size * 0.36;
-  const mouthHalfW = faceRx * (0.38 + 0.22 * d.operating_efficiency);
-  const color = sectorColor[d.sector];
+  const browSlant = (d[DEBT] - 0.5) * faceRx * 0.5;
+  const noseLen = size * (0.06 + 0.14 * d[INNOVATION]);
+  const mouthCurve = (d[MARGIN] - 0.5) * size * 0.36;
+  const mouthHalfW = faceRx * (0.38 + 0.22 * d[EFFICIENCY]);
+  const color = sectorColor[d[SECTOR]];
   const g = renderer.g().add();
 
   renderer
@@ -64,24 +79,25 @@ function drawFace(renderer, cx, cy, size, d) {
 
   renderer
     .path(["M", cx, cy - faceRy * 0.05, "L", cx - noseLen * 0.3, cy + noseLen, "L", cx + noseLen * 0.3, cy + noseLen])
-    .attr({ stroke: t.inkSoft, "stroke-width": 2.5, fill: "none", "stroke-linejoin": "round" })
+    .attr({ stroke: t.ink, "stroke-width": 3.5, fill: "none", "stroke-linejoin": "round", "stroke-linecap": "round" })
     .add(g);
 
+  // The control point sits below the mouth ends for a high margin: a smile
   const mouthY = cy + faceRy * 0.55;
   renderer
-    .path(["M", cx - mouthHalfW, mouthY, "Q", cx, mouthY - mouthCurve, cx + mouthHalfW, mouthY])
+    .path(["M", cx - mouthHalfW, mouthY, "Q", cx, mouthY + mouthCurve, cx + mouthHalfW, mouthY])
     .attr({ stroke: t.ink, "stroke-width": 3.5, fill: "none", "stroke-linecap": "round" })
     .add(g);
 
   renderer
-    .text(d.name, cx, cy + faceRy + 32)
+    .text(d[COMPANY], cx, cy + faceRy + 32)
     .attr({ align: "center" })
     .css({ color: t.inkSoft, fontSize: "14px" })
     .add(g);
 }
 
-// --- Chart -------------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     backgroundColor: "transparent",
     animation: false,
@@ -90,21 +106,31 @@ Highcharts.chart("container", {
       load: function () {
         const renderer = this.renderer;
         const cols = 3;
-        const rows = 3;
+        const rows = Math.ceil(data.length / cols);
         const areaTop = 130;
-        const legendAreaHeight = 130;
+        const bottomArea = 170;
         const cellW = this.chartWidth / cols;
-        const cellH = (this.chartHeight - areaTop - legendAreaHeight) / rows;
+        const cellH = (this.chartHeight - areaTop - bottomArea) / rows;
         const faceSize = Math.min(cellW, cellH) * 0.72;
 
-        companies.forEach((d, i) => {
-          const col = i % cols;
-          const row = Math.floor(i / cols);
-          const cx = cellW * (col + 0.5);
-          const cy = areaTop + cellH * (row + 0.5);
+        data.forEach((d, i) => {
+          const cx = cellW * ((i % cols) + 0.5);
+          const cy = areaTop + cellH * (Math.floor(i / cols) + 0.5);
           drawFace(renderer, cx, cy, faceSize, d);
         });
 
+        // Key: which column drives which facial feature, in two rows of four
+        const keyY = this.chartHeight - bottomArea + 40;
+        const half = Math.ceil(featureKey.length / 2);
+        [featureKey.slice(0, half), featureKey.slice(half)].forEach((line, r) => {
+          renderer
+            .text(line.map(([col, feature]) => `${feature}: ${col}`).join("   ·   "), this.chartWidth / 2, keyY + r * 24)
+            .attr({ align: "center" })
+            .css({ color: t.inkSoft, fontSize: "14px" })
+            .add();
+        });
+
+        // Legend: sector colors
         const legendY = this.chartHeight - 40;
         let lx = this.chartWidth / 2 - (sectors.length * 140) / 2;
         sectors.forEach((s) => {
