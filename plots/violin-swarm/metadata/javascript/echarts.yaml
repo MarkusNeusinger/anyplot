@@ -2,9 +2,9 @@ library: echarts
 language: javascript
 specification_id: violin-swarm
 created: '2026-09-02T09:53:30Z'
-updated: '2026-12-14T19:02:18Z'
+updated: '2026-12-14T19:09:52Z'
 generated_by: claude-sonnet
-workflow_run: 49365979464
+workflow_run: 49367754259
 issue: 3526
 language_version: 22.23.5
 library_version: 6.1.0
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/violin-sw
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/violin-swarm/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/violin-swarm/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/violin-swarm/javascript/echarts/plot-dark.html
-quality_score: 87
+quality_score: 89
 review:
   strengths:
   - 'Violins drawn by an ECharts custom series (renderItem + api.coord polygons) and
@@ -20,29 +20,31 @@ review:
   - Collision-based beeswarm keeps every point at its value with a full marker diameter
     of clearance, so all ~230 observations stay individually visible inside their
     violins.
-  - Value axis fitted to the data (150-425 ms), so the four violins use the full plot
-    height.
-  - Theme tokens threaded through every chrome element; data colors identical in both
+  - Value axis fitted to the data (150-425 ms) with round 25 ms ticks, so the four
+    violins use the full plot height.
+  - Theme tokens threaded through every chrome element, including the 'Bimodal response'
+    callout in the ink token, readable in both themes; data colors identical across
     renders.
-  - Seeded LCG data and column constants make the file reproducible and adaptable.
+  - The bimodal group is detected from the density itself and accented, a focal point
+    the data computes rather than a hard-coded index.
   weaknesses:
-  - 'VQ-01 (light): the amber #DDCC77 ''Bimodal response'' callout at 14 px has about
-    1.5:1 contrast on #FAF8F1 and reads faint → a text color with at least 3:1 on
-    the page (the ink token, or amber kept only for the outline). Likely cause: graphic
-    text style fill: t.amber.'
-  - 'Suggestion: amber is the Imprint warning/caution anchor; a bimodal group is not
-    a warning, so an ink-colored or brand-green accent would fit the role better.'
+  - 'VQ-07 (both): the Low Dose violin is outlined in the amber #DDCC77 anchor, whose
+    Imprint role is warning/caution, to mark a bimodal group that is no warning →
+    an outline color whose role fits a highlight (the ink/neutral token, or a heavier
+    #009E73 stroke). Likely cause: renderViolin stroke: accent ? t.amber : t.palette[0].'
+  - 'Suggestion: the violin tails extend 2.5 bandwidths past the data; a 1.5-2 bandwidth
+    cut would tighten the Low Dose tip that reaches about 35 ms below its lowest point.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'Reaction Time by Caffeine Dose · violin-swarm · javascript · echarts · anyplot.ai' dark ink, centered, ~53% of width; legend Density/Observations below it; x ticks Placebo/Low Dose/Medium Dose/High Dose, x title 'Experimental Condition', y ticks 150-425, y title 'Reaction Time (ms)'; subtle horizontal grid. All readable, nothing clipped.
-      Data: four violins in #009E73 at alpha ~0.4 with green outlines; Low Dose bimodal violin outlined in amber with an amber 'Bimodal response' label above it (faint on the light page). Lavender swarm points (~9 px, page-colored ring) spread sideways inside each violin, no point hidden.
-      Legibility verdict: PASS (callout faint but legible)
+      Chrome: title 'Reaction Time by Caffeine Dose · violin-swarm · javascript · echarts · anyplot.ai' in dark ink, centred, ~53% of width; legend Density/Observations below it; x ticks Placebo/Low Dose/Medium Dose/High Dose, x title 'Experimental Condition', y ticks 150-425 every 25, y title 'Reaction Time (ms)'; subtle horizontal grid. All readable, nothing clipped.
+      Data: four violins in #009E73 at alpha ~0.4 with green outlines; the bimodal Low Dose violin is outlined in amber with a bold dark-ink 'Bimodal response' label above it, clearly readable. Lavender swarm points (~9 px, page-colored ring) spread sideways inside each violin, none hidden.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: same title, legend, ticks and axis titles in light ink; grid subtle; no dark-on-dark text.
-      Data: identical green violins (darker-looking fill from the translucency over the dark page), same lavender points with a dark ring, same amber outline and callout, which reads well here.
+      Chrome: same title, legend, ticks and axis titles in light ink; grid subtle; the callout in light ink; no dark-on-dark text.
+      Data: identical green violins (darker-looking fill from the translucency over the dark page), same lavender points with a dark ring, same amber outline on Low Dose. Categorical colors identical to the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -51,12 +53,12 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly (title 24, axis names 18, ticks 14-16, legend
-          15) and readable in both themes, but the amber 'Bimodal response' callout
-          reads faint on the light page (defect line).
+        comment: All sizes set explicitly (title 24, axis names 18, x ticks 16, y
+          ticks 14, legend 15, callout 14 bold) and readable in both themes; the 'Bimodal
+          response' callout now uses the ink token and reads clearly on both pages.
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -69,15 +71,15 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: About 230 points at 9 px with a page-colored outline, individually
-          visible on the translucent fill in both themes; legend glyphs match the
+        comment: About 230 points at 9 px with a page-colored ring, individually visible
+          on the translucent fill in both themes; legend swatch and dot match the
           marks.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Lavender points on a green fill with an outline separate by lightness
+        comment: Lavender points on a green fill with a ring separate by lightness
           as well as hue; no red-green signal.
       - id: VQ-05
         name: Layout & Canvas
@@ -91,40 +93,42 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: '''Reaction Time (ms)'' with units and ''Experimental Condition'',
-          both read from the column constants.'
+        comment: '''Reaction Time (ms)'' with unit and ''Experimental Condition'',
+          read from the column constants.'
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'Violins in #009E73 at alpha 0.4, points in Imprint position 2 lavender,
-          theme-correct backgrounds; categorical colors identical in both renders.'
+        passed: false
+        comment: 'Violins #009E73 at alpha 0.4, points Imprint position 2, theme-correct
+          chrome; but the amber warning/caution anchor outlines the Low Dose violin
+          as a plain highlight (defect line).'
     design_excellence:
-      score: 11
+      score: 13
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: true
-        comment: 'Style-guide baseline: clean typographic hierarchy from explicit
-          sizes; nothing beyond it.'
+        comment: 'Beyond baseline: a descriptive title prefix, a weighted ink callout
+          and a two-level ink/inkSoft text hierarchy decided for this chart.'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Value axis bounds snapped to 25 ms steps so violins fill the plot,
-          and a page-colored ring on every point that separates them on the fill.
+        comment: Page-colored ring on every point separates them on the fill; axis
+          bounds snapped to 25 ms steps; ticks only at category centres via customValues
+          with no vertical grid.
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
         comment: The multimodal group is detected from the density and given an accented
-          outline, a focal point the Notes do not prescribe.
+          outline and a label, a focal point the Notes do not prescribe.
     spec_compliance:
       score: 15
       max: 15
@@ -134,28 +138,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct violin with an overlaid swarm.
+        comment: Violin with an overlaid beeswarm.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Swarm centered on each violin, fill alpha 0.4, contrasting point
-          color, points spread sideways and inside the outlines; C1-C5 all shown.
+        comment: Swarm centred on each violin, fill alpha 0.4, contrasting point color,
+          points spread sideways inside the outlines; C1-C5 shown.
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Category on x, value on y, every point at its value (only sideways
-          swarm offsets, exempt); value axis not forced to zero.
+        comment: Category on x, value on y; every point at its value with only sideways
+          swarm offsets (exempt); value axis not forced to zero, readable 25 ms ticks.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format with a descriptive prefix; legend 'Density'
-          / 'Observations' matches both series.
+        comment: Mandated title with descriptive prefix; legend 'Density' / 'Observations'
+          matches both series; the accent outline is labelled directly.
     data_quality:
       score: 15
       max: 15
@@ -165,8 +169,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Four groups with differing spreads, a skewed tail and a bimodal group
-          show what the violin+swarm form reveals.
+        comment: Four groups with different spreads and sizes (48-65), a skewed tail
+          and a bimodal group.
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -179,8 +183,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Group means about 305/262/248 ms with 16-32 ms spreads, a plausible
-          simple-reaction-time range and a moderate dose effect.
+        comment: 'Checked: group means 305/~267/262/248 ms with 16-32 ms SDs in code
+          (lines 26-30) and on the axis; plausible simple-reaction-time range. No
+          check values in the spec.'
     code_quality:
       score: 10
       max: 10
@@ -190,8 +195,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports-free top-to-bottom script; KDE and beeswarm are short math/layout
-          helpers, renderItem is what ECharts asks for.
+        comment: Top-to-bottom script; quantile/Silverman/beeswarm are math and layout
+          helpers, renderItem is the ECharts callback, makeLcg is the seeded generator.
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -215,7 +220,7 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract, animation disabled, current echarts 6 API (customValues).
+        comment: Mount-node contract, animation disabled, current ECharts 6 API (customValues).
     library_mastery:
       score: 7
       max: 10
@@ -225,25 +230,25 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Custom series with renderItem and api.coord for the violins plus
-          a native scatter series for the swarm; customValues ticks on a value axis.
+        comment: Custom series with renderItem and api.coord for the violins, native
+          scatter series for the swarm, customValues ticks on a value axis.
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
         comment: renderItem polygons, chart.getWidth/getHeight to size the swarm in
-          pixels, convertToPixel for placement.
+          pixels; the graphic callout is a small extra and earns nothing.
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-14T18:58:42Z'
+  rendered_at: '2026-12-14T19:06:11Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
-  - annotations
   - manual-ticks
+  - annotations
+  - layer-composition
   - patches
   - html-export
   patterns:

@@ -1,7 +1,7 @@
 // anyplot.ai
 // violin-swarm: Violin Plot with Overlaid Swarm Points
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 87/100 | Updated: 2026-12-14
+// Quality: 89/100 | Updated: 2026-12-14
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -230,7 +230,7 @@ if (bimodalIndex >= 0) {
         left: labelX - 76,
         top: labelY - 28,
         z: 10,
-        style: { text: "Bimodal response", fill: t.amber, fontSize: 14, fontWeight: 600 },
+        style: { text: "Bimodal response", fill: t.ink, fontSize: 14, fontWeight: 600 },
       },
     ],
   });
