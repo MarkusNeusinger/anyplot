@@ -42,10 +42,6 @@ const data = compass.flatMap((direction, i) => {
 // Plot: reads only data and the constants above
 const directions = [...new Set(data.map((d) => d[DIRECTION]))];
 const speeds = [...new Set(data.map((d) => d[SPEED]))];
-const totals = directions.map((dir) =>
-  data.filter((d) => d[DIRECTION] === dir).reduce((a, d) => a + d[FREQUENCY], 0)
-);
-const dominantDirection = directions[totals.indexOf(Math.max(...totals))];
 
 // Imprint sequential ramp (marks stops), sampled evenly across the speed classes
 const rampAt = (stops, x) => {
@@ -86,8 +82,6 @@ chart.setOption({
     axisLabel: {
       color: t.inkSoft,
       fontSize: 14,
-      formatter: (value) => (value === dominantDirection ? `{bold|${value}}` : value),
-      rich: { bold: { color: t.ink, fontWeight: "bold", fontSize: 15 } },
     },
     axisLine: { lineStyle: { color: t.inkSoft } },
     axisTick: { show: false },
@@ -96,7 +90,8 @@ chart.setOption({
   radiusAxis: {
     type: "value",
     splitNumber: 4,
-    axisLabel: { color: t.inkSoft, fontSize: 12, formatter: "{value}%" },
+    z: 10,
+    axisLabel: { color: t.inkSoft, fontSize: 14, formatter: "{value}%" },
     axisLine: { show: false },
     splitLine: { lineStyle: { color: t.grid } },
   },
