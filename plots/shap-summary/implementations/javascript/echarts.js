@@ -1,7 +1,7 @@
 // anyplot.ai
 // shap-summary: SHAP Summary Plot
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-14
+// Quality: 86/100 | Updated: 2026-12-14
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
@@ -125,7 +125,7 @@ chart.setOption({
     nameGap: 36,
     nameTextStyle: { color: t.ink, fontSize: 16 },
     axisLabel: { color: t.inkSoft, fontSize: 14 },
-    axisLine: { lineStyle: { color: t.inkSoft } },
+    axisLine: { onZero: false, lineStyle: { color: t.inkSoft } },
     splitLine: { lineStyle: { color: t.grid } },
   },
   yAxis: {
