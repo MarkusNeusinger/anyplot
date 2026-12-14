@@ -1,36 +1,44 @@
 // anyplot.ai
 // heatmap-mandelbrot: Mandelbrot Set Fractal Visualization
 // Library: highcharts 12.6.0 | JavaScript 22.23.2
+// License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
 // Quality: 92/100 | Created: 2026-08-25
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Mandelbrot parameters ---------------------------------------------------
-// A square viewport (equal real/imaginary extent) so the square canvas can host
-// it with uniform x/y scale — no stretching of the complex plane. This framing
-// still shows the full classic view: the cardioid, the period-2 bulb on its
-// left, and the negative-real spike tapering out past Re(c) = -2.
+function hexToRgb(hex) {
+  return [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
+}
+
+// Interpolates the Imprint sequential field stops (the theme's [position, hex] list).
+function rampColor(stops, f) {
+  let k = 1;
+  while (k < stops.length - 1 && f > stops[k][0]) k++;
+  const [p0, h0] = stops[k - 1];
+  const [p1, h1] = stops[k];
+  const u = Math.max(0, Math.min(1, (f - p0) / (p1 - p0)));
+  const c0 = hexToRgb(h0);
+  const c1 = hexToRgb(h1);
+  return c0.map((v, i) => Math.round(v + (c1[i] - v) * u));
+}
+
+// Data: the complex-plane window and the iteration limit; the raster below is
+// computed from these parameters. A square window (equal real/imaginary extent)
+// lets the square canvas host it with uniform x/y scale, and still shows the
+// full classic view: cardioid, period-2 bulb and the negative-real spike.
 const X_MIN = -2.1;
 const X_MAX = 0.6;
 const Y_MIN = -1.35;
 const Y_MAX = 1.35;
 const MAX_ITER = 100;
+const RES = 1400; // raster pixels per side, above the spec's 800x600 floor
 
-// Raster resolution: comfortably above the spec's 800x600 floor, and close to
-// the plot area's own device-pixel size (square mount, deviceScaleFactor 2) so
-// the embedded image is neither blurrily upscaled nor wastefully oversampled.
-const RES = 1400;
-
+// Plot: reads only the parameters above
 // In-set points (orbit stays bounded) get a fixed, theme-independent solid
-// color — this is data, not chrome, so it does not follow ANYPLOT_THEME.
+// color: this is data, not chrome.
 const IN_SET_RGB = [9, 9, 8];
-
-function hexToRgb(hex) {
-  return [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
-}
-const SEQ_LO = hexToRgb(t.seq[0]); // #009E73 — escapes fast (low iteration count)
-const SEQ_HI = hexToRgb(t.seq[1]); // #4467A3 — escapes slowly (near the boundary)
+const STOPS = t.seqFields; // Imprint sequential ramp for fields, theme's own stops
 
 // --- Escape-time raster (smooth/continuous iteration count) -----------------
 // Computed straight into an off-screen canvas's ImageData, not RES*RES SVG
@@ -76,9 +84,10 @@ for (let py = 0; py < RES; py++) {
       const modulus = Math.sqrt(zr2 + zi2);
       const nu = n + 1 - Math.log(Math.log(modulus)) / LOG2;
       const f = Math.max(0, Math.min(1, nu / MAX_ITER));
-      pixels[idx] = Math.round(SEQ_LO[0] + (SEQ_HI[0] - SEQ_LO[0]) * f);
-      pixels[idx + 1] = Math.round(SEQ_LO[1] + (SEQ_HI[1] - SEQ_LO[1]) * f);
-      pixels[idx + 2] = Math.round(SEQ_LO[2] + (SEQ_HI[2] - SEQ_LO[2]) * f);
+      const rgb = rampColor(STOPS, f);
+      pixels[idx] = rgb[0];
+      pixels[idx + 1] = rgb[1];
+      pixels[idx + 2] = rgb[2];
     }
     pixels[idx + 3] = 255;
   }
@@ -135,9 +144,7 @@ function drawAll() {
 
   for (let i = 0; i < segments; i++) {
     const f = 1 - i / (segments - 1);
-    const red = Math.round(SEQ_LO[0] + (SEQ_HI[0] - SEQ_LO[0]) * f);
-    const green = Math.round(SEQ_LO[1] + (SEQ_HI[1] - SEQ_LO[1]) * f);
-    const blue = Math.round(SEQ_LO[2] + (SEQ_HI[2] - SEQ_LO[2]) * f);
+    const [red, green, blue] = rampColor(STOPS, f);
     drawn.push(
       r
         .rect(barLeft, barTop + i * segH, barWidth, segH + 0.5)
@@ -163,8 +170,8 @@ function drawAll() {
       .add()
   );
   [
-    ['Fast', 0],
-    ['Slow', 1],
+    ['Slow', 0],
+    ['Fast', 1],
   ].forEach(([label, frac]) => {
     drawn.push(
       r
@@ -210,6 +217,7 @@ function drawAll() {
 }
 
 Highcharts.chart('container', {
+  palette: { colorScheme: t.theme },
   chart: {
     backgroundColor: 'transparent',
     animation: false,
