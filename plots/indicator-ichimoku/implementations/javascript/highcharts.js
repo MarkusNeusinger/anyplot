@@ -7,12 +7,10 @@
 const t = window.ANYPLOT_TOKENS;
 
 // Synthetic daily OHLC for a fictional robotics stock.
-// The core Highcharts bundle has no candlestick series (that lives in the
-// Highstock/highcharts-more modules, which aren't loaded), so candles and the
-// Kumo cloud fill are drawn cell-by-cell with the SVG renderer instead — the
-// same technique used for the heatmap grid in heatmap-basic. The five
-// Ichimoku lines (Tenkan/Kijun/Senkou A/Senkou B/Chikou) are real Highcharts
-// `line` series, so hovering them still shows a native tooltip.
+// The core Highcharts bundle has no candlestick series, so the candles are
+// null-separated `line` series (thin wicks, thick bodies) and the Kumo cloud
+// is a stacked `area` pair (transparent base + a band tinted by x zones).
+// All five Ichimoku lines are plain `line` series.
 
 // Constants: Ichimoku conventions that hold for any price series
 const TENKAN_PERIOD = 9;
@@ -127,18 +125,12 @@ for (let x = 0; x <= TOTAL_X; x++) {
 }
 
 // --- Colors ------------------------------------------------------------------
-function hexToRgba(hex, alpha) {
-  const r = parseInt(hex.slice(1, 3), 16);
-  const g = parseInt(hex.slice(3, 5), 16);
-  const b = parseInt(hex.slice(5, 7), 16);
-  return `rgba(${r},${g},${b},${alpha})`;
-}
 // Finance semantic exception: profit/up -> brand green, loss/down -> matte
 // red (Imprint slot 5, the deferred semantic-red anchor for loss/error).
 const CANDLE_UP = t.palette[0]; // #009E73
 const CANDLE_DOWN = t.palette[4]; // #AE3030
-const CLOUD_BULL = hexToRgba(t.palette[0], 0.22);
-const CLOUD_BEAR = hexToRgba(t.palette[4], 0.22);
+const CLOUD_BULL = Highcharts.color(CANDLE_UP).setOpacity(0.22).get('rgba');
+const CLOUD_BEAR = Highcharts.color(CANDLE_DOWN).setOpacity(0.22).get('rgba');
 
 // Ichimoku line series follow the canonical Imprint order, skipping slot 4
 // (red) since it is already spoken for by the bearish candle/cloud semantics.
@@ -152,109 +144,50 @@ const CHIKOU_COLOR = t.palette[5]; // #2ABCCD
 const TITLE_TEXT = 'Solara Robotics (SLRA) · indicator-ichimoku · javascript · highcharts · anyplot.ai';
 const TITLE_FS = Math.max(Math.round(22 * Math.min(1, 67 / TITLE_TEXT.length)), 14);
 
-// --- Manual rendering: candlesticks + Kumo cloud fill ------------------------
-// Neither series type ships in the core bundle (see header note), so both are
-// drawn straight into chart pixel space via the axes' own toPixels() — real
-// Highcharts geometry, just not a registered series type.
-const drawn = [];
-function clearDrawn() {
-  drawn.forEach((el) => {
-    try {
-      el.destroy();
-    } catch (_err) {
-      // already removed
-    }
-  });
-  drawn.length = 0;
-}
+// --- Series data -------------------------------------------------------------
+const line = (values, xOf) => values.map((y, i) => (y == null ? null : [xOf(i), y])).filter(Boolean);
 
-function drawAll() {
-  const chart = this;
-  clearDrawn();
-  const r = chart.renderer;
-  const xAxis = chart.xAxis[0];
-  const yAxis = chart.yAxis[0];
-
-  // Kumo cloud: one filled quad per candle-to-candle segment, colored by
-  // which span leads at that segment (bullish = Senkou A above Senkou B).
-  for (let i = TENKAN_PERIOD; i < N - 1; i++) {
-    const a1 = senkouA[i];
-    const b1 = senkouB[i];
-    const a2 = senkouA[i + 1];
-    const b2 = senkouB[i + 1];
-    if (a1 == null || b1 == null || a2 == null || b2 == null) continue;
-    const x1 = xAxis.toPixels(senkouX(i), false);
-    const x2 = xAxis.toPixels(senkouX(i + 1), false);
-    const ay1 = yAxis.toPixels(a1, false);
-    const by1 = yAxis.toPixels(b1, false);
-    const ay2 = yAxis.toPixels(a2, false);
-    const by2 = yAxis.toPixels(b2, false);
-    const bullish = a1 + a2 >= b1 + b2;
-    drawn.push(
-      r
-        .path(['M', x1, ay1, 'L', x2, ay2, 'L', x2, by2, 'L', x1, by1, 'Z'])
-        .attr({ fill: bullish ? CLOUD_BULL : CLOUD_BEAR, zIndex: 2 })
-        .add()
-    );
-  }
-
-  // Candlesticks — conventional green (close >= open) / red (close < open).
-  const pxPerUnit = Math.abs(xAxis.toPixels(1, false) - xAxis.toPixels(0, false));
-  const candleWidth = Math.max(pxPerUnit * 0.62, 2);
+// Candles: one null-separated path per kind. Wicks run low -> high, bodies
+// run open -> close; both are vertical segments at the candle's x.
+const isUp = (i) => closes[i] >= opens[i];
+const segments = (pick, up) => {
+  const out = [];
   for (let i = 0; i < N; i++) {
-    if (opens[i] == null || highs[i] == null || lows[i] == null || closes[i] == null) continue;
-    const x = xAxis.toPixels(candleX(i), false);
-    const yOpen = yAxis.toPixels(opens[i], false);
-    const yClose = yAxis.toPixels(closes[i], false);
-    const yHigh = yAxis.toPixels(highs[i], false);
-    const yLow = yAxis.toPixels(lows[i], false);
-    const color = closes[i] >= opens[i] ? CANDLE_UP : CANDLE_DOWN;
-    drawn.push(r.path(['M', x, yHigh, 'L', x, yLow]).attr({ stroke: color, 'stroke-width': 1.3, zIndex: 3 }).add());
-    const bodyTop = Math.min(yOpen, yClose);
-    const bodyHeight = Math.max(Math.abs(yClose - yOpen), 1.2);
-    drawn.push(
-      r
-        .rect(x - candleWidth / 2, bodyTop, candleWidth, bodyHeight)
-        .attr({ fill: color, zIndex: 4 })
-        .add()
-    );
+    if (isUp(i) !== up || opens[i] == null || closes[i] == null) continue;
+    const [y1, y2] = pick(i);
+    out.push([candleX(i), y1], [candleX(i), y2], null);
   }
+  return out;
+};
+const wick = (i) => [lows[i], highs[i]];
+const body = (i) => [opens[i], closes[i]];
 
-  // Callout: dot + leader line + label on the most recent Tenkan/Kijun cross.
-  if (LAST_CROSS) {
-    const cx = xAxis.toPixels(candleX(LAST_CROSS.i), false);
-    const cy = yAxis.toPixels(kijun[LAST_CROSS.i], false);
-    const dotColor = LAST_CROSS.bullish ? CANDLE_UP : CANDLE_DOWN;
-    const label = LAST_CROSS.bullish ? 'Bullish cross' : 'Bearish cross';
-    const minLabelY = chart.plotTop + 16;
-    const labelY = Math.max(cy - 46, minLabelY);
-    drawn.push(r.path(['M', cx, cy - 6, 'L', cx, labelY + 14]).attr({ stroke: dotColor, 'stroke-width': 1.2, zIndex: 6 }).add());
-    drawn.push(
-      r.circle(cx, cy, 5).attr({ fill: dotColor, stroke: t.elevatedBg, 'stroke-width': 1.5, zIndex: 7 }).add()
-    );
-    const text = r
-      .text(label, cx, labelY)
-      .attr({ align: 'center', zIndex: 9 })
-      .css({ color: t.ink, fontSize: '12px', fontWeight: '600' })
-      .add();
-    const bbox = text.getBBox();
-    drawn.push(
-      r
-        .rect(bbox.x - 6, bbox.y - 4, bbox.width + 12, bbox.height + 6, 4)
-        .attr({ fill: t.elevatedBg, stroke: dotColor, 'stroke-width': 1, zIndex: 8 })
-        .add()
-    );
-    drawn.push(text);
+// Kumo: stacked transparent base (lower span) + band (|A - B|); the band's
+// tint comes from x zones that flip where Span A and Span B cross.
+const cloudIdx = [];
+for (let i = 0; i < N; i++) if (senkouA[i] != null && senkouB[i] != null) cloudIdx.push(i);
+const cloudBase = cloudIdx.map((i) => [senkouX(i), Math.min(senkouA[i], senkouB[i])]);
+const cloudBand = cloudIdx.map((i) => [senkouX(i), Math.abs(senkouA[i] - senkouB[i])]);
+const tint = (i) => (senkouA[i] >= senkouB[i] ? CLOUD_BULL : CLOUD_BEAR);
+const cloudZones = [];
+for (let k = 1; k < cloudIdx.length; k++) {
+  if (tint(cloudIdx[k]) !== tint(cloudIdx[k - 1])) {
+    cloudZones.push({ value: (senkouX(cloudIdx[k]) + senkouX(cloudIdx[k - 1])) / 2, color: 'transparent', fillColor: tint(cloudIdx[k - 1]) });
   }
 }
+cloudZones.push({ color: 'transparent', fillColor: tint(cloudIdx[cloudIdx.length - 1]) });
+
+// Y range from the data (the stacked areas would otherwise pull it to zero).
+const yMin = Math.floor(Math.min(...lows.filter((v) => v != null))) - 1;
+const yMax = Math.ceil(Math.max(...highs.filter((v) => v != null))) + 1;
 
 // --- Chart -------------------------------------------------------------------
 Highcharts.chart('container', {
+  palette: { colorScheme: t.theme },
   chart: {
     backgroundColor: 'transparent',
     animation: false,
     style: { fontFamily: 'inherit' },
-    events: { load: drawAll, redraw: drawAll },
   },
   credits: { enabled: false },
   colors: t.palette,
@@ -277,6 +210,9 @@ Highcharts.chart('container', {
     title: { text: DATE, style: { color: t.inkSoft, fontSize: '16px' } },
   },
   yAxis: {
+    min: yMin,
+    max: yMax,
+    reversedStacks: false,
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     gridLineColor: t.grid,
@@ -295,31 +231,73 @@ Highcharts.chart('container', {
     valuePrefix: '$',
   },
   plotOptions: {
-    series: { animation: false, marker: { enabled: false } },
+    series: { animation: false, marker: { enabled: false }, cropThreshold: Infinity, turboThreshold: 0 },
+    area: { stacking: 'normal', lineWidth: 0, threshold: null, enableMouseTracking: false },
   },
   series: [
     {
+      type: 'area',
+      name: 'Kumo base',
+      data: cloudBase,
+      color: 'transparent',
+      fillOpacity: 0,
+      showInLegend: false,
+      zIndex: 1,
+    },
+    {
+      type: 'area',
+      name: 'Kumo (cloud)',
+      data: cloudBand,
+      color: CLOUD_BULL,
+      zoneAxis: 'x',
+      zones: cloudZones,
+      legendSymbolColor: CANDLE_UP,
+      zIndex: 1,
+    },
+    {
       type: 'line',
       name: 'Up Candle',
-      data: [],
+      data: segments(body, true),
       color: CANDLE_UP,
-      lineWidth: 6,
-      showInLegend: true,
+      lineWidth: 4,
+      linecap: 'butt',
       enableMouseTracking: false,
+      zIndex: 4,
+    },
+    {
+      type: 'line',
+      name: 'Up wick',
+      linkedTo: ':previous',
+      data: segments(wick, true),
+      color: CANDLE_UP,
+      lineWidth: 1.3,
+      enableMouseTracking: false,
+      zIndex: 3,
     },
     {
       type: 'line',
       name: 'Down Candle',
-      data: [],
+      data: segments(body, false),
       color: CANDLE_DOWN,
-      lineWidth: 6,
-      showInLegend: true,
+      lineWidth: 4,
+      linecap: 'butt',
       enableMouseTracking: false,
+      zIndex: 4,
+    },
+    {
+      type: 'line',
+      name: 'Down wick',
+      linkedTo: ':previous',
+      data: segments(wick, false),
+      color: CANDLE_DOWN,
+      lineWidth: 1.3,
+      enableMouseTracking: false,
+      zIndex: 3,
     },
     {
       type: 'line',
       name: 'Tenkan-sen',
-      data: tenkan.map((y, i) => (y == null ? null : [candleX(i), y])).filter(Boolean),
+      data: line(tenkan, candleX),
       color: TENKAN_COLOR,
       lineWidth: 2.2,
       zIndex: 5,
@@ -327,7 +305,7 @@ Highcharts.chart('container', {
     {
       type: 'line',
       name: 'Kijun-sen',
-      data: kijun.map((y, i) => (y == null ? null : [candleX(i), y])).filter(Boolean),
+      data: line(kijun, candleX),
       color: KIJUN_COLOR,
       lineWidth: 2.2,
       zIndex: 5,
@@ -335,7 +313,7 @@ Highcharts.chart('container', {
     {
       type: 'line',
       name: 'Senkou Span A',
-      data: senkouA.map((y, i) => (y == null ? null : [senkouX(i), y])).filter(Boolean),
+      data: line(senkouA, senkouX),
       color: SENKOU_A_COLOR,
       lineWidth: 1.6,
       zIndex: 5,
@@ -343,7 +321,7 @@ Highcharts.chart('container', {
     {
       type: 'line',
       name: 'Senkou Span B',
-      data: senkouB.map((y, i) => (y == null ? null : [senkouX(i), y])).filter(Boolean),
+      data: line(senkouB, senkouX),
       color: SENKOU_B_COLOR,
       lineWidth: 1.6,
       zIndex: 5,
@@ -351,11 +329,40 @@ Highcharts.chart('container', {
     {
       type: 'line',
       name: 'Chikou Span',
-      data: closes.map((y, i) => [chikouX(i), y]),
+      data: line(closes, chikouX),
       color: CHIKOU_COLOR,
       lineWidth: 1.8,
       dashStyle: 'ShortDash',
       zIndex: 5,
     },
+    ...(LAST_CROSS
+      ? [
+          {
+            type: 'scatter',
+            name: 'Last Tenkan/Kijun cross',
+            showInLegend: false,
+            enableMouseTracking: false,
+            zIndex: 7,
+            color: LAST_CROSS.bullish ? CANDLE_UP : CANDLE_DOWN,
+            marker: { enabled: true, radius: 5, lineWidth: 1.5, lineColor: t.elevatedBg },
+            data: [
+              {
+                x: candleX(LAST_CROSS.i),
+                y: kijun[LAST_CROSS.i],
+                dataLabels: {
+                  enabled: true,
+                  format: LAST_CROSS.bullish ? 'Bullish cross' : 'Bearish cross',
+                  y: -34,
+                  shape: 'callout',
+                  backgroundColor: t.elevatedBg,
+                  borderColor: LAST_CROSS.bullish ? CANDLE_UP : CANDLE_DOWN,
+                  borderWidth: 1,
+                  style: { color: t.ink, fontSize: '12px', fontWeight: '600', textOutline: 'none' },
+                },
+              },
+            ],
+          },
+        ]
+      : []),
   ],
 });
