@@ -2,9 +2,9 @@ library: echarts
 language: javascript
 specification_id: sequence-logo-basic
 created: '2026-08-26T11:31:45Z'
-updated: '2026-12-14T17:37:11Z'
+updated: '2026-12-14T17:44:50Z'
 generated_by: claude-sonnet
-workflow_run: 49348692818
+workflow_run: 49350196511
 issue: 4421
 language_version: 22.23.5
 library_version: 6.1.0
@@ -16,39 +16,34 @@ quality_score: 85
 review:
   strengths:
   - 'True scaled glyphs: a custom renderItem stretches each letter with per-letter
-    Arial-Bold width ratios and the cap-height ratio, so the letter''s drawn height
-    carries its value (C3)'
-  - Information content computed as log2(alphabet) minus Shannon entropy, with letters
-    sorted ascending so the most frequent sits on top (C1, C2)
-  - Standard DNA colors mapped onto Imprint members (A green, C blue, G ochre, T red),
-    constant per letter and identical across themes
+    Arial-Bold width ratios and the cap-height ratio, and the cap-centre offset now
+    lands every glyph on its cell, so stack tops read the computed information content
+    (C1, C3)'
+  - Information content computed as log2(alphabet) minus Shannon entropy, letters
+    sorted ascending so the most frequent sits on top (C2)
+  - 'Standard DNA colors mapped onto Imprint members (A green #009E73, C blue, G ochre,
+    T red), constant per letter and identical across themes (C4)'
   - 'Density-adaptive rendering: color slivers for near-empty columns and a scale-compensated
-    1 px ink edge on small glyphs keep the low stacks honest and readable in both
-    themes'
+    1 px ink edge on small glyphs keep low stacks honest and readable in both themes'
   - Idiomatic ECharts custom series (api.coord, api.size, clip) with an item tooltip
-    that gives position, letter and frequency in the HTML
+    giving position, letter and frequency in the HTML
   - Theme tokens threaded through title, axis names, ticks, axis lines and grid; both
     renders read cleanly
   weaknesses:
-  - 'SC-03 (both): the large glyphs sit above their cells, so stack tops overstate
-    information content: position 6 computes 1.28 bits but its C tops out near 1.38,
-    position 8 computes 1.03 bits but its T tops near 1.10, and a visible gap of about
-    0.1 bits opens between the small letters and the dominant glyph → glyph cap tops
-    and baselines on the cell edges y1 and y0 (offset about -0.08 bits). Likely cause:
-    textVerticalAlign ''middle'' centers the font''s em box, not the cap height, so
-    a capital drawn at centerY rides high; anchor with textVerticalAlign ''bottom''/''alphabetic''
-    at the cell''s bottom, or shift centerY by the cap/em-box offset times scaleY.'
+  - 'Suggestion: the dominant glyphs end about 0.03 bits above their cell bottoms
+    (pos 8 T base at ~0.216 vs the cell''s 0.186), leaving a hairline gap over the
+    small letters; a slightly larger cap-height compensation would close it.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold title 'sequence-logo-basic · javascript · echarts · anyplot.ai' centered at top; x axis 'Position' with ticks 1-12, y axis 'Information content (bits)' with ticks 0-2 in 0.5 steps; subtle horizontal grid, axis line in soft ink. All text dark and readable.
-      Data: 12 stacks of stretched letter glyphs. Tall CACGTG core at positions 4-9 (C blue, A green #009E73, G ochre, T red), each over small stroked letters; position 3 a mid stack topped by C; positions 1, 2, 10, 11, 12 thin color slivers. The large glyphs float about 0.1 bits above the small letters below them, and their tops read higher than the computed information content.
+      Chrome: bold title 'sequence-logo-basic · javascript · echarts · anyplot.ai' centered at top; x axis 'Position' with 1-12, y axis 'Information content (bits)' 0-2 in 0.5 steps; subtle horizontal grid, soft-ink axis line. All text dark and readable.
+      Data: 12 stacks of stretched letter glyphs. Tall CACGTG core at positions 4-9 (C blue, A green #009E73, G ochre, T red) over small ink-edged letters; position 3 a mid stack topped by C (~0.32 bits); positions 1, 2, 10, 11, 12 thin color slivers. Stack tops sit on the computed information content (pos 6 C ~1.29, pos 8 T ~1.03, pos 5 A ~0.96 bits); the dominant glyphs now meet the small letters below with only a hairline gap.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
       Chrome: title, axis names and ticks in light ink, grid subtle; no dark-on-dark text.
-      Data: letter colors identical to the light render; small glyphs carry a light ink edge that keeps the red and ochre letters readable on the dark surface. Same layout and same glyph offset.
+      Data: letter colors identical to the light render; small glyphs carry a light ink edge that keeps the red and ochre letters readable on the dark surface. Same layout and glyph placement.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -60,8 +55,7 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22, axis names 16, ticks 14 as the library prompt sets; all
-          chrome readable in both themes
+        comment: Title 22, axis names 16, ticks 14; all chrome readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -73,8 +67,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Core glyphs dominate; small glyphs get an ink stroke; near-empty
-          columns become slivers, which the spec permits
+        comment: Core glyphs dominate; small glyphs carry a 1 px ink edge; near-empty
+          columns become slivers, which C6 permits
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -86,8 +80,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, no canvas-gate failure; plot fills the canvas; headroom
-          above the stacks is permitted by the spec
+        comment: 3200x1800, canvas gate passed; plot fills the canvas; headroom to
+          the 2-bit maximum is permitted (C6)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -100,26 +94,26 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Semantic DNA exception mapped onto Imprint (A #009E73, C blue, G
-          ochre, T red); correct backgrounds; identical data colors in both themes'
+        comment: 'Semantic DNA exception on Imprint members (A #009E73, C blue, G
+          ochre, T red); correct backgrounds; identical letter colors in both themes'
     design_excellence:
-      score: 10
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: true
-        comment: Glyphs stretched with per-letter Arial-Bold width ratios and cap-height
-          ratio so letterforms fill their cells evenly
+        passed: false
+        comment: Clean style-guide baseline; per-letter glyph metrics serve the required
+          stretching (C3), not beyond it
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: 'Density-adaptive rendering: color slivers below 8 px and a 1 px
-          ink edge below 24 px, compensated for the scale transform'
+        passed: false
+        comment: 'Density-adaptive rendering beyond the baseline: color slivers below
+          8 px and a scale-compensated 1 px ink edge below 24 px'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -128,7 +122,7 @@ review:
         comment: The data is shown; no hierarchy chosen beyond what the encoding itself
           gives
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -142,21 +136,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Frequency order with most frequent on top (C2), stretched glyphs
-          (C3), DNA color scheme (C4), logo alone (C5)
+        comment: Stacks per position (C1), most frequent on top (C2), stretched glyphs
+          (C3), DNA colors (C4), logo alone (C5)
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Large glyphs sit about 0.07 to 0.1 bits above their cells, so stack
-          tops read too high (defect line)
+        comment: Stack tops land on the computed IC (pos 6 C tops at ~1.29 vs 1.280,
+          pos 8 T at ~1.03 vs 1.035, pos 5 A at ~0.96 vs 0.962); y axis from zero,
+          marks placed by construction
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; no legend needed, letters label themselves (N/A)
+        comment: Mandated title; no legend needed, the letters label themselves (N/A)
     data_quality:
       score: 15
       max: 15
@@ -172,14 +167,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: CACGTG E-box binding-site motif, neutral and plausible
+        comment: CACGTG E-box transcription-factor binding motif, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: '12 positions, frequencies sum to 1, axis 0 to 2 bits from log2(4);
-          no Check values in the spec. IC computed from entropy: pos 6 = 1.28 bits'
+        comment: '12 positions, frequencies sum to 1, axis 0-2 bits from log2(4);
+          no Check values in the spec. IC checked from entropy: pos 6 = 1.280, pos
+          8 = 1.035, pos 5 = 0.962 bits'
     code_quality:
       score: 10
       max: 10
@@ -189,7 +185,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom; renderItem is the ECharts callback the library asks
+        comment: Top to bottom; renderItem is the ECharts callback the library asks
           for
       - id: CQ-02
         name: Reproducibility
@@ -223,26 +219,26 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Custom series in cartesian2d with api.coord and api.size, category/value
-          axes, item tooltip
+        passed: false
+        comment: Custom series in cartesian2d driven by api.coord and api.size on
+          category/value axes, clip, item tooltip
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: renderItem returns text graphic elements with scaleX/scaleY transforms
-          and clip, ECharts' custom-series element model
+        comment: renderItem returns text graphic elements with scaleX/scaleY transforms,
+          ECharts' custom-series element model
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-14T17:34:04Z'
+  rendered_at: '2026-12-14T17:41:38Z'
 impl_tags:
   dependencies: []
   techniques:
-  - patches
   - hover-tooltips
   - html-export
+  - patches
   patterns:
   - iteration-over-groups
   dataprep:
@@ -250,4 +246,3 @@ impl_tags:
   - cumulative-sum
   styling:
   - edge-highlighting
-  - grid-styling
