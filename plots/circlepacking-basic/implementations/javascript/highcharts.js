@@ -15,75 +15,73 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: a small repository's directory sizes (KB), up to 3 levels deep ----
-// Most directories hold files directly (2 levels below root); "components/"
-// is further split into named files to exercise a 3rd nesting level.
-const CATEGORIES = [
-  {
-    id: "src",
-    label: "src/",
-    children: [
-      {
-        id: "src-components",
-        label: "components/",
-        children: [
-          { id: "src-components-table", label: "Table.jsx", value: 150 },
-          { id: "src-components-modal", label: "Modal.jsx", value: 130 },
-          { id: "src-components-form", label: "Form.jsx", value: 120 },
-          { id: "src-components-button", label: "Button.jsx", value: 80 },
-        ],
-      },
-      { id: "src-api", label: "api.js", value: 340 },
-      { id: "src-store", label: "store.js", value: 210 },
-      { id: "src-utils", label: "utils.js", value: 120 },
-      { id: "src-hooks", label: "hooks.js", value: 95 },
-      { id: "src-styles", label: "styles.css", value: 70 },
-      { id: "src-types", label: "types.d.ts", value: 55 },
-    ],
-  },
-  {
-    id: "tests",
-    label: "tests/",
-    children: [
-      { id: "tests-unit", label: "unit/", value: 200 },
-      { id: "tests-integration", label: "integration/", value: 150 },
-      { id: "tests-e2e", label: "e2e/", value: 90 },
-      { id: "tests-fixtures", label: "fixtures/", value: 60 },
-      { id: "tests-mocks", label: "mocks/", value: 45 },
-    ],
-  },
-  {
-    id: "docs",
-    label: "docs/",
-    children: [
-      { id: "docs-api", label: "api-reference.md", value: 130 },
-      { id: "docs-guide", label: "guide.md", value: 85 },
-      { id: "docs-changelog", label: "changelog.md", value: 50 },
-      { id: "docs-readme", label: "readme.md", value: 45 },
-    ],
-  },
-  {
-    id: "assets",
-    label: "assets/",
-    children: [
-      { id: "assets-images", label: "images/", value: 380 },
-      { id: "assets-fonts", label: "fonts/", value: 190 },
-      { id: "assets-videos", label: "videos/", value: 140 },
-      { id: "assets-icons", label: "icons/", value: 95 },
-      { id: "assets-logo", label: "logo.svg", value: 40 },
-    ],
-  },
-  {
-    id: "build",
-    label: "build/",
-    children: [
-      { id: "build-bundle", label: "bundle.js", value: 600 },
-      { id: "build-vendor", label: "vendor.js", value: 420 },
-      { id: "build-maps", label: "sourcemaps/", value: 210 },
-      { id: "build-manifest", label: "manifest.json", value: 45 },
-    ],
-  },
+// Columns: set these to your data's column names
+const ID = "id"; // role: id
+const PARENT = "parent"; // role: parent
+const VALUE = "Size (KB)"; // role: value
+const LABEL = "label"; // role: label
+
+// Constants
+const LEAF_GAP = 1.4;
+const RING_PADDING = 6.5;
+const CATEGORY_GAP = 7;
+const ROOT_PADDING = 7;
+
+// Data: replace this block with your own records, one object per row.
+// A repository's directory sizes (KB), up to 3 levels deep; parent is null for
+// a top-level directory, and only leaf rows carry a value.
+const data = [
+  { [ID]: "src", [PARENT]: null, [VALUE]: null, [LABEL]: "src/" },
+  { [ID]: "src-components", [PARENT]: "src", [VALUE]: null, [LABEL]: "components/" },
+  { [ID]: "src-components-table", [PARENT]: "src-components", [VALUE]: 150, [LABEL]: "Table.jsx" },
+  { [ID]: "src-components-modal", [PARENT]: "src-components", [VALUE]: 130, [LABEL]: "Modal.jsx" },
+  { [ID]: "src-components-form", [PARENT]: "src-components", [VALUE]: 120, [LABEL]: "Form.jsx" },
+  { [ID]: "src-components-button", [PARENT]: "src-components", [VALUE]: 80, [LABEL]: "Button.jsx" },
+  { [ID]: "src-api", [PARENT]: "src", [VALUE]: 340, [LABEL]: "api.js" },
+  { [ID]: "src-store", [PARENT]: "src", [VALUE]: 210, [LABEL]: "store.js" },
+  { [ID]: "src-utils", [PARENT]: "src", [VALUE]: 120, [LABEL]: "utils.js" },
+  { [ID]: "src-hooks", [PARENT]: "src", [VALUE]: 95, [LABEL]: "hooks.js" },
+  { [ID]: "src-styles", [PARENT]: "src", [VALUE]: 70, [LABEL]: "styles.css" },
+  { [ID]: "src-types", [PARENT]: "src", [VALUE]: 55, [LABEL]: "types.d.ts" },
+  { [ID]: "tests", [PARENT]: null, [VALUE]: null, [LABEL]: "tests/" },
+  { [ID]: "tests-unit", [PARENT]: "tests", [VALUE]: 200, [LABEL]: "unit/" },
+  { [ID]: "tests-integration", [PARENT]: "tests", [VALUE]: 150, [LABEL]: "integration/" },
+  { [ID]: "tests-e2e", [PARENT]: "tests", [VALUE]: 90, [LABEL]: "e2e/" },
+  { [ID]: "tests-fixtures", [PARENT]: "tests", [VALUE]: 60, [LABEL]: "fixtures/" },
+  { [ID]: "tests-mocks", [PARENT]: "tests", [VALUE]: 45, [LABEL]: "mocks/" },
+  { [ID]: "docs", [PARENT]: null, [VALUE]: null, [LABEL]: "docs/" },
+  { [ID]: "docs-api", [PARENT]: "docs", [VALUE]: 130, [LABEL]: "api-reference.md" },
+  { [ID]: "docs-guide", [PARENT]: "docs", [VALUE]: 85, [LABEL]: "guide.md" },
+  { [ID]: "docs-changelog", [PARENT]: "docs", [VALUE]: 50, [LABEL]: "changelog.md" },
+  { [ID]: "docs-readme", [PARENT]: "docs", [VALUE]: 45, [LABEL]: "readme.md" },
+  { [ID]: "assets", [PARENT]: null, [VALUE]: null, [LABEL]: "assets/" },
+  { [ID]: "assets-images", [PARENT]: "assets", [VALUE]: 380, [LABEL]: "images/" },
+  { [ID]: "assets-fonts", [PARENT]: "assets", [VALUE]: 190, [LABEL]: "fonts/" },
+  { [ID]: "assets-videos", [PARENT]: "assets", [VALUE]: 140, [LABEL]: "videos/" },
+  { [ID]: "assets-icons", [PARENT]: "assets", [VALUE]: 95, [LABEL]: "icons/" },
+  { [ID]: "assets-logo", [PARENT]: "assets", [VALUE]: 40, [LABEL]: "logo.svg" },
+  { [ID]: "build", [PARENT]: null, [VALUE]: null, [LABEL]: "build/" },
+  { [ID]: "build-bundle", [PARENT]: "build", [VALUE]: 600, [LABEL]: "bundle.js" },
+  { [ID]: "build-vendor", [PARENT]: "build", [VALUE]: 420, [LABEL]: "vendor.js" },
+  { [ID]: "build-maps", [PARENT]: "build", [VALUE]: 210, [LABEL]: "sourcemaps/" },
+  { [ID]: "build-manifest", [PARENT]: "build", [VALUE]: 45, [LABEL]: "manifest.json" },
 ];
+
+// Plot: reads only data and the constants above
+// Rebuild the nested hierarchy from the id / parent records, keeping row order.
+const childrenOf = new Map();
+data.forEach((d) => {
+  const key = d[PARENT] ?? null;
+  if (!childrenOf.has(key)) childrenOf.set(key, []);
+  childrenOf.get(key).push(d);
+});
+const toNode = (d) => {
+  const kids = childrenOf.get(d[ID]);
+  return kids
+    ? { id: d[ID], label: d[LABEL], children: kids.map(toNode) }
+    : { id: d[ID], label: d[LABEL], value: d[VALUE] };
+};
+const hierarchy = { id: "root", label: "repository", children: (childrenOf.get(null) ?? []).map(toNode) };
 
 // Directories are abstract categories, so the Imprint palette is used in
 // canonical order — src = brand green (palette[0]).
@@ -182,11 +180,6 @@ function packCircles(items, gap) {
 // units; everything is rescaled to pixels once the final plot area is known.
 // Every node below the root inherits its top-level category's colour index,
 // so a nested sub-directory (e.g. "components/") reads as part of "src/".
-const LEAF_GAP = 1.4;
-const RING_PADDING = 6.5;
-const CATEGORY_GAP = 7;
-const ROOT_PADDING = 7;
-
 const leafRadius = (value) => Math.sqrt(value);
 
 function layoutNode(node, depth, categoryIndex) {
@@ -219,7 +212,7 @@ function layoutNode(node, depth, categoryIndex) {
   };
 }
 
-const tree = layoutNode({ id: "root", label: "repository", children: CATEGORIES }, 0, null);
+const tree = layoutNode(hierarchy, 0, null);
 
 // --- Chart shell (no series — every circle is drawn with the renderer) -------
 const chart = Highcharts.chart("container", {
@@ -239,7 +232,7 @@ const chart = Highcharts.chart("container", {
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
   subtitle: {
-    text: "Repository directory sizes — circle area = file/folder size (KB), colour = directory",
+    text: `Repository directory sizes — circle area = file/folder size (${VALUE.match(/\(([^)]*)\)/)?.[1] ?? VALUE}), colour = directory`,
     style: { color: t.inkSoft, fontSize: "14px" },
   },
   xAxis: { visible: false },
@@ -316,8 +309,12 @@ function renderNode(node, parentX, parentY, pathPrefix) {
     const labelThreshold = isCategory ? 55 : 40;
     if (r >= labelThreshold) {
       const fontSize = isCategory ? Math.max(12, Math.min(16, Math.round(r * 0.1))) : Math.max(11, Math.min(13, Math.round(r * 0.12)));
+      const ringLabel = `${node.label} · ${formatSize(node.value)}`;
+      // A nested ring's label sits just above its ring, where no child circle
+      // or stroke can cross it; category labels stay inside the top of the ring.
+      const labelY = isCategory ? y - r + fontSize + 6 : y - r - 8;
       chart.renderer
-        .text(`${node.label} · ${formatSize(node.value)}`, x, y - r + fontSize + 6)
+        .text(ringLabel, x, labelY)
         .attr({ align: "center" })
         .css({ color: t.ink, fontSize: `${fontSize}px`, fontWeight: "600" })
         .add(g);
