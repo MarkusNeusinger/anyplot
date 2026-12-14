@@ -6,16 +6,25 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: chr7:2,050,000-2,075,000 (25 kb window), fictional ZNF-142 locus --
+// Constants
+// Relative pane heights per track and the gap between panes, in percent of the plot height
+const TRACK_WEIGHT = [18, 26, 23, 17]; // genes, coverage, variants, regulatory, in the order the tracks appear
+const TRACK_GAP = 5.5;
+const STRAND_ARROW = { "+": "▶", "-": "◀" }; // chevron pointing along the strand
+const FEATURE_ROW = 1; // feature tracks draw their rectangles on one row of a 0-2 axis
 
-const REGION_START = 2050000;
-const REGION_END = 2075000;
-const GENE_STRAND = "+";
-const GENE_Y = 1;
-const strandArrow = GENE_STRAND === "+" ? "▶" : "◀";
+// Columns: set these to your data's column names
+const CHROM = "chromosome"; // role: chromosome
+const START = "start"; // role: start
+const END = "end"; // role: end
+const TRACK = "track"; // role: track
+const FEATURE = "feature_type"; // role: feature_type
+const VALUE = "value"; // role: value
+const STRAND = "strand"; // role: strand
 
-// Gene model — 6 exons separated by 5 introns
-const exons = [
+// Data: replace this block with your own features, one object per row
+// (chr7:2,050,000-2,075,000, a 25 kb window of the fictional ZNF-142 locus)
+const geneExons = [
   [2050400, 2050650],
   [2053100, 2053420],
   [2057800, 2058050],
@@ -23,136 +32,121 @@ const exons = [
   [2065400, 2065700],
   [2070800, 2071250],
 ];
-const introns = exons.slice(0, -1).map((exon, i) => [exon[1], exons[i + 1][0]]);
+const geneRows = geneExons.map(([s, e]) => ({
+  [CHROM]: "chr7", [START]: s, [END]: e, [TRACK]: "genes", [FEATURE]: "exon", [VALUE]: null, [STRAND]: "+",
+}));
+// Read depth in 200 bp bins, higher over the exons
+const coverageRows = Array.from({ length: 125 }, (_, i) => {
+  const s = 2050000 + i * 200;
+  const depth = geneExons.reduce(
+    (sum, [es, ee]) => sum + 42 * Math.exp(-(((s + 100 - (es + ee) / 2) ** 2) / (2 * 350 ** 2))),
+    9
+  );
+  return { [CHROM]: "chr7", [START]: s, [END]: s + 200, [TRACK]: "coverage", [FEATURE]: "depth", [VALUE]: Math.round(depth), [STRAND]: null };
+});
+// Variants carry a Phred-like quality score (0-60)
+const variantRows = [
+  [2050900, 34, "SNP"],
+  [2051700, 18, "indel"],
+  [2052600, 47, "SNP"],
+  [2054200, 12, "SNP"],
+  [2056100, 29, "indel"],
+  [2058700, 55, "SNP"],
+  [2059500, 22, "SNP"],
+  [2062400, 41, "indel"],
+  [2063900, 15, "SNP"],
+  [2066200, 38, "SNP"],
+  [2067600, 26, "indel"],
+  [2069300, 51, "SNP"],
+  [2072100, 19, "SNP"],
+  [2073400, 33, "indel"],
+].map(([pos, quality, type]) => ({
+  [CHROM]: "chr7", [START]: pos, [END]: pos, [TRACK]: "variants", [FEATURE]: type, [VALUE]: quality, [STRAND]: null,
+}));
+const regulatoryRows = [
+  [2050050, 2050380, "promoter"],
+  [2054700, 2055300, "enhancer"],
+  [2068400, 2069100, "enhancer"],
+].map(([s, e, kind]) => ({
+  [CHROM]: "chr7", [START]: s, [END]: e, [TRACK]: "regulatory", [FEATURE]: kind, [VALUE]: null, [STRAND]: null,
+}));
+const data = [...geneRows, ...coverageRows, ...variantRows, ...regulatoryRows];
 
-// Coverage — read depth sampled every 200bp, higher over exons
-function gaussianBump(x, center, sigma, amplitude) {
-  return amplitude * Math.exp(-((x - center) ** 2) / (2 * sigma ** 2));
-}
-const coverage = [];
-for (let x = REGION_START; x <= REGION_END; x += 200) {
-  let depth = 9;
-  exons.forEach(([s, e]) => {
-    depth += gaussianBump(x, (s + e) / 2, 350, 42);
-  });
-  coverage.push([x, Math.round(depth)]);
-}
-
-// Variants — SNPs and indels with a Phred-like quality score (0-60)
-const variants = [
-  { pos: 2050900, quality: 34, type: "SNP" },
-  { pos: 2051700, quality: 18, type: "indel" },
-  { pos: 2052600, quality: 47, type: "SNP" },
-  { pos: 2054200, quality: 12, type: "SNP" },
-  { pos: 2056100, quality: 29, type: "indel" },
-  { pos: 2058700, quality: 55, type: "SNP" },
-  { pos: 2059500, quality: 22, type: "SNP" },
-  { pos: 2062400, quality: 41, type: "indel" },
-  { pos: 2063900, quality: 15, type: "SNP" },
-  { pos: 2066200, quality: 38, type: "SNP" },
-  { pos: 2067600, quality: 26, type: "indel" },
-  { pos: 2069300, quality: 51, type: "SNP" },
-  { pos: 2072100, quality: 19, type: "SNP" },
-  { pos: 2073400, quality: 33, type: "indel" },
-];
-const snpPoints = variants.filter((v) => v.type === "SNP").map((v) => [v.pos, v.quality]);
-const indelPoints = variants.filter((v) => v.type === "indel").map((v) => [v.pos, v.quality]);
-
-// Regulatory elements
-const regulatory = [
-  { start: 2050050, end: 2050380, kind: "promoter" },
-  { start: 2054700, end: 2055300, kind: "enhancer" },
-  { start: 2068400, end: 2069100, kind: "enhancer" },
-];
-
-// --- Track layout: 4 stacked panes sharing one x-axis -----------------------
+// Plot: reads only data and the constants above
+const regionStart = Math.min(...data.map((d) => d[START]));
+const regionEnd = Math.max(...data.map((d) => d[END]));
+const chromosome = data[0][CHROM];
+const tracks = [...new Set(data.map((d) => d[TRACK]))];
+const rowsOf = (track) => data.filter((d) => d[TRACK] === track);
+const typesOf = (rows) => [...new Set(rows.map((d) => d[FEATURE]))];
+const label = (s) => String(s ?? "").charAt(0).toUpperCase() + String(s ?? "").slice(1);
+const maxOf = (rows) => Math.max(1, ...rows.map((d) => d[VALUE]).filter((v) => v != null));
 
 const shading = Highcharts.color(t.elevatedBg).setOpacity(0.5).get();
 const trackTitleStyle = { color: t.inkSoft, fontSize: "16px", fontWeight: "600" };
 
-function trackAxis(title, top, height, extra) {
-  return Object.assign(
-    {
-      title: { text: title, align: "high", rotation: 0, textAlign: "left", x: 0, y: -6, style: trackTitleStyle },
-      top,
-      height,
-      offset: 0,
-      lineWidth: 0,
-      tickLength: 0,
-      gridLineColor: t.grid,
-      labels: { style: { color: t.inkSoft, fontSize: "14px" } },
-    },
-    extra
-  );
-}
-
-const yAxis = [
-  trackAxis("Genes", "0%", "18%", {
+// Pane geometry: weights scaled to fill 100 % with a gap between panes
+const weightSum = tracks.reduce((sum, _, i) => sum + (TRACK_WEIGHT[i] ?? 20), 0);
+const scale = (100 - TRACK_GAP * (tracks.length - 1)) / weightSum;
+let cursor = 0;
+const yAxis = tracks.map((name, i) => {
+  const height = (TRACK_WEIGHT[i] ?? 20) * scale;
+  const top = cursor;
+  cursor += height + TRACK_GAP;
+  const rows = rowsOf(name);
+  const quantitative = rows.some((d) => d[VALUE] != null);
+  const limit = quantitative ? maxOf(rows) * 1.18 : 2;
+  return {
+    title: { text: label(name), align: "high", rotation: 0, textAlign: "left", x: 0, y: -6, style: trackTitleStyle },
+    top: `${top}%`,
+    height: `${height}%`,
+    offset: 0,
+    lineWidth: 0,
+    tickLength: 0,
     min: 0,
-    max: 2,
-    gridLineWidth: 0,
-    labels: { enabled: false },
-    plotBands: [{ from: 0, to: 2, color: shading }],
-  }),
-  trackAxis("Coverage", "24%", "26%", { min: 0, max: 60, gridLineWidth: 1 }),
-  trackAxis("Variants", "55%", "23%", {
-    min: 0,
-    max: 65,
-    gridLineWidth: 1,
-    plotBands: [{ from: 0, to: 65, color: shading }],
-  }),
-  trackAxis("Regulatory", "83%", "17%", { min: 0, max: 2, gridLineWidth: 0, labels: { enabled: false } }),
-];
-
-// --- Series ------------------------------------------------------------
+    max: limit,
+    startOnTick: false,
+    endOnTick: false,
+    gridLineColor: t.grid,
+    gridLineWidth: quantitative ? 1 : 0,
+    labels: { enabled: quantitative, style: { color: t.inkSoft, fontSize: "14px" } },
+    plotBands: i % 2 === 0 ? [{ from: 0, to: limit, color: shading }] : [],
+  };
+});
 
 const series = [];
+const lineSeries = (axis, d, color, width, name, legend) => ({
+  type: "line",
+  yAxis: axis,
+  data: [
+    [d[START], FEATURE_ROW],
+    [d[END], FEATURE_ROW],
+  ],
+  color,
+  lineWidth: width,
+  linecap: "square",
+  marker: { enabled: false },
+  enableMouseTracking: false,
+  name,
+  showInLegend: legend,
+});
 
-// Gene track: thick segments = exons, thin segments = introns, arrows = strand
-exons.forEach(([s, e], i) => {
-  series.push({
-    type: "line",
-    yAxis: 0,
-    data: [
-      [s, GENE_Y],
-      [e, GENE_Y],
-    ],
-    color: t.palette[0],
-    lineWidth: 22,
-    linecap: "square",
-    marker: { enabled: false },
-    enableMouseTracking: false,
-    name: "Exon",
-    showInLegend: i === 0,
-  });
-});
-introns.forEach(([s, e], i) => {
-  series.push({
-    type: "line",
-    yAxis: 0,
-    data: [
-      [s, GENE_Y],
-      [e, GENE_Y],
-    ],
-    color: t.palette[0],
-    lineWidth: 3,
-    linecap: "square",
-    marker: { enabled: false },
-    enableMouseTracking: false,
-    name: "Intron",
-    showInLegend: i === 0,
-  });
-});
+// Gene track: thick segments are exons, thin segments the introns between them, arrows the strand
+const geneAxis = 0;
+const exons = rowsOf(tracks[geneAxis]);
+const introns = exons.slice(0, -1).map((d, i) => ({ [START]: d[END], [END]: exons[i + 1][START] }));
+exons.forEach((d, i) => series.push(lineSeries(geneAxis, d, t.palette[0], 22, "Exon", i === 0)));
+introns.forEach((d, i) => series.push(lineSeries(geneAxis, d, t.palette[0], 3, "Intron", i === 0)));
 series.push({
   type: "scatter",
-  yAxis: 0,
-  data: introns.map(([s, e]) => ({ x: (s + e) / 2, y: GENE_Y })),
+  yAxis: geneAxis,
+  data: introns.map((d) => ({ x: (d[START] + d[END]) / 2, y: FEATURE_ROW })),
   marker: { enabled: false },
   enableMouseTracking: false,
   showInLegend: false,
   dataLabels: {
     enabled: true,
-    format: strandArrow,
+    format: STRAND_ARROW[exons[0][STRAND]] ?? "▶",
     allowOverlap: true,
     verticalAlign: "middle",
     y: 1,
@@ -165,7 +159,7 @@ series.push({
   type: "area",
   yAxis: 1,
   name: "Read Depth",
-  data: coverage,
+  data: rowsOf(tracks[1]).map((d) => [(d[START] + d[END]) / 2, d[VALUE]]),
   color: t.palette[1],
   fillOpacity: 0.35,
   lineWidth: 2,
@@ -174,72 +168,44 @@ series.push({
   showInLegend: true,
 });
 
-// Variant track: lollipops (thin stem + marker head), quality encodes height
-series.push({
-  type: "column",
-  yAxis: 2,
-  data: snpPoints,
-  color: t.palette[2],
-  pointWidth: 3,
-  borderWidth: 0,
-  enableMouseTracking: false,
-  showInLegend: false,
-});
-series.push({
-  type: "scatter",
-  yAxis: 2,
-  name: "SNP",
-  data: snpPoints,
-  color: t.palette[2],
-  marker: { symbol: "circle", radius: 7, lineWidth: 0 },
-  showInLegend: true,
-});
-series.push({
-  type: "column",
-  yAxis: 2,
-  data: indelPoints,
-  color: t.palette[3],
-  pointWidth: 3,
-  borderWidth: 0,
-  enableMouseTracking: false,
-  showInLegend: false,
-});
-series.push({
-  type: "scatter",
-  yAxis: 2,
-  name: "Indel",
-  data: indelPoints,
-  color: t.palette[3],
-  marker: { symbol: "diamond", radius: 8, lineWidth: 0 },
-  showInLegend: true,
-});
-
-// Regulatory track: colored rectangles per element kind
-const regColors = { promoter: t.palette[5], enhancer: t.palette[6] };
-const regSeen = new Set();
-regulatory.forEach((r) => {
-  const first = !regSeen.has(r.kind);
-  regSeen.add(r.kind);
+// Variant track: lollipops (thin stem plus marker head), quality sets the height
+const variantAxis = 2;
+const variantPoints = rowsOf(tracks[variantAxis]);
+typesOf(variantPoints).forEach((type, i) => {
+  const points = variantPoints.filter((d) => d[FEATURE] === type).map((d) => [d[START], d[VALUE]]);
   series.push({
-    type: "line",
-    yAxis: 3,
-    data: [
-      [r.start, GENE_Y],
-      [r.end, GENE_Y],
-    ],
-    color: regColors[r.kind],
-    lineWidth: 22,
-    linecap: "square",
-    marker: { enabled: false },
+    type: "column",
+    yAxis: variantAxis,
+    data: points,
+    color: t.palette[2 + i],
+    pointWidth: 3,
+    borderWidth: 0,
     enableMouseTracking: false,
-    name: r.kind === "promoter" ? "Promoter" : "Enhancer",
-    showInLegend: first,
+    showInLegend: false,
+  });
+  series.push({
+    type: "scatter",
+    yAxis: variantAxis,
+    name: label(type),
+    data: points,
+    color: t.palette[2 + i],
+    marker: { symbol: i === 0 ? "circle" : "diamond", radius: i === 0 ? 7 : 8, lineWidth: 0 },
+    showInLegend: true,
   });
 });
 
-// --- Chart ---------------------------------------------------------------
+// Regulatory track: one colored rectangle per element, one color per kind
+const regulatoryAxis = 3;
+const elements = rowsOf(tracks[regulatoryAxis]);
+const regulatoryKinds = typesOf(elements);
+elements.forEach((d) => {
+  const kind = regulatoryKinds.indexOf(d[FEATURE]);
+  const first = elements.findIndex((r) => r[FEATURE] === d[FEATURE]) === elements.indexOf(d);
+  series.push(lineSeries(regulatoryAxis, d, t.palette[5 + kind], 22, label(d[FEATURE]), first));
+});
 
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: { type: "line", backgroundColor: "transparent", animation: false, style: { fontFamily: "inherit" } },
   credits: { enabled: false },
   colors: t.palette,
@@ -248,9 +214,9 @@ Highcharts.chart("container", {
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
   xAxis: {
-    min: REGION_START,
-    max: REGION_END,
-    title: { text: "Genomic Position — chr7 (bp)", style: { color: t.inkSoft, fontSize: "16px" } },
+    min: regionStart,
+    max: regionEnd,
+    title: { text: `Genomic Position — ${chromosome} (bp)`, style: { color: t.inkSoft, fontSize: "16px" } },
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     gridLineColor: t.grid,
