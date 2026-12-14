@@ -12,143 +12,119 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/streamlin
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/streamline-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/streamline-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/streamline-basic/javascript/echarts/plot-dark.html
-quality_score: 89
+quality_score: 76
 review:
   strengths:
-  - 'Physically accurate streamlines: paths are traced with RK4 integration of the
-    actual Taylor-Green velocity field (u = sin(x)cos(y), v = -cos(x)sin(y)), so the
-    closed loops are a genuine numerical solution, not decoration.'
-  - 'Directional arrowheads now added (second `lines` series with symbol: [''none'',''arrow''])
-    at each path''s midpoint, oriented along the local flow direction — directly fixes
-    the prior review''s missing-directionality weakness and makes circulation direction
-    (CW vs CCW per cell) visible.'
-  - 'Y-axis float-precision defect from the previous attempt is fully resolved: AXIS_LIMIT
-    is now a clean round constant (3.2) instead of the raw PI+margin, so boundary
-    ticks render as ''3.2''/''-3.2'' instead of 16-digit floats.'
-  - 'Field coverage improved: an additional near-boundary seed radius (1.45) was added
-    per cell, sweeping streamlines closer to the separatrix and showing more of the
-    field topology than the previous mid-radius-only seeding.'
-  - 'Velocity is encoded twice, redundantly and correctly: line color interpolates
-    along `imprint_seq` by mean speed and line width scales from 1.6-4px by the same
-    value, matching the spec''s optional encodings.'
-  - Theme-adaptive chrome correctly threaded through every element via `window.ANYPLOT_TOKENS`;
-    both renders share identical data colors with only chrome flipping, and text is
-    legible in both themes.
-  - 'Clean, dependency-free, deterministic code: no imports beyond the `echarts` global,
-    no randomness, small pure helper functions instead of unnecessary classes.'
+  - Genuine RK4-traced closed loops in all four Taylor-Green cells, smooth and non-crossing
+  - Native ECharts arrow symbols on a second lines series show each cell's rotation
+    sense
+  - Line width grows with mean speed as the Notes allow
   weaknesses:
-  - 'Each axis still shows a slightly redundant boundary tick right next to the rounded
-    interval tick (''3.2'' directly above ''3'', ''-3.2'' directly below ''-3'') on
-    all four edges. It is now cleanly formatted and fully legible (not a repeat of
-    the prior float-precision defect), but a formatter-suppressed boundary label (axisLabel.showMaxLabel/showMinLabel:
-    false) or a slightly larger nameGap would give a cleaner edge.'
-  - 'Field coverage is still incomplete near the separatrices: even with the added
-    radius=1.45 seed, blank cross-shaped regions remain along x=0/y=0 and near the
-    saddle points at the cell corners, understating part of the field topology the
-    spec calls out.'
-  - The four vortex cells remain visually identical/mirrored copies of each other
-    (same shape, coloring, and seed pattern), so despite correct physics the composition
-    still reads as one repeated tile rather than a single unified story — this is
-    an inherent property of the symmetric Taylor-Green field rather than an implementation
-    bug.
-  - 'Library mastery is still somewhat generic: per-line color/width is computed manually
-    in JS rather than via ECharts-native continuous-color machinery (e.g. `visualMap`
-    piecewise/continuous mapping), so beyond the new arrow series the implementation
-    doesn''t showcase ECharts-distinctive features.'
+  - 'VQ-03 (dark): streamlines drawn at the lines series'' default 0.5 opacity in
+    dark blue-teal nearly vanish on #1A1A17 → opacity 1 with the dark marks stops.
+    Likely cause: lineStyle without opacity and t.seq colors.'
+  - 'VQ-07 (both): line colors interpolate the legacy two-stop t.seq ramp, the same
+    in both themes → sample t.seqMarks with rampAt. Likely cause: hexToRgb(t.seq[0])
+    / t.seq[1].'
+  - 'SC-04 (both): color encodes mean speed but no color bar explains it → add a visualMap
+    color bar naming speed. Likely cause: no visualMap.'
+  - 'SC-02 (both): arrow shafts are straight 0.22-unit chords that leave the curve
+    on the inner loops → shorten the shaft or take both points from the path. Likely
+    cause: arrowAt halfLen 0.11.'
+  - 'VQ-06 (both): axis titles are the bare ''x'' and ''y'' → ''x position'' / ''y
+    position'' (dimensionless). Likely cause: name: ''x'' / ''y''.'
+  - 'DQ-01 (both): the separatrices along x=0, y=0 and the saddle points at the cell
+    corners stay as a blank cross → add seeds near the cell boundaries. Likely cause:
+    radii stop at 1.45.'
+  - 'Suggestion: hide the 3.2 boundary tick labels (showMinLabel/showMaxLabel false)
+    so they do not crowd the 3 ticks.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Title "streamline-basic · javascript · echarts · anyplot.ai" centered at top in dark bold text, clearly readable. Axis names "x" and "y" in soft gray, tick labels in soft gray, all readable. Subtle light-gray gridlines at integer intervals, plus a slightly darker axis line through x=0/y=0. Each axis shows a rounded "3.2"/"-3.2" boundary tick right next to the "3"/"-3" interval tick — cleanly formatted (fixed from the previous attempt's 16-digit float defect) and fully legible, just a touch redundant.
-      Data: Four square-ish groups of five nested closed loops, one per quadrant (Taylor-Green vortex cells), symmetric about the origin. Innermost loops are brand-green (#009E73-ish), transitioning to a muted blue-gray for the outer loops, consistent with the imprint_seq ramp; line width also increases from inner to outer loop. Small triangular arrowheads sit at each loop's midpoint, oriented tangent to the flow, clearly showing circulation direction per cell (new since the last attempt).
-      Legibility verdict: PASS (all text readable; no overlap, no clipping at any edge).
+      Background: warm off-white #FAF8F1.
+      Chrome: dark title 'streamline-basic · javascript · echarts · anyplot.ai', gray x/y titles and ticks from -3.2 to 3.2 (3.2 crowds 3), axis lines through zero; all readable.
+      Data: 20 nested closed loops in four cells, translucent teal (inner) to slate blue (outer), width growing outward; arrowheads at each loop's midpoint; no color bar.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Same title, now in white/light text, clearly readable against the dark background. Axis names and tick labels in light gray, all readable — no dark-on-dark failures observed. Gridlines are subtle but visible; the x=0/y=0 axis line is a brighter light color for contrast.
-      Data: Colors are visually identical to the light render (green-to-blue-gray gradient by loop, same widths, same arrowhead placement/orientation) — confirms data colors are theme-invariant and only chrome flipped.
-      Legibility verdict: PASS (all text readable in both themes; no clipping observed at canvas edges).
+      Background: warm near-black #1A1A17.
+      Chrome: light title, ticks and axis titles, readable; no dark-on-dark text.
+      Data: same loops in the same two-stop colors at half opacity; the dark blue outer loops are faint against the page.
+      Legibility verdict: PASS (text), lines low-contrast
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 26
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'Prior float-precision boundary-tick defect fully fixed via a rounded
-          3.2 domain constant; all text readable in both themes. Minor deduction:
-          the 3.2 boundary tick still sits redundantly close to the 3 interval tick.'
+        comment: Title 22, axis names 16, ticks 14, color-bar text 16, all set explicitly
+          and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text-on-text or text-on-data collisions in either render.
+        comment: No text collisions; the closed loops stay separate
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 4
         max: 6
-        passed: true
-        comment: Streamlines and new arrowheads clearly visible with width/color variation;
-          nested loops distinguishable, no crowding.
+        passed: false
+        comment: Lines drawn at the lines series' default half opacity in dark blue-teal
+          fade into the dark page (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Sequential green->blue-gray ramp, not red-green dependent, adequate
-          contrast.
+        comment: Ramp varies in lightness as well as hue; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Correct 2400x2400 square canvas, good proportions; the previous tick-clutter
-          margin noise is resolved.
+        comment: Square canvas well used; color bar centered below the x title
       - id: VQ-06
         name: Axis Labels & Title
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Axis names present; boundary tick now renders a clean rounded value
-          (3.2) instead of raw float precision.
+        passed: false
+        comment: Bare 'x' / 'y' axis titles with no description (defect line)
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: imprint_seq used correctly for continuous speed encoding; theme-correct
-          backgrounds in both renders.
+        passed: false
+        comment: Uses the legacy two-stop t.seq ramp, same in both themes (defect
+          line)
     design_excellence:
-      score: 15
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 7
+        score: 4
         max: 8
         passed: true
-        comment: Physically accurate RK4-integrated paths with dual velocity encoding
-          (color + width) plus new directional arrowheads, well beyond generic defaults.
+        comment: 'Style-guide baseline: tokens, explicit sizes, centered title'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: Minimal chrome, subtle grid, generous whitespace; refinement no longer
-          undercut by axis tick clutter.
+        comment: Spine and grid rules met; boundary ticks 3.2 crowd the 3 ticks
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: New arrowheads add a circulation-direction narrative, but the four
-          cells are still visually identical/mirrored copies, so composition still
-          reads somewhat as a repeated tile.
+        comment: Speed hierarchy comes from the color/width encodings the Notes allow;
+          no further focal point chosen
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -156,52 +132,53 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Genuine RK4-traced streamlines through a vector field, not decorative
-          curves.
+        comment: Genuine RK4-traced streamlines of one vector field; only the allowed
+          color, width and arrow encodings
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Both optional encodings (color and width by speed) present, and directional
-          indicators are now included — all spec-called-out features covered.
+        passed: false
+        comment: Arrow shafts are straight chords that leave the curve on the inner
+          loops (defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Axis ranges correctly bound the field domain.
+        comment: Axes fit the field at +-3.2
       - id: SC-04
         name: Title & Legend
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Title matches the exact mandated format; no legend needed for a single
-          continuous field.
+        passed: false
+        comment: Title correct; color encodes speed but there is no color bar (defect
+          line)
     data_quality:
-      score: 13
+      score: 14
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 4
+        score: 5
         max: 6
-        passed: true
-        comment: Added a near-boundary seed radius improves topology coverage vs.
-          the previous attempt, but blank cross-shaped regions near the separatrices/saddle
-          points remain.
+        passed: false
+        comment: Separatrices and the saddle points at the cell corners are untraced
+          (defect line)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Taylor-Green vortex is a canonical, neutral CFD benchmark field.
+        comment: Taylor-Green cellular flow, a canonical neutral CFD benchmark
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Domain and speed values are sensible for a dimensionless vortex field.
+        comment: Speeds 0-1 on [-pi, pi]^2 are correct for u=sin x cos y, v=-cos x
+          sin y; rotation alternates between cells as the field requires (checked
+          arrows against v sign)
     code_quality:
       score: 10
       max: 10
@@ -211,51 +188,61 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Small pure helper functions, no unnecessary classes.
+        comment: Top to bottom; velocity, traceStreamline, rampAt, arrowAt are short
+          math/layout helpers
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic, no randomness.
+        comment: Fully deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the provided echarts global.
+        comment: No imports beyond the echarts global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clear RK4 integration, no fake interactivity.
+        comment: RK4 and bilinear interpolation have no available call in ECharts;
+          rampAt is the prompt's helper
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Correct init/setOption mount-node contract, animation: false set.'
+        comment: Mount-node contract, animation false
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Correct use of the lines series with polyline and per-line lineStyle
-          for path styling, plus a second lines series with arrow symbol for directionality.
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
-        passed: false
-        comment: New arrow-symbol series is a nice idiomatic touch, but color/width
-          interpolation is still computed manually in JS rather than via ECharts-native
-          visualMap or effect features.
+        passed: true
+        comment: lines series with polyline and per-line lineStyle; colors interpolated
+          by hand
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: Second lines series with symbol ['none','arrow'] draws the direction
+          arrows natively
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  last_kept:
+    pr: 21225
+    code: criterion_below
+    note: '#21225 was kept because it scored below the live version''s re-score on
+      these criteria: SC-03 2 < 3: Axes fit the field; the color bar carries no numeric
+      ticks, only slow/fast (defect line). Do not score lower than the live version
+      on them.'
 impl_tags:
   dependencies: []
   techniques:
