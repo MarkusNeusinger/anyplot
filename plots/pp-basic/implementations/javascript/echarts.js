@@ -1,17 +1,17 @@
 // anyplot.ai
 // pp-basic: Probability-Probability (P-P) Plot
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 81/100 | Updated: 2026-12-14
+// Quality: 83/100 | Updated: 2026-12-14
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
 
 // Columns: set these to your data's column names
-const OBSERVED = "Observed value"; // role: observed
+const OBSERVED = "Fill weight (g)"; // role: observed
 const DISTRIBUTION = "Theoretical distribution"; // role: theoretical_distribution
 
 // Data: replace this block with your own records, one object per row
-// 200 process measurement samples with mild right skew (positive half-normal component)
+// 200 fill weights (g) of a filling line around 500 g, mild right skew (positive half-normal component)
 let rngState = 42; // deterministic LCG, since the browser has no seeded Math.random
 function lcgRand() {
   rngState = ((rngState * 1664525 + 1013904223) | 0) >>> 0;
@@ -25,7 +25,7 @@ function randNormal() {
 const data = Array.from({ length: 200 }, () => {
   const z = randNormal();
   const skew = Math.max(0, randNormal()) * 0.35;
-  return { [OBSERVED]: z + skew, [DISTRIBUTION]: "normal" };
+  return { [OBSERVED]: 500 + 4 * (z + skew), [DISTRIBUTION]: "normal" };
 });
 
 // Plot: reads only data and the constants above
@@ -52,6 +52,8 @@ function normalCDF(x) {
 const sorted = [...values].sort((a, b) => a - b);
 const scatterData = sorted.map((x, i) => [normalCDF(x), (i + 1) / (n + 1)]);
 
+const OBSERVED_LABEL = `${OBSERVED}, n = ${n}`;
+
 const chart = echarts.init(document.getElementById("container"));
 
 chart.setOption({
@@ -68,7 +70,7 @@ chart.setOption({
   },
 
   legend: {
-    data: ["Observations", "Perfect fit"],
+    data: [OBSERVED_LABEL, "Perfect fit"],
     bottom: 24,
     textStyle: { color: t.inkSoft, fontSize: 14 },
     itemGap: 24,
@@ -82,8 +84,8 @@ chart.setOption({
     type: "value",
     name: "Theoretical Cumulative Probability",
     nameLocation: "middle",
-    nameGap: 42,
-    nameTextStyle: { color: t.inkSoft, fontSize: 14 },
+    nameGap: 44,
+    nameTextStyle: { color: t.ink, fontSize: 16 },
     min: 0,
     max: 1,
     interval: 0.25,
@@ -98,7 +100,7 @@ chart.setOption({
     name: "Empirical Cumulative Probability",
     nameLocation: "middle",
     nameGap: 68,
-    nameTextStyle: { color: t.inkSoft, fontSize: 14 },
+    nameTextStyle: { color: t.ink, fontSize: 16 },
     min: 0,
     max: 1,
     interval: 0.25,
@@ -122,7 +124,7 @@ chart.setOption({
       z: 1,
     },
     {
-      name: "Observations",
+      name: OBSERVED_LABEL,
       type: "scatter",
       data: scatterData,
       symbolSize: 7,
