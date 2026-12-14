@@ -2,9 +2,9 @@ library: echarts
 language: javascript
 specification_id: scatter-annotated
 created: '2026-09-05T13:06:34Z'
-updated: '2026-12-14T17:06:33Z'
+updated: '2026-12-14T17:15:43Z'
 generated_by: claude-sonnet
-workflow_run: 49341803795
+workflow_run: 49343686166
 issue: 2790
 language_version: 22.23.5
 library_version: 6.1.0
@@ -12,52 +12,42 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-a
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-annotated/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-annotated/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-annotated/javascript/echarts/plot-dark.html
-quality_score: 86
+quality_score: 89
 review:
   strengths:
-  - ECharts labelLayout (hideOverlap + moveOverlap shiftY) declutters the keyword-positioned
-    labels while per-item labelLayout freezes the hand-offset ones
-  - Subset labelling of 9 of 23 cities with medium-weight ink labels at tick size
-    keeps every label clear of other text and markers in both themes
+  - Leader lines come from the series' native labelLine, joined to labels offset with
+    a labelLayout callback (dx/dy), so lines reach their text in both renders
+  - ECharts labelLayout hideOverlap + moveOverlap shiftY declutters the keyword-positioned
+    labels, keeping all nine labels clear of other text and markers
   - Translucent (0.75) markers with a page-colored outline keep the near-coincident
     São Paulo/Mexico City pair distinguishable
-  - Density size channel (sqrt-mapped) with an explaining subtitle makes Dhaka and
-    Mumbai the focal points
+  - Density size channel (sqrt-mapped) with an explaining subtitle gives the chart
+    focal points
+  - Area and population now share the metropolitan-region definition, so the density
+    channel reads plausibly
   - Tooltip formatter reports area, population and computed density in the HTML view
-  - Axis limits derived from the data (niceBound) and a data-driven fallback labelling
-    for other tables
   weaknesses:
-  - 'DQ-03 (both): Dhaka (306 km², 21.7 M → ~71,000/km²), Mumbai (603 km², 20.7 M),
-    Delhi (1,484 km², 30.3 M), São Paulo (1,521 km², 22.0 M) and Mexico City (1,485
-    km², 21.8 M) pair a city-proper area with an agglomeration population, while the
-    axis says ''Metropolitan Area'' and the comment on line 13 claims one definition;
-    Dhaka''s focal marker overstates its density about twofold → take area and population
-    from the same metropolitan definition for each city (e.g. São Paulo ~7,950 km²,
-    Mexico City ~7,870 km²). Likely cause: the area column copied from city-proper
-    figures.'
-  - 'SC-03 (both): the y axis starts at 0 while the populations span 11–37.4 M, so
-    the band 0–10 M (about a quarter of the plot height) stays empty → limits a little
-    outside the data (about 8–40 M). Likely cause: yAxis min: 0 on line 135.'
-  - 'CQ-04 (code): lines 152–168 rebuild leader lines from graphic line elements positioned
-    with convertToPixel and a 0.55 length factor → the series'' native `labelLine:
-    { show: true, lineStyle: { color: t.inkSoft, width: 1, opacity: 0.5 } }` with
-    the item labelLayout dx/dy. Likely cause: offset labels set via label.position
-    arrays instead of labelLayout dx/dy.'
+  - 'SC-03 (both): the log x axis labels only 500, 1,000, 10,000 and 20,000, so the
+    17 points between 1,000 and 10,000 km² cannot be read off, and it starts at 500
+    while the smallest area is 1,171, leaving the left ~22 % of the plot empty → labelled
+    ticks at 1-2-5 steps (2,000, 5,000) and a lower limit just below the data (about
+    1,000). Likely cause: the log axis labels powers of ten only, and xAxis min =
+    niceBound(min/2) on line 116.'
+  - 'Suggestion: label Tokyo and Delhi, the two largest populations, which the curated
+    subset leaves unnamed at the top of the chart.'
   - 'Suggestion: a small size key (two or three reference bubbles with density values)
     would let readers read magnitudes off the size channel, not only its meaning.'
-  - 'Suggestion: label Tokyo, the largest population, which the curated subset leaves
-    unnamed at the top of the chart.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title 'scatter-annotated · javascript · echarts · anyplot.ai' centered top (~66% width), soft-gray subtitle 'Marker size scales with population density'; axis names 'Metropolitan Area (km²)' (log x, 100–20,000) and 'Population (millions)' (y 0–40) in dark ink; tick labels in ink-soft; thin subtle grid; all readable.
-      Data: 23 brand-green #009E73 markers at ~0.75 opacity with a page-colored outline, sized by density (Dhaka largest at left). Tokyo sits top right near 13,452 km² / 37.4 M. Nine labels (Dhaka, Mumbai, São Paulo, Mexico City, Beijing, New York, Lagos, Los Angeles, Paris); five offset ones tied to their points by thin gray leader lines. No label collides with text or markers. The y band 0–10 M is empty.
+      Chrome: bold dark title 'scatter-annotated · javascript · echarts · anyplot.ai' centered (~66 % width), soft-gray subtitle 'Marker size scales with population density'; axis names 'Metropolitan Area (km²)' (log x, 500–20,000, labelled 500, 1,000, 10,000, 20,000) and 'Population (millions)' (y 8–40, ticks 8, 10, 15 … 40) in dark ink; ink-soft tick labels; subtle grid; all readable.
+      Data: 23 brand-green #009E73 markers at 0.75 opacity with a page-colored outline, sized by density (Lagos and Delhi largest). Nine labels (Dhaka, Mumbai, São Paulo, Mexico City, Beijing, New York, Lagos, Los Angeles, Paris); the five offset ones joined to their points by thin gray leader lines that reach the text, the keyword-placed ones with a short tick. No label collides with text or markers. The left ~22 % of the plot (500–1,171 km²) holds no point.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, subtitle, axis names and ticks flipped to light ink; grid subtle but visible; no dark-on-dark text.
-      Data: marker green identical to the light render; positions, sizes, labels (light ink) and leader lines match the light render.
+      Chrome: title, subtitle, axis names and ticks in light ink; grid subtle but visible; no dark-on-dark text.
+      Data: marker green identical to the light render; positions, sizes, light-ink labels and leader lines match the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -70,23 +60,23 @@ review:
         max: 8
         passed: true
         comment: Every size set explicitly (title 22, subtitle 13, axis names 16,
-          ticks and point labels 14); all text readable in both themes; title ~66%
-          of width
+          ticks and point labels 14); all text readable in both themes; title about
+          66 % of the width
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with other text or with markers; the São Paulo/Mexico
-          City pair overlaps as data, kept distinguishable by translucency and the
-          page-colored outline
+        comment: No text collides with other text or with markers; the near-coincident
+          São Paulo/Mexico City pair overlaps as data and stays distinguishable through
+          translucency and the page-colored outline
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: 23 points at 14–44 px with opacity 0.75 suit the sparse density;
-          leader lines visible but subtler than marks
+          leader lines at half opacity stay subtler than marks and text
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -123,22 +113,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond baseline: a muted subtitle explaining the size channel, medium-weight
-          point labels in ink against ink-soft ticks, a deliberate type hierarchy'
+        comment: 'Beyond baseline: a muted subtitle that explains the size channel,
+          medium-weight point labels in ink against ink-soft ticks — a deliberate
+          type hierarchy'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: 'Beyond baseline: axis ticks removed, hand-tuned label offsets per
-          crowded point, leader lines at half opacity stopping short of the text'
+        comment: 'Beyond baseline: axis ticks removed, per-point hand-tuned label
+          offsets for the crowded points, leader lines at half opacity in ink-soft'
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: Chose a density size channel that makes Dhaka and Mumbai the focal
-          points, plus a curated subset of labels for the extremes
+        comment: Chose a density size channel (sqrt-mapped) that makes Lagos, Delhi
+          and Dhaka focal, plus a curated subset of labels
     spec_compliance:
       score: 14
       max: 15
@@ -155,16 +146,16 @@ review:
         max: 4
         passed: true
         comment: 'Labels, collision avoidance (labelLayout hideOverlap/moveOverlap
-          + manual offsets), leader lines for offset labels, alpha 0.75, subset labelling:
+          + dx/dy offsets), leader lines for offset labels, alpha 0.75, subset labelling:
           all Notes and C1–C4 met'
       - id: SC-03
         name: Data Mapping
         score: 2
         max: 3
         passed: false
-        comment: X/Y mapped correctly and marks at their values, but the y axis is
-          pinned to 0 while populations span 11–37.4 M, leaving the lowest quarter
-          empty (defect line)
+        comment: X/Y mapped correctly and marks at their values, y axis now fitted
+          (8–40); but the log x axis labels only 500, 1,000, 10,000 and 20,000 and
+          runs from 500 while the smallest area is 1,171 (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -173,7 +164,7 @@ review:
         comment: Title format exact; single series needs no legend; the subtitle names
           the size channel
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -181,8 +172,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows labelled and unlabelled points, near-coincident markers, offset
-          and adjacent labels
+        comment: Labelled and unlabelled points, a near-coincident pair, offset and
+          adjacent labels
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -191,15 +182,14 @@ review:
         comment: Real, neutral world-city scenario
       - id: DQ-03
         name: Appropriate Scale
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: 'Checked areas against populations: Tokyo now metro/metro (~2,800/km²),
-          but Dhaka, Mumbai, Delhi, São Paulo and Mexico City pair a city-proper area
-          with an agglomeration population while the comment claims one definition
-          (defect line)'
+        passed: true
+        comment: 'Checked: areas now metropolitan-region figures (São Paulo 7,946,
+          Mexico City 7,866, Mumbai 4,355, Lagos 1,171 km²) paired with agglomeration
+          populations; densities 2,000–13,000 /km² plausible'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -223,11 +213,11 @@ review:
         comment: No imports; only the provided globals
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Lines 152–168 hand-build leader lines with graphic + convertToPixel
-          where the series' native labelLine does this (defect line)
+        passed: true
+        comment: Leader lines come from the series' native labelLine; no hand-rolled
+          geometry
       - id: CQ-05
         name: Output & API
         score: 1
@@ -243,30 +233,28 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Idiomatic per-datum label objects, series and item-level labelLayout,
-          log axis with formatter; the graphic connectors earn nothing
+        comment: Per-datum label objects, a labelLayout callback returning dx/dy for
+          offset labels with the native labelLine joining them, log axis with formatter
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Uses ECharts' labelLayout declutter (hideOverlap, moveOverlap shiftY)
-          with per-item override — library-specific
+        comment: ECharts labelLayout declutter (hideOverlap, moveOverlap shiftY) combined
+          per label with dx/dy offsets and labelLine — library-specific
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-14T17:02:49Z'
+  rendered_at: '2026-12-14T17:11:31Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - hover-tooltips
   - html-export
-  patterns:
-  - data-generation
+  patterns: []
   dataprep:
   - normalization
   styling:
   - alpha-blending
   - edge-highlighting
-  - minimal-chrome
