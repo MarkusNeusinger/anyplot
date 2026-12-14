@@ -1,70 +1,57 @@
 // anyplot.ai
 // heatmap-polar: Polar Heatmap for Cyclic Two-Dimensional Data
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 90/100 | Created: 2026-09-05
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 75/100 | Updated: 2026-12-14
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: simulated hourly website visits, angular = hour of day, radial = --
-// day of week. Deterministic LCG so light/dark renders match exactly.
-let seed = 42;
-function rand() {
-  seed = (seed * 1103515245 + 12345) & 0x7fffffff;
-  return seed / 0x7fffffff;
-}
+// Columns: set these to your data's column names
+const HOUR = 'Hour of day'; // role: angular
+const DAY = 'Day of week'; // role: radial
+const VISITS = 'Visits / hr'; // role: value
 
-const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-const N_RADIAL = DAYS.length;
-const N_ANGULAR = 24;
-
+// Data: simulated hourly website visits, one record per day and hour.
 // Weekdays show the commute bimodal (~9am, ~7pm); weekends shift to a single
-// broad, later, generally busier afternoon/evening peak.
-function baseline(day, hour) {
-  const isWeekend = day >= 5;
-  if (!isWeekend) {
-    const morning = 85 * Math.exp(-((hour - 9) ** 2) / (2 * 2.2 ** 2));
-    const evening = 100 * Math.exp(-((hour - 19) ** 2) / (2 * 2.6 ** 2));
-    return 18 + morning + evening;
-  }
-  const afternoon = 120 * Math.exp(-((hour - 15.5) ** 2) / (2 * 4 ** 2));
-  return 30 + afternoon;
-}
-
-const matrix = [];
-for (let day = 0; day < N_RADIAL; day++) {
-  const row = [];
-  for (let hour = 0; hour < N_ANGULAR; hour++) {
-    const noise = (rand() - 0.5) * 14;
-    row.push(Math.max(4, Math.round(baseline(day, hour) + noise)));
-  }
-  matrix.push(row);
-}
-
-let VAL_MIN = Infinity;
-let VAL_MAX = -Infinity;
-matrix.forEach((row) =>
-  row.forEach((v) => {
-    if (v < VAL_MIN) VAL_MIN = v;
-    if (v > VAL_MAX) VAL_MAX = v;
+// broad, later afternoon peak. A fixed-seed LCG keeps light and dark identical.
+let seed = 42;
+const data = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].flatMap((day, dayIdx) =>
+  Array.from({ length: 24 }, (_, hour) => {
+    seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+    const noise = (seed / 0x7fffffff - 0.5) * 14;
+    const base =
+      dayIdx < 5
+        ? 18 + 85 * Math.exp(-((hour - 9) ** 2) / (2 * 2.2 ** 2)) + 100 * Math.exp(-((hour - 19) ** 2) / (2 * 2.6 ** 2))
+        : 30 + 120 * Math.exp(-((hour - 15.5) ** 2) / (2 * 4 ** 2));
+    return { [DAY]: day, [HOUR]: hour, [VISITS]: Math.max(4, Math.round(base + noise)) };
   })
 );
 
-// --- Color: imprint_seq — visit counts are single-polarity ------------------
+// Plot: reads only data and the constants above
+const DAYS = [...new Set(data.map((d) => d[DAY]))];
+const HOURS = [...new Set(data.map((d) => d[HOUR]))];
+const N_RADIAL = DAYS.length;
+const N_ANGULAR = HOURS.length;
+const values = data.map((d) => d[VISITS]);
+const VAL_MIN = Math.min(...values);
+const VAL_MAX = Math.max(...values);
+
+// imprint_seq (fields): visit counts are single-polarity and fill the cells,
+// so the theme's fields stops are interpolated piecewise by position.
 function hexToRgb(hex) {
   return [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
 }
-function lerp(a, b, f) {
-  return a + (b - a) * f;
-}
-function rgbToCss([r, g, b]) {
-  return `rgb(${Math.round(r)},${Math.round(g)},${Math.round(b)})`;
-}
-const SEQ_LO = hexToRgb(t.seq[0]);
-const SEQ_HI = hexToRgb(t.seq[1]);
 function valueFill(v) {
   const frac = (v - VAL_MIN) / (VAL_MAX - VAL_MIN);
-  return rgbToCss([lerp(SEQ_LO[0], SEQ_HI[0], frac), lerp(SEQ_LO[1], SEQ_HI[1], frac), lerp(SEQ_LO[2], SEQ_HI[2], frac)]);
+  const stops = t.seqFields;
+  let i = 1;
+  while (i < stops.length - 1 && frac > stops[i][0]) i++;
+  const [p0, c0] = stops[i - 1];
+  const [p1, c1] = stops[i];
+  const f = Math.min(Math.max((frac - p0) / (p1 - p0), 0), 1);
+  const lo = hexToRgb(c0);
+  const hi = hexToRgb(c1);
+  return `rgb(${lo.map((c, k) => Math.round(c + (hi[k] - c) * f)).join(',')})`;
 }
 
 // --- Title (scaled off the 67-char baseline; this title sits well under it) -
@@ -97,6 +84,10 @@ const CELL_MARKER_R = Math.max(Math.min(RING_THICKNESS, OUTER_R * ANGLE_STEP) / 
 // renderer — the loaded bundle has neither the polar-chart module
 // (highcharts-more) nor the heatmap module, so the wheel itself is hand-drawn
 // while a matched invisible scatter layer (below) recovers native tooltips.
+const cellValue = new Map(data.map((d) => [`${d[DAY]}|${d[HOUR]}`, d[VISITS]]));
+function valueAt(day, hour) {
+  return cellValue.get(`${DAYS[day]}|${HOURS[hour]}`);
+}
 const drawn = [];
 function clearDrawn() {
   drawn.forEach((el) => {
@@ -122,19 +113,16 @@ function drawAll() {
       drawn.push(
         r
           .arc(cx, cy, r1 - 0.5, r0 + 0.5, hourAngle(hour), hourAngle(hour + 1))
-          .attr({ fill: valueFill(matrix[day][hour]), stroke: t.pageBg, 'stroke-width': 1 })
+          .attr({ fill: valueFill(valueAt(day, hour)), stroke: t.pageBg, 'stroke-width': 1 })
           .add()
       );
     }
   }
 
   // Angular axis: hour-of-day labels at readable intervals, outside the wheel.
-  [
-    [0, '12am'],
-    [6, '6am'],
-    [12, '12pm'],
-    [18, '6pm'],
-  ].forEach(([hour, label]) => {
+  [0, 1, 2, 3].forEach((q) => {
+    const hour = (q * N_ANGULAR) / 4;
+    const label = `${HOURS[hour] % 12 === 0 ? 12 : HOURS[hour] % 12}${HOURS[hour] < 12 ? 'am' : 'pm'}`;
     const a = hourAngle(hour);
     drawn.push(
       r
@@ -185,7 +173,7 @@ function drawAll() {
   });
   drawn.push(
     r
-      .text('Visits / hr', barLeft, barTop - 14)
+      .text(VISITS, barLeft, barTop - 14)
       .attr({ align: 'left' })
       .css({ color: t.inkSoft, fontSize: '14px', fontWeight: '500' })
       .add()
@@ -202,14 +190,15 @@ for (let day = 0; day < N_RADIAL; day++) {
     cellPoints.push({
       x: rMid * Math.cos(aMid),
       y: rMid * Math.sin(aMid),
-      value: matrix[day][hour],
+      value: valueAt(day, hour),
       day: DAYS[day],
-      hour,
+      hour: HOURS[hour],
     });
   }
 }
 
 Highcharts.chart('container', {
+  palette: { colorScheme: t.theme },
   chart: {
     backgroundColor: 'transparent',
     animation: false,
@@ -220,7 +209,7 @@ Highcharts.chart('container', {
   credits: { enabled: false },
   title: { text: TITLE_TEXT, style: { color: t.ink, fontSize: TITLE_FS + 'px', fontWeight: '600' } },
   subtitle: {
-    text: 'Simulated hourly visits · Mon (inner ring) to Sun (outer ring)',
+    text: `Simulated hourly visits · ${DAYS[0]} (inner ring) to ${DAYS[N_RADIAL - 1]} (outer ring)`,
     style: { color: t.inkSoft, fontSize: '14px' },
   },
   xAxis: { visible: false, min: -plotWidth / 2, max: plotWidth / 2 },
