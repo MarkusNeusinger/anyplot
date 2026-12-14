@@ -1,71 +1,73 @@
 // anyplot.ai
 // polar-scatter: Polar Scatter Plot
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 85/100 | Created: 2026-09-05
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 88/100 | Updated: 2026-12-14
 
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Wind observations: direction (degrees), speed (m/s), time of day.
-// A tiny LCG stands in for a seeded RNG (Math.random() is not reproducible).
+// Columns: set these to your data's column names
+const THETA = "Wind direction (°)"; // role: theta
+const RADIUS = "Wind speed (m/s)"; // role: radius
+const CATEGORY = "Time of day"; // role: category
+
+// Data: replace this block with your own records, one object per row
+// Wind observations. A tiny LCG stands in for a seeded RNG (Math.random() is not reproducible).
 let seed = 42;
-function lcg() {
+const lcg = () => {
   seed = (seed * 1103515245 + 12345) % 2147483648;
   return seed / 2147483648;
-}
-
-const TIME_OF_DAY = ["morning", "afternoon", "evening"];
-const PREVAILING_DIRECTION = [260, 90, 300]; // morning / afternoon / evening prevailing bearing, degrees
+};
+const PERIODS = ["morning", "afternoon", "evening"];
+const PREVAILING_DIRECTION = [260, 90, 300]; // prevailing bearing per period, degrees
 const SPREAD = 35; // degrees of scatter around the prevailing bearing
 const POINTS_PER_PERIOD = 42;
-
-const observations = [];
-TIME_OF_DAY.forEach((period, i) => {
-  for (let j = 0; j < POINTS_PER_PERIOD; j++) {
+const data = PERIODS.flatMap((period, i) =>
+  Array.from({ length: POINTS_PER_PERIOD }, () => {
     const jitter = (lcg() - 0.5) * 2 * SPREAD;
-    const angle = (PREVAILING_DIRECTION[i] + jitter + 360) % 360;
     const speed = 4 + lcg() * 6 + (lcg() - 0.5) * 3; // m/s, roughly 2.5-11.5
-    observations.push({
-      name: period,
-      value: [Math.max(0.5, speed), angle],
-    });
-  }
-});
+    return {
+      [CATEGORY]: period,
+      [THETA]: (PREVAILING_DIRECTION[i] + jitter + 360) % 360,
+      [RADIUS]: Math.max(0.5, speed),
+    };
+  }),
+);
+
+// Plot: reads only data and the constants above
+const periods = [...new Set(data.map((d) => d[CATEGORY]))];
 
 // Circular mean bearing + mean speed per period, drawn as a dashed radial
-// spoke from the center — a distinctive touch beyond a stock polar scatter,
-// calling out the prevailing wind direction per time of day at a glance.
-const meanByPeriod = TIME_OF_DAY.map((period) => {
-  const pts = observations.filter((o) => o.name === period).map((o) => o.value);
+// spoke from the center to a diamond at the mean.
+const meanByPeriod = periods.map((period) => {
+  const rows = data.filter((d) => d[CATEGORY] === period);
   let sumX = 0;
   let sumY = 0;
   let sumR = 0;
-  pts.forEach(([r, deg]) => {
-    const rad = (deg * Math.PI) / 180;
+  rows.forEach((d) => {
+    const rad = (d[THETA] * Math.PI) / 180;
     sumX += Math.cos(rad);
     sumY += Math.sin(rad);
-    sumR += r;
+    sumR += d[RADIUS];
   });
   return {
-    period,
     meanAngle: ((Math.atan2(sumY, sumX) * 180) / Math.PI + 360) % 360,
-    meanRadius: sumR / pts.length,
+    meanRadius: sumR / rows.length,
   };
 });
 
-const scatterSeries = TIME_OF_DAY.map((period, i) => ({
+const scatterSeries = periods.map((period, i) => ({
   name: period,
   type: "scatter",
   coordinateSystem: "polar",
   symbolSize: 20,
   itemStyle: { color: t.palette[i], opacity: 0.75 },
-  data: observations.filter((o) => o.name === period).map((o) => o.value),
+  data: data.filter((d) => d[CATEGORY] === period).map((d) => [d[RADIUS], d[THETA]]),
 }));
 
-const meanSpokes = meanByPeriod.map(({ period, meanAngle, meanRadius }, i) => ({
-  name: `${period}-mean`,
+const meanSpokes = meanByPeriod.map(({ meanAngle, meanRadius }, i) => ({
+  name: `${periods[i]}-mean`,
   type: "line",
   coordinateSystem: "polar",
   symbol: (_value, params) => (params.dataIndex === 1 ? "diamond" : "none"),
@@ -80,25 +82,22 @@ const meanSpokes = meanByPeriod.map(({ period, meanAngle, meanRadius }, i) => ({
   z: 3,
 }));
 
-// --- Init --------------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option --------------------------------------------------------------------
 chart.setOption({
   animation: false,
   color: t.palette,
   backgroundColor: "transparent",
   title: {
     text: "Wind Observations · polar-scatter · javascript · echarts · anyplot.ai",
-    subtext:
-      "Radius = wind speed (m/s) · Angle = wind direction (°) · dashed spoke = mean bearing",
+    subtext: `Radius = ${RADIUS} · Angle = ${THETA}, clockwise from north · dashed spoke = mean bearing`,
     left: "center",
     top: 26,
     textStyle: { color: t.ink, fontSize: 20, fontWeight: 500 },
     subtextStyle: { color: t.inkSoft, fontSize: 15 },
   },
   legend: {
-    data: TIME_OF_DAY,
+    data: periods,
     bottom: 20,
     textStyle: { color: t.inkSoft, fontSize: 15 },
     itemWidth: 16,
@@ -114,7 +113,7 @@ chart.setOption({
     max: 360,
     interval: 45,
     startAngle: 90,
-    clockwise: false,
+    clockwise: true,
     axisLabel: {
       color: t.inkSoft,
       fontSize: 14,
@@ -127,7 +126,7 @@ chart.setOption({
   radiusAxis: {
     type: "value",
     min: 0,
-    name: "Wind speed (m/s)",
+    name: RADIUS,
     nameGap: 42,
     nameTextStyle: { color: t.inkSoft, fontSize: 14 },
     axisLabel: { color: t.inkSoft, fontSize: 13 },
