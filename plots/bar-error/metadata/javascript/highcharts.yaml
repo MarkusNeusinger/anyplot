@@ -2,136 +2,123 @@ library: highcharts
 language: javascript
 specification_id: bar-error
 created: '2026-09-02T12:14:10Z'
-updated: '2026-09-02T12:28:49Z'
+updated: '2026-12-14T19:46:25Z'
 generated_by: claude-sonnet
-workflow_run: 33627656007
+workflow_run: 49375337412
 issue: 2376
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-error/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-error/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-error/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-error/javascript/highcharts/plot-dark.html
-quality_score: 91
+quality_score: 88
 review:
   strengths:
-  - Peak-highlighting (a runtime-brightened variant of the brand green on the Drug
-    B bar) combined with the expanded subtitle callout creates a clear visual focal
-    point — directly addresses the DE-03 'no storytelling' weakness from attempt 1
-  - 'Subtle bar corner radius (borderRadius: 3) is a tasteful refinement beyond the
-    plain rectangular baseline'
-  - Clever, well-documented null-gap composite line series synthesizes error-bar whiskers
-    and caps within the core-bundle-only constraint (no highcharts-more), with cap
-    width derived from the column's own point/group padding geometry rather than a
-    hand-picked constant
-  - 'Full light/dark theme threading: bar and error-bar data colors are identical
-    across both renders, only chrome (grid, ticks, whisker color) adapts'
-  - Realistic, appropriately-scaled enzyme-activity dataset across 6 treatment groups
-    with sensible mean/SD magnitudes
-  - Subtitle clearly states what the error bars represent ("±1 standard deviation"),
-    satisfying the spec's annotation requirement without a redundant single-series
-    legend
+  - Error bars are composed from a single x-anchored null-gap line series with caps
+    sized from the column's own pointPadding/groupPadding, keeping whiskers proportioned
+    to the bars within the core-bundle-only harness
+  - 'Full theme threading: bars identical in both renders, only chrome and the inkSoft
+    whisker color flip; text readable on both backgrounds'
+  - Peak bar emphasised with Highcharts.color().brighten() on the brand green and
+    named in the subtitle, giving a clear focal point without a competing hue
+  - Subtitle states that the error bars show ±1 standard deviation, satisfying the
+    spec's annotation requirement without a redundant single-series legend
+  - Column-role constants above a marked Data block keep the file adaptable to new
+    data
   weaknesses:
-  - 'The peak-highlight color is a runtime-brightened variant of #009E73 rather than
-    a literal Imprint hex — acceptable as an emphasis technique under AI discretion,
-    but a custom-derived tint rather than a palette member, so keep it as the only
-    such deviation'
-  - Only symmetric error bars are demonstrated; the spec's asymmetric (lower, upper)
-    error-bar branch remains unexercised (explicitly optional in the spec, so this
-    is a minor feature-breadth note, not a defect)
-  - Design excellence, while clearly improved, is still fairly restrained overall
-    — an additional layer (e.g. a direct data-label on the highlighted bar, or a slightly
-    more editorial color treatment) could push DE-01 further toward publication-ready
+  - 'Suggestion: the Notes allow asymmetric error bars; a skewed measurement could
+    exercise unequal arms.'
+  - 'Suggestion: a direct value label on the highlighted Drug B bar would let the
+    reader read the peak mean without the grid.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white.
-      Chrome: Bold dark title "bar-error · javascript · highcharts · anyplot.ai" centered at top, softer dark-gray subtitle "Error bars show ±1 standard deviation · Drug B shows the highest mean activity" beneath it. Y-axis titled "Enzyme Activity (U/mg)" with subtle horizontal gridlines every 5 units; x-axis shows six category labels (Control, Drug A–E). All title/subtitle/axis/tick text is clearly dark-on-light and fully readable.
-      Data: Six column bars in brand green (#009E73), except the Drug B bar (the highest mean, ~71.4) which is rendered in a brightened mint-green tint to draw the eye. Each bar carries a dark-gray whisker with horizontal top/bottom caps marking ±1 SD, clearly visible against the light background and proportioned to ~75% of the bar width.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title "bar-error · javascript · highcharts · anyplot.ai" centered at top, softer gray subtitle "Error bars show ±1 standard deviation · Drug B shows the highest mean activity"; rotated y-axis title "Enzyme Activity (U/mg)", ticks 0–85 every 5, subtle horizontal grid; x labels Control, Drug A–E. All text dark on light and readable.
+      Data: six #009E73 columns with 3 px rounded tops; Drug B (71.4, the peak) in a brightened mint tint of the same green. Each bar carries a dark-gray whisker with caps at both ends (±1 SD), caps about 75% of the bar width; the axis spans every upper bound (max 76.6).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black.
-      Chrome: Identical layout and text content, now rendered in light ink tones (white title, light-gray subtitle, light-gray axis/tick labels). No dark-on-dark failures — every text element is clearly legible against the near-black surface.
-      Data: Bar colors are unchanged from the light render — base bars remain #009E73, the Drug B highlight remains the same brightened mint tint — confirming data colors are identical across themes. Only the error-bar whisker/cap color adapts, shifting to a light gray appropriate for the dark surface (still clearly distinguishable from the near-black background and from the green bars).
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: same layout; title in light ink, subtitle, axis title and ticks in light gray; grid subtle dark gray. No dark-on-dark text.
+      Data: bar colors identical to the light render (#009E73 plus the same mint peak tint); whiskers and caps flip to light gray and stand out against both the bars and the page.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set via tokens; readable in both themes;
-          title comfortably narrow (~30% width), no overflow
+        comment: Font sizes set explicitly (22 px title, 16 px axis title, 14 px ticks/subtitle);
+          every label readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between text, bars, or error bars
+        comment: No text collisions; error bars sit cleanly over the bar ends
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bars and error-bar whiskers/caps clearly visible and appropriately
-          sized for 6 categories
+        comment: Six bars and 2.5 px whiskers with caps clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Good contrast between bars, whiskers, and background in both themes
+        comment: Ink-soft whiskers contrast with the green bars and both backgrounds;
+          no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Balanced margins, plot fills a healthy majority of the canvas, nothing
-          cut off
+        comment: Plot fills the 3200x1800 canvas with balanced margins; nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Y-axis has units (U/mg); categories are self-explanatory
+        comment: Y axis 'Enzyme Activity (U/mg)' with units; category labels self-explanatory
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73, identical across themes; peak-highlight
-          is a brightened tint of the same hue used for emphasis, not a competing
-          hue; chrome is theme-correct in both renders'
+        comment: 'Bars #009E73 (peak bar a brightened tint of the same hue for emphasis),
+          identical in both themes; backgrounds #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
-      score: 15
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Rounded bar corners, brightened peak highlight, and a two-part subtitle
-          callout are clearly above a configured default, though short of full publication-ready
-          polish
+        comment: 'Above baseline: a two-tier title/subtitle hierarchy (ink vs inkSoft)
+          and 3 px rounded bar corners'
       - id: DE-02
         name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: 'Above baseline: borderless columns and caps sized from the columns''
+          own pointPadding/groupPadding at ~75% of bar width'
+      - id: DE-03
+        name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: 'Subtle single-axis gridlines, borderWidth: 0, generous whitespace;
-          refinement visible but not maximal'
-      - id: DE-03
-        name: Data Storytelling
-        score: 5
-        max: 6
-        passed: true
-        comment: Highlighted peak bar plus explicit subtitle callout ('Drug B shows
-          the highest mean activity') gives the viewer an immediate, clear focal point
+        comment: 'Self-chosen focal point: the peak Drug B bar in a brightened tint
+          plus the subtitle naming it'
     spec_compliance:
       score: 15
       max: 15
@@ -141,50 +128,53 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Column chart with error bars, correct type
+        comment: Vertical column chart with error bars, the requested type
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Visible caps, legend/annotation via subtitle, consistent bar/error
-          styling all present
+        comment: Visible caps at both ends (C2), subtitle names '±1 standard deviation'
+          (C3), one bar width and even gaps with Control first (C4), zero baseline
+          spanning every error bar (C1)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Categories on X, enzyme activity on Y, all 6 groups visible
+        comment: Categories on x, activity on y from 0 to 85, covering every upper
+          bound (max 76.6)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exactly matches spec; legend correctly omitted for the
-          single data series
+        comment: Title in the mandated format; single series, legend correctly replaced
+          by the subtitle annotation
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Varying means and SD magnitudes across 6 groups; symmetric-only,
-          asymmetric variant unexercised (optional per spec)
+        comment: Six groups with varied means and SD magnitudes; asymmetric bars are
+          optional and not required
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible pharmacology/enzyme-assay scenario
+        comment: Neutral enzyme-assay treatment comparison
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Enzyme activity (U/mg) values and SDs are realistic and proportionate
+        comment: Activities 42–71 U/mg with SDs 4–7 U/mg are plausible; no Check values
+          in the spec
     code_quality:
       score: 10
       max: 10
@@ -194,34 +184,35 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, linear imports/data/chart structure
+        comment: 'Top to bottom: tokens, column constants, Data block, derived arrays,
+          chart call; no functions'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic, hard-coded data
+        comment: Hard-coded deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only the Highcharts global is used
+        comment: Only the Highcharts global and tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, well-commented, no fake functionality
+        comment: 'Composite line series is justified: errorbar lives in highcharts-more,
+          which the harness does not load'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Mounts into #container, animation disabled, credits disabled, current
-          API'
+        comment: 'Renders into #container, animation off, credits off, current API'
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -229,22 +220,29 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Correctly composes the error-bar visualization within the core-bundle
-          constraint using standard column + line series
+        comment: Idiomatic column series with pointPadding/groupPadding, per-point
+          color objects, Highcharts.color() for the tint
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: Null-gap composite line series with cap width derived from the column's
-          own pointPadding/groupPadding geometry is a Highcharts-specific technique
+        passed: false
+        comment: Highcharts.color().brighten() derives the emphasis tint; null-gap
+          x-anchored line points compose whiskers within the core bundle
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-14T19:43:01Z'
 impl_tags:
   dependencies: []
   techniques:
   - error-bars
+  - highlighting
+  - subtitle-annotation
   patterns:
-  - iteration-over-groups
+  - explicit-data
+  - column-constants
   dataprep: []
   styling:
-  - peak-highlighting
+  - theme-adaptive
+  - minimal-chrome
