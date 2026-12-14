@@ -174,12 +174,21 @@ chart.setOption({
   animation: false,
   backgroundColor: "transparent",
   color: t.palette,
-  title: {
-    text: titleText,
-    left: "center",
-    top: 30,
-    textStyle: { color: t.ink, fontSize: titleFontSize, fontWeight: "medium" },
-  },
+  title: [
+    {
+      text: titleText,
+      left: "center",
+      top: 30,
+      textStyle: { color: t.ink, fontSize: titleFontSize, fontWeight: "medium" },
+    },
+    {
+      // colour-bar title: the variable name above the numeric end labels
+      text: DENSITY,
+      right: 70,
+      top: size.height / 2 - 150,
+      textStyle: { color: t.ink, fontSize: TITLE_FONT, fontWeight: "medium" },
+    },
+  ],
   tooltip: {
     trigger: "item",
     formatter: (params) => {
@@ -202,9 +211,10 @@ chart.setOption({
     max: densityMax > densityMin ? densityMax : densityMin + 1,
     inRange: { color: densityRamp },
     orient: "vertical",
-    right: 40,
+    right: 110,
     top: "middle",
-    text: [`${DENSITY}: high`, "low"],
+    text: [densityMax.toFixed(2), densityMin.toFixed(2)],
+    formatter: (v) => Number(v).toFixed(2),
     textStyle: { color: t.ink, fontSize: 15 },
     itemWidth: 18,
     itemHeight: 180,
