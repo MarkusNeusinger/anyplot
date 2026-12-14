@@ -1,153 +1,121 @@
 // anyplot.ai
 // frontier-efficient: Efficient Frontier for Portfolio Optimization
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 87/100 | Created: 2026-09-02
+// Library: Highcharts | Node
+// License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
+// Quality: pending | Created: 2026-09-02
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: simulated 6-asset universe (mean/annualized return, volatility) --
-const assets = [
-  { name: "US Equities", mu: 0.1, sigma: 0.16 },
-  { name: "Intl Equities", mu: 0.085, sigma: 0.19 },
-  { name: "Corporate Bonds", mu: 0.045, sigma: 0.07 },
-  { name: "Government Bonds", mu: 0.03, sigma: 0.05 },
-  { name: "REITs", mu: 0.075, sigma: 0.2 },
-  { name: "Commodities", mu: 0.05, sigma: 0.22 },
-];
+// Constants
+const RISK_FREE_RATE = 2; // percent per year, the origin of the capital market line
 
-// Fixed correlation matrix (symmetric, unit diagonal)
-const correlation = [
-  [1.0, 0.75, 0.15, 0.05, 0.55, 0.25],
-  [0.75, 1.0, 0.1, 0.0, 0.5, 0.3],
-  [0.15, 0.1, 1.0, 0.8, 0.2, 0.05],
-  [0.05, 0.0, 0.8, 1.0, 0.1, 0.0],
-  [0.55, 0.5, 0.2, 0.1, 1.0, 0.35],
-  [0.25, 0.3, 0.05, 0.0, 0.35, 1.0],
-];
+// Columns: set these to your data's column names
+const RISK = "Risk (Annualized Std. Dev., %)"; // role: risk
+const RETURN = "Expected Return (Annualized, %)"; // role: return
 
-const n = assets.length;
-const covariance = Array.from({ length: n }, (_, i) =>
-  Array.from(
-    { length: n },
-    (_, j) => correlation[i][j] * assets[i].sigma * assets[j].sigma,
-  ),
-);
-
-const riskFreeRate = 0.02;
-
-// Deterministic LCG PRNG (no seeded RNG available in the browser)
-let seed = 42;
-function rand() {
-  seed = (seed * 1664525 + 1013904223) % 4294967296;
-  return seed / 4294967296;
-}
-
-// Long-only random weights via normalized exponential draws (Dirichlet-like)
-function randomWeights() {
-  const draws = Array.from({ length: n }, () => -Math.log(1 - rand()));
-  const total = draws.reduce((a, b) => a + b, 0);
-  return draws.map((d) => d / total);
-}
-
-function portfolioReturn(w) {
-  return w.reduce((sum, wi, i) => sum + wi * assets[i].mu, 0);
-}
-
-function portfolioRisk(w) {
-  let variance = 0;
-  for (let i = 0; i < n; i++) {
-    for (let j = 0; j < n; j++) {
-      variance += w[i] * w[j] * covariance[i][j];
-    }
+// Data: replace this block with your own portfolios, one object per row
+// (simulated long-only portfolios of a 6-asset universe)
+const data = (() => {
+  const rows = [];
+  const mu = [0.1, 0.085, 0.045, 0.03, 0.075, 0.05];
+  const sigma = [0.16, 0.19, 0.07, 0.05, 0.2, 0.22];
+  const correlation = [
+    [1.0, 0.75, 0.15, 0.05, 0.55, 0.25],
+    [0.75, 1.0, 0.1, 0.0, 0.5, 0.3],
+    [0.15, 0.1, 1.0, 0.8, 0.2, 0.05],
+    [0.05, 0.0, 0.8, 1.0, 0.1, 0.0],
+    [0.55, 0.5, 0.2, 0.1, 1.0, 0.35],
+    [0.25, 0.3, 0.05, 0.0, 0.35, 1.0],
+  ];
+  // Deterministic LCG (the browser has no seeded RNG)
+  let seed = 42;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) % 4294967296;
+    return seed / 4294967296;
+  };
+  for (let k = 0; k < 400; k++) {
+    // Dirichlet-like weights from normalized exponential draws
+    const draws = mu.map(() => -Math.log(1 - rand()));
+    const total = draws.reduce((a, b) => a + b, 0);
+    const w = draws.map((d) => d / total);
+    let variance = 0;
+    w.forEach((wi, i) =>
+      w.forEach((wj, j) => {
+        variance += wi * wj * correlation[i][j] * sigma[i] * sigma[j];
+      }),
+    );
+    rows.push({
+      [RISK]: Math.sqrt(variance) * 100,
+      [RETURN]: w.reduce((sum, wi, i) => sum + wi * mu[i], 0) * 100,
+    });
   }
-  return Math.sqrt(variance);
-}
+  return rows;
+})();
 
-const PORTFOLIO_COUNT = 400;
-const portfolios = [];
-for (let k = 0; k < PORTFOLIO_COUNT; k++) {
-  const w = randomWeights();
-  const risk = portfolioRisk(w);
-  const ret = portfolioReturn(w);
-  const sharpe = (ret - riskFreeRate) / risk;
-  portfolios.push({ risk, ret, sharpe });
-}
+// Plot: reads only data and the constants above
+const round2 = (v) => Number(v.toFixed(2));
+const portfolios = data
+  .filter((d) => d[RISK] != null && d[RETURN] != null)
+  .map((d) => ({
+    x: d[RISK],
+    y: d[RETURN],
+    sharpe: (d[RETURN] - RISK_FREE_RATE) / d[RISK],
+  }));
 
-// Pareto-efficient upper boundary: sort by risk, keep strictly-increasing return
-const sortedByRisk = [...portfolios].sort((a, b) => a.risk - b.risk);
+// Efficient frontier: sort by risk, keep every portfolio that raises the return
 const frontier = [];
-let bestReturnSoFar = -Infinity;
-for (const p of sortedByRisk) {
-  if (p.ret > bestReturnSoFar) {
+let bestReturn = -Infinity;
+for (const p of [...portfolios].sort((a, b) => a.x - b.x)) {
+  if (p.y > bestReturn) {
     frontier.push(p);
-    bestReturnSoFar = p.ret;
+    bestReturn = p.y;
   }
 }
+const minVariance = frontier[0];
+const maxSharpe = portfolios.reduce((a, p) => (p.sharpe > a.sharpe ? p : a));
 
-const minVariancePortfolio = frontier[0];
-const maxSharpePortfolio = portfolios.reduce((best, p) =>
-  p.sharpe > best.sharpe ? p : best,
-);
+// Capital market line: from the risk-free rate through the tangency portfolio
+const cmlSlope = (maxSharpe.y - RISK_FREE_RATE) / maxSharpe.x;
+const cmlEndRisk = frontier[frontier.length - 1].x * 1.15;
 
-// Capital market line: risk-free rate tangent through the max-Sharpe portfolio
-const cmlSlope =
-  (maxSharpePortfolio.ret - riskFreeRate) / maxSharpePortfolio.risk;
-const cmlMaxRisk = frontier[frontier.length - 1].risk * 1.15;
-
-// Color-code the random-portfolio cloud by Sharpe ratio (imprint_seq gradient),
-// returned as an rgba() string so alpha can vary per point.
-function lerpHex(a, b, frac, alpha) {
-  const ah = parseInt(a.slice(1), 16);
-  const bh = parseInt(b.slice(1), 16);
-  const ar = (ah >> 16) & 0xff,
-    ag = (ah >> 8) & 0xff,
-    ab = ah & 0xff;
-  const br = (bh >> 16) & 0xff,
-    bg = (bh >> 8) & 0xff,
-    bb = bh & 0xff;
-  const rr = Math.round(ar + (br - ar) * frac);
-  const rg = Math.round(ag + (bg - ag) * frac);
-  const rb = Math.round(ab + (bb - ab) * frac);
-  return `rgba(${rr}, ${rg}, ${rb}, ${alpha})`;
-}
-
+// The dense core of the cloud gets smaller, lighter markers so the frontier reads
+const risks = portfolios.map((p) => p.x).sort((a, b) => a - b);
+const coreLow = risks[Math.floor(risks.length * 0.2)];
+const coreHigh = risks[Math.floor(risks.length * 0.8)];
 const sharpeValues = portfolios.map((p) => p.sharpe);
 const sharpeMin = Math.min(...sharpeValues);
 const sharpeMax = Math.max(...sharpeValues);
 
-// Risk band where the random-portfolio cloud clumps most densely — thin it
-// out with a smaller radius and lower opacity so the frontier still reads.
-const DENSE_BAND_MIN = 8;
-const DENSE_BAND_MAX = 14;
+// Imprint marks ramp: interpolate t.seqMarks [position, hex] stops at frac
+const rampColor = (frac) => {
+  const stops = t.seqMarks;
+  let i = 1;
+  while (i < stops.length - 1 && frac > stops[i][0]) i++;
+  const [p0, c0] = stops[i - 1];
+  const [p1, c1] = stops[i];
+  const f = Math.min(1, Math.max(0, (frac - p0) / (p1 - p0)));
+  const ch = (hex, s) => parseInt(hex.slice(s, s + 2), 16);
+  const mix = (s) => Math.round(ch(c0, s) + (ch(c1, s) - ch(c0, s)) * f);
+  return `rgb(${mix(1)}, ${mix(3)}, ${mix(5)})`;
+};
 
-const cloudData = portfolios.map((p) => {
-  const frac = (p.sharpe - sharpeMin) / (sharpeMax - sharpeMin);
-  const xPct = Number((p.risk * 100).toFixed(2));
-  const inDenseBand = xPct >= DENSE_BAND_MIN && xPct <= DENSE_BAND_MAX;
-  return {
-    x: xPct,
-    y: Number((p.ret * 100).toFixed(2)),
-    sharpe: Number(p.sharpe.toFixed(2)),
-    color: lerpHex(t.seq[0], t.seq[1], frac, inDenseBand ? 0.5 : 0.75),
-    marker: inDenseBand ? { radius: 3 } : undefined,
-  };
-});
+const cloudData = portfolios.map((p) => ({
+  x: round2(p.x),
+  y: round2(p.y),
+  sharpe: round2(p.sharpe),
+  color: rampColor((p.sharpe - sharpeMin) / (sharpeMax - sharpeMin)),
+  marker: p.x >= coreLow && p.x <= coreHigh ? { radius: 3 } : undefined,
+}));
 
-const frontierData = frontier.map((p) => [
-  Number((p.risk * 100).toFixed(2)),
-  Number((p.ret * 100).toFixed(2)),
-]);
+const labelStyle = {
+  color: t.ink,
+  fontSize: "14px",
+  textOutline: "none",
+  fontWeight: "600",
+};
 
-const cmlData = [
-  [0, riskFreeRate * 100],
-  [
-    Number((cmlMaxRisk * 100).toFixed(2)),
-    Number(((riskFreeRate + cmlSlope * cmlMaxRisk) * 100).toFixed(2)),
-  ],
-];
-
-// --- Chart -------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "scatter",
     backgroundColor: "transparent",
@@ -165,10 +133,7 @@ Highcharts.chart("container", {
     style: { color: t.inkSoft, fontSize: "14px" },
   },
   xAxis: {
-    title: {
-      text: "Risk (Annualized Std. Dev., %)",
-      style: { color: t.inkSoft, fontSize: "16px" },
-    },
+    title: { text: RISK, style: { color: t.inkSoft, fontSize: "16px" } },
     min: 0,
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
@@ -180,10 +145,7 @@ Highcharts.chart("container", {
     },
   },
   yAxis: {
-    title: {
-      text: "Expected Return (Annualized, %)",
-      style: { color: t.inkSoft, fontSize: "16px" },
-    },
+    title: { text: RETURN, style: { color: t.inkSoft, fontSize: "16px" } },
     min: 0,
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
@@ -216,13 +178,14 @@ Highcharts.chart("container", {
       name: "Simulated portfolios",
       type: "scatter",
       data: cloudData,
+      opacity: 0.7,
       marker: { radius: 4 },
       showInLegend: false,
     },
     {
       name: "Efficient frontier",
       type: "spline",
-      data: frontierData,
+      data: frontier.map((p) => [round2(p.x), round2(p.y)]),
       color: t.palette[0],
       lineWidth: 3.5,
       marker: { enabled: false },
@@ -231,7 +194,10 @@ Highcharts.chart("container", {
     {
       name: "Capital market line",
       type: "line",
-      data: cmlData,
+      data: [
+        [0, RISK_FREE_RATE],
+        [round2(cmlEndRisk), round2(RISK_FREE_RATE + cmlSlope * cmlEndRisk)],
+      ],
       color: t.palette[3],
       dashStyle: "Dash",
       lineWidth: 2.5,
@@ -241,48 +207,28 @@ Highcharts.chart("container", {
     {
       name: "Minimum variance portfolio",
       type: "scatter",
-      data: [
-        {
-          x: Number((minVariancePortfolio.risk * 100).toFixed(2)),
-          y: Number((minVariancePortfolio.ret * 100).toFixed(2)),
-        },
-      ],
+      data: [{ x: round2(minVariance.x), y: round2(minVariance.y) }],
       color: t.palette[1],
       marker: { symbol: "triangle", radius: 9, lineColor: t.ink, lineWidth: 1 },
       dataLabels: {
         enabled: true,
         format: "Min Variance",
         y: 26,
-        style: {
-          color: t.ink,
-          fontSize: "14px",
-          textOutline: "none",
-          fontWeight: "600",
-        },
+        style: labelStyle,
       },
       zIndex: 4,
     },
     {
       name: "Max Sharpe (tangency) portfolio",
       type: "scatter",
-      data: [
-        {
-          x: Number((maxSharpePortfolio.risk * 100).toFixed(2)),
-          y: Number((maxSharpePortfolio.ret * 100).toFixed(2)),
-        },
-      ],
+      data: [{ x: round2(maxSharpe.x), y: round2(maxSharpe.y) }],
       color: t.palette[2],
       marker: { symbol: "diamond", radius: 9, lineColor: t.ink, lineWidth: 1 },
       dataLabels: {
         enabled: true,
         format: "Max Sharpe",
         y: -20,
-        style: {
-          color: t.ink,
-          fontSize: "14px",
-          textOutline: "none",
-          fontWeight: "600",
-        },
+        style: labelStyle,
       },
       zIndex: 4,
     },
