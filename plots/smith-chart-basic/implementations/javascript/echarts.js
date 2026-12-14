@@ -1,16 +1,38 @@
 // anyplot.ai
 // smith-chart-basic: Smith Chart for RF/Impedance
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 91/100 | Created: 2026-09-02
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 82/100 | Updated: 2026-12-14
 
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
 
+// --- Columns ---------------------------------------------------------------
+const FREQUENCY = "Frequency (Hz)"; // role: frequency
+const Z_REAL = "Resistance (Ω)"; // role: z_real
+const Z_IMAG = "Reactance (Ω)"; // role: z_imag
+
+// --- Constants -------------------------------------------------------------
+const Z0 = 50; // reference impedance in ohms
+
+// Data: replace this block with your own measurements, one object per row
+const data = Array.from({ length: 13 }, (_, i) => {
+  const freqHz = 1e9 + (4e9 * i) / 12;
+  // series R-L-C antenna feed: skin-effect-like resistance rise, 4 nH and 1 pF
+  const reactance = 2 * Math.PI * freqHz * 4e-9 - 1 / (2 * Math.PI * freqHz * 1e-12);
+  return {
+    [FREQUENCY]: freqHz,
+    [Z_REAL]: 20 + 3 * Math.sqrt(freqHz / 1e9),
+    [Z_IMAG]: reactance,
+  };
+});
+
+// Plot: reads only data and the constants above
+
 // --- Smith chart grid: constant-resistance circles + constant-reactance arcs ---
 // All grid curves live in the reflection-coefficient (gamma) plane, where the
 // chart boundary |gamma| = 1 is itself the r = 0 resistance circle.
-const SEGMENTS = 120;
+const SEGMENTS = 1440; // fine enough that clipped reactance arcs reach the boundary
 
 function resistanceCircle(r) {
   const cx = r / (1 + r);
@@ -75,49 +97,33 @@ const reactanceLabelData = [
   }),
 ];
 
-// --- Impedance locus: series R-L-C antenna feed, swept 1-5 GHz -------------
-const z0 = 50;
-const inductanceH = 4e-9; // 4 nH series feed inductance
-const capacitanceF = 1e-12; // 1 pF series feed capacitance
-const numPoints = 13;
-const freqStartHz = 1e9;
-const freqEndHz = 5e9;
-
-const locus = [];
-for (let i = 0; i < numPoints; i++) {
-  const freqHz = freqStartHz + ((freqEndHz - freqStartHz) * i) / (numPoints - 1);
-  const resistance = 20 + 3 * Math.sqrt(freqHz / 1e9); // skin-effect-like rise
-  const reactance =
-    2 * Math.PI * freqHz * inductanceH - 1 / (2 * Math.PI * freqHz * capacitanceF);
-  const zRe = resistance / z0;
-  const zIm = reactance / z0;
-
-  // gamma = (z - 1) / (z + 1), complex division
+// --- Impedance locus --------------------------------------------------------
+const gammaPoints = data.map((d) => {
+  // normalize to Z0, then gamma = (z - 1) / (z + 1), complex division
+  const zRe = d[Z_REAL] / Z0;
+  const zIm = d[Z_IMAG] / Z0;
   const a = zRe - 1;
-  const b = zIm;
   const c = zRe + 1;
-  const d = zIm;
-  const denomSq = c * c + d * d;
-  const gammaRe = (a * c + b * d) / denomSq;
-  const gammaIm = (b * c - a * d) / denomSq;
+  const denomSq = c * c + zIm * zIm;
+  return [(a * c + zIm * zIm) / denomSq, (zIm * c - a * zIm) / denomSq];
+});
 
-  locus.push({ freqGHz: freqHz / 1e9, point: [gammaRe, gammaIm] });
-}
-
-const locusPoints = locus.map((d) => d.point);
-const labeledIndices = [0, 4, 8, numPoints - 1];
+const lastIdx = data.length - 1;
+const labeledIndices = [0, 1, 2, 3].map((k) => Math.round((k * lastIdx) / 3));
 const freqLabelData = labeledIndices.map((idx) => {
-  const { freqGHz, point } = locus[idx];
-  const [x, y] = point;
+  const [x, y] = gammaPoints[idx];
   const norm = Math.sqrt(x * x + y * y) || 1;
+  // Points near the |gamma| = 1 boundary take their label on the inside, so the
+  // boundary stroke never crosses the text.
+  const side = norm > 0.8 ? -1 : 1;
   return {
-    value: point,
+    value: [x, y],
     label: {
       show: true,
-      formatter: `${freqGHz.toFixed(1)} GHz`,
+      formatter: `${(data[idx][FREQUENCY] / 1e9).toFixed(1)} GHz`,
       color: t.ink,
       fontSize: 17,
-      offset: [(x / norm) * 46, -(y / norm) * 46],
+      offset: [side * (x / norm) * 46, -side * (y / norm) * 46],
     },
   };
 });
@@ -154,7 +160,7 @@ chart.setOption({
   backgroundColor: "transparent",
   title: {
     text: "smith-chart-basic · javascript · echarts · anyplot.ai",
-    subtext: "Antenna feed impedance, 1-5 GHz · normalized to Z0 = 50 Ω",
+    subtext: `Antenna feed impedance, 1-5 GHz · normalized to Z0 = ${Z0} Ω`,
     left: "center",
     textStyle: { color: t.ink, fontSize: 22 },
     subtextStyle: { color: t.inkSoft, fontSize: 15 },
@@ -193,7 +199,7 @@ chart.setOption({
     {
       type: "line",
       name: "S11 locus",
-      data: locusPoints,
+      data: gammaPoints,
       symbol: "circle",
       symbolSize: 11,
       lineStyle: { color: t.palette[0], width: 4 },
