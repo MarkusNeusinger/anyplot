@@ -4,11 +4,11 @@
 // Quality: 80/100 | Updated: 2026-12-14
 //# anyplot-orientation: square
 
-// Highcharts' dependency-wheel / sankey chord series lives in an add-on module
-// that is not vendored — only the core bundle (with its SVGRenderer) is loaded.
-// So we build a genuine chord diagram natively with `chart.renderer`: annular
-// arcs for each continent and quadratic-bezier ribbons (width ∝ flow) for the
-// migration links. No other charting library is used.
+// The core Highcharts bundle has no chord series (dependency-wheel is an
+// add-on module), so the diagram is built from core `line` series on a
+// unit-circle plane: each entity's arc is one thick line along the circle and
+// each flow is one curved line whose stroke width equals its sub-arc width.
+// Highcharts draws, hovers and themes every mark.
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -53,9 +53,7 @@ const data = [
 ];
 
 // Plot: reads only data and the constants above
-const labels = [
-  ...new Set(data.flatMap((d) => [d[SOURCE], d[TARGET]])),
-];
+const labels = [...new Set(data.flatMap((d) => [d[SOURCE], d[TARGET]]))];
 const n = labels.length;
 // matrix[i][j] = flow FROM labels[i] TO labels[j]; absent pairs are 0.
 const matrix = labels.map((a) =>
@@ -66,45 +64,135 @@ const matrix = labels.map((a) =>
   ),
 );
 
-// Each continent is an abstract category, so the Imprint palette is used in
-// canonical order — Africa = brand green (palette[0]).
+// Each continent is an abstract category: Imprint palette in canonical order.
 const groupColor = (i) => t.palette[i % t.palette.length];
 
-// --- Angular layout (d3-chord convention) -----------------------------------
-// Group i's arc length is proportional to its total outgoing flow (row sum).
-// Within that arc, a sub-arc of width matrix[i][j] is reserved for the link to
-// j; the ribbon for pair (i,j) joins sub[i][j] on arc i with sub[j][i] on arc j.
-const GAP = 0.045; // radians of padding between adjacent group arcs
+// Angular layout (d3-chord convention): arc i spans its outgoing flow, split
+// into one sub-arc per target; the flow i→j is anchored at the centre of
+// sub[i][j] on arc i and at the centre of sub[j][i] on arc j.
+const GAP = 0.045; // radians between adjacent arcs
 const rowSum = matrix.map((row) => row.reduce((a, b) => a + b, 0));
 const totalFlow = rowSum.reduce((a, b) => a + b, 0);
-const scale = (2 * Math.PI - n * GAP) / totalFlow;
+const scale = (2 * Math.PI - n * GAP) / totalFlow; // radians per unit of flow
 
 const groups = []; // [startAngle, endAngle] per continent
-const sub = []; // sub[i][j] = [startAngle, endAngle] of the i→j slice on arc i
+const mids = []; // mids[i][j] = centre angle of the i→j sub-arc on arc i
 let angle = -Math.PI / 2; // start at the top, sweep clockwise
 for (let i = 0; i < n; i++) {
-  sub[i] = [];
+  mids[i] = [];
   const gStart = angle;
   for (let j = 0; j < n; j++) {
-    const w = matrix[i][j] * scale;
-    sub[i][j] = [angle, angle + w];
-    angle += w;
+    mids[i][j] = angle + (matrix[i][j] * scale) / 2;
+    angle += matrix[i][j] * scale;
   }
   groups.push([gStart, angle]);
   angle += GAP;
 }
 
-// --- Build the chart shell, then draw with the SVG renderer ------------------
+// Geometry: a square plot area holds the plane [-LIM, LIM]²; pxPerUnit turns
+// radians-at-ring-radius into stroke widths so ribbon ends match their sub-arcs.
+const MARGIN = 60;
+const TOP = 96;
+const side = window.ANYPLOT_SIZE.width - 2 * MARGIN;
+const LIM = 1.2;
+const pxPerUnit = side / (2 * LIM);
+const R_OUT = 1.0;
+const BAND = 0.1; // arc band thickness in plane units
+const R_RIB = R_OUT - BAND; // ribbons start at the inner edge of the band
+const R_MID = R_OUT - BAND / 2;
+
+const at = (a, r) => ({ x: r * Math.cos(a), y: -r * Math.sin(a) });
+const sample = (steps, fn) =>
+  Array.from({ length: steps + 1 }, (_, k) => fn(k / steps));
+
+// One arc band per continent: a thick butt-capped line along the circle.
+const arcSeries = labels.map((name, i) => {
+  const [a0, a1] = groups[i];
+  return {
+    type: "line",
+    name,
+    color: groupColor(i),
+    lineWidth: BAND * pxPerUnit,
+    linecap: "butt",
+    zIndex: 3,
+    data: sample(Math.max(8, Math.ceil((a1 - a0) / 0.03)), (u) =>
+      at(a0 + u * (a1 - a0), R_MID),
+    ),
+    tooltip: {
+      headerFormat: "",
+      pointFormat: `<b>${name}</b>: ${rowSum[i]}k outgoing`,
+    },
+  };
+});
+
+// One curved line per directed flow, coloured by its origin; the stroke width
+// is the flow's sub-arc width at the ring, so width ∝ flow at both ends.
+const flowSeries = [];
+for (let i = 0; i < n; i++) {
+  for (let j = 0; j < n; j++) {
+    if (i === j || matrix[i][j] === 0) continue;
+    const p0 = at(mids[i][j], R_RIB);
+    const p2 = at(mids[j][i], R_RIB);
+    flowSeries.push({
+      type: "line",
+      name: `${labels[i]} → ${labels[j]}`,
+      color: groupColor(i),
+      opacity: 0.6,
+      lineWidth: matrix[i][j] * scale * R_RIB * pxPerUnit,
+      linecap: "butt",
+      zIndex: 1,
+      data: sample(40, (u) => ({
+        x: (1 - u) * (1 - u) * p0.x + u * u * p2.x,
+        y: (1 - u) * (1 - u) * p0.y + u * u * p2.y,
+      })),
+      tooltip: {
+        headerFormat: "",
+        pointFormat: `<b>${labels[i]} → ${labels[j]}</b>: ${matrix[i][j]}k`,
+      },
+    });
+  }
+}
+// Draw the widest flows first so thin ones stay visible on top.
+flowSeries.sort((a, b) => b.lineWidth - a.lineWidth);
+
+// Entity labels: one invisible point per arc, label aligned by quadrant.
+const labelSeries = {
+  type: "scatter",
+  name: "Entities",
+  marker: { enabled: false, states: { hover: { enabled: false } } },
+  enableMouseTracking: false,
+  zIndex: 4,
+  data: labels.map((name, i) => {
+    const mid = (groups[i][0] + groups[i][1]) / 2;
+    const cosM = Math.cos(mid);
+    const align = Math.abs(cosM) < 0.25 ? "center" : cosM > 0 ? "left" : "right";
+    return {
+      ...at(mid, R_OUT + 0.04),
+      name,
+      dataLabels: {
+        enabled: true,
+        format: name,
+        align,
+        verticalAlign: Math.sin(mid) < -0.5 ? "bottom" : Math.sin(mid) > 0.5 ? "top" : "middle",
+        crop: false,
+        overflow: "allow",
+        allowOverlap: true,
+        style: { color: t.ink, fontSize: "16px", fontWeight: "600", textOutline: "none" },
+      },
+    };
+  }),
+};
+
 const chart = Highcharts.chart("container", {
   palette: { colorScheme: t.theme },
   chart: {
     backgroundColor: "transparent",
     animation: false,
     style: { fontFamily: "inherit" },
-    marginTop: 96,
-    marginBottom: 60,
-    marginLeft: 60,
-    marginRight: 60,
+    marginTop: TOP,
+    marginLeft: MARGIN,
+    marginRight: MARGIN,
+    marginBottom: window.ANYPLOT_SIZE.height - TOP - side,
   },
   credits: { enabled: false },
   colors: t.palette,
@@ -116,101 +204,27 @@ const chart = Highcharts.chart("container", {
     text: `Annual migration flows between continents — ribbon width ∝ ${VALUE.toLowerCase()}, coloured by origin`,
     style: { color: t.inkSoft, fontSize: "14px" },
   },
-  xAxis: { visible: false },
-  yAxis: { visible: false },
+  xAxis: { visible: false, min: -LIM, max: LIM, startOnTick: false, endOnTick: false },
+  yAxis: { visible: false, min: -LIM, max: LIM, startOnTick: false, endOnTick: false },
   legend: { enabled: false },
-  plotOptions: { series: { animation: false } },
-  series: [],
+  tooltip: { backgroundColor: t.elevatedBg, style: { color: t.ink } },
+  plotOptions: {
+    series: {
+      animation: false,
+      marker: { enabled: false, states: { hover: { enabled: false } } },
+      states: { inactive: { opacity: 1 }, hover: { lineWidthPlus: 0 } },
+      clip: false,
+      stickyTracking: false,
+    },
+  },
+  series: [...flowSeries, ...arcSeries, labelSeries],
 });
 
-// Geometry helpers in pixel space (independent of any axis).
-const cx = chart.plotLeft + chart.plotWidth / 2;
-const cy = chart.plotTop + chart.plotHeight / 2;
-const radiusMax = Math.min(chart.plotWidth, chart.plotHeight) / 2;
-const ro = radiusMax - 116; // outer edge of the arc band
-const ri = ro - 30; // inner edge of the arc band == ribbon anchor radius
-
-const pt = (a, r) => [cx + r * Math.cos(a), cy + r * Math.sin(a)];
-const f = (v) => v.toFixed(2);
-const large = (a0, a1) => (Math.abs(a1 - a0) > Math.PI ? 1 : 0);
-
-// Annular sector (a group's arc band) as an SVG path string.
-function arcBand(a0, a1, rIn, rOut) {
-  const [x0o, y0o] = pt(a0, rOut);
-  const [x1o, y1o] = pt(a1, rOut);
-  const [x1i, y1i] = pt(a1, rIn);
-  const [x0i, y0i] = pt(a0, rIn);
-  const la = large(a0, a1);
-  return (
-    `M ${f(x0o)} ${f(y0o)} A ${f(rOut)} ${f(rOut)} 0 ${la} 1 ${f(x1o)} ${f(y1o)} ` +
-    `L ${f(x1i)} ${f(y1i)} A ${f(rIn)} ${f(rIn)} 0 ${la} 0 ${f(x0i)} ${f(y0i)} Z`
-  );
-}
-
-// Ribbon between two sub-arcs (each [a0,a1]) at radius r, curving through centre.
-function ribbon([si0, si1], [sj0, sj1], r) {
-  const [ax, ay] = pt(si0, r);
-  const [bx, by] = pt(si1, r);
-  const [cxp, cyp] = pt(sj0, r);
-  const [dx, dy] = pt(sj1, r);
-  return (
-    `M ${f(ax)} ${f(ay)} A ${f(r)} ${f(r)} 0 ${large(si0, si1)} 1 ${f(bx)} ${f(by)} ` +
-    `Q ${f(cx)} ${f(cy)} ${f(cxp)} ${f(cyp)} ` +
-    `A ${f(r)} ${f(r)} 0 ${large(sj0, sj1)} 1 ${f(dx)} ${f(dy)} ` +
-    `Q ${f(cx)} ${f(cy)} ${f(ax)} ${f(ay)} Z`
-  );
-}
-
-const g = chart.renderer.g("chord").add();
-
-// Ribbons first (one per unordered pair) so the solid arcs sit on top.
-for (let i = 0; i < n; i++) {
-  for (let j = i + 1; j < n; j++) {
-    if (matrix[i][j] === 0 && matrix[j][i] === 0) continue;
-    // Colour the ribbon by the dominant direction's origin.
-    const src = matrix[i][j] >= matrix[j][i] ? i : j;
-    const color = groupColor(src);
-    const path = chart.renderer
-      .path()
-      .attr({
-        fill: color,
-        "fill-opacity": 0.6,
-        stroke: t.pageBg,
-        "stroke-width": 0.75,
-      })
-      .add(g);
-    path.element.setAttribute("d", ribbon(sub[i][j], sub[j][i], ri));
-    // Honest hover detail for the interactive HTML view (absent from the PNG).
-    const title = document.createElementNS(
-      "http://www.w3.org/2000/svg",
-      "title",
-    );
-    title.textContent =
-      `${labels[i]} → ${labels[j]}: ${matrix[i][j]}k · ` +
-      `${labels[j]} → ${labels[i]}: ${matrix[j][i]}k`;
-    path.element.appendChild(title);
-  }
-}
-
-// Group arcs + radial labels on top.
-for (let i = 0; i < n; i++) {
-  const [a0, a1] = groups[i];
-  const arc = chart.renderer
-    .path()
-    .attr({ fill: groupColor(i), stroke: t.pageBg, "stroke-width": 1.5 })
-    .add(g);
-  arc.element.setAttribute("d", arcBand(a0, a1, ri, ro));
-
-  const mid = (a0 + a1) / 2;
-  const [lx, ly] = pt(mid, ro + 16);
-  const cosM = Math.cos(mid);
-  const align = Math.abs(cosM) < 0.25 ? "center" : cosM > 0 ? "left" : "right";
-  chart.renderer
-    .text(labels[i], lx, ly + 6)
-    .attr({ align })
-    .css({ color: t.ink, fontSize: "16px", fontWeight: "600" })
-    .add(g);
-}
+// The stylesheet gives every graph round caps; ribbons and arcs need flat ends
+// so each stroke ends exactly on its sub-arc.
+chart.series.forEach((s) => {
+  if (s.graph) s.graph.element.style.strokeLinecap = "butt";
+});
 
 // Static-frame timing signal for the harness.
 window.__anyplotReady = true;
