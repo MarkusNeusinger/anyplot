@@ -1,7 +1,7 @@
 // anyplot.ai
 // tree-phylogenetic: Phylogenetic Tree Diagram
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: pending | Created: 2026-09-09
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-14
 
 const t = window.ANYPLOT_TOKENS;
 
