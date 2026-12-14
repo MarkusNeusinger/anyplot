@@ -2,9 +2,9 @@ library: highcharts
 language: javascript
 specification_id: datamatrix-basic
 created: '2026-09-02T00:14:09Z'
-updated: '2026-12-14T21:33:48Z'
+updated: '2026-12-14T21:41:22Z'
 generated_by: claude-sonnet
-workflow_run: 49397186457
+workflow_run: 49398601570
 issue: 3811
 language_version: 22.23.5
 library_version: 13.1.1
@@ -12,43 +12,41 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/datamatri
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/datamatrix-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/datamatrix-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/datamatrix-basic/javascript/highcharts/plot-dark.html
-quality_score: 78
+quality_score: 83
 review:
   strengths:
-  - 'Structurally correct ECC 200 layout: unbroken finder L on the left column and
-    bottom row, alternating clock pattern on the top row and right column, in step
-    with the grid'
-  - 3-module quiet zone exceeds the 1-module minimum and is set off as a distinct
-    tile against the page
-  - 'shape-rendering: crispEdges gives sharp, seamless square modules'
-  - Informative subtitle names the encoded content, module count and ECC level, derived
-    from the data record
-  - Theme-correct chrome in both renders; square canvas fits the symmetric symbol
+  - The module grid is handed to a core Highcharts scatter series as data (one point
+    per dark module, square marker sized to one cell on hidden, reversed axes), so
+    the library draws every module
+  - 'Black modules on a near-white quiet-zone tile in both themes: the symbol stays
+    dark-on-light in the dark render while the page chrome flips correctly'
+  - Axis min/max extended by a 3-module quiet zone and plotBackgroundColor as the
+    tile give a blank margin well above the 1-module minimum
+  - Solid finder L along the left column and bottom row, meeting in the lower left
+    corner, with crisp seamless square modules
+  - Subtitle derived from the data record names the encoded content, the module count
+    and ECC 200
   weaknesses:
-  - 'SC-02 (dark): the symbol is inverted in the dark render: near-white modules (#F0EFE8)
-    on a dark #242420 quiet-zone tile, where the spec''s C3 and C4 ask for black modules
-    on a blank white quiet zone → keep the modules black on a white tile in both themes
-    (a white tile in the dark theme is expected, C6). Likely cause: MODULE_COLOR =
-    t.ink and DM_BG = t.elevatedBg, which both flip with the theme.'
-  - 'LM-01, LM-02 (code): the file draws every module itself with chart.renderer.rect
-    (lines 97–114) beside an empty series: [] (line 78), so no Highcharts series carries
-    the module grid → hand the dark modules to a core series as data, e.g. a scatter
-    series with one point per dark module and a square marker sized to the cell on
-    hidden axes (the heatmap series lives in a module that is not loaded). Likely
-    cause: the SVG renderer loop over DM_MATRIX.'
+  - 'SC-02 (both): the clock pattern breaks alternation at the top-right corner: the
+    top row ends in two adjacent dark modules (columns 14 and 15) and the right column
+    in two adjacent dark modules (rows 14 and 15), because the right column alternates
+    dark on even rows instead of odd rows → the top row light at column 15 and the
+    right column dark on odd rows only (row 0 light, row 14 light), as ISO/IEC 16022
+    places it for an even-sized symbol. Likely cause: the last character of each MODULE_ROWS
+    string is out of phase (row 0 ''…11'', row 14 ''…11'').'
   - 'Suggestion: the SIZE field of the data record ("16x16") is never read; the subtitle
-    could take the size from it or the field could go.'
+    could take the size from it instead of the matrix length.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page; the symbol sits on a slightly brighter elevated quiet-zone tile (#FFFDF6).
-      Chrome: bold title 'datamatrix-basic · javascript · highcharts · anyplot.ai' and muted subtitle 'Encodes: SERIAL:12345678 | 16×16 modules · ECC 200', centered, dark ink, fully readable.
-      Data: 16x16 near-black square modules on a regular grid with crisp edges; solid finder L along the left column and bottom row meeting in the lower-left corner; alternating clock pattern along the top row and right column; 3-module blank quiet zone on all sides. Two-tone, no categorical colors.
+      Background: warm off-white #FAF8F1 page; the plot area is a slightly brighter #FFFDF6 quiet-zone tile, square and centered.
+      Chrome: bold title 'datamatrix-basic · javascript · highcharts · anyplot.ai' and muted subtitle 'Encodes: SERIAL:12345678 | 16×16 modules · ECC 200', centered in dark ink, fully readable.
+      Data: 16x16 near-black (#1A1A17) square modules on a regular grid with sharp edges and no seams; solid finder L on the left column and the bottom row; alternating clock pattern along the top row and right column, except two adjacent dark modules at the right end of the top row and at rows 14–15 of the right column; 3-module blank quiet zone all around. Two-tone, no categorical colors.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 page; quiet-zone tile #242420.
-      Chrome: title and subtitle flip to light ink, fully readable; no dark-on-dark text.
-      Data: identical module layout, but inverted: near-white modules on the dark tile, so the symbol is light-on-dark rather than black on a white quiet zone (SC-02 defect).
+      Background: warm near-black #1A1A17 page; the quiet-zone tile stays near-white #FFFDF6 (permitted by the spec).
+      Chrome: title and subtitle flip to light ink and are fully readable; no dark-on-dark text.
+      Data: identical black modules on the white tile, same layout as light; the symbol is black on white in both themes.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -60,7 +58,7 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title (22px) and subtitle (14px) fully readable in both themes
+        comment: Title 22px and subtitle 14px readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -72,33 +70,32 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Modules crisp, sharp-edged, clearly visible in both renders
+        comment: Modules crisp and seamless, clearly visible in both renders
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Maximal-contrast two-tone, no hue as signal
+        comment: Maximal-contrast black on white, no hue as signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas, centered symbol, nothing clipped
+        comment: Square 2400x2400, symbol centered on its tile, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes (barcode); subtitle names the encoded content, size
-          and ECC level
+        comment: N/A for axes (barcode); subtitle names content, size and ECC level
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Backgrounds #FAF8F1 / #1A1A17, chrome theme-correct; two-tone barcode
-          uses ink tokens, not the categorical palette'
+        comment: 'Page #FAF8F1 / #1A1A17, chrome theme-correct; two-tone symbol, white
+          tile in dark permitted (C6)'
     design_excellence:
       score: 9
       max: 20
@@ -108,16 +105,15 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: 'Style-guide baseline: clean typography and hierarchy, nothing beyond
-          it'
+        comment: Style-guide baseline typography and hierarchy, nothing beyond it
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: 'Beyond baseline: crispEdges rendering leaves no seams between adjacent
-          modules, and the quiet zone is a distinct elevated tile set off from the
-          page'
+        comment: 'Beyond baseline: marker radius tuned to the cell (+0.6 px) so adjacent
+          modules join without seams, and the quiet zone is a distinct tile set off
+          from the page'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -134,27 +130,26 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Single ECC 200 Data Matrix symbol, no unasked layers
+        comment: Single Data Matrix symbol, no unasked layers
       - id: SC-02
         name: Required Features
         score: 3
         max: 4
         passed: false
-        comment: C1 finder L, C2 clock pattern, C4 quiet zone (3 modules) present;
-          C3/C4 black-on-white missed in the dark render (defect line)
+        comment: C1 finder L, C3 black on white, C4 quiet zone present in both renders;
+          C2 clock pattern breaks alternation at the top-right corner (defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Module positions from the symbology, regular grid
+        comment: Module positions from the matrix on a regular grid
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly 'datamatrix-basic · javascript · highcharts · anyplot.ai';
-          legend N/A
+        comment: Title exact; legend N/A
     data_quality:
       score: 15
       max: 15
@@ -170,15 +165,14 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: SERIAL:12345678 — the spec's own neutral industrial-marking example
+        comment: SERIAL:12345678, the spec's own neutral industrial-marking example
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: 16x16 is the ECC 200 size whose 12 data codewords hold
-          ''SERIAL:'' (7) + four digit pairs (4) = 11 codewords plus padding; full
-          scannability not mechanically verified'
+        comment: 16x16 is an ECC 200 size that holds 'SERIAL:' plus four digit pairs;
+          no Check values in the spec; scannability of the data region not verified
     code_quality:
       score: 10
       max: 10
@@ -200,13 +194,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Only ANYPLOT_TOKENS and Highcharts globals
+        comment: Only ANYPLOT_TOKENS, ANYPLOT_SIZE and Highcharts globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; no fake UI
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -214,31 +208,30 @@ review:
         passed: true
         comment: Mount-node contract, animation disabled, no explicit size
     library_mastery:
-      score: 0
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 0
+        score: 4
         max: 5
         passed: false
-        comment: The file draws the data with chart.renderer.rect beside an empty
-          series (defect line)
+        comment: A core scatter series carries the module grid; hidden reversed axes
+          with min/max extended for the quiet zone and plotBackgroundColor as the
+          tile, all declarative config
       - id: LM-02
         name: Distinctive Features
-        score: 0
+        score: 1
         max: 5
         passed: false
-        comment: File draws the data; no Highcharts series feature used (defect line)
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  rendered_at: '2026-12-14T21:30:51Z'
-  drawn_by_file: no_data
+  rendered_at: '2026-12-14T21:37:55Z'
 impl_tags:
   dependencies: []
   techniques:
-  - patches
   - html-export
   patterns:
   - matrix-construction

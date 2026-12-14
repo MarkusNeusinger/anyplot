@@ -1,7 +1,7 @@
 // anyplot.ai
 // dashboard-metrics-tiles: Real-Time Dashboard Tiles
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-14
+// Quality: 87/100 | Updated: 2026-12-14
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -149,6 +149,10 @@ tiles.forEach((d, index) => {
     // during Axis#render(), which the chart skips for visible:false axes, so
     // the chrome is stripped by hand instead.
     yAxis: {
+      min: Math.min(...values),
+      max: Math.max(...values),
+      startOnTick: false,
+      endOnTick: false,
       lineWidth: 0,
       gridLineWidth: 0,
       tickLength: 0,
@@ -172,6 +176,7 @@ tiles.forEach((d, index) => {
         enableMouseTracking: false,
         marker: { enabled: false },
         lineWidth: 2.5,
+        threshold: null,
       },
       area: { fillOpacity: 0.16 },
     },
