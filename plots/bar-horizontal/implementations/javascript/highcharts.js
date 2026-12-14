@@ -5,35 +5,40 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) — most populous countries, ascending ---
-// renders smallest (Mexico) at top to largest (India) at bottom, matching array order.
-const countries = [
-  "Mexico",
-  "Russia",
-  "Bangladesh",
-  "Brazil",
-  "Nigeria",
-  "Pakistan",
-  "Indonesia",
-  "United States",
-  "China",
-  "India",
-];
-const population = [130, 144, 173, 216, 227, 241, 280, 342, 1425, 1441];
+// Columns: set these to your data's column names
+const COUNTRY = "Country"; // role: category
+const POPULATION = "Population (millions)"; // role: value
 
-// Highlight the top-ranked country (India) at full brand-green; mute the rest
-// to a lower-opacity tint of the same hue so the largest value reads as the
-// chart's focal point (spec: "highlight specific bars to draw attention").
-const topIndex = population.length - 1;
+// Data: most populous countries, smallest first (the first row draws at the top)
+const data = [
+  { [COUNTRY]: "Mexico", [POPULATION]: 130 },
+  { [COUNTRY]: "Russia", [POPULATION]: 144 },
+  { [COUNTRY]: "Bangladesh", [POPULATION]: 173 },
+  { [COUNTRY]: "Brazil", [POPULATION]: 216 },
+  { [COUNTRY]: "Nigeria", [POPULATION]: 227 },
+  { [COUNTRY]: "Pakistan", [POPULATION]: 241 },
+  { [COUNTRY]: "Indonesia", [POPULATION]: 280 },
+  { [COUNTRY]: "United States", [POPULATION]: 342 },
+  { [COUNTRY]: "China", [POPULATION]: 1425 },
+  { [COUNTRY]: "India", [POPULATION]: 1441 },
+];
+
+// Plot: reads only data and the constants above
+// The largest value takes the full brand green; the rest share a lower-opacity
+// tint of the same hue so the top-ranked bar is the focal point.
+const values = data.map((d) => d[POPULATION]);
+const topIndex = values.indexOf(Math.max(...values));
 const mutedGreen = Highcharts.color(t.palette[0]).setOpacity(0.5).get();
-const seriesData = population.map((value, i) => ({
+const seriesData = values.map((value, i) => ({
   y: value,
   color: i === topIndex ? t.palette[0] : mutedGreen,
   dataLabels: i === topIndex ? { style: { fontWeight: "700" } } : undefined,
 }));
+const tickStep = 300;
+const axisMax = Math.ceil(Math.max(...values) / tickStep) * tickStep;
 
-// --- Chart -------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "bar",
     backgroundColor: "transparent",
@@ -47,7 +52,7 @@ Highcharts.chart("container", {
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
   xAxis: {
-    categories: countries,
+    categories: data.map((d) => d[COUNTRY]),
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     gridLineColor: "transparent",
@@ -55,11 +60,12 @@ Highcharts.chart("container", {
   },
   yAxis: {
     title: {
-      text: "Population (millions)",
+      text: POPULATION,
       style: { color: t.inkSoft, fontSize: "16px" },
     },
-    max: 1500,
-    tickInterval: 300,
+    min: 0,
+    max: axisMax,
+    tickInterval: tickStep,
     endOnTick: false,
     gridLineColor: t.grid,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
@@ -86,7 +92,7 @@ Highcharts.chart("container", {
   tooltip: { enabled: false },
   series: [
     {
-      name: "Population",
+      name: POPULATION,
       data: seriesData,
     },
   ],
