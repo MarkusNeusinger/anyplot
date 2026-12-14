@@ -1,31 +1,40 @@
 // anyplot.ai
 // chessboard-basic: Chess Board Grid Visualization
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 88/100 | Created: 2026-09-01
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 79/100 | Updated: 2026-12-14
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-const files = ["a", "b", "c", "d", "e", "f", "g", "h"];
-const ranks = ["1", "2", "3", "4", "5", "6", "7", "8"];
+// Columns: set these to your data's column names
+const FILE = "File"; // role: columns
+const RANK = "Rank"; // role: rows
 
-// Only the dark squares are rendered as points — the light squares are the
-// plain page background showing through, so the two-tone contrast comes from
-// the surface rather than a second invented data color. Standard chess
-// coloring puts light squares on h1 and a8, so a square is dark when the
-// file index + rank index is even.
-const darkSquares = [];
-for (let file = 0; file < 8; file++) {
-  for (let rank = 0; rank < 8; rank++) {
-    if ((file + rank) % 2 === 0) {
-      darkSquares.push({ x: file, y: rank, name: files[file] + ranks[rank] });
-    }
+// Data: replace this block with your own records, one row per square
+const data = [];
+for (const file of ["a", "b", "c", "d", "e", "f", "g", "h"]) {
+  for (const rank of ["1", "2", "3", "4", "5", "6", "7", "8"]) {
+    data.push({ [FILE]: file, [RANK]: rank });
   }
 }
 
-// --- Chart -------------------------------------------------------------------
+// Plot: reads only data and the constants above
+const files = [...new Set(data.map((d) => d[FILE]))];
+const ranks = [...new Set(data.map((d) => d[RANK]))];
+
+// Only the dark squares are drawn as points; the light squares are the page
+// background showing through. Standard coloring puts light squares on h1 and
+// a8, so a square is dark when its file index + rank index is even.
+const darkSquares = data
+  .map((d) => ({
+    x: files.indexOf(d[FILE]),
+    y: ranks.indexOf(d[RANK]),
+    name: d[FILE] + d[RANK],
+  }))
+  .filter((p) => (p.x + p.y) % 2 === 0);
+
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "scatter",
     backgroundColor: "transparent",
@@ -33,12 +42,12 @@ Highcharts.chart("container", {
     style: { fontFamily: "inherit" },
     events: {
       load: function () {
-        // Square markers are sized in pixels, not data units, so the exact
-        // tile size is only known once the plot area is laid out. Category
-        // axes reserve 0.5 units of padding on each side by default, so each
-        // of the 8 cells spans plotSize / 9 pixels — size the marker radius
-        // to that so adjacent squares tile edge-to-edge with no gaps.
-        const cell = Math.min(this.plotSizeX, this.plotSizeY) / 9;
+        // Square markers are sized in pixels, so the tile size is known only
+        // once the plot area is laid out. A category axis reserves 0.5 units
+        // of padding on each side, so each cell spans plotSize / (n + 1)
+        // pixels; size the marker to that so squares tile edge to edge.
+        const cell =
+          Math.min(this.plotSizeX / (files.length + 1), this.plotSizeY / (ranks.length + 1));
         this.series[0].points.forEach((point) => {
           point.update({ marker: { radius: cell / 2 } }, false);
         });
@@ -82,9 +91,7 @@ Highcharts.chart("container", {
     {
       name: "Dark squares",
       data: darkSquares,
-      // Semantic exception (default-style-guide.md): wood -> ochre, not the
-      // ordinal-first brand green, so the board reads as an authentic chess
-      // board rather than an abstract checker grid.
+      // Semantic exception (default-style-guide.md): wood -> ochre.
       color: t.palette[3],
       marker: { symbol: "square", radius: 40, lineWidth: 0 },
     },
