@@ -37,209 +37,91 @@ const CORR = LABELS.map((rowName) =>
   LABELS.map((colName) => data.find((d) => d[ROW] === rowName && d[COLUMN] === colName)?.[CORRELATION] ?? null)
 );
 
-// Surface the single strongest off-diagonal pair in each direction, so the
-// reader has a focal point beyond raw color scanning.
-function strongestPair(matrix, n, wantMax) {
-  let best = null;
-  let pair = null;
-  for (let i = 0; i < n; i++) {
-    for (let j = i + 1; j < n; j++) {
-      const v = matrix[i][j];
-      if (v != null && (best === null || (wantMax ? v > best : v < best))) {
-        best = v;
-        pair = [i, j];
-      }
-    }
-  }
-  return pair ? { value: best, pair } : null;
-}
+// Focal points: the strongest positive and negative off-diagonal pair
+const offDiagonal = data.filter((d) => d[ROW] !== d[COLUMN] && d[CORRELATION] != null);
+const STRONGEST_POS = offDiagonal.reduce((a, b) => (b[CORRELATION] > a[CORRELATION] ? b : a));
+const STRONGEST_NEG = offDiagonal.reduce((a, b) => (b[CORRELATION] < a[CORRELATION] ? b : a));
+const isFocal = (d) =>
+  [STRONGEST_POS, STRONGEST_NEG].some(
+    (p) =>
+      (d[ROW] === p[ROW] && d[COLUMN] === p[COLUMN]) || (d[ROW] === p[COLUMN] && d[COLUMN] === p[ROW])
+  );
 
-const STRONGEST_POS = strongestPair(CORR, N, true);
-const STRONGEST_NEG = strongestPair(CORR, N, false);
-
-// Color: the diverging Imprint stops (red -1, page-bg midpoint 0, blue +1)
-function hexToRgb(hex) {
-  return [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
-}
-
-const DIV_LOW = hexToRgb(t.divFields[0][1]);   // negative correlation
-const DIV_MID = hexToRgb(t.divFields[1][1]);   // page bg — zero correlation (theme-adaptive)
-const DIV_HIGH = hexToRgb(t.divFields[2][1]);  // positive correlation
-
-function lerp(a, b, f) {
-  return a + (b - a) * f;
-}
-
-function colorAt(value) {
-  const v = Math.max(-1, Math.min(1, value));
-  const a = v <= 0 ? DIV_LOW : DIV_MID;
-  const b = v <= 0 ? DIV_MID : DIV_HIGH;
-  const f = v <= 0 ? v + 1 : v;
-  return [
-    Math.round(lerp(a[0], b[0], f)),
-    Math.round(lerp(a[1], b[1], f)),
-    Math.round(lerp(a[2], b[2], f)),
-  ];
-}
-
-function cellBg(value) {
-  const [r, g, b] = colorAt(value);
-  return `rgb(${r},${g},${b})`;
-}
-
-// Relative luminance — pick text color for maximum contrast against the fill
-function textColorFor(value) {
-  const [r, g, b] = colorAt(value);
-  const lin = (c) => {
-    const v = c / 255;
+// Cell text switches between dark and light with the cell's lightness
+function textColorFor(hex) {
+  const lin = (i) => {
+    const v = parseInt(hex.slice(i, i + 2), 16) / 255;
     return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
   };
-  const L = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
-  return L > 0.4 ? '#1A1A17' : '#F0EFE8';
+  const L = 0.2126 * lin(1) + 0.7152 * lin(3) + 0.0722 * lin(5);
+  return L > 0.18 ? '#1A1A17' : '#F0EFE8';
 }
 
-// --- Title (fontsize scaled off the 67-char baseline) ----------------------
+// Diverging Imprint stops (red -1, page-bg midpoint 0, blue +1) for the cell fill
+const STOPS = t.divFields;
+function fillAt(value) {
+  const v = Math.max(-1, Math.min(1, value));
+  const f = (v + 1) / 2;
+  const k = f <= STOPS[1][0] ? 0 : 1;
+  const [p0, h0] = STOPS[k];
+  const [p1, h1] = STOPS[k + 1];
+  const u = (f - p0) / (p1 - p0);
+  const ch = (i) => Math.round(parseInt(h0.slice(i, i + 2), 16) * (1 - u) + parseInt(h1.slice(i, i + 2), 16) * u);
+  return '#' + [1, 3, 5].map((i) => ch(i).toString(16).padStart(2, '0')).join('');
+}
+
 const TITLE_TEXT = 'Macroeconomic Indicator Correlations · heatmap-annotated · javascript · highcharts · anyplot.ai';
 const TITLE_FS = Math.max(Math.round(22 * Math.min(1, 67 / TITLE_TEXT.length)), 14);
 
-const drawn = [];
+const MARGIN = { top: 130, right: 130, bottom: 190, left: 180 };
+const CELL = Math.min(
+  (window.ANYPLOT_SIZE.width - MARGIN.left - MARGIN.right) / N,
+  (window.ANYPLOT_SIZE.height - MARGIN.top - MARGIN.bottom) / N
+);
 
-function clearDrawn() {
-  drawn.forEach((el) => {
-    try { el.destroy(); } catch (_err) { /* already gone */ }
-  });
-  drawn.length = 0;
-}
+// A marker symbol that fills its whole w x h box, so a point is one heatmap cell
+Highcharts.SVGRenderer.prototype.symbols.cell = (x, y, w, h) => ['M', x, y, 'L', x + w, y, 'L', x + w, y + h, 'L', x, y + h, 'Z'];
 
-function drawAll() {
-  const ch = this;
-  clearDrawn();
-  const r = ch.renderer;
-
-  const cW = ch.plotWidth / N;
-  const cH = ch.plotHeight / N;
-
-  // Cells + value annotations
-  for (let row = 0; row < N; row++) {
-    for (let col = 0; col < N; col++) {
-      const value = CORR[row][col];
-      if (value == null) continue;
-      const x = ch.plotLeft + col * cW;
-      const y = ch.plotTop + row * cH;
-
-      drawn.push(
-        r.rect(x + 1, y + 1, cW - 2, cH - 2, 3)
-          .attr({ fill: cellBg(value), zIndex: 2 })
-          .add()
-      );
-
-      drawn.push(
-        r.text(value.toFixed(2), x + cW / 2, y + cH / 2 + 6)
-          .attr({ align: 'center', zIndex: 3 })
-          .css({ color: textColorFor(value), fontSize: '18px', fontWeight: '600' })
-          .add()
-      );
-    }
-  }
-
-  // Highlight the strongest positive and negative pair (both symmetric cells)
-  // with an amber focal outline — a storytelling device beyond raw color.
-  function outlineCell(row, col) {
-    const x = ch.plotLeft + col * cW;
-    const y = ch.plotTop + row * cH;
-    drawn.push(
-      r.rect(x + 1, y + 1, cW - 2, cH - 2, 3)
-        .attr({ fill: 'none', stroke: t.amber, 'stroke-width': 3, zIndex: 2.5 })
-        .add()
-    );
-  }
-  [STRONGEST_POS, STRONGEST_NEG].filter(Boolean).forEach(({ pair: [i, j] }) => {
-    outlineCell(i, j);
-    outlineCell(j, i);
-  });
-
-  // Caption calling out the two highlighted pairs by name and value.
-  const fmtPair = (p) => `${LABELS[p.pair[0]]} ↔ ${LABELS[p.pair[1]]}`;
-  const fmtVal = (v) => `${v >= 0 ? '+' : ''}${v.toFixed(2)}`;
-  const caption = [
-    STRONGEST_POS && `Strongest link: ${fmtPair(STRONGEST_POS)} (${fmtVal(STRONGEST_POS.value)})`,
-    STRONGEST_NEG && `Sharpest divide: ${fmtPair(STRONGEST_NEG)} (${fmtVal(STRONGEST_NEG.value)})`,
-  ].filter(Boolean).join('   ·   ');
-  drawn.push(
-    r.text(caption, ch.plotLeft + ch.plotWidth / 2, ch.plotTop - 14)
-      .attr({ align: 'center', zIndex: 3 })
-      .css({ color: t.inkSoft, fontSize: '13px', fontWeight: '500' })
-      .add()
-  );
-
-  // Column labels (bottom, rotated for readability)
-  LABELS.forEach((lbl, col) => {
-    const cx = ch.plotLeft + (col + 0.5) * cW;
-    drawn.push(
-      r.text(lbl, cx, ch.plotTop + ch.plotHeight + 14)
-        .attr({ align: 'right', rotation: -40, zIndex: 3 })
-        .css({ color: t.inkSoft, fontSize: '14px' })
-        .add()
-    );
-  });
-
-  // Row labels (left, right-aligned)
-  LABELS.forEach((lbl, row) => {
-    const cy = ch.plotTop + (row + 0.5) * cH + 5;
-    drawn.push(
-      r.text(lbl, ch.plotLeft - 12, cy)
-        .attr({ align: 'right', zIndex: 3 })
-        .css({ color: t.inkSoft, fontSize: '14px' })
-        .add()
-    );
-  });
-
-  // Diverging colorbar (right of plot area) — top = +1 (blue), bottom = -1 (red)
-  const barX = ch.plotLeft + ch.plotWidth + 26;
-  const barW = 16;
-  const nSeg = 40;
-  const segH = ch.plotHeight / nSeg;
-
-  for (let i = 0; i < nSeg; i++) {
-    const value = 1 - (2 * i) / (nSeg - 1);
-    drawn.push(
-      r.rect(barX, ch.plotTop + i * segH, barW, segH + 0.5)
-        .attr({ fill: cellBg(value), zIndex: 3 })
-        .add()
-    );
-  }
-
-  drawn.push(
-    r.rect(barX, ch.plotTop, barW, ch.plotHeight)
-      .attr({ fill: 'none', stroke: t.inkSoft, 'stroke-width': 1, zIndex: 4 })
-      .add()
-  );
-
-  [[1, 0], [0, 0.5], [-1, 1]].forEach(([value, frac]) => {
-    drawn.push(
-      r.text(value.toFixed(0), barX + barW + 6, ch.plotTop + frac * ch.plotHeight + 4)
-        .attr({ align: 'left', zIndex: 4 })
-        .css({ color: t.inkSoft, fontSize: '13px' })
-        .add()
-    );
-  });
-
-  drawn.push(
-    r.text(CORRELATION, barX + barW / 2, ch.plotTop - 10)
-      .attr({ align: 'center', zIndex: 4 })
-      .css({ color: t.inkSoft, fontSize: '13px' })
-      .add()
-  );
-}
+const fmtPair = (p) => `${p[ROW]} ↔ ${p[COLUMN]}`;
+const fmtVal = (v) => `${v >= 0 ? '+' : ''}${v.toFixed(2)}`;
+const CAPTION =
+  `Strongest link: ${fmtPair(STRONGEST_POS)} (${fmtVal(STRONGEST_POS[CORRELATION])})   ·   ` +
+  `Sharpest divide: ${fmtPair(STRONGEST_NEG)} (${fmtVal(STRONGEST_NEG[CORRELATION])})`;
 
 Highcharts.chart('container', {
   palette: { colorScheme: t.theme },
   chart: {
+    type: 'scatter',
     backgroundColor: 'transparent',
     animation: false,
     style: { fontFamily: 'inherit' },
-    margin: [152, 150, 210, 190],
-    events: { load: drawAll, redraw: drawAll },
+    margin: [MARGIN.top, MARGIN.right, MARGIN.bottom, MARGIN.left],
+    events: {
+      // Colorbar: one gradient rect from the diverging stops, +1 on top
+      load() {
+        const r = this.renderer;
+        const x = this.plotLeft + this.plotWidth + 28;
+        const stops = STOPS.slice().reverse().map(([p, c]) => [1 - p, c]);
+        r.rect(x, this.plotTop, 18, this.plotHeight)
+          .attr({
+            fill: { linearGradient: { x1: 0, y1: 0, x2: 0, y2: 1 }, stops },
+            stroke: t.inkSoft,
+            'stroke-width': 1,
+            zIndex: 5,
+          })
+          .add();
+        [[1, 0], [0, 0.5], [-1, 1]].forEach(([v, f]) => {
+          r.text(String(v), x + 26, this.plotTop + f * this.plotHeight + 5)
+            .css({ color: t.inkSoft, fontSize: '13px' })
+            .attr({ zIndex: 5 })
+            .add();
+        });
+        r.text(CORRELATION, x + 9, this.plotTop - 12)
+          .css({ color: t.inkSoft, fontSize: '13px' })
+          .attr({ align: 'center', zIndex: 5 })
+          .add();
+      },
+    },
   },
   credits: { enabled: false },
   title: {
@@ -247,13 +129,72 @@ Highcharts.chart('container', {
     style: { color: t.ink, fontSize: TITLE_FS + 'px', fontWeight: '600' },
   },
   subtitle: {
-    text: `Pairwise Pearson correlation across ${N} quarterly macroeconomic indicators`,
+    text: `Pairwise Pearson correlation across ${N} quarterly macroeconomic indicators<br/>` +
+      `<span style="font-size:13px">${CAPTION}</span>`,
+    useHTML: false,
     style: { color: t.inkSoft, fontSize: '14px' },
   },
-  xAxis: { visible: false },
-  yAxis: { visible: false, gridLineWidth: 0 },
+  xAxis: {
+    categories: LABELS,
+    min: 0,
+    max: N - 1,
+    tickPositions: LABELS.map((_, i) => i),
+    minPadding: 0,
+    maxPadding: 0,
+    tickWidth: 0,
+    lineWidth: 0,
+    startOnTick: false,
+    endOnTick: false,
+    labels: { rotation: -40, align: 'right', style: { color: t.inkSoft, fontSize: '14px' } },
+  },
+  yAxis: {
+    categories: LABELS,
+    reversed: true,
+    min: 0,
+    max: N - 1,
+    tickPositions: LABELS.map((_, i) => i),
+    minPadding: 0,
+    maxPadding: 0,
+    startOnTick: false,
+    endOnTick: false,
+    gridLineWidth: 0,
+    lineWidth: 0,
+    title: { text: null },
+    labels: { style: { color: t.inkSoft, fontSize: '14px' } },
+  },
   legend: { enabled: false },
   tooltip: { enabled: false },
-  plotOptions: { series: { animation: false } },
-  series: [],
+  plotOptions: {
+    series: { animation: false, states: { hover: { enabled: false }, inactive: { enabled: false } } },
+  },
+  series: [false, true].map((focal) => ({
+    type: 'scatter',
+    name: CORRELATION,
+    showInLegend: false,
+    enableMouseTracking: false,
+    zIndex: focal ? 2 : 1,
+    data: data
+      .filter((d) => d[CORRELATION] != null && isFocal(d) === focal)
+      .map((d) => {
+        const fill = fillAt(d[CORRELATION]);
+        return {
+          x: LABELS.indexOf(d[COLUMN]),
+          y: LABELS.indexOf(d[ROW]),
+          marker: {
+            symbol: 'cell',
+            radius: (CELL - 2) / 2,
+            fillColor: fill,
+            lineWidth: focal ? 3 : 0,
+            lineColor: t.amber,
+          },
+          dataLabels: {
+            enabled: true,
+            verticalAlign: 'middle',
+            y: 0,
+            format: d[CORRELATION].toFixed(2),
+            style: { color: textColorFor(fill), fontSize: '18px', fontWeight: '600', textOutline: 'none' },
+          },
+        };
+      }),
+  })),
 });
