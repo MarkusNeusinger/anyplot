@@ -12,105 +12,112 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-p
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-periodic-table/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-periodic-table/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-periodic-table/javascript/highcharts/plot-dark.html
-quality_score: 87
+quality_score: 72
 review:
   strengths:
-  - Correct canonical periodic table layout (18x7 main body + detached f-block rows
-    with connector lines and Ln/An labels)
-  - imprint_seq colormap correctly implemented from t.seq[0]/t.seq[1] tokens, applied
-    consistently across both renders
-  - Luminance-based dynamic text contrast (WCAG-correct) ensures tile text is readable
-    on both teal and blue tiles in both light and dark themes
-  - Factually accurate first ionization energy data for all 118 elements, including
-    correct period anomalies (N > O, P > S)
-  - Null-value placeholder tiles rendered as muted gray preserving the canonical periodic
-    table silhouette
-  - Colorbar with intermediate tick marks at 1000, 1500, 2000 kJ/mol provides quantitative
-    reference
-  - Dashed connector lines linking group-3 placeholder tiles to f-block rows are an
-    elegant design detail
-  - Square orientation correctly chosen for a grid-based symmetric layout
-  - Completely deterministic — all 118 element data points hard-coded
+  - Canonical layout with grey 57–71 / 89–103 stand-ins at group 3 and the f-block
+    rows detached below, with Ln/An and period labels
+  - Tile text switches between dark and light ink from the tile's luminance
+  - Accurate first ionization energies with the real anomalies (N > O, Mg > Al) and
+    missing superheavy values as grey tiles
+  - Colorbar labeled with property and units and round-number ticks
   weaknesses:
-  - Atomic numbers in tile top-left corners render at ~9 px CSS (~18 px native) —
-    functionally legible at full 2400x2400 resolution but barely so; at 400 px mobile
-    thumbnail they become invisible. Consider increasing to 11-12 px CSS.
-  - Group numbers (1-18) at 9 px CSS are similarly small; bumping to 11 px CSS would
-    improve readability at thumbnail sizes without overcrowding.
-  - 'DE-01 stopped short of publication-ready polish: element family background differentiation
-    (s/p/d/f blocks with subtle shading), bolder period/group labels, or a small legend
-    for element categories would elevate to a higher tier.'
-  - No IE numeric value shown inside tiles (optional per spec, but would enhance information
-    density for this property-focused visualization).
+  - 'VQ-07 (both): tiles and colorbar use the deprecated two-stop t.seq ramp (#009E73
+    → #4467A3), the same in both themes → the imprint_seq field stops t.seqFields,
+    which carry the theme''s stops. Likely cause: colorAt() built from t.seq[0] and
+    t.seq[1].'
+  - 'VQ-04 (both): the two-stop ramp has little lightness range, so tiles from 400
+    to 900 kJ/mol all read as one teal → a ramp with a wide lightness range (t.seqFields).
+    Likely cause: colorAt() interpolating between two mid-lightness colors.'
+  - 'VQ-02 (both): the dashed connector from the group-3 stand-ins runs through the
+    ''La'' symbol and the ''89–103'' label → it must not cross text. Likely cause:
+    the connector paths at lines 213-220 drawn down the column center.'
+  - 'VQ-01 (both): atomic numbers and group numbers at 9 px CSS and colorbar ticks
+    at 10 px read small beside the 14 px label reference → about 11-14 px (+2 to +5
+    px). Likely cause: numFS = TILE * 0.145, group label fontSize ''9px'', colorbar
+    fontSize ''10px''.'
+  - 'VQ-05 (both): about a fifth of the canvas is empty above the title and below
+    the colorbar while the table is width-bound → fill the canvas, for example with
+    the landscape orientation. Likely cause: square orientation with a fixed 64 px
+    pitch.'
+  - 'CQ-01 (code): drawTile at line 145 holds the drawing of every tile → draw the
+    tiles at the top level. Likely cause: a tile-builder function.'
+  - 'CQ-04 (code): hexToRgb and colorAt (lines 13-24) interpolate colors by hand →
+    Highcharts.color(c0).tweenTo(Highcharts.color(c1), k). Likely cause: written-out
+    color interpolation.'
+  - 'LM-01 (code): series is [] and every tile, label and the colorbar are chart.renderer
+    rect/text calls (lines 145-187) → hand the elements to a scatter series with square
+    markers at x = group, y = period. Likely cause: drawing with the SVG renderer
+    beside an empty chart.'
+  - 'Suggestion: the property value could sit in small text below each symbol, which
+    the Notes allow.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, approximately #FAF8F1 — correct theme surface
-      Chrome: Title "First Ionization Energy · heatmap-periodic-table · javascript · highcharts · anyplot.ai" (~17 px CSS) dark and clearly readable. Group numbers (1-18) at 9 px CSS and period numbers (1-7) at 10 px CSS are small but visible at full resolution. Colorbar labels at 10-11 px CSS are readable. Ln/An f-block row labels visible.
-      Data: Green-to-blue gradient (imprint_seq: #009E73 → #4467A3) applied to first ionization energy. Alkali metals (group 1) teal-green (low IE ~400 kJ/mol), noble gases (group 18) navy blue (high IE up to 2372 kJ/mol). Null-value period-7 tiles are muted gray (#C0BFB8). Placeholder tiles for 57-71 and 89-103 also muted gray. First data series uses brand green #009E73. Tile text adapts by luminance: dark text on teal tiles, light text on blue tiles.
+      Background: warm off-white #FAF8F1, correct.
+      Chrome: title 'First Ionization Energy · heatmap-periodic-table · javascript · highcharts · anyplot.ai' in dark bold text; group numbers 1-18 and period numbers 1-7 in small inkSoft text, Ln/An labels left of the f-block rows; colorbar below with ticks 376 / 1000 / 1500 / 2000 / 2372 at 10 px CSS and the title 'First Ionization Energy (kJ/mol)'. All readable, the small labels read small.
+      Data: 118 rounded square tiles in the canonical layout with detached lanthanide and actinide rows, colored on a two-stop green (#009E73) to blue (#4467A3) ramp; most tiles look almost the same teal, only H, the noble gases and the halogens stand out bluer. Dark text on teal tiles, light text on the blue He, Ne, F, Ar. Elements 105-111 and 113-118 and the 57–71 / 89–103 stand-ins are grey. A dashed connector runs from the stand-ins through the 'La' symbol. About a fifth of the canvas is empty above the title and below the colorbar.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, approximately #1A1A17 — correct dark theme surface
-      Chrome: Title and colorbar labels render as light text against the dark background (t.ink = #F0EFE8). Group/period/Ln/An labels use t.inkSoft (~#B8B7B0) — adequate contrast. No dark-on-dark failures. Placeholder tiles appear as charcoal #383834. Connector lines at #4A4A44 are subtly visible.
-      Data: Colormap colors are identical to light render — same green-to-blue gradient. Only chrome has flipped. Tile text contrast still correct via luminance check (dark text on teal, light text on blue).
+      Background: warm near-black #1A1A17, correct.
+      Chrome: title, group, period, Ln/An and colorbar labels in light text; no dark-on-dark text.
+      Data: the same green-to-blue ramp as the light render, with the same stops in both themes; no-value and stand-in tiles in charcoal #383834 with grey text; the dashed connector again crosses 'La' and '89–103'.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 24
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 5
+        score: 6
         max: 8
         passed: true
-        comment: Font sizes explicitly set; readable at full 2400x2400 but atomic
-          numbers (9px CSS) and group numbers (9px CSS) are too small for 400px mobile
-          thumbnails
+        comment: Atomic numbers and group numbers at 9 px CSS and colorbar labels
+          at 10 px read small beside the 14 px reference (defect line)
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
         passed: true
-        comment: No text overlap anywhere; tiles uniformly sized with 2px gap
+        comment: The dashed connector runs through the 'La' symbol and the '89–103'
+          label (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All 118 tiles clearly visible; null-value tiles rendered as distinct
-          muted gray
+        comment: All tiles visible with an even gap in both themes
       - id: VQ-04
         name: Color Accessibility
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: imprint_seq (green-to-blue) is CVD-safe; luminance-adaptive tile
-          text contrast
+        passed: false
+        comment: 'Two-stop ramp of similar lightness: values from 400 to 900 kJ/mol
+          are indistinguishable (defect line)'
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Periodic table fills ~65% of square canvas with balanced margins;
-          colorbar properly positioned below f-block
+        comment: About a fifth of the canvas empty above the title and below the colorbar
+          (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Colorbar labeled 'First Ionization Energy (kJ/mol)' with units; group
-          and period numbers serve as structural axes
+        comment: Colorbar titled with property and units; group and period numbers
+          label the grid
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: imprint_seq correctly built from t.seq[0] (#009E73) to t.seq[1] (#4467A3);
-          transparent background falls through to pageBg; all chrome uses t.ink/t.inkSoft
-          tokens; data colors identical across themes
+        passed: false
+        comment: Deprecated two-stop t.seq ramp with the same stops in both themes
+          instead of the theme's imprint_seq field stops (defect line)
     design_excellence:
-      score: 13
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -118,24 +125,21 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above defaults: luminance-adaptive tile text, rounded corners, dashed
-          connector lines, structured colorbar. Not publication-ready FiveThirtyEight
-          level — missing element family differentiation or typographic hierarchy.'
+        comment: Rounded tile corners and a muted typographic hierarchy for period,
+          group and Ln/An labels beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: No spines, no grid, generous whitespace, rounded tile corners, neat
-          connector lines. Missing subtler refinements like block-family shading.
+        comment: Period and Ln/An row labels aligned to the rows, centered colorbar
+          with round-number ticks
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: Green-to-blue gradient naturally encodes periodic trend; eye immediately
-          identifies noble gases (dark blue) vs. alkali metals (teal-green); gray
-          null-value tiles honestly communicate missing data.
+        comment: The data is displayed; no focal point chosen beyond the spec
     spec_compliance:
       score: 15
       max: 15
@@ -145,31 +149,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct periodic table heatmap: 18 groups x 7 periods + detached
-          lanthanide and actinide rows'
+        comment: Periodic-table heatmap in the canonical layout
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Canonical layout, element symbols, atomic numbers, sequential colormap,
-          colorbar with units, greyed null tiles, equal-size tiles, luminance-adaptive
-          text contrast — all present
+        comment: 'C1-C5 all present: layout with group-3 gap, equal tiles, symbol
+          + corner number with luminance-switched ink, sequential ramp with labeled
+          colorbar, grey no-value tiles'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Groups map to columns 1-18, periods to rows 1-7, lanthanides/actinides
-          in f-block rows, IE mapped to color gradient
+        comment: Elements at group and period; color from IE only
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'First Ionization Energy · heatmap-periodic-table · javascript
-          · highcharts · anyplot.ai' — correct {Descriptive Title} · {spec-id} · {language}
-          · {library} · anyplot.ai format
+        comment: Correct title format with descriptive prefix; colorbar is the key
     data_quality:
       score: 15
       max: 15
@@ -179,81 +179,82 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All 118 elements represented; full IE range covered; null-value elements
-          shown as grey; both main table and f-block included
+        comment: All 118 elements, greyed missing values, both f-block rows
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: First ionization energy is canonical, factually precise, neutral
-          chemical property on the universally recognized periodic table layout
+        comment: First ionization energy, neutral and canonical
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: IE values are factually correct NIST/IUPAC data (Cs 376 kJ/mol, He
-          2372 kJ/mol); period anomalies (N>O, P>S) correctly preserved
+        comment: Checked Cs 376, He 2372, N > O, Mg > Al
     code_quality:
-      score: 10
+      score: 8
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 3
+        score: 2
         max: 3
         passed: true
-        comment: 'Logical flow: tokens → utilities → data → layout → chart → tiles
-          → colorbar. Helper functions minimal and necessary.'
+        comment: drawTile at line 145 holds the drawing of every tile (defect line)
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: All 118 element data points hard-coded; fully deterministic
+        comment: Hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; only uses provided globals (ANYPLOT_TOKENS, ANYPLOT_THEME,
-          ANYPLOT_SIZE, Highcharts)
+        comment: Only harness globals
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Clean and idiomatic; no over-engineering; no fake UI elements or
-          interactivity simulation
+        passed: false
+        comment: hexToRgb/colorAt (lines 13-24) interpolate colors by hand where Highcharts.color().tweenTo()
+          exists (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Highcharts.chart(''container'', ...) correct; animation: false on
-          both chart and plotOptions.series; credits disabled; square orientation
-          directive present; no explicit width/height'
+        comment: Highcharts.chart('container'), animation off
     library_mastery:
-      score: 7
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 0
         max: 5
-        passed: true
-        comment: Correct Highcharts scaffold + SVG renderer (chart.renderer) for custom
-          tile rendering — right approach given heatmap module unavailability. Empty
-          series list is a minor idiom deviation.
+        passed: false
+        comment: 'The file draws the data: series: [] and every tile is chart.renderer
+          rect/text (defect line)'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 0
         max: 5
-        passed: true
-        comment: Uses Highcharts SVG renderer (R.rect, R.text, R.path) — a genuinely
-          Highcharts-specific API. Creative workaround within core-bundle-only constraint.
+        passed: false
+        comment: The file draws the data, so no LM credit
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  last_kept:
+    pr: 21478
+    code: regression
+    note: '#21478 was kept because the review found it worse than the live version
+      here: The period labels 1-7 and the Ln/An row labels the predecessor showed
+      left of the table are gone (left edge of the table, both renders). Keep these
+      as the live version has them.'
+  drawn_by_file: no_data
 impl_tags:
   dependencies: []
   techniques:

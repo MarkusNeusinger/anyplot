@@ -1,7 +1,7 @@
 // anyplot.ai
 // heatmap-calendar: Basic Calendar Heatmap
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-14
+// Quality: 90/100 | Updated: 2026-12-14
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -33,7 +33,7 @@ const data = (() => {
 // Plot: reads only data and the constants above
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const BLOCK_GAP = 9; // rows between the two year blocks hold the month labels
+const BLOCK_GAP = 11; // rows between the two year blocks hold the month labels
 
 const years = [...new Set(data.map((d) => new Date(d[DAY]).getUTCFullYear()))];
 const cells = [];
@@ -71,8 +71,8 @@ cells.forEach((c) => {
 });
 
 const PLOT_ROWS = BLOCK_GAP * (years.length - 1) + 7;
-const MARGIN_TOP = 120;
-const PLOT_HEIGHT = 450;
+const MARGIN_TOP = 140;
+const PLOT_HEIGHT = 500;
 
 Highcharts.chart(
   "container",
@@ -157,17 +157,23 @@ Highcharts.chart(
     });
     // Continuous colour scale
     const gx = chart.plotLeft;
-    const sy = chart.plotTop + chart.plotHeight + 60;
-    r.text(VISITS, gx, sy - 12).css({ color: t.inkSoft, fontSize: "16px", fontWeight: "600" }).add();
-    r.rect(gx, sy, 360, 18, 3)
+    const sy = chart.plotTop + chart.plotHeight + 85;
+    const barW = 480;
+    r.text(VISITS, gx, sy - 14).css({ color: t.inkSoft, fontSize: "17px", fontWeight: "600" }).add();
+    r.rect(gx, sy, barW, 22, 3)
       .attr({ fill: { linearGradient: { x1: 0, y1: 0, x2: 1, y2: 0 }, stops: t.seqFields } })
       .add();
-    r.text(String(lo), gx, sy + 42).css({ color: t.inkSoft, fontSize: "15px" }).add();
-    r.text(String(hi), gx + 360, sy + 42).attr({ align: "right" }).css({ color: t.inkSoft, fontSize: "15px" }).add();
+    // Value ticks: both ends plus the round hundreds between them
+    const tickValues = [lo, ...[100, 200, 300, 400].filter((v) => v > lo + 20 && v < hi - 20), hi];
+    tickValues.forEach((v) => {
+      const tx = gx + (barW * (v - lo)) / (hi - lo);
+      r.path(["M", tx, sy + 22, "L", tx, sy + 29]).attr({ stroke: t.inkSoft, "stroke-width": 1.5 }).add();
+      r.text(String(v), tx, sy + 48).attr({ align: "center" }).css({ color: t.inkSoft, fontSize: "15px" }).add();
+    });
     // "No data" swatch beside the colour scale
-    const sx = gx + 440;
-    r.rect(sx, sy, 18, 18, 2).attr({ fill: t.grid }).add();
-    r.text("No data", sx + 26, sy + 14).css({ color: t.inkSoft, fontSize: "15px" }).add();
+    const sx = gx + barW + 50;
+    r.rect(sx, sy, 22, 22, 2).attr({ fill: t.grid }).add();
+    r.text("No data", sx + 32, sy + 17).css({ color: t.inkSoft, fontSize: "15px" }).add();
     // Peak-day callout with leader line
     const px = chart.xAxis[0].toPixels(peak.x, false);
     const py = chart.yAxis[0].toPixels(peak.y, false);
