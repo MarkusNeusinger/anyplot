@@ -49,7 +49,8 @@ chart.setOption({
     itemHeight: 12,
   },
   radar: {
-    indicator: categories.map((name) => ({ name, max: scaleMax })),
+    // Ring values are printed on the first spoke only, to keep them clear of vertex markers.
+    indicator: categories.map((name, i) => ({ name, max: scaleMax, axisLabel: { show: i === 0 } })),
     shape: "circle",
     center: ["50%", "52%"],
     radius: "70%",
@@ -57,7 +58,7 @@ chart.setOption({
     axisName: { color: t.inkSoft, fontSize: 15 },
     axisLine: { lineStyle: { color: t.inkSoft } },
     axisTick: { show: false },
-    axisLabel: { show: true, color: t.inkSoft, fontSize: 12, formatter: (v) => (v === 0 ? "" : String(v)) },
+    axisLabel: { show: true, color: t.inkSoft, fontSize: 14, formatter: (v) => (v === 0 ? "" : String(v)) },
     splitLine: { lineStyle: { color: t.grid } },
     splitArea: {
       show: true,
