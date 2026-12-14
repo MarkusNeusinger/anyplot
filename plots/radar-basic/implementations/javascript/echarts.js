@@ -23,7 +23,13 @@ const data = [
 // Plot: reads only data and the constants above
 const scoreMax =
   Math.ceil(Math.max(...data.flatMap((d) => MODELS.map((m) => d[m])).filter((v) => v != null)) / 20) * 20;
-const indicators = data.map((d) => ({ name: d[ATTRIBUTE], max: scoreMax }));
+// Ring values are labeled on one spoke only, so no value label sits under another spoke's vertices
+const LABELED_SPOKE = 1;
+const indicators = data.map((d, i) => ({
+  name: d[ATTRIBUTE],
+  max: scoreMax,
+  axisLabel: { show: i === LABELED_SPOKE },
+}));
 const valuesOf = (m) => data.map((d) => d[m] ?? null);
 
 const chart = echarts.init(document.getElementById("container"));
@@ -46,8 +52,8 @@ chart.setOption({
     itemHeight: 14,
   },
   radar: {
-    center: ["50%", "54%"],
-    radius: "60%",
+    center: ["50%", "51%"],
+    radius: "67%",
     shape: "polygon",
     splitNumber: 5,
     indicator: indicators,
