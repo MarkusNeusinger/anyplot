@@ -1,116 +1,85 @@
 // anyplot.ai
 // candlestick-basic: Basic Candlestick Chart
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 90/100 | Created: 2026-08-24
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 83/100 | Updated: 2026-12-14
 
 // The core bundle (no highcharts-more / modules/stock) has no "candlestick"
 // series — that type ships in modules/stock.js, which isn't loaded. Each
-// candle is built the same way box-basic builds boxplots: an invisible
-// "Floor" column stacked under a colorByPoint "Body" column for the
-// open→close range, with per-direction "line" series (null-separated, one
-// pair per candle) for the high→low wicks drawn *before* the body so the
-// wick's middle segment is covered by the box — pure core series types, no
-// add-on module, no cross-library workaround.
+// candle is built from core series types: an invisible "Floor" column stacked
+// under a colorByPoint "Body" column for the open→close range, with
+// per-direction "line" series (null-separated, one pair per candle) for the
+// high→low wicks drawn *before* the body so the body covers the wick's middle.
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic LCG) ------------------------------------
+// Columns: set these to your data's column names
+const DATE = "Trading Date"; // role: date
+const OPEN = "Open"; // role: open
+const HIGH = "High"; // role: high
+const LOW = "Low"; // role: low
+const CLOSE = "Close"; // role: close
+
+// Data: replace this block with your own records, one object per row
 let seed = 42;
-function lcg() {
+const lcg = () => {
   seed = (seed * 1103515245 + 12345) & 0x7fffffff;
   return seed / 0x7fffffff;
-}
-
-const upColor = t.palette[0]; // #009E73 brand green — bullish (profit/up)
-const downColor = t.palette[4]; // #AE3030 matte red — bearish (loss/down), finance semantic anchor
-
+};
 const dayMs = 24 * 3600 * 1000;
-const numDays = 30;
 const dates = [];
 let cursor = Date.UTC(2024, 0, 2); // Tue 2 Jan 2024
-while (dates.length < numDays) {
+while (dates.length < 30) {
   const weekday = new Date(cursor).getUTCDay();
-  if (weekday !== 0 && weekday !== 6) dates.push(cursor);
+  if (weekday !== 0 && weekday !== 6) dates.push(new Date(cursor).toISOString().slice(0, 10));
   cursor += dayMs;
 }
-
 let price = 128;
-const candles = dates.map((time) => {
+const data = dates.map((day) => {
   const open = price;
-  const drift = (lcg() - 0.48) * 4.2;
-  const close = Math.max(5, open + drift);
+  const close = Math.max(5, open + (lcg() - 0.48) * 4.2);
   const high = Math.max(open, close) + lcg() * 2.4;
   const low = Math.max(1, Math.min(open, close) - lcg() * 2.4);
   price = close;
-  return {
-    time,
-    open: +open.toFixed(2),
-    high: +high.toFixed(2),
-    low: +low.toFixed(2),
-    close: +close.toFixed(2),
-    bullish: close >= open,
-  };
+  return { [DATE]: day, [OPEN]: +open.toFixed(2), [HIGH]: +high.toFixed(2), [LOW]: +low.toFixed(2), [CLOSE]: +close.toFixed(2) };
 });
 
-const floorData = candles.map((c) => ({
-  x: c.time,
-  y: +Math.min(c.open, c.close).toFixed(2),
-}));
+// Plot: reads only data and the constants above
+const upColor = t.palette[0]; // #009E73 brand green — bullish
+const downColor = t.palette[4]; // #AE3030 matte red — bearish (finance semantic anchor)
+
+const candles = data
+  .filter((d) => d[DATE] != null && [OPEN, HIGH, LOW, CLOSE].every((k) => d[k] != null))
+  .map((d) => ({
+    time: new Date(d[DATE]).getTime(),
+    open: d[OPEN],
+    high: d[HIGH],
+    low: d[LOW],
+    close: d[CLOSE],
+    bullish: d[CLOSE] >= d[OPEN],
+  }));
+
+const floorData = candles.map((c) => ({ x: c.time, y: Math.min(c.open, c.close) }));
 const bodyData = candles.map((c) => ({
   x: c.time,
-  y: +Math.abs(c.close - c.open).toFixed(2),
+  y: Math.abs(c.close - c.open),
   color: c.bullish ? upColor : downColor,
   custom: c,
 }));
-const wickUpData = candles
-  .filter((c) => c.bullish)
-  .flatMap((c) => [{ x: c.time, y: c.low }, { x: c.time, y: c.high }, { x: c.time, y: null }]);
-const wickDownData = candles
-  .filter((c) => !c.bullish)
-  .flatMap((c) => [{ x: c.time, y: c.low }, { x: c.time, y: c.high }, { x: c.time, y: null }]);
+const wickData = (bullish) =>
+  candles
+    .filter((c) => c.bullish === bullish)
+    .flatMap((c) => [{ x: c.time, y: c.low }, { x: c.time, y: c.high }, { x: c.time, y: null }]);
 
-const allLows = candles.map((c) => c.low);
-const allHighs = candles.map((c) => c.high);
-const pad = (Math.max(...allHighs) - Math.min(...allLows)) * 0.08;
-const yMin = Math.floor(Math.min(...allLows) - pad);
-const yMax = Math.ceil(Math.max(...allHighs) + pad);
+const pad = (Math.max(...candles.map((c) => c.high)) - Math.min(...candles.map((c) => c.low))) * 0.08;
+const yMin = Math.floor(Math.min(...candles.map((c) => c.low)) - pad);
+const yMax = Math.ceil(Math.max(...candles.map((c) => c.high)) + pad);
 
-// --- Focal-point annotations (derived from the data, not hard-coded) --------
-// Largest single-day move, by |close - open|.
-let moveIdx = 0;
-candles.forEach((c, i) => {
-  const move = Math.abs(c.close - c.open);
-  const bestMove = Math.abs(candles[moveIdx].close - candles[moveIdx].open);
-  if (move > bestMove) moveIdx = i;
-});
-const moveCandle = candles[moveIdx];
-const moveSize = Math.abs(moveCandle.close - moveCandle.open);
-
-// Largest peak-to-trough pullback (max drawdown on closing price).
-let peakIdx = 0;
-let drawdownPeakIdx = 0;
-let drawdownTroughIdx = 0;
-let maxDrawdown = 0;
-candles.forEach((c, i) => {
-  if (c.close > candles[peakIdx].close) peakIdx = i;
-  const drawdown = candles[peakIdx].close - c.close;
-  if (drawdown > maxDrawdown) {
-    maxDrawdown = drawdown;
-    drawdownPeakIdx = peakIdx;
-    drawdownTroughIdx = i;
-  }
-});
-const pullbackFrom = candles[drawdownPeakIdx].time - dayMs / 2;
-const pullbackTo = candles[drawdownTroughIdx].time + dayMs / 2;
-
-// --- Chart -------------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "column",
     backgroundColor: "transparent",
     animation: false,
     style: { fontFamily: "inherit" },
-    plotBorderWidth: 1,
-    plotBorderColor: t.grid,
   },
   credits: { enabled: false },
   colors: t.palette,
@@ -118,35 +87,12 @@ Highcharts.chart("container", {
     text: "candlestick-basic · javascript · highcharts · anyplot.ai",
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
-  subtitle: {
-    text:
-      `Shaded band: largest pullback (-$${maxDrawdown.toFixed(2)}) · ` +
-      `Dashed line: largest single-day move (${moveCandle.bullish ? "+" : "-"}$${moveSize.toFixed(2)} on ${Highcharts.dateFormat("%b %e", moveCandle.time)})`,
-    style: { color: t.inkSoft, fontSize: "13px" },
-  },
   xAxis: {
     type: "datetime",
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
-    title: { text: "Trading Date", style: { color: t.inkSoft, fontSize: "16px" } },
-    plotBands: [
-      {
-        from: pullbackFrom,
-        to: pullbackTo,
-        color: Highcharts.color(downColor).setOpacity(0.08).get(),
-        zIndex: 0,
-      },
-    ],
-    plotLines: [
-      {
-        value: moveCandle.time,
-        color: t.inkSoft,
-        dashStyle: "Dash",
-        width: 1.5,
-        zIndex: 3,
-      },
-    ],
+    title: { text: DATE, style: { color: t.inkSoft, fontSize: "16px" } },
   },
   yAxis: {
     min: yMin,
@@ -197,7 +143,7 @@ Highcharts.chart("container", {
     {
       type: "line",
       name: "Wicks (up)",
-      data: wickUpData,
+      data: wickData(true),
       color: upColor,
       lineWidth: 1.5,
       marker: { enabled: false },
@@ -207,7 +153,7 @@ Highcharts.chart("container", {
     {
       type: "line",
       name: "Wicks (down)",
-      data: wickDownData,
+      data: wickData(false),
       color: downColor,
       lineWidth: 1.5,
       marker: { enabled: false },
