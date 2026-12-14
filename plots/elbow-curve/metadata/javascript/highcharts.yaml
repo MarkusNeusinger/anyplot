@@ -2,53 +2,44 @@ library: highcharts
 language: javascript
 specification_id: elbow-curve
 created: '2026-09-05T00:47:17Z'
-updated: '2026-09-05T00:58:45Z'
+updated: '2026-12-14T21:54:33Z'
 generated_by: claude-sonnet
-workflow_run: 33933896508
+workflow_run: 49401292083
 issue: 2333
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/elbow-curve/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/elbow-curve/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/elbow-curve/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/elbow-curve/javascript/highcharts/plot-dark.html
-quality_score: 95
+quality_score: 87
 review:
   strengths:
-  - 'All four Attempt 1 weaknesses are directly addressed: the series is now areaspline
-    (smooth curve per the spec''s suggestion), marker radius is bumped from the default
-    5 to 7 (11 for the elbow point) which reads clearly for only 10 sparse points,
-    the tooltip is re-enabled with a themed formatter showing k and inertia, and a
-    subtle low-opacity area fill under the curve adds polish beyond the single elbow
-    highlight'
-  - The optimal k=4 point is clearly emphasized with a larger ink-bordered marker
-    plus a dashed vertical reference line and rotated label, directly fulfilling the
-    spec's call to annotate/highlight the elbow point
-  - Theme-adaptive chrome is correctly threaded through every element (title, axis
-    titles, ticks, gridlines, plotLine label, tooltip) in both light and dark renders,
-    with data colors identical across themes
-  - Clean, KISS, deterministic code with correct harness contract (transparent background,
-    animation disabled, no explicit width/height), and title format exactly matches
-    the required pattern
+  - Markers at every tested k joined by straight segments, exactly as the Notes ask,
+    so the line never shows values the data does not have
+  - The optimal k=4 is marked at the curve's own point by an enlarged ink-ringed marker
+    and a dashed xAxis plotLine whose native label names the value
+  - Theme tokens reach every chrome element (title, axis titles, ticks, gridlines,
+    plotLine label, tooltip); the data green is identical in both renders
+  - 'Idiomatic Highcharts: mixed array/object point data for the per-point marker
+    override, tickInterval: 1 for whole-number k, themed tooltip formatter in the
+    HTML'
+  - 'Clean adaptable structure: role constants, one data block of records, one chart
+    call; deterministic data'
   weaknesses:
-  - Area fill and elbow highlight are nice touches, but beyond that the design still
-    leans on a fairly standard areaspline treatment — there is room for further visual
-    hierarchy (e.g. a stronger color/weight contrast on the pre- vs. post-elbow segments)
-    if pursuing top-tier polish
-  - Data storytelling relies solely on the plotLine + marker highlight; no direct
-    data-label annotation of the inertia value at k=4 for readers who don't parse
-    the tooltip
+  - 'Suggestion: a data label at the k=4 point naming its inertia (1,580) would let
+    readers of the static PNG read the elbow value without the tooltip'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Bold dark title "elbow-curve · javascript · highcharts · anyplot.ai" centered at top; dark-gray axis titles ("Number of Clusters (k)" / "Inertia (within-cluster sum of squares)"); soft-gray tick labels; subtle horizontal gridlines; a vertical dark dashed reference line at k=4 with a rotated "Optimal k = 4" label. All chrome elements are clearly readable against the light background.
-      Data: Single brand-green (#009E73) areaspline curve with a light-green low-opacity fill underneath, circular markers at each of the 10 k-values (radius increased from the library default for sparse-data visibility), decreasing steeply then flattening (classic elbow shape). The k=4 point has a larger marker (radius 11) with a dark ink-colored ring, drawing the eye to the elbow.
+      Background: Warm off-white, #FAF8F1, not pure white.
+      Chrome: Bold dark title 'elbow-curve · javascript · highcharts · anyplot.ai' centered at top; dark-gray axis titles 'Number of Clusters (k)' and 'Inertia (within-cluster sum of squares)'; tick labels 1-10 on x and 0-9k on y; subtle horizontal gridlines only; a dark dashed vertical plotLine at k=4 with a rotated 'Optimal k = 4' label near the top. All text readable.
+      Data: Single #009E73 line with straight segments through 10 circular markers, a pale green area tint down to zero; the curve drops steeply from 8420 at k=1 to 2350 at k=3, bends at k=4 (1580), then flattens to 730 at k=10. The k=4 marker is larger with a dark ink ring.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Same layout with light/off-white title and axis titles, soft light-gray tick labels, low-opacity light gridlines, and a white dashed vertical reference line at k=4 with a light-gray "Optimal k = 4" label. No dark-on-dark failures — every text element is light-colored against the dark surface.
-      Data: Identical brand-green (#009E73) curve and area fill as the light render — data hue is unchanged across themes. The k=4 marker's ring flips to white/light (theme-adaptive ink token) while the data color stays constant, confirming only chrome flipped.
+      Background: Warm near-black, #1A1A17, not pure black.
+      Chrome: Same layout with light title, light-gray axis titles and tick labels, faint gridlines, a light dashed plotLine at k=4 with a light 'Optimal k = 4' label. No dark-on-dark text anywhere.
+      Data: Identical #009E73 line and markers; the area tint reads as a dark green wash; the k=4 marker's ring flips to light ink while the data color stays the same.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -60,72 +51,77 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set; readable in both themes, well-proportioned
-          title
+        comment: All font sizes set explicitly (title 22px, axis titles 16px, ticks
+          14px); every text element readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between title, axes, plotLine label, or data
+        comment: 'No collisions: the rotated ''Optimal k = 4'' label sits clear of
+          the curve and the title'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Marker radius raised to 7 (11 for elbow point) — well adapted to
-          the 10 sparse points, fixing the Attempt 1 deduction
+        comment: Markers at radius 7 (11 for the elbow) are prominent for 10 sparse
+          points; 3px line clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single-series green with strong contrast against both surfaces; no
-          red-green reliance
+        comment: Single brand-green series with strong contrast on both surfaces;
+          no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Balanced margins, chart fills the canvas well, nothing cut off
+        comment: Plot area fills the landscape canvas with balanced margins; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles with implicit units (cluster count, inertia)
+        comment: 'Descriptive axis titles: ''Number of Clusters (k)'' and ''Inertia
+          (within-cluster sum of squares)'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73, backgrounds theme-correct in both renders,
-          chrome fully theme-adaptive'
+        comment: 'Series is #009E73; backgrounds #FAF8F1 / #1A1A17; chrome theme-adaptive
+          in both renders'
     design_excellence:
-      score: 16
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Area fill added under the curve plus the elbow highlight lifts this
-          above a well-configured default
+        comment: 'Above baseline: the elbow marker is enlarged with an ink-colored
+          ring that flips with the theme, and a 0.12-opacity area tint gives the curve
+          weight without competing with it'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Subtle single-axis gridlines, L-shaped axis, generous whitespace,
-          plus the new area fill adds refinement
+        comment: 'Beyond baseline: only horizontal gridlines, the plotLine label rotated
+          and offset into the empty upper space beside the line'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Dashed reference line + larger ink-bordered marker + label draws
-          the eye straight to the elbow insight
+        comment: 'A chosen focal point: the ringed elbow marker plus the dashed reference
+          line lead the eye to k=4; the Notes only suggest annotating, and the double
+          cue is the implementation''s choice'
     spec_compliance:
       score: 15
       max: 15
@@ -135,27 +131,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct elbow curve line chart
+        comment: 'Correct elbow curve: inertia line with markers against k'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Now uses areaspline for a smooth connecting line per the spec's suggestion,
-          fixing the Attempt 1 deduction; markers and elbow highlight present
+        comment: Markers at every k, straight segments joining them in k order (the
+          Notes' 'no fitted smoothing'), elbow annotated at its own point, integer
+          ticks
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: k on x-axis, inertia on y-axis, full range shown
+        comment: k on x, inertia on y from zero; every marker at its own value; whole-number
+          ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format exactly; legend correctly disabled
-          for single series
+        comment: Title in the mandated format; legend correctly disabled for the single
+          series
     data_quality:
       score: 15
       max: 15
@@ -165,19 +163,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full classic elbow shape shown from k=1 to k=10 with clear inflection
+        comment: Shows the steep early drop, the soft bend at k=4 and the slow tail
+          without reaching zero
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Realistic, neutral customer-segmentation K-means scenario
+        comment: Neutral, plausible customer-segmentation K-means scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Inertia values and decay curve are plausible for the domain
+        comment: Inertia values (8420 → 730) are plausible and decrease monotonically
+          with diminishing drops; the spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -187,59 +187,66 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat data-then-chart structure, no functions/classes
+        comment: 'Reads top to bottom: role constants, data records, one chart call;
+          no functions'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hard-coded data
+        comment: Hard-coded deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the provided globals
+        comment: No imports beyond the harness globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, appropriately complex, no fake functionality
+        comment: Appropriate complexity, no fake functionality
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation disabled, current Highcharts
-          API
+        comment: Mount-node contract, animation disabled, current Highcharts API
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Expertly combines areaspline, plotLines with label, mixed-array/object
-          series data for per-point overrides, and a tooltip formatter
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: Re-enabled themed tooltip plus the plotLines annotation and per-point
-          marker override are genuinely Highcharts-specific, fixing the Attempt 1
-          deduction
+        comment: 'Above default: mixed array/object point data for the per-point elbow
+          marker override, xAxis.plotLines with a native label, tickInterval for integer
+          k'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: Highcharts plotLines label and a themed tooltip formatter for the
+          HTML view
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-14T21:51:28Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - manual-ticks
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   dataprep: []
   styling:
+  - minimal-chrome
   - alpha-blending
   - edge-highlighting
