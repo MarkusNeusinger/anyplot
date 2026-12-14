@@ -49,7 +49,7 @@ Highcharts.chart("container", {
                        formatter() { return this.value.toFixed(2); } } },
     legend: { enabled: false },
     tooltip: { enabled: false },
-    plotOptions: { series: { animation: false, step: "right", marker: { enabled: false },
+    plotOptions: { series: { animation: false, step: "left", marker: { enabled: false },
                              enableMouseTracking: false } },
     series: [{ name: "ECDF", data: ecdf, color: t.palette[0], lineWidth: 3 }],
 });
