@@ -17,56 +17,6 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: repository file-system breakdown (KB) — name/parent/value --------
-const RECORDS = [
-  { name: "repo", parent: null },
-  { name: "src", parent: "repo" },
-  { name: "node_modules", parent: "repo" },
-  { name: "docs", parent: "repo" },
-  { name: "tests", parent: "repo" },
-  { name: "assets", parent: "repo" },
-  { name: "components", parent: "src" },
-  { name: "utils", parent: "src" },
-  { name: "api", parent: "src" },
-  { name: "styles", parent: "src" },
-  { name: "react", parent: "node_modules", value: 890 },
-  { name: "webpack", parent: "node_modules", value: 540 },
-  { name: "lodash", parent: "node_modules", value: 310 },
-  { name: "guides", parent: "docs", value: 85 },
-  { name: "api-reference", parent: "docs", value: 45 },
-  { name: "unit", parent: "tests", value: 95 },
-  { name: "integration", parent: "tests", value: 70 },
-  { name: "images", parent: "assets", value: 210 },
-  { name: "fonts", parent: "assets", value: 60 },
-  { name: "Button.jsx", parent: "components", value: 95 },
-  { name: "Modal.jsx", parent: "components", value: 80 },
-  { name: "Chart.jsx", parent: "components", value: 90 },
-  { name: "Table.jsx", parent: "components", value: 55 },
-  { name: "format.js", parent: "utils", value: 55 },
-  { name: "validate.js", parent: "utils", value: 45 },
-  { name: "api-client.js", parent: "utils", value: 40 },
-  { name: "routes.js", parent: "api", value: 65 },
-  { name: "middleware.js", parent: "api", value: 45 },
-  { name: "theme.css", parent: "styles", value: 35 },
-  { name: "globals.css", parent: "styles", value: 25 },
-];
-
-// --- Build tree + bottom-up value rollup ------------------------------------
-const nodesByName = new Map(RECORDS.map((r) => [r.name, { ...r, children: [] }]));
-nodesByName.forEach((node) => {
-  if (node.parent && nodesByName.has(node.parent)) {
-    nodesByName.get(node.parent).children.push(node);
-  }
-});
-function rollUp(node) {
-  if (node.children.length) {
-    node.value = node.children.reduce((s, c) => s + rollUp(c), 0);
-  }
-  return node.value;
-}
-const ROOT = nodesByName.get("repo");
-rollUp(ROOT);
-
 // --- Color + text helpers ----------------------------------------------------
 function hexToRgb(hex) {
   const c = parseInt(hex.slice(1), 16);
@@ -96,10 +46,67 @@ function fitFontSize(text, maxWidth, nominal, min) {
   return null;
 }
 
+// Columns: set these to your data's column names
+const NAME = "name"; // role: name
+const PARENT = "parent"; // role: parent
+const VALUE = "value"; // role: value
+
+// Data: repository file-system breakdown (KB); folders carry no value, it is
+// the sum of their children. Replace this block with your own records.
+const data = [
+  { [NAME]: "repo", [PARENT]: null, [VALUE]: null },
+  { [NAME]: "src", [PARENT]: "repo", [VALUE]: null },
+  { [NAME]: "node_modules", [PARENT]: "repo", [VALUE]: null },
+  { [NAME]: "docs", [PARENT]: "repo", [VALUE]: null },
+  { [NAME]: "tests", [PARENT]: "repo", [VALUE]: null },
+  { [NAME]: "assets", [PARENT]: "repo", [VALUE]: null },
+  { [NAME]: "components", [PARENT]: "src", [VALUE]: null },
+  { [NAME]: "utils", [PARENT]: "src", [VALUE]: null },
+  { [NAME]: "api", [PARENT]: "src", [VALUE]: null },
+  { [NAME]: "styles", [PARENT]: "src", [VALUE]: null },
+  { [NAME]: "react", [PARENT]: "node_modules", [VALUE]: 890 },
+  { [NAME]: "webpack", [PARENT]: "node_modules", [VALUE]: 540 },
+  { [NAME]: "lodash", [PARENT]: "node_modules", [VALUE]: 310 },
+  { [NAME]: "guides", [PARENT]: "docs", [VALUE]: 85 },
+  { [NAME]: "api-reference", [PARENT]: "docs", [VALUE]: 45 },
+  { [NAME]: "unit", [PARENT]: "tests", [VALUE]: 95 },
+  { [NAME]: "integration", [PARENT]: "tests", [VALUE]: 70 },
+  { [NAME]: "images", [PARENT]: "assets", [VALUE]: 210 },
+  { [NAME]: "fonts", [PARENT]: "assets", [VALUE]: 60 },
+  { [NAME]: "Button.jsx", [PARENT]: "components", [VALUE]: 95 },
+  { [NAME]: "Modal.jsx", [PARENT]: "components", [VALUE]: 80 },
+  { [NAME]: "Chart.jsx", [PARENT]: "components", [VALUE]: 90 },
+  { [NAME]: "Table.jsx", [PARENT]: "components", [VALUE]: 55 },
+  { [NAME]: "format.js", [PARENT]: "utils", [VALUE]: 55 },
+  { [NAME]: "validate.js", [PARENT]: "utils", [VALUE]: 45 },
+  { [NAME]: "api-client.js", [PARENT]: "utils", [VALUE]: 40 },
+  { [NAME]: "routes.js", [PARENT]: "api", [VALUE]: 65 },
+  { [NAME]: "middleware.js", [PARENT]: "api", [VALUE]: 45 },
+  { [NAME]: "theme.css", [PARENT]: "styles", [VALUE]: 35 },
+  { [NAME]: "globals.css", [PARENT]: "styles", [VALUE]: 25 },
+];
+
+// Plot: reads only data and the constants above
+// --- Build tree + bottom-up value rollup ------------------------------------
+const nodesByName = new Map(data.map((d) => [d[NAME], { name: d[NAME], parent: d[PARENT], value: d[VALUE], children: [] }]));
+nodesByName.forEach((node) => {
+  if (node.parent != null && nodesByName.has(node.parent)) {
+    nodesByName.get(node.parent).children.push(node);
+  }
+});
+function rollUp(node) {
+  if (node.children.length) {
+    node.value = node.children.reduce((s, c) => s + rollUp(c), 0);
+  }
+  return node.value ?? 0;
+}
+const ROOT = [...nodesByName.values()].find((n) => n.parent == null || !nodesByName.has(n.parent));
+rollUp(ROOT);
+
 function ancestorsOf(node) {
   const chain = [node];
   let cur = node;
-  while (cur.parent && nodesByName.has(cur.parent)) {
+  while (cur.parent != null && nodesByName.has(cur.parent)) {
     cur = nodesByName.get(cur.parent);
     chain.push(cur);
   }
@@ -127,7 +134,7 @@ const chart = Highcharts.chart("container", {
     style: { color: t.ink, fontSize: TITLE_FS + "px", fontWeight: "600" },
   },
   subtitle: {
-    text: "Simulated project repository — tile width ∝ folder/file size (KB), rows ∝ directory depth",
+    text: `Simulated project repository — tile width ∝ folder/file size (KB), rows ∝ directory depth`,
     style: { color: t.inkSoft, fontSize: "14px" },
   },
   xAxis: { visible: false },
@@ -169,7 +176,7 @@ const TILES = [];
   if (node.children.length) {
     let cx = x0;
     node.children.forEach((child, i) => {
-      const w = (x1 - x0) * (child.value / node.value);
+      const w = node.value > 0 ? (x1 - x0) * (child.value / node.value) : 0;
       // Depth 1 (top-level folders) pick the next Imprint hue — abstract
       // categories, canonical order. Deeper descendants inherit their
       // branch's hue and get progressively tinted toward the page background.
@@ -207,7 +214,7 @@ TILES.forEach(({ node, x0, x1, y0, y1, depth, color }) => {
   const strokeWidth = Math.max(2.5 - depth * 0.4, 1.2);
   const pct = ((node.value / ROOT.value) * 100).toFixed(1);
   const path = (function ancestry(n) {
-    return n.parent ? `${ancestry(nodesByName.get(n.parent))} → ${n.name}` : n.name;
+    return n.parent != null && nodesByName.has(n.parent) ? `${ancestry(nodesByName.get(n.parent))} → ${n.name}` : n.name;
   })(node);
 
   const rect = chart.renderer
@@ -232,7 +239,7 @@ TILES.forEach(({ node, x0, x1, y0, y1, depth, color }) => {
       const entry = nodeElements.get(n.name);
       if (!entry) return;
       entry.rect.attr({
-        fill: i === 0 ? mix(entry.fill, "#FFFFFF", 0.15) : entry.fill,
+        fill: i === 0 ? mix(entry.fill, "#FFFDF6", 0.15) : entry.fill,
         stroke: t.amber,
         "stroke-width": entry.strokeWidth + (i === 0 ? 1.5 : 1),
       });
