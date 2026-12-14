@@ -1,7 +1,7 @@
 // anyplot.ai
 // scatter-regression-lowess: Scatter Plot with LOWESS Regression
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 88/100 | Updated: 2026-12-14
+// Quality: 89/100 | Updated: 2026-12-14
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -119,7 +119,12 @@ chart.setOption({
   },
   grid: { left: 90, right: 60, top: 100, bottom: 90 },
   legend: {
-    data: ["Reaction rate", "LOWESS fit", "Confidence band"],
+    data: [
+      "Reaction rate",
+      "LOWESS fit",
+      // The glyph repeats the band's fill and opacity so it matches the pale area it explains.
+      { name: "Confidence band", icon: "rect", itemStyle: { color: t.palette[2], opacity: 0.15 } },
+    ],
     top: 50,
     textStyle: { color: t.inkSoft, fontSize: 16 },
   },
