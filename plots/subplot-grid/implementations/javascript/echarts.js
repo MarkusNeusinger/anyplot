@@ -5,9 +5,7 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Mulberry32 PRNG — the browser has no seeded Math.random(), so a tiny
-// fixed-seed generator stands in for np.random.seed(42) / set.seed(42).
+// Mulberry32 PRNG: the browser has no seeded Math.random()
 function mulberry32(seed) {
   return () => {
     seed = (seed + 0x6d2b79f5) | 0;
@@ -16,46 +14,46 @@ function mulberry32(seed) {
     return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
   };
 }
+
+// Columns: set these to your data's column names
+const DATE = "Date"; // role: x
+const CLOSE = "Closing price ($)"; // role: y
+const VOLUME = "Volume";
+const RETURN = "Daily return (%)";
+
+// Data: replace this block with your own records, one object per row
 const rand = mulberry32(42);
-
-const DAYS = 60;
-const startDate = new Date(Date.UTC(2024, 0, 2));
-const dates = [];
-const closePrices = [];
-const dailyVolumes = [];
-const dailyReturns = [];
-
 let price = 150;
-for (let i = 0; i < DAYS; i++) {
-  const d = new Date(startDate);
-  d.setUTCDate(d.getUTCDate() + i);
-  dates.push(`${d.getUTCMonth() + 1}/${d.getUTCDate()}`);
-
-  const changePct = (rand() - 0.5) * 4; // daily move in [-2%, +2%]
+const data = Array.from({ length: 60 }, (_, i) => {
+  const changePct = (rand() - 0.5) * 4;
   price *= 1 + changePct / 100;
-  closePrices.push(Math.round(price * 100) / 100);
-  dailyReturns.push(Math.round(changePct * 100) / 100);
-
   const baseVolume = 500000 + rand() * 1500000;
-  const spike = Math.abs(changePct) * 400000; // big moves trade heavier volume
-  dailyVolumes.push(Math.round(baseVolume + spike));
-}
+  return {
+    [DATE]: new Date(Date.UTC(2024, 0, 2 + i)).toISOString().slice(0, 10),
+    [CLOSE]: Math.round(price * 100) / 100,
+    [VOLUME]: Math.round(baseVolume + Math.abs(changePct) * 400000),
+    [RETURN]: Math.round(changePct * 100) / 100,
+  };
+});
 
-// Histogram of daily returns — 10 equal-width bins.
+// Plot: reads only data and the constants above
+const dates = data.map((d) => {
+  const day = new Date(d[DATE]);
+  return `${day.getUTCMonth() + 1}/${day.getUTCDate()}`;
+});
+const closePrices = data.map((d) => d[CLOSE]);
+const dailyVolumes = data.map((d) => d[VOLUME]);
+const dailyReturns = data.map((d) => d[RETURN]);
+
+// Histogram of daily returns: 10 equal-width bins
 const BIN_COUNT = 10;
 const minReturn = Math.min(...dailyReturns);
 const maxReturn = Math.max(...dailyReturns);
 const binWidth = (maxReturn - minReturn) / BIN_COUNT;
-const binLabels = [];
+const binLabels = Array.from({ length: BIN_COUNT }, (_, i) => (minReturn + i * binWidth).toFixed(1));
 const binCounts = new Array(BIN_COUNT).fill(0);
-for (let i = 0; i < BIN_COUNT; i++) {
-  binLabels.push((minReturn + i * binWidth).toFixed(1));
-}
 dailyReturns.forEach((r) => {
-  let idx = Math.floor((r - minReturn) / binWidth);
-  if (idx >= BIN_COUNT) idx = BIN_COUNT - 1;
-  if (idx < 0) idx = 0;
-  binCounts[idx]++;
+  binCounts[Math.min(BIN_COUNT - 1, Math.max(0, Math.floor((r - minReturn) / binWidth)))]++;
 });
 const binData = binCounts.map((count, i) => ({
   value: count,
@@ -64,7 +62,7 @@ const binData = binCounts.map((count, i) => ({
 }));
 
 // Volume-vs-return scatter (bottom-right cell) — volume in millions.
-const returnVsVolume = dailyReturns.map((r, i) => [dailyVolumes[i] / 1e6, r]);
+const returnVsVolume = data.map((d) => [d[VOLUME] / 1e6, d[RETURN]]);
 
 // --- Init ---------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
@@ -126,7 +124,7 @@ chart.setOption({
       gridIndex: 2,
       type: "category",
       data: binLabels,
-      name: "Daily return (%)",
+      name: RETURN,
       nameLocation: "middle",
       nameGap: 32,
       nameTextStyle: { color: t.inkSoft, fontSize: 14 },
@@ -137,7 +135,7 @@ chart.setOption({
     {
       gridIndex: 3,
       type: "value",
-      name: "Volume (M)",
+      name: `${VOLUME} (M)`,
       nameLocation: "middle",
       nameGap: 32,
       nameTextStyle: { color: t.inkSoft, fontSize: 14 },
@@ -191,15 +189,15 @@ chart.setOption({
       lineStyle: { width: 3, color: t.palette[0] },
       areaStyle: { color: t.palette[0], opacity: 0.08 },
       markPoint: {
-        symbolSize: 48,
-        symbolOffset: [22, "-45%"],
+        symbolSize: 58,
+        symbolOffset: [14, 0],
         itemStyle: { color: t.palette[0] },
-        label: { color: "#fff", fontSize: 11, fontWeight: 600, formatter: (p) => `$${p.value.toFixed(2)}` },
+        label: { color: "#fff", fontSize: 11, fontWeight: 600, formatter: (p) => p.value.toFixed(2) },
         data: [{ type: "max", name: "Period high" }],
       },
     },
     {
-      name: "Volume",
+      name: VOLUME,
       type: "bar",
       xAxisIndex: 1,
       yAxisIndex: 1,
