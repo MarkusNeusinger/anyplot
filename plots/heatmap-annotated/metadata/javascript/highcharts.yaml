@@ -2,136 +2,153 @@ library: highcharts
 language: javascript
 specification_id: heatmap-annotated
 created: '2026-08-05T09:40:05Z'
-updated: '2026-08-05T09:55:32Z'
+updated: '2026-12-14T22:31:11Z'
 generated_by: claude-sonnet
-workflow_run: 30993781873
+workflow_run: 49408102154
 issue: 1824
-language_version: 22.23.1
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-annotated/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-annotated/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-annotated/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-annotated/javascript/highcharts/plot-dark.html
-quality_score: 92
+quality_score: 75
 review:
   strengths:
-  - 'The requested data-storytelling fix from attempt 1 landed cleanly: amber-outlined
-    focal cells plus a two-clause caption (''Strongest link... / Sharpest divide...'')
-    give the reader an immediate takeaway beyond raw color scanning.'
-  - 'Correct diverging Imprint colormap (imprint_div: matte-red -1, theme-adaptive
-    page-bg midpoint 0, blue +1), with a luminance-based per-cell text-color function
-    that keeps every annotation high-contrast in both themes.'
-  - Explicit, well-proportioned typography throughout (18px cell values, 14px axis
-    labels, 13px caption/colorbar text) with a title font size dynamically scaled
-    to the 67-char baseline so the long mandated title fits without overflow or clipping.
-  - 'Realistic, internally consistent macroeconomic correlation data: symmetric matrix,
-    diagonal = 1.00, and economically plausible relationships (e.g. unemployment vs.
-    GDP growth at -0.71, consistent with Okun''s law).'
-  - Correct title format with descriptive prefix, and a clearly labeled diverging
-    colorbar ('Correlation (r)', ticks at -1/0/1) serving as the legend the spec requires.
+  - Correct imprint_div diverging colormap with the page-coloured midpoint at 0, so
+    near-zero cells recede into each theme's page.
+  - Every cell carries its value at two decimals in bold 18 px, with a per-cell luminance
+    test choosing dark or light text.
+  - Amber outlines on the strongest positive and negative pair plus a caption that
+    names them give the matrix a focal point.
+  - Realistic, symmetric macroeconomic correlation matrix with a unit diagonal and
+    plausible signs.
+  - 'Theme chrome is threaded through tokens: title, subtitle, labels and colorbar
+    text are readable in both renders.'
   weaknesses:
-  - 'Because the core highcharts bundle doesn''t include the heatmap module, the implementation
-    forgoes Highcharts'' native series/data model entirely (series: []) in favor of
-    manual SVG drawing via chart.renderer — a documented, necessary workaround, but
-    it means the plot can''t showcase the library''s high-level heatmap API and keeps
-    Library Mastery capped.'
-  - The colorbar is still built from 40 discrete rect segments rather than a true
-    SVG linearGradient fill; not visually banded at this size, but a native gradient
-    would be a more idiomatic Highcharts renderer technique.
+  - 'VQ-01, SC-02 (light): 22 mid-tone cells (|r| 0.52-0.74, e.g. -0.55, -0.62, 0.68,
+    0.74) print off-white #F0EFE8 values at 2.2-3.3:1 contrast where #1A1A17 would
+    give 4.7-6.9:1, so text does not switch to dark with the cell''s lightness → pick
+    the text colour with the higher contrast (luminance threshold about 0.18 instead
+    of 0.4, about -0.22). Likely cause: textColorFor returns light text unless L >
+    0.4.'
+  - 'VQ-05 (both): an empty band of about 170 px (of 2400) between the subtitle and
+    the caption above the matrix leaves the top heavier with whitespace than the sides
+    → shrink it to about 40 px (about -130 px) so the matrix can grow. Likely cause:
+    chart.margin top 152 with the caption drawn at plotTop - 14.'
+  - 'CQ-01 (code): line 114 `function drawAll()` holds the whole chart (cells, values,
+    outlines, caption, row and column labels, colorbar) and runs as the chart.events.load/redraw
+    callback → hand the cells to a series and keep only small extras outside it. Likely
+    cause: the renderer-only drawing route.'
+  - 'LM-01 (code): every cell is drawn by chart.renderer.rect (lines 131, 206) beside
+    `series: []` (line 258), so the file, not Highcharts, draws the data → a core
+    `scatter` series with `marker.symbol: ''square''`, per-point `color` and `dataLabels`
+    would take the 49 values. Likely cause: the heatmap module is not loaded and no
+    core series was tried.'
+  - 'Suggestion: the colorbar could be one renderer rect with a `linearGradient` fill
+    built from t.divFields instead of 40 stacked segments.'
+  - 'Suggestion: ticks at -0.5 and +0.5 on the colorbar would make intermediate shades
+    easier to read off.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matching #FAF8F1 — not pure white, not dark.
-      Chrome: Title "Macroeconomic Indicator Correlations · heatmap-annotated · javascript · highcharts · anyplot.ai" in bold dark ink, fully legible, spanning roughly 70-75% of plot width (expected for the long mandated title format). Subtitle "Pairwise Pearson correlation across 7 quarterly macroeconomic indicators" in soft gray beneath it. A new caption line ("Strongest link: GDP Growth ↔ Consumer Conf. (+0.74) · Sharpest divide: Unemployment ↔ GDP Growth (-0.71)") sits between the subtitle and the matrix, clearly readable and not colliding with either. Row labels (Inflation, Unemployment, Interest Rate, GDP Growth, Consumer Conf., Stock Index, Housing Starts) right-aligned left of the matrix; column labels rotated -40° below it — both fully legible with no clipping. Colorbar on the right labeled "Correlation (r)" with endpoints 1 / 0 / -1, all legible.
-      Data: 7x7 diverging heatmap — blue cells for positive correlation, red cells for negative, near-background pale cells near zero, diagonal uniform deep blue (1.00). Each cell shows its value to 2 decimal places in dark or off-white text chosen per-cell for contrast. Two symmetric cell pairs (GDP Growth/Consumer Conf. and Unemployment/GDP Growth) are outlined in amber, matching the caption above.
-      Legibility verdict: PASS — every text element (title, subtitle, caption, row/column labels, cell values, colorbar labels) is clearly readable against the light background; no light-on-light issues.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'Macroeconomic Indicator Correlations · heatmap-annotated · javascript · highcharts · anyplot.ai' (~60 % of width), grey subtitle, grey caption 'Strongest link: GDP Growth ↔ Consumer Conf. (+0.74) · Sharpest divide: Unemployment ↔ GDP Growth (-0.71)' above the matrix, right-aligned row labels, -40 deg column labels, colorbar 'Correlation (r)' with ticks 1 / 0 / -1 on the right. All readable. An empty band of about 170 px separates subtitle and caption.
+      Data: 7x7 matrix of rounded cells, blue for positive, red for negative, near-page cells near zero, deep blue 1.00 diagonal, amber outlines on the GDP Growth / Consumer Conf. and Unemployment / GDP Growth pairs. Values at two decimals; dark text on pale cells, off-white text on mid and dark cells. No #009E73 series: continuous data on imprint_div.
+      Legibility verdict: PASS with a weakness: chrome is fully readable, but the off-white values on mid-tone cells (-0.52 to -0.71, 0.58 to 0.74) are low-contrast (2.2-3.3:1).
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matching #1A1A17 — not pure black, not light.
-      Chrome: Title, subtitle, and caption rendered in light ink/gray, fully legible against the dark background. Row and column labels are light-gray, matching the light render's layout and rotation exactly. Colorbar labels and "Correlation (r)" title remain legible in light gray.
-      Data: Same 7x7 matrix with pixel-identical cell fill colors to the light render — confirming only chrome (background, text) flips between themes, as required. The diverging midpoint is theme-adaptively swapped from #FAF8F1 to #1A1A17 per the style guide's explicit allowance. Cell value text stays high-contrast, and the same two cell pairs are outlined in amber, matching the caption.
-      Legibility verdict: PASS — no dark-on-dark failures; every title, label, caption, and cell value is clearly distinguishable from the near-black surface.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, subtitle, caption, row and column labels and colorbar text all in light ink; no dark-on-dark text.
+      Data: same layout; the diverging ramp takes the dark page as its midpoint, so weak correlations are dark maroon or navy and strong ones brighter red/blue; the 1.00 diagonal is the same blue as in light. Every value is off-white and clearly readable; amber outlines identical.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 27
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 8
+        score: 6
         max: 8
-        passed: true
-        comment: All font sizes explicitly set (18px cell values, 14px labels, 13px
-          caption/colorbar), title dynamically scaled to fit the long mandated string
-          without overflow; readable in both themes.
+        passed: false
+        comment: Font sizes explicit (16 px scaled title, 18 px bold cell values,
+          14 px labels, 13 px caption and colorbar text) and all chrome readable in
+          both themes; but in the light render 22 mid-saturation cells carry off-white
+          values at only 2.2-3.3:1 contrast (defect line).
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between title/subtitle/caption, axis labels, cell text,
-          or colorbar.
+        comment: 'No text collides: title, subtitle, caption, colorbar title, row
+          and rotated column labels and cell values all stand clear.'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Cell fills and amber focal outlines are clearly visible; rounded
-          cell corners give clean separation.
+        comment: 49 opaque cells with 2 px gaps and rounded corners; colorbar and
+          amber outlines clearly visible in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Diverging red/blue (not red-green) with per-cell luminance-based
-          text contrast; no CVD-only signal.
+        comment: Red-blue diverging ramp, not red-green; no CVD-only signal since
+          every value is printed.
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Matrix + colorbar occupy roughly 65-70% of the square canvas with
-          balanced margins on all sides.
+        passed: false
+        comment: The square matrix fills the width well, but a ~170 px empty band
+          sits between the subtitle and the caption above the matrix (defect line).
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive row/column labels and a units-bearing colorbar title
-          'Correlation (r)'.
+        comment: Row and column labels are reader text; colorbar title 'Correlation
+          (r)' names quantity and symbol. No axis titles needed for a correlation
+          matrix of named indicators.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_div (t.div[0]/[1]/[2]) with theme-adaptive midpoint; backgrounds
-          match #FAF8F1/#1A1A17; chrome theme-correct in both renders.'
+        comment: 'imprint_div fields stops (t.divFields: #AE3030 / page colour / #4467A3)
+          centred on 0, page-coloured midpoint in each theme; backgrounds #FAF8F1
+          / #1A1A17; chrome theme-correct.'
     design_excellence:
-      score: 17
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Custom diverging palette, rounded cell corners, amber focal accents,
-          and a scaled title — thoughtful, clearly above library defaults.
+        comment: 'Beyond the baseline: rounded, gapped cells; bold 18 px values; a
+          title/subtitle/caption typographic hierarchy decided for this chart.'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: No native axes/spines (fully custom-drawn chrome), generous whitespace,
-          subtle inkSoft colorbar border.
+        comment: 'Beyond the baseline: no grid or spines, cell gaps as separators,
+          right-aligned row labels and -40 deg column labels aligned to the cells,
+          a thin colorbar frame; held back by the unbalanced empty band above the
+          matrix.'
       - id: DE-03
         name: Data Storytelling
-        score: 6
+        score: 4
         max: 6
         passed: true
-        comment: Amber-outlined focal cells plus an explicit caption naming the strongest
-          positive and negative pair give an immediate, unmissable insight.
+        comment: 'Focal points the implementation chose itself: amber outlines on
+          the strongest positive and negative pair (both mirrored cells) and a caption
+          naming them with their values.'
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -139,28 +156,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct annotated heatmap.
+        comment: Correct annotated heatmap; the spec is not a -basic variant.
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Contrast-aware annotations, colorbar legend, diverging colormap for
-          signed data, sensible font-to-cell-size ratio all present.
+        passed: false
+        comment: 'Values in every cell (2 decimals), colorbar, diverging map: present.
+          C3 is broken in the light render: text does not switch to dark on mid-tone
+          cells (defect line).'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Rows/columns correctly mapped to labels, symmetric matrix with diagonal
-          = 1.00.
+        comment: Each cell at its row and column, symmetric matrix, colorbar spans
+          -1..1 with the midpoint at 0.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct with descriptive prefix; colorbar legend correctly
-          labeled and scaled.
+        comment: Title 'Macroeconomic Indicator Correlations · heatmap-annotated ·
+          javascript · highcharts · anyplot.ai' is the correct format with a descriptive
+          prefix; the colorbar is the key.
     data_quality:
       score: 15
       max: 15
@@ -170,90 +189,94 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full range of correlation strengths shown, from -0.71 to 1.00, including
-          near-zero values.
+        comment: 'Both signs, strong and weak correlations, the unit diagonal: every
+          aspect of an annotated diverging heatmap.'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, real-world macroeconomic indicators.
+        comment: Neutral, real-world macroeconomic indicators with plausible relationships.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Correlation magnitudes and signs are economically plausible (e.g.
-          unemployment/GDP consistent with Okun's law).
+        comment: 'Checked: diagonal 1.00, matrix symmetric, values within [-1, 1],
+          signs plausible (Unemployment vs GDP Growth -0.71, GDP Growth vs Consumer
+          Conf. +0.74).'
     code_quality:
-      score: 9
+      score: 7
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 0
         max: 3
-        passed: true
-        comment: Several helper functions are required by the manual-renderer workaround
-          (no heatmap module available); reasonable but adds surface area beyond a
-          minimal script.
+        passed: false
+        comment: The whole chart (cells, values, outlines, caption, labels, colorbar)
+          is drawn inside drawAll, the chart.events.load/redraw callback (defect line).
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic, hard-coded data.
+        comment: Hard-coded data, deterministic.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports; only browser globals used.
+        comment: No imports; only the harness globals.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI or simulated interactivity; complexity is proportionate
-          to the manual-draw workaround.
+        comment: Complexity matches a renderer-drawn matrix; no fake UI; the 40-segment
+          colorbar loop is only a few lines (suggestion at most).
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Follows the mount-node contract correctly; animation disabled on
-          both chart and series.
+        comment: Mount-node contract kept, animation off, palette.colorScheme pinned
+          to t.theme, current t.divFields token.
     library_mastery:
-      score: 6
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 0
         max: 5
-        passed: true
-        comment: Correct given the missing heatmap module, but relies on low-level
-          chart.renderer drawing rather than Highcharts' high-level series API.
+        passed: false
+        comment: '0: series: [] with every cell drawn by chart.renderer.rect (route;
+          defect line).'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 0
         max: 5
-        passed: true
-        comment: Uses Highcharts' renderer + load/redraw event hooks to keep hand-drawn
-          shapes synced to chart geometry — a real Highcharts-specific pattern, though
-          not the library's showcase feature.
+        passed: false
+        comment: '0: the file draws the data itself (route), so no Library Mastery
+          points.'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-14T22:27:14Z'
+  drawn_by_file: no_data
 impl_tags:
   dependencies: []
   techniques:
-  - colorbar
   - annotations
+  - colorbar
+  - patches
+  - html-export
   patterns:
-  - data-generation
   - matrix-construction
-  - iteration-over-groups
+  - long-to-wide
   dataprep:
   - correlation-matrix
   styling:
   - custom-colormap
-  - minimal-chrome
+  - publication-ready
