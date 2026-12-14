@@ -68,7 +68,7 @@ data.forEach((d, i) => {
   levels.push(cumulative);
 });
 
-const yAxisMax = Math.ceil((Math.max(...levels, ...base) * 1.3) / 100) * 100;
+const yAxisMax = Math.ceil((Math.max(...levels, ...base) * 1.05) / 300) * 300;
 
 // Connectors: a horizontal segment at each running total, from one bar to the next
 const connectors = levels.slice(0, -1).map((level, i) => [{ coord: [i, level] }, { coord: [i + 1, level] }]);
@@ -85,8 +85,8 @@ const topLabel = {
     return sub ? `{main|${mainText[idx]}}\n{sub|${sub}}` : `{main|${mainText[idx]}}`;
   },
   rich: {
-    main: { color: t.inkSoft, fontSize: 14, lineHeight: 16 },
-    sub: { color: t.inkSoft, fontSize: 11, lineHeight: 14 },
+    main: { color: t.inkSoft, fontSize: 16, lineHeight: 18 },
+    sub: { color: t.inkSoft, fontSize: 14, lineHeight: 16 },
   },
 };
 
