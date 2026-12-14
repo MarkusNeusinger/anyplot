@@ -180,7 +180,8 @@ axisTicks.forEach((v) => {
   line3d([CORNER, v, zMin], [CORNER + TICK_LEN, v, zMin]);
   label3d([CORNER + TICK_LEN * 2.2, v, zMin], String(v), tickLabel);
 });
-label3d([CORNER + TICK_LEN * 2.2, 0, zMin], Y, { ...titleLabel, offset: [36, 0] });
+// Anchored midway between two ticks, so the title clears every tick label.
+label3d([CORNER + TICK_LEN * 2.2, niceStep / 2, zMin], Y, { ...titleLabel, offset: [48, 0] });
 
 // Z axis — ticks extend in -y
 line3d([Z_CORNER_X, Z_CORNER_Y, zMin], [Z_CORNER_X, Z_CORNER_Y, zMax]);
