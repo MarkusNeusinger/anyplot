@@ -5,40 +5,62 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: synthetic mountain-range elevation field on a regular grid ------
-// The core Highcharts bundle has no heatmap/colorAxis module loaded, so the
-// filled isobands are computed by hand (marching-squares style quad clipping)
-// and drawn with the SVG renderer, same technique anyplot's other
-// module-less Highcharts grids use.
-const NX = 40;
-const NY = 40;
-const X_MIN = -10;
-const X_MAX = 10;
-const Y_MIN = -10;
-const Y_MAX = 10;
+// Columns: set these to your data's column names
+const X = 'X (km)'; // role: x
+const Y = 'Y (km)'; // role: y
+const Z = 'Elevation (m)'; // role: z
+
+// Constants
 const LEVELS = 14;
 
-const xs = Array.from({ length: NX }, (_, i) => X_MIN + (i * (X_MAX - X_MIN)) / (NX - 1));
-const ys = Array.from({ length: NY }, (_, j) => Y_MIN + (j * (Y_MAX - Y_MIN)) / (NY - 1));
+// Data: synthetic mountain-range elevation, one row per grid node of a 40x40
+// regular grid; replace with your own records, one object per row.
+const data = (() => {
+  const n = 40;
+  const lo = -10;
+  const hi = 10;
+  const peak = (x, y, amp, cx, cy, sx, sy) =>
+    amp * Math.exp(-((x - cx) ** 2 / (2 * sx * sx) + (y - cy) ** 2 / (2 * sy * sy)));
+  const grid = Array.from({ length: n }, (_, i) => lo + (i * (hi - lo)) / (n - 1));
+  const rows = [];
+  for (const y of grid) {
+    for (const x of grid) {
+      rows.push({
+        [X]: x,
+        [Y]: y,
+        [Z]:
+          peak(x, y, 1150, 2.5, 2.5, 3.2, 3.6) +
+          peak(x, y, 850, -4.5, -3, 3.8, 3) +
+          peak(x, y, 500, 1, -5.5, 2.4, 2.8),
+      });
+    }
+  }
+  return rows;
+})();
 
-function peak(x, y, amp, cx, cy, sx, sy) {
-  return amp * Math.exp(-(((x - cx) ** 2) / (2 * sx * sx) + ((y - cy) ** 2) / (2 * sy * sy)));
-}
+// Plot
+// The core Highcharts bundle has no heatmap/colorAxis module loaded, so the
+// filled isobands are computed by hand (marching-squares style quad clipping)
+// and drawn with the SVG renderer.
+const rows = data.filter((d) => d[X] != null && d[Y] != null && d[Z] != null);
+const xs = [...new Set(rows.map((d) => d[X]))].sort((a, b) => a - b);
+const ys = [...new Set(rows.map((d) => d[Y]))].sort((a, b) => a - b);
+const NX = xs.length;
+const NY = ys.length;
+const X_MIN = xs[0];
+const X_MAX = xs[NX - 1];
+const Y_MIN = ys[0];
+const Y_MAX = ys[NY - 1];
 
-function elevation(x, y) {
-  return (
-    peak(x, y, 1150, 2.5, 2.5, 3.2, 3.6) +
-    peak(x, y, 850, -4.5, -3, 3.8, 3) +
-    peak(x, y, 500, 1, -5.5, 2.4, 2.8)
-  );
-}
-
-// Z[row][col] — row indexes ys, col indexes xs.
-const Z = ys.map((y) => xs.map((x) => elevation(x, y)));
+// Zgrid[row][col] — row indexes ys, col indexes xs.
+const xIndex = new Map(xs.map((v, i) => [v, i]));
+const yIndex = new Map(ys.map((v, j) => [v, j]));
+const Zgrid = ys.map(() => xs.map(() => NaN));
+for (const d of rows) Zgrid[yIndex.get(d[Y])][xIndex.get(d[X])] = d[Z];
 
 let zMin = Infinity;
 let zMax = -Infinity;
-for (const row of Z) {
+for (const row of Zgrid) {
   for (const v of row) {
     if (v < zMin) zMin = v;
     if (v > zMax) zMax = v;
@@ -46,17 +68,23 @@ for (const row of Z) {
 }
 const levelBounds = Array.from({ length: LEVELS + 1 }, (_, i) => zMin + (i * (zMax - zMin)) / LEVELS);
 
-// --- Color: imprint_seq — brand green (low) to blue (high) elevation -------
+// --- Color: imprint_seq fields ramp, sampled at each band's mid position ----
 function hexToRgb(hex) {
   return [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
 }
-const SEQ_LOW = hexToRgb(t.seq[0]);
-const SEQ_HIGH = hexToRgb(t.seq[1]);
 
 function bandColor(bandIndex) {
   const frac = (bandIndex + 0.5) / LEVELS;
-  const lerp = (a, b) => Math.round(a + (b - a) * frac);
-  return `rgb(${lerp(SEQ_LOW[0], SEQ_HIGH[0])},${lerp(SEQ_LOW[1], SEQ_HIGH[1])},${lerp(SEQ_LOW[2], SEQ_HIGH[2])})`;
+  const stops = t.seqFields;
+  let k = 1;
+  while (k < stops.length - 1 && frac > stops[k][0]) k++;
+  const [p0, c0] = stops[k - 1];
+  const [p1, c1] = stops[k];
+  const f = (frac - p0) / (p1 - p0);
+  const a = hexToRgb(c0);
+  const b = hexToRgb(c1);
+  const mix = (i) => Math.round(a[i] + (b[i] - a[i]) * f);
+  return `rgb(${mix(0)},${mix(1)},${mix(2)})`;
 }
 
 // --- Isoband extraction: clip each grid quad against a value band ----------
@@ -169,10 +197,10 @@ function drawAll() {
   for (let j = 0; j < NY - 1; j++) {
     for (let i = 0; i < NX - 1; i++) {
       const quad = [
-        { x: xs[i], y: ys[j], z: Z[j][i] },
-        { x: xs[i + 1], y: ys[j], z: Z[j][i + 1] },
-        { x: xs[i + 1], y: ys[j + 1], z: Z[j + 1][i + 1] },
-        { x: xs[i], y: ys[j + 1], z: Z[j + 1][i] },
+        { x: xs[i], y: ys[j], z: Zgrid[j][i] },
+        { x: xs[i + 1], y: ys[j], z: Zgrid[j][i + 1] },
+        { x: xs[i + 1], y: ys[j + 1], z: Zgrid[j + 1][i + 1] },
+        { x: xs[i], y: ys[j + 1], z: Zgrid[j + 1][i] },
       ];
       const cellMin = Math.min(quad[0].z, quad[1].z, quad[2].z, quad[3].z);
       const cellMax = Math.max(quad[0].z, quad[1].z, quad[2].z, quad[3].z);
@@ -209,10 +237,10 @@ function drawAll() {
     const segments = [];
     for (let j = 0; j < NY - 1; j++) {
       for (let i = 0; i < NX - 1; i++) {
-        const a = { x: xs[i], y: ys[j], z: Z[j][i] };
-        const b = { x: xs[i + 1], y: ys[j], z: Z[j][i + 1] };
-        const c = { x: xs[i + 1], y: ys[j + 1], z: Z[j + 1][i + 1] };
-        const d = { x: xs[i], y: ys[j + 1], z: Z[j + 1][i] };
+        const a = { x: xs[i], y: ys[j], z: Zgrid[j][i] };
+        const b = { x: xs[i + 1], y: ys[j], z: Zgrid[j][i + 1] };
+        const c = { x: xs[i + 1], y: ys[j + 1], z: Zgrid[j + 1][i + 1] };
+        const d = { x: xs[i], y: ys[j + 1], z: Zgrid[j + 1][i] };
         for (const [p1, p2] of cellContourSegments(a, b, c, d, level)) {
           pathArr.push('M', xAxis.toPixels(p1.x), yAxis.toPixels(p1.y), 'L', xAxis.toPixels(p2.x), yAxis.toPixels(p2.y));
           segments.push([p1, p2]);
@@ -290,7 +318,7 @@ function drawAll() {
   });
   drawn.push(
     r
-      .text('Elevation (m)', barLeft + barWidth / 2, barTop - 18)
+      .text(Z, barLeft + barWidth / 2, barTop - 18)
       .attr({ align: 'center', zIndex: 3 })
       .css({ color: t.inkSoft, fontSize: '15px', fontWeight: '500' })
       .add()
@@ -303,7 +331,7 @@ const SAMPLE_STRIDE = 4;
 const samplePoints = [];
 for (let j = 0; j < NY; j += SAMPLE_STRIDE) {
   for (let i = 0; i < NX; i += SAMPLE_STRIDE) {
-    samplePoints.push({ x: xs[i], y: ys[j], elevation: Z[j][i] });
+    samplePoints.push({ x: xs[i], y: ys[j], elevation: Zgrid[j][i] });
   }
 }
 
@@ -322,11 +350,11 @@ Highcharts.chart('container', {
     style: { color: t.ink, fontSize: TITLE_FS + 'px', fontWeight: '600' },
   },
   subtitle: {
-    text: 'Three overlapping Gaussian peaks sampled on a 40×40 grid, banded into 14 elevation levels',
+    text: `Elevation sampled on a ${NX}×${NY} grid, banded into ${LEVELS} levels`,
     style: { color: t.inkSoft, fontSize: '14px' },
   },
   xAxis: {
-    title: { text: 'X (km)', style: { color: t.inkSoft, fontSize: '16px' } },
+    title: { text: X, style: { color: t.inkSoft, fontSize: '16px' } },
     min: X_MIN,
     max: X_MAX,
     lineColor: t.inkSoft,
@@ -335,7 +363,7 @@ Highcharts.chart('container', {
     labels: { style: { color: t.inkSoft, fontSize: '14px' } },
   },
   yAxis: {
-    title: { text: 'Y (km)', style: { color: t.inkSoft, fontSize: '16px' } },
+    title: { text: Y, style: { color: t.inkSoft, fontSize: '16px' } },
     min: Y_MIN,
     max: Y_MAX,
     lineColor: t.inkSoft,
