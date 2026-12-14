@@ -33,21 +33,25 @@ const data = Array.from({ length: numDays }, (_, i) => {
   return { [DATE]: new Date(start + i * 86400000).toISOString().slice(0, 10), [CLOSE]: price };
 });
 
-// Plot: Renko conversion — a new brick is emitted only once price has moved a
-// full BRICK_SIZE away from the last brick's boundary, which filters out the
-// day-to-day noise and leaves only significant price action.
+// Plot: Renko conversion — classic rule: a brick continues the trend once price
+// has moved a full BRICK_SIZE past the last brick's far edge, and a reversal
+// needs a move of one brick beyond the last brick's near edge, so a reversal
+// brick sits one brick below (or above) the previous one, never beside it.
 const closes = data.map((d) => d[CLOSE]);
 const bricks = [];
-let level = Math.round(closes[0] / BRICK_SIZE) * BRICK_SIZE;
+let lastLow = Math.round(closes[0] / BRICK_SIZE) * BRICK_SIZE;
+let lastHigh = lastLow;
 for (let i = 1; i < closes.length; i++) {
   const close = closes[i];
-  while (close - level >= BRICK_SIZE) {
-    level += BRICK_SIZE;
-    bricks.push({ low: level - BRICK_SIZE, high: level, direction: 1 });
+  while (close - lastHigh >= BRICK_SIZE) {
+    lastLow = lastHigh;
+    lastHigh += BRICK_SIZE;
+    bricks.push({ low: lastLow, high: lastHigh, direction: 1 });
   }
-  while (level - close >= BRICK_SIZE) {
-    level -= BRICK_SIZE;
-    bricks.push({ low: level, high: level + BRICK_SIZE, direction: -1 });
+  while (lastLow - close >= BRICK_SIZE) {
+    lastHigh = lastLow;
+    lastLow -= BRICK_SIZE;
+    bricks.push({ low: lastLow, high: lastHigh, direction: -1 });
   }
 }
 
@@ -99,31 +103,38 @@ chart.setOption({
     axisLine: { lineStyle: { color: t.inkSoft } },
     splitLine: { lineStyle: { color: t.grid } },
   },
+  legend: {
+    top: 40,
+    right: 60,
+    itemWidth: 22,
+    itemHeight: 22,
+    textStyle: { color: t.ink, fontSize: 16 },
+  },
   series: [
-    {
-      type: "custom",
-      renderItem: (params, api) => {
-        const idx = api.value(0);
-        const low = api.value(1);
-        const high = api.value(2);
-        const direction = api.value(3);
-        const gap = 0.12; // fraction of one brick-width kept as a visual gap
-        const topLeft = api.coord([idx - 0.5 + gap, high]);
-        const bottomRight = api.coord([idx + 0.5 - gap, low]);
-        const width = bottomRight[0] - topLeft[0];
-        const height = bottomRight[1] - topLeft[1];
-        return {
-          type: "rect",
-          shape: { x: topLeft[0], y: topLeft[1], width, height },
-          style: {
-            fill: direction > 0 ? UP_COLOR : DOWN_COLOR,
-            stroke: t.ink,
-            lineWidth: 1,
-          },
-        };
-      },
-      encode: { x: 0, y: [1, 2] },
-      data: brickData,
+    { name: "Bullish", direction: 1, fill: UP_COLOR, stroke: UP_COLOR },
+    { name: "Bearish (hollow)", direction: -1, fill: t.pageBg, stroke: DOWN_COLOR },
+  ].map((s) => ({
+    type: "custom",
+    name: s.name,
+    // api.style() takes fill and outline from the series' itemStyle
+    itemStyle: { color: s.fill, borderColor: s.stroke, borderWidth: 3 },
+    renderItem: (params, api) => {
+      const idx = api.value(0);
+      const gap = 0.12; // fraction of one brick-width kept as a visual gap
+      const topLeft = api.coord([idx - 0.5 + gap, api.value(2)]);
+      const bottomRight = api.coord([idx + 0.5 - gap, api.value(1)]);
+      return {
+        type: "rect",
+        shape: {
+          x: topLeft[0],
+          y: topLeft[1],
+          width: bottomRight[0] - topLeft[0],
+          height: bottomRight[1] - topLeft[1],
+        },
+        style: api.style(),
+      };
     },
-  ],
+    encode: { x: 0, y: [1, 2] },
+    data: brickData.filter((b) => b[3] === s.direction),
+  })),
 });
