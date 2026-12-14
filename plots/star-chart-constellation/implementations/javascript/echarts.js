@@ -1,7 +1,7 @@
 // anyplot.ai
 // star-chart-constellation: Star Chart with Constellations
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-14
+// Quality: 87/100 | Updated: 2026-12-14
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -133,12 +133,6 @@ for (const d of placed) {
   }
 }
 
-// Constellation names at the centroid of their stars.
-const constLabels = [...new Set(figureStars.map((d) => d[CONSTELLATION]))].map((abbr) => {
-  const pts = figureStars.filter((d) => d[CONSTELLATION] === abbr).map(pos);
-  return { value: [pts.reduce((s, p) => s + p[0], 0) / pts.length, pts.reduce((s, p) => s + p[1], 0) / pts.length], name: abbr };
-});
-
 // Coordinate grid: declination circles, right-ascension radials and the boundary.
 const decCircle = (dec) => {
   const pts = [];
@@ -170,8 +164,34 @@ const decTicks = GRID_DEC.map((dec) => ({ value: project(DEC_TICK_RA, dec), name
 const mags = figureStars.map((d) => d[MAG]);
 const magMin = Math.min(...mags);
 const magMax = Math.max(...mags);
-const ramp = Array.from({ length: 256 }, (_, k) => rampAt(t.seqMarks, 1 - k / 255));
+// On the dark sky the ramp runs through its pale upper end only, so every named
+// star reads white to pale blue; size still carries the magnitude.
+const rampLow = window.ANYPLOT_THEME === "dark" ? 0.8 : 0;
+const ramp = Array.from({ length: 256 }, (_, k) => rampAt(t.seqMarks, rampLow + (1 - rampLow) * (1 - k / 255)));
 const starSize = (mag) => 4 + ((magMax - mag) / (magMax - magMin)) * 22;
+
+// Constellation names start at the centroid of their stars; a name that would sit
+// on a star moves along rings around the centroid to the nearest spot clear of
+// every named star (the stars themselves never move).
+const PX_PER_UNIT = 4.3; // approx. CSS pixels per projected unit
+const labelClear = (x, y) => figureStars.every((d) => {
+  const [sx, sy] = pos(d);
+  return Math.hypot(sx - x, sy - y) > starSize(d[MAG]) / 2 / PX_PER_UNIT + 4.5;
+});
+const constLabels = [...new Set(figureStars.map((d) => d[CONSTELLATION]))].map((abbr) => {
+  const pts = figureStars.filter((d) => d[CONSTELLATION] === abbr).map(pos);
+  const cx = pts.reduce((s, p) => s + p[0], 0) / pts.length;
+  const cy = pts.reduce((s, p) => s + p[1], 0) / pts.length;
+  let best = [cx, cy];
+  search: for (let ring = 0; ring <= 14; ring += 1.5) {
+    for (let a = 0; a < 360; a += 20) {
+      const x = cx + ring * Math.cos((a * Math.PI) / 180);
+      const y = cy + ring * Math.sin((a * Math.PI) / 180);
+      if (Math.hypot(x, y) < R_MAX - 6 && labelClear(x, y)) { best = [x, y]; break search; }
+    }
+  }
+  return { value: best, name: abbr };
+});
 const fieldSize = (mag) => Math.max(1.3, 3.4 - (mag - 4.0) * 1.3);
 
 const chart = echarts.init(document.getElementById("container"));
