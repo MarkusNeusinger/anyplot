@@ -1,7 +1,7 @@
 // anyplot.ai
 // hive-basic: Basic Hive Plot
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 79/100 | Updated: 2026-12-14
+// Quality: 86/100 | Updated: 2026-12-14
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -71,116 +71,126 @@ data.forEach((d) => {
 });
 const busiestPairCount = Math.max(...Object.values(pairCounts));
 
+// Hive geometry in plot units: spokes have length 1, axes are 120° apart
+// with the first one pointing up. Nodes sit by degree rank on their own axis,
+// so equal-degree nodes never collapse onto one point.
+const R_MIN = 0.15;
+const R_MAX = 0.97;
+const axisAngle = (axisIdx) => ((90 - axisIdx * (360 / AXES.length)) * Math.PI) / 180;
+const pointAt = (axisIdx, radius) => ({
+  x: radius * Math.cos(axisAngle(axisIdx)),
+  y: radius * Math.sin(axisAngle(axisIdx)),
+});
+const position = {};
+AXES.forEach((axis, axisIdx) => {
+  const onAxis = nodes.filter((n) => n.group === axis).sort((a, b) => a.degree - b.degree || a.name.localeCompare(b.name));
+  onAxis.forEach((n, rank) => {
+    const radius = onAxis.length > 1 ? R_MIN + (rank / (onAxis.length - 1)) * (R_MAX - R_MIN) : R_MIN;
+    position[n.name] = pointAt(axisIdx, radius);
+  });
+});
+
+// Edges: quadratic curves bowed toward the hub, sampled as line series.
+const curve = (p1, p2) => {
+  const ctrl = { x: ((p1.x + p2.x) / 2) * 0.65, y: ((p1.y + p2.y) / 2) * 0.65 };
+  return Array.from({ length: 21 }, (_, i) => {
+    const s = i / 20;
+    const u = 1 - s;
+    return [u * u * p1.x + 2 * u * s * ctrl.x + s * s * p2.x, u * u * p1.y + 2 * u * s * ctrl.y + s * s * p2.y];
+  });
+};
+const edgeSeries = data.map((d) => {
+  const isBusiest = pairCounts[pairKey(d)] === busiestPairCount;
+  return {
+    type: "line",
+    data: curve(position[d[SOURCE]], position[d[TARGET]]),
+    color: t.inkSoft,
+    lineWidth: (0.6 + 0.9 * (d[WEIGHT] / maxWeight)) * (isBusiest ? 0.8 : 1),
+    opacity: isBusiest ? 0.22 : 0.32,
+    zIndex: 1,
+  };
+});
+
+// Axis spokes carry the axis name as a data label at their tip, colored like
+// the axis's nodes so it doubles as the key.
+const spokeSeries = AXES.map((name, axisIdx) => {
+  const tip = pointAt(axisIdx, 1);
+  const up = tip.y > 0;
+  return {
+    type: "line",
+    data: [
+      [0, 0],
+      {
+        x: tip.x,
+        y: tip.y,
+        dataLabels: {
+          enabled: true,
+          format: name,
+          verticalAlign: up ? "bottom" : "top",
+          y: up ? -4 : 8,
+          style: { color: t.palette[axisIdx % t.palette.length], fontSize: "16px", fontWeight: "600", textOutline: "none" },
+        },
+      },
+    ],
+    color: t.inkSoft,
+    lineWidth: 2,
+    opacity: 0.5,
+    zIndex: 0,
+  };
+});
+
+// Nodes on top of the edges; marker radius also follows degree.
+const nodeSeries = AXES.map((axis, axisIdx) => ({
+  type: "scatter",
+  name: axis,
+  color: t.palette[axisIdx % t.palette.length],
+  zIndex: 3,
+  data: nodes
+    .filter((n) => n.group === axis)
+    .map((n) => ({
+      x: position[n.name].x,
+      y: position[n.name].y,
+      marker: { radius: 6 + 5 * (n.degree / maxDegree) },
+    })),
+  marker: { symbol: "circle", lineColor: t.pageBg, lineWidth: 1.5 },
+}));
+
+const size = window.ANYPLOT_SIZE;
+const margin = [100, 75, size.height - 100 - (size.width - 150), 75]; // square plot area
+
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     backgroundColor: "transparent",
     animation: false,
     style: { fontFamily: "inherit" },
-    spacing: [10, 10, 10, 10],
-    events: {
-      load: function () {
-        const chart = this;
-        const renderer = chart.renderer;
-        const cx = chart.plotLeft + chart.plotWidth / 2;
-        const plotCy = chart.plotTop + chart.plotHeight / 2;
-        const half = Math.min(chart.plotWidth, chart.plotHeight) / 2;
-        const axisLen = half * 0.86; // leave room for axis-name labels
-        const labelLen = axisLen + 34;
-        const rMin = axisLen * 0.15;
-        const rMax = axisLen * 0.98;
-        const step = 360 / AXES.length;
-
-        // angle 0 points straight up; axes are evenly spaced around the hub.
-        const axisAngleRad = (axisIdx) => ((axisIdx * step - 90) * Math.PI) / 180;
-
-        // The fan is not vertically symmetric, so recenter cy on the
-        // vertical bounding box of the axis tips instead of the plot center.
-        const sines = AXES.map((_, axisIdx) => Math.sin(axisAngleRad(axisIdx)));
-        const verticalBalance = (Math.min(...sines) + Math.max(...sines)) / 2;
-        const cy = plotCy - labelLen * verticalBalance;
-
-        const pointAt = (axisIdx, radius) => {
-          const rad = axisAngleRad(axisIdx);
-          return { x: cx + radius * Math.cos(rad), y: cy + radius * Math.sin(rad) };
-        };
-
-        // Axis spokes + labels (label color mirrors its axis's node color,
-        // doubling as the legend).
-        AXES.forEach((name, axisIdx) => {
-          const tip = pointAt(axisIdx, axisLen);
-          renderer
-            .path(["M", cx, cy, "L", tip.x, tip.y])
-            .attr({ stroke: t.inkSoft, "stroke-width": 2, opacity: 0.5 })
-            .add();
-
-          const labelPos = pointAt(axisIdx, labelLen);
-          const dy = Math.sin(axisAngleRad(axisIdx)) < -0.3 ? -6 : 16;
-          renderer
-            .text(name, labelPos.x, labelPos.y + dy)
-            .attr({ align: "center", zIndex: 5 })
-            .css({ color: t.palette[axisIdx % t.palette.length], fontSize: "16px", fontWeight: "600" })
-            .add();
-        });
-
-        // Node positions: ranked by degree within their own axis so ties never
-        // collapse onto one point; higher degree sits farther from the hub.
-        const position = {};
-        AXES.forEach((axis, axisIdx) => {
-          const onAxis = nodes.filter((n) => n.group === axis).sort((a, b) => a.degree - b.degree);
-          onAxis.forEach((n, rank) => {
-            const radius = onAxis.length > 1 ? rMin + (rank / (onAxis.length - 1)) * (rMax - rMin) : rMin;
-            position[n.name] = pointAt(axisIdx, radius);
-          });
-        });
-
-        // Edges as gentle curves bowed toward the center; width follows weight.
-        data.forEach((d) => {
-          const p1 = position[d[SOURCE]];
-          const p2 = position[d[TARGET]];
-          const midX = (p1.x + p2.x) / 2;
-          const midY = (p1.y + p2.y) / 2;
-          const ctrlX = midX + (cx - midX) * 0.35;
-          const ctrlY = midY + (cy - midY) * 0.35;
-          const isBusiest = pairCounts[pairKey(d)] === busiestPairCount;
-          renderer
-            .path(["M", p1.x, p1.y, "Q", ctrlX, ctrlY, p2.x, p2.y])
-            .attr({
-              stroke: t.inkSoft,
-              "stroke-width": (0.6 + 0.9 * (d[WEIGHT] / maxWeight)) * (isBusiest ? 0.8 : 1),
-              fill: "none",
-              opacity: isBusiest ? 0.22 : 0.32,
-            })
-            .add();
-        });
-
-        // Nodes on top of the edges; radius also follows degree.
-        nodes.forEach((n) => {
-          const p = position[n.name];
-          renderer
-            .circle(p.x, p.y, 6 + 5 * (n.degree / maxDegree))
-            .attr({
-              fill: t.palette[AXES.indexOf(n.group) % t.palette.length],
-              stroke: t.pageBg,
-              "stroke-width": 1.5,
-            })
-            .add();
-        });
-      },
-    },
+    margin,
   },
   title: {
     text: "hive-basic · javascript · highcharts · anyplot.ai",
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
   subtitle: {
-    text: "Distance from the center = node degree · line width = edge weight",
+    text: "Distance from the center = node degree rank on its axis · line width = edge weight",
     style: { color: t.inkSoft, fontSize: "16px" },
   },
   credits: { enabled: false },
-  plotOptions: { series: { animation: false } },
-  xAxis: { visible: false },
-  yAxis: { visible: false },
+  colors: t.palette,
+  plotOptions: {
+    series: {
+      animation: false,
+      clip: false,
+      enableMouseTracking: false,
+      cropThreshold: Infinity,
+      marker: { enabled: false },
+      states: { inactive: { enabled: false } },
+    },
+    scatter: { marker: { enabled: true } },
+  },
+  // Equal scale on both axes keeps the 120° spacing true.
+  xAxis: { visible: false, min: -0.97, max: 0.97, startOnTick: false, endOnTick: false },
+  yAxis: { visible: false, min: -0.74, max: 1.2, startOnTick: false, endOnTick: false },
   legend: { enabled: false },
   tooltip: { enabled: false },
-  series: [],
+  series: [...spokeSeries, ...edgeSeries, ...nodeSeries],
 });
