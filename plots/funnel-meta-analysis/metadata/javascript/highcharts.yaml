@@ -2,109 +2,109 @@ library: highcharts
 language: javascript
 specification_id: funnel-meta-analysis
 created: '2026-06-10T03:54:46Z'
-updated: '2026-06-10T04:17:24Z'
+updated: '2026-12-14T22:16:57Z'
 generated_by: claude-sonnet
-workflow_run: 27251704098
+workflow_run: 49405367206
 issue: 4590
-language_version: 22.22.3
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/funnel-meta-analysis/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/funnel-meta-analysis/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/funnel-meta-analysis/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/funnel-meta-analysis/javascript/highcharts/plot-dark.html
-quality_score: 90
+quality_score: 87
 review:
   strengths:
-  - Perfect spec compliance — inverted SE y-axis, pseudo 95% CI funnel diagonals,
-    pooled effect solid line, null reference dashed line, and 18 study scatter points
-    all present and correctly positioned
-  - 'Visual hierarchy is intentional and effective: lineWidth=3 solid pooled line,
-    lineWidth=1.5 dashed CI limits, lineWidth=1.5 shortdash null reference — three
-    distinct visual weights guide the eye'
-  - Data labels on the pooled OR and null reference line at y=0 cleanly annotate the
-    two key reference values ('Pooled OR = 1.49' and 'Null (OR = 1)') without crowding
-    the plot
-  - 'Both light and dark renders are fully theme-correct: transparent background maps
-    to page bg, all chrome uses t.ink/t.inkSoft tokens, data colors identical across
-    themes'
-  - 'Idiomatic Highcharts usage: mixed scatter+line series, showInLegend:false on
-    the duplicate CI funnel arm, enableMouseTracking:false on reference lines, zIndex
-    for precise layering'
-  - 'Realistic meta-analysis data: antidepressant vs placebo with plausible log ORs
-    (-0.10 to 0.78) and SEs (0.12-0.60); one negative study present to avoid artificial
-    positive-only clustering'
+  - Pooled effect computed from the data by inverse-variance weighting (lines 24–25),
+    so the pooled line and its 'Pooled OR = 1.62' label follow any dataset
+  - 'Axes fitted to the funnel with startOnTick/endOnTick off: the pseudo 95% limits
+    reach the plot corners and no area is wasted'
+  - 'Clear line hierarchy: thick solid ink pooled line, dashed inkSoft funnel limits,
+    short-dash null line — each distinguishable without color'
+  - 'Idiomatic Highcharts composition: scatter + line series, showInLegend:false on
+    the duplicate funnel arm, enableMouseTracking:false on reference lines, zIndex
+    layering, per-point dataLabels for direct labels'
+  - Theme-correct in both renders via ANYPLOT_TOKENS; tooltip formatter gives effect
+    and SE per study in the HTML
   weaknesses:
-  - 'DE-01 moderate: design is clean and intentional but stops at well-configured
-    defaults — no distinctive typographic treatment or emphasis beyond correct token
-    usage'
-  - 'DE-03 moderate: the funnel asymmetry (possible publication bias signal) is visible
-    in the data but not explicitly highlighted — a subtle annotation or shading of
-    the asymmetric gap would push storytelling above 4/6'
+  - 'VQ-01 (both): the ''Pooled OR = 1.62'' and ''Null (OR = 1)'' labels are 11 px,
+    below the 14 px tick-label reference, and read small beside the 14 px ticks for
+    the plot''s key values → 14 px (+3 px). Likely cause: dataLabels.style.fontSize
+    "11px" on both reference series.'
+  - 'VQ-02 (both): the right funnel limit''s first dash runs into the start of the
+    ''Pooled OR = 1.62'' label at the apex → clear it by moving the label further
+    from the apex (e.g. dataLabels y 18 → ~34). Likely cause: the label''s y: 18 offset
+    puts it where the diagonal leaves the apex.'
+  - 'Suggestion: sizing the study markers by inverse-variance weight, which the Notes
+    allow, would make the precise studies at the top read as the heavier evidence.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct page surface, not pure white.
-      Chrome: Title "funnel-meta-analysis · javascript · highcharts · anyplot.ai" in dark ink (~22px), clearly readable. Subtitle "Antidepressant vs Placebo · 18 Randomized Controlled Trials" in inkSoft, readable. Y-axis title "Standard Error (SE)" and X-axis title "Log Odds Ratio" in inkSoft (~16px). Tick labels in inkSoft (~14px). Legend at bottom with three items readable. Annotations "Pooled OR = 1.49" and "Null (OR = 1)" in 11px at top of their respective lines — small but legible.
-      Data: 18 brand-green (#009E73) circle markers with white (pageBg) stroke for definition. Solid dark ink vertical line at x=0.40 (pooled effect, lineWidth=3). Two dashed inkSoft diagonal lines forming the inverted funnel from apex (0.40, 0) to base corners (pooled±1.96*SE_max). Dashed inkSoft vertical line at x=0 (null reference). Subtle 0.5-width gridlines visible.
-      Legibility verdict: PASS — all text readable against the light background; no light-on-light failures.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'funnel-meta-analysis · javascript · highcharts · anyplot.ai' in dark ink (~22 px bold, ~37% of width), subtitle 'Antidepressant vs Placebo · 18 Randomized Controlled Trials' in inkSoft; x axis 'Log odds ratio' with ticks −0.8..1.8, inverted y axis 'Standard error (SE)' 0 at top to 0.65 at bottom; legend at the bottom (Studies (n = 18), Pooled OR = 1.62, 95% CI Limits). Direct labels 'Null (OR = 1)' and bold 'Pooled OR = 1.62' at the top of their lines, 11 px. All text dark and readable.
+      Data: 18 #009E73 circles with page-colored outlines; thick solid black pooled line at 0.48; dashed grey diagonals from the apex (0.48, 0) to the plot's lower corners; short-dashed null line at 0. Axes fitted to the funnel. The right diagonal's first dash touches the start of the pooled label.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct dark surface, not pure black.
-      Chrome: Title and subtitle rendered in light ink (F0EFE8 / B8B7B0) — clearly readable. Axis titles and tick labels use light inkSoft tokens. Legend items readable in light text. Annotations "Pooled OR = 1.49" and "Null (OR = 1)" visible in light ink against dark background.
-      Data: Brand green (#009E73) study markers are identical to the light render — color unchanged, only chrome flips. Pooled effect line is now a light/white solid line (t.ink = #F0EFE8 in dark). CI dashed lines and null reference in lighter inkSoft. Grid lines subtly visible.
-      Legibility verdict: PASS — all text readable against the dark background; no dark-on-dark failures; brand green #009E73 reads well on the near-black surface.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, subtitle, axis titles, ticks, legend and both direct labels in light ink tokens — no dark-on-dark text.
+      Data: study markers identical #009E73 as in light; pooled line flips to light ink, funnel and null lines in light inkSoft dashes; grid subtle.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 8
+        score: 7
         max: 8
-        passed: true
-        comment: All font sizes explicitly set (22px title, 16px axis labels, 14px
-          tick/legend, 11px annotations); well-proportioned, readable in both themes
+        passed: false
+        comment: Explicit sizes (22/16/14 px); all text readable in both themes, but
+          the two reference-line labels are 11 px, below the 14 px tick-label reference
+          (defect line)
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: No text or data overlap with 18 well-spaced scatter points at radius=7
+        passed: false
+        comment: The right funnel limit's first dash touches the start of the pooled-effect
+          label at the apex (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: marker.radius=7 appropriate for 18 data points; funnel lines, pooled
-          line, and null reference all clearly visible
+        comment: 18 studies at marker.radius 7 with a page-colored outline; funnel,
+          pooled and null lines all clearly visible; legend glyphs match the marks
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint green is CVD-safe; series distinctions use line weight and
-          dash style redundantly, not color alone
+        comment: Single green series; the three reference lines differ by weight and
+          dash pattern, not hue
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; good plot proportions, balanced whitespace, legend
-          well-placed below the funnel
+        comment: The funnel fills the plot area; title, legend and tick labels sit
+          in balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Log Odds Ratio'' and ''Standard Error (SE)'' are descriptive and
-          domain-appropriate'
+        comment: '''Log odds ratio'' (a unitless measure) and ''Standard error (SE)''
+          are descriptive reader text'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: t.palette[0]=#009E73 for studies; transparent background maps to
-          page bg; all chrome uses t.ink/t.inkSoft tokens; both themes correct
+        comment: 'Studies in #009E73 in both renders; chrome from t.ink/t.inkSoft/t.grid;
+          backgrounds #FAF8F1 / #1A1A17; theme-correct in both'
     design_excellence:
       score: 13
       max: 20
@@ -113,24 +113,28 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Intentional visual hierarchy through three distinct line weights/styles;
-          above configured defaults but not FiveThirtyEight-level polish
+        passed: false
+        comment: 'Above baseline: a typographic hierarchy decided for this chart —
+          bold ink label on the pooled line vs regular soft label on the null line,
+          context subtitle, three distinct line weights (3 px solid, 1.5 px dash,
+          1.5 px short-dash)'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: true
-        comment: plotBorderWidth:0, gridLineWidth:0.5, transparent background, fontFamily:inherit
-          — several explicit refinements; clean appearance
+        passed: false
+        comment: 'Beyond baseline: axes fitted exactly to the funnel (startOnTick/endOnTick
+          off) so the funnel base reaches the plot corners; direct labels aligned
+          left/right of their lines at the apex; 0.5 px grid'
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
-        passed: true
-        comment: Labeled pooled OR and null reference guide the reader; descriptive
-          subtitle; visual weight hierarchy; funnel asymmetry visible but not explicitly
-          highlighted
+        passed: false
+        comment: The implementation chose the thick solid ink pooled line with a bold
+          OR read-out as the focal point; the funnel and null lines recede in inkSoft
+          dashes — the reader sees the pooled effect and its distance from the null
+          at once
     spec_compliance:
       score: 15
       max: 15
@@ -140,30 +144,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct meta-analysis funnel plot: scatter of studies around summary
-          effect with inverted SE y-axis'
+        comment: Correct meta-analysis funnel plot
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec requirements met: inverted y-axis, effect size x-axis,
-          pooled effect line, pseudo 95% CI funnel diagonals, study scatter points,
-          null reference dashed line'
+        comment: 'All Notes bullets and C1–C4 present: inverted SE axis, effect on
+          x, pooled line, ±1.96·SE diagonal limits, dashed null line distinct from
+          the pooled line, one point per study'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Correct x=effect_size / y=std_error (inverted) mapping; 18 studies
-          within 8-30 range
+        comment: x = effect, y = SE inverted; axes fitted to the funnel (x ±1.08·1.96·seMax
+          around the pooled effect, y 0..1.1·max SE)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'funnel-meta-analysis · javascript · highcharts · anyplot.ai'
-          correct; legend shows Studies/Pooled OR/95% CI Limits appropriately
+        comment: Title in the mandated format; legend entries Studies / Pooled OR
+          / 95% CI Limits; the null line is keyed by its direct label
     data_quality:
       score: 15
       max: 15
@@ -173,22 +176,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all aspects of funnel plot: scatter around pooled, funnel
-          boundary, one negative study for realistic spread, visible asymmetry'
+        comment: Shows the scatter narrowing toward the top, a wider spread at the
+          bottom and a lopsided lower region — the asymmetry the plot exists for
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Antidepressant vs placebo RCT meta-analysis is a neutral, real-world
-          scientific scenario with appropriate domain framing
+        comment: Antidepressant vs placebo RCT meta-analysis — real, neutral science
+          scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Log ORs (-0.10 to 0.78) and SEs (0.12-0.60) are appropriate magnitudes
-          for a clinical trial meta-analysis
+        comment: 'Checked: inverse-variance pooled log OR = 0.483 (OR 1.62) falls
+          out of lines 24–25 and matches the label and line position; funnel at SE
+          0.66 spans −0.81..1.78 as ±1.96·SE gives; log ORs −0.10..0.78 with SE 0.12..0.60
+          plausible'
     code_quality:
       score: 10
       max: 10
@@ -198,61 +203,65 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat JS: data constants → chart call; no functions or classes'
+        comment: 'Flat top-to-bottom: column constants → Data → computed statistics
+          → one Highcharts.chart call'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hardcoded study data — no RNG needed
+        comment: Hard-coded deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only window.ANYPLOT_TOKENS and Highcharts global; no unnecessary
-          imports
+        comment: Only the Highcharts global and window.ANYPLOT_TOKENS
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, well-organized; appropriate complexity; minimal inline comments
-          explain non-obvious patterns
+        comment: Appropriate complexity; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Highcharts.chart('container', ...) correct API; animation:false on
-          both chart and plotOptions; credits disabled
+        comment: 'Renders into #container via Highcharts.chart; animation disabled
+          on chart and series; current API'
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Mixed scatter+line series composition, showInLegend:false on duplicate
-          arm, enableMouseTracking:false, zIndex layering — clearly idiomatic
+        passed: false
+        comment: Idiomatic mixed scatter + line series, showInLegend:false on the
+          second funnel arm, enableMouseTracking:false on reference lines, zIndex
+          layering
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Per-point dataLabels within a line series (Highcharts-specific),
-          mixed series types for funnel construction, zIndex control for precise visual
-          layering
+        passed: false
+        comment: Per-point dataLabels on a line series to label the reference lines
+          and a tooltip formatter for the studies — some Highcharts-specific features
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-14T22:12:56Z'
 impl_tags:
   dependencies: []
   techniques:
+  - layer-composition
   - annotations
+  - hover-tooltips
   - html-export
-  patterns:
-  - data-generation
+  patterns: []
   dataprep: []
   styling:
+  - edge-highlighting
   - grid-styling
