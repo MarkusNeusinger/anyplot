@@ -1,7 +1,7 @@
 // anyplot.ai
 // box-grouped: Grouped Box Plot
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 77/100 | Updated: 2026-12-14
+// Quality: 86/100 | Updated: 2026-12-14
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -44,7 +44,8 @@ const data = [];
 for (const dept of Object.keys(deptBase)) {
   for (const level of Object.keys(levelOffset)) {
     for (let j = 0; j < 45; j++) {
-      const score = Math.round(randNormal(deptBase[dept] + levelOffset[level], levelStd[level]) * 10) / 10;
+      const raw = randNormal(deptBase[dept] + levelOffset[level], levelStd[level]);
+      const score = Math.min(100, Math.max(0, Math.round(raw * 10) / 10)); // index stays within 0-100
       data.push({ [DEPARTMENT]: dept, [LEVEL]: level, [SCORE]: score });
     }
   }
@@ -89,97 +90,73 @@ const yPad = valueRange * 0.06;
 const yMin = Math.min(...allValues) - yPad;
 const yMax = Math.max(...allValues) + yPad;
 
-let customGroup = null;
-
-function drawLine(renderer, group, x1, y1, x2, y2, color, width) {
-  renderer
-    .path(["M", x1, y1, "L", x2, y2])
-    .attr({ "stroke-width": width, stroke: color, zIndex: 3 })
-    .add(group);
+// Ordered levels: three steps of the Imprint marks ramp, Junior to Senior
+const rampStops = t.seqMarks;
+function rampColor(pos) {
+  let k = 1;
+  while (k < rampStops.length - 1 && rampStops[k][0] < pos) k++;
+  const [p0, c0] = rampStops[k - 1];
+  const [p1, c1] = rampStops[k];
+  return Highcharts.color(c0).tweenTo(Highcharts.color(c1), (pos - p0) / (p1 - p0));
 }
+const levelColors = levels.map((_, k) => rampColor(k / Math.max(1, levels.length - 1)));
+
+// Each box is one stack of column segments: transparent base, cap, whisker,
+// lower box, median, upper box, whisker, cap. Heights are value units.
+const MED = 0.2; // half thickness of the median line
+const CAP = 0.15; // half thickness of a whisker cap
+const segments = [
+  { id: "base", h: (s) => s.whiskerLow - CAP },
+  { id: "cap", h: () => 2 * CAP },
+  { id: "whisker", h: (s) => s.q1 - s.whiskerLow - CAP },
+  { id: "box", h: (s) => s.median - MED - s.q1 },
+  { id: "median", h: () => 2 * MED },
+  { id: "box", h: (s) => s.q3 - s.median - MED },
+  { id: "whisker", h: (s) => s.whiskerHigh - CAP - s.q3 },
+  { id: "cap", h: () => 2 * CAP },
+];
+
+const groupPadding = 0.14;
+const stackShare = (1 - 2 * groupPadding) / levels.length;
+
+const boxSeries = levels.flatMap((level, k) => {
+  const color = levelColors[k];
+  const fill = Highcharts.color(color).setOpacity(0.5).get();
+  return segments.map((seg, n) => {
+    const base = seg.id === "base";
+    const line = seg.id === "whisker" || seg.id === "cap";
+    return {
+      type: "column",
+      name: level,
+      stack: level,
+      stacking: "normal",
+      color: base ? "transparent" : seg.id === "median" ? t.ink : line ? color : fill,
+      borderColor: color,
+      borderWidth: seg.id === "box" ? 2 : 0,
+      borderRadius: 0,
+      pointWidth: seg.id === "whisker" ? 3 : seg.id === "cap" ? 30 : undefined,
+      legendSymbolColor: color,
+      showInLegend: n === 3,
+      enableMouseTracking: false,
+      data: boxStats.map((deptStats) => seg.h(deptStats[k])),
+    };
+  });
+});
+
+const outlierSeries = levels.map((level, k) => ({
+  type: "scatter",
+  name: level,
+  showInLegend: false,
+  enableMouseTracking: false,
+  marker: { symbol: "circle", radius: 6.5, fillColor: t.pageBg, lineColor: levelColors[k], lineWidth: 2 },
+  data: boxStats.flatMap((deptStats, i) =>
+    deptStats[k].outliers.map((v) => [i + (k - (levels.length - 1) / 2) * stackShare, v])
+  ),
+}));
 
 Highcharts.chart("container", {
   palette: { colorScheme: t.theme },
-  chart: {
-    backgroundColor: "transparent",
-    animation: false,
-    style: { fontFamily: "inherit" },
-    events: {
-      render() {
-        if (customGroup) customGroup.destroy();
-        customGroup = this.renderer.g("grouped-boxes").add();
-
-        const xAxis = this.xAxis[0];
-        const yAxis = this.yAxis[0];
-        const nSub = levels.length;
-        const slot = Math.abs(xAxis.toPixels(1, false) - xAxis.toPixels(0, false));
-        const groupWidth = slot * 0.72;
-        const boxWidth = (groupWidth / nSub) * 0.78;
-        const capWidth = boxWidth * 0.55;
-
-        boxStats.forEach((deptStats, i) => {
-          const xc0 = xAxis.toPixels(i, false);
-
-          deptStats.forEach((s, k) => {
-            const color = t.palette[k % t.palette.length];
-            const offset = (k - (nSub - 1) / 2) * (groupWidth / nSub);
-            const xc = xc0 + offset;
-            const left = xc - boxWidth / 2;
-
-            // Senior (last level) gets a bolder stroke to call out the
-            // seniority -> productivity trend the data tells.
-            const isSenior = k === nSub - 1;
-            const lineWidth = isSenior ? 3 : 2;
-            const medianWidth = isSenior ? 3.5 : 2.5;
-            const fillOpacity = isSenior ? 0.58 : 0.45;
-
-            const yQ1 = yAxis.toPixels(s.q1, false);
-            const yQ3 = yAxis.toPixels(s.q3, false);
-            const yMed = yAxis.toPixels(s.median, false);
-            const yWhiskerLow = yAxis.toPixels(s.whiskerLow, false);
-            const yWhiskerHigh = yAxis.toPixels(s.whiskerHigh, false);
-
-            // Whiskers + caps
-            drawLine(this.renderer, customGroup, xc, yQ3, xc, yWhiskerHigh, color, lineWidth);
-            drawLine(this.renderer, customGroup, xc, yQ1, xc, yWhiskerLow, color, lineWidth);
-            drawLine(
-              this.renderer, customGroup,
-              xc - capWidth / 2, yWhiskerHigh, xc + capWidth / 2, yWhiskerHigh,
-              color, lineWidth
-            );
-            drawLine(
-              this.renderer, customGroup,
-              xc - capWidth / 2, yWhiskerLow, xc + capWidth / 2, yWhiskerLow,
-              color, lineWidth
-            );
-
-            // Box body (Q1–Q3)
-            const r = Math.min(4, boxWidth * 0.12);
-            this.renderer
-              .rect(left, yQ3, boxWidth, yQ1 - yQ3, r)
-              .attr({
-                fill: Highcharts.color(color).setOpacity(fillOpacity).get(),
-                stroke: color,
-                "stroke-width": lineWidth,
-                zIndex: 4,
-              })
-              .add(customGroup);
-
-            // Median line
-            drawLine(this.renderer, customGroup, left, yMed, left + boxWidth, yMed, t.ink, medianWidth);
-
-            // Outliers
-            s.outliers.forEach((v) => {
-              this.renderer
-                .circle(xc, yAxis.toPixels(v, false), 6.5)
-                .attr({ fill: t.pageBg, stroke: color, "stroke-width": 2, zIndex: 6 })
-                .add(customGroup);
-            });
-          });
-        });
-      },
-    },
-  },
+  chart: { backgroundColor: "transparent", animation: false, style: { fontFamily: "inherit" } },
   credits: { enabled: false },
   colors: t.palette,
   title: {
@@ -199,6 +176,7 @@ Highcharts.chart("container", {
     max: yMax,
     startOnTick: false,
     endOnTick: false,
+    reversedStacks: false,
     title: { text: SCORE, style: { color: t.inkSoft, fontSize: "16px" } },
     gridLineColor: t.grid,
     lineWidth: 0,
@@ -212,19 +190,8 @@ Highcharts.chart("container", {
   },
   tooltip: { enabled: false },
   plotOptions: {
-    series: { animation: false },
-    column: {
-      borderWidth: 0,
-      enableMouseTracking: false,
-      states: { hover: { enabled: false } },
-    },
+    series: { animation: false, states: { hover: { enabled: false }, inactive: { enabled: false } } },
+    column: { groupPadding, pointPadding: 0.06, grouping: true },
   },
-  series: levels.map((level, k) => ({
-    type: "column",
-    name: level,
-    color: "transparent",
-    legendSymbolColor: t.palette[k % t.palette.length],
-    data: boxStats.map((deptStats) => deptStats[k].median),
-    showInLegend: true,
-  })),
+  series: [...boxSeries, ...outlierSeries],
 });

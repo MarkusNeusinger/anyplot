@@ -1,226 +1,113 @@
 // anyplot.ai
 // box-notched: Notched Box Plot
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 94/100 | Created: 2026-08-18
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-14
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-function makeLcg(seed) {
-  let state = seed >>> 0;
-  return function lcg() {
-    state = (state * 1664525 + 1013904223) >>> 0;
-    return state / 4294967296;
-  };
-}
-const rand = makeLcg(42);
+// Columns: set these to your data's column names
+const BATCH = "Manufacturing Batch"; // role: category
+const LIFESPAN = "Bulb Lifespan (hours)"; // role: value
 
-function randNormal(mean, std) {
+// Data: replace this block with your own records, one object per row
+const names = ["Batch A", "Batch B", "Batch C", "Batch D", "Batch E"];
+const means = [1180, 1155, 1240, 1150, 1205];
+const stds = [55, 60, 50, 65, 58];
+const sizes = [50, 32, 60, 28, 45];
+// An early failure and a long-lived unit join some batches as outliers
+const extras = { 0: [1430], 2: [1015], 3: [980, 1395] };
+
+let state = 42;
+const rand = () => {
+  state = (state * 1664525 + 1013904223) >>> 0;
+  return state / 4294967296;
+};
+const randNormal = (mean, std) => {
   const u1 = Math.max(rand(), 1e-9);
   const u2 = rand();
-  const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-  return mean + z * std;
-}
+  return mean + std * Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+};
 
-const categories = ["Batch A", "Batch B", "Batch C", "Batch D", "Batch E"];
-const meanLifespans = [1180, 1155, 1240, 1150, 1205];
-const stdLifespans = [55, 60, 50, 65, 58];
-const sampleSizes = [50, 32, 60, 28, 45];
+const data = names.flatMap((name, i) => [
+  ...Array.from({ length: sizes[i] }, () => ({ [BATCH]: name, [LIFESPAN]: Math.round(randNormal(means[i], stds[i])) })),
+  ...(extras[i] || []).map((v) => ({ [BATCH]: name, [LIFESPAN]: v })),
+]);
 
-const rawSamples = categories.map((name, i) => {
-  const values = [];
-  for (let j = 0; j < sampleSizes[i]; j++) {
-    values.push(Math.round(randNormal(meanLifespans[i], stdLifespans[i])));
-  }
-  return values;
-});
+// Plot: reads only data and the constants above
+const categories = [...new Set(data.map((d) => d[BATCH]))];
 
-// A handful of realistic outliers: an early failure and a long-lived unit
-rawSamples[0].push(1430);
-rawSamples[2].push(1015);
-rawSamples[3].push(980, 1395);
-
-function quantile(sorted, q) {
+const quantile = (sorted, q) => {
   const pos = (sorted.length - 1) * q;
   const base = Math.floor(pos);
-  const rest = pos - base;
-  return sorted[base + 1] !== undefined
-    ? sorted[base] + rest * (sorted[base + 1] - sorted[base])
-    : sorted[base];
-}
+  const next = sorted[base + 1] ?? sorted[base];
+  return sorted[base] + (pos - base) * (next - sorted[base]);
+};
 
-const boxStats = rawSamples.map((values) => {
-  const sorted = values.slice().sort((a, b) => a - b);
-  const n = sorted.length;
+const stats = categories.map((name) => {
+  const sorted = data
+    .filter((d) => d[BATCH] === name && d[LIFESPAN] != null)
+    .map((d) => d[LIFESPAN])
+    .sort((a, b) => a - b);
   const q1 = quantile(sorted, 0.25);
   const median = quantile(sorted, 0.5);
   const q3 = quantile(sorted, 0.75);
   const iqr = q3 - q1;
-  const lowFence = q1 - 1.5 * iqr;
-  const highFence = q3 + 1.5 * iqr;
-  const inFence = sorted.filter((v) => v >= lowFence && v <= highFence);
-  const outliers = sorted.filter((v) => v < lowFence || v > highFence);
-  const notch = (1.57 * iqr) / Math.sqrt(n);
+  const inside = sorted.filter((v) => v >= q1 - 1.5 * iqr && v <= q3 + 1.5 * iqr);
+  const notch = (1.57 * iqr) / Math.sqrt(sorted.length);
   return {
     q1,
     median,
     q3,
-    whiskerLow: Math.min(...inFence),
-    whiskerHigh: Math.max(...inFence),
-    outliers,
-    notchTop: Math.min(median + notch, q3),
-    notchBottom: Math.max(median - notch, q1),
+    low: inside[0],
+    high: inside[inside.length - 1],
+    outliers: sorted.filter((v) => !inside.includes(v)),
+    notchLow: median - notch,
+    notchHigh: median + notch,
   };
 });
 
-const allValues = rawSamples.flat();
-const valueRange = Math.max(...allValues) - Math.min(...allValues);
-const yPad = valueRange * 0.05;
-const yMin = Math.min(...allValues) - yPad;
-const yMax = Math.max(...allValues) + yPad;
+// The pair with the widest gap between non-overlapping notches is the clearest
+// "significantly different medians" call-out.
+let pair = null;
+stats.forEach((a, i) => {
+  stats.slice(i + 1).forEach((b, k) => {
+    const gap = Math.max(b.notchLow - a.notchHigh, a.notchLow - b.notchHigh);
+    if (gap > 0 && (!pair || gap > pair.gap)) pair = { i, j: i + 1 + k, gap };
+  });
+});
 
-// Pick the pair of batches with the widest non-overlapping notch gap - the
-// clearest "significantly different medians" claim - to call out visually.
-function findMostSignificantPair(stats) {
-  let best = null;
-  for (let i = 0; i < stats.length; i++) {
-    for (let j = i + 1; j < stats.length; j++) {
-      const a = stats[i], b = stats[j];
-      let gap = null;
-      if (a.notchTop < b.notchBottom) gap = b.notchBottom - a.notchTop;
-      else if (b.notchTop < a.notchBottom) gap = a.notchBottom - b.notchTop;
-      if (gap !== null && (!best || gap > best.gap)) best = { i, j, gap };
-    }
-  }
-  return best;
-}
-const highlightPair = findMostSignificantPair(boxStats);
+const values = data.map((d) => d[LIFESPAN]).filter((v) => v != null);
+const span = Math.max(...values) - Math.min(...values);
+const bracketY = pair ? Math.max(stats[pair.i].high, stats[pair.j].high) + span * 0.07 : null;
+const yMin = Math.min(...values) - span * 0.05;
+const yMax = Math.max(...values, bracketY ?? -Infinity) + span * (pair ? 0.1 : 0.05);
 
-// --- Chart -------------------------------------------------------------------
-let customGroup = null;
+const HALF = 0.25; // box half width, in category slots
+const WAIST = 0.1; // half width at the median, the notch's deepest point
+const CAP = 0.1; // whisker cap half width
+
+const boxSeries = stats.map((s, i) => ({
+  type: "line",
+  name: categories[i],
+  color: t.palette[i % t.palette.length],
+  lineWidth: 2.5,
+  marker: { enabled: false },
+  enableMouseTracking: false,
+  data: [
+    // Box outline: Q3 edge, right side pinched in to the median, Q1 edge, left side
+    [i - HALF, s.q3], [i + HALF, s.q3], [i + HALF, s.notchHigh], [i + WAIST, s.median],
+    [i + HALF, s.notchLow], [i + HALF, s.q1], [i - HALF, s.q1], [i - HALF, s.notchLow],
+    [i - WAIST, s.median], [i - HALF, s.notchHigh], [i - HALF, s.q3],
+    null,
+    // Whiskers with caps
+    [i, s.q3], [i, s.high], null, [i - CAP, s.high], [i + CAP, s.high], null,
+    [i, s.q1], [i, s.low], null, [i - CAP, s.low], [i + CAP, s.low],
+  ],
+}));
 
 Highcharts.chart("container", {
-  chart: {
-    backgroundColor: "transparent",
-    animation: false,
-    style: { fontFamily: "inherit" },
-    events: {
-      render() {
-        if (customGroup) customGroup.destroy();
-        customGroup = this.renderer.g("notched-boxes").add();
-
-        const xAxis = this.xAxis[0];
-        const yAxis = this.yAxis[0];
-        const slot = Math.abs(xAxis.toPixels(1, false) - xAxis.toPixels(0, false));
-        const boxWidth = slot * 0.5;
-        const notchInset = boxWidth * 0.3;
-        const capWidth = boxWidth * 0.4;
-
-        boxStats.forEach((s, i) => {
-          const color = t.palette[i % t.palette.length];
-          const xc = xAxis.toPixels(i, false);
-          const left = xc - boxWidth / 2;
-          const right = xc + boxWidth / 2;
-
-          const yQ1 = yAxis.toPixels(s.q1, false);
-          const yQ3 = yAxis.toPixels(s.q3, false);
-          const yMed = yAxis.toPixels(s.median, false);
-          const yNotchTop = yAxis.toPixels(s.notchTop, false);
-          const yNotchBottom = yAxis.toPixels(s.notchBottom, false);
-          const yWhiskerLow = yAxis.toPixels(s.whiskerLow, false);
-          const yWhiskerHigh = yAxis.toPixels(s.whiskerHigh, false);
-
-          // Whiskers + caps
-          this.renderer
-            .path(["M", xc, yQ3, "L", xc, yWhiskerHigh])
-            .attr({ "stroke-width": 2, stroke: color, zIndex: 3 })
-            .add(customGroup);
-          this.renderer
-            .path(["M", xc, yQ1, "L", xc, yWhiskerLow])
-            .attr({ "stroke-width": 2, stroke: color, zIndex: 3 })
-            .add(customGroup);
-          this.renderer
-            .path(["M", xc - capWidth / 2, yWhiskerHigh, "L", xc + capWidth / 2, yWhiskerHigh])
-            .attr({ "stroke-width": 2, stroke: color, zIndex: 3 })
-            .add(customGroup);
-          this.renderer
-            .path(["M", xc - capWidth / 2, yWhiskerLow, "L", xc + capWidth / 2, yWhiskerLow])
-            .attr({ "stroke-width": 2, stroke: color, zIndex: 3 })
-            .add(customGroup);
-
-          // Notched box body — hourglass waist marks the median CI, with
-          // gently rounded outer corners for a more polished, less "default"
-          // silhouette.
-          const r = Math.min(6, boxWidth * 0.15, notchInset * 0.6);
-          this.renderer
-            .path([
-              "M", left + r, yQ3,
-              "L", right - r, yQ3,
-              "A", r, r, 0, 0, 1, right, yQ3 + r,
-              "L", right, yNotchTop,
-              "L", right - notchInset, yMed,
-              "L", right, yNotchBottom,
-              "L", right, yQ1 - r,
-              "A", r, r, 0, 0, 1, right - r, yQ1,
-              "L", left + r, yQ1,
-              "A", r, r, 0, 0, 1, left, yQ1 - r,
-              "L", left, yNotchBottom,
-              "L", left + notchInset, yMed,
-              "L", left, yNotchTop,
-              "L", left, yQ3 + r,
-              "A", r, r, 0, 0, 1, left + r, yQ3,
-              "Z",
-            ])
-            .attr({
-              fill: Highcharts.color(color).setOpacity(0.4).get(),
-              stroke: color,
-              "stroke-width": 2,
-              zIndex: 4,
-            })
-            .shadow({ color: t.ink, offsetX: 0, offsetY: 2, opacity: 0.15, width: 3 })
-            .add(customGroup);
-
-          // Median line through the notch waist
-          this.renderer
-            .path(["M", left + notchInset, yMed, "L", right - notchInset, yMed])
-            .attr({ "stroke-width": 2.5, stroke: t.ink, zIndex: 5 })
-            .add(customGroup);
-
-          // Outliers
-          s.outliers.forEach((v) => {
-            this.renderer
-              .circle(xc, yAxis.toPixels(v, false), 7.5)
-              .attr({ fill: t.pageBg, stroke: color, "stroke-width": 2, zIndex: 6 })
-              .add(customGroup);
-          });
-        });
-
-        // Significance bracket: make the "non-overlapping notches" claim
-        // visible directly on the chart for the most clearly separated pair.
-        if (highlightPair) {
-          const { i, j } = highlightPair;
-          const x1 = xAxis.toPixels(i, false);
-          const x2 = xAxis.toPixels(j, false);
-          const topPixel = Math.min(
-            yAxis.toPixels(boxStats[i].whiskerHigh, false),
-            yAxis.toPixels(boxStats[j].whiskerHigh, false)
-          );
-          const barY = topPixel - 34;
-          const tick = 12;
-
-          this.renderer
-            .path(["M", x1, barY + tick, "L", x1, barY, "L", x2, barY, "L", x2, barY + tick])
-            .attr({ "stroke-width": 1.5, stroke: t.inkSoft, zIndex: 7, fill: "none" })
-            .add(customGroup);
-          this.renderer
-            .text("significant (95% CI)", (x1 + x2) / 2, barY - 8)
-            .attr({ align: "center", zIndex: 7 })
-            .css({ color: t.ink, fontSize: "13px", fontWeight: "600" })
-            .add(customGroup);
-        }
-      },
-    },
-  },
+  palette: { colorScheme: t.theme },
+  chart: { backgroundColor: "transparent", animation: false, style: { fontFamily: "inherit" } },
   credits: { enabled: false },
   colors: t.palette,
   title: {
@@ -232,32 +119,74 @@ Highcharts.chart("container", {
     style: { color: t.inkSoft, fontSize: "14px" },
   },
   xAxis: {
-    categories,
-    title: { text: "Manufacturing Batch", style: { color: t.inkSoft, fontSize: "16px" } },
+    min: -0.5,
+    max: categories.length - 0.5,
+    tickPositions: categories.map((_, i) => i),
+    labels: { formatter() { return categories[this.value]; }, style: { color: t.inkSoft, fontSize: "14px" } },
+    title: { text: BATCH, style: { color: t.inkSoft, fontSize: "16px" } },
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
-    labels: { style: { color: t.inkSoft, fontSize: "14px" } },
   },
   yAxis: {
     min: yMin,
     max: yMax,
     startOnTick: false,
     endOnTick: false,
-    title: { text: "Bulb Lifespan (hours)", style: { color: t.inkSoft, fontSize: "16px" } },
+    title: { text: LIFESPAN, style: { color: t.inkSoft, fontSize: "16px" } },
     gridLineColor: t.grid,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
   },
   legend: { enabled: false },
   tooltip: { enabled: false },
-  plotOptions: { series: { animation: false } },
+  plotOptions: { series: { animation: false, states: { inactive: { opacity: 1 } } } },
   series: [
+    ...boxSeries,
     {
-      type: "scatter",
+      type: "line",
       name: "Median",
-      data: boxStats.map((s, i) => ({ x: i, y: s.median })),
+      color: t.ink,
+      lineWidth: 3,
       marker: { enabled: false },
       enableMouseTracking: false,
-      showInLegend: false,
+      data: stats.flatMap((s, i) => [[i - WAIST, s.median], [i + WAIST, s.median], null]),
     },
+    ...stats.map((s, i) => ({
+      type: "scatter",
+      name: `${categories[i]} outliers`,
+      data: s.outliers.map((v) => [i, v]),
+      enableMouseTracking: false,
+      marker: {
+        symbol: "circle",
+        radius: 7.5,
+        fillColor: t.pageBg,
+        lineColor: t.palette[i % t.palette.length],
+        lineWidth: 2,
+      },
+    })),
+    ...(pair
+      ? [{
+          type: "line",
+          name: "Significant difference",
+          color: t.inkSoft,
+          lineWidth: 1.5,
+          marker: { enabled: false },
+          enableMouseTracking: false,
+          data: [
+            [pair.i, bracketY - span * 0.025],
+            [pair.i, bracketY],
+            {
+              x: (pair.i + pair.j) / 2,
+              y: bracketY,
+              dataLabels: {
+                enabled: true,
+                format: "significant (95% CI)",
+                style: { color: t.ink, fontSize: "13px", fontWeight: "600", textOutline: "none" },
+              },
+            },
+            [pair.j, bracketY],
+            [pair.j, bracketY - span * 0.025],
+          ],
+        }]
+      : []),
   ],
 });
