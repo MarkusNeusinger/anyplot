@@ -2,58 +2,50 @@ library: echarts
 language: javascript
 specification_id: stem-basic
 created: '2026-07-25T17:53:36Z'
-updated: '2026-07-25T18:07:59Z'
+updated: '2026-12-14T18:07:29Z'
 generated_by: claude-sonnet
-workflow_run: 30168375316
+workflow_run: 49355006533
 issue: 972
-language_version: 22.23.1
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/stem-basic/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/stem-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/stem-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/stem-basic/javascript/echarts/plot-dark.html
-quality_score: 91
+quality_score: 84
 review:
   strengths:
-  - Peak-sample halo (soft glow + page-colored border ring) gives the chart a genuine
-    visual-hierarchy focal point, directly fixing the previous review's flagged Design
-    Excellence gap, while keeping the marker at the same 16px size as every other
-    point (spec's consistent marker size requirement still holds).
-  - Custom tooltip formatter surfaces 'Sample n = ...' / 'Amplitude = ...' from the
-    axis-triggered pointer -- a real ECharts-specific tooltip pattern rather than
-    a default field dump.
-  - Bar (barWidth 3, barGap -100%) + scatter + markLine combo remains a clean, idiomatic
-    workaround for ECharts' lack of a native stem/lollipop chart type.
-  - Data is a genuinely on-spec damped second-order impulse response (signal-processing
-    example straight from the spec's own Applications list), fully deterministic (closed-form,
-    no RNG), 40 points within the 10-100 range.
-  - Theme-adaptive tokens (t.ink, t.inkSoft, t.grid, t.palette[0], t.pageBg) are threaded
-    through every chrome element; both renders are fully legible with pixel-identical
-    data color.
-  - Title fontSize increased from 22px to 26px versus the previous attempt, tightening
-    the previously-flagged width headroom without overflowing.
+  - 'Clean stem construction: a 3 px bar series (barGap -100%) as stems under a 16
+    px scatter series as markers, one color (#009E73) for both, one stem width and
+    one marker size throughout'
+  - The y=0 baseline is a native series markLine in the inkSoft token, so every stem
+    visibly starts from one level in both themes
+  - Theme tokens (t.ink, t.inkSoft, t.grid, t.palette) threaded through every chrome
+    element; both renders fully legible with identical data color
+  - Deterministic damped second-order impulse response (40 samples), a textbook signal-processing
+    example straight from the spec's Applications
+  - Axis-triggered tooltip with a custom formatter reports sample index and amplitude
+    in the HTML output
+  - Flat top-to-bottom script with named column constants; animation disabled and
+    mount-node contract respected
   weaknesses:
-  - Title still occupies only ~30-35% of canvas width -- below the 50-70% comfortable
-    target (not a deduction per the style guide's overflow/squeeze rule, but still
-    headroom for a stronger visual anchor).
-  - The two series names ('stem', 'sample value') remain unused in the UI (no legend,
-    not referenced in the tooltip text) -- acceptable for a single conceptual series,
-    but a small missed polish opportunity.
-  - 'LM-02 remains fairly standard: the itemStyle glow and markLine are competent
-    but not a showcase of a truly ECharts-exclusive capability (e.g. custom graphic
-    elements, dataZoom, or a bespoke symbol path).'
+  - 'Suggestion: the scatter markers use ECharts'' default slight translucency, so
+    the stem top shows faintly through each marker; an opaque marker (itemStyle opacity
+    1) would read crisper.'
+  - 'Suggestion: the y-axis tops out at 1.2 for a 1.0 peak; a max of 1.1 or 1.0 would
+    give the stems a little more height.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 -- not pure white, not dark.
-      Chrome: Title "stem-basic · javascript · echarts · anyplot.ai" centered at top in dark ink, clearly legible (26px). X-axis title "Sample Index (n)" and Y-axis title "Amplitude" both in dark ink, matched font sizes (18px). Tick labels (0, 5, 10 ... 35 on x; -0.6 to 1.2 on y) in a softer gray-ink tone, all readable (14px). Horizontal-only gridlines are subtle. A thin horizontal baseline line sits exactly at y=0.
-      Data: 40 stems in brand green (#009E73) -- thin vertical bars from the y=0 baseline to each sample value, each topped with a solid green circular marker (16px). The n=0 peak sample carries an added soft glow halo and page-colored border ring, creating a deliberate focal point while remaining the same 16px marker size as every other point. Clear damped-oscillation shape decaying toward zero.
-      Legibility verdict: PASS -- all title/axis/tick text is clearly dark-on-light and readable at full size.
+      Background: warm off-white consistent with #FAF8F1, not pure white.
+      Chrome: title "stem-basic · javascript · echarts · anyplot.ai" bold, centered, dark ink; axis titles "Sample Index (n)" and "Amplitude" in dark ink at matched size; tick labels (x 0–35 every 5, y -0.6 to 1.2) in soft ink, all readable. Subtle horizontal gridlines only; a dark-gray baseline at y=0.
+      Data: 40 thin #009E73 stems from the y=0 baseline to 16 px green circular markers; damped oscillation from 1.0 at n=0 decaying to ~0 by n=39, negative stems pointing down. No highlight, no extra series.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 -- not pure black, not light.
-      Chrome: Same title and axis titles now rendered in light/off-white ink, clearly visible against the dark surface. Tick labels in a lighter soft-gray tone, all legible. Gridlines are a faint light gray, visible but unobtrusive. The y=0 baseline line is visible in the dark theme's chrome tone.
-      Data: Same 40 green (#009E73) stems and markers, pixel-identical in color and position to the light render, including the peak-sample glow halo -- only the chrome (background, text, gridlines) has flipped; the data colors did not change.
-      Legibility verdict: PASS -- no dark-on-dark issues; all text is light-on-dark and clearly readable. Brand green data markers and the peak halo read strongly against the near-black background.
+      Background: warm near-black consistent with #1A1A17, not pure black.
+      Chrome: title, axis titles in light ink, tick labels in light soft gray, faint gridlines, light-gray baseline at y=0 — no dark-on-dark text.
+      Data: same #009E73 stems and markers at identical positions and color as the light render; only chrome flipped.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -64,75 +56,68 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicit (title 26px, axis titles 18px, ticks 14px),
-          fully readable in both themes, no overflow or squeeze
+        comment: Title 26px, axis titles 18px, ticks 14px; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text/data collisions; tick interval avoids label crowding across
-          40 categories
+        comment: No text collisions; x labels every 5th sample
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 16px markers and 3px stems clearly visible and appropriately sized
-          for 40 sparse-to-medium density points
+        comment: 16px markers and 3px stems clearly visible for 40 points in both
+          themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single high-contrast brand green, glow does not hurt contrast, no
-          red-green reliance
+        comment: Single high-contrast green, no red-green reliance
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed at exact 3200x1800; nothing cut off, generous
-          margins
+        comment: Plot fills the 3200x1800 canvas with balanced margins; nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles ('Sample Index (n)', 'Amplitude'); mandated
-          title format exact
+        comment: '''Sample Index (n)'' and ''Amplitude'' descriptive'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73 in both bar and scatter; identical data
-          color across themes; correct theme-adaptive chrome backgrounds'
+        comment: '#009E73 for stems and markers; correct theme backgrounds and chrome'
     design_excellence:
-      score: 14
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Peak-sample halo adds a thoughtful hierarchy device beyond the prior
-          single-hue-only look, clearly above defaults
+        comment: Style-guide baseline typography and palette, nothing beyond
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Spines effectively removed, grid subtle and y-only, generous whitespace,
-          theme-adaptive baseline line
+        comment: 'Beyond baseline: axis ticks removed, x labels thinned to every 5th
+          sample, baseline drawn as a distinct inkSoft line separate from the grid'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Deliberate glow/border emphasis on the peak sample now guides the
-          viewer to a clear focal point via visual hierarchy
+        passed: false
+        comment: Data displayed plainly; no hierarchy chosen beyond the spec (default)
     spec_compliance:
       score: 15
       max: 15
@@ -142,28 +127,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Bar (as stem) + scatter (as marker) combo correctly renders a stem/lollipop
-          plot despite ECharts lacking a native type
+        comment: 'Correct stem plot: bar stems + scatter markers, single series, no
+          unasked layers'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Thin consistent stems, visible consistent markers, explicit y=0 baseline
-          all present
+        comment: Thin stems, visible circular markers, y=0 baseline, consistent sizes
+          (C1–C3 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x=sample index, y=amplitude, full data range shown
+        comment: x = sample index, y = amplitude; all data shown, readable ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exact match; legend correctly omitted for single conceptual
-          series
+        comment: Exact mandated title; legend N/A for a single series
     data_quality:
       score: 15
       max: 15
@@ -173,22 +157,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all stem-plot aspects: stems, markers, baseline, consistent
-          sizing'
+        comment: Positive and negative stems, large and near-zero values
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral signal-processing impulse response example, directly
-          matches spec's Applications list
+        comment: Neutral, plausible damped impulse response
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 40 points within spec's 10-100 range; amplitude range is sensible
-          for a normalized impulse response
+        comment: 'Checked: y[0]=1.0 at n=0, min about -0.48 near n=6, matching exp(-0.12n)cos(0.5n);
+          no check values in spec'
     code_quality:
       score: 10
       max: 10
@@ -198,34 +180,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, flat top-to-bottom script
+        comment: Flat top-to-bottom script
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic closed-form formula, no RNG
+        comment: Closed-form deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports; only the global echarts is used
+        comment: Only the global echarts
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriately simple, no fake UI or simulated interactivity
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Correct mount-node contract: echarts.init with no explicit size/devicePixelRatio,
-          setOption with animation:false'
+        comment: Mount-node contract, animation:false, no devicePixelRatio
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -233,24 +214,26 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Idiomatic option-based configuration, correct use of grid/axis/series/markLine
-          structure
+        comment: Idiomatic option structure; baseline via native series markLine and
+          bar barGap overlay idiom
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
         passed: false
-        comment: Per-point itemStyle glow (shadowBlur/shadowColor) and custom axis-tooltip
-          formatter add some library-specific technique beyond the standard bar+scatter
-          combo
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-14T18:04:28Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   dataprep: []
   styling:
-  - grid-styling
-  - edge-highlighting
+  - minimal-chrome
