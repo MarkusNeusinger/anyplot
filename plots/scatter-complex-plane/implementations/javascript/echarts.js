@@ -6,23 +6,33 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// 4th roots of unity: solutions of z^4 = 1, spaced 90° apart on |z| = 1
-const rootsOfUnity = [
-  { re: 1, im: 0 },
-  { re: 0, im: 1 },
-  { re: -1, im: 0 },
-  { re: 0, im: -1 },
+// Columns: set these to your data's column names
+const REAL = "Real"; // role: real
+const IMAG = "Imaginary"; // role: imaginary
+const KIND = "Kind"; // role: label
+
+const ROOTS = "Roots of unity";
+const ARBITRARY = "Arbitrary points";
+
+// Data
+// 4th roots of unity (z^4 = 1, spaced 90° apart on |z| = 1) and a few arbitrary complex numbers
+const data = [
+  { [REAL]: 1, [IMAG]: 0, [KIND]: ROOTS },
+  { [REAL]: 0, [IMAG]: 1, [KIND]: ROOTS },
+  { [REAL]: -1, [IMAG]: 0, [KIND]: ROOTS },
+  { [REAL]: 0, [IMAG]: -1, [KIND]: ROOTS },
+  { [REAL]: 1.8, [IMAG]: 1.2, [KIND]: ARBITRARY },
+  { [REAL]: -1.5, [IMAG]: 0.9, [KIND]: ARBITRARY },
+  { [REAL]: 0.7, [IMAG]: -1.9, [KIND]: ARBITRARY },
+  { [REAL]: -0.9, [IMAG]: -2.2, [KIND]: ARBITRARY },
+  { [REAL]: 2.1, [IMAG]: -0.4, [KIND]: ARBITRARY },
 ];
 
-// A few arbitrary complex numbers off the unit circle
-const arbitraryPoints = [
-  { re: 1.8, im: 1.2 },
-  { re: -1.5, im: 0.9 },
-  { re: 0.7, im: -1.9 },
-  { re: -0.9, im: -2.2 },
-  { re: 2.1, im: -0.4 },
-];
+// Plot
+const kinds = [...new Set(data.map((d) => d[KIND]))];
+const rowsOf = (kind) => data.filter((d) => d[KIND] === kind);
+// Equal square limits (x and y share them) that hold every point, in whole steps, so the ticks include 0
+const lim = Math.ceil(Math.max(...data.map((d) => Math.max(Math.abs(d[REAL]), Math.abs(d[IMAG])))) );
 
 function fmtNum(n) {
   return Number.isInteger(n) ? String(n) : n.toFixed(1);
@@ -37,7 +47,7 @@ function toVectorData(points) {
   return points.map((p) => ({
     coords: [
       [0, 0],
-      [p.re, p.im],
+      [p[REAL], p[IMAG]],
     ],
   }));
 }
@@ -47,15 +57,15 @@ function toPointData(points) {
     // Points sitting exactly on the imaginary axis (re === 0) would have their
     // label centered at x=0, so the vertical axis line cuts through the text;
     // nudge those labels sideways and left-align them clear of the line.
-    const onImaginaryAxis = p.re === 0;
+    const onImaginaryAxis = p[REAL] === 0;
     return {
-      value: [p.re, p.im],
+      value: [p[REAL], p[IMAG]],
       label: {
         show: true,
-        position: p.im >= 0 ? "top" : "bottom",
+        position: p[IMAG] >= 0 ? "top" : "bottom",
         align: onImaginaryAxis ? "left" : "center",
         offset: onImaginaryAxis ? [10, 0] : [0, 0],
-        formatter: () => formatComplex(p.re, p.im),
+        formatter: () => formatComplex(p[REAL], p[IMAG]),
         color: t.ink,
         fontSize: 15,
         fontWeight: 500,
@@ -97,10 +107,10 @@ const unitCircleLabel = {
 };
 
 const rootsVectors = {
-  name: "Roots of unity",
+  name: kinds[0],
   type: "lines",
   coordinateSystem: "cartesian2d",
-  data: toVectorData(rootsOfUnity),
+  data: toVectorData(rowsOf(kinds[0])),
   lineStyle: { color: t.palette[0], width: 2.5, opacity: 0.85 },
   symbol: ["none", "arrow"],
   symbolSize: [0, 12],
@@ -109,10 +119,10 @@ const rootsVectors = {
 };
 
 const arbitraryVectors = {
-  name: "Arbitrary points",
+  name: kinds[1],
   type: "lines",
   coordinateSystem: "cartesian2d",
-  data: toVectorData(arbitraryPoints),
+  data: toVectorData(rowsOf(kinds[1])),
   lineStyle: { color: t.palette[1], width: 2.5, opacity: 0.85 },
   symbol: ["none", "arrow"],
   symbolSize: [0, 12],
@@ -121,9 +131,9 @@ const arbitraryVectors = {
 };
 
 const rootsMarkers = {
-  name: "Roots of unity",
+  name: kinds[0],
   type: "scatter",
-  data: toPointData(rootsOfUnity),
+  data: toPointData(rowsOf(kinds[0])),
   symbol: "circle",
   symbolSize: 20,
   itemStyle: { color: t.palette[0], borderColor: t.pageBg, borderWidth: 2 },
@@ -131,9 +141,9 @@ const rootsMarkers = {
 };
 
 const arbitraryMarkers = {
-  name: "Arbitrary points",
+  name: kinds[1],
   type: "scatter",
-  data: toPointData(arbitraryPoints),
+  data: toPointData(rowsOf(kinds[1])),
   symbol: "diamond",
   symbolSize: 22,
   itemStyle: { color: t.palette[1], borderColor: t.pageBg, borderWidth: 2 },
@@ -163,15 +173,18 @@ chart.setOption({
     itemGap: 28,
     itemWidth: 26,
     itemHeight: 14,
-    icon: "circle",
+    data: [
+      { name: kinds[0], icon: "circle" },
+      { name: kinds[1], icon: "diamond" },
+    ],
   },
   grid: { left: 130, right: 90, top: 160, bottom: 60 },
   xAxis: {
     type: "value",
-    min: -2.5,
-    max: 2.5,
+    min: -lim,
+    max: lim,
     interval: 1,
-    name: "Real (Re)",
+    name: REAL + " (Re)",
     nameLocation: "end",
     nameGap: 16,
     nameTextStyle: { color: t.ink, fontSize: 16 },
@@ -182,10 +195,10 @@ chart.setOption({
   },
   yAxis: {
     type: "value",
-    min: -2.5,
-    max: 2.5,
+    min: -lim,
+    max: lim,
     interval: 1,
-    name: "Imaginary (Im)",
+    name: IMAG + " (Im)",
     nameLocation: "end",
     nameGap: 16,
     nameTextStyle: { color: t.ink, fontSize: 16 },
