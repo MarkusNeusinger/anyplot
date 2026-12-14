@@ -1,98 +1,92 @@
 // anyplot.ai
 // waterfall-basic: Basic Waterfall Chart
-// Library: echarts 6.1.0 | JavaScript 22.23.1
-// Quality: 89/100 | Created: 2026-08-04
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-14
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Quarterly bridge from starting revenue to net profit, in $ thousands.
-const categories = [
-  "Starting Revenue",
-  "Product Sales",
-  "Service Revenue",
-  "Returns & Discounts",
-  "Operating Costs",
-  "Taxes",
-  "Net Profit",
-];
-const stepType = ["total", "increase", "increase", "decrease", "decrease", "decrease", "total"];
-const rawValues = [850, 320, 180, -95, -410, -145, 700];
+// Columns: set these to your data's column names
+const STEP = "Step"; // role: category
+const CHANGE = "Amount ($ thousands)"; // role: value
 
+// Data: replace this block with your own records, one object per row.
+// First row = start total, last row = end total, rows between = changes.
+const data = [
+  { [STEP]: "Starting Revenue", [CHANGE]: 850 },
+  { [STEP]: "Product Sales", [CHANGE]: 320 },
+  { [STEP]: "Service Revenue", [CHANGE]: 180 },
+  { [STEP]: "Returns & Discounts", [CHANGE]: -95 },
+  { [STEP]: "Operating Costs", [CHANGE]: -410 },
+  { [STEP]: "Taxes", [CHANGE]: -145 },
+  { [STEP]: "Net Profit", [CHANGE]: 700 },
+];
+
+// Plot: reads only data and the constants above
 const fmt = (n) => n.toLocaleString("en-US");
 
+const lastIndex = data.length - 1;
 const base = [];
 const totalSeries = [];
 const increaseSeries = [];
 const decreaseSeries = [];
-const connectorTop = [];
-const labelText = [];
-const runningTotalText = [];
+const mainText = [];
+const runningText = [];
+const levels = []; // running total after each bar
 
 let cumulative = 0;
-const lastIndex = categories.length - 1;
-for (let i = 0; i < categories.length; i++) {
-  const kind = stepType[i];
-  const value = rawValues[i];
-
+data.forEach((d, i) => {
+  const value = d[CHANGE];
+  const isTotal = i === 0 || i === lastIndex;
   totalSeries.push(0);
   increaseSeries.push(0);
   decreaseSeries.push(0);
 
-  if (kind === "total") {
+  if (value == null) {
+    // A missing value draws no bar and no label; the running total carries on
+    base.push(cumulative);
+    mainText.push("");
+    runningText.push("");
+  } else if (isTotal) {
     base.push(0);
     cumulative = value;
-    labelText.push(`$${fmt(value)}k`);
-    runningTotalText.push("");
-    // Emphasize the ending Net Profit total: dark outline + bold, larger label.
-    totalSeries[i] =
-      i === lastIndex
-        ? {
-            value,
-            itemStyle: { color: t.palette[2], borderColor: t.ink, borderWidth: 2.5 },
-            label: {
-              formatter: () => `$${fmt(value)}k`,
-              fontWeight: 700,
-              fontSize: 17,
-              color: t.ink,
-            },
-          }
-        : value;
-  } else if (kind === "increase") {
+    totalSeries[i] = value;
+    mainText.push(`$${fmt(value)}k`);
+    runningText.push("");
+  } else if (value >= 0) {
     base.push(cumulative);
     increaseSeries[i] = value;
     cumulative += value;
-    labelText.push(`+$${fmt(value)}k`);
-    runningTotalText.push(`Total: $${fmt(cumulative)}k`);
+    mainText.push(`+$${fmt(value)}k`);
+    runningText.push(`Total: $${fmt(cumulative)}k`);
   } else {
     cumulative += value;
     base.push(cumulative);
     decreaseSeries[i] = -value;
-    labelText.push(`-$${fmt(Math.abs(value))}k`);
-    runningTotalText.push(`Total: $${fmt(cumulative)}k`);
+    mainText.push(`-$${fmt(Math.abs(value))}k`);
+    runningText.push(`Total: $${fmt(cumulative)}k`);
   }
-  connectorTop.push(cumulative);
-}
+  levels.push(cumulative);
+});
 
-const maxTop = Math.max(...connectorTop, ...totalSeries.map((v) => (typeof v === "object" ? v.value : v)));
-const yAxisMax = Math.ceil((maxTop * 1.3) / 100) * 100;
+const yAxisMax = Math.ceil((Math.max(...levels, ...base) * 1.05) / 300) * 300;
 
-// --- Init --------------------------------------------------------------------
+// Connectors: a horizontal segment at each running total, from one bar to the next
+const connectors = levels.slice(0, -1).map((level, i) => [{ coord: [i, level] }, { coord: [i + 1, level] }]);
+
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option --------------------------------------------------------------------
 const topLabel = {
   show: true,
   position: "top",
   formatter: (params) => {
     if (params.value === 0) return "";
     const idx = params.dataIndex;
-    const sub = runningTotalText[idx];
-    return sub ? `{main|${labelText[idx]}}\n{sub|${sub}}` : `{main|${labelText[idx]}}`;
+    const sub = runningText[idx];
+    return sub ? `{main|${mainText[idx]}}\n{sub|${sub}}` : `{main|${mainText[idx]}}`;
   },
   rich: {
-    main: { color: t.inkSoft, fontSize: 14, lineHeight: 16 },
-    sub: { color: t.inkSoft, fontSize: 11, lineHeight: 14 },
+    main: { color: t.inkSoft, fontSize: 16, lineHeight: 18 },
+    sub: { color: t.inkSoft, fontSize: 14, lineHeight: 16 },
   },
 };
 
@@ -114,7 +108,7 @@ chart.setOption({
   grid: { left: 110, right: 60, top: 130, bottom: 90 },
   xAxis: {
     type: "category",
-    data: categories,
+    data: data.map((d) => d[STEP]),
     axisLabel: { color: t.inkSoft, fontSize: 14, interval: 0 },
     axisLine: { lineStyle: { color: t.inkSoft } },
     axisTick: { show: false },
@@ -122,7 +116,7 @@ chart.setOption({
   },
   yAxis: {
     type: "value",
-    name: "Amount ($ thousands)",
+    name: CHANGE,
     nameTextStyle: { color: t.inkSoft, fontSize: 14 },
     max: yAxisMax,
     axisLabel: { color: t.inkSoft, fontSize: 14, formatter: "${value}k" },
@@ -138,6 +132,14 @@ chart.setOption({
       silent: true,
       itemStyle: { color: "transparent" },
       data: base,
+      markLine: {
+        silent: true,
+        symbol: "none",
+        animation: false,
+        label: { show: false },
+        lineStyle: { color: t.inkSoft, type: "dashed", width: 1.5, opacity: 0.7 },
+        data: connectors,
+      },
     },
     {
       name: "Total",
@@ -165,16 +167,6 @@ chart.setOption({
       itemStyle: { color: t.palette[4] },
       label: topLabel,
       data: decreaseSeries,
-    },
-    {
-      name: "connector",
-      type: "line",
-      step: "end",
-      symbol: "none",
-      silent: true,
-      legendHoverLink: false,
-      lineStyle: { color: t.inkSoft, type: "dashed", width: 1.5, opacity: 0.6 },
-      data: connectorTop,
     },
   ],
 });

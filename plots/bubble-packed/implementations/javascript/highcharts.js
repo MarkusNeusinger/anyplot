@@ -1,46 +1,55 @@
 // anyplot.ai
 // bubble-packed: Basic Packed Bubble Chart
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 88/100 | Created: 2026-08-24
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-14
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic LCG) ------------------------------------
-// Monthly cloud infrastructure spend by service, grouped by owning team.
+// Seeded generator (the browser has no seeded RNG): fixed-seed LCG.
 let seed = 42;
 function rand() {
   seed = (seed * 1103515245 + 12345) & 0x7fffffff;
   return seed / 0x7fffffff;
 }
 
-const GROUPS = ["Platform", "Data", "Growth", "Security"];
-const ITEMS = [
-  { label: "Compute", value: 210, group: "Platform" },
-  { label: "Storage", value: 165, group: "Platform" },
-  { label: "Networking", value: 98, group: "Platform" },
-  { label: "Load Balancer", value: 54, group: "Platform" },
-  { label: "CDN", value: 72, group: "Platform" },
-  { label: "Registry", value: 31, group: "Platform" },
-  { label: "Warehouse", value: 188, group: "Data" },
-  { label: "ETL Pipeline", value: 124, group: "Data" },
-  { label: "Data Lake", value: 96, group: "Data" },
-  { label: "Streaming", value: 58, group: "Data" },
-  { label: "Backups", value: 42, group: "Data" },
-  { label: "Cache", value: 27, group: "Data" },
-  { label: "Analytics", value: 143, group: "Growth" },
-  { label: "Marketing Auto.", value: 82, group: "Growth" },
-  { label: "A/B Testing", value: 67, group: "Growth" },
-  { label: "Personalization", value: 55, group: "Growth" },
-  { label: "Notifications", value: 38, group: "Growth" },
-  { label: "Experiments", value: 24, group: "Growth" },
-  { label: "Identity & Access", value: 112, group: "Security" },
-  { label: "Secrets Manager", value: 45, group: "Security" },
-  { label: "Threat Detection", value: 39, group: "Security" },
-  { label: "Audit Logging", value: 33, group: "Security" },
-  { label: "Compliance Scans", value: 28, group: "Security" },
-  { label: "WAF", value: 21, group: "Security" },
+// Columns: set these to your data's column names
+const LABEL = "Service"; // role: label
+const VALUE = "Monthly spend ($K)"; // role: value
+const GROUP = "Team"; // role: group
+
+// Data: replace this block with your own records, one object per row
+// Monthly cloud infrastructure spend by service, grouped by owning team.
+const data = [
+  { [LABEL]: "Compute", [VALUE]: 210, [GROUP]: "Platform" },
+  { [LABEL]: "Storage", [VALUE]: 165, [GROUP]: "Platform" },
+  { [LABEL]: "Networking", [VALUE]: 98, [GROUP]: "Platform" },
+  { [LABEL]: "Load Balancer", [VALUE]: 54, [GROUP]: "Platform" },
+  { [LABEL]: "CDN", [VALUE]: 72, [GROUP]: "Platform" },
+  { [LABEL]: "Registry", [VALUE]: 31, [GROUP]: "Platform" },
+  { [LABEL]: "Warehouse", [VALUE]: 188, [GROUP]: "Data" },
+  { [LABEL]: "ETL Pipeline", [VALUE]: 124, [GROUP]: "Data" },
+  { [LABEL]: "Data Lake", [VALUE]: 96, [GROUP]: "Data" },
+  { [LABEL]: "Streaming", [VALUE]: 58, [GROUP]: "Data" },
+  { [LABEL]: "Backups", [VALUE]: 42, [GROUP]: "Data" },
+  { [LABEL]: "Cache", [VALUE]: 27, [GROUP]: "Data" },
+  { [LABEL]: "Analytics", [VALUE]: 143, [GROUP]: "Growth" },
+  { [LABEL]: "Marketing Auto.", [VALUE]: 82, [GROUP]: "Growth" },
+  { [LABEL]: "A/B Testing", [VALUE]: 67, [GROUP]: "Growth" },
+  { [LABEL]: "Personalization", [VALUE]: 55, [GROUP]: "Growth" },
+  { [LABEL]: "Notifications", [VALUE]: 38, [GROUP]: "Growth" },
+  { [LABEL]: "Experiments", [VALUE]: 24, [GROUP]: "Growth" },
+  { [LABEL]: "Identity & Access", [VALUE]: 112, [GROUP]: "Security" },
+  { [LABEL]: "Secrets Manager", [VALUE]: 45, [GROUP]: "Security" },
+  { [LABEL]: "Threat Detection", [VALUE]: 39, [GROUP]: "Security" },
+  { [LABEL]: "Audit Logging", [VALUE]: 33, [GROUP]: "Security" },
+  { [LABEL]: "Compliance Scans", [VALUE]: 28, [GROUP]: "Security" },
+  { [LABEL]: "WAF", [VALUE]: 21, [GROUP]: "Security" },
 ];
+
+// Plot: reads only data and the constants above
+const GROUPS = [...new Set(data.map((d) => d[GROUP]))];
+const ITEMS = data.map((d) => ({ label: d[LABEL], value: d[VALUE], group: d[GROUP] }));
 
 // --- Layout: pack circles via a small force simulation -----------------------
 // Radius scales with sqrt(value) so circle AREA (not radius) is proportional
@@ -52,33 +61,28 @@ const RADIUS_SCALE = 122 / Math.sqrt(MAX_VALUE);
 const radiusFor = (value) => RADIUS_SCALE * Math.sqrt(value);
 
 // Fit a data label to its circle: prefer a two-line "name + value" label,
-// fall back to a single shrunk-to-fit line, then an ellipsis-truncated line,
-// so text never spills past the bubble's edge regardless of radius.
+// fall back to a single line, and leave the bubble unlabeled (tooltip only)
+// when the name does not fit at a readable size, so text never spills past
+// the bubble's edge and never shrinks below MIN_FONT.
 const LABEL_PAD = 0.86;
 const AVG_CHAR_WIDTH = 0.6;
-const MIN_FONT = 9;
+const MIN_FONT = 12;
 const MAX_FONT = 14;
+const fits = (text, fontSize, usableWidth) => text.length * fontSize * AVG_CHAR_WIDTH <= usableWidth;
 function fitLabel(name, value, radius) {
   const usableWidth = radius * 2 * LABEL_PAD;
-  const fits = (text, fontSize) => text.length * fontSize * AVG_CHAR_WIDTH <= usableWidth;
 
   let fontSize = Math.min(MAX_FONT, Math.max(MIN_FONT, Math.round(radius * 2 * 0.16)));
   const valueLine = `$${value}K`;
   const twoLineHeight = fontSize * 1.15 * 2;
-  if (twoLineHeight <= usableWidth && fits(name, fontSize) && fits(valueLine, fontSize)) {
+  if (twoLineHeight <= usableWidth && fits(name, fontSize, usableWidth) && fits(valueLine, fontSize, usableWidth)) {
     return { text: `${name}<br/>${valueLine}`, fontSize };
   }
 
-  while (fontSize > MIN_FONT && !fits(name, fontSize)) {
+  while (fontSize > MIN_FONT && !fits(name, fontSize, usableWidth)) {
     fontSize -= 1;
   }
-  if (fits(name, fontSize)) {
-    return { text: name, fontSize };
-  }
-
-  const maxChars = Math.floor(usableWidth / (fontSize * AVG_CHAR_WIDTH));
-  if (maxChars < 3) return null;
-  return { text: `${name.slice(0, maxChars - 1)}…`, fontSize };
+  return fits(name, fontSize, usableWidth) ? { text: name, fontSize } : null;
 }
 
 const GROUP_START_RADIUS = 220;
@@ -195,6 +199,7 @@ Highcharts.chart(
       animation: false,
       style: { fontFamily: "inherit" },
     },
+    palette: { colorScheme: t.theme },
     credits: { enabled: false },
     colors: t.palette,
     title: {
@@ -202,7 +207,7 @@ Highcharts.chart(
       style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
     },
     subtitle: {
-      text: "Monthly cloud spend by service ($K) — circle area = spend, color = team",
+      text: `Monthly cloud spend by service ($K) — circle area = spend, color = team`,
       style: { color: t.inkSoft, fontSize: "14px" },
     },
     xAxis: { visible: false },

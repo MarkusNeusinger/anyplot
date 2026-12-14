@@ -1,58 +1,73 @@
 // anyplot.ai
 // area-stacked-confidence: Stacked Area Chart with Confidence Bands
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 92/100 | Created: 2026-08-26
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-14
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic; tiny LCG for reproducibility) --------
-let seed = 42;
-function rand() {
-  seed = (seed * 1664525 + 1013904223) % 4294967296;
-  return seed / 4294967296;
-}
+// Columns: set these to your data's column names
+const MONTH = "Month"; // role: x
+const REVENUE = ["Cloud Services", "Hardware", "Professional Services"]; // role: y
+const REVENUE_LOWER = ["Cloud Services lower", "Hardware lower", "Professional Services lower"]; // role: y_lower
+const REVENUE_UPPER = ["Cloud Services upper", "Hardware upper", "Professional Services upper"]; // role: y_upper
+const REVENUE_TITLE = "Revenue ($M)"; // role: extra
 
-const months = Array.from({ length: 24 }, (_, i) => Date.UTC(2025, i, 1));
-
-// Quarterly revenue forecast by product line, with widening 90% prediction
-// intervals the further out the forecast horizon extends.
-const productLines = [
-  { name: "Cloud Services", base: 18, growth: 1.3, noise: 1.1 },
-  { name: "Hardware", base: 12, growth: 0.5, noise: 0.9 },
-  { name: "Professional Services", base: 8, growth: 0.7, noise: 0.6 },
-];
-
-const seriesData = productLines.map((p) => {
-  const center = months.map((_, i) => {
-    const trend = p.base + p.growth * i;
-    const wobble = (rand() - 0.5) * 2 * p.noise;
-    return Math.round((trend + wobble) * 10) / 10;
-  });
-  const halfWidth = months.map((_, i) => Math.round((1.5 + 0.35 * i + rand() * 1.5) * 10) / 10);
-  return {
-    name: p.name,
-    center,
-    lower: center.map((v, i) => Math.max(0, v - halfWidth[i])),
-    upper: center.map((v, i) => v + halfWidth[i]),
+// Data: replace this block with your own records, one object per row
+// Monthly revenue forecast by product line, with 90% prediction intervals
+// that widen the further out the forecast horizon extends.
+const data = (() => {
+  let seed = 42;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) % 4294967296;
+    return seed / 4294967296;
   };
-});
+  const productLines = [
+    { base: 18, growth: 1.3, noise: 1.1 },
+    { base: 12, growth: 0.5, noise: 0.9 },
+    { base: 8, growth: 0.7, noise: 0.6 },
+  ];
+  const rows = Array.from({ length: 24 }, (_, i) => ({ [MONTH]: new Date(Date.UTC(2025, i, 1)).toISOString() }));
+  productLines.forEach((p, k) => {
+    const center = rows.map((_, i) => {
+      const wobble = (rand() - 0.5) * 2 * p.noise;
+      return Math.round((p.base + p.growth * i + wobble) * 10) / 10;
+    });
+    rows.forEach((row, i) => {
+      const halfWidth = Math.round((1.5 + 0.35 * i + rand() * 1.5) * 10) / 10;
+      row[REVENUE[k]] = center[i];
+      row[REVENUE_LOWER[k]] = Math.max(0, center[i] - halfWidth);
+      row[REVENUE_UPPER[k]] = center[i] + halfWidth;
+    });
+  });
+  return rows;
+})();
+
+// Plot: reads only data and the constants above
+const timestamps = data.map((d) => new Date(d[MONTH]).getTime());
+const months = timestamps;
+
+// One array per product line, aligned with the months
+const seriesData = REVENUE.map((name, k) => ({
+  name,
+  center: data.map((d) => d[name] ?? null),
+  lower: data.map((d) => d[REVENUE_LOWER[k]] ?? null),
+  upper: data.map((d) => d[REVENUE_UPPER[k]] ?? null),
+}));
 
 // Cumulative center value of every series stacked *below* series i. Highcharts
 // stacks 'area' series in reverse insertion order (the first series added
 // lands on top), so series i's own layer sits on top of every series that
-// comes after it in the array — the band for series i must use that same
-// base to align with its rendered position (per spec: bands follow the same
-// stack order as the central values).
+// comes after it in the array: the band for series i must use that same
+// base to align with its rendered position (bands follow the same stack
+// order as the central values).
 const cumulativeBelow = seriesData.map((_, i) =>
   months.map((_, idx) => seriesData.slice(i + 1).reduce((sum, s) => sum + s.center[idx], 0))
 );
 
-// --- Chart series -----------------------------------------------------------
-
 const centerSeries = seriesData.map((s, i) => ({
   type: "area",
   name: s.name,
-  data: s.center.map((v, idx) => [months[idx], v]),
+  data: s.center.map((v, idx) => [timestamps[idx], v]),
   stack: "revenue",
   stacking: "normal",
   color: t.palette[i],
@@ -66,13 +81,13 @@ const bandSeries = seriesData.flatMap((s, i) => {
   const width = months.map((_, idx) => s.upper[idx] - s.lower[idx]);
   const bandColor = Highcharts.color(t.palette[i]).setOpacity(0.28).get();
   // xAxis.reversedStacks defaults to true, so within a stack the FIRST series
-  // added ends up on top — the visible band must be added before its
+  // added ends up on top: the visible band must be added before its
   // invisible base to land above it, not below.
   return [
     {
       type: "area",
       name: `${s.name} band`,
-      data: width.map((v, idx) => [months[idx], v]),
+      data: width.map((v, idx) => [timestamps[idx], v]),
       stack: `band${i}`,
       stacking: "normal",
       color: bandColor,
@@ -85,7 +100,7 @@ const bandSeries = seriesData.flatMap((s, i) => {
     {
       type: "area",
       name: `${s.name} band base`,
-      data: base.map((v, idx) => [months[idx], v]),
+      data: base.map((v, idx) => [timestamps[idx], v]),
       stack: `band${i}`,
       stacking: "normal",
       color: "transparent",
@@ -108,9 +123,8 @@ const legendProxy = {
   marker: { enabled: false },
 };
 
-// --- Chart -------------------------------------------------------------------
-
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "area",
     backgroundColor: "transparent",
@@ -124,7 +138,7 @@ Highcharts.chart("container", {
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
   subtitle: {
-    text: "Quarterly revenue forecast by product line, shaded bands show the 90% prediction interval",
+    text: "Monthly revenue forecast by product line, shaded bands show the 90% prediction interval",
     style: { color: t.inkSoft, fontSize: "14px" },
   },
   xAxis: {
@@ -135,7 +149,7 @@ Highcharts.chart("container", {
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
   },
   yAxis: {
-    title: { text: "Revenue ($M)", style: { color: t.inkSoft, fontSize: "16px" } },
+    title: { text: REVENUE_TITLE, style: { color: t.inkSoft, fontSize: "16px" } },
     gridLineColor: t.grid,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
     min: 0,

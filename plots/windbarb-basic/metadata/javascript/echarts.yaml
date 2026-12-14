@@ -2,140 +2,117 @@ library: echarts
 language: javascript
 specification_id: windbarb-basic
 created: '2026-09-02T10:37:00Z'
-updated: '2026-09-02T10:42:39Z'
+updated: '2026-12-14T19:19:02Z'
 generated_by: claude-sonnet
-workflow_run: 33619694884
+workflow_run: 49369752993
 issue: 3694
-language_version: 22.23.2
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/windbarb-basic/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/windbarb-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/windbarb-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/windbarb-basic/javascript/echarts/plot-dark.html
-quality_score: 94
+quality_score: 84
 review:
   strengths:
-  - Bespoke wind-barb glyph system built with ECharts custom series (renderItem) —
-    correctly renders staff, half/full barbs, pennants, and an open calm circle, matching
-    real meteorological notation exactly.
-  - 'Wind direction math is provably correct: the staff points upwind (FROM which
-    the wind blows) via api.coord differencing, and barbs are consistently placed
-    on the left side of the staff (Northern Hemisphere convention) via the negative
-    perpendicular offset.'
-  - Realistic, self-consistent cyclonic low-pressure wind field — tangential + inward
-    spiral flow with exponential speed decay from an off-grid vortex center, producing
-    a genuinely readable spiral pattern in the barb field.
-  - 'Data shows every notation feature required by the spec in one plot: half barbs,
-    full barbs, a pennant (50+ kt), and the calm-wind open-circle exception.'
-  - Explicit theme-adaptive chrome throughout (title, subtitle, axis names, tick labels,
-    axis lines, split lines all sourced from ANYPLOT_TOKENS); both renders are clean
-    and legible.
-  - 'Clean, deterministic, dependency-free code with correct mount-node contract usage
-    (animation: false, no explicit init size, no devicePixelRatio).'
+  - 'Wind barb glyphs built with the ECharts custom series (renderItem, api.coord,
+    api.style): staff, half and full barbs, filled pennants and an open calm circle
+    in standard notation'
+  - Staff points upwind via api.coord differencing and every feather sits on the left
+    of the staff (Northern Hemisphere convention per the Notes)
+  - 'The data exercises the whole notation: single half barbs on the rim, several
+    full barbs and pennants near the low, one calm station'
+  - Theme tokens on every chrome element; both renders read cleanly
   weaknesses:
-  - Title renders at ~40% of the plot width (fontsize 20) — comfortably readable and
-    not squeezed, but somewhat below the 50-70% target range for a non-mandated-only
-    title; a fontsize of 22-24 would use the space more fully without risking overflow.
-  - No explicit marker or annotation calls out the low-pressure center itself — the
-    cyclonic structure is visible from the barb pattern alone, but a small callout
-    or center marker would sharpen the data-storytelling focal point.
-  - All barbs share a single hue (brand green) with no secondary encoding (e.g., a
-    subtle color or size ramp for speed magnitude) beyond the barb notation itself
-    — acceptable for this convention-driven plot type but leaves Design Excellence
-    headroom.
+  - 'Suggestion: an interval on the axes (50 km) would put the grid on every station
+    column and drop the irregular -30/430 and -20/220 end labels.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white.
-      Chrome: Title "Cyclonic Wind Field · windbarb-basic · javascript · echarts · anyplot.ai" in bold dark ink at top-center, subtitle explaining barb notation (half/full/pennant/calm) in softer gray beneath it. X-axis "Distance east of station network origin (km)" and Y-axis "Distance north of station network origin (km)" both dark, with lighter gray numeric tick labels (-30 to 430 / -20 to 220). Faint gray gridlines at 100/200/300/400 (x) and 0/50/100/150/200 (y). All text is clearly readable against the light background — no light-on-light issues.
-      Data: A 9×5 grid of green (#009E73) wind barbs forming a visible cyclonic (counterclockwise, inward-spiraling) pattern around an off-grid low-pressure center near (190, 115). Barbs closer to the center show more flags (full barbs, and a filled pennant triangle near x=200,y=200) indicating higher wind speed; barbs farther out show fewer flags (single half-barb). An isolated open circle (no staff) appears at (400, 0), correctly representing calm winds. All barb staffs and flags are crisp and fully visible with no clipping or overlap.
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'Cyclonic Wind Field · windbarb-basic · javascript · echarts · anyplot.ai' in dark ink, notation subtitle (half barb = 5 kt, full barb = 10 kt, pennant = 50 kt, open circle = calm) in soft gray, axis titles 'Distance east/north of station network origin (km)', ticks -30..430 and -20..220; subtle gray grid; axis lines on the left and bottom plot edges. All readable.
+      Data: 9x5 grid of #009E73 barbs forming a counterclockwise inward spiral around a low near (190,115); feathers grow toward the center (pennants at (200,150) and (200,100)), single half barbs at the rim, open calm circle at (400,0).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black.
-      Chrome: Same title and subtitle now rendered in light ink/gray, fully readable against the dark background. Axis titles are light-colored, tick labels a lighter secondary gray, gridlines a faint light rgba overlay — all clearly visible, no dark-on-dark failures anywhere (title, axis names, tick labels, and axis lines all correctly flipped to light tones).
-      Data: Wind barbs render in the identical #009E73 green as the light render — same positions, same barb/pennant counts, same calm-circle station at (400, 0). The brand green reads with strong contrast against the near-black surface.
+      Background: warm near-black #1A1A17.
+      Chrome: title, subtitle, axis titles and ticks in light ink; grid faint; axis lines on the plot edges; no dark-on-dark text.
+      Data: identical #009E73 barbs, positions and feather counts as the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 20px, subtitle 14px, axis names
-          16px, tick labels 14px); fully readable in both themes; title width ~40%
-          of plot width is comfortable but slightly under the 50-70% target.
+        comment: Font sizes set explicitly (title 20, subtitle 14, axis names 16,
+          ticks 14); every text reads clearly in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 45 barbs spaced with ample room (50 km grid vs 42px staff length);
-          no barb-to-barb or barb-to-text collisions in either render.
+        comment: 45 barbs on a 50 km grid stay out of each other; no text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Staff length, barb span, and line widths are well-scaled for a 45-station
-          grid — every flag/pennant is distinguishable at full size.
+        comment: Staffs at 2.5 px; half barbs, full barbs and filled pennants countable
+          in both themes; calm circle visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single-hue data series with speed encoded via barb count/shape, not
-          color — no CVD-risk signal used.
+        comment: Single hue; speed carried by barb shape, not color
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot area fills the large majority of the canvas with balanced, generous
-          margins; nothing cut off.
+        comment: 'Axis lines sit on the plot edges (onZero: false); the barb grid
+          fills the plot area'
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Both axis titles are descriptive and carry units (km).
+        comment: Descriptive axis titles with units (km)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Data series uses t.palette[0] = #009E73 in both themes; backgrounds
-          and chrome are theme-correct in both renders.'
+        comment: 'Barbs in #009E73 in both renders; #FAF8F1 / #1A1A17 backgrounds,
+          theme-token chrome'
     design_excellence:
-      score: 15
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
-        passed: true
-        comment: Bespoke, meteorologically-accurate glyph system (staff/barb/pennant/calm-circle)
-          built from scratch via renderItem — clearly above a configured default,
-          though still monochrome by nature of the plot type.
+        passed: false
+        comment: Style-guide baseline; the notation subtitle is the key the spec asks
+          for
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Subtle gridlines, default L-shaped axis frame, generous whitespace
-          around the plot and between title/subtitle/axes.
+        passed: false
+        comment: Spine and grid rules met; default grid density, nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: The spiral/inward pattern and increasing barb density toward the
-          center visually communicate the cyclone's structure without any explicit
-          annotation calling out the low-pressure center.
+        passed: false
+        comment: The cyclonic pattern comes from the data; no hierarchy chosen beyond
+          the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -145,29 +122,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct wind-barb plot with full standard notation.
+        comment: Standard wind barb plot, no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Staff direction FROM the wind, half/full barbs, pennant, calm-circle
-          exception, and left-side barb placement are all present and correct.
+        comment: Staff points upwind (C1); half/full barbs and pennants all on the
+          left of the staff (C2); calm open circle at (400,0) without staff (C3);
+          spacing keeps neighbors apart (C4); key in the subtitle (C6)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x/y correctly mapped to station coordinates; axis ranges show the
-          full station grid with padding.
+        comment: Staffs anchored at each station's x/y; axes padded around the full
+          grid
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format with a descriptive prefix; subtitle
-          serves as the notation legend since a traditional legend isn't applicable
-          to a single-series glyph plot.
+        comment: Mandated title with descriptive prefix; single series, subtitle decodes
+          the notation
     data_quality:
       score: 15
       max: 15
@@ -177,22 +154,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows half barbs, full barbs, a pennant, and the calm-circle case
-          all in one plot.
+        comment: Half barbs, full barbs, pennants (~51 kt at (200,150), ~70 kt at
+          (200,100)) and one calm station
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible meteorological scenario — surface observations
-          around a developing low-pressure system.
+        comment: Neutral surface observations around a developing low
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Peak near-center wind speeds (~45-70 kt) and exponential falloff
-          are physically reasonable for a deep extratropical low.
+        comment: Speeds from ~2 kt at the rim to ~70 kt near the low are plausible;
+          the spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -202,63 +178,61 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat imports/data/render/chart structure; the helper functions are
-          the ECharts renderItem contract itself, not incidental complexity.
+        comment: Top to bottom; speedToCounts is a short helper, renderBarb is the
+          ECharts renderItem callback
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic formula-based station data, no RNG.
+        comment: Deterministic formula data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports; only window.ANYPLOT_TOKENS and the echarts global
-          are used.
+        comment: Only the echarts global and ANYPLOT_TOKENS
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriately complex for a custom glyph series; no fake UI or simulated
-          interactivity.
+        comment: Appropriate complexity; ECharts has no barb series to compute with
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Correct mount-node contract: no explicit init size, no devicePixelRatio,
-          animation: false.'
+        comment: 'Mount-node contract, animation: false'
     library_mastery:
-      score: 10
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: Textbook use of ECharts' custom series API (renderItem, api.coord,
-          api.style, api.value) to build a glyph type ECharts has no native support
-          for.
+        passed: false
+        comment: Custom series with encode, api.value/api.coord for data-to-pixel
+          mapping and api.style, returning a group of polyline/polygon/circle shapes
       - id: LM-02
         name: Distinctive Features
-        score: 5
+        score: 2
         max: 5
-        passed: true
-        comment: The custom renderItem series is a feature genuinely distinctive to
-          ECharts' architecture, not trivially replicated in most other charting libraries
-          in the catalog.
+        passed: false
+        comment: renderItem glyph composition, ECharts' own extension mechanism, used
+          for a mark type ECharts lacks
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-14T19:15:59Z'
 impl_tags:
   dependencies: []
   techniques:
   - patches
-  - custom-renderitem
+  - html-export
   patterns:
   - data-generation
-  - matrix-construction
   dataprep: []
-  styling: []
+  styling:
+  - grid-styling

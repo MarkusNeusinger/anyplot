@@ -1,33 +1,43 @@
 // anyplot.ai
 // wireframe-3d-basic: Basic 3D Wireframe Plot
-// Library: echarts 6.1.0 | JavaScript 22.23.1
-// Quality: 89/100 | Created: 2026-08-04
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 81/100 | Updated: 2026-12-14
 
 const t = window.ANYPLOT_TOKENS;
 const size = window.ANYPLOT_SIZE;
 
-// --- Data: ripple surface z = sinc(r) = sin(r)/r on a 24x24 grid -----------
-// RANGE is chosen so the diagonal (the farthest grid corner) reaches close to
-// one full sin() period (2*pi) — a clean central peak plus one surrounding
-// ring, without a truncated third lobe fraying the corners. Dividing by r
-// (the sinc form, naturally 1 at r=0) keeps the apex a smooth dome instead of
-// the sharp cusp a raw sin(r) surface has at the center.
+// Columns: set these to your data's column names
+const X = "X"; // role: x
+const Y = "Y"; // role: y
+const Z = "Z"; // role: z
+
+// Data: replace this block with your own records, one object per grid point
+// (a regular x/y grid with the height z at each point). Example surface:
+// z = sinc(r) = sin(r)/r on a 24x24 grid. RANGE lets the diagonal reach about
+// one full sin() period, giving a clean central peak and one surrounding ring.
 const GRID_N = 24;
-const RANGE = 4.4;
-const step = (2 * RANGE) / (GRID_N - 1);
-const xs = Array.from({ length: GRID_N }, (_, i) => -RANGE + i * step);
-const ys = Array.from({ length: GRID_N }, (_, i) => -RANGE + i * step);
-const zGrid = xs.map((x) =>
-  ys.map((y) => {
+const RANGE_EXAMPLE = 4.4;
+const gridAxis = Array.from({ length: GRID_N }, (_, i) => -RANGE_EXAMPLE + (i * 2 * RANGE_EXAMPLE) / (GRID_N - 1));
+const data = gridAxis.flatMap((x) =>
+  gridAxis.map((y) => {
     const r = Math.sqrt(x * x + y * y);
-    return r === 0 ? 1 : Math.sin(r) / r;
+    return { [X]: x, [Y]: y, [Z]: r === 0 ? 1 : Math.sin(r) / r };
   })
 );
-const zFlat = zGrid.flat();
-const zMin = Math.min(...zFlat);
-const zMax = Math.max(...zFlat);
 
-// --- Camera: orthographic axonometric projection (elevation + azimuth) -----
+// Plot: reads only data and the constants above
+const xs = [...new Set(data.map((d) => d[X]))].sort((a, b) => a - b);
+const ys = [...new Set(data.map((d) => d[Y]))].sort((a, b) => a - b);
+const zAt = xs.map(() => ys.map(() => 0));
+data.forEach((d) => {
+  zAt[xs.indexOf(d[X])][ys.indexOf(d[Y])] = d[Z];
+});
+const zVals = data.map((d) => d[Z]).filter((v) => v != null);
+const zMin = Math.min(...zVals);
+const zMax = Math.max(...zVals);
+const RANGE = Math.max(Math.abs(xs[0]), Math.abs(xs[xs.length - 1]), Math.abs(ys[0]), Math.abs(ys[ys.length - 1]));
+
+// Camera: orthographic axonometric projection (elevation + azimuth)
 const ELEVATION = (30 * Math.PI) / 180;
 const AZIMUTH = (45 * Math.PI) / 180;
 const sinAz = Math.sin(AZIMUTH);
@@ -36,9 +46,9 @@ const sinEl = Math.sin(ELEVATION);
 const cosEl = Math.cos(ELEVATION);
 const ZSCALE = 0.6; // compresses height relative to the x/y footprint
 
-// Normalizes (x, y, zData) to a unit-ish cube, then rotates onto the view
-// plane. Depth (toward/away from the camera) is returned alongside the 2D
-// screen offset so lines can be drawn back-to-front with a subtle depth fade.
+// Normalizes (x, y, z) to a unit-ish cube, then rotates onto the view plane.
+// Depth (toward/away from the camera) is returned alongside the 2D screen
+// offset so lines can be drawn back-to-front with a subtle depth fade.
 function projectRaw(x, y, zData) {
   const xn = x / RANGE;
   const yn = y / RANGE;
@@ -49,29 +59,43 @@ function projectRaw(x, y, zData) {
   return { screenX, screenY, depth };
 }
 
-// --- Fit the projected bounding box into the mount, leaving title room -----
-const corners = [];
-for (const x of [-RANGE, RANGE]) {
-  for (const y of [-RANGE, RANGE]) {
-    for (const z of [zMin, zMax]) corners.push(projectRaw(x, y, z));
-  }
-}
-const sxs = corners.map((c) => c.screenX);
-const sys = corners.map((c) => c.screenY);
+// Axis geometry in data units. X and Y sit on the front-bottom corner of the
+// data box (lowest on screen), so their ticks and labels never compete with
+// the mesh. Z sits on the (+RANGE, -RANGE) corner: there x + y = 0 cancels the
+// xy term of the screen-Y projection, so the column stays on the box's far-left
+// screen edge, clear of the peak.
+const TICK_LEN = 0.35;
+const CORNER = RANGE;
+const Z_CORNER_X = RANGE;
+const Z_CORNER_Y = -RANGE;
+const rawStep = RANGE / 2;
+const mag = 10 ** Math.floor(Math.log10(rawStep));
+const niceStep = [5, 2, 1].map((m) => m * mag).find((s) => s <= rawStep) ?? mag;
+const nTicks = Math.floor(RANGE / niceStep + 1e-9);
+const axisTicks = Array.from({ length: 2 * nTicks + 1 }, (_, k) => +((k - nTicks) * niceStep).toFixed(6));
+const zTicks = [zMin, (zMin + zMax) / 2, zMax];
+
+// Fit: bound every projected point that must stay on the canvas: the mesh
+// itself and the outer anchors of the axis tick labels and titles.
+const anchors = [];
+xs.forEach((x, xi) => ys.forEach((y, yi) => anchors.push(projectRaw(x, y, zAt[xi][yi]))));
+anchors.push(projectRaw(-RANGE, CORNER + TICK_LEN * 2.2, zMin), projectRaw(RANGE, CORNER + TICK_LEN * 2.2, zMin));
+anchors.push(projectRaw(CORNER + TICK_LEN * 2.2, -RANGE, zMin), projectRaw(CORNER + TICK_LEN * 2.2, RANGE, zMin));
+anchors.push(projectRaw(Z_CORNER_X, Z_CORNER_Y - TICK_LEN * 2.2, zMin), projectRaw(Z_CORNER_X, Z_CORNER_Y, zMax));
+const sxs = anchors.map((c) => c.screenX);
+const sys = anchors.map((c) => c.screenY);
 const boxW = Math.max(...sxs) - Math.min(...sxs);
 const boxH = Math.max(...sys) - Math.min(...sys);
 const boxCx = (Math.max(...sxs) + Math.min(...sxs)) / 2;
 const boxCy = (Math.max(...sys) + Math.min(...sys)) / 2;
 
-const TOP_MARGIN = 110;
-const SIDE_MARGIN = 90;
-const BOTTOM_MARGIN = 70;
+const TOP_MARGIN = 100;
+const BOTTOM_MARGIN = 40;
+const SIDE_MARGIN = 40;
+const LABEL_PAD = 70; // pixels reserved around the anchors for label text
 const drawW = size.width - 2 * SIDE_MARGIN;
 const drawH = size.height - TOP_MARGIN - BOTTOM_MARGIN;
-// Extra padding so axis ticks/labels (drawn slightly outside the data cube)
-// stay within the mount.
-const PAD = 1.35;
-const scale = Math.min(drawW / (boxW * PAD), drawH / (boxH * PAD));
+const scale = Math.min((drawW - 2 * LABEL_PAD) / boxW, (drawH - 2 * LABEL_PAD) / boxH);
 const originX = size.width / 2 - boxCx * scale;
 const originY = TOP_MARGIN + drawH / 2 + boxCy * scale;
 
@@ -80,25 +104,22 @@ function toPixel(x, y, zData) {
   return { px: originX + screenX * scale, py: originY - screenY * scale, depth };
 }
 
-// --- Wireframe mesh: one polyline per grid row and per grid column ---------
+// Wireframe mesh: one polyline per grid row and per grid column
 const BRAND = t.palette[0];
 const meshLines = [];
-for (let i = 0; i < GRID_N; i += 1) {
-  const rowPts = xs.map((x, xi) => toPixel(x, ys[i], zGrid[xi][i]));
-  const rowDepth = rowPts.reduce((s, p) => s + p.depth, 0) / rowPts.length;
-  meshLines.push({ points: rowPts.map((p) => [p.px, p.py]), depth: rowDepth });
-}
-for (let j = 0; j < GRID_N; j += 1) {
-  const colPts = ys.map((y, k) => toPixel(xs[j], y, zGrid[j][k]));
-  const colDepth = colPts.reduce((s, p) => s + p.depth, 0) / colPts.length;
-  meshLines.push({ points: colPts.map((p) => [p.px, p.py]), depth: colDepth });
-}
+ys.forEach((y, yi) => {
+  const pts = xs.map((x, xi) => toPixel(x, y, zAt[xi][yi]));
+  meshLines.push({ points: pts.map((p) => [p.px, p.py]), depth: pts.reduce((s, p) => s + p.depth, 0) / pts.length });
+});
+xs.forEach((x, xi) => {
+  const pts = ys.map((y, yi) => toPixel(x, y, zAt[xi][yi]));
+  meshLines.push({ points: pts.map((p) => [p.px, p.py]), depth: pts.reduce((s, p) => s + p.depth, 0) / pts.length });
+});
 // Back-to-front draw order plus a depth-based opacity fade gives a gentle
 // see-through, near-lines-brighter cue without any hidden-line removal.
 meshLines.sort((a, b) => a.depth - b.depth);
-const depths = meshLines.map((l) => l.depth);
-const dMin = Math.min(...depths);
-const dMax = Math.max(...depths);
+const dMin = Math.min(...meshLines.map((l) => l.depth));
+const dMax = Math.max(...meshLines.map((l) => l.depth));
 const meshElements = meshLines.map((l) => {
   const tDepth = dMax > dMin ? (l.depth - dMin) / (dMax - dMin) : 1;
   return {
@@ -109,65 +130,32 @@ const meshElements = meshLines.map((l) => {
   };
 });
 
-// --- Axis frame: three edges of the bounding box, ticks + labels -----------
-const AXIS_COLOR = t.inkSoft;
-const TICK_LEN = 0.35; // in data units along the outward axis direction
+// Axis frame: three edges of the bounding box, ticks + labels
 const axisElements = [];
 
-function axisLine(p1, p2) {
-  const points = [p1, p2].map(([x, y, z]) => {
-    const p = toPixel(x, y, z);
-    return [p.px, p.py];
-  });
+function line3d(p1, p2) {
+  const a = toPixel(...p1);
+  const b = toPixel(...p2);
   axisElements.push({
     type: "polyline",
-    shape: { points },
-    style: { stroke: AXIS_COLOR, lineWidth: 2, fill: "none" },
+    shape: { points: [[a.px, a.py], [b.px, b.py]] },
+    style: { stroke: t.inkSoft, lineWidth: 2, fill: "none" },
     silent: true,
   });
 }
 
-function tickMark(base, outward) {
-  const p1 = toPixel(...base);
-  const p2 = toPixel(...outward);
-  axisElements.push({
-    type: "polyline",
-    shape: { points: [[p1.px, p1.py], [p2.px, p2.py]] },
-    style: { stroke: AXIS_COLOR, lineWidth: 2, fill: "none" },
-    silent: true,
-  });
-}
-
-function tickLabel(pos, text, align) {
+function label3d(pos, text, opts) {
   const p = toPixel(...pos);
-  axisElements.push({
-    type: "text",
-    style: {
-      text,
-      x: p.px,
-      y: p.py,
-      fill: t.inkSoft,
-      fontSize: 13,
-      align: align || "center",
-      verticalAlign: "middle",
-    },
-    silent: true,
-  });
-}
-
-function axisTitle(pos, text, pixelOffset) {
-  const p = toPixel(...pos);
-  const dx = (pixelOffset && pixelOffset[0]) || 0;
-  const dy = (pixelOffset && pixelOffset[1]) || 0;
+  const [dx, dy] = opts.offset || [0, 0];
   axisElements.push({
     type: "text",
     style: {
       text,
       x: p.px + dx,
       y: p.py + dy,
-      fill: t.ink,
-      fontSize: 17,
-      fontWeight: "bold",
+      fill: opts.fill,
+      fontSize: opts.fontSize,
+      fontWeight: opts.fontWeight || "normal",
       align: "center",
       verticalAlign: "middle",
     },
@@ -175,54 +163,36 @@ function axisTitle(pos, text, pixelOffset) {
   });
 }
 
-// X and Y sit on the front-bottom corner of the data box — the corner
-// whose projected screen position is farthest from (behind) the
-// camera-facing surface, i.e. lowest on screen — so their ticks/labels
-// never compete with the mesh for space. With this camera (elevation 30,
-// azimuth 45) that is (+RANGE, +RANGE, zMin); ticks point further
-// outward, away from the data box.
-const CORNER_X = RANGE;
-const CORNER_Y = RANGE;
-const zAxisBase = zMin;
-const axisTicks = [-4, -2, 0, 2, 4];
+const tickLabel = { fill: t.inkSoft, fontSize: 15 };
+const titleLabel = { fill: t.ink, fontSize: 20, fontWeight: "bold" };
 
-// X axis (varies x, fixed y = CORNER_Y, z = zMin) — ticks extend in +y
-axisLine([-RANGE, CORNER_Y, zAxisBase], [RANGE, CORNER_Y, zAxisBase]);
+// X axis (varies x, fixed y = CORNER) — ticks extend in +y
+line3d([-RANGE, CORNER, zMin], [RANGE, CORNER, zMin]);
 axisTicks.forEach((v) => {
-  tickMark([v, CORNER_Y, zAxisBase], [v, CORNER_Y + TICK_LEN, zAxisBase]);
-  tickLabel([v, CORNER_Y + TICK_LEN * 2.2, zAxisBase], String(v));
+  line3d([v, CORNER, zMin], [v, CORNER + TICK_LEN, zMin]);
+  label3d([v, CORNER + TICK_LEN * 2.2, zMin], String(v), tickLabel);
 });
-axisTitle([0, CORNER_Y + TICK_LEN * 2.2, zAxisBase], "X", [0, 34]);
+label3d([0, CORNER + TICK_LEN * 2.2, zMin], X, { ...titleLabel, offset: [0, 36] });
 
-// Y axis (varies y, fixed x = CORNER_X, z = zMin) — ticks extend in +x
-axisLine([CORNER_X, -RANGE, zAxisBase], [CORNER_X, RANGE, zAxisBase]);
+// Y axis (varies y, fixed x = CORNER) — ticks extend in +x
+line3d([CORNER, -RANGE, zMin], [CORNER, RANGE, zMin]);
 axisTicks.forEach((v) => {
-  tickMark([CORNER_X, v, zAxisBase], [CORNER_X + TICK_LEN, v, zAxisBase]);
-  tickLabel([CORNER_X + TICK_LEN * 2.2, v, zAxisBase], String(v));
+  line3d([CORNER, v, zMin], [CORNER + TICK_LEN, v, zMin]);
+  label3d([CORNER + TICK_LEN * 2.2, v, zMin], String(v), tickLabel);
 });
-axisTitle([CORNER_X + TICK_LEN * 2.2, 0, zAxisBase], "Y", [34, 0]);
+// Anchored midway between two ticks, so the title clears every tick label.
+label3d([CORNER + TICK_LEN * 2.2, niceStep / 2, zMin], Y, { ...titleLabel, offset: [48, 0] });
 
-// Z sits on its own corner (+RANGE, -RANGE) rather than the X/Y corner:
-// azimuth 45 puts every x=y point (including the surface peak at x=y=0) on
-// the same vertical screen line, so a Z axis rising from (+RANGE, +RANGE)
-// climbs straight up behind the peak. (+RANGE, -RANGE) has x + y = 0, which
-// cancels the xy term in the screen-Y projection entirely — the column
-// stays pinned to the box's far-left screen edge for its whole height,
-// clear of the mesh above.
-const Z_CORNER_X = RANGE;
-const Z_CORNER_Y = -RANGE;
-axisLine([Z_CORNER_X, Z_CORNER_Y, zMin], [Z_CORNER_X, Z_CORNER_Y, zMax]);
-const zTicks = [zMin, (zMin + zMax) / 2, zMax];
+// Z axis — ticks extend in -y
+line3d([Z_CORNER_X, Z_CORNER_Y, zMin], [Z_CORNER_X, Z_CORNER_Y, zMax]);
 zTicks.forEach((v) => {
-  tickMark([Z_CORNER_X, Z_CORNER_Y, v], [Z_CORNER_X, Z_CORNER_Y - TICK_LEN, v]);
-  // Guard the near-zero midpoint: floating-point rounding can leave it as a
-  // tiny negative value, which .toFixed(1) would otherwise render as "-0.0".
-  const label = (Math.abs(v) < 1e-9 ? 0 : v).toFixed(1);
-  tickLabel([Z_CORNER_X, Z_CORNER_Y - TICK_LEN * 2.2, v], label, "center");
+  line3d([Z_CORNER_X, Z_CORNER_Y, v], [Z_CORNER_X, Z_CORNER_Y - TICK_LEN, v]);
+  // Guard the near-zero midpoint: rounding can leave a tiny negative value
+  // that .toFixed(1) would print as "-0.0".
+  label3d([Z_CORNER_X, Z_CORNER_Y - TICK_LEN * 2.2, v], (Math.abs(v) < 1e-9 ? 0 : v).toFixed(1), tickLabel);
 });
-axisTitle([Z_CORNER_X, Z_CORNER_Y, zMax], "Z", [0, -34]);
+label3d([Z_CORNER_X, Z_CORNER_Y, zMax], Z, { ...titleLabel, offset: [0, -36] });
 
-// --- Init + option -----------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 chart.setOption({
   animation: false,

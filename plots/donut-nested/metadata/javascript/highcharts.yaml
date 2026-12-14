@@ -2,59 +2,45 @@ library: highcharts
 language: javascript
 specification_id: donut-nested
 created: '2026-08-18T06:54:56Z'
-updated: '2026-08-18T07:20:26Z'
+updated: '2026-12-14T21:51:23Z'
 generated_by: claude-sonnet
-workflow_run: 32108560299
+workflow_run: 49400636024
 issue: 2015
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/donut-nested/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/donut-nested/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/donut-nested/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/donut-nested/javascript/highcharts/plot-dark.html
-quality_score: 91
+quality_score: 86
 review:
   strengths:
-  - 'The Attempt-2 label-placement bug is fixed: ''Compute'' and ''Enterprise'' now
-    render at distance:-55, landing cleanly inside the outer ring''s 68%-96% band
-    in both themes instead of floating outside on the background.'
-  - Outer ring built with flatMap in the exact same business-unit order as the inner
-    ring, so slice boundaries line up perfectly between rings, matching the spec's
-    alignment requirement.
-  - 'Consistent color families per parent via Highcharts.color(unit.color).brighten(offset):
-    same hue, varying lightness — CVD-robust since it leans on luminance, not hue.'
-  - Deliberate radius gap between rings (64%→68%) gives clean visual separation between
-    hierarchy levels, matching the spec's optional suggestion.
-  - 'Fully theme-adaptive palette and chrome: data colors are pixel-identical between
-    light/dark; both renders pass the theme-readability check.'
-  - Threshold-based direct labels (>15% of ring total) correctly identify the two
-    largest outer segments while the other nine fall back to the 11-item legend, satisfying
-    the spec's 'labels on larger segments, legend for smaller' guidance.
-  - Deterministic, clean data derivation with correct value roll-up from children
-    to parent via reduce().
+  - Two pie series with size/innerSize form the nested rings; sharing order and total
+    makes each parent's children span exactly its arc
+  - Highcharts.color(parent).brighten(offset) builds one lightness family per parent,
+    keeping all 15 slices distinguishable in both themes
+  - Labels sit inside their rings via negative dataLabels.distance with page-colored
+    halos; a percentage-threshold formatter labels the large outer slices and leaves
+    the rest to the legend
+  - 'Theme threading is complete: palette.colorScheme pinned, borders and halos from
+    pageBg, title, subtitle, legend and tooltip from the ink tokens'
+  - Data block with role constants; parents, roll-ups and order are derived from the
+    records
   weaknesses:
-  - Design Excellence is solid but not yet publication-grade — no additional polish
-    element (e.g. a small focal callout on the top business unit, extra typography
-    refinement) pushes it from 'good' to 'exceptional'; this has been static across
-    all three attempts.
-  - Only 2 of the 4 parent categories have children counts at the upper half of the
-    spec's 2-5 range (3-3-2-3 split) — a wider spread (e.g. one parent with 5 children)
-    would more fully exercise the spec's stated 2-5 children range.
-  - 'LM-02 remains generic-plus: Highcharts.color().brighten() and the tooltip pointFormat
-    are nice touches but the nested-donut-via-two-pie-series approach itself is replicable
-    in most charting libraries with minor syntax changes.'
+  - 'Suggestion: the ''Software Licensing'' label is wide enough to reach into the
+    ring gap on its left; a line break in the label would keep it fully on its segment.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1.
-      Chrome: Bold dark title "donut-nested · javascript · highcharts · anyplot.ai" centered near the top, comfortably within canvas bounds. Soft-grey subtitle "Revenue by Business Unit and Product Line ($M)" beneath it with units. 11-item legend in dark-grey text with color swatches sits below the donut, evenly spaced, no overlap, clear of the canvas edge.
-      Data: Two concentric rings. Inner ring: 4 business-unit slices — Cloud Services = brand green #009E73 (first series, correct), Hardware = lavender, Software Licensing = blue, Consulting = ochre — canonical Imprint order, each with a white-outlined dark-text label inside its own band. Outer ring: 11 product-line slices tinted around their parent's hue (same hue, varying lightness), visually grouping children under their parent. The two qualifying large slices ("Compute" ~20% and "Enterprise" ~15.7% of the outer ring total) now carry direct inline labels that render fully inside the 68%-96% outer band — the Attempt-2 floating-label defect is resolved. Slice boundaries between inner and outer rings align at identical angles, and a thin background-colored gap separates the two rings for visual clarity.
-      Legibility verdict: PASS — all text (title, subtitle, ring labels, legend) is clearly readable against the light background, no overlaps.
+      Background: warm off-white #FAF8F1, square 2400x2400 canvas.
+      Chrome: bold dark title "donut-nested · javascript · highcharts · anyplot.ai" centred at the top, soft-grey subtitle "Revenue ($M) by business unit and product line"; one-row legend of the 11 product lines at the bottom. All readable, nothing clipped.
+      Data: inner ring of four parents (Cloud Services #009E73, Hardware lavender, Software Licensing blue, Consulting ochre) with bold 14px labels in page-colored halos; outer ring of 11 children tinted around their parent hue, boundaries aligned with the parents; page-colored separators, rounded corners, even ring gap, empty centre. 'Compute' and 'Enterprise' carry inline 14px labels, the same size as the parent labels.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17.
-      Chrome: Title, subtitle, and legend all render in light ink/grey and remain clearly legible; segment divider strokes and label outlines correctly flip to dark-appropriate tones. No dark-on-dark failures anywhere.
-      Data: All data colors (green/lavender/blue/ochre inner ring; matching tint families in the outer ring) are pixel-identical to the light render — only chrome (background, text, legend) adapted, as required. The "Compute" and "Enterprise" labels reproduce at the same corrected inward position as in the light render, confirming the fix is theme-independent.
-      Legibility verdict: PASS — all text is clearly visible against the near-black background, no dark-on-dark issues.
+      Background: warm near-black #1A1A17.
+      Chrome: title in light ink, subtitle and legend text in light grey; no dark-on-dark text. Label halos and slice separators flip to the dark page color.
+      Data: categorical colors identical to the light render (same green, lavender, blue and ochre families and tints).
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -65,52 +51,52 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes explicitly set (title 22px, subtitle/legend/labels 14px/11px);
-          labels now land inside their ring band at distance:-55, readable in both
-          themes
+        comment: Sizes set explicitly (title 22px, subtitle, legend and all ring labels
+          14px bold with page-colored halos); every text reads clearly in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Attempt-2's floating-label defect is fixed; no text overlap or disconnected
-          labels observed
+        comment: No text collides with other text; the halos keep ring labels legible
+          over slice borders
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All 15 slices clearly distinguishable via hue-family tinting in both
-          themes
+        comment: All 15 slices distinct in both themes; legend swatches match the
+          outer slices
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Lightness-based intra-family distinction is CVD-robust; white divider
-          strokes add further separation
+        comment: Children separated by lightness within each family plus page-colored
+          borders; no red-green sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Donut fills most of the canvas, legend close to plot, nothing clipped,
-          labels now inside their band
+        comment: Square 2400x2400 canvas, the donut fills it, one-row legend at the
+          bottom, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Subtitle is descriptive and includes units ($M)
+        comment: No axes (C5); the subtitle names the measure with its unit ($M)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, canonical Imprint order, theme-correct chrome,
-          identical data colors across themes'
+        comment: 'Cloud Services #009E73 first, Imprint positions 1-4 for the parents,
+          tints derived from each; backgrounds #FAF8F1 / #1A1A17; data colors identical
+          across themes'
     design_excellence:
-      score: 13
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -118,22 +104,22 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Thoughtful hue-family tinting and ring-gap spacing, still short of
-          publication-grade polish
+        comment: 'Above the baseline: rounded segment corners (borderRadius 3), page-colored
+          text halos on every ring label, a subtitle carrying the measure'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: White divider strokes, textOutline labels, generous ring gap show
-          attention to detail
+        passed: false
+        comment: 'Above the baseline: 2px page-colored slice separators that flip
+          with the theme and an even ring gap'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Size-by-value slices plus hue-family grouping and now-correct large-segment
-          labels create clear visual hierarchy without annotations
+        passed: false
+        comment: 'Default: the data is displayed; no focal point chosen beyond the
+          Notes'' hierarchy'
     spec_compliance:
       score: 15
       max: 15
@@ -143,28 +129,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct nested-donut via two pie series with distinct innerSize/size
+        comment: 'Correct nested donut: two concentric pie series around an empty
+          centre'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Aggregation, alignment, color families, ring spacing, and now correctly-placed
-          large-segment labels are all present and working
+        comment: 'All Notes and C1-C5 met: color families, aligned child boundaries,
+          labels on the larger segments with a legend for the rest, an even ring gap,
+          two levels'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Inner-ring values correctly summed from children via reduce(); ring
-          boundaries align
+        comment: Inner values are the sums of their children; both rings share order
+          and total so boundaries align
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format exactly; legend labels match the 11
-          product-line names
+        comment: Title in the required format; legend names all 11 product lines;
+          parents labelled directly
     data_quality:
       score: 15
       max: 15
@@ -174,19 +162,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 3-3-2-3 children distribution covers the spec's 2-5 children range
+        comment: Four parents with 2-3 children each and very different shares show
+          every aspect of the type
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible business-revenue scenario
+        comment: Plausible, neutral revenue breakdown by business unit and product
+          line
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Realistic, internally consistent revenue values
+        comment: 'Checked roll-ups: Cloud Services 84, Hardware 51, Software Licensing
+          45, Consulting 30 of 210 $M; plausible magnitudes. No Check values in the
+          Notes'
     code_quality:
       score: 10
       max: 10
@@ -196,55 +188,63 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions/classes beyond map/flatMap/reduce
+        comment: Flat top-to-bottom script; only map/flatMap/reduce lambdas and a
+          dataLabels formatter
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hardcoded deterministic data
+        comment: Hard-coded deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports needed; uses browser globals only
+        comment: No imports; browser globals only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, appropriate complexity, no fake functionality
+        comment: Appropriate complexity, no dead code, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node usage, no explicit width/height, animation disabled
+        comment: 'Renders into #container via Highcharts.chart, animation off, credits
+          off, palette.colorScheme pinned'
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Standard, well-executed dual-pie nested-donut pattern
+        passed: false
+        comment: 'Above default: two pie series with size/innerSize form the rings,
+          negative dataLabels.distance places labels inside them, a formatter on this.percentage'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: Highcharts.color().brighten() for tint families; tooltip with descriptive
-          pointFormat
+        passed: false
+        comment: 'Above default: Highcharts.color().brighten() builds the tint families;
+          tooltip pointFormat with {point.percentage:.1f}'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-14T21:48:31Z'
 impl_tags:
   dependencies: []
-  techniques: []
+  techniques:
+  - hover-tooltips
+  - html-export
   patterns:
-  - data-generation
-  - iteration-over-groups
+  - groupby-aggregation
   dataprep: []
   styling:
+  - minimal-chrome
   - edge-highlighting

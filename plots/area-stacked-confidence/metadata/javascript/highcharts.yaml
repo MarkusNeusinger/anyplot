@@ -2,72 +2,50 @@ library: highcharts
 language: javascript
 specification_id: area-stacked-confidence
 created: '2026-08-26T18:02:14Z'
-updated: '2026-08-26T18:07:33Z'
+updated: '2026-12-14T19:41:43Z'
 generated_by: claude-sonnet
-workflow_run: 32996428254
+workflow_run: 49374560115
 issue: 3549
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/area-stacked-confidence/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/area-stacked-confidence/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/area-stacked-confidence/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/area-stacked-confidence/javascript/highcharts/plot-dark.html
-quality_score: 92
+quality_score: 85
 review:
   strengths:
-  - 'Clever core-only workaround: since arearange lives in the forbidden highcharts-more
-    module, the implementation builds confidence bands from plain ''area'' series
-    with an invisible transparent base plus a colored width layer on an independent
-    per-series stack, correctly aligned to the cumulative stack position of its central
-    series.'
-  - Band opacity (0.28) and matching per-series hue via Highcharts.color(...).setOpacity()
-    satisfy the spec's 'matching lighter shades' and 'alpha 0.2-0.4' guidance precisely,
-    and the halfWidth is reused for both bounds so bands are symmetric as the spec
-    recommends.
-  - 'Data tells a real story: prediction-interval half-width grows with forecast horizon
-    (0.35 * i term), so the bands visibly widen further into the forecast — communicating
-    growing uncertainty, not just decoration.'
-  - 'Legend is fully honest about the band via a zero-data ''legendProxy'' series
-    showing ''90% prediction interval'', while the two real band/base helper series
-    are hidden from the legend (showInLegend: false) — no legend clutter.'
-  - 'Theme-adaptive chrome is complete and correct in both renders: warm off-white/near-black
-    backgrounds, ink/inkSoft text tokens throughout, first series is exactly the brand
-    green #009E73, and palette positions 2-3 (lavender, blue) are used in canonical
-    order.'
-  - Explicit CSS-px font sizing throughout (title 22px, subtitle/ticks 14px, axis
-    title 16px) with animation disabled on both chart and series per the harness contract.
+  - Bands are built from core-only stacked 'area' series (a transparent base plus
+    the band width on an independent named stack per series), aligned to the cumulative
+    position of their own series, since arearange lives in the unloaded highcharts-more
+    module.
+  - Band shades derive from each series' Imprint color via Highcharts.color().setOpacity(0.28),
+    inside the spec's 0.2-0.4 range, with symmetric half-widths.
+  - Prediction-interval half-widths grow with the forecast horizon, so the bands visibly
+    widen toward the right.
+  - An empty legend-proxy series names the '90% prediction interval' while the helper
+    band series stay out of the legend.
+  - 'Theme tokens throughout: #009E73 first series, canonical Imprint order, correct
+    chrome on both surfaces; shared tooltip with valueSuffix/valueDecimals for the
+    HTML view.'
   weaknesses:
-  - At the boundary between adjacent stacked series, a band's translucent fill sits
-    partly over its own series and partly over the neighboring series (e.g. the Professional
-    Services band spans across the Professional Services / Hardware boundary), producing
-    a blended hue at that seam. It reads correctly once the viewer understands the
-    'band straddles the cumulative boundary' logic, but on first glance it can look
-    like a fourth color rather than an uncertainty band — a one-line callout or a
-    slightly lower band opacity near seams would sharpen this.
-  - Design relies entirely on the default Imprint categorical palette and default
-    subtitle/legend layout; there is no additional bespoke touch (custom annotation,
-    callout, or emphasis on the widening-uncertainty story) that would push this from
-    'strong, thoughtful default execution' into truly distinctive, publication-grade
-    territory.
-  - The stacked-band-via-hidden-base trick is a generic technique portable to any
-    library that supports stacked areas (D3, ECharts, matplotlib fill_between) rather
-    than something uniquely enabled by a Highcharts-specific API — Highcharts.color().setOpacity()
-    is a nice touch but is a minor helper, not a distinctive feature.
+  - 'Suggestion: the Notes'' optional gradient fill from lower to upper bound (a Highcharts
+    linearGradient fillColor) could make each band read more clearly as an interval.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white.
-      Chrome: Bold dark title "area-stacked-confidence · javascript · highcharts · anyplot.ai" and gray subtitle "Quarterly revenue forecast by product line, shaded bands show the 90% prediction interval" both fully legible; y-axis title "Revenue ($M)" rotated on the left; x-axis shows monthly ticks Jan 2025 - Nov 2026; legend at bottom lists "Cloud Services", "Hardware", "Professional Services", "90% prediction interval" with matching color swatches; thin horizontal gridlines only, subtle gray.
-      Data: Three stacked areas from bottom to top: Professional Services (blue, #4467A3-family), Hardware (lavender/purple, #C475FD-family), Cloud Services (green, #009E73 — confirmed brand green, on top). Each series has a lighter, translucent confidence band straddling its own cumulative stack boundary, visibly widening toward the right (later forecast months), showing growing uncertainty over the horizon. Total stacked revenue rises from ~40M to ~105M across the 24-month span.
-      Legibility verdict: PASS — all title, subtitle, axis, tick, and legend text is clearly readable against the light background; no light-on-light text found.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'area-stacked-confidence · javascript · highcharts · anyplot.ai', gray subtitle 'Monthly revenue forecast by product line, shaded bands show the 90% prediction interval', y-axis title 'Revenue ($M)', y ticks 0-120 every 10, x ticks Jan 2025 - Nov 2026 every two months, legend below (Cloud Services, Hardware, Professional Services, 90% prediction interval). All readable.
+      Data: three stacked areas, bottom to top Professional Services (blue), Hardware (lavender), Cloud Services (#009E73 green, top), each with a distinct edge line; a 0.28-alpha band in each series' hue straddles its stacked edge and widens toward late 2026 (top band reaches ~105M).
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black.
-      Chrome: Title and axis/tick/legend text render in light gray/off-white tones, all clearly legible; subtitle in a slightly dimmer light gray, still readable; gridlines are faint light-gray horizontal lines, subtle but visible.
-      Data: Same three-series stacking and coloring as the light render — Cloud Services green, Hardware lavender, Professional Services blue — data hues are pixel-identical to the light render; only the chrome (background, text, grid) flips. Brand green #009E73 remains vivid and clearly visible against the dark surface. Confidence bands are visible as lighter/desaturated overlays, same widening pattern as light render.
-      Legibility verdict: PASS — no dark-on-dark text found; all title/axis/tick/legend elements are clearly visible against the near-black background.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, subtitle, axis title, ticks and legend in light ink; faint grid; no dark-on-dark text.
+      Data: same categorical colors as the light render (green, lavender, blue); the top Cloud band reads as a dim green over the dark surface but stays visible; brand green vivid.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -75,76 +53,73 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set in CSS px (title 22px, subtitle/ticks
-          14px, axis title 16px); fully readable in both themes with well-balanced
-          proportions.
+        comment: Explicit CSS-px sizes (title 22px, subtitle/ticks/legend 14px, axis
+          title 16px); all text readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text or legend collisions in either render.
+        comment: No text collisions; title, subtitle, axes and legend all clear.
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Areas and bands clearly visible; slight visual softness where a band
-          overlays two adjacent series at a stack boundary.
+        comment: Layers, 2px edge lines and the 0.28-alpha bands visible in both themes;
+          legend swatches visible.
       - id: VQ-04
         name: Color Accessibility
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: Base palette is CVD-safe, but the blended hue at band/series seams
-          could momentarily read as a fourth color for some viewers.
+        comment: Imprint green/lavender/blue are CVD-distinct; band blends over neighbor
+          layers are permitted (C6).
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot area fills the canvas well, balanced margins, legend sits directly
-          under the plot.
+        comment: 3200x1800 canvas; plot area fills it with balanced margins, legend
+          directly below.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Y-axis has units ('Revenue ($M)'); x-axis is a self-explanatory date
-          axis.
+        comment: Y-axis 'Revenue ($M)' with units; datetime x-axis is self-explanatory.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is exactly #009E73, remaining series follow canonical
-          Imprint order, chrome is theme-correct in both renders.'
+        comment: 'First series #009E73, then Imprint positions 2-3 in order; #FAF8F1
+          / #1A1A17 surfaces with theme-correct chrome.'
     design_excellence:
-      score: 16
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Thoughtful banding technique and subtitle context clearly above a
-          configured default, but relies on the stock Imprint palette without further
-          bespoke polish.
+        comment: The style-guide baseline plus a muted subtitle; nothing decided beyond
+          it.
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Y-axis-only subtle grid, no boxed spines, generous whitespace; minor
-          visual noise at band/series seams keeps this shy of perfect.
+        passed: false
+        comment: 'Y-only subtle grid, no frame: the baseline, nothing beyond.'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Widening bands toward later months clearly communicate growing forecast
-          uncertainty without needing annotations.
+        comment: 'Raised one point: the data was chosen with horizon-dependent interval
+          half-widths (1.5 + 0.35*i), so the widening bands carry the growing-uncertainty
+          story without any annotation.'
     spec_compliance:
       score: 15
       max: 15
@@ -154,28 +129,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct stacked area chart with confidence bands.
+        comment: Stacked area chart with a confidence band on each series' stacked
+          edge.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Distinct series colors with matching lighter band shades, alpha 0.28
-          within the 0.2-0.4 spec range, symmetric bands, consistent stack order,
-          legend explains the band.
+        comment: C1 layers from zero with edge lines; C2 lighter semi-transparent
+          bands (alpha 0.28); C3 bands follow the same stack order; C4 symmetric half-widths;
+          C5 legend names the series and '90% prediction interval'.
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = time, Y = stacked revenue, full data range shown.
+        comment: Time on x, stacked revenue on y from 0; bands placed at cumulative-below
+          + lower bound, so each sits on its own edge.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format exactly; legend labels match series
-          and band.
+        comment: Title matches the mandated format; legend entries are readable series
+          names plus the band meaning.
     data_quality:
       score: 15
       max: 15
@@ -185,21 +162,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows composition, differing growth rates per product line, and widening
-          uncertainty over the forecast horizon.
+        comment: Composition, different growth rates and widening per-series bands
+          all shown.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, realistic quarterly revenue forecast by product line, directly
-          matching the spec's example scenario.
+        comment: Neutral monthly revenue forecast by product line; the subtitle's
+          'Monthly' matches the 24 monthly points.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values and growth trajectories are plausible for a scaling business.
+        comment: 'Checked: totals ~39M rising to ~95M with the top band to ~105M,
+          plausible for three product lines; the spec has no Check values.'
     code_quality:
       score: 10
       max: 10
@@ -209,59 +187,65 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear top-to-bottom script, no classes; small helper functions only
-          where needed.
+        comment: Top to bottom; the seeded LCG is the allowed JavaScript generator
+          inside the Data block.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG makes data fully deterministic.
+        comment: Fixed-seed (42) LCG.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the provided Highcharts global.
+        comment: Only the Highcharts global and the token object.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriately complex for the stacking trick required; well commented,
-          no fake functionality.
+        comment: arearange lives in the unloaded highcharts-more module, so the hidden-base
+          + width stack is the available route; no fake UI.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, no explicit width/height, animation
-          disabled everywhere.
+        comment: Mount-node contract, no explicit size, animation disabled on chart
+          and series.
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: Idiomatic stacked-area configuration, shared tooltip, Highcharts.color()
-          manipulation, and a hidden legend-proxy series.
+        comment: 'Raised one point: independent named stack groups (stack: ''revenue''
+          vs ''band''+i) let Highcharts'' own stacking position the bands, plus a
+          shared tooltip with valueSuffix/valueDecimals.'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: true
-        comment: Uses Highcharts.color().setOpacity() and its stacking model well,
-          but the underlying band-via-hidden-base technique is portable to other stacking-capable
-          libraries, not uniquely Highcharts.
+        comment: 'Raised one point: Highcharts.color().setOpacity() derives the band
+          shades from the palette; the band technique itself is portable to other
+          libraries.'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-14T19:38:58Z'
 impl_tags:
   dependencies: []
   techniques:
-  - stacked-area
+  - layer-composition
   - custom-legend
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups

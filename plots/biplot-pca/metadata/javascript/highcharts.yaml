@@ -2,71 +2,54 @@ library: highcharts
 language: javascript
 specification_id: biplot-pca
 created: '2026-09-01T18:41:52Z'
-updated: '2026-09-01T19:02:04Z'
+updated: '2026-12-14T20:29:47Z'
 generated_by: claude-sonnet
-workflow_run: 33544252170
+workflow_run: 49384050296
 issue: 3417
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/biplot-pca/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/biplot-pca/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/biplot-pca/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/biplot-pca/javascript/highcharts/plot-dark.html
-quality_score: 93
+quality_score: 89
 review:
   strengths:
-  - 'Fixed the attempt-1 label-crowding weakness: the right-side loading labels (Alcohol,
-    Phenols, Flavanoids) now go through an explicit vertical-collision-resolution
-    pass (labelAnchors + minGap sort), so they stay legibly separated at both desktop
-    and mobile scale'
-  - 'Fixed the attempt-1 data-storytelling weakness: the dominant loading vector (Flavanoids)
-    is now highlighted in amber with a thicker stroke, and an explicit interpretive
-    caption ("Strongest signal: Flavanoids loads most heavily, aligning most closely
-    with Cultivar A") calls out the takeaway instead of leaving the viewer to infer
-    it'
-  - 'Correct Imprint palette: brand green (#009E73) is the first series (Cultivar
-    A), canonical order continues for Cultivar B/C, and all chrome (background, text,
-    grid, legend) is theme-correct in both renders'
-  - 'Full spec coverage: PC1/PC2 scores colored by group, scaled loading arrows from
-    the origin labeled with variable names, variance-annotated axis titles (''PC1
-    (64.1%)'', ''PC2 (19.5%)''), and a dashed unit circle for correlation-biplot scaling'
-  - Genuine from-scratch PCA (Jacobi eigenvalue decomposition on the correlation matrix)
-    with a deterministic seeded LCG/Box-Muller PRNG, plus a distinctive use of Highcharts'
-    low-level chart.renderer SVG API to draw arrows, arrowheads, labels and the unit
-    circle since the annotations module isn't loaded
-  - Clean typography hierarchy with explicit font sizes throughout (title 22px, subtitle
-    14px, axis titles 16px, ticks/legend 14px, arrow labels 13px), legible in both
-    light and dark renders including at mobile scale
+  - 'All data marks are Highcharts series: scatter scores per cultivar, line series
+    for the six loading arrows (with arrowheads as extra points) and for the dashed
+    unit circle'
+  - Equal data-unit lengths on both axes are computed up front from the mount size
+    and fixed margins, so the unit circle is round and the arrow angles are true to
+    the loadings
+  - Arrow labels are per-point dataLabels at each tip with a per-side vertical spacing
+    pass, so Alcohol, Phenols and Flavanoids stay attributable
+  - Weight hierarchy singles out the dominant Flavanoids loading, and the caption
+    ties it to the Barolo cluster
+  - 'Imprint palette with #009E73 first; arrows, labels and chrome all use theme ink
+    tokens and read in both renders'
+  - Correlation-based PCA from a short Jacobi decomposition, deterministic seeded
+    data, variance-explained axis titles
   weaknesses:
-  - The amber semantic anchor (reserved by the style guide for 'warning / caution')
-    is repurposed here as a generic emphasis color for the dominant loading vector
-    and the interpretive caption, rather than for an actual warning/caution role —
-    a defensible storytelling choice but a deviation from the anchor's documented
-    semantic scope; consider using a bolder stroke-width/weight on the existing ink
-    color instead of amber for the emphasis if this recurs elsewhere
-  - 'Design Excellence is strong but not yet exceptional: the grid still renders on
-    both axes at the Highcharts-default dotted style rather than a more deliberately
-    refined treatment (e.g. an even lighter opacity or a single reference axis emphasized
-    more than the other)'
-  - 'LM-01: the arrow/label rendering happens through manual renderer.path/text calls
-    (necessary since the annotations module isn''t loaded) rather than a higher-level
-    Highcharts construct — correct given the constraint, but keeps idiomatic-usage
-    from maxing out'
+  - 'Suggestion: the dashed unit circle passes through the first letters of the Malic
+    Acid and Alcohol labels; a label gap or a slightly lighter circle would keep the
+    tips cleaner.'
+  - 'Suggestion: the italic caption repeats what the weighted Flavanoids arrow already
+    shows; it could be shortened.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Title "biplot-pca · javascript · highcharts · anyplot.ai" in bold dark ink and subtitle "Points: standardized wine-cultivar scores · Arrows: variable loadings (scaled) · Dashed: unit circle" in soft ink are both fully readable; axis titles "PC1 (64.1%)" / "PC2 (19.5%)" and numeric tick labels are dark/soft ink, clearly legible against the light surface; subtle dotted gridlines on both axes plus solid origin cross-lines; six loading-vector arrows with variable-name labels (Alcohol, Malic Acid, Ash, Alkalinity, Phenols, Flavanoids) render in dark ink except the dominant "Flavanoids" arrow/label, which is in amber with a heavier stroke; a dashed unit-circle reference is visible at low opacity; a bottom-left italic amber caption calls out the dominant loading and its most-aligned cultivar; legend (Cultivar A/B/C) sits centered below the plot in soft ink.
-      Data: First series (Cultivar A) is brand green #009E73; Cultivar B is lavender/purple (#C475FD); Cultivar C is blue (#4467A3) — matches Imprint canonical order positions 1-3. No text overlaps data or other text; the previously-crowded right-side loading labels (Alcohol/Phenols/Flavanoids) are now visibly separated.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'biplot-pca · javascript · highcharts · anyplot.ai', soft-ink subtitle, axis titles 'PC1 (64.1%)' and 'PC2 (19.5%)', tick labels -4..4 on both axes, dotted subtle grid, solid origin cross, legend 'Cultivar' with Barolo / Grignolino / Barbera below, italic soft-ink caption bottom-left; all readable.
+      Data: 60 points, Barolo #009E73 (right), Grignolino lavender (centre/bottom), Barbera blue (left); six ink arrows from the origin with arrowheads and bold labels at the tips (Flavanoids thicker, near-black, 700-weight); dashed round unit circle of radius about 4 inside a square plot area of about ±4.9.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Title, subtitle, axis titles, and tick labels render in light ink, fully readable against the dark surface; no dark-on-dark text anywhere; dotted gridlines and origin cross-lines are subtle but visible; loading-vector arrows and their labels render in white/light ink (dominant "Flavanoids" arrow/label stays amber for consistency with the light render); dashed unit circle is visible; legend text is in light soft ink at the bottom, readable.
-      Data: Cultivar A/B/C colors are pixel-identical to the light render (#009E73 green, lavender, blue) — only chrome flipped, as required. Brand green #009E73 remains clearly visible against the dark background.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, subtitle, axis titles, ticks, legend and caption in light ink; no dark-on-dark text; grid subtle, origin cross light.
+      Data: cultivar colors identical to the light render; arrows and labels flip to light ink, Flavanoids near-white and heavier; #009E73 stays clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -74,82 +57,80 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 22px, subtitle/labels 14px,
-          axis titles 16px, arrow labels 13px); readable in both themes and at mobile
-          scale. The attempt-1 label-crowding issue is fixed via explicit vertical
-          collision resolution.
+        comment: Explicit sizes (title 22px, subtitle/ticks/legend/arrow labels/caption
+          14px, axis titles 16px); every text element reads in both themes, dominant
+          arrow label in ink, the rest in inkSoft.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text-on-text or text-on-data collisions in either render.
+        comment: No text collides with text or marks; the per-side label slots keep
+          Alcohol, Phenols and Flavanoids apart. Grignolino points under the arrow
+          origin stay visible.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 60 scatter points at radius 6 with distinct group colors are well-sized
-          for the density; loading arrows are clearly visible at stroke-width 2-3.
+        comment: 60 points at radius 6 suit the density; arrows 2px (dominant 3.5px)
+          with arrowheads are clear; legend dots match the marks in both renders.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/lavender/blue group colors are CVD-safe and mutually distinguishable;
-          no red-green-only encoding.
+        comment: Green, lavender and blue are CVD-distinguishable; no red-green signal;
+          ink arrows contrast on both pages.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills a large, balanced portion of the square canvas; legend
-          sits directly below the plot; no cut-off content.
+        comment: Square plot area with equal extents of about ±4.9 (10 % beyond the
+          largest score), the unit circle fills most of it; nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axis titles include component name and variance explained ('PC1 (64.1%)',
-          'PC2 (19.5%)').
+        comment: PC1 (64.1%) / PC2 (19.5%) name each component with its variance explained.
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73; remaining groups use Imprint canonical
-          positions 2-3; chrome and background are theme-correct in both renders.
-          Deduction: the amber semantic anchor is used as a generic emphasis color
-          for the dominant loading vector/caption rather than for its documented ''warning/caution''
-          role.'
+        comment: 'First group is #009E73, then Imprint positions 2 and 3; arrows and
+          chrome use theme ink tokens; backgrounds #FAF8F1 / #1A1A17.'
     design_excellence:
-      score: 17
+      score: 13
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 7
+        score: 5
         max: 8
         passed: true
-        comment: Custom loading-vector arrows/arrowheads, a unit-circle reference,
-          and an amber-highlighted dominant loading with interpretive caption go well
-          beyond a library default.
+        comment: 'Raised: a deliberate weight hierarchy for the loadings (dominant
+          arrow 3.5px ink with a 700-weight label against 2px inkSoft arrows with
+          600-weight labels) and a titled legend, beyond the style-guide baseline.'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 4
         max: 6
         passed: true
-        comment: Spines removed (lineWidth 0, no tick marks), grid is subtle and dotted,
-          generous whitespace; still reads close to a well-configured Highcharts baseline
-          rather than a heavily bespoke treatment.
+        comment: 'Raised: one data unit has the same length on both axes so the unit
+          circle is round and arrow angles are true; arrowheads scale with stroke
+          weight; labels sit at the tips with a per-side spacing pass; dotted grid
+          under a solid origin cross.'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 4
         max: 6
         passed: true
-        comment: Color-separated clusters, radiating labeled arrows, an amber-highlighted
-          dominant vector, and an explicit interpretive caption now create a clear
-          focal point and takeaway — directly fixes the attempt-1 weakness.
+        comment: 'Raised: the dominant loading is singled out by weight and ink value
+          and the caption ties it to the cultivar it aligns with, a focal point the
+          Notes do not prescribe.'
     spec_compliance:
       score: 15
       max: 15
@@ -160,28 +141,29 @@ review:
         max: 5
         passed: true
         comment: 'Correct PCA biplot: scatter scores plus origin-anchored loading
-          vectors.'
+          arrows.'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: PC1 vs PC2 default view, group-colored scores, labeled loading arrows,
-          scaled loadings, variance-annotated axes, and unit circle are all present.
+        comment: 'All Notes and C1-C5 met: PC1 vs PC2, group-colored scores with a
+          legend, origin arrows labeled at their tips, one common loading scale, round
+          centered unit circle, variance in the axis titles.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: PC1 on x-axis, PC2 on y-axis; all 60 observations and 6 loading vectors
-          are shown.
+        comment: Scores sit at their computed coordinates; arrows follow loadings
+          times one common factor; only labels are spaced, never marks; ticks readable.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format exactly; legend labels (Cultivar
-          A/B/C) match the data groups.
+        comment: Title in the mandated format; legend titled 'Cultivar' names the
+          three groups; arrows labeled directly.
     data_quality:
       score: 15
       max: 15
@@ -191,62 +173,64 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows clustering, loading direction/magnitude variation, and correlation
-          structure (correlated and near-orthogonal loadings).
+        comment: Shows three clusters, long and short arrows, correlated (Alcohol/Phenols/Flavanoids)
+          and opposed (Malic Acid) loadings, unit circle reference.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Synthetic wine-cultivar physicochemical data with the standard UCI
-          Wine feature naming ('Flavanoids') is a real, neutral, comprehensible scenario.
+        comment: Wine chemistry with real Piedmont cultivars (Barolo, Grignolino,
+          Barbera); neutral and plausible.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Feature base values (Alcohol ~13, Malic Acid ~2.4, Ash ~2.3, Alkalinity
-          ~19.5, Phenols/Flavanoids ~2) are realistic for wine chemistry.
+        comment: Feature levels plausible (alcohol ~13 %, alkalinity ~19.5, phenols/flavanoids
+          ~2); the spec has no Check values; PC percentages fall out of the Jacobi
+          decomposition of the correlation matrix; loadings lie inside the unit circle
+          as correlations must.
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Mostly linear imports/data/plot flow, but includes helper functions
-          (lcg, randNormal, jacobiEigen) — justified since PCA has no library in-browser,
-          but technically deviates from a pure no-function script.
+        comment: Reads top to bottom; the arrow geometry and the square-margin computation
+          sit at top level; jacobiEigen is a pure math helper and axisStyle a short
+          helper, both cost nothing.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG (seed=42) makes the data fully deterministic.
+        comment: Fixed-seed LCG (seed 42) with Box-Muller.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the Highcharts global; nothing unused.
+        comment: Only the Highcharts global and the harness tokens.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for implementing PCA and biplot vectors from
-          scratch; no fake functionality.
+        comment: Hand-written Jacobi decomposition is allowed (no PCA in the core
+          bundle); no fake UI or dead code.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Follows the mount-node contract correctly; animation disabled on
-          chart and series.
+        comment: Mount-node contract followed, animation disabled on chart and series,
+          current Highcharts 13 API.
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -254,30 +238,34 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Core scatter series configured idiomatically; the arrow/label overlay
-          uses manual chart.renderer calls, which is correct given the annotations
-          module isn't loaded but is lower-level than a single high-level API call.
+        comment: 'Raised: scores, loading arrows and unit circle are all Highcharts
+          series (scatter and line), arrow labels via per-point dataLabels overrides,
+          plotLines for the origin cross.'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: Leverages Highcharts' low-level SVG renderer (chart.renderer.path/text)
-          to build custom biplot vectors, a unit circle, and an emphasis-highlighted
-          dominant loading — distinctive use of Highcharts' architecture.
+        passed: false
+        comment: 'Raised: Highcharts'' caption component and a titled legend carry
+          the story, per-point dataLabels offsets set the arrow labels; palette.colorScheme
+          is mandated and earns nothing.'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-14T20:26:07Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - patches
+  - layer-composition
+  - html-export
   patterns:
   - data-generation
-  - matrix-construction
   - iteration-over-groups
+  - matrix-construction
   dataprep:
   - pca
-  - correlation-matrix
   - normalization
+  - correlation-matrix
   styling:
-  - publication-ready
+  - grid-styling

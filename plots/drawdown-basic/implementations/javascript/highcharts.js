@@ -1,12 +1,15 @@
 // anyplot.ai
 // drawdown-basic: Drawdown Chart
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 90/100 | Created: 2026-08-24
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-14
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Tiny fixed-seed LCG — the browser has no seeded RNG.
+// Columns: set these to your data's column names
+const DATE = "Trading Date"; // role: date
+const PRICE = "Portfolio value (USD)"; // role: price
+
+// Tiny fixed-seed LCG: the browser has no seeded RNG.
 let seed = 20260824;
 function lcgRandom() {
   seed = (seed * 1103515245 + 12345) % 2147483648;
@@ -18,18 +21,20 @@ function gaussian() {
   return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
 }
 
-const numDays = 756; // ~3 years of trading days
-const startDate = Date.UTC(2023, 0, 3);
-const dates = [];
-const navValues = [];
+// Data: replace this block with your own records, one object per row
 let nav = 100000;
-for (let i = 0; i < numDays; i += 1) {
-  dates.push(startDate + i * 24 * 3600 * 1000);
-  const drift = 0.00035;
-  const shock = gaussian() * 0.011;
-  nav *= 1 + drift + shock;
-  navValues.push(nav);
-}
+const data = Array.from({ length: 756 }, (_, i) => {
+  nav *= 1 + 0.00035 + gaussian() * 0.011;
+  return {
+    [DATE]: new Date(Date.UTC(2023, 0, 3) + i * 24 * 3600 * 1000).toISOString().slice(0, 10),
+    [PRICE]: nav,
+  };
+});
+
+// Plot: reads only data and the constants above
+const rows = data.filter((d) => d[DATE] != null && d[PRICE] != null);
+const dates = rows.map((d) => new Date(d[DATE]).getTime());
+const navValues = rows.map((d) => d[PRICE]);
 
 // Drawdown as % decline from running maximum.
 const drawdownPoints = [];
@@ -76,6 +81,7 @@ const recoveryLabel =
 
 // --- Chart -------------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "area",
     backgroundColor: "transparent",
@@ -94,11 +100,11 @@ Highcharts.chart("container", {
   },
   xAxis: {
     type: "datetime",
+    labels: { format: "{value:%b %Y}", style: { color: t.inkSoft, fontSize: "14px" } },
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     gridLineColor: t.grid,
-    labels: { style: { color: t.inkSoft, fontSize: "14px" } },
-    title: { text: "Trading Date", style: { color: t.inkSoft, fontSize: "16px" } },
+    title: { text: DATE, style: { color: t.inkSoft, fontSize: "16px" } },
   },
   yAxis: {
     max: 0,
@@ -121,7 +127,10 @@ Highcharts.chart("container", {
       },
     ],
   },
-  legend: { enabled: false },
+  legend: {
+    itemStyle: { color: t.inkSoft, fontSize: "14px" },
+    itemHoverStyle: { color: t.ink },
+  },
   tooltip: {
     xDateFormat: "%Y-%m-%d",
     valueDecimals: 2,
@@ -159,7 +168,7 @@ Highcharts.chart("container", {
         enabled: true,
         format: `Max DD: ${maxDrawdown.toFixed(1)}%`,
         style: { color: t.ink, fontSize: "14px", fontWeight: "600", textOutline: "none" },
-        y: -14,
+        y: 28,
       },
       zIndex: 2,
       enableMouseTracking: true,
@@ -169,7 +178,7 @@ Highcharts.chart("container", {
       name: "Recovery point",
       data: recoveryPoints,
       color: t.palette[0],
-      marker: { symbol: "diamond", radius: 5, lineWidth: 1.5, lineColor: t.pageBg },
+      marker: { symbol: "diamond", radius: 4, lineWidth: 1.5, lineColor: t.pageBg },
       zIndex: 2,
       enableMouseTracking: true,
     },

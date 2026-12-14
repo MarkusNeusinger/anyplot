@@ -2,129 +2,128 @@ library: highcharts
 language: javascript
 specification_id: alluvial-opinion-flow
 created: '2026-08-26T17:58:57Z'
-updated: '2026-08-26T18:15:05Z'
+updated: '2026-12-14T19:33:20Z'
 generated_by: claude-sonnet
-workflow_run: 32996102933
+workflow_run: 49372035496
 issue: 4430
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/alluvial-opinion-flow/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/alluvial-opinion-flow/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/alluvial-opinion-flow/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/alluvial-opinion-flow/javascript/highcharts/plot-dark.html
-quality_score: 90
+quality_score: 85
 review:
   strengths:
-  - Fixed the theme-inconsistent "Neutral" color — now anchored to t.palette[2] blue,
-    pixel-identical hex in both light and dark renders.
-  - 'Explicit "Net drift Q1 → Q4: extremes +Npp · Neutral Mpp" callout now names the
-    polarization trend directly, satisfying SC-02 and lifting DE-03.'
-  - Cross-category ("changer") flow opacity raised 0.32→0.42 plus a thin same-color
-    stroke, making the thinnest ribbons distinguishable from the busy crisscrossing
-    field in both themes.
-  - Hand-built alluvial/Sankey via Highcharts' native chart.renderer is the documented,
-    correct workaround since the core bundle has no sankey module.
-  - Deterministic Gaussian-kernel transition model with exact respondent-total reconciliation
-    (all waves sum to 1,000).
-  - Category legend dynamically measured and centered via getBBox() rather than hard-coded
-    offsets.
+  - Every block and ribbon is a core Highcharts area series holding its count, so
+    the library draws the data despite the missing sankey module
+  - Ordered satisfaction levels take steps of the imprint_div marks ramp (green pole,
+    grey midpoint, red pole), built with Highcharts.color().tweenTo, identical in
+    both themes
+  - Three opacity tiers plus an outline on the dominant direction of each category
+    pair set stable respondents apart from changers and make the net flows readable
+  - Node labels use Highcharts' 'contrast' color and stay readable on every block
+    in both themes; per-series tooltips name each transition in the HTML
+  - Data block with column constants and computed totals and net-drift line keeps
+    the snippet adaptable
   weaknesses:
-  - 'In-block "n = ###" labels at 13px are on the smaller side relative to the chart''s
-    overall scale — could be nudged up slightly for mobile-width legibility.'
-  - LM-02 remains moderate — the manual SVG-renderer technique, while a legitimate
-    and well-executed workaround, doesn't showcase a feature unique to Highcharts
-    beyond what any SVG-capable library could replicate.
-  - Helper functions (gaussian, buildTransition, subdivide, luminance/contrastText)
-    keep CQ-01 below max — justified by the manual-alluvial math but still adds structural
-    complexity beyond a "no functions" ideal.
+  - 'Suggestion: the ''n = …'' labels sit about 40 px below the block centres, and
+    ''n = 90'' rests on its block''s bottom edge; centring them (data label y offset)
+    would align them better.'
+  - 'Suggestion: the 0.2-opacity counter-flows read faint over the dark page; a slightly
+    higher counter-flow opacity on dark would keep them as present as on light.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white, matches #FAF8F1 — not pure white, not dark.
-      Chrome: bold dark title "alluvial-opinion-flow · javascript · highcharts · anyplot.ai", soft-gray subtitle, italic net-drift callout ("Net drift Q1 → Q4: extremes +20pp · Neutral -13pp"), bold column headers (Q1 2026–Q4 2026) — all clearly readable dark-on-light.
-      Data: 5 category node blocks (green #009E73 "Very Satisfied", lavender "Satisfied", blue #4467A3 "Neutral", ochre "Dissatisfied", red "Very Dissatisfied") connected by proportionally-sized curved ribbons; stable-respondent ribbons at higher opacity than cross-category "changer" ribbons (which now also carry a thin same-color stroke). Each node has a white "n = ###" label, legible against every block color. First series confirmed #009E73.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: dark bold title 'alluvial-opinion-flow · javascript · highcharts · anyplot.ai', soft subtitle (product-satisfaction survey, n = 1,000 per wave), ink-colored italic net-drift line ('extremes +20pp · Neutral -13pp · the stronger direction of each category pair is outlined'), bold wave headers Q1–Q4 2026 above each column, centred legend of five categories - all readable dark-on-light.
+      Data: four columns of five stacked blocks colored as ordered ramp steps (#009E73 Very Satisfied, dark teal Satisfied, grey Neutral, brownish red Dissatisfied, #AE3030 Very Dissatisfied), joined by eased ribbons; level stable ribbons most opaque, dominant changer directions mid-opacity with an outline, counter-flows faint; 'n = ###' labels in contrast-picked text on every block. First series is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black, matches #1A1A17 — not pure black, not light.
-      Chrome: title, subtitle, net-drift callout, and column headers all render light-on-dark and are fully legible — no dark-on-dark failures.
-      Data: all 5 category colors (including "Neutral," fixed to #4467A3) are pixel-identical to the light render — the attempt-1 theme-consistency defect is resolved. Node n= labels remain legible on every block.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, subtitle, net-drift line, wave headers and legend in light ink - no dark-on-dark text.
+      Data: block and swatch colors identical to the light render (the grey midpoint uses the dark-theme stop); ribbons read darker over the page but stay distinguishable, counter-flows faint but visible; count labels readable on every block.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes; in-block n= labels at 13px are
-          on the small side
+        comment: 22 px title, 17 px bold wave headers, 15 px node counts and italic
+          net-drift line, 14 px legend; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between text, data, or legend
+        comment: No text collides with text, ribbons or the legend in either render
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 'Fixed: changer-flow opacity 0.32→0.42 plus a thin stroke keeps thin
-          ribbons visible in both themes'
+        comment: Ribbons tiered at 0.72/0.5/0.2 opacity with thin same-color edges
+          keep even hair-thin transitions visible; legend swatches match the blocks
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Semantic green/red anchors, legend labels present, canonical Imprint
-          order for the rest
+        comment: Green and red poles are backed by block position and the legend;
+          the ordered steps stay distinct in both themes
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; no clipping; generous margins
+        comment: Diagram fills the canvas with symmetric 40 px side margins; nothing
+          overflows
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Column headers act as axis labels; descriptive title/subtitle
+        comment: Wave headers name each column; subtitle names the survey and its
+          size; no axes needed
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Fixed: Neutral now uses fixed t.palette[2] instead of theme-adaptive
-          t.inkSoft; identical across themes'
+        comment: 'Ordered satisfaction levels as steps of the imprint_div marks ramp:
+          #009E73 through the grey midpoint to #AE3030; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 17
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Custom hand-drawn alluvial diagram, luminance-aware label contrast,
-          measured/centered legend
+        passed: false
+        comment: Deliberate type hierarchy (22 px title, 17 px bold headers, ink-colored
+          italic net-drift line under the soft subtitle) beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Clean chrome, generous whitespace, opacity tiering plus new stroke
-          on changer flows
+        passed: false
+        comment: Wave headers placed on an opposite axis directly over each column,
+          equal side margins and node labels with contrast-picked text; a little beyond
+          the baseline
       - id: DE-03
         name: Data Storytelling
-        score: 6
+        score: 2
         max: 6
-        passed: true
-        comment: 'Fixed: explicit net-drift callout now names the polarization insight
-          directly'
+        passed: false
+        comment: Net-drift line and outlined dominant directions are what the Notes
+          ask for; no hierarchy chosen beyond them
     spec_compliance:
       score: 15
       max: 15
@@ -134,59 +133,65 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct alluvial/opinion-flow diagram
+        comment: Correct alluvial opinion-flow diagram
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'Fixed: net-flow/polarization highlight is now an explicit named
-          callout'
+        comment: 'C1–C5 met: wave columns with headers, proportional ribbons, one
+          color per category, n labels on every block, stable flows strongest, dominant
+          direction of each pair outlined and more opaque, net drift summarized'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Waves flow left-to-right chronologically, values reconcile exactly
+        comment: Block heights and ribbon widths equal the counts; smoothstep easing
+          is monotone, no overshoot; block order identical in every wave
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format; legend labels match category names
+        comment: Title in the required format; legend names all five categories; the
+          subtitle keys the outline encoding
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Shows waves, flows, node totals, stability distinction, net-drift
-          highlight
+        comment: Stable mass, crossing changers, thin rare transitions, growing extremes
+          and shrinking Neutral all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Quarterly product-satisfaction survey — plausible and neutral
+        comment: Quarterly product-satisfaction survey, plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Every wave's node totals sum exactly to 1,000 respondents
+        comment: 'Checked: every wave sums to 1,000 (147+237+268+220+128, 183+214+230+204+169,
+          208+197+208+190+197); extremes +20pp (210→405) and Neutral −13pp (340→208)
+          are computed from the totals'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Several helper functions, justified by manual alluvial-layout math
+        comment: Reads top to bottom; short helpers subdivide and ease above first
+          use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -198,50 +203,57 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No extraneous imports
+        comment: No imports; harness globals only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI
+        comment: Ramp steps via Highcharts.color().tweenTo and label contrast via
+          color 'contrast' instead of hand-written math
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation disabled
+        comment: Mount-node contract respected, animation disabled
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
-        comment: Correct fallback to core chart.renderer since sankey isn't vendored,
-          but low-level vs. high-level series API
+        passed: false
+        comment: 'The library draws the data: core area series carry every block and
+          ribbon; the transparent-base stacking is a workaround for the missing sankey
+          module, not the high-level route'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Genuine Highcharts renderer technique for an unsupported chart type,
-          but not uniquely Highcharts
+        passed: false
+        comment: Highcharts.color().tweenTo for ramp steps, 'contrast' data-label
+          color and per-series tooltips in the HTML
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-14T19:28:50Z'
 impl_tags:
   dependencies: []
   techniques:
-  - bezier-curves
-  - annotations
-  - custom-legend
+  - layer-composition
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   - matrix-construction
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - groupby-aggregation
   styling:
+  - custom-colormap
   - alpha-blending
   - edge-highlighting
   - minimal-chrome

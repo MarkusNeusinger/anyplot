@@ -1,243 +1,299 @@
 // anyplot.ai
 // alluvial-opinion-flow: Opinion Flow Diagram
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 90/100 | Created: 2026-08-26
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-14
 
 //# anyplot-orientation: landscape
 
-// The core Highcharts bundle has no sankey/alluvial module vendored (see
-// prompts/library/highcharts.md — only modules/* are excluded, chart.renderer
-// is core). Nodes and flow ribbons below are drawn natively with the SVG
-// renderer, the same low-level API Highcharts itself uses for its module
-// series types.
+// The core Highcharts bundle has no sankey module, so the diagram is carried by
+// stacked core `area` series: each opinion block is a flat band and each flow
+// a band whose lower edge eases from the source block to the target block.
 
 const t = window.ANYPLOT_TOKENS;
 const size = window.ANYPLOT_SIZE;
 
-// --- Data: quarterly product-satisfaction survey, 1,000 respondents --------
-// Deterministic transition matrices — no fetch, no RNG. A Gaussian kernel
-// keeps most respondents near their previous category (the "stable" mass),
-// with a small drift toward the two extremes that grows each wave to model
-// a polarizing campaign response.
-const WAVE_LABELS = ["Q1 2026", "Q2 2026", "Q3 2026", "Q4 2026"];
-const CATEGORIES = ["Very Satisfied", "Satisfied", "Neutral", "Dissatisfied", "Very Dissatisfied"];
-const N_WAVES = WAVE_LABELS.length;
-const N_CAT = CATEGORIES.length;
-// First and last categories anchor to the semantic green/red pair; the three
-// middle categories take the next canonical Imprint slots in order (see
-// prompts/default-style-guide.md "Categorical Palette"). All 5 hexes are
-// fixed across themes so each category keeps its identity in both renders.
-const COLORS = [t.palette[0], t.palette[1], t.palette[2], t.palette[3], t.palette[4]];
+// Columns: set these to your data's column names
+const WAVE = "Wave"; // role: wave
+const NEXT_WAVE = "Next wave"; // role: extra
+const SOURCE = "Opinion in wave"; // role: source_category
+const TARGET = "Opinion in next wave"; // role: target_category
+const FLOW = "Respondents"; // role: flow_count
 
-function gaussian(distance, sigma) {
-  return Math.exp(-(distance * distance) / (2 * sigma * sigma));
-}
-
-function buildTransition(sourceTotals, waveIndex) {
-  const sigma = 1.0 + waveIndex * 0.2;
-  const matrix = [];
-  for (let i = 0; i < N_CAT; i++) {
-    const weights = [];
-    let weightSum = 0;
-    for (let j = 0; j < N_CAT; j++) {
-      let w = gaussian(j - i, sigma);
-      if (j !== i && (j === 0 || j === N_CAT - 1)) w *= 1 + waveIndex * 0.35;
-      weights.push(w);
-      weightSum += w;
-    }
-    const rowTotal = sourceTotals[i];
-    const rowCounts = weights.map((w) => Math.round((w / weightSum) * rowTotal));
-    const drift = rowTotal - rowCounts.reduce((sum, v) => sum + v, 0);
-    rowCounts[i] = Math.max(0, rowCounts[i] + drift);
-    matrix.push(rowCounts);
+// Data: quarterly product-satisfaction survey, 1,000 respondents, one row per
+// transition between two neighboring waves. Replace this block with your own
+// records. Deterministic, no fetch, no RNG: a Gaussian kernel keeps most
+// respondents near their previous category (the stable mass), with a drift
+// toward the two extremes that grows each wave.
+const data = (() => {
+  const rows = [];
+  const waves = ["Q1 2026", "Q2 2026", "Q3 2026", "Q4 2026"];
+  const categories = ["Very Satisfied", "Satisfied", "Neutral", "Dissatisfied", "Very Dissatisfied"];
+  let totals = [120, 230, 340, 220, 90];
+  for (let w = 0; w < waves.length - 1; w++) {
+    const sigma = 1.0 + w * 0.2;
+    const nextTotals = new Array(categories.length).fill(0);
+    categories.forEach((source, i) => {
+      const weights = categories.map((_, j) => {
+        const wt = Math.exp(-((j - i) ** 2) / (2 * sigma * sigma));
+        return j !== i && (j === 0 || j === categories.length - 1) ? wt * (1 + w * 0.35) : wt;
+      });
+      const weightSum = weights.reduce((a, b) => a + b, 0);
+      const counts = weights.map((wt) => Math.round((wt / weightSum) * totals[i]));
+      counts[i] = Math.max(0, counts[i] + totals[i] - counts.reduce((a, b) => a + b, 0));
+      counts.forEach((count, j) => {
+        nextTotals[j] += count;
+        if (count > 0) {
+          rows.push({
+            [WAVE]: waves[w],
+            [NEXT_WAVE]: waves[w + 1],
+            [SOURCE]: source,
+            [TARGET]: categories[j],
+            [FLOW]: count,
+          });
+        }
+      });
+    });
+    totals = nextTotals;
   }
+  return rows;
+})();
+
+// Plot: reads only data and the constants above
+const waveLabels = [...new Set(data.map((d) => d[WAVE]))];
+waveLabels.push(data[data.length - 1][NEXT_WAVE]);
+const categoryNames = [...new Set(data.map((d) => d[SOURCE]))];
+const nWaves = waveLabels.length;
+const nCat = categoryNames.length;
+
+// Ordered satisfaction levels: steps of the marks ramp, brand green at the
+// good pole, the grey midpoint in the middle, matte red at the bad pole.
+const rampStops = [t.palette[0], t.divMarks[1][1], t.palette[4]];
+const colors = categoryNames.map((_, i) => {
+  const pos = nCat > 1 ? (i / (nCat - 1)) * (rampStops.length - 1) : 0;
+  const k = Math.min(Math.floor(pos), rampStops.length - 2);
+  return Highcharts.color(rampStops[k]).tweenTo(Highcharts.color(rampStops[k + 1]), pos - k);
+});
+
+// matrices[w][i][j] = respondents moving from category i (wave w) to j (wave w+1)
+const matrices = waveLabels.slice(0, -1).map((label) => {
+  const matrix = categoryNames.map(() => categoryNames.map(() => 0));
+  data
+    .filter((d) => d[WAVE] === label)
+    .forEach((d) => {
+      matrix[categoryNames.indexOf(d[SOURCE])][categoryNames.indexOf(d[TARGET])] += d[FLOW] ?? 0;
+    });
   return matrix;
-}
-
-const waveTotals = [[120, 230, 340, 220, 90]];
-const transitions = [];
-for (let w = 0; w < N_WAVES - 1; w++) {
-  const matrix = buildTransition(waveTotals[w], w);
-  transitions.push(matrix);
-  const nextTotals = new Array(N_CAT).fill(0);
-  for (let i = 0; i < N_CAT; i++) {
-    for (let j = 0; j < N_CAT; j++) nextTotals[j] += matrix[i][j];
-  }
-  waveTotals.push(nextTotals);
-}
-const RESPONDENTS = waveTotals[0].reduce((a, b) => a + b, 0);
-
-// Net-flow summary (Q1 -> Q4): how many percentage points shifted into the
-// two extreme categories versus out of Neutral, to make the polarization
-// trend an explicit, named callout rather than an implicit visual pattern.
-const firstWave = waveTotals[0];
-const lastWave = waveTotals[N_WAVES - 1];
-const extremesPct = Math.round(
-  ((lastWave[0] + lastWave[N_CAT - 1] - (firstWave[0] + firstWave[N_CAT - 1])) / RESPONDENTS) * 100,
+});
+const waveTotals = waveLabels.map((_, w) =>
+  categoryNames.map((_c, c) =>
+    w < nWaves - 1
+      ? matrices[w][c].reduce((a, b) => a + b, 0)
+      : matrices[w - 1].reduce((sum, row) => sum + row[c], 0),
+  ),
 );
-const neutralPct = Math.round(((lastWave[2] - firstWave[2]) / RESPONDENTS) * 100);
+const respondents = waveTotals[0].reduce((a, b) => a + b, 0);
 
-// --- Layout ------------------------------------------------------------
-const marginX = 140;
-const plotTop = 190;
-const plotBottom = size.height - 110;
-const nodeWidth = 100;
-const nodeGap = 10;
-const usableHeight = plotBottom - plotTop - nodeGap * (N_CAT - 1);
-const pxPerRespondent = usableHeight / RESPONDENTS;
-const colX = (w) => marginX + (w * (size.width - 2 * marginX)) / (N_WAVES - 1);
+// Net-flow summary (first -> last wave): percentage points shifted into the
+// two extreme categories versus into the middle one.
+const firstWave = waveTotals[0];
+const lastWave = waveTotals[nWaves - 1];
+const mid = Math.floor(nCat / 2);
+const extremesPct = Math.round(
+  ((lastWave[0] + lastWave[nCat - 1] - (firstWave[0] + firstWave[nCat - 1])) / respondents) * 100,
+);
+const midPct = Math.round(((lastWave[mid] - firstWave[mid]) / respondents) * 100);
+const signed = (v) => `${v > 0 ? "+" : ""}${v}`;
 
-// nodes[wave][category] = { y0, y1, total }
+// Layout in data units: x counts waves (a block is nodeWidth wide), y counts
+// respondents from the bottom, with a small gap between blocks of a column.
+const nodeWidth = 0.16;
+const nodeGap = respondents * 0.03;
+const totalHeight = respondents + nodeGap * (nCat - 1);
+const marginTop = 150;
+const marginBottom = 80;
+const pxPerUnit = (size.height - marginTop - marginBottom) / totalHeight;
+
+// nodes[wave][category] = { top, bottom, total } measured from the top
 const nodes = waveTotals.map((totals) => {
-  let cursor = plotTop;
+  let cursor = 0;
   return totals.map((total) => {
-    const h = total * pxPerRespondent;
-    const node = { y0: cursor, y1: cursor + h, total };
-    cursor += h + nodeGap;
+    const node = { top: cursor, bottom: cursor + total, total };
+    cursor += total + nodeGap;
     return node;
   });
 });
 
+// Slices of a block, one per partner category, in partner order
 function subdivide(node, valuesInOrder) {
-  const total = valuesInOrder.reduce((a, b) => a + b, 0);
-  const height = node.y1 - node.y0;
-  let cursor = node.y0;
+  let cursor = node.top;
   return valuesInOrder.map((v) => {
-    const h = total > 0 ? (v / total) * height : 0;
-    const seg = { y0: cursor, y1: cursor + h };
-    cursor += h;
+    const seg = { top: cursor, bottom: cursor + v };
+    cursor += v;
     return seg;
   });
 }
 
-function luminance(hex) {
-  const [r, g, b] = hex
-    .replace("#", "")
-    .match(/.{2}/g)
-    .map((c) => parseInt(c, 16) / 255)
-    .map((v) => (v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)));
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-}
-function contrastText(hex) {
-  return luminance(hex) > 0.45 ? "#1A1A17" : "#F0EFE8";
+const ribbonSteps = 24;
+const ease = (s) => s * s * (3 - 2 * s);
+const series = [];
+
+// Flows: a transparent base series lifts each ribbon to its lower edge; the
+// ribbon series on top of it has the flow count as its thickness.
+for (let w = 0; w < nWaves - 1; w++) {
+  const matrix = matrices[w];
+  const sourceSegs = nodes[w].map((node, i) => subdivide(node, matrix[i]));
+  const targetSegs = nodes[w + 1].map((node, j) =>
+    subdivide(
+      node,
+      matrix.map((row) => row[j]),
+    ),
+  );
+  for (let i = 0; i < nCat; i++) {
+    for (let j = 0; j < nCat; j++) {
+      const count = matrix[i][j];
+      if (count <= 0) continue;
+      const from = totalHeight - sourceSegs[i][j].bottom;
+      const to = totalHeight - targetSegs[j][i].bottom;
+      const xs = Array.from({ length: ribbonSteps + 1 }, (_, k) => w + nodeWidth + ((1 - nodeWidth) * k) / ribbonSteps);
+      const stable = i === j;
+      const dominant = matrix[i][j] > matrix[j][i];
+      series.push(
+        {
+          type: "area",
+          stack: `flow-${w}-${i}-${j}`,
+          data: xs.map((x, k) => [x, from + (to - from) * ease(k / ribbonSteps)]),
+          fillOpacity: 0,
+          lineWidth: 0,
+          enableMouseTracking: false,
+          showInLegend: false,
+          zIndex: 1,
+        },
+        {
+          type: "area",
+          stack: `flow-${w}-${i}-${j}`,
+          name: `${categoryNames[i]} → ${categoryNames[j]} (${waveLabels[w]} → ${waveLabels[w + 1]}): ${count.toLocaleString("en-US")} respondents`,
+          data: xs.map((x) => [x, count]),
+          color: colors[i],
+          // Stable flows strongest, then the dominant direction of each
+          // category pair (the net flow), then the counter-flow.
+          fillOpacity: stable ? 0.72 : dominant ? 0.5 : 0.2,
+          lineWidth: stable ? 0.5 : dominant ? 1.6 : 0.5,
+          showInLegend: false,
+          zIndex: 1,
+        },
+      );
+    }
+  }
 }
 
-// --- Chart (empty series — axes hidden, everything drawn via the renderer) -
-const chart = Highcharts.chart("container", {
-  chart: { backgroundColor: "transparent", animation: false, style: { fontFamily: "inherit" } },
+// Blocks: one base + one band per category and wave, labelled with the count
+nodes.forEach((waveNodes, w) => {
+  waveNodes.forEach((node, c) => {
+    const height = node.bottom - node.top;
+    const xs = [w, w + nodeWidth / 2, w + nodeWidth];
+    const base = totalHeight - node.bottom;
+    series.push(
+      {
+        type: "area",
+        stack: `node-${w}-${c}`,
+        data: xs.map((x) => [x, base]),
+        fillOpacity: 0,
+        lineWidth: 0,
+        enableMouseTracking: false,
+        showInLegend: false,
+        zIndex: 2,
+      },
+      {
+        type: "area",
+        stack: `node-${w}-${c}`,
+        name: categoryNames[c],
+        color: colors[c],
+        fillOpacity: 1,
+        lineWidth: 0,
+        legendSymbol: "rectangle",
+        showInLegend: w === 0,
+        zIndex: 2,
+        tooltip: { pointFormat: `${categoryNames[c]}, ${waveLabels[w]}: <b>${node.total.toLocaleString("en-US")}</b> respondents` },
+        data: xs.map((x, k) => ({
+          x,
+          y: height,
+          name: `n = ${node.total.toLocaleString("en-US")}`,
+          dataLabels:
+            k === 1 && height * pxPerUnit >= 28
+              ? { enabled: true, y: (height * pxPerUnit) / 2 + 5 }
+              : { enabled: false },
+        })),
+      },
+    );
+  });
+});
+
+Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
+  chart: {
+    backgroundColor: "transparent",
+    animation: false,
+    style: { fontFamily: "inherit" },
+    marginTop,
+    marginBottom,
+    marginLeft: 40,
+    marginRight: 40,
+  },
   credits: { enabled: false },
+  colors: t.palette,
   title: {
     text: "alluvial-opinion-flow · javascript · highcharts · anyplot.ai",
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
   subtitle: {
-    text: "Quarterly product-satisfaction survey · n = 1,000 respondents per wave",
-    style: { color: t.inkSoft, fontSize: "14px" },
+    text:
+      `Quarterly product-satisfaction survey · n = ${respondents.toLocaleString("en-US")} respondents per wave` +
+      `<br><i style="font-size:15px;font-weight:600;color:${t.ink}">Net drift ${waveLabels[0]} → ${waveLabels[nWaves - 1]}: ` +
+      `extremes ${signed(extremesPct)}pp · ${categoryNames[mid]} ${signed(midPct)}pp · ` +
+      `the stronger direction of each category pair is outlined</i>`,
+    style: { color: t.inkSoft, fontSize: "15px" },
   },
-  xAxis: { visible: false },
-  yAxis: { visible: false },
-  legend: { enabled: false },
-  plotOptions: { series: { animation: false } },
-  series: [],
-});
-
-// --- Net-flow callout (explicit polarization-trend highlight, SC-02) -----
-chart.renderer
-  .text(
-    `Net drift Q1 → Q4: extremes +${extremesPct}pp · Neutral ${neutralPct}pp`,
-    size.width / 2,
-    plotTop - 62,
-  )
-  .attr({ align: "center" })
-  .css({ color: t.ink, fontSize: "13px", fontWeight: "600", fontStyle: "italic" })
-  .add();
-
-// --- Column headers ------------------------------------------------------
-WAVE_LABELS.forEach((label, w) => {
-  chart.renderer
-    .text(label, colX(w) + nodeWidth / 2, plotTop - 35)
-    .attr({ align: "center" })
-    .css({ color: t.ink, fontSize: "17px", fontWeight: "600" })
-    .add();
-});
-
-// --- Flow ribbons (drawn first so node blocks sit on top) ----------------
-for (let w = 0; w < N_WAVES - 1; w++) {
-  const matrix = transitions[w];
-  const sourceNodes = nodes[w];
-  const targetNodes = nodes[w + 1];
-  const sourceSegs = sourceNodes.map((node, i) => subdivide(node, matrix[i]));
-  const targetSegs = targetNodes.map((node, j) => subdivide(node, matrix.map((row) => row[j])));
-
-  const x0 = colX(w) + nodeWidth;
-  const x1 = colX(w + 1);
-  const xMid = (x0 + x1) / 2;
-
-  for (let i = 0; i < N_CAT; i++) {
-    for (let j = 0; j < N_CAT; j++) {
-      const value = matrix[i][j];
-      if (value <= 0) continue;
-      const s = sourceSegs[i][j];
-      const d = targetSegs[j][i];
-      const stable = i === j;
-      const path = [
-        "M", x0, s.y0,
-        "C", xMid, s.y0, xMid, d.y0, x1, d.y0,
-        "L", x1, d.y1,
-        "C", xMid, d.y1, xMid, s.y1, x0, s.y1,
-        "Z",
-      ];
-      chart.renderer
-        .path(path)
-        .attr({
-          fill: COLORS[i],
-          opacity: stable ? 0.6 : 0.42,
-          stroke: COLORS[i],
-          "stroke-width": 0.5,
-          "stroke-opacity": stable ? 0.6 : 0.55,
-        })
-        .add();
-    }
-  }
-}
-
-// --- Nodes + respondent-count labels --------------------------------------
-nodes.forEach((waveNodes, w) => {
-  const x = colX(w);
-  waveNodes.forEach((node, c) => {
-    chart.renderer
-      .rect(x, node.y0, nodeWidth, node.y1 - node.y0, 2)
-      .attr({ fill: COLORS[c], opacity: 0.95 })
-      .add();
-
-    const height = node.y1 - node.y0;
-    if (height >= 26) {
-      chart.renderer
-        .text(`n = ${node.total.toLocaleString("en-US")}`, x + nodeWidth / 2, (node.y0 + node.y1) / 2 + 4)
-        .attr({ align: "center" })
-        .css({ color: contrastText(COLORS[c]), fontSize: "13px", fontWeight: "600" })
-        .add();
-    }
-  });
-});
-
-// --- Category legend (measured and centered under the plot) --------------
-const legendY = size.height - 50;
-const swatchSize = 16;
-const swatchTextGap = 8;
-const itemGap = 28;
-const legendEntries = CATEGORIES.map((name, idx) => {
-  const label = chart.renderer.text(name, 0, legendY).css({ color: t.inkSoft, fontSize: "14px" }).add();
-  return { idx, label, width: label.getBBox().width };
-});
-const legendWidth =
-  legendEntries.reduce((sum, e) => sum + swatchSize + swatchTextGap + e.width, 0) + itemGap * (legendEntries.length - 1);
-let cursorX = (size.width - legendWidth) / 2;
-legendEntries.forEach((e) => {
-  chart.renderer
-    .rect(cursorX, legendY - swatchSize + 3, swatchSize, swatchSize, 3)
-    .attr({ fill: COLORS[e.idx] })
-    .add();
-  e.label.attr({ x: cursorX + swatchSize + swatchTextGap, y: legendY });
-  cursorX += swatchSize + swatchTextGap + e.width + itemGap;
+  xAxis: {
+    min: 0,
+    max: nWaves - 1 + nodeWidth,
+    startOnTick: false,
+    endOnTick: false,
+    opposite: true,
+    lineWidth: 0,
+    tickLength: 0,
+    tickPositions: waveLabels.map((_, w) => w + nodeWidth / 2),
+    labels: {
+      formatter() {
+        return waveLabels[Math.round(this.value - nodeWidth / 2)];
+      },
+      style: { color: t.ink, fontSize: "17px", fontWeight: "600" },
+    },
+  },
+  yAxis: {
+    min: 0,
+    max: totalHeight,
+    startOnTick: false,
+    endOnTick: false,
+    reversedStacks: false,
+    visible: false,
+  },
+  legend: { itemStyle: { color: t.inkSoft, fontSize: "14px" }, itemHoverStyle: { color: t.ink } },
+  tooltip: { formatter() { return this.point.series.options.tooltip?.pointFormat ?? this.series.name; } },
+  plotOptions: {
+    series: {
+      animation: false,
+      stacking: "normal",
+      marker: { enabled: false },
+      states: { inactive: { enabled: false } },
+      dataLabels: {
+        format: "{point.name}",
+        align: "center",
+        verticalAlign: "top",
+        crop: false,
+        overflow: "allow",
+        style: { color: "contrast", fontSize: "15px", fontWeight: "600", textOutline: "none" },
+      },
+    },
+  },
+  series,
 });

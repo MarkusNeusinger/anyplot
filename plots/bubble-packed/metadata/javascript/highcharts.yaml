@@ -2,176 +2,169 @@ library: highcharts
 language: javascript
 specification_id: bubble-packed
 created: '2026-08-24T18:52:21Z'
-updated: '2026-08-24T19:08:36Z'
+updated: '2026-12-14T20:44:25Z'
 generated_by: claude-sonnet
-workflow_run: 32763025094
+workflow_run: 49387077757
 issue: 992
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bubble-packed/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bubble-packed/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bubble-packed/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bubble-packed/javascript/highcharts/plot-dark.html
-quality_score: 88
+quality_score: 85
 review:
   strengths:
-  - Genuinely implements the spec's core requirement (area-correct sizing, non-overlapping
-    physics-based packing, group clustering with tighter same-group / looser cross-group
-    spacing) despite the packedbubble series type living in an unloaded module — a
-    real force simulation, not a fake substitute.
-  - 'Full Imprint palette compliance: first series (Platform) is #009E73, remaining
-    groups follow canonical positions 2-4, identical data colors between light and
-    dark, theme-correct chrome (background, title, subtitle, legend, tooltip) in both
-    renders.'
-  - Adaptive per-bubble label fitting (two-line name+value, single-line, or ellipsis-truncated,
-    with a computed font size) keeps text inside every circle regardless of radius,
-    avoiding overlap or overflow across 24 differently-sized bubbles.
-  - Auto-fit view via the onLoad callback's setExtremes() call scales the packed cluster
-    to use the available plot area rather than leaving it at a fixed, potentially
-    awkward size.
-  - Realistic, neutral business scenario (monthly cloud infrastructure spend by service/team)
-    with a wide, well-differentiated value range ($21K-$210K) and clear grouping into
-    4 teams.
+  - Area-correct sizing (radius = k*sqrt(value)) with a force-simulation pack that
+    uses a wider gap between teams, so the four clusters read as groups without any
+    boxes
+  - 'Adaptive in-bubble labels at 12-14 px: two-line name + value where the bubble
+    holds it, a single name line where only that fits, none in bubbles too small -
+    never truncated, never spilling'
+  - Labels haloed via Highcharts' 'contrast' color and textOutline, readable on every
+    fill in both themes
+  - 'Full Imprint compliance: Platform #009E73 first, then positions 2-4, identical
+    data colors across themes, theme-correct chrome'
+  - Neutral, realistic scenario (monthly cloud spend by service and owning team) with
+    a 10x value range across four teams
   weaknesses:
-  - Smallest bubbles (e.g. 'WAF $21K', 'Compliance Sc...') carry the smallest fonts
-    (~9px) and least label detail (value line dropped, or name truncated with an ellipsis)
-    — at mobile scale (~400px canvas width) these labels will be difficult or impossible
-    to read; acceptable as a fallback for very small circles, but worth noting for
-    repair consideration.
-  - 'Whitespace is not fully balanced: a noticeably larger empty margin sits above
-    the cluster (between the subtitle and the first bubble row) than below it, and
-    the four-quadrant clustering leaves visible empty space in the canvas corners.'
-  - CQ-01 (KISS structure) is only partially met — the implementation defines several
-    helper functions (rand, radiusFor, fitLabel, fits) beyond a flat imports->data->plot
-    script; justified here by the packing-simulation complexity, but still a deviation
-    from the strict KISS ideal.
-  - Because Highcharts' native packedbubble series isn't available (highcharts-more
-    not loaded), the implementation falls back to a manual scatter-plus-fixed-radius-marker
-    technique rather than a single idiomatic high-level Highcharts API call — the
-    correct workaround per the library rules, but it slightly caps Library Mastery
-    (LM-01) versus a plot type with a direct native series match.
+  - 'SC-02 (both): the load callback spreads the packed centers by the fit scale (setExtremes
+    with scale > 1) while marker.radius stays fixed in px, so same-team circles sit
+    about 15-40 CSS px apart (e.g. Data Lake / Warehouse, Compute / Load Balancer)
+    instead of touching or nearly touching (C2) → gaps of about 4-6 px inside a team
+    (−10 to −35 px), e.g. scale the radii with the plot size instead of spreading
+    the positions. Likely cause: the onLoad setExtremes fit with scale = max(1, fitScale*0.97)
+    against fixed marker radii.'
+  - 'Suggestion: wrap long names onto two lines at 12 px ("Secrets / Manager", "Threat
+    / Detection") so the mid-size Growth and Security bubbles keep a name in the static
+    PNG.'
+  - 'Suggestion: center the labels vertically in their bubbles (dataLabels verticalAlign
+    ''middle'', y 0); they sit above the circle centers now.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) - correct, not pure white.
-      Chrome: Bold dark title "bubble-packed · javascript · highcharts · anyplot.ai" and a gray subtitle ("Monthly cloud spend by service ($K) — circle area = spend, color = team") are both clearly readable against the light background. A horizontal legend at the bottom ("Platform", "Data", "Growth", "Security") with matching color swatches is fully legible.
-      Data: 24 circles of varying size, packed without overlap into four loosely clustered quadrants by team. Colors are Platform=green (#009E73), Data=lavender/purple, Growth=blue, Security=ochre — matching the Imprint canonical order with the brand green first. Each circle has a thin light-colored (page-background-colored) stroke for separation and a white/dark-outlined data label (name + "$XXK" value for larger circles, name only or truncated for the smallest).
-      Legibility verdict: PASS - all chrome and most data labels are readable; the smallest 3-4 bubbles have very small (~9px) truncated labels that would be hard to read at mobile scale, but nothing is unreadable at full resolution.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold near-black title 'bubble-packed · javascript · highcharts · anyplot.ai' and grey subtitle 'Monthly cloud spend by service ($K) — circle area = spend, color = team' at the top; horizontal legend (Platform, Data, Growth, Security) with colored dots at the bottom; no axes or grid. All readable.
+      Data: 24 circles in four team clusters - Data (lavender) upper left, Platform (#009E73 green) upper right/center with Compute $210K the largest, Growth (blue) lower left, Security (ochre) lower right. No circles cross; gaps between circles of the same team are visibly wider than a tight pack (about 15-40 CSS px). Bold dark labels with a light halo: name + $value in large bubbles, 'Load Balancer' name only, WAF $21K at 12 px; Personalization, Notifications, Experiments and Secrets Manager, Threat Detection, Audit Logging, Compliance Scans are unlabeled (tooltip only).
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) - correct, not pure black.
-      Chrome: Title and subtitle switch to light-colored text, clearly readable against the dark background. Legend text and swatches remain legible; no dark-on-dark text observed anywhere.
-      Data: Same four circle colors as the light render (green/lavender/blue/ochre) - confirmed identical data-color values; only the chrome (background, text) flipped as expected. Circle stroke color adapts to the dark page background.
-      Legibility verdict: PASS - no dark-on-dark or light-on-light failures; same minor small-bubble label size caveat as the light render.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title in light ink, subtitle and legend in light grey - all readable, no dark-on-dark text.
+      Data: identical circle colors and layout to the light render (green, lavender, blue, ochre); labels keep their contrast halo on every fill.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
         passed: true
-        comment: Font sizes explicitly set (title 22px, subtitle/legend 14px, dynamic
-          per-bubble labels 9-14px); readable at full resolution in both themes, but
-          the smallest bubbles' labels are near the mobile-legibility floor.
+        comment: Title 22px, subtitle/legend 14px, every in-bubble label 12-14px,
+          bold and haloed, readable in both themes; no truncated label
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Physics-based packing keeps all 24 circles non-overlapping with visible
-          gaps; labels stay inside their circles; legend does not collide with data.
+        comment: No circles cross; every drawn label stays inside its own circle;
+          legend clear of the data
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Circle radii scale with sqrt(value) so area is proportional to spend;
-          size differences are clearly perceivable across the 10x value range.
+        comment: 24 circles from $21K to $210K all clearly visible on both surfaces;
+          2px page-colored stroke; legend dots match the fills
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Four CVD-safe Imprint hues, redundant encoding via legend text and
-          tooltip, adequate contrast against both backgrounds.
+        comment: Four CVD-distinct Imprint hues; team is also named in the legend
+          and tooltip; haloed labels contrast on every fill
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Cluster is auto-fit to the plot area via setExtremes; margins are
-          slightly unbalanced (larger empty gap above the cluster than below) and
-          the quadrant clustering leaves visible corner whitespace.
+        comment: Square canvas; the cluster fills the plot area between subtitle and
+          legend; empty corners are permitted (C6)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes needed (position carries no meaning per spec); subtitle explicitly
-          states the units ($K) and encoding (area=spend, color=team).
+        comment: N/A axes (position carries no meaning); subtitle states the unit
+          ($K) and both encodings
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series (Platform) is #009E73; remaining 3 groups follow Imprint
-          canonical order; identical data colors across themes; theme-correct chrome
-          in both renders.'
+        comment: 'Platform = #009E73 first, then Imprint positions 2-4; data colors
+          identical across themes; #FAF8F1 / #1A1A17 surfaces'
     design_excellence:
-      score: 15
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        comment: Genuine force-simulation packing with group clustering goes well
-          beyond a configured default; clean typography and Imprint palette throughout.
+        passed: true
+        comment: 'Typographic hierarchy inside the bubbles chosen for this chart:
+          bold haloed two-line name + value in large bubbles, a single name line in
+          mid-size ones; subtitle that explains both encodings'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        comment: No grid, no spines/axes, generous whitespace, subtle marker stroke
-          for separation; minor deduction for the uneven margin distribution noted
-          in VQ-05.
+        passed: true
+        comment: Two gap sizes chosen for this chart (tight within a team, wider between
+          teams) so the clusters read as groups without boxes; page-colored stroke
+          separates fills
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        comment: Size and color together create a clear visual hierarchy (Compute/Warehouse/Storage
-          stand out as largest), and group clustering tells a secondary organizational
-          story; no explicit annotation layer (not required by spec).
+        passed: false
+        comment: Data displayed with the group clusters the Notes allow; no focal
+          point or hierarchy chosen beyond that
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
         name: Plot Type
         score: 5
         max: 5
-        comment: 'Genuine packed-bubble chart: area-scaled circles, non-overlapping
-          via simulated physics, position carries no meaning (axes hidden).'
+        passed: true
+        comment: 'Packed bubble chart: area-scaled circles packed by a force simulation,
+          axes hidden'
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        comment: label/value/group all present; area-not-radius scaling confirmed
-          in code; force simulation for packing; optional grouping with visible inter-group
-          spacing.
+        passed: false
+        comment: 'C1, C3, C4, C5 shown; C2 only partly: the setExtremes fit spreads
+          the packed centers so same-team circles are not touching or nearly touching
+          (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
-        comment: All 24 items rendered and visible; no x/y semantics to map since
-          position is meaningless by design.
+        passed: true
+        comment: 'Layout-positioned type: position comes from the packing (exempt);
+          every radius = k*sqrt(value)'
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
-        comment: Title matches the exact mandated format; legend labels match the
-          4 group names used in the data and tooltip.
+        passed: true
+        comment: Title in the mandated format; legend names the four teams
     data_quality:
       score: 15
       max: 15
@@ -180,82 +173,91 @@ review:
         name: Feature Coverage
         score: 6
         max: 6
-        comment: Wide value range (21-210), 4 distinct groups with different member
-          counts and totals, sizes clearly differentiated.
+        passed: true
+        comment: 24 items, about 10x value range, four groups of six with different
+          totals
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
-        comment: Neutral, comprehensible business/tech scenario (cloud infrastructure
-          spend by service and owning team).
+        passed: true
+        comment: Monthly cloud spend by service and owning team - neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
-        comment: Relative spend values (Compute/Storage largest, WAF/Registry smallest)
-          align with plausible real-world cloud cost structures.
+        passed: true
+        comment: 'Checked: radius = 122/sqrt(210)*sqrt(v), so Compute ($210K) vs Load
+          Balancer ($54K) area ratio 3.9 = value ratio; spend levels plausible. Spec
+          has no Check values'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        comment: Several small helper functions (rand, radiusFor, fitLabel) are used
-          beyond a flat script; justified by the packing-simulation complexity but
-          a deviation from strict KISS.
+        passed: true
+        comment: Top to bottom; fits and fitLabel are short top-level helpers above
+          their first use; the packing loop is top level
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
-        comment: Deterministic fixed-seed LCG (seed=42).
+        passed: true
+        comment: Fixed-seed LCG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
-        comment: No unused imports; only the Highcharts global is used.
+        passed: true
+        comment: Only the Highcharts global and the harness tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
-        comment: Complexity is appropriate for a manual bubble-packing simulation;
-          no fake UI or interactivity.
+        passed: true
+        comment: The force packing is written out because packedbubble lives in the
+          unloaded highcharts-more (allowed); no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
-        comment: Correct Highcharts.chart('container', ...) call, no explicit width/height,
-          animation disabled everywhere.
+        passed: true
+        comment: Highcharts.chart('container', ...), animation disabled, palette.colorScheme
+          pinned to the theme
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        comment: Correct workaround given packedbubble lives in the unloaded highcharts-more
-          module - uses scatter series with per-point marker.radius, which is the
-          right approach per the library rules, but isn't a single high-level native
-          call.
+        passed: true
+        comment: 'The library draws the data: one scatter series per team with per-point
+          marker.radius and per-point dataLabels; the load callback reads plotWidth/plotHeight
+          and fits the view with setExtremes'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        comment: Uses Highcharts-specific hooks (onLoad callback, chart.plotWidth/plotHeight,
-          setExtremes for auto-fit view, pointFormatter for rich tooltips) beyond
-          generic usage.
+        passed: false
+        comment: Highcharts' 'contrast' label color and '1px contrast' textOutline
+          pick the halo per fill; useHTML pointFormatter tooltip with the series swatch
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-14T20:40:52Z'
 impl_tags:
   dependencies: []
   techniques:
-  - force-simulation
+  - annotations
   - hover-tooltips
+  - html-export
   patterns:
-  - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
-  - minimal-chrome
-  - edge-highlighting
+  - publication-ready

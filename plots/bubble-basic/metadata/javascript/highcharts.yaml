@@ -2,9 +2,9 @@ library: highcharts
 language: javascript
 specification_id: bubble-basic
 created: '2026-08-24T18:08:21Z'
-updated: '2026-11-30T14:44:41Z'
+updated: '2026-12-14T20:27:37Z'
 generated_by: claude-sonnet
-workflow_run: 46441330654
+workflow_run: 49383681025
 issue: 755
 language_version: 22.23.5
 library_version: 13.1.1
@@ -12,42 +12,38 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bubble-ba
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bubble-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bubble-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bubble-basic/javascript/highcharts/plot-dark.html
-quality_score: 86
+quality_score: 87
 review:
   strengths:
   - 'Draws a real bubble chart from the core bundle: a scatter series with per-point,
     area-scaled marker.radius stands in for the highcharts-more bubble type, which
     is not loaded'
-  - Bubble area is now proportional to the share (r = R_MAX * sqrt(share / 100)),
-    so the 10/55/100 % key circles and the data marks read in true proportion
+  - Bubble area is proportional to the share (r = R_MAX * sqrt(share / 100)), so the
+    10/55/100 % key circles and the data marks read in true proportion
   - The size key's circles carry the same fill, alpha and 3 px page-colored stroke
     as the data bubbles, so the key matches the marks in both themes
   - Overlap is thinned by rejection sampling at generation time, so every bubble sits
     exactly at its (x, y) values
-  - Theme tokens reach every chrome element and the data color is identical in both
-    renders
+  - Theme tokens reach every chrome element, palette.colorScheme is pinned to the
+    render's theme, and the data color is identical in both renders
   - point.custom plus a pointFormatter tooltip exposes growth, revenue and share per
     bubble in the interactive HTML
   weaknesses:
-  - 'LM-01 (code): the options tree does not pin `palette: { colorScheme: t.theme
-    }`, which the Highcharts library prompt requires, so every color left at its default
-    (the hover halo, any unstyled tooltip or marker state) follows the viewer''s OS
-    dark mode in plot-{theme}.html instead of the render''s theme → add `palette:
-    { colorScheme: t.theme }` at the top level. Likely cause: the options object omits
-    the `palette` key.'
+  - 'Suggestion: build the size-key title from the SHARE constant instead of a typed
+    string, so the key follows a renamed column like the axis titles do.'
   - 'Suggestion: drop the size-dependent alpha (0.60-0.75) for one fixed alpha; the
     opacity cue repeats the size channel.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 over the full 3200x1800 canvas (transparent chart over the page), not pure white.
-      Chrome: bold dark title "bubble-basic · javascript · highcharts · anyplot.ai" centred at top; x-axis title "Year-over-Year Growth Rate (%)", y-axis title "Annual Revenue ($M)", ticks "-4%".."28%" and "$0".."$500" in soft grey ink; subtle grid, no tick marks; size key in the right margin titled "Share of Own Market Segment (%)" with 10% / 55% / 100% circles. All text readable, nothing light-on-light.
-      Data: about 70 brand-green #009E73 bubbles (alpha 0.60-0.75) with a 3 px page-colored outline, rising from small bubbles at low growth / low revenue to large bubbles in the upper right. Bubbles at most touch; none hidden. Smallest bubbles (10 %) clearly visible, largest do not dominate. No labels, lines or highlights.
+      Chrome: bold dark title "bubble-basic · javascript · highcharts · anyplot.ai" centred at top; x-axis title "Year-over-Year Growth Rate (%)", y-axis title "Annual Revenue ($M)", ticks "-4%".."28%" and "$0".."$500" in soft grey ink; subtle grid, no tick marks; size key in the right margin titled "Share of Own Market Segment (%)" (two lines, bold) with 10% / 55% / 100% circles. All text readable, nothing light-on-light.
+      Data: about 70 brand-green #009E73 bubbles (alpha 0.60-0.75) with a 3 px page-colored outline, rising from small bubbles at low growth / low revenue to large ones in the upper right. Bubbles at most touch; none hidden. Smallest bubbles clearly visible, largest do not dominate. No labels, lines or highlights.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: same layout; title near-white, axis titles and ticks light grey, grid subtle; key title and labels light and readable. No dark-on-dark text.
-      Data: same green, alphas, positions and radii as the light render; the outline flips with the page token. Key circles match the data marks.
+      Chrome: same layout; title near-white, axis titles, ticks and key labels light grey, grid subtle but visible. No dark-on-dark text.
+      Data: same #009E73 bubbles at the same positions and alphas as the light render (they read deeper on the dark surface); outlines in the dark page color; key circles match the data marks.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -155,9 +151,9 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Growth on x, revenue on y, share on area; axes show all data; overlap
-          thinned by rejection sampling at generation, every bubble at its generated
-          (x, y)
+        comment: Growth on x, revenue on y, share on area; axes automatic and show
+          all data; overlap thinned by rejection sampling at generation, every bubble
+          at its generated (x, y)
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -227,28 +223,29 @@ review:
         comment: Highcharts.chart('container', ...), no explicit size, animation off
           at chart and series level, credits off
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: false
         comment: Declarative options tree with per-point marker objects and point.custom
-          (raise), but the palette colorScheme pin the library prompt requires is
-          missing (defect line)
+          (raise); palette colorScheme pinned to the render's theme as the library
+          prompt requires; data block keyed by role constants
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
         comment: chart.renderer SVG primitives in the chart load callback for the
-          size key; pointFormatter tooltip reading point.custom in the HTML
+          size key (bubbleLegend lives in the unloaded highcharts-more); pointFormatter
+          tooltip reading point.custom in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-b2a03487a3
-  rendered_at: '2026-11-30T14:41:19Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-14T20:24:24Z'
 impl_tags:
   dependencies: []
   techniques:

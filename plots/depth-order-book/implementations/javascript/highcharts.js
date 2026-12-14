@@ -1,53 +1,63 @@
 // anyplot.ai
 // depth-order-book: Order Book Depth Chart
-// Library: highcharts 12.6.0 | JavaScript 22.22.3
-// Quality: 86/100 | Created: 2026-06-15
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-14
 
 const t = window.ANYPLOT_TOKENS;
 
-// BTC/USD order book snapshot near $60,000
-const MID_PRICE = 60000;
-const BEST_BID = 59997;
-const BEST_ASK = 60003;
-const SPREAD = BEST_ASK - BEST_BID;
-const PRICE_STEP = 5;
-const LEVELS = 50;
+// Columns: set these to your data's column names
+const PRICE = "Price (USD)"; // role: price
+const QUANTITY = "Resting quantity (BTC)"; // role: quantity
+const SIDE = "Side"; // role: side
 
 // Seeded LCG for deterministic in-browser randomness
-let _lcgSeed = 42;
+let lcgSeed = 42;
 function lcgRand() {
-    _lcgSeed = (_lcgSeed * 1664525 + 1013904223) & 0xffffffff;
-    return (_lcgSeed >>> 0) / 0x100000000;
+    lcgSeed = (lcgSeed * 1664525 + 1013904223) & 0xffffffff;
+    return (lcgSeed >>> 0) / 0x100000000;
 }
 
-// Build bid side — accumulate cumulative qty from best bid outward (toward worse prices)
-const bidLevels = [];
-let cumBid = 0;
-for (let i = 0; i < LEVELS; i++) {
-    const price = BEST_BID - i * PRICE_STEP;
-    const baseQty = 0.4 + i * 0.06;
-    const wall = (i === 8 || i === 22 || i === 40) ? 3.8 + lcgRand() * 2.0 : 0;
-    cumBid += baseQty + lcgRand() * 0.9 + wall;
-    bidLevels.push([price, parseFloat(cumBid.toFixed(3))]);
-}
-// Reverse so data is sorted price-ascending (worst bid first → best bid last)
-const bidData = bidLevels.slice().reverse();
-
-// Build ask side — accumulate from best ask outward (toward worse prices)
-const askData = [];
-let cumAsk = 0;
-for (let i = 0; i < LEVELS; i++) {
-    const price = BEST_ASK + i * PRICE_STEP;
-    const baseQty = 0.4 + i * 0.06;
-    const wall = (i === 10 || i === 24 || i === 37) ? 3.4 + lcgRand() * 2.0 : 0;
-    cumAsk += baseQty + lcgRand() * 0.9 + wall;
-    askData.push([price, parseFloat(cumAsk.toFixed(3))]);
+// One order-book side: 50 levels of $5 outward from the best price, with three large resting walls
+function levels(side, best, direction, walls, wallBase) {
+    return Array.from({ length: 50 }, (_, i) => {
+        const wall = walls.includes(i) ? wallBase + lcgRand() * 2.0 : 0;
+        return {
+            [PRICE]: best + direction * i * 5,
+            [QUANTITY]: 0.4 + i * 0.06 + lcgRand() * 0.9 + wall,
+            [SIDE]: side,
+        };
+    });
 }
 
-// Title length is 56 chars — under 67 baseline, so default 22px applies
+// Data: BTC/USD order book snapshot near $60,000, one row per price level
+const data = [...levels("bid", 59997, -1, [8, 22, 40], 3.8), ...levels("ask", 60003, 1, [10, 24, 37], 3.4)];
+
+// Plot: cumulative quantity per side, accumulated from the best price outward
+function cumulative(side, direction) {
+    const rows = data.filter((d) => d[SIDE] === side).sort((a, b) => direction * (a[PRICE] - b[PRICE]));
+    let total = 0;
+    return rows.map((d) => [d[PRICE], (total += d[QUANTITY])]);
+}
+const sides = [...new Set(data.map((d) => d[SIDE]))];
+const meanPrice = (side) => {
+    const rows = data.filter((d) => d[SIDE] === side);
+    return rows.reduce((sum, d) => sum + d[PRICE], 0) / rows.length;
+};
+// The side priced lower is the bid side, the other the ask side
+const [bidSide, askSide] = sides.sort((a, b) => meanPrice(a) - meanPrice(b));
+const bidData = cumulative(bidSide, -1).reverse();
+const askData = askSide === undefined ? [] : cumulative(askSide, 1);
+
+const bestBid = bidData.length ? bidData[bidData.length - 1][0] : askData[0][0];
+const bestAsk = askData.length ? askData[0][0] : bestBid;
+const midPrice = (bestBid + bestAsk) / 2;
+const spread = bestAsk - bestBid;
+const usd = (v) => "$" + v.toLocaleString("en-US");
+
 const titleText = "depth-order-book · javascript · highcharts · anyplot.ai";
 
 Highcharts.chart("container", {
+    palette: { colorScheme: t.theme },
     chart: {
         type: "area",
         backgroundColor: "transparent",
@@ -62,12 +72,12 @@ Highcharts.chart("container", {
         style: { color: t.ink, fontSize: "22px", fontWeight: "600" }
     },
     subtitle: {
-        text: "BTC/USD · Mid: $" + MID_PRICE.toLocaleString() + " · Spread: $" + SPREAD,
+        text: "BTC/USD · Mid: " + usd(midPrice) + " · Spread: " + usd(spread),
         style: { color: t.inkSoft, fontSize: "14px" }
     },
     xAxis: {
         title: {
-            text: "Price (USD)",
+            text: PRICE,
             style: { color: t.inkSoft, fontSize: "16px" }
         },
         lineColor: t.inkSoft,
@@ -75,21 +85,22 @@ Highcharts.chart("container", {
         gridLineColor: t.grid,
         gridLineWidth: 1,
         labels: {
-            style: { color: t.inkSoft, fontSize: "13px" },
-            formatter: function() {
-                return "$" + this.value.toLocaleString();
+            style: { color: t.inkSoft, fontSize: "14px" },
+            formatter: function () {
+                return usd(this.value);
             }
         },
         plotLines: [{
-            value: MID_PRICE,
+            value: midPrice,
             color: t.inkSoft,
             dashStyle: "ShortDash",
             width: 1.5,
             label: {
-                text: "Mid $60,000",
+                text: "Mid " + usd(midPrice),
                 style: { color: t.inkSoft, fontSize: "12px" },
                 rotation: 0,
-                align: "center",
+                align: "left",
+                x: 8,
                 y: 30
             }
         }]
@@ -104,7 +115,7 @@ Highcharts.chart("container", {
         lineColor: t.inkSoft,
         min: 0,
         labels: {
-            style: { color: t.inkSoft, fontSize: "13px" }
+            style: { color: t.inkSoft, fontSize: "14px" }
         }
     },
     legend: {
@@ -124,7 +135,8 @@ Highcharts.chart("container", {
         {
             name: "Bids (Buy)",
             data: bidData,
-            color: "#009E73",
+            step: "right",
+            color: t.palette[0],
             fillColor: {
                 linearGradient: { x1: 0, y1: 0, x2: 0, y2: 1 },
                 stops: [

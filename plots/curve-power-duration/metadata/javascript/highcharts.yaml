@@ -2,121 +2,127 @@ library: highcharts
 language: javascript
 specification_id: curve-power-duration
 created: '2026-06-13T22:04:05Z'
-updated: '2026-06-13T22:36:42Z'
+updated: '2026-12-14T21:44:48Z'
 generated_by: claude-sonnet
-workflow_run: 27480263150
+workflow_run: 49398250025
 issue: 8647
-language_version: 22.22.3
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/curve-power-duration/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/curve-power-duration/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/curve-power-duration/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/curve-power-duration/javascript/highcharts/plot-dark.html
-quality_score: 90
+quality_score: 84
 review:
   strengths:
-  - Clean logarithmic x-axis with custom human-readable tick formatter (1s, 5s, 1min,
-    etc.)
-  - 'All spec features implemented: empirical MMP curve, dashed CP model overlay,
-    vertical reference plotLines at 5s/1min/5min/20min, horizontal CP asymptote'
-  - 'Correct Imprint palette — brand green #009E73 primary series, lavender #C475FD
-    dashed model'
-  - 'Redundant encoding: solid vs dashed linestyle for CVD accessibility'
-  - Deterministic LCG with seed=42 for reproducible noise
-  - Perfect theme adaptation in both light and dark renders — no dark-on-dark failures
+  - Logarithmic x axis with tickPositions given in exponent space and a formatter
+    that prints human-readable durations (1 s … 5 h)
+  - Reference durations drawn as native xAxis plotLines with built-in labels, generated
+    from one REFERENCES constant; CP drawn as a labeled yAxis plotLine
+  - CP and W' fitted by least squares on the 2-20 min efforts, so the model meets
+    the empirical curve in the middle durations and leaves it at the sprint end, as
+    the spec expects
+  - Empirical curve forced non-increasing in the data generation; markers with page-colored
+    outlines stay distinct from the dashed model
+  - Theme tokens threaded through every chrome element; both renders fully readable
+  - Tooltip formatter shows the duration in human units in the HTML output
   weaknesses:
-  - Plotline labels use 11px font (below the 14px guideline) — increase to 13px for
-    better legibility at canvas size
-  - Markers at radius 3 are subtle; could be radius 4–5 for slightly more prominence
-    on the 50-point empirical series
-  - 'LM-02: yAxis zones (e.g. shading the region above CP in a muted color) would
-    leverage a Highcharts-specific feature not easily replicated elsewhere'
+  - 'Suggestion: the 1 min, 5 min and 20 min reference lines fall on tick gridlines
+    and are drawn in the grid color; a slightly stronger ink would set them apart
+    from the grid.'
+  - 'Suggestion: optionally annotate the power values at the four reference durations,
+    as the Notes allow.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct
-      Chrome: Title "curve-power-duration · javascript · highcharts · anyplot.ai" in dark ink, clearly readable. Y-axis "Power (W)" and X-axis "Duration (log scale)" labels in inkSoft, readable. Tick labels at 14px visible. Plotline labels ("5 s", "1 min", "5 min", "20 min") at 11px visible but slightly small. "CP = 280 W" label at right side of horizontal dotted line, readable.
-      Data: Two series. Primary: solid green (#009E73) Mean-Maximal Power curve, monotonically decreasing from ~1150W at 1s to ~280W at 5h. Secondary: dashed lavender (#C475FD) CP model (P = CP + W'/t), entering chart area from top around 30s mark and converging to 280W asymptote. Horizontal dotted line at CP=280W. Vertical dashed reference lines at 5s, 1min, 5min, 20min.
-      Legibility verdict: PASS — all text readable against light background
+      Background: warm off-white #FAF8F1.
+      Chrome: bold dark title "curve-power-duration · javascript · highcharts · anyplot.ai" centered at top; y-axis "Power (W)" 200-1200 in steps of 100; x-axis "Duration (log scale)" with ticks 1 s, 5 s, 15 s, 30 s, 1 min, 5 min, 10 min, 20 min, 1 h, 5 h; subtle grid; legend box top right (Mean-Maximal Power, CP Model (P = CP + W′/t)). All readable.
+      Data: green #009E73 solid line with 50 round markers falling from ~1095 W at 1 s to ~282 W at 5 h, never rising; lavender dashed model line entering from the top near 14 s, meeting the green curve from ~2 min on and running with it to 5 h; dashed vertical reference lines at 5 s, 1 min, 5 min, 20 min labelled at the top; dotted horizontal CP line labelled "CP ≈ 283 W" at the left.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct
-      Chrome: Title, axis labels, tick labels all render in light text against dark background — no dark-on-dark failures. "CP = 280 W" label clearly visible in light inkSoft color. Legend box uses elevatedBg (#242420).
-      Data: Data colors identical to light render — green #009E73 solid line and lavender #C475FD dashed line unchanged. Only chrome (background, text, grid, legend box) flips.
-      Legibility verdict: PASS — all text readable against dark background, no dark-on-dark issues
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles, tick labels, reference labels, CP label and legend text all render light on dark; legend on the elevated surface. No dark-on-dark text.
+      Data: green and lavender identical to the light render; same geometry; only chrome flipped.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set. Plotline labels at 11px slightly below
-          14px guideline but readable.
+        comment: Title 22px, axis titles 16px, ticks and legend 14px, reference and
+          CP labels 13px; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlap. Series converge gracefully at CP level.
+        comment: No text collisions; reference labels sit at the top of their lines,
+          CP label at the left end of its line clear of the curves
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Lines well-visible. Markers at radius 3 are subtle for 50-point series
-          — could be slightly larger.
+        comment: 50 markers at radius 4.5 with a page-colored outline over a 2.5px
+          line; dashed model 2px; legend glyphs match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs lavender CVD-safe; solid vs dashed redundant encoding.
+        comment: 'Green vs lavender plus solid-with-markers vs dashed: redundant encoding,
+          CVD-safe'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed. Good landscape utilization, balanced margins.
+        comment: Canvas gate passed; plot area fills the landscape canvas, legend
+          top right outside the plot, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Duration (log scale) and Power (W) — both descriptive with context.
+        comment: Power (W) and Duration (log scale)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, second #C475FD. Transparent bg shows pageBg.
-          Both themes correct.'
+        comment: 'First series #009E73, model in Imprint position 2; #FAF8F1 / #1A1A17
+          backgrounds, chrome flips correctly'
     design_excellence:
-      score: 14
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: 'Strong design: custom log tick formatter, domain-specific reference
-          lines, elevated legend box. Clearly above defaults.'
+        comment: 'Style-guide baseline: theme tokens, explicit font sizes, Imprint
+          palette; nothing beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: plotBorderWidth:0, subtle theme-adaptive grid, clean whitespace.
+        comment: Markers outlined in the page color so the empirical points stay separate
+          from the dashed model where the two coincide; reference labels aligned along
+          the top edge of the plot
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Reference lines at key training zones, CP asymptote, two-series empirical
-          vs model narrative.
+        passed: false
+        comment: Reference durations and CP line are what the Notes prescribe; no
+          hierarchy chosen beyond them
     spec_compliance:
       score: 15
       max: 15
@@ -126,27 +132,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct power-duration curve with logarithmic x-axis.
+        comment: Power-duration curve on a log time axis with model overlay; the CP
+          line is optional in the Notes
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec features: log x-axis, empirical MMP, dashed CP model, reference
-          plotLines, CP asymptote.'
+        comment: C1 human-readable log ticks, C2 non-increasing empirical curve, C3
+          dashed model, C4 reference lines at 5 s/1 min/5 min/20 min, C5 labeled CP
+          line all present
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=Duration (log), Y=Power (W). All data correctly mapped.
+        comment: x = duration (log), y = power; y axis fitted to the data; marks at
+          their values; readable ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: curve-power-duration · javascript · highcharts · anyplot.ai.
-          Legend labels clear and accurate.'
+        comment: Mandated title; legend names both series in reader text
     data_quality:
       score: 15
       max: 15
@@ -156,21 +164,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Empirical MMP + CP model + reference lines + asymptote — full spec
-          coverage.
+        comment: Steep sprint fall, long flat tail, model leveling off toward CP
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Well-trained cyclist CP=280W, W'=20000J — neutral, real sports science
-          scenario.
+        comment: Well-trained cyclist, neutral sports-science scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: CP=280W, W'=20000J, sprint ~1150W at 1s — all physiologically realistic.
+        comment: 'Checked: 1 s peak ~1095 W (spec ~1100 W), tail to ~282 W, CP ≈ 283
+          W (spec ≈ 280 W); CP and W'' fall out of a least-squares fit on the 2-20
+          min efforts, and the model meets the empirical points between ~2 min and
+          1 h'
     code_quality:
       score: 10
       max: 10
@@ -180,59 +189,66 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Clean linear: constants → LCG → data → chart config.'
+        comment: Columns, data block and plot at top level; lcg and fmtDuration are
+          short helpers
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic LCG with seed=42.
+        comment: Seeded LCG (seed 42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports. Only window.ANYPLOT_TOKENS used.
+        comment: No imports; only the tokens and the Highcharts global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, concise. LCG function necessary and appropriately small.
+        comment: Concise; reference lines mapped from one constant
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct Highcharts.chart(container) pattern. Harness handles file
-          output.
+        comment: Highcharts.chart('container'), animation off on chart and series;
+          harness writes PNG + HTML
     library_mastery:
-      score: 8
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: type:logarithmic, tickPositions, plotLines, dashStyle, tooltip.formatter
-          — all idiomatic.
+        comment: Logarithmic axis with tickPositions in exponent space as the log
+          axis expects, axis plotLines with built-in labels on both axes, series dashStyle
+          and zIndex layering
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
-        passed: true
-        comment: plotLines with labels on both axes, custom log tick formatter, dashStyle.
-          Could use yAxis zones for CP region shading.
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-14T21:41:08Z'
 impl_tags:
   dependencies: []
   techniques:
-  - manual-ticks
   - annotations
+  - manual-ticks
+  - layer-composition
+  - hover-tooltips
   - html-export
   patterns:
   - data-generation
-  dataprep: []
+  dataprep:
+  - regression
   styling:
-  - minimal-chrome
+  - publication-ready
