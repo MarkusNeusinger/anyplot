@@ -5,14 +5,12 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic LCG) ------------------------------------
-// Market analysis: growth rate vs. revenue, bubble size = revenue share of segment.
-let seed = 42;
-function rand() {
-  seed = (seed * 1103515245 + 12345) & 0x7fffffff;
-  return seed / 0x7fffffff;
-}
+// Columns: set these to your data's column names
+const GROWTH = "Year-over-Year Growth Rate (%)"; // role: x
+const REVENUE = "Annual Revenue ($M)"; // role: y
+const SHARE = "Share of Own Market Segment (%)"; // role: size
 
+// Constants
 const X_MIN = -5;
 const X_MAX = 30;
 const Y_MIN = 10;
@@ -33,28 +31,32 @@ function alphaForShare(share) {
   return 0.6 + 0.15 * (1 - frac);
 }
 
-// Rough plot-area pixel box (mount minus title/axis/legend margins), used only
-// to space out bubbles below — it doesn't need to match the real layout exactly.
+// Data: replace this block with your own records, one object per row
+// Market analysis: growth rate vs. revenue, bubble size = revenue share of segment.
+let seed = 42;
+function rand() {
+  seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+  return seed / 0x7fffffff;
+}
+
+// Rough plot-area pixel box, used only to space out bubbles below.
 const PLOT_W_PX = 1300;
 const PLOT_H_PX = 700;
 
-// A candidate is rejected if it would land within 1+ neighbor's combined
-// radius: a single near-total overlap already hides the smaller bubble behind
-// the larger one, so any close neighbor triggers a resample, not just a
-// 2+-way clump. The distance threshold itself (1.0x combined radius) allows
-// partial edge-touching overlap through — only near-total fusion is retried.
+// A candidate is rejected if it would land within a neighbor's combined radius:
+// one near-total overlap already hides the smaller bubble behind the larger one.
 function closeNeighborCount(candidate, placed) {
   let count = 0;
   for (const p of placed) {
-    const dxPx = ((candidate.growthRate - p.growthRate) / (X_MAX - X_MIN)) * PLOT_W_PX;
-    const dyPx = ((candidate.revenue - p.revenue) / (Y_MAX - Y_MIN)) * PLOT_H_PX;
+    const dxPx = ((candidate[GROWTH] - p[GROWTH]) / (X_MAX - X_MIN)) * PLOT_W_PX;
+    const dyPx = ((candidate[REVENUE] - p[REVENUE]) / (Y_MAX - Y_MIN)) * PLOT_H_PX;
     const dist = Math.hypot(dxPx, dyPx);
-    if (dist < (candidate.r + p.r) * 1.0) count += 1;
+    if (dist < radiusForShare(candidate[SHARE]) + radiusForShare(p[SHARE])) count += 1;
   }
   return count;
 }
 
-const companies = [];
+const placed = [];
 for (let i = 0; i < 70; i += 1) {
   let candidate;
   for (let attempt = 0; attempt < 10; attempt += 1) {
@@ -64,29 +66,31 @@ for (let i = 0; i < 70; i += 1) {
     const growthFrac = (growthRate - X_MIN) / (X_MAX - X_MIN);
     const revenue = Math.max(Y_MIN, Math.min(Y_MAX, 40 + growthFrac * 330 + (rand() - 0.5) * 220));
     const revenueFrac = (revenue - Y_MIN) / (Y_MAX - Y_MIN);
-    // Each company's share is relative to its own market segment, not a
-    // shared market, so these values do NOT sum to 100 across companies.
+    // Each company's share is relative to its own market segment, so these
+    // values do NOT sum to 100 across companies.
     const segmentShare = Math.max(Z_MIN, Math.min(Z_MAX, Z_MIN + revenueFrac * 70 + rand() * 25));
-    candidate = { growthRate, revenue, segmentShare, r: radiusForShare(segmentShare) };
-    if (attempt === 9 || closeNeighborCount(candidate, companies) < 1) break;
+    candidate = { [GROWTH]: growthRate, [REVENUE]: revenue, [SHARE]: segmentShare };
+    if (attempt === 9 || closeNeighborCount(candidate, placed) < 1) break;
   }
-  companies.push(candidate);
+  placed.push(candidate);
 }
+const data = placed;
 
+// Plot: reads only data and the constants above
 const [fr, fg, fb] = [1, 3, 5].map((i) => parseInt(t.palette[0].slice(i, i + 2), 16));
 const fillForShare = (share) => `rgba(${fr}, ${fg}, ${fb}, ${alphaForShare(share)})`;
-const seriesData = companies.map((c) => ({
-  x: c.growthRate,
-  y: c.revenue,
+const seriesData = data.map((d) => ({
+  x: d[GROWTH],
+  y: d[REVENUE],
   marker: {
-    radius: c.r,
-    fillColor: fillForShare(c.segmentShare),
+    radius: radiusForShare(d[SHARE]),
+    fillColor: fillForShare(d[SHARE]),
     // Page-bg stroke carves a visible edge between overlapping same-color
     // bubbles instead of them reading as one merged blob.
     lineColor: t.pageBg,
     lineWidth: 3,
   },
-  custom: { segmentShare: Math.round(c.segmentShare) },
+  custom: { segmentShare: Math.round(d[SHARE]) },
 }));
 
 // --- Chart -------------------------------------------------------------------
@@ -96,6 +100,7 @@ const seriesData = companies.map((c) => ({
 Highcharts.chart(
   "container",
   {
+    palette: { colorScheme: t.theme },
     chart: {
       type: "scatter",
       backgroundColor: "transparent",
@@ -112,7 +117,7 @@ Highcharts.chart(
     },
     xAxis: {
       title: {
-        text: "Year-over-Year Growth Rate (%)",
+        text: GROWTH,
         style: { color: t.inkSoft, fontSize: "16px", fontWeight: "500" },
       },
       lineColor: t.inkSoft,
@@ -125,7 +130,7 @@ Highcharts.chart(
     },
     yAxis: {
       title: {
-        text: "Annual Revenue ($M)",
+        text: REVENUE,
         style: { color: t.inkSoft, fontSize: "16px", fontWeight: "500" },
       },
       lineColor: t.inkSoft,
