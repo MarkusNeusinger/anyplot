@@ -13,58 +13,69 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// A 1,000-lead SaaS trial cohort tracked across four quarters. Every lead is
-// in exactly one category per quarter, so column totals stay conserved and
-// each flow's width is exactly the number of leads making that transition.
-const TIME_LABELS = ["Q1", "Q2", "Q3", "Q4"];
-const CATEGORIES = ["Lead", "Trial", "Customer", "Churned"];
-const STACK_ORDER = ["Customer", "Trial", "Lead", "Churned"]; // top → bottom
-const CATEGORY_COLOR = {
-  Customer: t.palette[0], // brand green — the desired outcome
-  Trial: t.palette[2],
-  Lead: t.palette[1],
-  Churned: t.palette[4], // semantic anchor for loss (Color Philosophy, slot 5)
-};
+// Columns: set these to your data's column names
+const QUARTER = "Quarter"; // role: time_point
+const STAGE = "Stage"; // role: category
+const NEXT_STAGE = "Next stage"; // role: flow
+const LEADS = "Leads"; // role: value
 
-const TRANSITIONS = [
-  // Q1 -> Q2
-  [
-    { from: "Lead", to: "Lead", value: 200 },
-    { from: "Lead", to: "Trial", value: 500 },
-    { from: "Lead", to: "Churned", value: 300 },
-  ],
-  // Q2 -> Q3
-  [
-    { from: "Lead", to: "Lead", value: 40 },
-    { from: "Lead", to: "Trial", value: 120 },
-    { from: "Lead", to: "Churned", value: 40 },
-    { from: "Trial", to: "Trial", value: 180 },
-    { from: "Trial", to: "Customer", value: 270 },
-    { from: "Trial", to: "Churned", value: 50 },
-    { from: "Churned", to: "Churned", value: 300 },
-  ],
-  // Q3 -> Q4
-  [
-    { from: "Lead", to: "Lead", value: 10 },
-    { from: "Lead", to: "Trial", value: 20 },
-    { from: "Lead", to: "Churned", value: 10 },
-    { from: "Trial", to: "Trial", value: 80 },
-    { from: "Trial", to: "Customer", value: 190 },
-    { from: "Trial", to: "Churned", value: 30 },
-    { from: "Customer", to: "Customer", value: 240 },
-    { from: "Customer", to: "Churned", value: 30 },
-    { from: "Churned", to: "Churned", value: 390 },
-  ],
+// Data: one row per flow of a 1,000-lead SaaS trial cohort between two
+// consecutive quarters; the leads of a quarter all sit in exactly one stage.
+const data = [
+  { [QUARTER]: "Q1", [STAGE]: "Lead", [NEXT_STAGE]: "Lead", [LEADS]: 200 },
+  { [QUARTER]: "Q1", [STAGE]: "Lead", [NEXT_STAGE]: "Trial", [LEADS]: 500 },
+  { [QUARTER]: "Q1", [STAGE]: "Lead", [NEXT_STAGE]: "Churned", [LEADS]: 300 },
+  { [QUARTER]: "Q2", [STAGE]: "Lead", [NEXT_STAGE]: "Lead", [LEADS]: 40 },
+  { [QUARTER]: "Q2", [STAGE]: "Lead", [NEXT_STAGE]: "Trial", [LEADS]: 120 },
+  { [QUARTER]: "Q2", [STAGE]: "Lead", [NEXT_STAGE]: "Churned", [LEADS]: 40 },
+  { [QUARTER]: "Q2", [STAGE]: "Trial", [NEXT_STAGE]: "Trial", [LEADS]: 180 },
+  { [QUARTER]: "Q2", [STAGE]: "Trial", [NEXT_STAGE]: "Customer", [LEADS]: 270 },
+  { [QUARTER]: "Q2", [STAGE]: "Trial", [NEXT_STAGE]: "Churned", [LEADS]: 50 },
+  { [QUARTER]: "Q2", [STAGE]: "Churned", [NEXT_STAGE]: "Churned", [LEADS]: 300 },
+  { [QUARTER]: "Q3", [STAGE]: "Lead", [NEXT_STAGE]: "Lead", [LEADS]: 10 },
+  { [QUARTER]: "Q3", [STAGE]: "Lead", [NEXT_STAGE]: "Trial", [LEADS]: 20 },
+  { [QUARTER]: "Q3", [STAGE]: "Lead", [NEXT_STAGE]: "Churned", [LEADS]: 10 },
+  { [QUARTER]: "Q3", [STAGE]: "Trial", [NEXT_STAGE]: "Trial", [LEADS]: 80 },
+  { [QUARTER]: "Q3", [STAGE]: "Trial", [NEXT_STAGE]: "Customer", [LEADS]: 190 },
+  { [QUARTER]: "Q3", [STAGE]: "Trial", [NEXT_STAGE]: "Churned", [LEADS]: 30 },
+  { [QUARTER]: "Q3", [STAGE]: "Customer", [NEXT_STAGE]: "Customer", [LEADS]: 240 },
+  { [QUARTER]: "Q3", [STAGE]: "Customer", [NEXT_STAGE]: "Churned", [LEADS]: 30 },
+  { [QUARTER]: "Q3", [STAGE]: "Churned", [NEXT_STAGE]: "Churned", [LEADS]: 390 },
 ];
+
+// Plot: reads only data and the constants above
+// Flow columns are the quarters a flow leaves; the diagram has one more column
+// than that, for the quarter after the last flow.
+const sources = [...new Set(data.map((d) => d[QUARTER]))];
+const TIME_LABELS = [...sources, `Q${Number(sources[sources.length - 1].slice(1)) + 1}`];
+const CATEGORIES = [...new Set(data.flatMap((d) => [d[STAGE], d[NEXT_STAGE]]))];
+const TRANSITIONS = sources.map((q) => data.filter((d) => d[QUARTER] === q));
+
+// Stack order, top to bottom: the later a category first sends leads on, the
+// higher it sits; a category that only keeps its own leads (churned) is last.
+const firstSource = (cat) => TRANSITIONS.findIndex((flows) => flows.some((d) => d[STAGE] === cat));
+const absorbing = (cat) => data.every((d) => d[STAGE] !== cat || d[NEXT_STAGE] === cat);
+const depth = (cat) => (firstSource(cat) < 0 || absorbing(cat) ? -1 : firstSource(cat));
+const STACK_ORDER = [...CATEGORIES].sort((a, b) => depth(b) - depth(a));
+
+// Palette slots by stack position: green for the desired outcome (first),
+// semantic red (slot 5) for the loss (last).
+const SLOTS = [0, 2, 1, 4];
+const CATEGORY_COLOR = Object.fromEntries(
+  STACK_ORDER.map((cat, i) => [cat, t.palette[(SLOTS[i] ?? i) % t.palette.length]]),
+);
 
 // Column totals per category, derived from the flows so the diagram can never
 // drift out of balance with the data it draws.
-const nodeValues = [{ Lead: 1000, Trial: 0, Customer: 0, Churned: 0 }];
+const first = {};
+CATEGORIES.forEach((cat) => {
+  first[cat] = TRANSITIONS[0].filter((d) => d[STAGE] === cat).reduce((sum, d) => sum + d[LEADS], 0);
+});
+const nodeValues = [first];
 TRANSITIONS.forEach((flows) => {
-  const next = { Lead: 0, Trial: 0, Customer: 0, Churned: 0 };
-  flows.forEach((flow) => {
-    next[flow.to] += flow.value;
+  const next = {};
+  CATEGORIES.forEach((cat) => {
+    next[cat] = flows.filter((d) => d[NEXT_STAGE] === cat).reduce((sum, d) => sum + d[LEADS], 0);
   });
   nodeValues.push(next);
 });
@@ -72,6 +83,7 @@ const TOTAL = CATEGORIES.reduce((sum, cat) => sum + nodeValues[0][cat], 0);
 
 // --- Chart (series-less; the alluvial is hand-drawn via chart.renderer) ----
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     backgroundColor: "transparent",
     animation: false,
@@ -101,6 +113,7 @@ Highcharts.chart("container", {
   xAxis: { visible: false },
   yAxis: { visible: false },
   legend: { enabled: false },
+  plotOptions: { series: { animation: false } },
   series: [],
 });
 
@@ -140,13 +153,13 @@ function drawAlluvial(chart) {
     const cx = (x0 + x1) / 2;
 
     flows.forEach((flow) => {
-      const h = flow.value * scale;
-      const y0Top = srcCursor[flow.from];
+      const h = flow[LEADS] * scale;
+      const y0Top = srcCursor[flow[STAGE]];
       const y0Bottom = y0Top + h;
-      const y1Top = tgtCursor[flow.to];
+      const y1Top = tgtCursor[flow[NEXT_STAGE]];
       const y1Bottom = y1Top + h;
-      srcCursor[flow.from] = y0Bottom;
-      tgtCursor[flow.to] = y1Bottom;
+      srcCursor[flow[STAGE]] = y0Bottom;
+      tgtCursor[flow[NEXT_STAGE]] = y1Bottom;
 
       r.path([
         "M", x0, y0Top,
@@ -155,7 +168,7 @@ function drawAlluvial(chart) {
         "C", cx, y1Bottom, cx, y0Bottom, x0, y0Bottom,
         "Z",
       ])
-        .attr({ fill: CATEGORY_COLOR[flow.from], "fill-opacity": 0.45 })
+        .attr({ fill: CATEGORY_COLOR[flow[STAGE]], "fill-opacity": 0.45 })
         .add();
     });
   });
