@@ -1,80 +1,62 @@
 // anyplot.ai
 // biplot-pca: PCA Biplot with Scores and Loading Vectors
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 93/100 | Created: 2026-09-01
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-14
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 
-// --- Reproducible PRNG (LCG + Box-Muller) -----------------------------------
-let seed = 42;
-function lcg() {
-  seed = (seed * 1103515245 + 12345) & 0x7fffffff;
-  return seed / 0x7fffffff;
-}
-function randNormal() {
-  const u1 = Math.max(lcg(), 1e-9);
-  const u2 = lcg();
-  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-}
+// Columns: set these to your data's column names
+const FEATURES = ["Alcohol", "Malic Acid", "Ash", "Alkalinity", "Phenols", "Flavanoids"]; // role: feature_
+const CULTIVAR = "Cultivar"; // role: labels
 
-// --- Data: synthetic wine-cultivar physicochemical measurements ------------
-// Six correlated features driven by two latent factors, three cultivar groups.
-const featureNames = ["Alcohol", "Malic Acid", "Ash", "Alkalinity", "Phenols", "Flavanoids"];
-const featureCoefs = [
-  { base: 13.0, c1: 0.9, c2: 0.15, noise: 0.35 },
-  { base: 2.4, c1: -0.7, c2: 0.25, noise: 0.4 },
-  { base: 2.3, c1: 0.05, c2: 0.35, noise: 0.25 },
-  { base: 19.5, c1: -0.55, c2: 0.6, noise: 1.2 },
-  { base: 2.3, c1: 0.8, c2: -0.15, noise: 0.3 },
-  { base: 2.0, c1: 0.85, c2: -0.2, noise: 0.3 },
-];
-const groups = [
-  { name: "Cultivar A", latent1: 1.3, latent2: 0.4 },
-  { name: "Cultivar B", latent1: 0.0, latent2: -0.7 },
-  { name: "Cultivar C", latent1: -1.3, latent2: 0.3 },
-];
-const nPerGroup = 20;
-const nFeatures = featureNames.length;
+// Data: replace this block with your own records, one object per row
+// (synthetic wine measurements: six correlated features driven by two latent factors)
+const data = (() => {
+  let seed = 42;
+  const lcg = () => {
+    seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+    return seed / 0x7fffffff;
+  };
+  const randNormal = () => {
+    const u1 = Math.max(lcg(), 1e-9);
+    return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * lcg());
+  };
+  const coefs = [
+    { base: 13.0, c1: 0.9, c2: 0.15, noise: 0.35 },
+    { base: 2.4, c1: -0.7, c2: 0.25, noise: 0.4 },
+    { base: 2.3, c1: 0.05, c2: 0.35, noise: 0.25 },
+    { base: 19.5, c1: -0.55, c2: 0.6, noise: 1.2 },
+    { base: 2.3, c1: 0.8, c2: -0.15, noise: 0.3 },
+    { base: 2.0, c1: 0.85, c2: -0.2, noise: 0.3 },
+  ];
+  const cultivars = [
+    { name: "Cultivar A", latent1: 1.3, latent2: 0.4 },
+    { name: "Cultivar B", latent1: 0.0, latent2: -0.7 },
+    { name: "Cultivar C", latent1: -1.3, latent2: 0.3 },
+  ];
+  const rows = [];
+  cultivars.forEach((g) => {
+    for (let i = 0; i < 20; i++) {
+      const latent1 = g.latent1 + randNormal() * 0.5;
+      const latent2 = g.latent2 + randNormal() * 0.5;
+      const row = { [CULTIVAR]: g.name };
+      FEATURES.forEach((name, k) => {
+        const f = coefs[k];
+        row[name] = f.base + f.c1 * latent1 + f.c2 * latent2 + randNormal() * f.noise;
+      });
+      rows.push(row);
+    }
+  });
+  return rows;
+})();
 
-const rawRows = [];
-const groupIndex = [];
-groups.forEach((g, gi) => {
-  for (let i = 0; i < nPerGroup; i++) {
-    const latent1 = g.latent1 + randNormal() * 0.5;
-    const latent2 = g.latent2 + randNormal() * 0.5;
-    const row = featureCoefs.map(
-      (f) => f.base + f.c1 * latent1 + f.c2 * latent2 + randNormal() * f.noise
-    );
-    rawRows.push(row);
-    groupIndex.push(gi);
-  }
-});
-const nObs = rawRows.length;
-
-// --- Standardize (z-score) each feature — correlation-based PCA ------------
-const means = featureCoefs.map((_, k) => rawRows.reduce((s, r) => s + r[k], 0) / nObs);
-const stds = featureCoefs.map((_, k) => {
-  const variance = rawRows.reduce((s, r) => s + (r[k] - means[k]) ** 2, 0) / (nObs - 1);
-  return Math.sqrt(variance);
-});
-const standardized = rawRows.map((row) => row.map((v, k) => (v - means[k]) / stds[k]));
-
-// --- Correlation matrix ------------------------------------------------------
-const corr = Array.from({ length: nFeatures }, (_, i) =>
-  Array.from({ length: nFeatures }, (_, j) => {
-    let s = 0;
-    for (let o = 0; o < nObs; o++) s += standardized[o][i] * standardized[o][j];
-    return s / (nObs - 1);
-  })
-);
-
-// --- Jacobi eigenvalue decomposition (symmetric matrix) ---------------------
-function jacobiEigen(matrix, n) {
+// Plot: reads only data and the constants above
+// Jacobi eigenvalue decomposition of a symmetric matrix (no PCA in the core bundle)
+function jacobiEigen(matrix) {
+  const n = matrix.length;
   const A = matrix.map((row) => row.slice());
-  const V = Array.from({ length: n }, (_, i) =>
-    Array.from({ length: n }, (_, j) => (i === j ? 1 : 0))
-  );
+  const V = Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => (i === j ? 1 : 0)));
   for (let sweep = 0; sweep < 100; sweep++) {
     let off = 0;
     for (let p = 0; p < n; p++) for (let q = p + 1; q < n; q++) off += A[p][q] * A[p][q];
@@ -83,10 +65,9 @@ function jacobiEigen(matrix, n) {
       for (let q = p + 1; q < n; q++) {
         if (Math.abs(A[p][q]) < 1e-14) continue;
         const theta = (A[q][q] - A[p][p]) / (2 * A[p][q]);
-        const sign = theta >= 0 ? 1 : -1;
-        const tVal = sign / (Math.abs(theta) + Math.sqrt(theta * theta + 1));
-        const c = 1 / Math.sqrt(tVal * tVal + 1);
-        const s = tVal * c;
+        const tan = (theta >= 0 ? 1 : -1) / (Math.abs(theta) + Math.sqrt(theta * theta + 1));
+        const c = 1 / Math.sqrt(tan * tan + 1);
+        const s = tan * c;
         const app = A[p][p];
         const aqq = A[q][q];
         const apq = A[p][q];
@@ -113,11 +94,23 @@ function jacobiEigen(matrix, n) {
       }
     }
   }
-  const values = Array.from({ length: n }, (_, i) => A[i][i]);
-  return { values, vectors: V };
+  return { values: A.map((row, i) => row[i]), vectors: V };
 }
 
-const { values: eigenvalues, vectors: eigenvectors } = jacobiEigen(corr, nFeatures);
+// Complete cases only: a missing value drops its row from the decomposition
+const rows = data.filter((d) => FEATURES.every((f) => d[f] != null));
+const nObs = rows.length;
+const cultivars = [...new Set(rows.map((d) => d[CULTIVAR]))];
+
+// Standardize each feature (correlation-based PCA)
+const means = FEATURES.map((f) => rows.reduce((s, r) => s + r[f], 0) / nObs);
+const stds = FEATURES.map((f, k) => Math.sqrt(rows.reduce((s, r) => s + (r[f] - means[k]) ** 2, 0) / (nObs - 1)) || 1);
+const standardized = rows.map((r) => FEATURES.map((f, k) => (r[f] - means[k]) / stds[k]));
+
+const corr = FEATURES.map((_, i) =>
+  FEATURES.map((_, j) => standardized.reduce((s, z) => s + z[i] * z[j], 0) / (nObs - 1))
+);
+const { values: eigenvalues, vectors: eigenvectors } = jacobiEigen(corr);
 const order = eigenvalues.map((_, i) => i).sort((a, b) => eigenvalues[b] - eigenvalues[a]);
 const eigen1 = eigenvalues[order[0]];
 const eigen2 = eigenvalues[order[1]];
@@ -127,149 +120,127 @@ const totalVariance = eigenvalues.reduce((s, v) => s + v, 0);
 const pc1Pct = (eigen1 / totalVariance) * 100;
 const pc2Pct = (eigen2 / totalVariance) * 100;
 
-// --- Scores (observations projected onto PC1/PC2) --------------------------
-const scores = standardized.map((row) => [
-  row.reduce((s, v, k) => s + v * pc1Vec[k], 0),
-  row.reduce((s, v, k) => s + v * pc2Vec[k], 0),
-]);
+// Scores: observations projected onto PC1 / PC2
+const scores = standardized.map((z) => ({
+  x: z.reduce((s, v, k) => s + v * pc1Vec[k], 0),
+  y: z.reduce((s, v, k) => s + v * pc2Vec[k], 0),
+}));
 
-// --- Loadings (correlation between variable and component) -----------------
-const loadings = featureNames.map((name, k) => ({
+// Loadings: correlation of each variable with each component, one common scale factor
+const loadings = FEATURES.map((name, k) => ({
   name,
   x: pc1Vec[k] * Math.sqrt(eigen1),
   y: pc2Vec[k] * Math.sqrt(eigen2),
 }));
-
-// --- Scale loadings so arrows read alongside the score cloud ---------------
-const maxScoreAbs = Math.max(...scores.flat().map(Math.abs));
-const maxLoadingMag = Math.max(...loadings.map((l) => Math.hypot(l.x, l.y)));
-const loadingScale = (maxScoreAbs * 0.85) / maxLoadingMag;
-const scaledLoadings = loadings.map((l) => ({
-  name: l.name,
-  x: l.x * loadingScale,
-  y: l.y * loadingScale,
-}));
+const maxScoreAbs = Math.max(...scores.flatMap((s) => [Math.abs(s.x), Math.abs(s.y)]));
+const magnitudes = loadings.map((l) => Math.hypot(l.x, l.y));
+const loadingScale = (maxScoreAbs * 0.85) / Math.max(...magnitudes);
+const scaledLoadings = loadings.map((l) => ({ name: l.name, x: l.x * loadingScale, y: l.y * loadingScale }));
 const axisMax = Math.max(maxScoreAbs, loadingScale) * 1.2;
 
-// --- Dominant loading + its most-aligned cultivar (interpretive callout) ---
-const loadingMagnitudes = loadings.map((l) => Math.hypot(l.x, l.y));
-const dominantIdx = loadingMagnitudes.indexOf(Math.max(...loadingMagnitudes));
-const dominantUnit = {
-  x: loadings[dominantIdx].x / loadingMagnitudes[dominantIdx],
-  y: loadings[dominantIdx].y / loadingMagnitudes[dominantIdx],
-};
-const groupCentroids = groups.map((g, gi) => {
-  const groupScores = scores.filter((_, i) => groupIndex[i] === gi);
-  const n = groupScores.length;
-  return {
-    name: g.name,
-    meanX: groupScores.reduce((s, r) => s + r[0], 0) / n,
-    meanY: groupScores.reduce((s, r) => s + r[1], 0) / n,
-  };
+// Callout: the dominant loading and the cultivar whose centroid lies furthest along it
+const dominantIdx = magnitudes.indexOf(Math.max(...magnitudes));
+const dominantUnit = { x: loadings[dominantIdx].x / magnitudes[dominantIdx], y: loadings[dominantIdx].y / magnitudes[dominantIdx] };
+const alignedCultivar = cultivars
+  .map((c) => {
+    const own = scores.filter((_, i) => rows[i][CULTIVAR] === c);
+    const mx = own.reduce((s, p) => s + p.x, 0) / own.length;
+    const my = own.reduce((s, p) => s + p.y, 0) / own.length;
+    return { name: c, proj: mx * dominantUnit.x + my * dominantUnit.y };
+  })
+  .reduce((best, c) => (c.proj > best.proj ? c : best));
+
+// Unit circle of the correlation biplot, in the same scale as the arrows
+const circle = Array.from({ length: 73 }, (_, i) => [
+  loadingScale * Math.cos((i / 72) * 2 * Math.PI),
+  loadingScale * Math.sin((i / 72) * 2 * Math.PI),
+]);
+
+const axisStyle = (title) => ({
+  title: { text: title, style: { color: t.inkSoft, fontSize: "16px" } },
+  min: -axisMax,
+  max: axisMax,
+  startOnTick: false,
+  endOnTick: false,
+  lineWidth: 0,
+  tickLength: 0,
+  gridLineColor: t.grid,
+  gridLineWidth: 1,
+  gridLineDashStyle: "Dot",
+  labels: { style: { color: t.inkSoft, fontSize: "14px" } },
+  plotLines: [{ value: 0, color: t.inkSoft, width: 1.5, zIndex: 1 }],
 });
-const alignedGroup = groupCentroids.reduce((best, c) => {
-  const proj = c.meanX * dominantUnit.x + c.meanY * dominantUnit.y;
-  return proj > best.proj ? { name: c.name, proj } : best;
-}, { name: null, proj: -Infinity });
 
-// --- Group score series ------------------------------------------------------
-const seriesData = groups.map((g, gi) => ({
-  name: g.name,
-  type: "scatter",
-  color: t.palette[gi],
-  data: scores.filter((_, i) => groupIndex[i] === gi),
-  marker: { radius: 6, symbol: "circle" },
-}));
-
-// --- Chart -------------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "scatter",
     backgroundColor: "transparent",
     animation: false,
     style: { fontFamily: "inherit" },
     events: {
+      // Plot-area pixels are only known after layout: make one data unit the same length on both axes
+      // (round unit circle, true arrow angles), then give each arrow its head and a non-colliding label.
       load: function () {
         const chart = this;
         const xAxis = chart.xAxis[0];
         const yAxis = chart.yAxis[0];
-        const renderer = chart.renderer;
+        const ratio = yAxis.len / xAxis.len;
+        const xMax = ratio >= 1 ? axisMax : axisMax / ratio;
+        const yMax = ratio >= 1 ? axisMax * ratio : axisMax;
+        xAxis.setExtremes(-xMax, xMax, false);
+        yAxis.setExtremes(-yMax, yMax, false);
+        const pxPerUnit = xAxis.len / (2 * xMax);
 
-        // Reference unit circle (correlation biplot scaling)
-        const circlePoints = 72;
-        const circlePath = [];
-        for (let i = 0; i <= circlePoints; i++) {
-          const angle = (i / circlePoints) * 2 * Math.PI;
-          const px = xAxis.toPixels(loadingScale * Math.cos(angle), false);
-          const py = yAxis.toPixels(loadingScale * Math.sin(angle), false);
-          circlePath.push(i === 0 ? "M" : "L", px, py);
-        }
-        circlePath.push("Z");
-        renderer
-          .path(circlePath)
-          .attr({ stroke: t.inkSoft, "stroke-width": 1, "stroke-dasharray": "4,4", fill: "none", opacity: 0.5 })
-          .add();
-
-        // Loading vectors — arrows drawn from the origin
-        const originX = xAxis.toPixels(0, false);
-        const originY = yAxis.toPixels(0, false);
-
-        // Precompute label anchors, then resolve vertical collisions per side
-        // (right-side labels otherwise crowd together at mobile width).
-        const labelAnchors = scaledLoadings.map((l) => ({
-          x: xAxis.toPixels(l.x * 1.12, false),
-          y: yAxis.toPixels(l.y * 1.12, false),
-          align: l.x >= 0 ? "left" : "right",
-        }));
-        const minGap = 16;
-        ["left", "right"].forEach((side) => {
-          const group = labelAnchors
-            .map((a, idx) => ({ ...a, idx }))
-            .filter((a) => a.align === side)
-            .sort((a, b) => a.y - b.y);
-          for (let i = 1; i < group.length; i++) {
-            if (group[i].y - group[i - 1].y < minGap) {
-              group[i].y = group[i - 1].y + minGap;
-            }
-            labelAnchors[group[i].idx].y = group[i].y;
-          }
+        // Label slots in pixels, spread apart vertically per side of the origin
+        const slots = scaledLoadings.map((l, idx) => ({ idx, side: l.x >= 0 ? 1 : -1, y: -l.y * 1.12 * pxPerUnit }));
+        [1, -1].forEach((side) => {
+          const sorted = slots.filter((s) => s.side === side).sort((a, b) => a.y - b.y);
+          for (let i = 1; i < sorted.length; i++) sorted[i].y = Math.max(sorted[i].y, sorted[i - 1].y + 16);
         });
 
         scaledLoadings.forEach((l, idx) => {
-          const isDominant = idx === dominantIdx;
-          const strokeColor = isDominant ? t.amber : t.ink;
-          const strokeWidth = isDominant ? 3 : 2;
-
-          const tipX = xAxis.toPixels(l.x, false);
-          const tipY = yAxis.toPixels(l.y, false);
-          renderer
-            .path(["M", originX, originY, "L", tipX, tipY])
-            .attr({ stroke: strokeColor, "stroke-width": strokeWidth })
-            .add();
-
-          const angle = Math.atan2(tipY - originY, tipX - originX);
-          const headLen = isDominant ? 12 : 10;
-          const headAngle = 0.45;
-          const h1x = tipX - headLen * Math.cos(angle - headAngle);
-          const h1y = tipY - headLen * Math.sin(angle - headAngle);
-          const h2x = tipX - headLen * Math.cos(angle + headAngle);
-          const h2y = tipY - headLen * Math.sin(angle + headAngle);
-          renderer
-            .path(["M", h1x, h1y, "L", tipX, tipY, "L", h2x, h2y])
-            .attr({ stroke: strokeColor, "stroke-width": strokeWidth, fill: "none" })
-            .add();
-
-          const anchor = labelAnchors[idx];
-          renderer
-            .text(l.name, anchor.x, anchor.y)
-            .attr({ align: anchor.align })
-            .css({
-              color: isDominant ? t.amber : t.ink,
-              fontSize: "13px",
-              fontWeight: isDominant ? "700" : "600",
-            })
-            .add();
+          const series = chart.get("arrow-" + idx);
+          const angle = Math.atan2(-l.y, l.x);
+          const headLen = (idx === dominantIdx ? 14 : 11) / pxPerUnit;
+          const head = [-0.45, 0.45].map((da) => [
+            l.x - headLen * Math.cos(angle + da),
+            l.y + headLen * Math.sin(angle + da),
+          ]);
+          const slot = slots[idx];
+          const dy = slot.y + l.y * 1.12 * pxPerUnit;
+          series.setData(
+            [
+              [0, 0],
+              {
+                x: l.x,
+                y: l.y,
+                dataLabels: {
+                  enabled: true,
+                  format: l.name,
+                  align: slot.side > 0 ? "left" : "right",
+                  verticalAlign: "middle",
+                  x: slot.side * 8,
+                  y: dy,
+                  allowOverlap: true,
+                  crop: false,
+                  overflow: "allow",
+                  style: {
+                    color: idx === dominantIdx ? t.ink : t.inkSoft,
+                    fontSize: "14px",
+                    fontWeight: idx === dominantIdx ? "700" : "600",
+                    textOutline: "none",
+                  },
+                },
+              },
+              head[0],
+              [l.x, l.y],
+              head[1],
+            ],
+            false
+          );
         });
+        chart.redraw(false);
       },
     },
   },
@@ -284,57 +255,59 @@ Highcharts.chart("container", {
     style: { color: t.inkSoft, fontSize: "14px" },
   },
   caption: {
-    text:
-      "Strongest signal: " +
-      featureNames[dominantIdx] +
-      " loads most heavily, aligning most closely with " +
-      alignedGroup.name,
+    text: "Strongest signal: " + FEATURES[dominantIdx] + " loads most heavily, aligning most closely with " + alignedCultivar.name,
     align: "left",
-    style: { color: t.amber, fontSize: "13px", fontStyle: "italic" },
+    style: { color: t.inkSoft, fontSize: "14px", fontStyle: "italic" },
   },
-  xAxis: {
-    title: {
-      text: "PC1 (" + pc1Pct.toFixed(1) + "%)",
-      style: { color: t.inkSoft, fontSize: "16px" },
-    },
-    min: -axisMax,
-    max: axisMax,
-    lineWidth: 0,
-    tickLength: 0,
-    gridLineColor: t.grid,
-    gridLineWidth: 1,
-    gridLineDashStyle: "Dot",
-    labels: { style: { color: t.inkSoft, fontSize: "14px" } },
-    plotLines: [{ value: 0, color: t.inkSoft, width: 1.5, zIndex: 1 }],
-  },
-  yAxis: {
-    title: {
-      text: "PC2 (" + pc2Pct.toFixed(1) + "%)",
-      style: { color: t.inkSoft, fontSize: "16px" },
-    },
-    min: -axisMax,
-    max: axisMax,
-    lineWidth: 0,
-    tickLength: 0,
-    gridLineColor: t.grid,
-    gridLineWidth: 1,
-    gridLineDashStyle: "Dot",
-    labels: { style: { color: t.inkSoft, fontSize: "14px" } },
-    plotLines: [{ value: 0, color: t.inkSoft, width: 1.5, zIndex: 1 }],
-  },
+  xAxis: axisStyle("PC1 (" + pc1Pct.toFixed(1) + "%)"),
+  yAxis: axisStyle("PC2 (" + pc2Pct.toFixed(1) + "%)"),
   legend: {
     enabled: true,
     verticalAlign: "bottom",
+    title: { text: CULTIVAR, style: { color: t.inkSoft, fontSize: "14px", fontWeight: "600" } },
     itemStyle: { color: t.inkSoft, fontSize: "14px" },
     itemHoverStyle: { color: t.ink },
   },
   tooltip: { enabled: false },
   plotOptions: {
-    scatter: {
-      animation: false,
-      states: { hover: { enabled: false } },
-    },
+    scatter: { animation: false, states: { hover: { enabled: false } } },
     series: { animation: false },
   },
-  series: seriesData,
+  series: [
+    ...cultivars.map((c, ci) => ({
+      type: "scatter",
+      name: c,
+      color: t.palette[ci % t.palette.length],
+      zIndex: 2,
+      data: scores.filter((_, i) => rows[i][CULTIVAR] === c),
+      marker: { radius: 6, symbol: "circle", lineWidth: 0 },
+    })),
+    {
+      type: "line",
+      name: "Unit circle",
+      color: t.inkSoft,
+      lineWidth: 1,
+      dashStyle: "Dash",
+      opacity: 0.6,
+      zIndex: 1,
+      showInLegend: false,
+      enableMouseTracking: false,
+      cropThreshold: Infinity,
+      marker: { enabled: false },
+      data: circle,
+    },
+    ...scaledLoadings.map((l, idx) => ({
+      type: "line",
+      id: "arrow-" + idx,
+      name: l.name,
+      color: idx === dominantIdx ? t.ink : t.inkSoft,
+      lineWidth: idx === dominantIdx ? 3.5 : 2,
+      zIndex: 3,
+      showInLegend: false,
+      enableMouseTracking: false,
+      cropThreshold: Infinity,
+      marker: { enabled: false },
+      data: [[0, 0], [l.x, l.y]],
+    })),
+  ],
 });
