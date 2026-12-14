@@ -1,12 +1,15 @@
 // anyplot.ai
 // density-rug: Density Plot with Rug Marks
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 90/100 | Created: 2026-09-02
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 83/100 | Updated: 2026-12-14
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic, LCG-seeded Box-Muller) ----------------
+// Columns: set these to your data's column names
+const VALUE = "Reaction Time (ms)"; // role: values
+
+// Data
 const makeLcg = (seed) => {
   let state = seed >>> 0;
   return () => {
@@ -23,14 +26,18 @@ const gaussian = () => {
 
 // Reaction times (ms) from a lexical-decision task: a fast majority group
 // plus a slower, more variable tail group — a realistic bimodal shape.
-const reactionTimes = [];
+const sample = [];
 for (let i = 0; i < 150; i++) {
   const isSlowGroup = rand() < 0.3;
   const mean = isSlowGroup ? 485 : 320;
   const spread = isSlowGroup ? 55 : 38;
-  reactionTimes.push(Math.round(mean + gaussian() * spread));
+  sample.push(Math.round(mean + gaussian() * spread));
 }
-reactionTimes.sort((a, b) => a - b);
+sample.sort((a, b) => a - b);
+const data = sample.map((v) => ({ [VALUE]: v }));
+
+// Plot: reads only data and the constants above
+const reactionTimes = data.map((d) => d[VALUE]).filter((v) => v != null);
 
 // --- Kernel density estimation (Gaussian kernel, Silverman bandwidth) ------
 const n = reactionTimes.length;
@@ -81,7 +88,7 @@ Highcharts.chart("container", {
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
   xAxis: {
-    title: { text: "Reaction Time (ms)", style: { color: t.inkSoft, fontSize: "16px" } },
+    title: { text: VALUE, style: { color: t.inkSoft, fontSize: "16px" } },
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     gridLineColor: t.grid,
