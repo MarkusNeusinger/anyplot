@@ -1,7 +1,7 @@
 // anyplot.ai
 // gauge-basic: Basic Gauge Chart
 // Library: highcharts 12.6.0 | JavaScript 22.23.0
-// Quality: 91/100 | Created: 2026-06-30
+// Quality: pending | Created: 2026-06-30
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
