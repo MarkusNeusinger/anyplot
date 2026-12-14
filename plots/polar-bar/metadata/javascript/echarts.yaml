@@ -2,9 +2,9 @@ library: echarts
 language: javascript
 specification_id: polar-bar
 created: '2026-09-05T11:11:43Z'
-updated: '2026-12-14T16:19:08Z'
+updated: '2026-12-14T16:27:25Z'
 generated_by: claude-sonnet
-workflow_run: 49331585708
+workflow_run: 49333382958
 issue: 2693
 language_version: 22.23.5
 library_version: 6.1.0
@@ -12,38 +12,41 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/polar-bar
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/polar-bar/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/polar-bar/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/polar-bar/javascript/echarts/plot-dark.html
-quality_score: 80
+quality_score: 81
 review:
   strengths:
-  - Full 16-point compass, clockwise with N on top, every direction labelled at the
-    rim, five stacked speed bins in the same order in every bar.
+  - Full 16-point compass, clockwise, every direction labelled at the rim, with five
+    stacked wind-speed bins in the same order in every bar and one legend entry per
+    bin.
+  - Zero-valued segments now draw nothing, so each stacked segment's radial length
+    is its own value (calm directions end in their 15-20 kt band).
+  - The rose fills the square canvas (radius 73%) with the legend and title clear
+    of it, and the radial scale starts at zero with value rings every 10 h up to a
+    limit derived from the tallest stack.
   - 'Imprint palette in canonical order with #009E73 as the innermost 0-5 kt bin,
     identical data colors in both themes, and theme-correct chrome throughout.'
-  - Radial limit derived from the tallest stack and every series built from the record
-    array, so the chart follows the data rather than hard-coded limits.
-  - Neutral, plausible meteorological dataset with prevailing westerlies and a secondary
-    southerly lobe.
+  - 'Idiomatic ECharts polar route: bar series with coordinateSystem ''polar'' and
+    a shared stack on a category angleAxis, every series built from the record array.'
   weaknesses:
-  - 'SC-03 (both): the zero-valued 20+ kt segments of N, NNE, NE, ENE, E, ESE, SE,
-    SSE, S and NNW are drawn as visible red bands about 5 px deep, which shows wind
-    the data does not have and breaks C4 (each segment''s radial length its own value)
-    → zero segments draw nothing (0 px). Likely cause: barMinHeight: 5 on every bar
-    series; drop it or pass null for zero values.'
+  - 'SC-03 (both): every compass direction sits half a band clockwise of its bearing:
+    N is centred at about 11° with the 12 o''clock spoke falling on the NNW/N boundary,
+    E at about 101°, S at about 191° → centre each direction on its bearing (N straight
+    up, 0° offset; −11.25° rotation). Likely cause: angleAxis startAngle: 90 with
+    a category axis, which puts band edges, not band centres, on the compass points;
+    use startAngle: 90 + 180 / directions.length.'
   - 'DE-03 (both): the amber prevailing-sector wedge runs from the middle of the SW
-    bar to the middle of the W bar, offset by half a band, so it cuts both bars in
-    half instead of framing the peak sector → shift both edges by half a band so they
-    fall on band boundaries. Likely cause: sectorStart = peak - 1.5 and sectorEnd
-    = peak + 0.5 passed to api.coord, which maps an index to its band''s centre.'
-  - 'VQ-05 (both): the polar area spans about 62% of the canvas width and leaves an
-    empty band of roughly 330 px between the title and the rose → enlarge the rose
-    to about 72-75% (+10 to +13 points). Likely cause: polar.radius: "62%".'
+    bar to the middle of the WNW bar, centred on the WSW/W boundary instead of on
+    WSW, so its edges cut the SW and WNW bars in half instead of framing whole bands
+    → edges on band boundaries around the peak (shift both by half a band). Likely
+    cause: sectorStart = peak - 1 and sectorEnd = peak + 2 passed to api.coord, which
+    maps a category index to its band centre.'
   - 'Suggestion: lighter angle spokes would let the grid recede further on the sparse
     eastern side.'
   image_description: |-
     Light render (plot-light.png):
       Background: Warm off-white, matching #FAF8F1 — not pure white.
-      Chrome: Title "polar-bar · javascript · echarts · anyplot.ai" centred at the top in dark ink. Radial axis name "Hours observed" and ring values 20-60 in soft ink along the 12 o'clock spoke; 16 compass labels (N … NNW) around the rim; legend with five swatches (0-5 kt … 20+ kt) at the bottom. All readable. The rose takes about 62% of the width, with a wide empty band between the title and the rose.
-      Data: Stacked polar bars per direction, innermost #009E73 (0-5 kt), then lavender, blue, ochre and red outward. WSW is the longest stack (about 58 h), with SW and W next. A pale amber wedge sits behind the SW-WSW sector, running from the middle of the SW bar to the middle of the W bar. Calm directions (N, NE, E, SE …) show a thin red outer band although their 20+ kt value is zero.
+      Chrome: Title "polar-bar · javascript · echarts · anyplot.ai" centred at the top in dark ink. Radial axis name "Hours observed" and ring values 20-60 in soft ink along the 12 o'clock spoke; 16 compass labels (N … NNW) around the rim, each centred half a band clockwise of its bearing (N at about 11°); legend with five rounded swatches (0-5 kt … 20+ kt) at the bottom. The rose spans about 73% of the canvas width. All text readable.
+      Data: Stacked polar bars per direction, innermost #009E73 (0-5 kt), then lavender, blue, ochre and red outward. WSW is the longest stack (58 h), SW and W next; calm north-east to south-east directions are short and end in their ochre 15-20 kt band (no false red bands). A pale amber wedge sits behind the western sector, from the middle of the SW bar to the middle of the WNW bar.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -53,7 +56,7 @@ review:
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -61,22 +64,22 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes set explicitly (title 22, legend 15, compass labels
-          14, radial ticks 13); every label reads clearly in both themes
+        comment: Font sizes set explicitly (title 22, legend 15, compass 14, radial
+          13); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Compass labels, radial ticks, the axis name and the legend sit clear
-          of each other and of the bars
+        comment: Compass labels, ring values, axis name and legend clear of each other
+          and of the bars
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Stacked segments and legend swatches are clearly visible in both
-          themes; thin calm-direction segments are permitted by the spec
+        comment: Stacked segments and legend swatches clearly visible in both themes;
+          thin calm-direction segments are permitted by the spec
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -85,11 +88,11 @@ review:
         comment: Imprint palette, CVD-safe, no red-green-only signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: The polar area uses only about 62% of the canvas width and leaves
-          a wide empty band between the title and the rose (defect line)
+        passed: true
+        comment: Rose at radius 73% fills the square canvas with title and legend
+          clear
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -101,8 +104,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, Imprint canonical order, #FAF8F1 / #1A1A17
-          surfaces, theme-correct chrome in both renders'
+        comment: 'First series #009E73, canonical Imprint order, #FAF8F1 / #1A1A17
+          surfaces, theme-correct chrome'
     design_excellence:
       score: 8
       max: 20
@@ -111,21 +114,21 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
+        passed: false
         comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
-        passed: true
+        passed: false
         comment: Token grid rings and spokes; no refinement beyond the style guide
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: The amber prevailing-sector wedge is offset by half a band and cuts
-          the SW and W bars in half, so it earns no focal-point credit (defect line)
+        comment: The amber prevailing-sector wedge is offset half a band and cuts
+          the SW and WNW bars in half, so it earns no focal-point credit (defect line)
     spec_compliance:
       score: 14
       max: 15
@@ -141,15 +144,16 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 16 compass directions in clockwise order with N on top, labels at
-          the rim, concentric value rings, stacked speed bins in a legend (C1-C5)
+        comment: 'C1-C5 met: bars from the centre on a zero-based scale, 16 directions
+          of one width labelled at the rim, value rings, stacked bins in a fixed order
+          with a legend'
       - id: SC-03
         name: Data Mapping
         score: 2
         max: 3
         passed: false
-        comment: 'barMinHeight: 5 draws zero-valued 20+ kt segments as red bands on
-          N, NNE, NE and other calm directions (defect line)'
+        comment: Zero segments now draw nothing, but every direction is centred half
+          a band clockwise of its compass bearing (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -171,14 +175,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Neutral meteorological wind-rose scenario with prevailing westerlies
+        comment: Neutral meteorological wind rose with prevailing westerlies and a
+          southerly lobe
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Hour counts per direction and bin are plausible; tallest stack (WSW,
-          58 h) reads correctly against the 60 ring. No Check values in the spec
+        comment: Plausible hour counts; WSW stack (58 h) reads correctly against the
+          60 ring. No Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -222,29 +227,28 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
-        comment: 'Polar coordinateSystem bar series with stack and a category angleAxis:
+        passed: false
+        comment: 'Polar coordinateSystem bar series with stack on a category angleAxis:
           the standard route, nothing beyond it'
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
-        passed: true
+        passed: false
         comment: Nothing beyond what the library prompt mandates; the custom renderItem
           wedge is an annotation layer and earns no credit
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-14T16:15:03Z'
+  rendered_at: '2026-12-14T16:23:12Z'
 impl_tags:
   dependencies: []
   techniques:
   - polar-projection
   - layer-composition
-  - html-export
   patterns:
-  - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
   - alpha-blending
+  - grid-styling
