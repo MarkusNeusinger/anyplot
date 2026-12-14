@@ -4,18 +4,7 @@
 // Quality: 84/100 | Updated: 2026-12-14
 //# anyplot-orientation: landscape
 
-const THEME = window.ANYPLOT_THEME;
 const t = window.ANYPLOT_TOKENS;
-
-// Diverging red-to-blue scheme from the Imprint palette (red = disagree, blue = agree).
-const RED = "#AE3030";
-const BLUE = "#4467A3";
-// Opaque tints (55% of the color over white): plain hex values, so they stay
-// identical in the light and dark themes (an alpha blend would not).
-const RED_SOFT = "#D28D8D";
-const BLUE_SOFT = "#98ABCC";
-// Theme-adaptive muted anchor for the neutral category (style guide, semantic anchors).
-const NEUTRAL = THEME === "dark" ? "#A8A79F" : "#6B6A63";
 
 // Constants
 const MIN_LABEL_SHARE = 6; // segments narrower than this many percent get no label
@@ -59,8 +48,26 @@ const LABEL_STYLE = {
   fontSize: "13px",
   fontWeight: "600",
   color: "#FFFFFF",
-  textOutline: "1px contrast",
+  textOutline: "none",
 };
+
+// Five ordered Likert levels as discrete steps of the imprint_div marks ramp
+// (red pole -> grey midpoint -> blue pole, the theme's stops come from the tokens).
+const hexToRgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const rampAt = (stops, x) => {
+  const i = Math.max(0, Math.min(stops.length - 2, stops.filter((s) => s[0] <= x).length - 1));
+  const [p0, c0] = stops[i];
+  const [p1, c1] = stops[i + 1];
+  const f = (x - p0) / (p1 - p0);
+  const [a, b] = [hexToRgb(c0), hexToRgb(c1)];
+  return "#" + a.map((v, k) => Math.round(v + (b[k] - v) * f).toString(16).padStart(2, "0")).join("");
+};
+const [RED, RED_SOFT, NEUTRAL, BLUE_SOFT, BLUE] = [0, 0.25, 0.5, 0.75, 1].map((x) => rampAt(t.divMarks, x));
+
+// Value-axis range fitted to the data: the longest left and right reach, rounded up to 10.
+const reach = (d, cols) => cols.reduce((sum, c) => sum + (d[c] ?? 0), 0) + (d[NEUTRAL_LEVEL] ?? 0) / 2;
+const axisMin = -Math.ceil(Math.max(...data.map((d) => reach(d, [STRONGLY_DISAGREE, DISAGREE]))) / 10) * 10;
+const axisMax = Math.ceil(Math.max(...data.map((d) => reach(d, [AGREE, STRONGLY_AGREE]))) / 10) * 10;
 
 // Highcharts stacks each subsequent same-signed series CLOSER to zero than the
 // one before it, so the array order (per sign) is farthest-from-zero first:
@@ -126,9 +133,11 @@ Highcharts.chart("container", {
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
   },
   yAxis: {
-    min: -100,
-    max: 100,
-    tickInterval: 25,
+    min: axisMin,
+    max: axisMax,
+    startOnTick: false,
+    endOnTick: false,
+    tickInterval: 20,
     gridLineColor: t.grid,
     title: {
       text: "Share of responses",
