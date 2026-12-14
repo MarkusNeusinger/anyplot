@@ -76,6 +76,7 @@ const yTickInterval = niceStep(maxDensity / 5);
 
 // --- Chart -------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     backgroundColor: "transparent",
     animation: false,
