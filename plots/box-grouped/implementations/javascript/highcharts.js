@@ -5,7 +5,7 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
+// Helpers: seeded generator, normal draw, quantile
 function makeLcg(seed) {
   let state = seed >>> 0;
   return function lcg() {
@@ -13,42 +13,6 @@ function makeLcg(seed) {
     return state / 4294967296;
   };
 }
-const rand = makeLcg(42);
-
-function randNormal(mean, std) {
-  const u1 = Math.max(rand(), 1e-9);
-  const u2 = rand();
-  const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-  return mean + z * std;
-}
-
-const departments = ["Engineering", "Sales", "Support", "Operations"];
-const levels = ["Junior", "Mid-level", "Senior"];
-
-// Baseline productivity score per department, plus a per-level offset and
-// spread — seniority raises the median and tightens the spread.
-const deptBase = { Engineering: 58, Sales: 66, Support: 60, Operations: 63 };
-const levelOffset = { Junior: 0, "Mid-level": 12, Senior: 21 };
-const levelStd = { Junior: 10, "Mid-level": 8.5, Senior: 6.5 };
-const sampleSize = 45;
-
-const rawSamples = departments.map((dept) =>
-  levels.map((level) => {
-    const mean = deptBase[dept] + levelOffset[level];
-    const std = levelStd[level];
-    const values = [];
-    for (let j = 0; j < sampleSize; j++) {
-      values.push(Math.round(randNormal(mean, std) * 10) / 10);
-    }
-    return values;
-  })
-);
-
-// A few realistic outliers: a struggling senior, a standout junior.
-rawSamples[0][2].push(94.2);
-rawSamples[1][0].push(91.5);
-rawSamples[2][1].push(35.8);
-rawSamples[3][2].push(45.1);
 
 function quantile(sorted, q) {
   const pos = (sorted.length - 1) * q;
@@ -59,9 +23,48 @@ function quantile(sorted, q) {
     : sorted[base];
 }
 
-const boxStats = rawSamples.map((deptSamples) =>
-  deptSamples.map((values) => {
-    const sorted = values.slice().sort((a, b) => a - b);
+// Columns: set these to your data's column names
+const DEPARTMENT = "Department"; // role: category
+const LEVEL = "Experience Level"; // role: subcategory
+const SCORE = "Productivity Score"; // role: value
+
+// Data: replace this block with your own records, one object per row
+const rand = makeLcg(42);
+const randNormal = (mean, std) => {
+  const u1 = Math.max(rand(), 1e-9);
+  const u2 = rand();
+  return mean + Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2) * std;
+};
+// Baseline per department, plus a per-level offset and spread: seniority
+// raises the median and tightens the spread.
+const deptBase = { Engineering: 58, Sales: 66, Support: 60, Operations: 63 };
+const levelOffset = { Junior: 0, "Mid-level": 12, Senior: 21 };
+const levelStd = { Junior: 10, "Mid-level": 8.5, Senior: 6.5 };
+const data = [];
+for (const dept of Object.keys(deptBase)) {
+  for (const level of Object.keys(levelOffset)) {
+    for (let j = 0; j < 45; j++) {
+      const score = Math.round(randNormal(deptBase[dept] + levelOffset[level], levelStd[level]) * 10) / 10;
+      data.push({ [DEPARTMENT]: dept, [LEVEL]: level, [SCORE]: score });
+    }
+  }
+}
+// A few realistic outliers: a struggling senior, a standout junior.
+data.push({ [DEPARTMENT]: "Engineering", [LEVEL]: "Senior", [SCORE]: 94.2 });
+data.push({ [DEPARTMENT]: "Sales", [LEVEL]: "Junior", [SCORE]: 91.5 });
+data.push({ [DEPARTMENT]: "Support", [LEVEL]: "Mid-level", [SCORE]: 35.8 });
+data.push({ [DEPARTMENT]: "Operations", [LEVEL]: "Senior", [SCORE]: 45.1 });
+
+// Plot: reads only data and the constants above
+const departments = [...new Set(data.map((d) => d[DEPARTMENT]))];
+const levels = [...new Set(data.map((d) => d[LEVEL]))];
+
+const boxStats = departments.map((dept) =>
+  levels.map((level) => {
+    const sorted = data
+      .filter((d) => d[DEPARTMENT] === dept && d[LEVEL] === level && d[SCORE] != null)
+      .map((d) => d[SCORE])
+      .sort((a, b) => a - b);
     const q1 = quantile(sorted, 0.25);
     const median = quantile(sorted, 0.5);
     const q3 = quantile(sorted, 0.75);
@@ -69,25 +72,23 @@ const boxStats = rawSamples.map((deptSamples) =>
     const lowFence = q1 - 1.5 * iqr;
     const highFence = q3 + 1.5 * iqr;
     const inFence = sorted.filter((v) => v >= lowFence && v <= highFence);
-    const outliers = sorted.filter((v) => v < lowFence || v > highFence);
     return {
       q1,
       median,
       q3,
       whiskerLow: Math.min(...inFence),
       whiskerHigh: Math.max(...inFence),
-      outliers,
+      outliers: sorted.filter((v) => v < lowFence || v > highFence),
     };
   })
 );
 
-const allValues = rawSamples.flat(2);
+const allValues = data.map((d) => d[SCORE]).filter((v) => v != null);
 const valueRange = Math.max(...allValues) - Math.min(...allValues);
 const yPad = valueRange * 0.06;
 const yMin = Math.min(...allValues) - yPad;
 const yMax = Math.max(...allValues) + yPad;
 
-// --- Chart -------------------------------------------------------------------
 let customGroup = null;
 
 function drawLine(renderer, group, x1, y1, x2, y2, color, width) {
@@ -98,6 +99,7 @@ function drawLine(renderer, group, x1, y1, x2, y2, color, width) {
 }
 
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     backgroundColor: "transparent",
     animation: false,
@@ -186,7 +188,7 @@ Highcharts.chart("container", {
   },
   xAxis: {
     categories: departments,
-    title: { text: "Department", style: { color: t.inkSoft, fontSize: "16px" } },
+    title: { text: DEPARTMENT, style: { color: t.inkSoft, fontSize: "16px" } },
     lineWidth: 1,
     lineColor: t.grid,
     tickWidth: 0,
@@ -197,14 +199,14 @@ Highcharts.chart("container", {
     max: yMax,
     startOnTick: false,
     endOnTick: false,
-    title: { text: "Productivity Score", style: { color: t.inkSoft, fontSize: "16px" } },
+    title: { text: SCORE, style: { color: t.inkSoft, fontSize: "16px" } },
     gridLineColor: t.grid,
     lineWidth: 0,
     tickWidth: 0,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
   },
   legend: {
-    title: { text: "Experience Level", style: { color: t.inkSoft, fontSize: "14px" } },
+    title: { text: LEVEL, style: { color: t.inkSoft, fontSize: "14px" } },
     itemStyle: { color: t.inkSoft, fontSize: "14px" },
     itemHoverStyle: { color: t.ink },
   },
@@ -212,7 +214,6 @@ Highcharts.chart("container", {
   plotOptions: {
     series: { animation: false },
     column: {
-      opacity: 0,
       borderWidth: 0,
       enableMouseTracking: false,
       states: { hover: { enabled: false } },
@@ -221,7 +222,8 @@ Highcharts.chart("container", {
   series: levels.map((level, k) => ({
     type: "column",
     name: level,
-    color: t.palette[k % t.palette.length],
+    color: "transparent",
+    legendSymbolColor: t.palette[k % t.palette.length],
     data: boxStats.map((deptStats) => deptStats[k].median),
     showInLegend: true,
   })),
