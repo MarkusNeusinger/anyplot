@@ -68,7 +68,7 @@ const centerStart = 3 + 6 * 7;
 const endStart = modules.length - 3;
 const isGuard = (i) => i < 3 || (i >= centerStart && i < centerStart + 5) || i >= endStart;
 const DIGIT_HEIGHT = 1.0;
-const GUARD_HEIGHT = 1.15;
+const GUARD_HEIGHT = 1.2;
 const MAX_HEIGHT = GUARD_HEIGHT;
 
 const barData = modules.map((bit, i) => {
@@ -100,7 +100,7 @@ Highcharts.chart("container", {
     plotBorderWidth: 0,
     plotShadow: false,
     animation: false,
-    marginBottom: 90,
+    marginBottom: 50,
     style: { fontFamily: "inherit" },
   },
   credits: { enabled: false },
@@ -128,6 +128,7 @@ Highcharts.chart("container", {
       pointPadding: 0,
       groupPadding: 0,
       borderWidth: 0,
+      borderRadius: 0,
       pointRange: 1,
       animation: false,
     },
@@ -159,10 +160,10 @@ Highcharts.chart("container", {
         crop: false,
         overflow: "allow",
         verticalAlign: "bottom",
-        y: 34,
+        y: -4,
         align: "center",
         style: {
-          color: t.inkSoft,
+          color: BARCODE_INK,
           fontSize: "20px",
           fontWeight: "500",
           textOutline: "none",
