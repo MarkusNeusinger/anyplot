@@ -2,9 +2,9 @@ library: highcharts
 language: javascript
 specification_id: frontier-efficient
 created: '2026-09-02T01:07:41Z'
-updated: '2026-12-14T22:18:15Z'
+updated: '2026-12-14T22:26:10Z'
 generated_by: claude-sonnet
-workflow_run: 49404666804
+workflow_run: 49407289226
 issue: 3342
 language_version: 22.23.5
 library_version: 13.1.1
@@ -12,48 +12,36 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/frontier-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/frontier-efficient/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/frontier-efficient/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/frontier-efficient/javascript/highcharts/plot-dark.html
-quality_score: 82
+quality_score: 86
 review:
   strengths:
-  - 'Clear hierarchy: thick #009E73 spline frontier above a dashed CML, with distinct
-    triangle and diamond markers labelled Min Variance and Max Sharpe'
-  - Sharpe-ratio cloud uses the theme's Imprint marks stops (t.seqMarks), readable
-    in both themes
-  - Theme-adaptive chrome via tokens and Highcharts 13 palette.colorScheme; both renders
-    fully legible
+  - Frontier computed as the upper concave hull of the sample, so it runs along the
+    upper left edge of the cloud and the CML touches it only at the Max Sharpe portfolio
+  - 'Sharpe coloring keyed by Highcharts'' own legend: one scatter series per Sharpe
+    bin on the theme''s t.seqMarks stops, readable in both themes'
+  - 'Clear hierarchy: thick #009E73 frontier above a dashed CML, with outlined triangle
+    and diamond labelled Min Variance and Max Sharpe'
+  - Theme-adaptive chrome via tokens and palette.colorScheme; both renders fully legible
   - Correct portfolio math (covariance from correlation and volatility, Sharpe ratio,
     tangency CML) with a fixed-seed LCG
   - Custom tooltip pointFormatter exposes risk, return and Sharpe ratio per portfolio
     in the HTML view
-  - Role constants and a single data block make the file adaptable to real portfolio
-    data
   weaknesses:
-  - 'SC-04 (both): the Sharpe-ratio point colors have no color key; the subtitle only
-    states "0.17 low → 0.54 high" in text, so a reader cannot map a color to a value
-    (C3) → a color bar. Likely cause: per-point colors without colorAxis (library
-    prompt: colorAxis = { stops: t.seqMarks }).'
-  - 'SC-02 (both): the capital market line touches or grazes the frontier at several
-    points (about 8.4 %, 9.6 % and 11.8 % risk), not only at the tangency portfolio,
-    because the frontier is the jagged sorted-maximum envelope of the sample drawn
-    as a spline (C5) → a concave frontier the line meets only at Max Sharpe. Likely
-    cause: the frontier loop keeps every return increase instead of the upper concave
-    hull, and type "spline" smooths its steps.'
-  - 'CQ-04 (code): lines 89–100 and 106 interpolate the ramp by hand (rampColor) →
-    colorAxis: { stops: t.seqMarks, min, max } with colorKey: "sharpe" computes it.
-    Likely cause: per-point color strings instead of the native color axis.'
-  - 'Suggestion: drop the per-band marker radius switch (3 px in the core, 4 px elsewhere):
-    the size difference encodes nothing a reader can decode.'
+  - 'Suggestion: drop the per-band marker radius switch (3 px in the risk core, 4
+    px elsewhere): the size difference encodes nothing a reader can decode.'
+  - 'Suggestion: nudge the Min Variance label a few pixels further below its triangle;
+    the text top nearly touches the marker.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: dark title "frontier-efficient · javascript · highcharts · anyplot.ai", soft subtitle with the Sharpe range (0.17 low → 0.54 high), axis titles "Risk (Annualized Std. Dev., %)" and "Expected Return (Annualized, %)", percent ticks 0-17 % and 0-13 %, unboxed bottom legend; all readable.
-      Data: ~400 portfolio points ramping from green (low Sharpe, right) to dark navy (high Sharpe, left); thick #009E73 spline frontier from Min Variance (~5.4 %, 4.1 %) to ~15.1 %, 8.7 %; dashed ochre CML from 2 % at zero risk through the Max Sharpe diamond (~6.7 %, 5.65 %); purple triangle and blue diamond with bold labels.
+      Chrome: dark title "frontier-efficient · javascript · highcharts · anyplot.ai", soft subtitle "Simulated 6-asset universe · point color encodes the Sharpe ratio", axis titles "Risk (Annualized Std. Dev., %)" and "Expected Return (Annualized, %)", percent ticks 0-17 % and 0-13 %, unboxed bottom legend with five Sharpe bins, frontier, CML and the two key portfolios; all readable.
+      Data: ~400 portfolio dots in five ramp steps (green-teal low Sharpe at right to dark navy high Sharpe at left); thick #009E73 concave polyline frontier from the Min Variance triangle (5.4 %, 4.05 %) to (15.1 %, 8.7 %); dashed ochre CML from 2 % at zero risk through the Max Sharpe diamond (6.7 %, 5.65 %), above the frontier elsewhere; purple triangle and blue diamond with ink outlines and bold labels.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, subtitle, axis titles, ticks and legend in light ink; no dark-on-dark text.
-      Data: categorical colors (green frontier, ochre CML, purple triangle, blue diamond) identical to light; the cloud uses the dark marks stops (olive → green → pale blue), so the dense core reads well.
+      Chrome: title, subtitle, axis titles, ticks, legend and point labels in light ink; no dark-on-dark text.
+      Data: frontier green, CML ochre, purple triangle and blue diamond identical to light; the Sharpe bins use the dark marks stops (dark green -> pale blue), dense core clearly readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -65,50 +53,54 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22px, axis titles 16px, ticks/legend/labels 14px per the library
-          prompt; all text readable in both themes
+        comment: Title 22px, axis titles 16px, ticks, legend and point labels 14px;
+          every text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; Max Sharpe and Min Variance labels sit clear
-          of the marks and the cloud
+        comment: No text collisions; Max Sharpe label sits above its diamond, Min
+          Variance below its triangle, both clear of the cloud
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Dense core readable with smaller markers at opacity 0.7 in both themes;
-          legend glyphs visible
+        comment: 400 points at 3-4 px with opacity 0.7 keep the dense core readable;
+          frontier 3.5 px and key markers at radius 9 with ink outline stand out;
+          legend glyphs visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Ramp varies in hue and lightness; categorical markers use distinct
-          shapes as well as colors
+        comment: Ramp varies in lightness as well as hue; the two key portfolios differ
+          in shape (triangle, diamond) as well as color; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the 3200x1800 canvas; legend and title fit, nothing clipped
+        comment: Plot area fills the 3200x1800 canvas; title, subtitle and bottom
+          legend fit with nothing clipped; x from 0 is needed for the CML intercept
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles with units (annualized %)
+        comment: 'Descriptive axis titles with units: Risk (Annualized Std. Dev.,
+          %), Expected Return (Annualized, %)'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Frontier #009E73, Imprint positions for CML/markers; cloud uses
-          t.seqMarks, the theme''s marks stops; backgrounds correct'
+        comment: 'Frontier #009E73; CML, triangle and diamond on Imprint positions
+          4, 2, 3; the Sharpe cloud on t.seqMarks, the theme''s marks stops; backgrounds
+          #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 9
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -116,23 +108,24 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: Style-guide baseline with a clear line/marker hierarchy; nothing
-          beyond the baseline
+        comment: Style-guide baseline with a clean line/marker hierarchy; nothing
+          beyond it
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Deliberate z-order (markers over frontier over CML over cloud) and
-          an unboxed bottom legend keep the plot clean
+        comment: Deliberate z-order (key markers over frontier over CML over cloud),
+          ink-outlined markers and an unboxed bottom legend keep the plot clean
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Shows what the Notes ask; no hierarchy chosen beyond them
+        comment: Bold labels make Min Variance and Max Sharpe the focal points; the
+          high-Sharpe core reads darkest/lightest toward the frontier
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -140,28 +133,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct efficient-frontier scatter plus frontier curve
+        comment: 'Correct efficient-frontier plot: scatter cloud plus frontier curve'
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Frontier, cloud, min-variance and max-Sharpe markers and the optional
-          CML present; the CML meets the jagged sample frontier at several points,
-          not only at the tangency (C5, defect line)
+        passed: true
+        comment: Frontier, cloud, Min Variance and Max Sharpe markers and the optional
+          CML present; the frontier is the upper concave hull, so the CML touches
+          it at the tangency portfolio and lies above it elsewhere (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Risk on x, return on y; every portfolio at its own value
+        comment: Risk on x, return on y; every portfolio at its own value; x and y
+          from 0 so the CML's risk-free intercept is on the axes
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title matches the mandated format; legend entries match; the Sharpe
-          color has no color key, only a text range in the subtitle (defect line)
+        passed: true
+        comment: 'Title matches the mandated format; the Sharpe coloring has a key:
+          five legend entries Sharpe 0.17-0.25 ... 0.47-0.54; other legend entries
+          match their series'
     data_quality:
       score: 15
       max: 15
@@ -171,23 +166,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Frontier, suboptimal cloud, both key portfolios and CML all shown
+        comment: Frontier, suboptimal cloud below it, both key portfolios and the
+          optional CML all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible 6-asset universe (equity, bond, REIT, commodity-like return/volatility
-          and correlations)
+        comment: Plausible long-only 6-asset universe with realistic volatilities,
+          returns and correlations; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Returns 4-9% and volatilities 5-18% are realistic; no Check values
-          in the Notes
+        comment: Returns 4-9 % and volatilities 5-18 % are realistic; Sharpe ratios
+          0.17-0.54 with a 2 % risk-free rate; no Check values in the Notes
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -195,7 +191,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Reads top to bottom; only short helpers above their first use
+        comment: 'Reads top to bottom: constants, data block, derived values, chart;
+          only short helpers (round2, rampColor) above their first use'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -207,20 +204,21 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports; only the Highcharts global
+        comment: No imports; only the Highcharts global and the harness tokens
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Hand-written color interpolation where colorAxis.stops computes it
-          (defect line)
+        passed: true
+        comment: Appropriate complexity; the ramp interpolation is needed because
+          colorAxis lives in a module the core bundle does not load
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract respected, animation disabled
+        comment: Mount-node contract respected; animation disabled; current Highcharts
+          13 API
     library_mastery:
       score: 6
       max: 10
@@ -229,29 +227,32 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: 'Idiomatic multi-series chart: spline, line and scatter series, per-point
-          colors, dataLabels.format, zIndex, dashStyle'
+        passed: true
+        comment: 'Idiomatic multi-series chart: the cloud split into one scatter series
+          per Sharpe bin so Highcharts'' own legend becomes the color key, per-point
+          marker overrides, dataLabels.format, zIndex, dashStyle'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Custom tooltip pointFormatter reading a per-point sharpe field; no
-          deeper Highcharts feature
+        comment: Custom tooltip pointFormatter reading a per-point sharpe field in
+          the HTML view; no deeper Highcharts feature
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  rendered_at: '2026-12-14T22:09:57Z'
+  rendered_at: '2026-12-14T22:22:31Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - custom-legend
   - hover-tooltips
-  - layer-composition
   patterns:
   - data-generation
-  dataprep: []
+  - iteration-over-groups
+  dataprep:
+  - binning
   styling:
   - alpha-blending
-  - custom-colormap
+  - publication-ready

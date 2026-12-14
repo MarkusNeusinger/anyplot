@@ -1,7 +1,7 @@
 // anyplot.ai
 // frontier-efficient: Efficient Frontier for Portfolio Optimization
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 82/100 | Updated: 2026-12-14
+// Quality: 86/100 | Updated: 2026-12-14
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -61,15 +61,19 @@ const portfolios = data
     sharpe: (d[RETURN] - RISK_FREE_RATE) / d[RISK],
   }));
 
-// Efficient frontier: sort by risk, keep every portfolio that raises the return
-const frontier = [];
-let bestReturn = -Infinity;
-for (const p of [...portfolios].sort((a, b) => a.x - b.x)) {
-  if (p.y > bestReturn) {
-    frontier.push(p);
-    bestReturn = p.y;
+// Efficient frontier: the upper concave hull of the cloud, from the leftmost
+// portfolio up to the highest return
+const hull = [];
+for (const p of [...portfolios].sort((a, b) => a.x - b.x || b.y - a.y)) {
+  while (hull.length > 1) {
+    const [o, q] = hull.slice(-2);
+    if ((q.x - o.x) * (p.y - o.y) - (q.y - o.y) * (p.x - o.x) >= 0) hull.pop();
+    else break;
   }
+  hull.push(p);
 }
+const peak = hull.reduce((a, p, i) => (p.y > hull[a].y ? i : a), 0);
+const frontier = hull.slice(0, peak + 1);
 const minVariance = frontier[0];
 const maxSharpe = portfolios.reduce((a, p) => (p.sharpe > a.sharpe ? p : a));
 
@@ -98,13 +102,28 @@ const rampColor = (frac) => {
   return `rgb(${mix(1)}, ${mix(3)}, ${mix(5)})`;
 };
 
-const cloudData = portfolios.map((p) => ({
-  x: round2(p.x),
-  y: round2(p.y),
-  sharpe: round2(p.sharpe),
-  color: rampColor((p.sharpe - sharpeMin) / (sharpeMax - sharpeMin)),
-  marker: p.x >= coreLow && p.x <= coreHigh ? { radius: 3 } : undefined,
-}));
+// Sharpe-ratio bins: one cloud series per bin, so the legend is the color key
+const BINS = 5;
+const binWidth = (sharpeMax - sharpeMin) / BINS;
+const cloudSeries = Array.from({ length: BINS }, (_, b) => {
+  const lo = sharpeMin + b * binWidth;
+  const hi = lo + binWidth;
+  return {
+    name: `Sharpe ${lo.toFixed(2)}–${hi.toFixed(2)}`,
+    type: "scatter",
+    color: rampColor((b + 0.5) / BINS),
+    opacity: 0.7,
+    marker: { symbol: "circle", radius: 4 },
+    data: portfolios
+      .filter((p) => p.sharpe >= lo && (b === BINS - 1 ? true : p.sharpe < hi))
+      .map((p) => ({
+        x: round2(p.x),
+        y: round2(p.y),
+        sharpe: round2(p.sharpe),
+        marker: p.x >= coreLow && p.x <= coreHigh ? { radius: 3 } : undefined,
+      })),
+  };
+});
 
 const labelStyle = {
   color: t.ink,
@@ -128,7 +147,7 @@ Highcharts.chart("container", {
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
   subtitle: {
-    text: `Simulated 6-asset universe · point color encodes Sharpe ratio (${sharpeMin.toFixed(2)} low → ${sharpeMax.toFixed(2)} high)`,
+    text: `Simulated 6-asset universe · point color encodes the Sharpe ratio`,
     style: { color: t.inkSoft, fontSize: "14px" },
   },
   xAxis: {
@@ -173,17 +192,10 @@ Highcharts.chart("container", {
     scatter: { marker: { radius: 4, lineWidth: 0 } },
   },
   series: [
-    {
-      name: "Simulated portfolios",
-      type: "scatter",
-      data: cloudData,
-      opacity: 0.7,
-      marker: { radius: 4 },
-      showInLegend: false,
-    },
+    ...cloudSeries,
     {
       name: "Efficient frontier",
-      type: "spline",
+      type: "line",
       data: frontier.map((p) => [round2(p.x), round2(p.y)]),
       color: t.palette[0],
       lineWidth: 3.5,
