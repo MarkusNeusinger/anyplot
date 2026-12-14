@@ -1,7 +1,7 @@
 // anyplot.ai
 // chernoff-basic: Chernoff Faces for Multivariate Data
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 75/100 | Updated: 2026-12-14
+// Quality: 86/100 | Updated: 2026-12-14
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -40,105 +40,86 @@ const featureKey = [
   [MARGIN, "mouth curve"],
   [EFFICIENCY, "mouth width"],
 ];
+const half = Math.ceil(featureKey.length / 2);
+const keyLines = [featureKey.slice(0, half), featureKey.slice(half)].map((line) =>
+  line.map(([col, feature]) => `${feature}: ${col}`).join("   ·   "),
+);
 
-function ellipsePath(cx, cy, rx, ry) {
-  return ["M", cx - rx, cy, "A", rx, ry, 0, 1, 0, cx + rx, cy, "A", rx, ry, 0, 1, 0, cx - rx, cy, "Z"];
-}
+// The plot area is a square of 3 x 3 unit cells (one face per cell), so faces stay undistorted
+const COLS = 3;
+const ROWS = Math.ceil(data.length / COLS);
+const CANVAS = 1200;
+const MARGIN_TOP = 110;
+const MARGIN_BOTTOM = 150;
+const plotPx = CANVAS - MARGIN_TOP - MARGIN_BOTTOM;
+const pxPerUnit = plotPx / COLS;
+const FACE = 0.72;
 
-function drawFace(renderer, cx, cy, size, d) {
-  const faceRx = size * (0.32 + 0.14 * d[REVENUE]);
-  const faceRy = size * (0.36 + 0.14 * d[SHARE]);
-  const eyeR = size * (0.035 + 0.045 * d[SATISFACTION]);
+const ellipse = (cx, cy, rx, ry) =>
+  Array.from({ length: 73 }, (_, k) => [cx + rx * Math.cos((k / 72) * 2 * Math.PI), cy + ry * Math.sin((k / 72) * 2 * Math.PI)]);
+
+const outlines = Object.fromEntries(sectors.map((s) => [s, []]));
+const eyes = [];
+const brows = [];
+const noses = [];
+const mouths = [];
+const labels = [];
+
+data.forEach((d, i) => {
+  const cx = (i % COLS) + 0.5;
+  const cy = Math.floor(i / COLS) + 0.5;
+  const faceRx = FACE * (0.32 + 0.14 * d[REVENUE]);
+  const faceRy = FACE * (0.36 + 0.14 * d[SHARE]);
+  const eyeR = FACE * (0.035 + 0.045 * d[SATISFACTION]);
   const eyeDx = faceRx * (0.34 + 0.16 * d[ENGAGEMENT]);
-  const eyeDy = -faceRy * 0.12;
+  const eyeY = cy - faceRy * 0.12;
   const browSlant = (d[DEBT] - 0.5) * faceRx * 0.5;
-  const noseLen = size * (0.06 + 0.14 * d[INNOVATION]);
-  const mouthCurve = (d[MARGIN] - 0.5) * size * 0.36;
+  const noseLen = FACE * (0.06 + 0.14 * d[INNOVATION]);
+  const mouthCurve = (d[MARGIN] - 0.5) * FACE * 0.36;
   const mouthHalfW = faceRx * (0.38 + 0.22 * d[EFFICIENCY]);
-  const color = sectorColor[d[SECTOR]];
-  const g = renderer.g().add();
-
-  renderer
-    .path(ellipsePath(cx, cy, faceRx, faceRy))
-    .attr({ fill: t.elevatedBg, stroke: color, "stroke-width": 3 })
-    .add(g);
-
-  [-1, 1].forEach((side) => {
-    renderer.circle(cx + side * eyeDx, cy + eyeDy, eyeR).attr({ fill: t.ink }).add(g);
-  });
-
-  [-1, 1].forEach((side) => {
-    const bx = cx + side * eyeDx;
-    const by = cy + eyeDy - eyeR * 2.2;
-    const slant = side * browSlant * 0.3;
-    renderer
-      .path(["M", bx - eyeR * 1.3, by + slant, "L", bx + eyeR * 1.3, by - slant])
-      .attr({ stroke: t.ink, "stroke-width": 3, "stroke-linecap": "round" })
-      .add(g);
-  });
-
-  renderer
-    .path(["M", cx, cy - faceRy * 0.05, "L", cx - noseLen * 0.3, cy + noseLen, "L", cx + noseLen * 0.3, cy + noseLen])
-    .attr({ stroke: t.ink, "stroke-width": 3.5, fill: "none", "stroke-linejoin": "round", "stroke-linecap": "round" })
-    .add(g);
-
-  // The control point sits below the mouth ends for a high margin: a smile
   const mouthY = cy + faceRy * 0.55;
-  renderer
-    .path(["M", cx - mouthHalfW, mouthY, "Q", cx, mouthY + mouthCurve, cx + mouthHalfW, mouthY])
-    .attr({ stroke: t.ink, "stroke-width": 3.5, fill: "none", "stroke-linecap": "round" })
-    .add(g);
 
-  renderer
-    .text(d[COMPANY], cx, cy + faceRy + 32)
-    .attr({ align: "center" })
-    .css({ color: t.inkSoft, fontSize: "14px" })
-    .add(g);
-}
+  outlines[d[SECTOR]].push(...ellipse(cx, cy, faceRx, faceRy), null);
+  [-1, 1].forEach((side) => {
+    eyes.push({ x: cx + side * eyeDx, y: eyeY, marker: { radius: eyeR * pxPerUnit } });
+    const by = eyeY - eyeR * 2.2;
+    const slant = side * browSlant * 0.3;
+    brows.push([cx + side * eyeDx - eyeR * 1.3, by + slant], [cx + side * eyeDx + eyeR * 1.3, by - slant], null);
+  });
+  noses.push([cx, cy - faceRy * 0.05], [cx - noseLen * 0.3, cy + noseLen], [cx + noseLen * 0.3, cy + noseLen], null);
+  // A quadratic curve whose control point sits below the mouth ends for a high margin: a smile
+  mouths.push(
+    ...Array.from({ length: 21 }, (_, k) => {
+      const u = k / 20;
+      return [cx - mouthHalfW + 2 * mouthHalfW * u, mouthY + 2 * u * (1 - u) * mouthCurve];
+    }),
+    null,
+  );
+  labels.push({ x: cx, y: cy + faceRy + 0.14, name: d[COMPANY] });
+});
+
+const inkLine = (name, points, width) => ({
+  type: "line",
+  name,
+  data: points,
+  color: t.ink,
+  lineWidth: width,
+  marker: { enabled: false },
+  enableMouseTracking: false,
+  showInLegend: false,
+});
 
 Highcharts.chart("container", {
-  palette: { colorScheme: t.theme },
   chart: {
     backgroundColor: "transparent",
     animation: false,
     style: { fontFamily: "inherit" },
+    marginTop: MARGIN_TOP,
+    marginBottom: MARGIN_BOTTOM,
+    marginLeft: (CANVAS - plotPx) / 2,
+    marginRight: (CANVAS - plotPx) / 2,
     events: {
       load: function () {
-        const renderer = this.renderer;
-        const cols = 3;
-        const rows = Math.ceil(data.length / cols);
-        const areaTop = 130;
-        const bottomArea = 170;
-        const cellW = this.chartWidth / cols;
-        const cellH = (this.chartHeight - areaTop - bottomArea) / rows;
-        const faceSize = Math.min(cellW, cellH) * 0.72;
-
-        data.forEach((d, i) => {
-          const cx = cellW * ((i % cols) + 0.5);
-          const cy = areaTop + cellH * (Math.floor(i / cols) + 0.5);
-          drawFace(renderer, cx, cy, faceSize, d);
-        });
-
-        // Key: which column drives which facial feature, in two rows of four
-        const keyY = this.chartHeight - bottomArea + 40;
-        const half = Math.ceil(featureKey.length / 2);
-        [featureKey.slice(0, half), featureKey.slice(half)].forEach((line, r) => {
-          renderer
-            .text(line.map(([col, feature]) => `${feature}: ${col}`).join("   ·   "), this.chartWidth / 2, keyY + r * 24)
-            .attr({ align: "center" })
-            .css({ color: t.inkSoft, fontSize: "14px" })
-            .add();
-        });
-
-        // Legend: sector colors
-        const legendY = this.chartHeight - 40;
-        let lx = this.chartWidth / 2 - (sectors.length * 140) / 2;
-        sectors.forEach((s) => {
-          renderer.circle(lx + 8, legendY, 8).attr({ fill: sectorColor[s] }).add();
-          renderer.text(s, lx + 24, legendY + 5).css({ color: t.inkSoft, fontSize: "14px" }).add();
-          lx += 140;
-        });
-
         window.__anyplotReady = true;
       },
     },
@@ -150,12 +131,61 @@ Highcharts.chart("container", {
   subtitle: {
     text: "Company financial-health profiles — 8 metrics mapped to facial features, grouped by sector",
     style: { color: t.inkSoft, fontSize: "14px" },
-    y: 55,
+  },
+  caption: {
+    text: keyLines.join("<br/>"),
+    align: "center",
+    verticalAlign: "bottom",
+    y: -55,
+    style: { color: t.inkSoft, fontSize: "14px" },
   },
   credits: { enabled: false },
-  xAxis: { visible: false },
-  yAxis: { visible: false },
-  legend: { enabled: false },
-  plotOptions: { series: { animation: false } },
-  series: [],
+  xAxis: { visible: false, min: 0, max: COLS, startOnTick: false, endOnTick: false },
+  yAxis: { visible: false, min: 0, max: ROWS, reversed: true, startOnTick: false, endOnTick: false },
+  legend: {
+    align: "center",
+    verticalAlign: "bottom",
+    y: 10,
+    itemStyle: { color: t.inkSoft, fontSize: "14px", fontWeight: "400" },
+    itemHoverStyle: { color: t.ink },
+    symbolWidth: 22,
+  },
+  tooltip: { enabled: false },
+  plotOptions: { series: { animation: false, turboThreshold: 0, states: { inactive: { enabled: false } } } },
+  series: [
+    ...sectors.map((s) => ({
+      type: "line",
+      name: s,
+      data: outlines[s],
+      color: sectorColor[s],
+      lineWidth: 3,
+      marker: { enabled: false },
+      enableMouseTracking: false,
+    })),
+    {
+      type: "scatter",
+      name: "Eyes",
+      data: eyes,
+      color: t.ink,
+      marker: { symbol: "circle", lineWidth: 0 },
+      enableMouseTracking: false,
+      showInLegend: false,
+    },
+    inkLine("Eyebrows", brows, 3),
+    inkLine("Noses", noses, 3.5),
+    inkLine("Mouths", mouths, 3.5),
+    {
+      type: "scatter",
+      name: "Companies",
+      data: labels,
+      marker: { enabled: false },
+      enableMouseTracking: false,
+      showInLegend: false,
+      dataLabels: {
+        enabled: true,
+        format: "{point.name}",
+        style: { color: t.inkSoft, fontSize: "14px", fontWeight: "400", textOutline: "none" },
+      },
+    },
+  ],
 });

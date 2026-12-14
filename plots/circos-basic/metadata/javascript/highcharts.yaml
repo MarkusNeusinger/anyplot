@@ -2,60 +2,62 @@ library: highcharts
 language: javascript
 specification_id: circos-basic
 created: '2026-09-04T22:19:33Z'
-updated: '2026-09-04T22:24:56Z'
+updated: '2026-12-14T20:56:03Z'
 generated_by: claude-sonnet
-workflow_run: 33924398597
+workflow_run: 49389220076
 issue: 3005
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/circos-basic/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/circos-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/circos-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/circos-basic/javascript/highcharts/plot-dark.html
-quality_score: 92
+quality_score: 78
 review:
   strengths:
-  - Fully hand-drawn circos/chord diagram built from Highcharts' raw SVG renderer
-    (chart.renderer.path/text/rect) since no dependency-wheel/chord module is loaded
-    — arcs, ribbons, and a second concentric data track are all correctly geometry-computed
-    with consistent inter-segment gaps.
-  - 'Correct Imprint palette application: Gateway is #009E73 (always-first brand green)
-    and the remaining 7 modules follow the canonical Imprint order exactly (lavender,
-    blue, ochre, matte red, cyan, rose, lime); the latency track correctly uses the
-    imprint_seq gradient (t.seq[0] -> t.seq[1]) for single-polarity continuous data.'
-  - 'Genuine two-dimensional storytelling: ribbon width and outer-ring arc length
-    encode call volume while the inner ring''s color encodes average latency, and
-    the result instantly reveals Gateway as the dominant hub of the microservice graph.'
-  - Clean, deterministic, realistic microservices dataset (call volumes 5-42 K/day,
-    latencies 25-120ms) with meaningful variation across both dimensions and no external
-    network calls.
-  - 'Theme-correct chrome in both renders: identical data colors between light/dark,
-    backgrounds match #FAF8F1/#1A1A17, all text flips to remain readable, credits
-    watermark disabled, animation disabled for clean screenshots.'
+  - 'Imprint palette applied exactly: Gateway is #009E73 and the remaining seven services
+    follow the canonical order, identical in both themes, with ribbons tinted by their
+    source segment.'
+  - The latency track and its gradient legend use imprint_seq through t.seqMarks,
+    so the ramp runs light → dark on the light page and dark → bright on the dark
+    page.
+  - 'Faithful circos geometry: arc lengths follow each service''s total call volume,
+    ribbons are anchored on both segments with value-proportional spans, and consistent
+    gaps separate segments.'
+  - 'Clear layer hierarchy: an explanatory subtitle names both encodings with units,
+    and page-colored strokes plus radial gaps keep ring, track and ribbons visually
+    separate.'
+  - Data block refactored into tidy records with named column constants, so the file
+    adapts to other source/target/value/track tables.
   weaknesses:
-  - Inner latency track ring is fairly thin (~15% of radius) and its teal-to-blue-grey
-    gradient is subtle against the similarly-toned ribbons directly behind it -- widening
-    the ring slightly or adding a thin page-background gap between the ribbon layer
-    and the track would make the second data dimension read more clearly at a glance.
-  - Ribbons converge into a slightly muddy blended-color cluster near the circle's
-    center where many chords cross -- lowering ribbon opacity a bit further at dense
-    crossing points, or drawing higher-value ribbons after (on top of) lower-value
-    ones, would keep the hub area more legible.
-  - Geometry is built with four helper functions (polar, wedgePath, ribbonPath, lerpColor)
-    rather than pure top-to-bottom script flow -- justified by the custom-drawn chart
-    type, but still a KISS-structure deduction versus a flat script.
+  - 'SC-03, VQ-03 (both): the inner track''s bar height is scaled from the minimum
+    latency instead of zero, so Notify''s 25 ms draws a bar of zero height (no track
+    visible on that segment) and Gateway''s 30 ms only a hairline arc → base the radial
+    length at 0 ms so every segment shows a bar proportional to its latency. Likely
+    cause: line 204 barR = trackBaseR + ratio * (...) with ratio = (latency - minLatency)
+    / (maxLatency - minLatency).'
+  - 'CQ-04 (code): lines 160-169 rampColor writes out an sRGB blend of two hex stops
+    channel by channel (about 6 lines) → `Highcharts.color(c0).tweenTo(Highcharts.color(c1),
+    k)` (Highcharts core). Likely cause: hand-rolled color interpolation.'
+  - 'LM-01 (code): the file draws every mark itself with chart.renderer.path/text/rect
+    (ribbons line 190, track line 206, ring line 220, labels line 242) beside an empty
+    series: [] (line 113) → Highcharts'' dependencywheel series would take source/target/value
+    as data, but it lives in an add-on module that is not loaded, so the core bundle
+    has no series for this plot. Likely cause: the chord form has no core series.'
+  - 'Suggestion: drawing the larger ribbons last would keep the big Gateway flows
+    crisp where the small ribbons cross them in the centre.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 -- not pure white.
-      Chrome: Title "circos-basic · javascript · highcharts · anyplot.ai" in bold dark ink, fully readable. Subtitle "Outer ring & ribbons: call volume (K/day) · Inner ring: avg. latency (ms)" in softer dark-grey ink, readable. Eight module labels (Gateway, Auth, Users, Orders, Payments, Inventory, Search, Notify) rendered in dark text, rotated to follow the circle and flipped to stay upright on the left half -- all legible. Bottom color-scale legend ("Avg. latency per module", "25 ms", "120 ms") in dark-grey text, fully visible near the bottom edge with no clipping.
-      Data: Eight outer-ring wedges in the Imprint palette (Gateway=#009E73 green first, then lavender/Auth, blue/Users, ochre/Orders, matte red/Payments, cyan/Inventory, rose/Search, lime/Notify -- exact canonical order). Semi-transparent ribbons in matching source-module colors connect segments through the center, width proportional to connection value. A thin inner ring shows a teal-to-blue-grey gradient encoding average latency per module.
-      Legibility verdict: PASS -- all text clearly readable against the light background, no light-on-light issues.
+      Background: warm off-white, matches #FAF8F1.
+      Chrome: title "circos-basic · javascript · highcharts · anyplot.ai" in bold dark ink, subtitle "Outer ring & ribbons: call volume (K/day) · Inner ring: avg. latency (ms)" in soft dark grey; eight bold dark service labels rotated around the circle (flipped upright on the left half); bottom legend "Avg. latency (ms)" with "25 ms" / "120 ms" end labels. All readable.
+      Data: outer ring of eight wedges in Imprint order (Gateway #009E73 green, Auth lavender, Users blue, Orders ochre, Payments matte red, Inventory cyan, Search rose, Notify lime) separated by gaps; translucent ribbons tinted by source through the interior; inner latency track colored on the light marks ramp green → navy → aubergine (Payments darkest). Notify has no visible track bar and Gateway only a hairline arc.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 -- not pure black.
-      Chrome: Title and subtitle both flip to light/white text, fully readable against the dark background. All eight module labels render in white text, clearly legible with no dark-on-dark failures. Bottom legend text also flips to light grey, fully readable.
-      Data: All ribbon and outer-ring colors are pixel-identical to the light render (verified by hue/position match for all 8 modules) -- only the chrome (background, title, subtitle, labels, legend text) flipped. Brand green (#009E73, Gateway) remains clearly visible and vivid on the dark surface.
-      Legibility verdict: PASS -- no dark-on-dark text; all chrome elements correctly flipped while data colors stayed constant.
+      Background: warm near-black, matches #1A1A17.
+      Chrome: title, subtitle, service labels and legend text all flip to light ink and read clearly; no dark-on-dark text.
+      Data: ring and ribbon colors identical to the light render (Gateway #009E73 vivid on the dark page); ribbons darker through alpha over the dark page but still distinguishable. The latency track uses the dark marks ramp olive → green → pale periwinkle (Payments brightest), with a matching legend gradient. Notify's track bar again invisible, Gateway's a hairline.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 29
@@ -66,79 +68,79 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 22px, subtitle 14px, labels
-          14px, legend 12px); readable and well-proportioned in both themes.
+        comment: All text sizes set explicitly (title 22px, subtitle and labels 14px,
+          legend 12px); readable in both themes, no dark-on-dark or light-on-light.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlaps with other text, ribbons, or the legend.
+        comment: No text collides with text or marks; ribbon overlap in the centre
+          is permitted by the spec (C6).
       - id: VQ-03
         name: Element Visibility
         score: 5
         max: 6
         passed: true
-        comment: Ribbons and outer ring clearly visible; inner latency track is present
-          but thin/subtle against the ribbon layer behind it.
+        comment: Ring and ribbons clearly visible; Notify's inner-track bar has zero
+          height and Gateway's is a hairline (defect line).
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 8 distinct hues with alpha blending for overlaps; no reliance on
-          red-green as sole signal.
+        comment: Eight distinct Imprint hues plus direct labels on every segment;
+          no red-green-only signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Circle fills the majority of the square canvas with balanced top/bottom
-          margins for title and legend; nothing cut off.
+        comment: Circle fills the square canvas with balanced room for title, subtitle
+          and latency legend; nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No cartesian axes needed; color-scale legend carries explicit units
-          (ms) with a descriptive caption.
+        comment: No cartesian axes; subtitle names both encodings with units (K/day,
+          ms).
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Gateway=#009E73 first, remaining 7 modules follow canonical Imprint
-          order exactly; latency track uses imprint_seq; both renders theme-correct.
+        comment: 'Gateway is #009E73 and the eight segments follow the canonical Imprint
+          order; the latency track and its legend use imprint_seq via t.seqMarks,
+          the theme''s marks stops; backgrounds #FAF8F1 / #1A1A17.'
     design_excellence:
-      score: 16
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Fully custom-built diagram with intentional palette, gradient legend,
-          and rotated labels -- well above a configured default, though the central
-          ribbon convergence looks slightly muddy.
+        comment: 'Beyond baseline: an explanatory subtitle sets a clear title/subtitle/label
+          hierarchy, labels rotate with the circle and flip to stay upright on the
+          left half.'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Generous whitespace, clean stroke separation between wedges, rounded
-          legend swatch; minor loss of polish where ribbons overlap densely at the
-          center.
+        comment: Page-colored strokes separate ring wedges and track bars, and consistent
+          radial gaps keep ring, track and ribbon layers apart.
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Ribbon width + ring size instantly reveal Gateway as the traffic
-          hub; the inner ring adds a second interpretable dimension (latency) around
-          the same layout.
+        comment: Subtitle tells the reader how to read each layer, so the Gateway
+          hub and the slow Payments service read at once.
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -146,28 +148,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct circos/chord-diagram structure: segments arranged in a circle
-          with ribbons connecting them.'
+        comment: 'Correct circos form: segment ring with gaps, ribbons through the
+          interior, one inner data track; no unasked layers.'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Segment gaps, value-proportional ribbon width, distinct segment colors,
-          and an added concentric latency track are all present.
+        comment: Gaps, value-proportional ribbons, a distinct color per segment, one
+          concentric track and its legend all present (C1-C5).
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
         passed: true
-        comment: source/target/value correctly drive ribbon geometry and segment sizing.
+        comment: Ribbon spans and arc lengths follow the call volumes; the track's
+          bar height is scaled from the minimum latency, not zero (defect line).
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the required format exactly; latency legend and module
-          labels correctly describe the data.
+        comment: Title in the mandated format; segments directly labelled; latency
+          gradient legend with ms end labels.
     data_quality:
       score: 15
       max: 15
@@ -177,93 +180,97 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows varied connection values (5-42), varied segment sizes, and
-          varied latency (25-120ms) across all 8 modules.
+        comment: Varied connection values (5-42), unequal segment sizes and a latency
+          range of 25-120 ms show every aspect of the plot type.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Microservice dependency graph is a real, neutral, comprehensible
-          technology scenario.
+        comment: 'Microservice dependency graph with plausible service names: realistic
+          and neutral.'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Call volumes and latency values are plausible for a real microservices
-          system (e.g. Payments having the highest latency is realistic).
+        comment: Call volumes in K/day and latencies of 25-120 ms are plausible; no
+          Check values in the spec.
     code_quality:
       score: 9
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Defines 4 small geometry helper functions (polar, wedgePath, ribbonPath,
-          lerpColor) rather than pure flat script flow -- reasonable given the custom-drawn
-          chart type.
+        comment: Top to bottom; the four helpers (polar, wedgePath, ribbonPath and
+          the color blend) are pure geometry/math that draw nothing themselves.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Data is fully hardcoded and deterministic.
+        comment: Fully hard-coded deterministic data.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports; only the global Highcharts object is used.
+        comment: Only the Highcharts global and the harness tokens are used.
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
         passed: true
-        comment: Appropriately complex for a hand-built chord diagram; no fake UI
-          or interactivity.
+        comment: Lines 160-169 rampColor hand-blends two hex stops channel by channel
+          instead of Highcharts.color(c0).tweenTo(Highcharts.color(c1), k) (defect
+          line).
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Follows the JS mount-node contract correctly; animation disabled
-          on both chart and series.
+        comment: 'Follows the #container mount-node contract; animation disabled on
+          chart and series.'
     library_mastery:
-      score: 8
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 0
         max: 5
-        passed: true
-        comment: Correctly falls back to chart.renderer (the documented Highcharts
-          approach for chart types with no built-in/add-on module) since no chord/dependency-wheel
-          module is loaded.
+        passed: false
+        comment: 'The file draws the data: no series holds data (series: []), every
+          mark comes from chart.renderer path/text/rect calls.'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 0
         max: 5
-        passed: true
-        comment: Extensive use of chart.renderer.path/text/rect and Highcharts.color().setOpacity()
-          to hand-build a full radial diagram -- a technique specific to Highcharts'
-          renderer API.
+        passed: false
+        comment: The file draws the data, so no Library Mastery credit.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-14T20:51:57Z'
+  drawn_by_file: no_data
 impl_tags:
   dependencies: []
   techniques:
   - bezier-curves
   - patches
   - colorbar
-  - polar-projection
+  - annotations
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - normalization
   styling:
   - alpha-blending
-  - gradient-fill
+  - custom-colormap
   - edge-highlighting
+  - minimal-chrome
