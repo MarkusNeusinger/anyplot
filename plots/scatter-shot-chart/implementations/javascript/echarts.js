@@ -1,7 +1,7 @@
 // anyplot.ai
 // scatter-shot-chart: Basketball Shot Chart
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 81/100 | Updated: 2026-12-14
+// Quality: 87/100 | Updated: 2026-12-14
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -32,7 +32,7 @@ for (let i = 0; i < 180; i++) {
   const th = rnd() * 2 * Math.PI;
   const x = r * Math.cos(th);
   const y = r * Math.sin(th);
-  if (y > -4.5 && y < 10 && Math.abs(x) < 24) {
+  if (y > -1 && y < 10 && Math.abs(x) < 24) {
     shots.push({ [X]: x, [Y]: y, [MADE]: rnd() < 0.62, [SHOT_TYPE]: "2-pointer" });
   }
 }
@@ -41,7 +41,7 @@ for (let i = 0; i < 180; i++) {
   const x = randn(0, 11);
   const y = randn(12, 5);
   const d = Math.sqrt(x * x + y * y);
-  if (d > 5 && d < 22.5 && y > -4.5 && Math.abs(x) < 24) {
+  if (d > 5 && d < 22.5 && y > -1 && Math.abs(x) < 24) {
     shots.push({ [X]: x, [Y]: y, [MADE]: rnd() < 0.40, [SHOT_TYPE]: "2-pointer" });
   }
 }
@@ -52,7 +52,7 @@ for (let i = 0; i < 220; i++) {
   const a = deg * Math.PI / 180;
   const x = r * Math.cos(a);
   const y = r * Math.sin(a);
-  if (r > 22 && y > -4.5 && Math.abs(x) < 24.5) {
+  if (r > 22 && y > -1 && Math.abs(x) < 24.5) {
     shots.push({ [X]: x, [Y]: y, [MADE]: rnd() < 0.36, [SHOT_TYPE]: "3-pointer" });
   }
 }
@@ -61,7 +61,7 @@ for (let i = 0; i < 60; i++) {
   const side = i < 30 ? 1 : -1;
   const x = randn(side * 22, 1.2);
   const y = randn(3, 2.5);
-  if (y > -4.5 && y < 9.5 && Math.abs(x) > 20.5 && Math.abs(x) < 24.5) {
+  if (y > -1 && y < 9.5 && Math.abs(x) > 20.5 && Math.abs(x) < 24.5) {
     shots.push({ [X]: x, [Y]: y, [MADE]: rnd() < 0.38, [SHOT_TYPE]: "3-pointer" });
   }
 }
@@ -83,9 +83,9 @@ function arc(cx, cy, r, a0Deg, a1Deg, n) {
 }
 
 // Key NBA half-court constants
-const BL   = -5;      // baseline y (basket is 5 ft from baseline)
+const BL   = -5.25;   // baseline y (basket is 5.25 ft from baseline)
 const CT   = 42;      // midcourt y
-const FT_Y = 10.9;    // free-throw line (15 ft from backboard at y=-4.1)
+const FT_Y = 13.75;   // free-throw line (19 ft from baseline)
 const TP_R = 23.75;   // three-point arc radius
 const TP_X = 22;      // corner three-point x distance
 const TP_JY = Math.sqrt(TP_R * TP_R - TP_X * TP_X); // junction y ≈ 8.95
@@ -104,7 +104,7 @@ const courtSeries = [
   // Court boundary
   cline([[-25, BL], [25, BL], [25, CT], [-25, CT], [-25, BL]]),
   // Backboard
-  cline([[-3, -4.1], [3, -4.1]]),
+  cline([[-3, -1.25], [3, -1.25]]),
   // Paint / key box (16 ft wide, from baseline to free-throw line)
   cline([[-8, BL], [-8, FT_Y], [8, FT_Y], [8, BL]]),
   // Free-throw circle — upper (solid, toward midcourt)
@@ -124,6 +124,12 @@ const courtSeries = [
 
 // --- Chart ---
 const chart = echarts.init(document.getElementById("container"));
+
+const GRID_TOP = 64;
+const GRID_BOTTOM = 56;
+const gridH = chart.getHeight() - GRID_TOP - GRID_BOTTOM;
+const gridW = (gridH * 50) / (CT - BL);
+const gridLeft = (chart.getWidth() - gridW) / 2;
 
 // Title length: 54 chars < 67 baseline, no scaling needed
 const titleText = "scatter-shot-chart · javascript · echarts · anyplot.ai";
@@ -157,7 +163,7 @@ chart.setOption({
   legend: {
     data: [
       { name: "Made",   icon: "circle" },
-      { name: "Missed", icon: "triangle" },
+      { name: "Missed", icon: "path://M0,0L10,0L5,10Z" },
     ],
     bottom: 12,
     left: "center",
@@ -166,9 +172,9 @@ chart.setOption({
     itemHeight: 14,
   },
 
-  // Equal data ranges (50 ft × 50 ft) over an approximately square grid
-  // → preserves the 1:1 court aspect ratio
-  grid: { left: "8%", right: "3%", top: 72, bottom: 55 },
+  // Grid sized in pixels to the court's 50 ft x 47.25 ft extent and centred,
+  // so one foot is the same length on both axes (1:1) and the margins are even
+  grid: { left: gridLeft, width: gridW, top: GRID_TOP, height: gridH },
 
   xAxis: {
     type: "value",
@@ -180,7 +186,7 @@ chart.setOption({
   },
   yAxis: {
     type: "value",
-    min: -5, max: 45,
+    min: BL, max: CT,
     axisLabel: { show: false },
     axisLine: { show: false },
     axisTick: { show: false },

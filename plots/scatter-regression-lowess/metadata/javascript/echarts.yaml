@@ -2,9 +2,9 @@ library: echarts
 language: javascript
 specification_id: scatter-regression-lowess
 created: '2026-09-09T06:48:34Z'
-updated: '2026-12-14T17:30:28Z'
+updated: '2026-12-14T17:37:30Z'
 generated_by: claude-sonnet
-workflow_run: 49347200251
+workflow_run: 49348793019
 issue: 2855
 language_version: 22.23.5
 library_version: 6.1.0
@@ -12,32 +12,28 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-r
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-lowess/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-lowess/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-lowess/javascript/echarts/plot-dark.html
-quality_score: 88
+quality_score: 89
 review:
   strengths:
   - 'Correct single-pass LOWESS (tricube-weighted local linear regression, frac=0.35
-    inside the spec''s 0.3-0.5 range): the curve follows the cloud''s flat base, steep
-    rise, plateau near 38 °C and denaturation drop without wiggling, and ends exactly
-    at the outermost points (5.5 °C and 50 °C).'
-  - 'Points at alpha 0.6 in Imprint brand green #009E73 with the LOWESS curve in contrasting
-    Imprint blue on top (z: 10). Data colors are identical in both themes, and every
-    chrome element is wired to the theme tokens.'
+    inside the spec''s 0.3-0.5 range): the curve follows the flat base, the steep
+    rise, the plateau near 38 °C and the denaturation drop without wiggling, and it
+    ends exactly at the outermost points (about 5.5 °C and 50 °C).'
+  - 'Points at alpha 0.6 in Imprint brand green #009E73, with the LOWESS curve in
+    contrasting Imprint blue drawn on top (z: 10). Data colors are identical in both
+    themes, and every chrome element uses the theme tokens.'
   - 'Idiomatic ECharts confidence band: an invisible stacked base series plus a stacked
-    15 % opacity area, so the points inside the band stay visible.'
-  - The LOWESS legend swatch now matches the blue curve (itemStyle.color set on the
-    fit series).
+    area at 15 % opacity, so the points inside the band stay visible.'
+  - 'Every legend glyph matches its mark: green dot for the points, blue line for
+    the fit, and a pale rect icon with the band''s fill and opacity for the confidence
+    band, set in the legend data object (icon: ''rect'', itemStyle opacity 0.15).'
   - The x axis uses scale:true and ends at 50 °C, where the data ends. Column constants
     and a single Data block make the file easy to adapt.
   - 'ECharts-native interactivity in the HTML: item tooltips with formatted temperature
     and rate.'
   weaknesses:
-  - 'VQ-03 (both): the ''Confidence band'' legend glyph is a solid opaque blue dot,
-    but the band it explains is a pale 15 %-opacity blue-grey wash, so the glyph does
-    not match its mark → give the band''s legend icon the band''s fill and opacity
-    (e.g. a rect icon with the same areaStyle color and opacity). Likely cause: itemStyle:
-    { color: t.palette[2] } at full opacity on the band series drives the legend icon.'
   - 'Suggestion: the band is ±1 local residual SD (a spread band), not a confidence
-    interval of the fitted mean. A legend label such as ''±1 SD band'' would describe
+    interval of the fitted mean; a legend label such as ''±1 SD band'' would describe
     it more precisely.'
   - 'Suggestion: a descriptive title prefix such as ''Enzyme Rate vs Temperature with
     LOWESS Smoothing · '' would name the smoothing in plain words.'
@@ -45,17 +41,17 @@ review:
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
       Chrome: centered title "scatter-regression-lowess · javascript · echarts · anyplot.ai" in dark ink (~36 % of width); legend below it (Reaction rate, LOWESS fit, Confidence band) in inkSoft; axis titles "Temperature (°C)" and "Reaction Rate (µmol/min)" with units; x ticks 0–50, y ticks 0–120; subtle dashed grid. All text readable; nothing clipped.
-      Data: 160 green #009E73 points at alpha 0.6 trace the enzyme rate's flat base (5–20 °C), steep rise, peak near 38 °C and steep fall to 50 °C. A thick blue Imprint LOWESS curve with a soft glow runs through the cloud's center and ends at the outermost points. A pale blue-grey band surrounds it, wider near the peak. A dashed vertical line labelled "Optimum ≈ 38°C" and a small blue dot mark the curve's peak. The LOWESS legend swatch is blue and matches the curve. The Confidence band glyph is a solid blue dot, much stronger than the pale band.
+      Data: 160 green #009E73 points at alpha 0.6 trace a flat base (5–20 °C), a steep rise, a peak near 38 °C and a steep fall to 50 °C. A thick blue Imprint LOWESS curve with a soft glow runs through the cloud's center and ends at the outermost points. A pale blue-grey band surrounds it and is wider near the peak; the points inside it stay visible. A dashed vertical line labelled "Optimum ≈ 38°C" and a small blue dot mark the curve's peak. The legend glyphs match their marks: green dot, blue line, and a pale blue-grey rect for the band.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, axis titles and legend text in light ink/inkSoft, tick labels light grey, grid subtle dark dashed. No dark-on-dark text; the optimum label is readable in light grey.
-      Data: identical colors to the light render (green points, blue curve, blue markPoint). The band renders as a darker translucent blue wash that is still visible around the curve, with the points inside it visible. The same opaque band legend glyph appears.
+      Chrome: title, axis titles and legend text in light ink/inkSoft, tick labels light grey, subtle dark dashed grid. No text is dark on dark; the optimum label reads in light grey.
+      Data: the same green points, blue curve and blue markPoint as the light render. The band is a darker translucent blue wash around the curve with the points inside it visible. The band's legend rect is the same faint wash, so it matches the band.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -63,37 +59,37 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22, axis titles 18, ticks 14, legend 16 explicitly set; all
-          readable in both themes; optimum label readable.
+        comment: Font sizes set explicitly (title 22, axis titles 18, ticks 14, legend
+          16); all text readable in both themes, including the optimum label.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the optimum label sits beside its dashed line
-          clear of the points; point overlap at the peak stays distinguishable at
+        comment: No text collisions; the optimum label sits beside its dashed line,
+          clear of the points; point overlap near the peak stays distinguishable at
           alpha 0.6.
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Points and 5 px curve well visible; the 'Confidence band' legend
-          glyph is an opaque blue dot that does not match the pale 15 % band (defect
-          line).
+        passed: true
+        comment: Points at 16 px/alpha 0.6 suit 160 points, 5 px curve prominent;
+          every legend glyph, including the pale rect for the band, matches its mark
+          in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green points vs blue curve, CVD-safe, no red-green signal.
+        comment: 'Green points against a blue curve: CVD-safe, and no red-green signal.'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
         comment: Canvas gate passed; the plot fills the canvas with balanced margins;
-          nothing clipped.
+          nothing is clipped.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -116,22 +112,22 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Beyond baseline: glow on the curve (shadowBlur) lifts it above the
-          cloud; ink vs inkSoft hierarchy between titles and ticks.'
+        comment: 'Beyond the baseline: the shadowBlur glow on the curve lifts it above
+          the cloud; ink vs inkSoft hierarchy between titles and ticks.'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
         comment: 'Layering chosen for this chart: pale band under the points, curve
-          on top (z ordering), dashed light grid.'
+          on top (z ordering).'
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: false
-        comment: 'The implementation chose a focal point itself: the dashed optimum
-          line plus a peak markPoint draws the eye to the optimum near 38 °C.'
+        comment: 'A focal point the implementation chose itself: the dashed optimum
+          line and the peak markPoint draw the eye to the optimum near 38 °C.'
     spec_compliance:
       score: 15
       max: 15
@@ -141,29 +137,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Scatter with a LOWESS curve overlay.
+        comment: Scatter plot with a LOWESS curve overlaid.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Solid contrasting curve, frac 0.35, alpha 0.6, axis labels, title
-          naming lowess, optional semi-transparent band with visible points (C1–C4
-          met).
+        comment: Solid contrasting curve, frac 0.35, alpha 0.6, axis labels, a title
+          naming lowess, and the optional semi-transparent band with the points visible
+          (C1–C4 met).
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: x/y correct; scale:true fits the x axis to 0–50 with the data at
-          5.5–50; marks at their values; band clamped at 0.
+          5.5–50; marks sit at their values; band clamped at 0.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct and names lowess; legend swatches for points
-          and LOWESS fit match their marks.
+        comment: Title format correct and names lowess; legend entries match their
+          marks.
     data_quality:
       score: 15
       max: 15
@@ -173,8 +169,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Flat region, curvature, peak and reversal of slope; local spread
-          varies: shows what LOWESS is for.'
+        comment: 'Flat region, curvature, a peak and a reversal of slope, with varying
+          local spread: shows what LOWESS is for.'
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -197,8 +193,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom; rand/randNormal/tricube/weightsAt are short helpers
-          above first use.
+        comment: Reads top to bottom; rand/randNormal/tricube/weightsAt are short
+          helpers above their first use.
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -210,20 +206,21 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports; echarts global and tokens only.
+        comment: No imports; only the echarts global and the tokens.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: LOWESS has no ECharts or echarts-stat call; the hand computation
-          is appropriate. No fake UI.
+        comment: LOWESS has no ECharts call, so the hand computation is appropriate.
+          No fake UI.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract, animation:false, current API.
+        comment: Follows the mount-node contract, sets animation:false, uses the current
+          API.
     library_mastery:
       score: 7
       max: 10
@@ -240,17 +237,17 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: ECharts markLine/markPoint and lineStyle shadowBlur glow, stack-based
+        comment: ECharts markLine/markPoint, lineStyle shadowBlur glow, stack-based
           area band.
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-14T17:27:15Z'
+  rendered_at: '2026-12-14T17:34:21Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - layer-composition
+  - annotations
   - hover-tooltips
   - html-export
   patterns:
