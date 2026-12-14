@@ -12,124 +12,130 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-anno
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-annotated-events/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-annotated-events/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-annotated-events/javascript/highcharts/plot-dark.html
-quality_score: 88
+quality_score: 84
 review:
   strengths:
-  - Semantic-red Server Outage marker (#AE3030) contrasted with lavender for the positive
-    events reinforces the up/down data story — directly addresses the prior review's
-    DE-03 feedback.
-  - Title fontsize increased to 27px and top spacing tightened (spacingTop, title
-    margin), closing the empty band flagged in attempt 1 and improving layout balance.
-  - Alternating event-label heights keep all 5 milestone labels legible without colliding
-    with the trend line, the markers, or each other.
-  - 'Theme-adaptive chrome is fully correct in both renders: identical data colors,
-    correct #FAF8F1/#1A1A17 backgrounds, all text readable light-on-dark and dark-on-light.'
-  - Deterministic fixed-seed LCG data generation with a realistic, neutral SaaS growth
-    scenario that includes both positive and negative milestones.
+  - Event lines are native xAxis.plotLines with dashStyle, per-line color and built-in
+    labels, so each label sits right beside its own line
+  - Alternating label heights keep all five event labels clear of the data line and
+    of each other in both themes
+  - The single negative event (Server Outage) gets the Imprint red anchor against
+    lavender positives, a clear up/down focal distinction
+  - 'Theme chrome is fully token-driven: both renders theme-correct with identical
+    data colors'
+  - Deterministic fixed-seed LCG data in a realistic, neutral SaaS growth scenario
   weaknesses:
-  - Title still occupies only ~45-50% of plot width at 27px — improved from attempt
-    1 but still well under the ~70-85% naturally expected for this mandated title
-    length; a further bump would strengthen the visual hierarchy.
-  - Visual refinement remains close to the prescribed theme-token recipe — no additional
-    grid or typography polish beyond the standard recipe (DE-02).
-  - Line weight (3px) and marker radius (7px) are visible but not maximally tuned
-    for the ~180-point density; a touch larger would sharpen the focal points at the
-    milestones.
-  - All 5 events share the same abrupt step-change shape — varying the onset (gradual
-    ramp vs. sudden shift) would demonstrate more of the plot type's range (DQ-01).
+  - 'SC-02 (both): two event types are drawn (four lavender positive milestones, one
+    red negative Server Outage) but the legend keys only ''Milestones'' in lavender,
+    so the red type has no key (C5) → a legend entry for each event type, e.g. one
+    scatter series per event kind named after it. Likely cause: a single ''Milestones''
+    scatter series with per-point colors from eventColor().'
+  - 'SC-03 (both): the spline swings past the daily values it connects at the sharp
+    weekly turns (small loops and flattened bumps, e.g. around Feb 19 and Mar 25),
+    showing values the data does not have → straight segments between the daily values.
+    Likely cause: chart.type ''spline'' instead of ''line''.'
+  - 'CQ-05 (code): the Highcharts 13 color-scheme pin is missing, so defaults (tooltip,
+    marker outlines) follow the viewer''s OS dark-mode setting in the HTML → add palette:
+    { colorScheme: t.theme }. Likely cause: chart options written for Highcharts 12.'
+  - 'Suggestion: label the y axis ticks with a consistent thousands separator (9,000
+    / 9,500) to match 10,000+.'
+  - 'Suggestion: vary the onset of some events (gradual ramp vs sudden step) to show
+    more of the plot type''s range.'
   image_description: |-
-    Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white.
-      Chrome: Bold dark-ink title "line-annotated-events · javascript · highcharts · anyplot.ai" at 27px, centered at top with a tightened top margin. Axis titles "Date" (x) and "Daily Active Users" (y) in medium-gray ink-soft; matching tick labels. All clearly readable against the light background.
-      Data: Green (#009E73) spline trending from ~9,800 to ~15,500 DAU over ~180 days with weekly seasonality and noise. Five dashed vertical event lines with inline labels ("v2.0 Launch", "Referral Program", "Server Outage", "Marketing Campaign", "Holiday Surge") at alternating heights. Four positive-event markers are lavender (#C475FD); the one negative event (Server Outage) uses the Imprint semantic-red anchor (#AE3030) for both its plotLine and marker — first data series is confirmed #009E73. Legend at bottom reads "Daily Active Users" / "Milestones".
+    Light render (plot-light.png (production)):
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark-ink title 'line-annotated-events · javascript · highcharts · anyplot.ai' centered at top (~46% width); axis titles 'Date' and 'Daily Active Users' and tick labels (Jan 8 … Jun 24, 9000 … 15,500) in ink-soft gray; subtle horizontal grid; legend at bottom 'Daily Active Users' (green line) and 'Milestones' (lavender dot). All readable.
+      Data: #009E73 spline of ~180 daily values rising from ~9.8k to ~15.4k with weekly waves. Five dashed vertical event lines: four lavender (#C475FD: v2.0 Launch, Referral Program, Marketing Campaign, Holiday Surge) and one red (#AE3030: Server Outage), each with a dot on the line and a small label at the top, alternating between two heights. First series is #009E73.
       Legibility verdict: PASS
 
-    Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black.
-      Chrome: Same layout; title and axis titles now near-white ink, tick/legend/event labels light gray. All text clearly readable light-on-dark — no dark-on-dark failures observed.
-      Data: Data colors are identical to the light render — green line, lavender markers, and the single red Server Outage marker/line are unchanged, confirming only chrome flipped.
+    Dark render (plot-dark.png (production)):
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title near-white; axis titles, ticks, legend and event labels light gray; grid subtle dark gray. No dark-on-dark text.
+      Data: green line, lavender and red event lines and dots identical to the light render; only chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All sizes explicitly set (title 27px, axis 16px, ticks 14px, event
-          labels 12px), readable in both themes; title still runs narrower than the
-          naturally-expected width for its length.
+        comment: All sizes set explicitly (title 27px, axis titles 16px, ticks/legend
+          14px, event labels 12px); every text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Alternating label heights keep all 5 event labels clear of the line
-          and each other.
+        comment: Alternating label heights (y 22/42 px) keep all five event labels
+          clear of the line and of each other
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 3px line + radius-7 markers suit the ~180-point density; visible
-          but not maximally tuned.
+        comment: 3px line suits 180 daily points; radius-7 event dots with a page-colored
+          ring stand out in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs lavender vs semantic-red with light-stroke halo, CVD-safe.
+        comment: Green line vs lavender/red dashed event lines; dashing carries the
+          event signal besides color, no red-green sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Tightened top spacing and larger title closed the empty band from
-          attempt 1; balanced margins.
+        comment: Plot fills the landscape canvas; balanced margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '"Date" and "Daily Active Users" are descriptive.'
+        comment: '''Date'' and ''Daily Active Users'' are descriptive; the count is
+          its own unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, milestones use Imprint palette (lavender for
-          positive, semantic-red anchor for the negative event), identical across
-          themes; chrome fully theme-correct.'
+        comment: 'First series #009E73; events in Imprint lavender and the red anchor
+          for the negative event; #FAF8F1 / #1A1A17 backgrounds; chrome theme-correct
+          in both'
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: false
-        comment: Semantic color-coding and a larger title add intentionality, but
-          the design still leans on the prescribed theme-token recipe.
+        comment: 'Style-guide baseline: theme tokens, explicit sizes, bold title;
+          nothing beyond it'
       - id: DE-02
         name: Visual Refinement
+        score: 3
+        max: 6
+        passed: false
+        comment: Top spacing tightened (spacingTop 4, title margin 10) and the y axis
+          stopped short of a tick with maxPadding 0.04 / endOnTick false so the labels
+          sit in the band above the data
+      - id: DE-03
+        name: Data Storytelling
         score: 4
         max: 6
         passed: false
-        comment: Layout tightened (spacing/margin), single-axis grid subtle, but limited
-          additional polish beyond token defaults.
-      - id: DE-03
-        name: Data Storytelling
-        score: 5
-        max: 6
-        passed: true
-        comment: The negative Server Outage event now reads in semantic red against
-          lavender positives, giving the chart a clear color-coded up/down narrative.
+        comment: Chose to color the one negative event (Server Outage) in the red
+          anchor against lavender positives, a focal up/down distinction the spec
+          does not prescribe
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -137,51 +143,56 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct annotated line/spline chart.
+        comment: Correct annotated line chart with vertical event lines
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Vertical event lines, distinct marker color/dash, alternating label
-          heights, legend all present.
+        passed: false
+        comment: 'Vertical dashed lines, distinct color, labels at alternating heights
+          present; C5 missed: two event types drawn, the legend keys only one (defect
+          line)'
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Date on x, Daily Active Users on y, full series visible.
+        passed: false
+        comment: Date on x, DAU on y, full series shown; the spline overshoots the
+          daily values it connects at the sharp weekly turns (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend labels match series names.
+        comment: Title format correct; legend labels 'Daily Active Users' and 'Milestones'
+          match the series
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Growth trend, seasonality, noise, and both positive and negative
-          events shown; all events share the same abrupt step shape.
+        comment: Trend, weekly seasonality, noise, five uneven events including a
+          negative one
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Realistic, neutral SaaS daily-active-users scenario.
+        comment: Neutral, plausible SaaS daily-active-users scenario with real-sounding
+          milestones
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Plausible DAU magnitude and growth rate.
+        comment: DAU ~9.7k to ~15.4k over 180 days at ~20-40 users/day growth is plausible;
+          spec has no Check values
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -189,50 +200,60 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports → data → chart, no functions/classes.
+        comment: Data → Chart top to bottom; a short top-level lcgRandom helper and
+          eventColor helper are allowed
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG.
+        comment: Fixed-seed LCG (seed 42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports; only ANYPLOT_TOKENS and Highcharts global.
+        comment: No imports; only the Highcharts and ANYPLOT_TOKENS globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, no fake functionality.
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
-        score: 1
+        score: 0
         max: 1
-        passed: true
-        comment: Correct mount-node contract, animation disabled.
+        passed: false
+        comment: Mount-node contract and animation off are right, but the Highcharts
+          13 palette.colorScheme pin the library prompt requires is missing (defect
+          line)
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Correct high-level Highcharts.chart usage with xAxis.plotLines +
-          spline/scatter series.
+        passed: false
+        comment: 'Idiomatic Highcharts: datetime axis, xAxis.plotLines carrying the
+          event lines with their own label config, a scatter series for event dots'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: false
-        comment: plotLines with inline per-line labels and per-point dynamic coloring
-          is Highcharts-specific, though usage is otherwise straightforward.
+        comment: Uses Highcharts plotLines with built-in label, dashStyle and per-line
+          color, and per-point colors in the scatter series
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  last_kept:
+    pr: 21529
+    code: no_visible_improvement
+    note: '#21529 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques:
