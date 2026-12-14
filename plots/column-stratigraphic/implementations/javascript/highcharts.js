@@ -1,7 +1,7 @@
 // anyplot.ai
 // column-stratigraphic: Stratigraphic Column with Lithology Patterns
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 90/100 | Updated: 2026-12-14
+// Quality: 89/100 | Updated: 2026-12-14
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
@@ -15,8 +15,8 @@ const AGE = "Age"; // role: age
 
 // Data: replace this block with your own layers, one object per row, top to bottom
 const data = [
-  { [TOP]: 0, [BOTTOM]: 45, [LITHOLOGY]: "sandstone", [FORMATION]: "Navajo Fm", [AGE]: "Jurassic · 190 Ma" },
-  { [TOP]: 45, [BOTTOM]: 80, [LITHOLOGY]: "shale", [FORMATION]: "Carmel Fm", [AGE]: "Jurassic · 170 Ma" },
+  { [TOP]: 0, [BOTTOM]: 35, [LITHOLOGY]: "shale", [FORMATION]: "Carmel Fm", [AGE]: "Jurassic · 170 Ma" },
+  { [TOP]: 35, [BOTTOM]: 80, [LITHOLOGY]: "sandstone", [FORMATION]: "Navajo Fm", [AGE]: "Jurassic · 190 Ma" },
   { [TOP]: 80, [BOTTOM]: 140, [LITHOLOGY]: "limestone", [FORMATION]: "Kaibab Fm", [AGE]: "Permian · 270 Ma" },
   { [TOP]: 140, [BOTTOM]: 175, [LITHOLOGY]: "siltstone", [FORMATION]: "Toroweap Fm", [AGE]: "Permian · 275 Ma" },
   { [TOP]: 175, [BOTTOM]: 230, [LITHOLOGY]: "sandstone", [FORMATION]: "Coconino Fm", [AGE]: "Permian · 280 Ma" },
