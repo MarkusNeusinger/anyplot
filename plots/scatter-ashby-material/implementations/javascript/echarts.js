@@ -1,15 +1,19 @@
 // anyplot.ai
 // scatter-ashby-material: Ashby Material Selection Chart
-// Library: echarts 5.5.1 | JavaScript 22.22.3
-// Quality: 90/100 | Created: 2026-06-03
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-14
 
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
 
-// Build a padded convex hull in log–log space; return linear-space coordinates
+// Constants
+const HULL_PAD = 0.2; // convex-hull padding, in decades of log10
+const GUIDE_INDICES = [3e-5, 3e-4]; // constant E^½/ρ lines, E = (M·ρ)², E in GPa and ρ in kg/m³
+
+// Padded convex hull in log–log space (Andrew's monotone chain); returns linear-space points
 function buildPaddedHull(linPts, padLog) {
-  const log = linPts.map(p => [Math.log10(p[0]), Math.log10(p[1])]);
+  const log = linPts.map((p) => [Math.log10(p[0]), Math.log10(p[1])]);
   const s = log.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   const cross = (O, A, B) => (A[0] - O[0]) * (B[1] - O[1]) - (A[1] - O[1]) * (B[0] - O[0]);
   const lower = [];
@@ -23,133 +27,126 @@ function buildPaddedHull(linPts, padLog) {
     while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], p) <= 0) upper.pop();
     upper.push(p);
   }
-  lower.pop(); upper.pop();
+  lower.pop();
+  upper.pop();
   let hull = lower.concat(upper);
   if (hull.length < 3) {
-    const cx = log.reduce((s, p) => s + p[0], 0) / log.length;
-    const cy = log.reduce((s, p) => s + p[1], 0) / log.length;
+    const cx = log.reduce((a, p) => a + p[0], 0) / log.length;
+    const cy = log.reduce((a, p) => a + p[1], 0) / log.length;
     hull = [
       [cx - padLog, cy - padLog], [cx + padLog, cy - padLog],
       [cx + padLog, cy + padLog], [cx - padLog, cy + padLog],
     ];
   }
-  const hcx = hull.reduce((s, p) => s + p[0], 0) / hull.length;
-  const hcy = hull.reduce((s, p) => s + p[1], 0) / hull.length;
-  return hull.map(p => {
+  const hcx = hull.reduce((a, p) => a + p[0], 0) / hull.length;
+  const hcy = hull.reduce((a, p) => a + p[1], 0) / hull.length;
+  return hull.map((p) => {
     const dx = p[0] - hcx, dy = p[1] - hcy;
     const d = Math.hypot(dx, dy) || 0.001;
     return [Math.pow(10, p[0] + (dx / d) * padLog), Math.pow(10, p[1] + (dy / d) * padLog)];
   });
 }
 
-// --- Material data: [family_idx, density_kg_m3, youngs_modulus_GPa] ---------
-const FAMILIES = [
-  { name: "Metals",     color: t.palette[0] },
-  { name: "Ceramics",   color: t.palette[1] },
-  { name: "Polymers",   color: t.palette[2] },
-  { name: "Composites", color: t.palette[3] },
-  { name: "Elastomers", color: t.palette[4] },
-  { name: "Natural",    color: t.palette[5] },
-  { name: "Foams",      color: t.palette[6] },
+// Columns: set these to your data's column names
+const MATERIAL = "Material"; // role: material
+const FAMILY = "Family"; // role: family
+const DENSITY = "Density (kg/m³)"; // role: property_x
+const MODULUS = "Young's Modulus (GPa)"; // role: property_y
+
+// Data: replace this block with your own records, one object per row
+const data = [
+  { [MATERIAL]: "Aluminium alloys", [FAMILY]: "Metals", [DENSITY]: 2700, [MODULUS]: 70 },
+  { [MATERIAL]: "Steels", [FAMILY]: "Metals", [DENSITY]: 7800, [MODULUS]: 200 },
+  { [MATERIAL]: "Titanium alloys", [FAMILY]: "Metals", [DENSITY]: 4500, [MODULUS]: 110 },
+  { [MATERIAL]: "Copper alloys", [FAMILY]: "Metals", [DENSITY]: 8900, [MODULUS]: 120 },
+  { [MATERIAL]: "Nickel alloys", [FAMILY]: "Metals", [DENSITY]: 8900, [MODULUS]: 200 },
+  { [MATERIAL]: "Magnesium alloys", [FAMILY]: "Metals", [DENSITY]: 1740, [MODULUS]: 45 },
+  { [MATERIAL]: "Lead alloys", [FAMILY]: "Metals", [DENSITY]: 11340, [MODULUS]: 16 },
+  { [MATERIAL]: "Beryllium", [FAMILY]: "Metals", [DENSITY]: 1850, [MODULUS]: 290 },
+  { [MATERIAL]: "Cast iron", [FAMILY]: "Metals", [DENSITY]: 7900, [MODULUS]: 215 },
+  { [MATERIAL]: "Tungsten alloys", [FAMILY]: "Metals", [DENSITY]: 19300, [MODULUS]: 400 },
+  { [MATERIAL]: "Brass", [FAMILY]: "Metals", [DENSITY]: 8400, [MODULUS]: 130 },
+  { [MATERIAL]: "Titanium (cp)", [FAMILY]: "Metals", [DENSITY]: 4500, [MODULUS]: 105 },
+  { [MATERIAL]: "Alumina", [FAMILY]: "Ceramics", [DENSITY]: 3900, [MODULUS]: 380 },
+  { [MATERIAL]: "Silicon carbide", [FAMILY]: "Ceramics", [DENSITY]: 3200, [MODULUS]: 410 },
+  { [MATERIAL]: "Silicon nitride", [FAMILY]: "Ceramics", [DENSITY]: 3200, [MODULUS]: 310 },
+  { [MATERIAL]: "Borosilicate glass", [FAMILY]: "Ceramics", [DENSITY]: 2500, [MODULUS]: 70 },
+  { [MATERIAL]: "Concrete", [FAMILY]: "Ceramics", [DENSITY]: 2400, [MODULUS]: 30 },
+  { [MATERIAL]: "Zirconia", [FAMILY]: "Ceramics", [DENSITY]: 5600, [MODULUS]: 200 },
+  { [MATERIAL]: "Boron carbide", [FAMILY]: "Ceramics", [DENSITY]: 3600, [MODULUS]: 445 },
+  { [MATERIAL]: "Soda-lime glass", [FAMILY]: "Ceramics", [DENSITY]: 2600, [MODULUS]: 72 },
+  { [MATERIAL]: "Aluminium nitride", [FAMILY]: "Ceramics", [DENSITY]: 3500, [MODULUS]: 350 },
+  { [MATERIAL]: "HDPE", [FAMILY]: "Polymers", [DENSITY]: 950, [MODULUS]: 1.0 },
+  { [MATERIAL]: "PVC", [FAMILY]: "Polymers", [DENSITY]: 1400, [MODULUS]: 2.5 },
+  { [MATERIAL]: "Nylon", [FAMILY]: "Polymers", [DENSITY]: 1140, [MODULUS]: 3.0 },
+  { [MATERIAL]: "PTFE", [FAMILY]: "Polymers", [DENSITY]: 2200, [MODULUS]: 0.5 },
+  { [MATERIAL]: "Polycarbonate", [FAMILY]: "Polymers", [DENSITY]: 1200, [MODULUS]: 2.3 },
+  { [MATERIAL]: "Epoxy", [FAMILY]: "Polymers", [DENSITY]: 1200, [MODULUS]: 3.5 },
+  { [MATERIAL]: "Polypropylene", [FAMILY]: "Polymers", [DENSITY]: 910, [MODULUS]: 1.3 },
+  { [MATERIAL]: "ABS", [FAMILY]: "Polymers", [DENSITY]: 1050, [MODULUS]: 2.0 },
+  { [MATERIAL]: "PMMA", [FAMILY]: "Polymers", [DENSITY]: 1300, [MODULUS]: 1.8 },
+  { [MATERIAL]: "PET", [FAMILY]: "Polymers", [DENSITY]: 1350, [MODULUS]: 3.0 },
+  { [MATERIAL]: "LDPE", [FAMILY]: "Polymers", [DENSITY]: 1100, [MODULUS]: 0.8 },
+  { [MATERIAL]: "CFRP unidirectional", [FAMILY]: "Composites", [DENSITY]: 1550, [MODULUS]: 140 },
+  { [MATERIAL]: "GFRP", [FAMILY]: "Composites", [DENSITY]: 1750, [MODULUS]: 40 },
+  { [MATERIAL]: "Kevlar / epoxy", [FAMILY]: "Composites", [DENSITY]: 1400, [MODULUS]: 75 },
+  { [MATERIAL]: "Al / SiC MMC", [FAMILY]: "Composites", [DENSITY]: 2700, [MODULUS]: 100 },
+  { [MATERIAL]: "CFRP quasi-isotropic", [FAMILY]: "Composites", [DENSITY]: 1600, [MODULUS]: 80 },
+  { [MATERIAL]: "GFRP woven", [FAMILY]: "Composites", [DENSITY]: 1800, [MODULUS]: 55 },
+  { [MATERIAL]: "CFRP random", [FAMILY]: "Composites", [DENSITY]: 1500, [MODULUS]: 120 },
+  { [MATERIAL]: "Natural rubber", [FAMILY]: "Elastomers", [DENSITY]: 930, [MODULUS]: 0.05 },
+  { [MATERIAL]: "Neoprene", [FAMILY]: "Elastomers", [DENSITY]: 1250, [MODULUS]: 0.01 },
+  { [MATERIAL]: "Silicone rubber", [FAMILY]: "Elastomers", [DENSITY]: 1200, [MODULUS]: 0.007 },
+  { [MATERIAL]: "Polyurethane elastomer", [FAMILY]: "Elastomers", [DENSITY]: 1050, [MODULUS]: 0.04 },
+  { [MATERIAL]: "Soft rubber", [FAMILY]: "Elastomers", [DENSITY]: 1000, [MODULUS]: 0.002 },
+  { [MATERIAL]: "EPDM", [FAMILY]: "Elastomers", [DENSITY]: 1100, [MODULUS]: 0.02 },
+  { [MATERIAL]: "Oak", [FAMILY]: "Natural", [DENSITY]: 700, [MODULUS]: 12 },
+  { [MATERIAL]: "Pine", [FAMILY]: "Natural", [DENSITY]: 550, [MODULUS]: 9 },
+  { [MATERIAL]: "Bamboo", [FAMILY]: "Natural", [DENSITY]: 650, [MODULUS]: 15 },
+  { [MATERIAL]: "Cork", [FAMILY]: "Natural", [DENSITY]: 120, [MODULUS]: 0.02 },
+  { [MATERIAL]: "Cortical bone", [FAMILY]: "Natural", [DENSITY]: 2000, [MODULUS]: 20 },
+  { [MATERIAL]: "Nacre / shell", [FAMILY]: "Natural", [DENSITY]: 2600, [MODULUS]: 60 },
+  { [MATERIAL]: "Balsa", [FAMILY]: "Natural", [DENSITY]: 400, [MODULUS]: 2 },
+  { [MATERIAL]: "Polystyrene foam", [FAMILY]: "Foams", [DENSITY]: 25, [MODULUS]: 0.003 },
+  { [MATERIAL]: "Polyurethane foam", [FAMILY]: "Foams", [DENSITY]: 30, [MODULUS]: 0.001 },
+  { [MATERIAL]: "Aluminium foam", [FAMILY]: "Foams", [DENSITY]: 300, [MODULUS]: 2.0 },
+  { [MATERIAL]: "Ceramic foam", [FAMILY]: "Foams", [DENSITY]: 400, [MODULUS]: 1.0 },
+  { [MATERIAL]: "Cork foam", [FAMILY]: "Foams", [DENSITY]: 50, [MODULUS]: 0.005 },
 ];
 
-const POINTS = [
-  // Metals
-  [0,  2700,  70],  // Aluminium alloys
-  [0,  7800, 200],  // Steels
-  [0,  4500, 110],  // Titanium alloys
-  [0,  8900, 120],  // Copper alloys
-  [0,  8900, 200],  // Nickel alloys
-  [0,  1740,  45],  // Magnesium alloys
-  [0, 11340,  16],  // Lead alloys
-  [0,  1850, 290],  // Beryllium
-  [0,  7900, 215],  // Cast iron
-  [0, 19300, 400],  // Tungsten alloys
-  [0,  8400, 130],  // Brass
-  [0,  4500, 105],  // Titanium (cp)
-  // Ceramics
-  [1, 3900, 380],  // Alumina (Al₂O₃)
-  [1, 3200, 410],  // Silicon carbide
-  [1, 3200, 310],  // Silicon nitride
-  [1, 2500,  70],  // Borosilicate glass
-  [1, 2400,  30],  // Concrete
-  [1, 5600, 200],  // Zirconia
-  [1, 3600, 445],  // Boron carbide
-  [1, 2600,  72],  // Soda-lime glass
-  [1, 3500, 350],  // Aluminium nitride
-  // Polymers
-  [2,  950,   1.0],
-  [2, 1400,   2.5],
-  [2, 1140,   3.0],
-  [2, 2200,   0.5],  // PTFE
-  [2, 1200,   2.3],  // Polycarbonate
-  [2, 1200,   3.5],  // Epoxy
-  [2,  910,   1.3],  // Polypropylene
-  [2, 1050,   2.0],  // ABS
-  [2, 1300,   1.8],  // PMMA
-  [2, 1350,   3.0],  // PET
-  [2, 1100,   0.8],  // LDPE
-  // Composites
-  [3, 1550, 140],
-  [3, 1750,  40],  // GFRP
-  [3, 1400,  75],  // Kevlar / epoxy
-  [3, 2700, 100],  // Al / SiC MMC
-  [3, 1600,  80],  // CFRP quasi-iso
-  [3, 1800,  55],  // GFRP woven
-  [3, 1500, 120],  // CFRP random
-  // Elastomers
-  [4,  930, 0.050],  // Natural rubber
-  [4, 1250, 0.010],  // Neoprene
-  [4, 1200, 0.007],  // Silicone rubber
-  [4, 1050, 0.040],  // Polyurethane elastomer
-  [4, 1000, 0.002],  // Soft rubber
-  [4, 1100, 0.020],  // EPDM
-  // Natural materials
-  [5,  700,  12],   // Oak
-  [5,  550,   9],   // Pine
-  [5,  650,  15],   // Bamboo
-  [5,  120,  0.02], // Cork
-  [5, 2000,  20],   // Cortical bone
-  [5, 2600,  60],   // Nacre / shell
-  [5,  400,   2],   // Balsa
-  // Foams
-  [6,   25,  0.003],  // Polystyrene foam
-  [6,   30,  0.001],  // Polyurethane foam
-  [6,  300,   2.0],   // Aluminium foam
-  [6,  400,   1.0],   // Ceramic foam
-  [6,   50,  0.005],  // Cork foam
-];
-
-// Group data points by family index
-const familyPts = FAMILIES.map((_, fi) =>
-  POINTS.filter(p => p[0] === fi).map(p => [p[1], p[2]])
+// Plot: reads only data and the constants above
+const families = [...new Set(data.map((d) => d[FAMILY]))];
+const familyPts = families.map((f) =>
+  data.filter((d) => d[FAMILY] === f && d[DENSITY] > 0 && d[MODULUS] > 0).map((d) => [d[DENSITY], d[MODULUS]])
 );
-
-// Precompute padded hulls (0.20 log₁₀ units padding)
-const hullData = familyPts.map(pts => buildPaddedHull(pts, 0.20));
+const hullData = familyPts.map((pts) => buildPaddedHull(pts, HULL_PAD));
 
 // Log-centroid per family for label placement
-const logCentroids = familyPts.map(pts => {
+const logCentroids = familyPts.map((pts) => {
   const lx = pts.reduce((s, p) => s + Math.log10(p[0]), 0) / pts.length;
   const ly = pts.reduce((s, p) => s + Math.log10(p[1]), 0) / pts.length;
   return [Math.pow(10, lx), Math.pow(10, ly)];
 });
 
-// --- Guide lines: constant E^(1/2)/ρ (lightweight stiffness index) ----------
-const DENSITY_RANGE = [10, 25000];
-const M_VALUES = [3e-5, 3e-4];
-const guideLineSeries = M_VALUES.map((M, i) => ({
-  type: "line",
-  name: i === 0 ? "E^½/ρ = const" : "__guide2",
-  data: DENSITY_RANGE.map(rho => [rho, Math.pow(M * rho, 2)]).filter(p => p[1] >= 0.001 && p[1] <= 1000),
-  symbol: "none",
-  silent: true,
-  legendHoverLink: false,
-  lineStyle: { color: t.inkSoft, type: "dashed", width: 1.5, opacity: 0.45 },
-  z: 0,
-}));
+// Axis limits from the data
+const xs = data.map((d) => d[DENSITY]).filter((v) => v > 0);
+const ys = data.map((d) => d[MODULUS]).filter((v) => v > 0);
+const round2 = (v) => Number(v.toPrecision(2));
+const xMin = round2(Math.min(...xs) / 2.5), xMax = round2(Math.max(...xs) * 1.3);
+const yMin = Math.min(...ys), yMax = round2(Math.max(...ys) * 2.25);
 
-// --- Chart ------------------------------------------------------------------
+// Guide lines: E = (M·ρ)², clipped to the axis box
+const guideLines = GUIDE_INDICES.map((M) => {
+  const rhoLo = Math.max(xMin, Math.sqrt(yMin) / M);
+  const rhoHi = Math.min(xMax, Math.sqrt(yMax) / M);
+  return [rhoLo, rhoHi].map((rho) => [rho, Math.pow(M * rho, 2)]);
+});
+const sciLabel = (M) => {
+  const e = Math.floor(Math.log10(M));
+  const sup = String(e).replace("-", "⁻").replace(/\d/g, (c) => "⁰¹²³⁴⁵⁶⁷⁸⁹"[c]);
+  return `E^½/ρ = ${+(M / Math.pow(10, e)).toFixed(1)}×10${sup}`;
+};
+
 const chart = echarts.init(document.getElementById("container"));
 
 chart.setOption({
@@ -165,28 +162,23 @@ chart.setOption({
   },
 
   legend: {
-    data: FAMILIES.map(f => f.name),
-    bottom: 18,
+    data: families,
+    bottom: 14,
     textStyle: { color: t.inkSoft, fontSize: 14 },
     itemWidth: 14,
     itemHeight: 14,
     itemGap: 20,
   },
 
-  grid: {
-    left: 110,
-    right: 60,
-    top: 80,
-    bottom: 100,
-  },
+  grid: { left: 110, right: 60, top: 80, bottom: 110 },
 
   xAxis: {
     type: "log",
-    name: "Density  (kg / m³)",
+    name: DENSITY,
     nameLocation: "middle",
-    nameGap: 48,
-    min: 10,
-    max: 25000,
+    nameGap: 36,
+    min: xMin,
+    max: xMax,
     nameTextStyle: { color: t.ink, fontSize: 16 },
     axisLabel: { color: t.inkSoft, fontSize: 13 },
     axisLine: { lineStyle: { color: t.inkSoft } },
@@ -196,11 +188,11 @@ chart.setOption({
 
   yAxis: {
     type: "log",
-    name: "Young's Modulus  (GPa)",
+    name: MODULUS,
     nameLocation: "middle",
     nameGap: 72,
-    min: 0.001,
-    max: 1000,
+    min: yMin,
+    max: yMax,
     nameTextStyle: { color: t.ink, fontSize: 16 },
     axisLabel: { color: t.inkSoft, fontSize: 13 },
     axisLine: { lineStyle: { color: t.inkSoft } },
@@ -216,10 +208,8 @@ chart.setOption({
       legendHoverLink: false,
       renderItem(params, api) {
         const fi = params.dataIndex;
-        const hull = hullData[fi];
-        const col = FAMILIES[fi].color;
-        const name = FAMILIES[fi].name;
-        const pixPoly = hull.map(p => api.coord([p[0], p[1]]));
+        const col = t.palette[fi % t.palette.length];
+        const pixPoly = hullData[fi].map((p) => api.coord([p[0], p[1]]));
         const [cx, cy] = api.coord(logCentroids[fi]);
         return {
           type: "group",
@@ -233,14 +223,16 @@ chart.setOption({
             {
               type: "text",
               style: {
-                text: name,
+                text: families[fi],
                 x: cx,
                 y: cy,
                 textAlign: "center",
                 textVerticalAlign: "middle",
-                font: "bold 17px sans-serif",
+                font: "bold 22px sans-serif",
                 fill: col,
-                opacity: 0.95,
+                backgroundColor: t.pageBg,
+                padding: [2, 8],
+                borderRadius: 4,
               },
             },
           ],
@@ -251,16 +243,41 @@ chart.setOption({
     },
 
     // Scatter series per family
-    ...FAMILIES.map((f, fi) => ({
+    ...families.map((f, fi) => ({
       type: "scatter",
-      name: f.name,
+      name: f,
       data: familyPts[fi],
       symbolSize: 12,
-      itemStyle: { color: f.color, opacity: 0.9, borderColor: t.pageBg, borderWidth: 1 },
+      itemStyle: { color: t.palette[fi % t.palette.length], opacity: 0.9, borderColor: t.pageBg, borderWidth: 1 },
       z: 3,
     })),
 
-    // Guide lines for constant E^(1/2)/ρ performance index
-    ...guideLineSeries,
+    // Guide lines of constant E^(1/2)/ρ, each labeled at its upper end
+    ...guideLines.map((pts, i) => ({
+      type: "line",
+      name: `guide-${i}`,
+      data: [
+        pts[0],
+        {
+          value: pts[1],
+          label: {
+            show: true,
+            formatter: sciLabel(GUIDE_INDICES[i]),
+            position: "top",
+            align: "right",
+            offset: [-6, 0],
+            color: t.inkSoft,
+            fontSize: 14,
+            fontStyle: "italic",
+          },
+        },
+      ],
+      symbol: "circle",
+      symbolSize: 0,
+      silent: true,
+      legendHoverLink: false,
+      lineStyle: { color: t.inkSoft, type: "dashed", width: 1.5, opacity: 0.55 },
+      z: 2,
+    })),
   ],
 });
