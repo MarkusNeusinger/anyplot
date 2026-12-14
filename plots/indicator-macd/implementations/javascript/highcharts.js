@@ -1,6 +1,7 @@
 // anyplot.ai
 // indicator-macd: MACD Technical Indicator Chart
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
+// License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
 // Quality: 88/100 | Updated: 2026-12-14
 
 //# anyplot-orientation: landscape
@@ -139,6 +140,13 @@ Highcharts.chart("container", {
         to: bearBandTo,
         color: Highcharts.color(t.palette[4]).setOpacity(0.1).get(),
         zIndex: 0,
+        label: {
+          text: "Deepest bearish stretch (MACD line muted)",
+          align: "center",
+          verticalAlign: "top",
+          y: 14,
+          style: { color: t.inkSoft, fontSize: "14px", fontWeight: "600" },
+        },
       },
     ],
   },
