@@ -23,8 +23,8 @@ const data = Array.from({ length: WEEKS_PER_YEAR }, (_, week) => {
   const season = Math.cos((2 * Math.PI * month) / MONTH_NAMES.length);
   return {
     [MONTH]: month,
-    [SERIES[0]]: Math.round((13.3 - 13 * season) * 10) / 10,
-    [SERIES[1]]: Math.round((18 + 5.5 * season) * 10) / 10,
+    [SERIES[0]]: Math.round((15 - 7 * season) * 10) / 10,
+    [SERIES[1]]: Math.round((15 + 6 * season) * 10) / 10,
   };
 });
 
@@ -58,7 +58,7 @@ chart.setOption({
     data: SERIES,
     textStyle: { color: t.ink, fontSize: 16 },
   },
-  polar: { center: ["50%", "54%"], radius: "60%" },
+  polar: { center: ["50%", "52%"], radius: "72%" },
   angleAxis: {
     type: "value",
     min: 0,
@@ -74,7 +74,7 @@ chart.setOption({
     min: radiusMin,
     max: radiusMax,
     interval: TICK_STEP,
-    axisLabel: { color: t.inkSoft, fontSize: 13, formatter: "{value}°C", margin: 18 },
+    axisLabel: { color: t.inkSoft, fontSize: 13, formatter: "{value}°C", margin: 18, showMaxLabel: false },
     axisLine: { lineStyle: { color: t.inkSoft } },
     splitLine: { lineStyle: { color: t.grid } },
   },
