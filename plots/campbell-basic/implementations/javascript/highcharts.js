@@ -1,48 +1,56 @@
 // anyplot.ai
 // campbell-basic: Campbell Diagram
 // Library: highcharts 12.6.0 | JavaScript 22.23.2
+// License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
 // Quality: 89/100 | Created: 2026-08-24
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Natural frequency modes: base Hz at zero speed, Hz at max speed (linear
-// gyroscopic trend — forward whirl stiffens, backward whirl softens, higher
-// modes drift only slightly).
-const MAX_SPEED = 6000; // RPM
-const POINTS = 61; // 100 RPM steps
+// Columns: set these to your data's column names
+const SPEED = "Rotational Speed (RPM)"; // role: speed
+const MODES = ["1st Bending (Forward)", "1st Bending (Backward)", "2nd Bending", "1st Torsional"]; // role: frequency_mode_
 
-const modes = [
-  { name: "1st Bending (Forward)", baseHz: 20, endHz: 27 },
-  { name: "1st Bending (Backward)", baseHz: 20, endHz: 14 },
-  { name: "2nd Bending", baseHz: 52, endHz: 57 },
-  { name: "1st Torsional", baseHz: 88, endHz: 90 },
+// Engine orders drawn as excitation lines
+const ORDERS = [1, 2, 3];
+
+// Data: replace this block with your own records, one object per row
+// Modes drift linearly with speed: forward whirl stiffens, backward softens.
+const modeSpecs = [
+  { name: MODES[0], baseHz: 20, endHz: 27 },
+  { name: MODES[1], baseHz: 20, endHz: 14 },
+  { name: MODES[2], baseHz: 52, endHz: 57 },
+  { name: MODES[3], baseHz: 88, endHz: 90 },
 ];
+const data = Array.from({ length: 61 }, (_, i) => {
+  const row = { [SPEED]: i * 100 };
+  modeSpecs.forEach((m) => {
+    row[m.name] = m.baseHz + ((m.endHz - m.baseHz) * i) / 60;
+  });
+  return row;
+});
 
-const modeFreq = (mode, speed) =>
-  mode.baseHz + (mode.endHz - mode.baseHz) * (speed / MAX_SPEED);
+// Plot: reads only data and the constants above
+const modeNames = MODES;
+const maxSpeed = Math.max(...data.map((d) => d[SPEED]));
+const maxFreq = Math.max(...data.flatMap((d) => modeNames.map((m) => d[m]).filter((v) => v != null)));
 
-const modeSeries = modes.map((mode) => ({
-  name: mode.name,
+const modeSeries = modeNames.map((name) => ({
+  name,
   type: "line",
-  data: Array.from({ length: POINTS }, (_, i) => {
-    const speed = (i * MAX_SPEED) / (POINTS - 1);
-    return [speed, modeFreq(mode, speed)];
-  }),
+  data: data.filter((d) => d[name] != null).map((d) => [d[SPEED], d[name]]),
   lineWidth: 3,
   marker: { enabled: false },
 }));
 
 // Engine order excitation lines: frequency = order * speed / 60 (RPM -> Hz)
-const orders = [1, 2, 3];
 const orderFreq = (order, speed) => (order * speed) / 60;
 
-const orderSeries = orders.map((order) => ({
+const orderSeries = ORDERS.map((order) => ({
   name: `${order}x order`,
   type: "line",
   data: [
     [0, 0],
-    [MAX_SPEED, orderFreq(order, MAX_SPEED)],
+    [maxSpeed, orderFreq(order, maxSpeed)],
   ],
   color: t.ink,
   dashStyle: "Dash",
@@ -51,25 +59,19 @@ const orderSeries = orders.map((order) => ({
   enableMouseTracking: false,
 }));
 
-// Critical speeds: where an engine order line crosses a natural frequency
-// curve. Found numerically via sign change of (orderFreq - modeFreq) across
-// a fine RPM sweep, then refined with linear interpolation.
+// Critical speeds: sign change of (order line - mode curve) between two
+// neighbouring rows, placed by linear interpolation inside that segment.
 const criticalSpeeds = [];
-const SCAN_STEP = 5; // RPM
-
-orders.forEach((order) => {
-  modes.forEach((mode) => {
-    let prevSpeed = 0;
-    let prevDiff = orderFreq(order, 0) - modeFreq(mode, 0);
-    for (let speed = SCAN_STEP; speed <= MAX_SPEED; speed += SCAN_STEP) {
-      const diff = orderFreq(order, speed) - modeFreq(mode, speed);
-      if (prevDiff === 0 || prevDiff * diff < 0) {
-        const crossSpeed =
-          prevSpeed + ((speed - prevSpeed) * -prevDiff) / (diff - prevDiff);
-        criticalSpeeds.push([crossSpeed, orderFreq(order, crossSpeed)]);
+ORDERS.forEach((order) => {
+  modeNames.forEach((name) => {
+    const rows = data.filter((d) => d[name] != null);
+    for (let i = 1; i < rows.length; i++) {
+      const diff0 = orderFreq(order, rows[i - 1][SPEED]) - rows[i - 1][name];
+      const diff1 = orderFreq(order, rows[i][SPEED]) - rows[i][name];
+      if (diff0 === 0 || diff0 * diff1 < 0) {
+        const speed = rows[i - 1][SPEED] + ((rows[i][SPEED] - rows[i - 1][SPEED]) * -diff0) / (diff1 - diff0);
+        criticalSpeeds.push([speed, orderFreq(order, speed)]);
       }
-      prevSpeed = speed;
-      prevDiff = diff;
     }
   });
 });
@@ -88,10 +90,8 @@ const criticalSeries = {
   },
 };
 
-// Group crossings that sit close together in both RPM and Hz (visually
-// overlapping diamonds) into a shaded "critical zone" — a distinctive
-// Highcharts plotBands touch that also satisfies the spec's optional
-// zone-highlighting suggestion.
+// Group crossings that sit close together in both RPM and Hz into a shaded
+// critical zone.
 const sortedCritical = [...criticalSpeeds].sort((a, b) => a[0] - b[0]);
 const ZONE_RPM_TOL = 60;
 const ZONE_HZ_TOL = 3;
@@ -119,10 +119,10 @@ const criticalZones = clusters
     };
   });
 
-// --- Chart -------------------------------------------------------------------
 const FONT_FAMILY = '"Helvetica Neue", Arial, sans-serif';
 
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "line",
     backgroundColor: "transparent",
@@ -137,11 +137,11 @@ Highcharts.chart("container", {
   },
   xAxis: {
     title: {
-      text: "Rotational Speed (RPM)",
+      text: SPEED,
       style: { color: t.inkSoft, fontSize: "16px" },
     },
     min: 0,
-    max: MAX_SPEED,
+    max: maxSpeed,
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     gridLineColor: t.grid,
@@ -154,7 +154,9 @@ Highcharts.chart("container", {
       style: { color: t.inkSoft, fontSize: "16px" },
     },
     min: 0,
-    max: 100,
+    max: Math.ceil((maxFreq * 1.11) / 10) * 10,
+    lineColor: t.inkSoft,
+    tickColor: t.inkSoft,
     gridLineColor: t.grid,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
   },
