@@ -2,7 +2,7 @@
 // donut-nested: Nested Donut Chart
 // Library: highcharts 12.6.0 | JavaScript 22.23.2
 // License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
-// Quality: 91/100 | Created: 2026-08-18
+// Quality: pending | Created: 2026-08-18
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
