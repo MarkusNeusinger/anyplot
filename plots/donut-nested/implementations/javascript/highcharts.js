@@ -1,78 +1,61 @@
 // anyplot.ai
 // donut-nested: Nested Donut Chart
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 91/100 | Created: 2026-08-18
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-14
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Annual revenue ($M) by business unit (inner ring) and product line (outer ring).
-const businessUnits = [
-  {
-    name: "Cloud Services",
-    color: t.palette[0],
-    products: [
-      { name: "Compute", value: 42 },
-      { name: "Storage", value: 27 },
-      { name: "Networking", value: 15 },
-    ],
-  },
-  {
-    name: "Hardware",
-    color: t.palette[1],
-    products: [
-      { name: "Servers", value: 24 },
-      { name: "Laptops", value: 19 },
-      { name: "Peripherals", value: 8 },
-    ],
-  },
-  {
-    name: "Software Licensing",
-    color: t.palette[2],
-    products: [
-      { name: "Enterprise", value: 33 },
-      { name: "SMB", value: 12 },
-    ],
-  },
-  {
-    name: "Consulting",
-    color: t.palette[3],
-    products: [
-      { name: "Implementation", value: 14 },
-      { name: "Training", value: 9 },
-      { name: "Support", value: 7 },
-    ],
-  },
+// Columns: set these to your data's column names
+const BUSINESS_UNIT = "Business unit"; // role: level_1
+const PRODUCT_LINE = "Product line"; // role: level_2
+const REVENUE = "Revenue ($M)"; // role: value
+
+// Data: annual revenue by business unit (inner ring) and product line (outer ring)
+const data = [
+  { [BUSINESS_UNIT]: "Cloud Services", [PRODUCT_LINE]: "Compute", [REVENUE]: 42 },
+  { [BUSINESS_UNIT]: "Cloud Services", [PRODUCT_LINE]: "Storage", [REVENUE]: 27 },
+  { [BUSINESS_UNIT]: "Cloud Services", [PRODUCT_LINE]: "Networking", [REVENUE]: 15 },
+  { [BUSINESS_UNIT]: "Hardware", [PRODUCT_LINE]: "Servers", [REVENUE]: 24 },
+  { [BUSINESS_UNIT]: "Hardware", [PRODUCT_LINE]: "Laptops", [REVENUE]: 19 },
+  { [BUSINESS_UNIT]: "Hardware", [PRODUCT_LINE]: "Peripherals", [REVENUE]: 8 },
+  { [BUSINESS_UNIT]: "Software Licensing", [PRODUCT_LINE]: "Enterprise", [REVENUE]: 33 },
+  { [BUSINESS_UNIT]: "Software Licensing", [PRODUCT_LINE]: "SMB", [REVENUE]: 12 },
+  { [BUSINESS_UNIT]: "Consulting", [PRODUCT_LINE]: "Implementation", [REVENUE]: 14 },
+  { [BUSINESS_UNIT]: "Consulting", [PRODUCT_LINE]: "Training", [REVENUE]: 9 },
+  { [BUSINESS_UNIT]: "Consulting", [PRODUCT_LINE]: "Support", [REVENUE]: 7 },
 ];
 
+// Plot: reads only data and the constants above
+const units = [...new Set(data.map((d) => d[BUSINESS_UNIT]))];
+
 // Inner ring: one slice per business unit, sized by the sum of its products.
-const innerData = businessUnits.map((unit) => ({
-  name: unit.name,
-  y: unit.products.reduce((sum, product) => sum + product.value, 0),
-  color: unit.color,
+const innerData = units.map((unit, u) => ({
+  name: unit,
+  y: data.filter((d) => d[BUSINESS_UNIT] === unit).reduce((sum, d) => sum + d[REVENUE], 0),
+  color: t.palette[u % t.palette.length],
 }));
 
 // Outer ring: one slice per product, tinted around its parent's hue so the
 // color family (same hue, varying lightness) reads as belonging to that unit.
-// Because both rings share the same order and total, slice boundaries line up.
-const outerData = businessUnits.flatMap((unit) =>
-  unit.products.map((product, i) => {
-    const offset = (i - (unit.products.length - 1) / 2) * 0.18;
-    return {
-      name: product.name,
-      y: product.value,
-      color: Highcharts.color(unit.color).brighten(offset).get(),
-    };
-  }),
-);
+// Both rings share the same order and total, so slice boundaries line up.
+const outerData = units.flatMap((unit, u) => {
+  const rows = data.filter((d) => d[BUSINESS_UNIT] === unit);
+  return rows.map((d, i) => ({
+    name: d[PRODUCT_LINE],
+    y: d[REVENUE],
+    color: Highcharts.color(innerData[u].color)
+      .brighten((i - (rows.length - 1) / 2) * 0.18)
+      .get(),
+  }));
+});
 
 // Only the largest product-line slices earn a direct inline label; the rest
 // fall back to the legend, per the spec's "labels on larger segments" guidance.
 const outerLabelThreshold = 15; // percent of the outer ring's total
 
-// --- Chart -------------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "pie",
     backgroundColor: "transparent",
@@ -86,7 +69,7 @@ Highcharts.chart("container", {
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
   subtitle: {
-    text: "Revenue by Business Unit and Product Line ($M)",
+    text: `${REVENUE} by ${BUSINESS_UNIT.toLowerCase()} and ${PRODUCT_LINE.toLowerCase()}`,
     style: { color: t.inkSoft, fontSize: "14px" },
   },
   legend: {
@@ -112,7 +95,7 @@ Highcharts.chart("container", {
   },
   series: [
     {
-      name: "Business Unit",
+      name: BUSINESS_UNIT,
       innerSize: "38%",
       size: "64%",
       showInLegend: false,
@@ -130,7 +113,7 @@ Highcharts.chart("container", {
       },
     },
     {
-      name: "Product Line",
+      name: PRODUCT_LINE,
       innerSize: "68%",
       size: "96%",
       showInLegend: true,
