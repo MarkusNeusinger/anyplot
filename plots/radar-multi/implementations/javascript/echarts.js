@@ -6,26 +6,31 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ---------------------------------------
-const indicators = [
-  { name: "Sound Quality", max: 100 },
-  { name: "Battery Life", max: 100 },
-  { name: "Comfort", max: 100 },
-  { name: "Noise Cancel.", max: 100 },
-  { name: "Value", max: 100 },
-  { name: "Durability", max: 100 },
-];
+// Columns: set these to your data's column names
+const CATEGORY = "Metric";  // role: category
+const VALUE = "Score (0-100)";  // role: value
+const SERIES = "Product";  // role: series
 
-const earbuds = [
-  { name: "AudioMax Pro", value: [88, 72, 80, 92, 60, 75] },
-  { name: "SoundWave Elite", value: [70, 90, 85, 65, 78, 82] },
-  { name: "EchoBuds Plus", value: [78, 68, 92, 74, 88, 70] },
-];
+// Data: replace this block with your own records, one object per row
+const scores = {
+  "AudioMax Pro": [88, 72, 80, 92, 60, 75],
+  "SoundWave Elite": [70, 90, 85, 65, 78, 82],
+  "EchoBuds Plus": [78, 68, 92, 74, 88, 70],
+};
+const metrics = ["Sound Quality", "Battery Life", "Comfort", "Noise Cancel.", "Value", "Durability"];
+const data = Object.entries(scores).flatMap(([product, values]) =>
+  metrics.map((metric, k) => ({ [SERIES]: product, [CATEGORY]: metric, [VALUE]: values[k] })),
+);
 
-// --- Init -------------------------------------------------------------------
+// Plot: reads only data and the constants above
+const categories = [...new Set(data.map((d) => d[CATEGORY]))];
+const groups = [...new Set(data.map((d) => d[SERIES]))];
+const top = Math.max(...data.map((d) => d[VALUE]).filter((v) => v != null));
+const magnitude = 10 ** Math.floor(Math.log10(top));
+const scaleMax = Math.ceil(top / magnitude) * magnitude;
+
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option -----------------------------------------------------------------
 chart.setOption({
   animation: false,
   color: t.palette,
@@ -37,14 +42,14 @@ chart.setOption({
     textStyle: { color: t.ink, fontSize: 22, fontWeight: "bold" },
   },
   legend: {
-    data: earbuds.map((s) => s.name),
+    data: groups,
     bottom: 16,
     textStyle: { color: t.ink, fontSize: 16 },
     itemWidth: 18,
     itemHeight: 12,
   },
   radar: {
-    indicator: indicators,
+    indicator: categories.map((name) => ({ name, max: scaleMax })),
     shape: "circle",
     center: ["50%", "52%"],
     radius: "70%",
@@ -52,7 +57,7 @@ chart.setOption({
     axisName: { color: t.inkSoft, fontSize: 15 },
     axisLine: { lineStyle: { color: t.inkSoft } },
     axisTick: { show: false },
-    axisLabel: { show: true, color: t.inkSoft, fontSize: 10 },
+    axisLabel: { show: true, color: t.inkSoft, fontSize: 12, formatter: (v) => (v === 0 ? "" : String(v)) },
     splitLine: { lineStyle: { color: t.grid } },
     splitArea: {
       show: true,
@@ -65,11 +70,11 @@ chart.setOption({
       symbol: "circle",
       symbolSize: 6,
       emphasis: { focus: "series", lineStyle: { width: 5 } },
-      data: earbuds.map((s, i) => ({
-        name: s.name,
-        value: s.value,
-        // AudioMax Pro (brand series) is the focal product: a bolder
-        // outline plus a soft glow lift it above the other two polygons.
+      data: groups.map((group, i) => ({
+        name: group,
+        value: categories.map((c) => data.find((d) => d[SERIES] === group && d[CATEGORY] === c)?.[VALUE] ?? null),
+        // The first series (brand green) is the focal one: a bolder
+        // outline plus a soft glow lift it above the other polygons.
         lineStyle:
           i === 0
             ? { color: t.palette[i], width: 4, shadowBlur: 12, shadowColor: t.palette[i] }
