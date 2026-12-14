@@ -2,7 +2,7 @@
 // contour-density: Density Contour Plot
 // Library: highcharts 12.6.0 | JavaScript 22.23.2
 // License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
-// Quality: 90/100 | Created: 2026-09-04
+// Quality: pending | Created: 2026-09-04
 //# anyplot-orientation: landscape
 
 // Pipeline: Gaussian KDE on a grid -> marching squares per density level -> path stitching
