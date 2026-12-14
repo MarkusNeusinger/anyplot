@@ -2,135 +2,143 @@ library: highcharts
 language: javascript
 specification_id: diagnostic-regression-panel
 created: '2026-09-05T00:10:22Z'
-updated: '2026-09-05T00:23:32Z'
+updated: '2026-12-14T21:43:36Z'
 generated_by: claude-sonnet
-workflow_run: 33931309956
+workflow_run: 49398593572
 issue: 5242
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/diagnostic-regression-panel/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/diagnostic-regression-panel/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/diagnostic-regression-panel/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/diagnostic-regression-panel/javascript/highcharts/plot-dark.html
-quality_score: 86
+quality_score: 84
 review:
   strengths:
-  - Data is deliberately generated to violate regression assumptions (diminishing-returns
-    curvature + heteroscedastic noise scaling with x), giving every diagnostic panel
-    something genuine to reveal.
-  - 'Correct statistical machinery implemented from scratch: LOWESS via tricube-weighted
-    local linear regression, Acklam''s inverse-normal-CDF approximation for the Q-Q
-    plot, hat-value leverage, and Cook''s distance.'
-  - 'Thoughtful semantic color use: red (palette[4]) for influential points and amber
-    for the more severe Cook''s-D=1.0 threshold, matching the style guide''s semantic-exception
-    guidance.'
-  - Consistent shared point styling (diamond marker, same size/fill rules) across
-    all four subplots as the spec requests.
-  - 'Both renders are fully theme-correct: identical data-ink colors, correctly flipped
-    chrome, no legibility failures.'
+  - The three highest-Cook's-distance observations are drawn as larger red diamonds
+    with index labels in all four panels, so the eye can follow them from panel to
+    panel
+  - Per-point Highcharts dataLabels with page-colored textOutline halos and allowOverlap
+    let near-coincident influential points (#73/#78) both carry readable labels, placed
+    on opposite sides
+  - 'The statistics are computed correctly: OLS fit, hat-value leverage, internally
+    studentized residuals, Cook''s distance, Acklam inverse-normal quantiles and tricube
+    LOWESS'
+  - Font sizes follow the Highcharts reference (22/18/16/14 px) and every element
+    is theme-correct in both renders
+  - The simulated field trial (diminishing returns plus noise that grows with x) gives
+    each diagnostic panel a real pattern to show
   weaknesses:
-  - 'In the Normal Q-Q panel all three influential points (#47, #78, #73) are labeled,
-    but panels 1, 3, and 4 only show two red diamonds/labels (#47 and #73) -- #78''s
-    label/marker appears hidden by Highcharts'' default overlap-avoidance since it
-    sits close to another influential point in that panel''s coordinate space. Force
-    all three influential labels visible in every panel (e.g. dataLabels.allowOverlap:
-    true, or per-point y-offset nudges).'
-  - Axis titles (13px) and tick labels (12px) sit slightly below the Highcharts guide's
-    suggested CSS baseline (axis titles ~16px, tick labels ~14px) given each 2x2 quadrant
-    renders at roughly a full single-chart's device-pixel size -- bump axis titles
-    to ~14-15px and tick labels to ~13-14px for better mobile-width legibility.
-  - Contour line labels ("0.5", "1.0") in the Residuals vs Leverage panel sit right
-    at the data's right edge -- add a touch more right-side padding/xAxis.max headroom
-    so they never crowd the panel boundary as data ranges shift.
+  - 'SC-03, VQ-05 (both): the Residuals vs Leverage y-axis spans -20 to 20 because
+    the Cook''s contours start at 0.55 × the smallest leverage, while the standardized
+    residuals span only about -3.2 to 3, so the points are squeezed into a thin band
+    covering about 15 % of the panel height → fit the y-range to the data with some
+    headroom (about ±5, -15 per side) and let the contours run off the plot area.
+    Likely cause: hMin = Math.min(...leverage) * 0.55 with no yAxis min/max in panel4.'
+  - 'VQ-02 (both): in the Residuals vs Leverage panel the ''#47'' and ''#78'' labels
+    sit on the dense cluster of points around y = 0 → keep each label clear of the
+    other points, which follows from the y-range fix above (with the y-range fitted
+    to the data, the 14 px offset no longer reaches the cluster). Likely cause: the
+    compressed y-axis brings the cluster within the label offset.'
+  - 'CQ-01 (code): line 180 `function baseOptions(...)` holds the full title, axis,
+    tooltip and plotOptions chrome of every panel, about 25 lines of drawing hidden
+    from the top-down read → write the shared chrome once as a top-level object and
+    spread it into each panel. Likely cause: a panel-builder function.'
+  - 'Suggestion: add ''Cook''s D'' to the contour labels (for example ''D = 0.5'')
+    so the level labels read on their own.'
+  - 'Suggestion: a slightly darker amber for the D = 1.0 contour would stand out more
+    against the light background.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 -- not pure white.
-      Chrome: Shared bold header "diagnostic-regression-panel · javascript · highcharts · anyplot.ai" plus four per-panel dark-ink titles ("Residuals vs Fitted", "Normal Q-Q", "Scale-Location", "Residuals vs Leverage"). Axis titles and tick labels in soft ink, all readable.
-      Data: Base points are green (#009E73) diamonds; 2-3 most-influential points (by Cook's distance) render as larger red (#AE3030) diamonds with "#NN" index labels. Panels 1 and 3 carry a blue LOWESS smoother; panel 2 a dashed 45-degree reference line; panel 4 carries dashed grey (D=0.5) and amber (D=1.0) Cook's-distance contours with inline labels.
+      Background: warm off-white, #FAF8F1, not pure white.
+      Chrome: bold dark header "diagnostic-regression-panel · javascript · highcharts · anyplot.ai" top-left; four bold panel titles (Residuals vs Fitted, Normal Q-Q, Scale-Location, Residuals vs Leverage); soft-ink axis titles and ticks, subtle grid. All readable.
+      Data: #009E73 diamonds in all four panels; the three most influential points (#47, #73, #78) are larger red diamonds with bold haloed index labels in every panel (#73 and #78 nearly coincide, so their labels sit above and below the same spot). Blue LOWESS smoothers in panels 1 and 3, dashed zero lines in panels 1 and 4, dashed 45-degree line in the Q-Q panel, mirrored Cook's contours in panel 4 (grey 0.5, pale amber 1.0) labelled "0.5"/"1.0" at the right. The leverage panel's y-axis runs -20..20, which squeezes the points into a thin band at 0.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 -- not pure black.
-      Chrome: Header, panel titles, axis titles, tick labels, and grid lines all correctly flip to light ink / soft-light tones. No dark-on-dark failures observed anywhere.
-      Data: Colors are identical to the light render -- same green base markers, red influential-point diamonds, blue LOWESS line, and amber D=1.0 contour. Only chrome changed.
+      Background: warm near-black, #1A1A17, not pure black.
+      Chrome: header, panel titles, axis titles and ticks flip to light ink; grid subtle but visible; no dark-on-dark text.
+      Data: the green, red, blue and amber data colors are identical to the light render; only the chrome and the grey 0.5 contour (now light grey) flip. Labels keep a dark halo.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set and readable in both themes, but axis
-          titles/tick labels run slightly below the Highcharts guide's suggested CSS
-          baseline for a full-panel canvas
+        comment: 22px header, 18px panel titles, 16px axis titles, 14px ticks and
+          labels, all at the Highcharts reference sizes and readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 6
-        max: 6
-        passed: true
-        comment: No text overlap observed in either render
-      - id: VQ-03
-        name: Element Visibility
         score: 5
         max: 6
         passed: true
-        comment: Diamond markers (radius 4.5) visible and appropriate for n=90, slightly
-          conservative sizing
+        comment: 'In the leverage panel the #47 and #78 labels sit on the crowd of
+          points around zero (defect line)'
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Diamonds at radius 4.5 suit n=90; influential points larger and red;
+          smoothers and contours visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Influential points redundantly encoded via color, size, and index
-          label, not color alone
+        comment: Influential points carry size, color and an index label, so color
+          is not the only signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: 2x2 grid fills the canvas with balanced margins, nothing cut off
+        comment: The leverage panel's y-axis spans -20 to 20 for the contours while
+          the points span about -3 to 3 (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive statistical axis labels matching R plot(lm) convention
+        comment: 'Fitted values, Residuals, Standardized Residuals, Theoretical Quantiles,
+          Leverage: the standard diagnostic labels'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, semantic red/amber anchors used correctly,
-          theme-correct chrome in both renders'
+        comment: 'Points #009E73, influential points Imprint red, smoothers Imprint
+          blue, amber contour; backgrounds #FAF8F1 / #1A1A17, chrome flips correctly'
     design_excellence:
-      score: 14
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Semantic color use, LOWESS smoothers, halo'd inline contour labels
-          clearly above library defaults
+        comment: Clear three-level type hierarchy (header, panel titles, axes) and
+          a red/amber semantic accent for influence and the stricter contour level
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Subtle theme-adaptive grid and generous panel gaps, though slightly
-          busy at panel scale
+        comment: Page-colored halos on the index labels and a placement rule that
+          sends near-coincident influential labels to opposite sides
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: Red diamonds + index labels create a clear focal point on influential/outlier
-          observations
+        comment: The three influential observations are a consistent red focal point
+          across all four panels, so the eye follows them from panel to panel
     spec_compliance:
       score: 14
       max: 15
@@ -140,27 +148,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct 2x2 four-panel diagnostic layout
+        comment: Correct 2x2 four-plot regression diagnostic
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: LOWESS, zero-line, 45-degree line, and Cook's-D contours all present;
-          influential-point labeling inconsistent across panels (#78 missing in 3
-          of 4)
+        comment: Zero lines, two LOWESS smoothers, 45-degree Q-Q line, mirrored Cook's
+          0.5/1.0 contours labelled by level, the 3 highest-Cook's points labelled
+          in every panel (C1-C5 met)
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
         passed: true
-        comment: Axes correctly mapped in all four panels
+        comment: Mappings correct, but the leverage panel's y-axis is fitted to the
+          contours, not the data (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exactly matches spec-id / language / library / anyplot.ai
+        comment: Title matches the mandated format; legends are N/A, and the contours
+          are labelled directly by level
     data_quality:
       score: 15
       max: 15
@@ -170,20 +180,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Data deliberately built with curvature, heteroscedasticity, and influential
-          outliers
+        comment: Curvature, heteroscedasticity, heavy lower tail and high-leverage
+          points give each panel something to show
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral agricultural fertilizer/yield scenario
+        comment: Neutral fertilizer-rate vs yield field trial
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Realistic fertilizer kg/ha and yield tonnes/ha ranges
+        comment: 90 observations within 50-500; leverage, std residuals and Cook's
+          D computed from the OLS fit (no Check values in the spec)
     code_quality:
       score: 9
       max: 10
@@ -193,36 +204,35 @@ review:
         score: 2
         max: 3
         passed: true
-        comment: Helper functions used but justified by the statistical complexity
-          (LOWESS, inverse-normal-CDF, Cook's distance)
+        comment: baseOptions() (lines 180-203) holds the whole chrome of every panel
+          (defect line); the math helpers are fine
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG random generator
+        comment: Seeded LCG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the Highcharts global, nothing unused
+        comment: No imports; only the Highcharts global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake functionality, appropriate complexity for the diagnostics
-          required
+        comment: LOWESS and inverse normal CDF hand-written, which is allowed because
+          the core bundle has no statistics helpers
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Highcharts.chart() into the mount contract, animation disabled, credits
-          disabled
+        comment: 'Mounts into #container, animation off, current API'
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -230,26 +240,32 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Idiomatic use of series, plotLines, dataLabels; four independently-mounted
-          charts is the correct workaround for Highcharts' lack of native subplot
-          grids
+        comment: Per-point marker and dataLabels options, yAxis.plotLines for the
+          zero line, palette.colorScheme set from the theme
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: false
-        comment: dataLabels formatting, plotLines, and textOutline halo used well
-          but not deeply distinctive to Highcharts specifically
+        passed: true
+        comment: Per-point dataLabels with textOutline halos and allowOverlap/crop
+          control, so near-coincident labels can all show
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-14T21:39:38Z'
 impl_tags:
   dependencies: []
   techniques:
   - subplots
   - annotations
-  - custom-legend
+  - layer-composition
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
+  - explicit-figure
   dataprep:
   - regression
   styling:
-  - publication-ready
+  - edge-highlighting
+  - grid-styling
