@@ -110,7 +110,7 @@ chart.setOption({
     formatter: (params) =>
       `<b>${params.data.name}</b><br/>${params.seriesName} &middot; ${params.data.dateLabel}`,
   },
-  grid: { left: 80, right: 80, top: 190, bottom: 190 },
+  grid: { left: 80, right: 80, top: 150, bottom: 100 },
   xAxis: {
     type: "time",
     min: minTime,
