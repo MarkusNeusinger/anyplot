@@ -1,70 +1,73 @@
 // anyplot.ai
 // bode-basic: Bode Plot for Frequency Response
 // Library: highcharts 12.6.0 | JavaScript 22.22.3
+// License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
 // Quality: 89/100 | Created: 2026-06-17
 
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Transfer function data --------------------------------------------------
-// Three-pole low-pass: H(s) = K / ((s/w1+1)(s/w2+1)(s/w3+1))
-// K=10, pole frequencies: f1=1Hz, f2=10Hz, f3=100Hz
-// Gives ~54deg phase margin and ~21dB gain margin — a well-tuned stable system
-const K = 10, f1 = 1, f2 = 10, f3 = 100;
-const N = 300, fMin = 0.05, fMax = 5000;
-const magData = [], phaseData = [];
+// Columns: set these to your data's column names
+const FREQ = "Frequency (Hz)"; // role: frequency_hz
+const MAG = "Magnitude (dB)"; // role: magnitude_db
+const PHASE = "Phase (°)"; // role: phase_deg
 
-for (let i = 0; i < N; i++) {
-    const f = fMin * Math.pow(10, i * Math.log10(fMax / fMin) / (N - 1));
-    const denom = Math.sqrt(1 + (f / f1) ** 2) * Math.sqrt(1 + (f / f2) ** 2) * Math.sqrt(1 + (f / f3) ** 2);
-    const magDb = 20 * Math.log10(K / denom);
-    const phaseDeg = -(Math.atan(f / f1) + Math.atan(f / f2) + Math.atan(f / f3)) * (180 / Math.PI);
-    magData.push([f, +magDb.toFixed(4)]);
-    phaseData.push([f, +phaseDeg.toFixed(4)]);
-}
+// Constants
+const REF_PHASE = -180; // phase crossover reference, degrees
 
-// --- Stability margin computation (log-linear interpolation) -----------------
+// Data: replace this block with your own records, one object per row
+// Three-pole low-pass: H(s) = K / ((s/w1+1)(s/w2+1)(s/w3+1)), K=10, poles at 1, 10, 100 Hz
+const data = Array.from({ length: 300 }, (_, i) => {
+    const f = 0.05 * Math.pow(10, (i * Math.log10(5000 / 0.05)) / 299);
+    const denom = Math.sqrt(1 + (f / 1) ** 2) * Math.sqrt(1 + (f / 10) ** 2) * Math.sqrt(1 + (f / 100) ** 2);
+    const phaseDeg = -(Math.atan(f / 1) + Math.atan(f / 10) + Math.atan(f / 100)) * (180 / Math.PI);
+    return { [FREQ]: f, [MAG]: 20 * Math.log10(10 / denom), [PHASE]: phaseDeg };
+});
+
+// Plot: reads only data and the constants above
+const rows = data.filter((d) => d[FREQ] != null && d[MAG] != null && d[PHASE] != null);
+const magData = rows.map((d) => [d[FREQ], d[MAG]]);
+const phaseData = rows.map((d) => [d[FREQ], d[PHASE]]);
+const fMin = Math.min(...rows.map((d) => d[FREQ]));
+const fMax = Math.max(...rows.map((d) => d[FREQ]));
+
 // Gain crossover: first frequency where magnitude crosses 0 dB from above
 let fGc = null, phaseAtGc = null;
-for (let i = 1; i < magData.length; i++) {
-    if (magData[i - 1][1] >= 0 && magData[i][1] < 0) {
-        const r = magData[i - 1][1] / (magData[i - 1][1] - magData[i][1]);
-        fGc = magData[i - 1][0] * Math.pow(magData[i][0] / magData[i - 1][0], r);
-        phaseAtGc = phaseData[i - 1][1] + (phaseData[i][1] - phaseData[i - 1][1]) * r;
+for (let i = 1; i < rows.length; i++) {
+    if (rows[i - 1][MAG] >= 0 && rows[i][MAG] < 0) {
+        const r = rows[i - 1][MAG] / (rows[i - 1][MAG] - rows[i][MAG]);
+        fGc = rows[i - 1][FREQ] * Math.pow(rows[i][FREQ] / rows[i - 1][FREQ], r);
+        phaseAtGc = rows[i - 1][PHASE] + (rows[i][PHASE] - rows[i - 1][PHASE]) * r;
         break;
     }
 }
 
-// Phase crossover: first frequency where phase crosses -180 degrees
+// Phase crossover: first frequency where phase crosses REF_PHASE degrees
 let fPc = null, magAtPc = null;
-for (let i = 1; i < phaseData.length; i++) {
-    if (phaseData[i - 1][1] >= -180 && phaseData[i][1] < -180) {
-        const r = (-180 - phaseData[i - 1][1]) / (phaseData[i][1] - phaseData[i - 1][1]);
-        fPc = phaseData[i - 1][0] * Math.pow(phaseData[i][0] / phaseData[i - 1][0], r);
-        magAtPc = magData[i - 1][1] + (magData[i][1] - magData[i - 1][1]) * r;
+for (let i = 1; i < rows.length; i++) {
+    if (rows[i - 1][PHASE] >= REF_PHASE && rows[i][PHASE] < REF_PHASE) {
+        const r = (REF_PHASE - rows[i - 1][PHASE]) / (rows[i][PHASE] - rows[i - 1][PHASE]);
+        fPc = rows[i - 1][FREQ] * Math.pow(rows[i][FREQ] / rows[i - 1][FREQ], r);
+        magAtPc = rows[i - 1][MAG] + (rows[i][MAG] - rows[i - 1][MAG]) * r;
         break;
     }
 }
 
-const phaseMarginStr = phaseAtGc !== null ? (180 + phaseAtGc).toFixed(1) : null;
-const gainMarginStr  = magAtPc   !== null ? (-magAtPc).toFixed(1) : null;
-
-// Vertical marker lines at crossover frequencies
 const xPlotLines = [];
 if (fGc !== null) {
     xPlotLines.push({
         value: fGc,
-        color: t.palette[3],       // ochre — gain crossover
-        dashStyle: 'ShortDash',
+        color: t.palette[3],
+        dashStyle: "ShortDash",
         width: 1.5,
         zIndex: 3,
         label: {
-            text: 'PM = ' + phaseMarginStr + '°',
-            style: { color: t.palette[3], fontSize: '12px', fontWeight: '600' },
+            text: "PM = " + (phaseAtGc - REF_PHASE).toFixed(1) + "°",
+            style: { color: t.palette[3], fontSize: "14px", fontWeight: "600" },
             rotation: 0,
-            verticalAlign: 'top',
-            y: 16,
+            verticalAlign: "top",
+            y: 18,
             x: 5
         }
     });
@@ -72,28 +75,36 @@ if (fGc !== null) {
 if (fPc !== null) {
     xPlotLines.push({
         value: fPc,
-        color: t.palette[4],       // matte red — phase crossover
-        dashStyle: 'ShortDash',
+        color: t.palette[4],
+        dashStyle: "ShortDash",
         width: 1.5,
         zIndex: 3,
         label: {
-            text: 'GM = ' + gainMarginStr + ' dB',
-            style: { color: t.palette[4], fontSize: '12px', fontWeight: '600' },
+            text: "GM = " + (-magAtPc).toFixed(1) + " dB",
+            style: { color: t.palette[4], fontSize: "14px", fontWeight: "600" },
             rotation: 0,
-            verticalAlign: 'bottom',
+            verticalAlign: "bottom",
             y: -16,
             x: 5
         }
     });
 }
 
-// --- Chart ------------------------------------------------------------------
-Highcharts.chart('container', {
+const refLabel = (text) => ({
+    text,
+    style: { color: t.inkSoft, fontSize: "14px" },
+    align: "right",
+    x: -6,
+    y: -6
+});
+
+Highcharts.chart("container", {
+    palette: { colorScheme: t.theme },
     chart: {
-        type: 'line',
-        backgroundColor: 'transparent',
+        type: "line",
+        backgroundColor: "transparent",
         animation: false,
-        style: { fontFamily: 'inherit' },
+        style: { fontFamily: "inherit" },
         marginLeft: 85,
         marginRight: 40,
         marginBottom: 70,
@@ -102,90 +113,53 @@ Highcharts.chart('container', {
     credits: { enabled: false },
     colors: t.palette,
     title: {
-        text: 'bode-basic · javascript · highcharts · anyplot.ai',
-        style: { color: t.ink, fontSize: '22px', fontWeight: '600' }
+        text: "bode-basic · javascript · highcharts · anyplot.ai",
+        style: { color: t.ink, fontSize: "22px", fontWeight: "600" }
     },
     subtitle: {
-        text: 'Three-pole system — K = 10,  f₁ = 1 Hz,  f₂ = 10 Hz,  f₃ = 100 Hz',
-        style: { color: t.inkSoft, fontSize: '13px' }
+        text: "Three-pole system — K = 10,  f₁ = 1 Hz,  f₂ = 10 Hz,  f₃ = 100 Hz",
+        style: { color: t.inkSoft, fontSize: "14px" }
     },
     legend: {
         enabled: true,
-        verticalAlign: 'top',
-        align: 'right',
+        verticalAlign: "top",
+        align: "right",
         y: 6,
-        itemStyle: { color: t.inkSoft, fontSize: '14px' },
+        itemStyle: { color: t.inkSoft, fontSize: "14px" },
         itemHoverStyle: { color: t.ink }
     },
     xAxis: {
-        type: 'logarithmic',
+        type: "logarithmic",
         min: fMin,
         max: fMax,
-        title: {
-            text: 'Frequency (Hz)',
-            style: { color: t.inkSoft, fontSize: '16px' }
-        },
+        title: { text: FREQ, style: { color: t.inkSoft, fontSize: "16px" } },
         lineColor: t.inkSoft,
         tickColor: t.inkSoft,
         gridLineColor: t.grid,
         gridLineWidth: 1,
-        labels: { style: { color: t.inkSoft, fontSize: '14px' } },
+        labels: { style: { color: t.inkSoft, fontSize: "14px" } },
         plotLines: xPlotLines
     },
     yAxis: [
         {
-            // Top panel — Magnitude
-            title: {
-                text: 'Magnitude (dB)',
-                style: { color: t.inkSoft, fontSize: '16px' }
-            },
-            top: '3%',
-            height: '43%',
+            title: { text: MAG, style: { color: t.inkSoft, fontSize: "16px" } },
+            top: "3%",
+            height: "43%",
             offset: 0,
             lineColor: t.inkSoft,
             gridLineColor: t.grid,
-            labels: { style: { color: t.inkSoft, fontSize: '14px' } },
-            plotLines: [{
-                value: 0,
-                color: t.inkSoft,
-                dashStyle: 'Dot',
-                width: 1.5,
-                zIndex: 2,
-                label: {
-                    text: '0 dB',
-                    style: { color: t.inkSoft, fontSize: '12px' },
-                    align: 'right',
-                    x: -6,
-                    y: -6
-                }
-            }]
+            labels: { style: { color: t.inkSoft, fontSize: "14px" } },
+            plotLines: [{ value: 0, color: t.inkSoft, dashStyle: "Dot", width: 1.5, zIndex: 2, label: refLabel("0 dB") }]
         },
         {
-            // Bottom panel — Phase
-            title: {
-                text: 'Phase (°)',
-                style: { color: t.inkSoft, fontSize: '16px' }
-            },
-            top: '54%',
-            height: '43%',
+            title: { text: PHASE, style: { color: t.inkSoft, fontSize: "16px" } },
+            top: "54%",
+            height: "43%",
             offset: 0,
             lineColor: t.inkSoft,
             gridLineColor: t.grid,
-            labels: { style: { color: t.inkSoft, fontSize: '14px' } },
-            plotLines: [{
-                value: -180,
-                color: t.inkSoft,
-                dashStyle: 'Dot',
-                width: 1.5,
-                zIndex: 2,
-                label: {
-                    text: '−180°',
-                    style: { color: t.inkSoft, fontSize: '12px' },
-                    align: 'right',
-                    x: -6,
-                    y: -6
-                }
-            }]
+            labels: { style: { color: t.inkSoft, fontSize: "14px" } },
+            plotLines: [{ value: REF_PHASE, color: t.inkSoft, dashStyle: "Dot", width: 1.5, zIndex: 2, label: refLabel(REF_PHASE.toString().replace("-", "−") + "°") }]
         }
     ],
     plotOptions: {
@@ -196,17 +170,7 @@ Highcharts.chart('container', {
         }
     },
     series: [
-        {
-            name: 'Magnitude',
-            data: magData,
-            yAxis: 0,
-            color: t.palette[0]    // #009E73 brand green — always first series
-        },
-        {
-            name: 'Phase',
-            data: phaseData,
-            yAxis: 1,
-            color: t.palette[1]    // #C475FD lavender — canonical second series
-        }
+        { name: "Magnitude", data: magData, yAxis: 0, color: t.palette[0] },
+        { name: "Phase", data: phaseData, yAxis: 1, color: t.palette[1] }
     ]
 });
