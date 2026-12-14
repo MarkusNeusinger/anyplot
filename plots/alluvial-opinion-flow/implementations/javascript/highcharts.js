@@ -1,7 +1,7 @@
 // anyplot.ai
 // alluvial-opinion-flow: Opinion Flow Diagram
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: pending | Updated: 2026-12-14
+// Quality: 85/100 | Updated: 2026-12-14
 
 //# anyplot-orientation: landscape
 
