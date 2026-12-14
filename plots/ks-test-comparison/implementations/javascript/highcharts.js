@@ -5,8 +5,11 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: credit-scoring model validation (Good vs Bad customers) ---------
-// Tiny fixed-seed LCG for deterministic pseudo-random sampling in the browser.
+// Columns: set these to your data's column names
+const GOOD = "Good Customers"; // role: sample1
+const BAD = "Bad Customers"; // role: sample2
+
+// Data: credit-scoring model validation, one credit score per customer in each column
 let lcgState = 20260826;
 function nextRandom() {
   lcgState = (lcgState * 1664525 + 1013904223) % 4294967296;
@@ -18,18 +21,16 @@ function randomNormal(mean, stdDev) {
   const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
   return mean + z * stdDev;
 }
+const data = Array.from({ length: 400 }, () => ({
+  [GOOD]: Math.min(850, Math.max(300, randomNormal(680, 65))),
+  [BAD]: Math.min(850, Math.max(300, randomNormal(590, 75))),
+}));
 
-const SAMPLE_SIZE = 400;
-const goodScores = [];
-const badScores = [];
-for (let i = 0; i < SAMPLE_SIZE; i += 1) {
-  goodScores.push(Math.min(850, Math.max(300, randomNormal(680, 65))));
-  badScores.push(Math.min(850, Math.max(300, randomNormal(590, 75))));
-}
-goodScores.sort((a, b) => a - b);
-badScores.sort((a, b) => a - b);
+// Plot: reads only data and the constants above
+const goodScores = data.map((d) => d[GOOD]).filter((v) => v != null).sort((a, b) => a - b);
+const badScores = data.map((d) => d[BAD]).filter((v) => v != null).sort((a, b) => a - b);
 
-// Build an ECDF as a step series over a shared grid of x values.
+// Build an ECDF over a shared grid of x values.
 function buildEcdf(sortedSample, xGrid) {
   const n = sortedSample.length;
   let pointer = 0;
@@ -40,7 +41,7 @@ function buildEcdf(sortedSample, xGrid) {
 }
 
 const minScore = Math.floor(Math.min(goodScores[0], badScores[0]) / 10) * 10;
-const maxScore = Math.ceil(Math.max(goodScores[SAMPLE_SIZE - 1], badScores[SAMPLE_SIZE - 1]) / 10) * 10;
+const maxScore = Math.ceil(Math.max(goodScores[goodScores.length - 1], badScores[badScores.length - 1]) / 10) * 10;
 const GRID_STEP = 2;
 const xGrid = [];
 for (let x = minScore; x <= maxScore; x += GRID_STEP) xGrid.push(x);
@@ -63,7 +64,7 @@ const ksLow = Math.min(goodCdf[ksIndex], badCdf[ksIndex]);
 const ksHigh = Math.max(goodCdf[ksIndex], badCdf[ksIndex]);
 
 // Two-sample K-S asymptotic p-value (Kolmogorov distribution survival function).
-const nEff = Math.sqrt((SAMPLE_SIZE * SAMPLE_SIZE) / (2 * SAMPLE_SIZE));
+const nEff = Math.sqrt((goodScores.length * badScores.length) / (goodScores.length + badScores.length));
 const lambda = (nEff + 0.12 + 0.11 / nEff) * ksStatistic;
 let pValue = 0;
 for (let k = 1; k <= 100; k += 1) {
@@ -77,6 +78,7 @@ const badSeriesData = xGrid.map((x, i) => [x, badCdf[i]]);
 
 // --- Chart -------------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "line",
     backgroundColor: "transparent",
@@ -130,14 +132,14 @@ Highcharts.chart("container", {
   },
   series: [
     {
-      name: "Good Customers (ECDF)",
+      name: `${GOOD} (ECDF)`,
       data: goodSeriesData,
       color: t.palette[0],
       step: "left",
       lineWidth: 2.5,
     },
     {
-      name: "Bad Customers (ECDF)",
+      name: `${BAD} (ECDF)`,
       data: badSeriesData,
       color: t.palette[4],
       step: "left",
