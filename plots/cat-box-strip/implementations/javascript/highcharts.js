@@ -1,7 +1,7 @@
 // anyplot.ai
 // cat-box-strip: Box Plot with Strip Overlay
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 83/100 | Updated: 2026-12-14
+// Quality: pending | Updated: 2026-12-14
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
