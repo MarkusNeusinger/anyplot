@@ -1,11 +1,18 @@
 // anyplot.ai
 // kagi-basic: Basic Kagi Chart
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 86/100 | Created: 2026-09-02
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 82/100 | Updated: 2026-12-14
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: synthetic Brent crude oil daily close, USD/bbl (deterministic LCG) ---
+// Columns: set these to your data's column names
+const DATE = "Date"; // role: date
+const CLOSE = "Close (USD/bbl)"; // role: close
+
+// Constants
+const REVERSAL = 0.04; // 4% reversal threshold
+
+// Seeded generator: the browser has no seeded Math.random
 function lcg(seed) {
   let state = seed;
   return function next() {
@@ -13,21 +20,27 @@ function lcg(seed) {
     return state / 4294967296;
   };
 }
-const rand = lcg(20260902);
 
-const n = 260;
-const closes = [];
-let price = 74;
-let momentum = 0;
-for (let i = 0; i < n; i++) {
-  momentum = momentum * 0.82 + (rand() - 0.5) * 2.6;
-  price = Math.max(38, price + momentum);
-  closes.push(Math.round(price * 100) / 100);
-}
+// Data: synthetic Brent crude oil daily close, one record per trading day
+const data = (() => {
+  const rand = lcg(20260902);
+  const day = new Date(Date.UTC(2025, 0, 1));
+  let price = 74;
+  let momentum = 0;
+  const rows = [];
+  for (let i = 0; i < 260; i++) {
+    momentum = momentum * 0.82 + (rand() - 0.5) * 2.6;
+    price = Math.max(38, price + momentum);
+    while (day.getUTCDay() === 0 || day.getUTCDay() === 6) day.setUTCDate(day.getUTCDate() + 1);
+    rows.push({ [DATE]: day.toISOString().slice(0, 10), [CLOSE]: Math.round(price * 100) / 100 });
+    day.setUTCDate(day.getUTCDate() + 1);
+  }
+  return rows;
+})();
 
-// --- Kagi construction: collapse the close series into turning-point vertices ---
-const REVERSAL = 0.04; // 4% reversal threshold
-
+// Plot: Kagi construction and chart, derived from data only
+// Collapse the close series into turning-point vertices
+const closes = data.map((d) => d[CLOSE]).filter((v) => v != null);
 const vertices = [closes[0]];
 let dir = null; // "up" | "down"
 let extreme = closes[0];
@@ -63,8 +76,8 @@ for (let i = 1; i < closes.length; i++) {
 }
 vertices.push(extreme);
 
-// --- Yang/yin classification: thickness flips only when a column breaks the
-// prior same-direction extreme (the last shoulder for up, the last waist for down) ---
+// Yang/yin: thickness flips only when a column breaks the prior same-direction
+// extreme (the last shoulder for up, the last waist for down)
 let thick = null;
 const segments = [];
 for (let i = 1; i < vertices.length; i++) {
@@ -85,27 +98,12 @@ for (let i = 1; i < vertices.length; i++) {
   });
 }
 
-const YANG = t.palette[0]; // "#009E73" brand green — uptrend breakout
-const YIN = t.palette[4]; // "#AE3030" matte red — downtrend breakdown
+const YANG = t.palette[0]; // Imprint green: yang, price breaks its prior high
+const YIN = t.palette[4]; // Imprint matte red: yin, price breaks its prior low
 
-// --- Standout-move callout: find the single largest vertex-to-vertex swing
-// and shade its column with a plotBand tinted in its own yang/yin color, so
-// the reader's eye lands on the move that matters most, not just the trend ---
-let standout = segments[0];
-let standoutDelta = 0;
-for (const seg of segments) {
-  const delta = Math.abs(seg.data[1][1] - seg.data[0][1]);
-  if (delta > standoutDelta) {
-    standoutDelta = delta;
-    standout = seg;
-  }
-}
-const standoutUp = standout.data[1][1] > standout.data[0][1];
-const standoutLabel =
-  "Standout " + (standoutUp ? "breakout: +$" : "breakdown: -$") + standoutDelta.toFixed(2);
-
-// --- Chart ---------------------------------------------------------------
+// Chart
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "line",
     backgroundColor: "transparent",
@@ -113,12 +111,22 @@ Highcharts.chart("container", {
     style: { fontFamily: "inherit" },
   },
   credits: { enabled: false },
+  colors: t.palette,
   title: {
     text: "kagi-basic · javascript · highcharts · anyplot.ai",
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
   subtitle: {
-    text: "Brent crude oil, synthetic daily close · 4% reversal threshold",
+    text:
+      "Brent crude oil, " +
+      closes.length +
+      " synthetic daily closes (" +
+      data[0][DATE] +
+      " to " +
+      data[data.length - 1][DATE] +
+      ") · " +
+      REVERSAL * 100 +
+      "% reversal threshold",
     style: { color: t.inkSoft, fontSize: "14px" },
   },
   xAxis: {
@@ -128,28 +136,14 @@ Highcharts.chart("container", {
     tickColor: t.inkSoft,
     gridLineColor: t.grid,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
-    plotBands: [
-      {
-        from: standout.data[0][0],
-        to: standout.data[1][0],
-        color: Highcharts.color(standoutUp ? YANG : YIN)
-          .setOpacity(0.14)
-          .get(),
-        label: {
-          text: standoutLabel,
-          style: { color: t.ink, fontSize: "12px", fontWeight: "600" },
-          align: "center",
-          verticalAlign: "top",
-          y: 14,
-        },
-      },
-    ],
   },
   yAxis: {
     title: {
       text: "Brent Crude Oil Price (USD/bbl)",
       style: { color: t.inkSoft, fontSize: "16px" },
     },
+    lineColor: t.inkSoft,
+    tickColor: t.inkSoft,
     gridLineColor: t.grid,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
   },
