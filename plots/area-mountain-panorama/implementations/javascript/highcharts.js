@@ -1,108 +1,83 @@
 // anyplot.ai
 // area-mountain-panorama: Mountain Panorama Profile with Labeled Peaks
-// Library: highcharts 12.6.0 | JavaScript 22.23.0
-// Quality: 84/100 | Created: 2026-06-30
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 83/100 | Updated: 2026-12-14
 
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
 const THEME = window.ANYPLOT_THEME;
 
-// Spec requires 'dark solid color silhouette / evening/dusk feel' — rock and sky
-// tones use thematic custom colors for geographic authenticity (justified by spec).
-const ROCK_FILL  = THEME === "dark" ? "#3A3830" : "#29261F";
-const ROCK_LINE  = THEME === "dark" ? "#5A5750" : "#3F3C35";
-const SKY_TOP    = THEME === "dark" ? "#0D1820" : "#BBD5E8";
-const SKY_BOTTOM = THEME === "dark" ? "#1A1A17" : "#FAF8F1";
+// The spec asks for a dark solid silhouette against a sky gradient (dusk feel), so rock
+// and sky use thematic tones instead of Imprint categorical colors. The dark sky glows
+// toward the horizon so the near-black rock stands out from it.
+const ROCK_FILL = THEME === "dark" ? "#0E0D0B" : "#29261F";
+const ROCK_LINE = THEME === "dark" ? "#6B6A63" : "#3F3C35";
+const SKY_TOP = THEME === "dark" ? "#16222D" : "#BBD5E8";
+const SKY_BOTTOM = THEME === "dark" ? "#55646C" : "#FAF8F1";
 
-// --- Ridgeline control points: [panorama_x (0–1000), elevation_m] ---
-// Wallis (Valais) Alps panorama viewed from Gornergrat area — SSE to NNW
-// x=0 ≈ 155° bearing (SSE), x=1000 ≈ 330° bearing (NNW)
+// Constants
+const FOCAL = "Matterhorn"; // anchor summit of the panorama, drawn larger
+
+// Columns: set these to your data's column names
+const ANGLE = "Viewing angle (panorama units)"; // role: angle_deg
+const ELEVATION = "Elevation (m)"; // role: elevation_m
+const PEAK = "Peak"; // role: peak
+
+// Data: replace this block with your own records, one object per skyline sample
+// Wallis (Valais) Alps panorama seen from the Gornergrat area, SSE (x=0) to NNW (x=1000).
+// Control points [x, elevation, optional summit name]; unnamed ones are saddles.
 const ctrlPts = [
-  [0,    2600],
-  [30,   3100],
-  [60,   4634],  // Monte Rosa / Dufourspitze  4634 m
-  [95,   3750],
-  [130,  4527],  // Liskamm                    4527 m
-  [158,  3580],
-  [185,  4223],  // Castor                     4223 m
-  [210,  3960],
-  [225,  4092],  // Pollux                     4092 m
-  [248,  3720],
-  [272,  4164],  // Breithorn                  4164 m
-  [305,  3350],
-  [330,  2900],  // col toward Zermatt valley
-  [360,  3200],
-  [380,  3700],
-  [400,  4478],  // Matterhorn — focal peak    4478 m
-  [420,  3600],  // steep east flank
-  [445,  2950],
-  [490,  3100],
-  [540,  4358],  // Dent Blanche               4358 m
-  [568,  3500],
-  [590,  4063],  // Ober Gabelhorn             4063 m
-  [610,  3750],
-  [640,  4221],  // Zinalrothorn               4221 m
-  [668,  3580],
-  [720,  4506],  // Weisshorn                  4506 m
-  [755,  3650],
-  [820,  4545],  // Dom                        4545 m (highest peak entirely in Switzerland)
-  [842,  4200],
-  [858,  4491],  // Täschhorn                  4491 m
-  [875,  3850],
-  [890,  4206],  // Alphubel                   4206 m
-  [908,  3900],
-  [925,  4027],  // Allalinhorn                4027 m
-  [942,  3950],
-  [955,  4199],  // Rimpfischhorn              4199 m
-  [970,  4020],
-  [980,  4190],  // Strahlhorn                 4190 m
-  [1000, 3200],
+  [0, 2600], [30, 3100],
+  [60, 4634, "Monte Rosa"], [95, 3750],
+  [130, 4527, "Liskamm"], [158, 3580],
+  [185, 4223, "Castor"], [210, 3960],
+  [225, 4092, "Pollux"], [248, 3720],
+  [272, 4164, "Breithorn"], [305, 3350],
+  [330, 2900], [360, 3200], [380, 3700],
+  [400, 4478, "Matterhorn"], [420, 3600], [445, 2950], [490, 3100],
+  [540, 4358, "Dent Blanche"], [568, 3500],
+  [590, 4063, "Ober Gabelhorn"], [610, 3750],
+  [640, 4221, "Zinalrothorn"], [668, 3580],
+  [720, 4506, "Weisshorn"], [755, 3650],
+  [820, 4545, "Dom"], [842, 4200],
+  [858, 4491, "Täschhorn"], [875, 3850],
+  [890, 4206, "Alphubel"], [908, 3900],
+  [925, 4027, "Allalinhorn"], [942, 3950],
+  [955, 4199, "Rimpfischhorn"], [970, 4020],
+  [980, 4190, "Strahlhorn"], [1000, 3200],
 ];
+// Piecewise-linear ridge with deterministic LCG noise (rocky texture); summits stay exact
+let lcgState = 42;
+const data = Array.from({ length: 1001 }, (_, x) => {
+  const lo = ctrlPts.findLastIndex((p) => p[0] <= x);
+  const a = ctrlPts[lo];
+  const b = ctrlPts[Math.min(lo + 1, ctrlPts.length - 1)];
+  const frac = b[0] > a[0] ? (x - a[0]) / (b[0] - a[0]) : 0;
+  lcgState = (lcgState * 1664525 + 1013904223) >>> 0;
+  const summit = a[0] === x && a[2] ? a[2] : null;
+  const noise = summit ? 0 : (lcgState / 4294967296 - 0.5) * 55;
+  return {
+    [ANGLE]: x,
+    [ELEVATION]: Math.round(a[1] + frac * (b[1] - a[1]) + noise),
+    [PEAK]: summit,
+  };
+});
 
-// Piecewise-linear ridgeline with deterministic LCG noise (seed 42, sharp rocky texture)
-let _lcgS = 42 >>> 0;
-const ridgelineData = [];
-for (let i = 0; i < 800; i++) {
-  const x = (i / 799) * 1000;
-  let lo = 0;
-  for (let j = 0; j < ctrlPts.length - 1; j++) {
-    if (ctrlPts[j][0] <= x) lo = j;
-  }
-  const hi = Math.min(lo + 1, ctrlPts.length - 1);
-  const span = ctrlPts[hi][0] - ctrlPts[lo][0];
-  const frac = span > 0 ? (x - ctrlPts[lo][0]) / span : 0;
-  const elev = ctrlPts[lo][1] + frac * (ctrlPts[hi][1] - ctrlPts[lo][1]);
-  _lcgS = (_lcgS * 1664525 + 1013904223) >>> 0;
-  ridgelineData.push([Math.round(x * 10) / 10, Math.round(elev + (_lcgS / 4294967296 - 0.5) * 55)]);
-}
+// Plot: reads only data and the constants above
+const xs = data.map((d) => d[ANGLE]);
+const elevs = data.map((d) => d[ELEVATION]);
+const xMin = Math.min(...xs);
+const xMax = Math.max(...xs);
+// Compass bearings along the sweep
+const compass = [["S", 0.143], ["SW", 0.4], ["W", 0.657], ["NW", 0.914]].map(([name, f]) => ({
+  name,
+  value: xMin + f * (xMax - xMin),
+}));
+const TITLE = "Wallis Alps Panorama · area-mountain-panorama · javascript · highcharts · anyplot.ai";
 
-// --- Peak annotations ---
-// yOff: pixels above summit (negative = up); xOff: horizontal shift to stagger clustered labels
-const annotatedPeaks = [
-  { name: "Monte Rosa",     sub: "4634 m", x: 60,  elev: 4634, yOff: -65,  xOff: 0   },
-  { name: "Liskamm",        sub: "4527 m", x: 130, elev: 4527, yOff: -90,  xOff: 0   },
-  { name: "Castor",         sub: "4223 m", x: 185, elev: 4223, yOff: -55,  xOff: -18 },
-  { name: "Pollux",         sub: "4092 m", x: 225, elev: 4092, yOff: -85,  xOff: 18  },
-  { name: "Breithorn",      sub: "4164 m", x: 272, elev: 4164, yOff: -60,  xOff: 0   },
-  { name: "Matterhorn",     sub: "4478 m", x: 400, elev: 4478, yOff: -120, xOff: 0   },
-  { name: "Dent Blanche",   sub: "4358 m", x: 540, elev: 4358, yOff: -65,  xOff: 0   },
-  { name: "Ober Gabelhorn", sub: "4063 m", x: 590, elev: 4063, yOff: -85,  xOff: -25 },
-  { name: "Zinalrothorn",   sub: "4221 m", x: 640, elev: 4221, yOff: -60,  xOff: 20  },
-  { name: "Weisshorn",      sub: "4506 m", x: 720, elev: 4506, yOff: -90,  xOff: 0   },
-  { name: "Dom",            sub: "4545 m", x: 820, elev: 4545, yOff: -65,  xOff: -45 },
-  { name: "Täschhorn",      sub: "4491 m", x: 858, elev: 4491, yOff: -100, xOff: 25  },
-  { name: "Alphubel",       sub: "4206 m", x: 890, elev: 4206, yOff: -68,  xOff: -35 },
-  { name: "Allalinhorn",    sub: "4027 m", x: 925, elev: 4027, yOff: -130, xOff: -30 },
-  { name: "Rimpfischhorn",  sub: "4199 m", x: 955, elev: 4199, yOff: -80,  xOff: 25  },
-  { name: "Strahlhorn",     sub: "4190 m", x: 980, elev: 4190, yOff: -120, xOff: 10  },
-];
-
-const TITLE =
-  "Wallis Alps Panorama · area-mountain-panorama · javascript · highcharts · anyplot.ai";
-
-// --- Chart ---
 const chart = Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "area",
     backgroundColor: "transparent",
@@ -112,26 +87,24 @@ const chart = Highcharts.chart("container", {
     },
     animation: false,
     style: { fontFamily: "inherit" },
-    margin: [130, 35, 55, 80],
+    margin: [170, 40, 60, 90],
   },
   credits: { enabled: false },
   colors: t.palette,
   title: {
     text: TITLE,
-    style: { color: t.ink, fontSize: "18px", fontWeight: "600" },
-    y: 24,
+    style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
+    y: 28,
   },
   xAxis: {
-    min: 0,
-    max: 1000,
-    // compass bearing labels at S=143, SW=400, W=657, NW=914
-    tickPositions: [143, 400, 657, 914],
+    min: xMin,
+    max: xMax,
+    tickPositions: compass.map((c) => c.value),
     labels: {
       formatter: function () {
-        const compassLabels = { 143: "S", 400: "SW", 657: "W", 914: "NW" };
-        return compassLabels[this.value] || "";
+        return compass.find((c) => Math.abs(c.value - this.value) < 1e-6)?.name ?? "";
       },
-      style: { color: t.inkSoft, fontSize: "13px" },
+      style: { color: t.inkSoft, fontSize: "16px" },
     },
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
@@ -139,15 +112,16 @@ const chart = Highcharts.chart("container", {
     title: { text: null },
   },
   yAxis: {
-    min: 2500,
-    title: {
-      text: "Elevation (m)",
-      style: { color: t.inkSoft, fontSize: "14px" },
-    },
+    min: Math.floor((Math.min(...elevs) - 50) / 500) * 500,
+    max: Math.ceil(Math.max(...elevs) / 500) * 500,
+    startOnTick: false,
+    endOnTick: false,
+    tickInterval: 500,
+    title: { text: ELEVATION, style: { color: t.inkSoft, fontSize: "16px" } },
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     gridLineColor: t.grid,
-    labels: { style: { color: t.inkSoft, fontSize: "13px" } },
+    labels: { style: { color: t.inkSoft, fontSize: "14px" } },
   },
   legend: { enabled: false },
   tooltip: { enabled: false },
@@ -160,38 +134,64 @@ const chart = Highcharts.chart("container", {
       marker: { enabled: false },
     },
   },
-  series: [{ name: "Ridgeline", data: ridgelineData }],
+  series: [{ name: "Ridgeline", data: data.map((d) => [d[ANGLE], d[ELEVATION]]) }],
 });
 
-// --- Peak annotations: thin leader lines + two-line labels via SVGRenderer ---
-annotatedPeaks.forEach(function (peak) {
-  const px = chart.xAxis[0].toPixels(peak.x, false);
-  const py = chart.yAxis[0].toPixels(peak.elev, false);
-  const lx = px + peak.xOff;
-  const ly = py + peak.yOff;
-  const isMatterhorn = peak.name === "Matterhorn";
+// Peak labels: each label takes the lowest tier where its box clears every other label
+// and every other leader line (greedy, left to right); leader lines run straight up
+// from the summit.
+const LABEL_H = 30;
+const TIER_STEP = 34;
+const ridgePx = data.map((d) => [chart.xAxis[0].toPixels(d[ANGLE], false), chart.yAxis[0].toPixels(d[ELEVATION], false)]);
+const placed = [];
+const leaderPoints = (px, py, lx, bottom) =>
+  Array.from({ length: 9 }, (_, i) => ({ x: px + ((lx - px) * i) / 8, y: py - 4 + ((bottom - py + 2) * i) / 8 }));
+const inBox = (p, b) => p.x > b.l - 2 && p.x < b.r + 2 && p.y > b.top && p.y < b.bottom;
+data
+  .filter((d) => d[PEAK] != null)
+  .reverse()
+  .forEach((d) => {
+    const px = chart.xAxis[0].toPixels(d[ANGLE], false);
+    const py = chart.yAxis[0].toPixels(d[ELEVATION], false);
+    const w = d[PEAK].length * (d[PEAK] === FOCAL ? 8.4 : 7.9) + 14;
+    let best = null;
+    for (let tier = 0; tier < 13 && !best; tier++) {
+      for (const dx of [0, -30, 30, -60, 60, -90, 90]) {
+        const top = py - 30 - tier * TIER_STEP - LABEL_H + 6;
+        const lx = px + dx;
+        const box = { l: lx - w / 2, r: lx + w / 2, top, bottom: top + LABEL_H };
+        const mine = leaderPoints(px, py, lx, box.bottom);
+        const clash =
+          ridgePx.some(([rx, ry]) => rx > box.l && rx < box.r && ry < box.bottom + 4) ||
+          placed.some(
+          (o) =>
+            (box.l < o.r && box.r > o.l && box.top < o.bottom && box.bottom > o.top) ||
+            o.leader.some((p) => inBox(p, box)) ||
+            mine.some((p) => inBox(p, o)),
+        );
+        if (!clash) {
+          best = { ...box, px, py, lx, leader: mine, name: d[PEAK], sub: `${d[ELEVATION]} m` };
+          break;
+        }
+      }
+    }
+    if (best) placed.push(best);
+  });
 
-  // Thin leader line from summit point to label anchor
+placed.forEach((p) => {
+  const focal = p.name === FOCAL;
   chart.renderer
-    .path(["M", px, py - 10, "L", lx, ly + 22])
-    .attr({ stroke: t.inkSoft, "stroke-width": 0.8, zIndex: 4 })
+    .path(["M", p.px, p.py - 4, "L", p.lx, p.bottom - 2])
+    .attr({ stroke: t.ink, "stroke-width": focal ? 1.4 : 0.9, zIndex: 4 })
     .add();
-
-  // Peak name — Matterhorn gets stronger visual weight as the focal peak
   chart.renderer
-    .text(peak.name, lx, ly)
+    .text(p.name, p.lx, p.top + 12)
     .attr({ align: "center", zIndex: 5 })
-    .css({
-      color: isMatterhorn ? t.ink : t.inkSoft,
-      fontSize: isMatterhorn ? "12px" : "11px",
-      fontWeight: isMatterhorn ? "800" : "700",
-    })
+    .css({ color: t.ink, fontSize: focal ? "15px" : "13px", fontWeight: focal ? "800" : "700" })
     .add();
-
-  // Elevation sub-label
   chart.renderer
-    .text(peak.sub, lx, ly + 14)
+    .text(p.sub, p.lx, p.top + 26)
     .attr({ align: "center", zIndex: 5 })
-    .css({ color: t.inkSoft, fontSize: "10px" })
+    .css({ color: t.inkSoft, fontSize: "12px" })
     .add();
 });

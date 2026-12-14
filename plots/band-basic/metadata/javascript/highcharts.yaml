@@ -2,53 +2,51 @@ library: highcharts
 language: javascript
 specification_id: band-basic
 created: '2026-08-24T15:57:21Z'
-updated: '2026-08-24T16:12:33Z'
+updated: '2026-12-14T19:39:40Z'
 generated_by: claude-sonnet
-workflow_run: 32747012194
+workflow_run: 49373931076
 issue: 979
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/band-basic/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/band-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/band-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/band-basic/javascript/highcharts/plot-dark.html
-quality_score: 91
+quality_score: 84
 review:
   strengths:
-  - yAxis.min now set to 150, eliminating the ~40% wasted vertical whitespace flagged
-    in attempt 1 - the band and center line now command the full canvas height
-  - New end-of-line callout ('520.1 mm by 2075') with a highlighted marker gives the
-    chart a clear focal point and directly addresses the prior flat/under-designed
-    feedback
-  - 'Clever core-bundle-only workaround: two stacked areaspline series (invisible
-    base + visible band height) plus a spline center line, since arearange requires
-    highcharts-more which isn''t loaded here'
-  - Band width correctly widens with the forecast horizon, demonstrating the core
-    growing-uncertainty feature a band plot exists to show
-  - 'Data colors are theme-invariant, chrome is fully theme-adaptive; first series
-    is Imprint brand green #009E73'
-  - Realistic, neutral scientific scenario with a starting value that matches real-world
-    observational data
-  - Clean, deterministic, KISS-structured code with a helpful comment on the non-obvious
-    stacking-order trick
+  - 'Band drawn by Highcharts itself from the data: a transparent stacked area up
+    to y_lower plus a stacked area of height y_upper − y_lower, with yAxis.reversedStacks:
+    false so the base stays under the band — the core-bundle answer to the missing
+    arearange series (lines 88–110)'
+  - Straight-segment area and line series pass exactly through every boundary and
+    center value, as the spec's Notes ask — no spline smoothing
+  - Y-axis floor derived from the data (axisMin from the lowest y_lower, rounded down
+    to 50) instead of a literal, so the stack's zero base never wastes canvas
+  - 'Semi-transparent #009E73 band (Highcharts.color().setOpacity(0.25)) with the
+    opaque 3 px center line on top; gridlines show through the band in both themes'
+  - Shared tooltip with an ' mm' suffix and mouse tracking disabled on the helper
+    series, so the HTML hover reports only the meaningful values
+  - Theme-adaptive chrome via ANYPLOT_TOKENS and palette.colorScheme; data colors
+    identical across light and dark
+  - Realistic, neutral sea-level projection with a prediction interval that widens
+    with the horizon; column constants and a deterministic LCG keep the snippet reproducible
+    and adaptable
   weaknesses:
-  - Band fill and center line still share the exact same hue (palette[0]), distinguished
-    only by opacity/line-width - acceptable for a band-around-a-trend convention,
-    but it caps how distinctive the design can read
-  - The stacked-areaspline technique and dataLabels callout are solid but fairly generic
-    patterns, reproducible in most other charting libraries - little that is uniquely
-    Highcharts-flavored beyond the shared tooltip
+  - 'Suggestion: the band and center line share #009E73 and differ only in opacity
+    and weight; a slightly darker band edge is not required but could sharpen the
+    boundaries on the dark surface.'
   image_description: |-
     Light render (plot-light.png):
       Background: Warm off-white, consistent with #FAF8F1.
-      Chrome: Title "band-basic · javascript · highcharts · anyplot.ai" in bold dark ink and subtitle in softer gray, both fully legible. X-axis "Year" (2030-2070) and Y-axis "Sea Level Rise Since 1900 (mm)" now ranges 150-600 (previously 0-600), tick labels dark and legible, subtle horizontal-only gridlines. Legend at bottom ("95% prediction interval", "Projected mean") readable.
-      Data: Semi-transparent light-green band (#009E73 at ~0.25 opacity) widening steadily left to right, solid opaque green spline running through its center from ~230mm (2025) to ~520mm (2075). New end-of-line callout "520.1 mm by 2075" with a filled green marker sits comfortably inside the canvas with margin on all sides - not clipped.
+      Chrome: Bold dark title "band-basic · javascript · highcharts · anyplot.ai" centered at top with a softer gray subtitle "Projected sea level rise, moderate-emissions scenario · 95% prediction interval". X-axis "Year" with ticks 2030–2070, y-axis "Sea Level Rise Since 1900 (mm)" with ticks 200–575 every 25; subtle horizontal gridlines; legend at bottom center ("95% prediction interval" swatch, "Projected mean" line sample). All text dark and readable; nothing clipped.
+      Data: Pale green #009E73 band at ~25% opacity, widening from ~16 mm at 2025 to ~66 mm at 2075, with straight-segment edges that follow the jagged yearly bounds; gridlines visible through it. Opaque 3 px #009E73 center line with straight segments runs from ~228 mm to ~520 mm inside the band. No markers, callouts or extra lines.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: Warm near-black, consistent with #1A1A17.
-      Chrome: Same title/subtitle in light/off-white ink, fully legible. Axis titles and tick labels soft light gray, gridlines faint light horizontal lines - all legible. No dark-on-dark failures.
-      Data: Band fill and center line use the identical #009E73 hue as the light render (confirmed unchanged); the callout text and marker are equally legible and unclipped in this theme.
+      Chrome: Title in light ink, subtitle, axis titles, tick labels and legend in light soft gray — all clearly readable, no dark-on-dark text. Gridlines faint but visible; x-axis line light.
+      Data: Same #009E73 hue for band (25% opacity, reads as a dark green band distinct from the page) and center line, identical to the light render; the center line stands out brightly on top of the band.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -60,73 +58,71 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizing throughout, fully readable in both themes; title
-          narrower than 50-70% target is expected for a short spec-id and not a deduction
+        comment: Explicit sizes (22/16/14 px); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: New callout label and marker do not collide with any other text or
-          data element
+        comment: No text collisions; legend clear of the plot area
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Band alpha and line width well-matched to the 51-point series
+        comment: 3 px center line and 25% band suit 51 points; legend swatch and line
+          sample visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Adequate contrast, no red-green-only signal
+        comment: Single hue, contrast by opacity and weight; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 'yAxis.min: 150 fixes the attempt-1 whitespace issue - data now occupies
-          ~74% of the visible vertical range instead of ~55%'
+        comment: Data-derived axis floor (200) fills the plot height; balanced margins,
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Y-axis has units (mm)
+        comment: '''Year'' and ''Sea Level Rise Since 1900 (mm)'' with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Brand green #009E73 first/only series, identical across themes;
-          chrome fully theme-correct'
+        comment: '#009E73 first series, identical across themes; #FAF8F1 / #1A1A17
+          surfaces, theme-correct chrome'
     design_excellence:
-      score: 13
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: false
-        comment: Well-configured Imprint-compliant chart with a nice callout, but
-          still reads closer to a polished default than a bespoke design
+        passed: true
+        comment: Style-guide baseline with a clear title/subtitle hierarchy; nothing
+          beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Wasted vertical whitespace from attempt 1 is resolved; spines removed,
-          grid subtle, whitespace now purposeful rather than excessive
+        comment: Axis floor computed from the data to crop the stack's empty zero
+          base; 10-year x ticks chosen for the 50-year span
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
         passed: true
-        comment: Bold center line vs. light band creates clear hierarchy; widening
-          band communicates growing uncertainty; new endpoint callout gives the eye
-          a clear landing point
+        comment: Data displayed with a widening band; no hierarchy chosen beyond the
+          Notes
     spec_compliance:
       score: 15
       max: 15
@@ -136,28 +132,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correctly implements a band plot despite Highcharts core lacking
-          arearange
+        comment: One band with its central line, no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: x/y_lower/y_upper/y_center represented, alpha 0.25 fill, contrasting
-          center line, smooth interpolation, uncertainty source named in subtitle
+        comment: Semi-transparent fill, contrasting central line on top, straight
+          segments through every value, uncertainty source in subtitle; C1–C5 all
+          met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X/Y correctly mapped, axes show full data range
+        comment: Band edges and center line sit exactly at the data values; x covers
+          2025–2075, y fitted to the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exact, legend labels correct, spacer series correctly
-          hidden
+        comment: Exact title format; legend names the band and the mean, helper base
+          series hidden
     data_quality:
       score: 15
       max: 15
@@ -167,20 +164,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Prediction interval visibly widens with forecast horizon
+        comment: Band widens along x and wiggles with the data; central line inside
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral scientific scenario (sea-level-rise projection)
+        comment: 'Neutral scientific scenario: sea-level-rise projection with a 95%
+          prediction interval'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Baseline (~228mm since 1900 at 2025) matches real observational data;
-          trajectory plausible for a moderate scenario
+        comment: ~228 mm above 1900 in 2025 matches observed levels; ~520 mm by 2075
+          is plausible for a moderate scenario. No Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -190,58 +188,62 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes
+        comment: Constants → Data → Plot top to bottom; only the seeded makeLcg generator
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG
+        comment: Seeded LCG (42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports
+        comment: No imports; only harness globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Well-commented on the non-obvious stacking-order trick and yAxis.min
-          rationale
+        comment: Compact; the stack-base trick is commented once
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Harness contract respected, animation disabled
+        comment: Highcharts.chart('container', …) with animations off; harness writes
+          PNG + HTML
     library_mastery:
-      score: 8
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: Expertly uses stacked areaspline series to emulate a range band given
-          the core-bundle-only constraint
+        comment: 'Stacked area series with yAxis.reversedStacks: false, Highcharts.color().setOpacity()
+          for the fill, palette.colorScheme for the theme'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
-        passed: false
-        comment: Shared tooltip w/ valueSuffix, spline interpolation, and the new
-          dataLabels callout are Highcharts-flavored touches, but the underlying stacked-area
-          band trick remains a generic pattern reproducible in other libraries
+        passed: true
+        comment: Shared tooltip only; nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-14T19:36:11Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
+  - layer-composition
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   dataprep: []
   styling:
   - alpha-blending
+  - minimal-chrome
