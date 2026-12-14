@@ -6,56 +6,72 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// Seeded LCG PRNG — reproducible data without Math.random()
-function mkRng(seed) {
-  let s = seed >>> 0;
-  return function () {
+// Columns: set these to your data's column names
+const I = "In-Phase (I)"; // role: i
+const Q = "Quadrature (Q)"; // role: q
+const IDEAL_I = "Ideal in-phase"; // role: ideal_i
+const IDEAL_Q = "Ideal quadrature"; // role: ideal_q
+const SYMBOL_INDEX = "Symbol index"; // role: symbol_index
+
+// Data: replace this block with your own records, one object per received symbol
+// (16-QAM, 32 symbols per ideal point, AWGN with sigma 0.12)
+const data = (() => {
+  const rows = [];
+  // Seeded LCG and Box-Muller: reproducible Gaussian noise without Math.random()
+  let s = 42;
+  const rng = () => {
     s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
     return s / 4294967296;
   };
-}
-
-// Box-Muller: uniform → Gaussian
-function gaussian(rng, sigma) {
-  const u1 = rng() + 1e-10;
-  const u2 = rng();
-  return sigma * Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-}
-
-// 16-QAM ideal constellation: 16 points on {-3, -1, +1, +3}² grid
-const ampLevels = [-3, -1, 1, 3];
-const idealPoints = [];
-for (const q of ampLevels) {
-  for (const i of ampLevels) {
-    idealPoints.push([i, q]);
+  const gaussian = (sigma) =>
+    sigma * Math.sqrt(-2 * Math.log(rng() + 1e-10)) * Math.cos(2 * Math.PI * rng());
+  const levels = [-3, -1, 1, 3];
+  let index = 0;
+  for (const q0 of levels) {
+    for (const i0 of levels) {
+      for (let k = 0; k < 32; k++) {
+        const ni = gaussian(0.12);
+        const nq = gaussian(0.12);
+        rows.push({
+          [I]: i0 + ni,
+          [Q]: q0 + nq,
+          [IDEAL_I]: i0,
+          [IDEAL_Q]: q0,
+          [SYMBOL_INDEX]: index,
+        });
+      }
+      index++;
+    }
   }
-}
+  return rows;
+})();
 
-// Received symbols: 32 per ideal point (512 total) with AWGN noise (noiseStd = 0.12)
-const rng = mkRng(42);
-const noiseStd = 0.12;
-const symbolsPerPoint = 32;
-const received = [];
-let totalErrorPower = 0;
+// Plot: reads only data and the constants above
+const received = data.filter((d) => d[I] != null && d[Q] != null);
 
-for (const [i0, q0] of idealPoints) {
-  for (let k = 0; k < symbolsPerPoint; k++) {
-    const ni = gaussian(rng, noiseStd);
-    const nq = gaussian(rng, noiseStd);
-    received.push([i0 + ni, q0 + nq]);
-    totalErrorPower += ni * ni + nq * nq;
-  }
-}
-
-// EVM = sqrt(mean error power / mean symbol power) × 100%
-// 16-QAM mean symbol power: mean(I²+Q²) for I,Q ∈ {±1,±3} = 2×(1+9)/2 = 10
-const evm = (Math.sqrt(totalErrorPower / received.length / 10) * 100).toFixed(1);
-
-// Decision boundary lines at ±2 and 0 (midpoints between adjacent symbol levels)
-const boundaryLines = [
-  { xAxis: -2 }, { xAxis: 0 }, { xAxis: 2 },
-  { yAxis: -2 }, { yAxis: 0 }, { yAxis: 2 },
+// Ideal constellation: the distinct (ideal I, ideal Q) pairs in order of appearance
+const idealPoints = [
+  ...new Map(data.map((d) => [`${d[IDEAL_I]},${d[IDEAL_Q]}`, [d[IDEAL_I], d[IDEAL_Q]]])).values(),
 ];
+
+// EVM = sqrt(mean error power / mean ideal symbol power) x 100%
+const meanSymbolPower = idealPoints.reduce((sum, [i0, q0]) => sum + i0 * i0 + q0 * q0, 0) / idealPoints.length;
+const meanErrorPower =
+  received.reduce((sum, d) => sum + (d[I] - d[IDEAL_I]) ** 2 + (d[Q] - d[IDEAL_Q]) ** 2, 0) / received.length;
+const evm = (Math.sqrt(meanErrorPower / meanSymbolPower) * 100).toFixed(1);
+
+// Decision boundaries: midpoints between adjacent ideal levels on each axis
+const midpoints = (values) => {
+  const sorted = [...new Set(values)].sort((a, b) => a - b);
+  return sorted.slice(1).map((v, k) => (v + sorted[k]) / 2);
+};
+const boundaryLines = [
+  ...midpoints(idealPoints.map((p) => p[0])).map((v) => ({ xAxis: v })),
+  ...midpoints(idealPoints.map((p) => p[1])).map((v) => ({ yAxis: v })),
+];
+
+// Symmetric limits around the origin, 1.5x the outermost ideal level
+const limit = Math.max(...idealPoints.flat().map(Math.abs)) * 1.5;
 
 const chart = echarts.init(document.getElementById("container"));
 
@@ -81,17 +97,17 @@ chart.setOption({
   },
 
   // Square grid: left+right = top+bottom = 200 → 1000×1000 CSS plot area
-  // Equal I/Q range [-4.5, 4.5] on a 1000×1000 area ensures equal aspect ratio
+  // Equal I/Q range [-limit, limit] on a 1000×1000 area ensures equal aspect ratio
   grid: { left: 120, right: 80, top: 100, bottom: 100 },
 
   xAxis: {
     type: "value",
-    name: "In-Phase (I)",
+    name: I,
     nameLocation: "middle",
     nameGap: 50,
     nameTextStyle: { color: t.inkSoft, fontSize: 16 },
-    min: -4.5,
-    max: 4.5,
+    min: -limit,
+    max: limit,
     interval: 1,
     axisLabel: { color: t.inkSoft, fontSize: 13 },
     axisLine: { lineStyle: { color: t.inkSoft } },
@@ -101,12 +117,12 @@ chart.setOption({
 
   yAxis: {
     type: "value",
-    name: "Quadrature (Q)",
+    name: Q,
     nameLocation: "middle",
     nameGap: 60,
     nameTextStyle: { color: t.inkSoft, fontSize: 16 },
-    min: -4.5,
-    max: 4.5,
+    min: -limit,
+    max: limit,
     interval: 1,
     axisLabel: { color: t.inkSoft, fontSize: 13 },
     axisLine: { lineStyle: { color: t.inkSoft } },
@@ -118,7 +134,7 @@ chart.setOption({
     {
       name: "Received Symbols",
       type: "scatter",
-      data: received,
+      data: received.map((d) => [d[I], d[Q]]),
       symbolSize: 7,
       itemStyle: {
         color: t.palette[0],  // #009E73 brand green — always first series (Imprint palette)
