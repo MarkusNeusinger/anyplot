@@ -2,115 +2,100 @@ library: highcharts
 language: javascript
 specification_id: candlestick-volume
 created: '2026-09-02T14:27:40Z'
-updated: '2026-09-02T14:42:35Z'
+updated: '2026-12-14T20:43:31Z'
 generated_by: claude-sonnet
-workflow_run: 33641151734
+workflow_run: 49386808455
 issue: 3068
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/candlestick-volume/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/candlestick-volume/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/candlestick-volume/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/candlestick-volume/javascript/highcharts/plot-dark.html
-quality_score: 89
+quality_score: 86
 review:
   strengths:
-  - Builds a correct candlestick from Floor + Body stacked columns and null-separated
-    up/down wick lines — a spec-compliant workaround for the missing core-bundle candlestick
-    series, with no forbidden add-on modules.
-  - Native dual-pane layout via a secondary yAxis top/height split sharing one xAxis
-    gives synchronized crosshair and gridlines across price and volume panes automatically,
-    with no manual sync code.
-  - 'Correct Imprint finance semantic exception: green (#009E73) for bullish/profit,
-    matte red (#AE3030) for bearish/loss, applied consistently to candle bodies, wicks,
-    volume bars, and legend swatches, identical across both themes.'
-  - 'All three attempt-1 weaknesses were fixed precisely: volume pane widened from
-    23% to 27% (spec''s 25-30% band), volume axis formatter now rolls over to an ''M''
-    unit above 1,000,000, and the four-sided plotBorderWidth/plotBorderColor was removed
-    in favor of the style guide''s minimal L-shaped axis frame.'
-  - 'Theme-adaptive chrome is fully threaded through (title, axis titles, tick labels,
-    grid, legend) — both renders are clean, legible, and use the correct #FAF8F1/#1A1A17
-    backgrounds.'
+  - 'Candles built from core series only (stacked transparent floor + colored body
+    columns, null-separated wick lines), each body, wick and volume bar centred on
+    its date via grouping: false.'
+  - 'Native dual-pane layout: two yAxes split by top/height on one datetime xAxis,
+    so the dashed crosshair and vertical gridlines span both panes without sync code.'
+  - 'Finance semantic colors (#009E73 up, #AE3030 down) applied consistently to bodies,
+    wicks, volume bars and legend, identical in both themes; chrome fully theme-tokenized.'
+  - Column constants and a marked Data block make the snippet adaptable; the shared
+    tooltip reads OHLC and volume from the constants.
   weaknesses:
-  - Price pane is now 68% of vertical space, just under the spec's 70-75% target (volume
-    correctly landed at 27% within its 25-30% band) — nudge price pane height back
-    up slightly, e.g. 70%/25% with a smaller gap, to satisfy both bounds simultaneously.
-  - Bullish/bearish direction still relies on red/green hue alone with no redundant
-    shape/texture cue — an accepted candlestick convention and the spec's own request,
-    but not ideal for a deuteranopia/protanopia viewer.
-  - The header block omits the '// License:' line that prompts/library/highcharts.md
-    asks every Highcharts snippet to keep visible (commercial license disclosure)
-    — a minor compliance gap, not a scoring blocker this round.
+  - 'Suggestion: format the volume axis''s zero tick as ''0'' instead of ''0k''.'
+  - 'Suggestion: name the traded asset in an axis title or legend so the price series
+    reads as a specific market.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Title "candlestick-volume · javascript · highcharts · anyplot.ai" in bold dark text at top, comfortably sized and not overflowing; "Price (USD)" and "Volume" y-axis titles and "Trading Date" x-axis title in dark/soft-dark text; tick labels dark and legible; grid lines thin and subtle, aligned across both panes; legend at bottom with two circular swatches ("Bullish (Close ≥ Open)", "Bearish (Close < Open)") in soft-dark text. Only left+bottom axis lines are drawn (minimal L-shaped frame, no boxed border). All chrome elements clearly readable against the light background.
-      Data: Candles and volume bars use two colors only — brand green (#009E73) for bullish/close≥open, matte red (#AE3030) for bearish/close<open. Both bullish and bearish candles present with varying body sizes (including near-doji thin bodies) and visible wicks above/below bodies. Volume bars beneath track the same per-period color and visually correlate with price swings (e.g. the late-June rally and mid-July pullback both show volume-confirmed moves). Volume axis correctly rolls over to "1M" at the top tick.
+      Background: warm off-white, #FAF8F1.
+      Chrome: bold dark title 'candlestick-volume · javascript · highcharts · anyplot.ai' centred at top (~36% width); 'Price (USD)', 'Volume' and 'Trading Date' axis titles and tick labels in soft dark ink; subtle grid aligned across both panes, vertical lines at every two days; legend at bottom with green 'Bullish (Close ≥ Open)' and red 'Bearish (Close < Open)' circles. All readable.
+      Data: 45 daily candles (Jun 1 – Jul 15) in the upper ~70% pane, price ~3135–3435 USD; bodies centred on their wicks and on their date gridline; volume bars 0–~0.95M below, each directly under its candle and in its candle's color. Up = #009E73, down = #AE3030.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Title, axis titles, and tick labels rendered in light/off-white text, fully readable against the dark background; grid lines thin, subtle light-gray, aligned across both panes; legend swatches and text in the same layout as the light render, text light-colored and legible. No dark-on-dark text found anywhere. Same minimal L-shaped axis frame as the light render.
-      Data: Candle and volume bar colors are pixel-identical to the light render — same brand green (#009E73) and matte red (#AE3030) — confirming only chrome (not data colors) flips between themes.
+      Background: warm near-black, #1A1A17.
+      Chrome: title, axis titles, ticks and legend text in light ink, all readable; grid lines subtle grey; no dark-on-dark text.
+      Data: candle and volume colors identical to the light render (#009E73 / #AE3030); only chrome flips.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set from style-guide defaults (title 22px,
-          axis titles 16px, tick/legend 14px); readable in both themes and well-proportioned.
+        comment: Font sizes set explicitly (title 22px, axis titles 16px, ticks/legend
+          14px) from theme tokens; all text readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text or element overlap in either render, including the crowded
-          near-doji candles.
+        comment: No text collisions; the 3100 price tick and the 1M volume tick sit
+          clear of each other at the pane boundary.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Candle width and wick thickness well-adapted to 45 periods across
-          the full width; volume bars clearly visible.
+        comment: Candle width scaled to 45 periods, 1.5px wicks visible, volume bars
+          clear; legend swatches match the mark colors in both themes.
       - id: VQ-04
         name: Color Accessibility
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: Bullish/bearish direction relies on red/green hue alone with no redundant
-          shape/texture cue; an accepted candlestick convention but not CVD-optimal.
+        comment: 'Green #009E73 vs matte red #AE3030 is the finance semantic exception
+          with a light/dark contrast difference; the legend names the Close/Open rule.'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas is exactly 3200x1800; plot fills the large majority of the
-          canvas, balanced margins, legend sits directly under the chart, nothing
-          cut off.
+        comment: 3200x1800 canvas, chart fills it with balanced margins; nothing cut
+          off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Price (USD)'', ''Volume'', and ''Trading Date'' are descriptive
-          with units where applicable.'
+        comment: '''Price (USD)'', ''Volume'', ''Trading Date'' are descriptive, with
+          units where they apply.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Green (#009E73) / matte red (#AE3030) is the sanctioned finance semantic
-          exception; identical data colors across themes; theme-correct chrome and
-          backgrounds in both renders.
+        comment: 'Up/down use the Imprint finance anchors (#009E73 / #AE3030), identical
+          in both themes; #FAF8F1 / #1A1A17 backgrounds; theme-correct chrome.'
     design_excellence:
-      score: 14
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -118,26 +103,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Thoughtful color use and clean typography clearly above library defaults,
-          though not yet at publication-ready polish.
+        comment: 'Above baseline: legend entries state the rule (''Close ≥ Open''),
+          candle bodies outlined in the page color, compact M/k volume formatter.'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: 'Fixed since attempt 1: the four-sided plotBorderWidth/plotBorderColor
-          was removed, now showing the style guide''s minimal L-shaped (left+bottom)
-          axis frame; grid subtle, whitespace generous.'
+        comment: 'Beyond the grid rules: a deliberate 5% gap between panes and an
+          8% padded price range so wicks never touch the pane edges.'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Visual hierarchy from color-coded price/volume linkage lets the reader
-          see volume-confirmed price moves (e.g. late-June surge, mid-July pullback)
-          without annotations.
+        passed: false
+        comment: Data displayed faithfully; no focal point chosen beyond the spec.
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -145,55 +127,56 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct candlestick + synchronized volume dual-pane chart.
+        comment: Candlestick price pane with a synchronized volume pane — the requested
+          chart type.
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Shared x-axis, date formatting, matching up/down color scheme, and
-          aligned subtle gridlines all present; volume pane widened to 27% (within
-          the spec's 25-30% band) but price pane is now 68%, just under the 70-75%
-          target.
+        comment: Shared datetime x-axis with date labels, volume colored like its
+          candle, 70%/25% panes, crosshair through both panes, subtle aligned grid
+          — all present.
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Date on x, OHLC correctly derived via floor+body+wick series on the
-          price yAxis, volume on the secondary yAxis.
+        comment: 'Bodies, wicks and volume bars centred on their date (grouping: false);
+          wicks run from low to high through the body; volume from a zero baseline.'
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly matches the mandated format; legend labels 'Bullish
-          (Close ≥ Open)' / 'Bearish (Close < Open)' correctly describe the data semantics.
+        comment: Title matches the mandated format; legend labels describe the up/down
+          semantics; single color key covers candles and volume.
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Both bullish and bearish candles present with varying body sizes
-          including near-doji periods and long-wick moves.
+        comment: Bullish and bearish candles, long wicks, near-doji bodies and varying
+          volume all present over 45 days.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Realistic ETH-style crypto price series in USD with plausible daily
-          trading volumes; neutral finance topic.
+        comment: Plausible daily crypto token price (~3,200 USD) and volume series;
+          neutral finance context.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: OHLC constraints respected (high >= max(open,close), low <= min(open,close));
-          volume magnitudes and price drift are plausible.
+        comment: 'Checked in code: high ≥ max(open, close), low ≤ min(open, close);
+          price drift and 0.5–0.95M volumes plausible; read off the axes, the range
+          3135–3435 matches the generator.'
     code_quality:
       score: 10
       max: 10
@@ -203,62 +186,67 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear imports/data/chart flow; only helper is the small seeded PRNG.
+        comment: 'Reads top to bottom: tokens, seeded PRNG, column constants, Data
+          block, Plot block; only the mulberry32 seeded generator as helper.'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic mulberry32(20240601) seed.
+        comment: Deterministic mulberry32(20240601).
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only the provided window globals are used, nothing unused.
+        comment: Only the harness globals; nothing unused.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, well-commented, no fake UI or fake interactivity.
+        comment: Appropriate complexity; no fake UI; the stacked floor+body construction
+          is the shortest core-bundle form.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation disabled on chart and series.
+        comment: Mount-node contract, animation disabled, License line and palette.colorScheme
+          pin present.
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Expertly reconstructs a candlestick from core column/line series
-          given the core-bundle constraint — the correct idiomatic approach for this
-          restriction.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: Uses Highcharts' native multi-pane yAxis split with a shared xAxis
-          for automatic cross-pane crosshair/gridline sync — a feature distinctive
-          to Highcharts.
+        comment: 'Idiomatic core-bundle use beyond the mandate: multi-pane via yAxis
+          top/height on one xAxis, reversedStacks to keep the floor at the base, grouping:
+          false to align columns with the line wicks.'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Highcharts' pane split on a shared xAxis gives a crosshair and gridlines
+          spanning both panes with no sync code.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-14T20:39:41Z'
 impl_tags:
   dependencies: []
   techniques:
-  - multi-pane-axes
+  - twin-axes
+  - subplots
   - custom-legend
   - hover-tooltips
-  - shared-crosshair
   patterns:
   - data-generation
-  dataprep:
-  - time-series
+  dataprep: []
   styling:
-  - publication-ready
+  - minimal-chrome
+  - edge-highlighting
