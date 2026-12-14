@@ -1,7 +1,8 @@
 // anyplot.ai
 // bar-spine: Spine Plot for Two-Variable Proportions
-// Library: highcharts 13.1.1 | JavaScript 22.23.4
-// Quality: 86/100 | Updated: 2026-11-08
+// Library: Highcharts | Node
+// License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
+// Quality: pending | Updated: 2026-12-14
 
 const t = window.ANYPLOT_TOKENS;
 
