@@ -2,132 +2,127 @@ library: echarts
 language: javascript
 specification_id: sparkline-basic
 created: '2026-09-09T18:25:49Z'
-updated: '2026-09-09T18:43:26Z'
+updated: '2026-12-14T18:01:09Z'
 generated_by: claude-sonnet
-workflow_run: 34387377492
+workflow_run: 49353625774
 issue: 1011
-language_version: 22.23.2
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sparkline-basic/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sparkline-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/sparkline-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/sparkline-basic/javascript/echarts/plot-dark.html
-quality_score: 89
+quality_score: 86
 review:
   strengths:
-  - Genuine small-multiples dashboard built on ECharts' multi-grid API (gridIndex-based
-    xAxis/yAxis/grid arrays) — six independent mini line charts sharing one canvas,
-    a real showcase of library capability rather than six copy-pasted charts.
-  - Semantic color mapping (brand green for a 'good' trend, matte red for a 'bad'
-    trend, computed per metric via goodWhenUp) correctly applies the finance up/down
-    semantic exception from the style guide instead of blindly cycling the categorical
-    palette.
-  - markPoint highlights the latest value (filled dot) plus the series min/max (hollow
-    rings), directly satisfying the spec's optional 'highlight min/max' and 'highlight
-    first/last' notes.
-  - Deterministic seeded LCG for reproducible data; data colors are pixel-identical
-    between light and dark renders — only chrome flips, exactly as required.
-  - Clean theme-adaptive chrome throughout (ink/inkSoft tokens for text, transparent
-    background over pageBg) with no axes, ticks, or gridlines — matches the sparkline
-    spec's minimalism requirement.
+  - Uses ECharts' multi-grid pattern (one grid/xAxis/yAxis per tile via gridIndex)
+    so six independent sparklines share one chart instance.
+  - markPoint with type 'max'/'min' plus coord entries places the extreme, first and
+    last dots exactly on the line at their values.
+  - yAxis min 'dataMin' / max 'dataMax' scales every sparkline to its own range, so
+    each line spans its full frame height.
+  - Straight segments (no smoothing) join the values in sequence; one brand-green
+    line per tile with a light area fill keeps the basic variant clean.
+  - 'Clear typographic hierarchy per tile: soft-ink metric name, large bold last value,
+    and theme tokens that flip chrome correctly in both renders.'
   weaknesses:
-  - Noticeable empty band below every sparkline (roughly a third of each card's height)
-    makes the composition feel top-heavy; tighten HEADER_H/CARD_H allocation or grow
-    sparkHeight toward the shorter end of the spec's 4:1-8:1 ratio range to reduce
-    the dead space.
-  - KPI label/value/delta text is sized for full-resolution viewing and shrinks close
-    to the edge of legibility on the 400px mobile thumbnail given six tiles share
-    the canvas — consider nudging label/value fontsize up slightly.
-  - Adjacent grid columns leave a tight gap (e.g. the 'Active Users' value and the
-    'Server Latency' label) — comfortable with the current labels but would collide
-    if a metric name or formatted value ran longer.
+  - 'VQ-05 (both): the six 4:1 tiles in a 3x2 grid are only about 120 CSS px tall,
+    so empty bands of about 140 px above row 1, about 230 px between the rows and
+    about 160 px below row 2 leave roughly half of the canvas height unused → a 2-column
+    x 3-row grid (wider cells, taller lines at the same 4:1 ratio) so the blocks fill
+    the height. Likely cause: COLS = Math.min(3, metrics.length) with SPARK_H capped
+    at CELL_W / 4.'
+  - 'Suggestion: when the maximum is also the last point (Revenue, Active Users, Churn
+    Rate), the hollow max ring covers the filled last-value dot; listing the last-value
+    entry after the min/max entries keeps the latest value filled.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 target.
-      Chrome: Centered bold title "sparkline-basic · javascript · echarts · anyplot.ai" in dark ink at the top. A 2x3 grid of KPI tiles (Revenue, Active Users, Server Latency / Conversion Rate, Churn Rate, New Signups), each with a soft-gray metric label (top-left), a large bold value (top-right), and a small colored trend delta (▲/▼ + percent) beneath the value. All text is dark ink on the cream background — clearly legible, no light-on-light issues.
-      Data: Each tile holds one thin sparkline with a light area fill beneath it, no axes/ticks/gridlines. Rising "good" metrics (Revenue, Active Users, Conversion Rate, New Signups) use the brand green #009E73 for both line/fill and the trend delta; "bad-when-rising" metrics (Server Latency, Churn Rate) use a matte red instead — a deliberate finance-style semantic exception, not the default categorical order. A filled dot marks the latest value; hollow rings mark the series min/max.
-      Legibility verdict: PASS.
+      Background: Warm off-white, matches #FAF8F1.
+      Chrome: Bold centered title "sparkline-basic · javascript · echarts · anyplot.ai" in dark ink. A 3x2 grid of tiles (Revenue, Active Users, Server Latency / Conversion Rate, Churn Rate, New Signups), each with a soft-gray metric name at left and a large bold last value at right ($264K, 51.0K, 209ms, 3.50%, 5.33%, 374). No axes, ticks, gridlines or legend. All text dark on the light surface and readable.
+      Data: One thin straight-segment line per tile in brand green #009E73 with a pale green area fill, about 4:1 wide; every line spans its frame from lowest to highest value. Small filled dot on the first point, hollow page-filled rings on min and max, filled dot on the last value (covered by the max ring where the max is last: Revenue, Active Users, Churn Rate). Large empty bands above, between and below the two tile rows.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 target.
-      Chrome: Same title, now in light ink (#F0EFE8-ish) against the dark background — clearly readable. KPI labels use a muted light-gray secondary tone, values are bright and bold. No dark-on-dark text anywhere; every label/value/tick is legible.
-      Data: Line color, area-fill color, and marker colors are pixel-identical to the light render (same brand green / matte red per tile) — only the chrome (background, text tones) flipped, as required. The green and red both read clearly against the dark surface.
-      Legibility verdict: PASS.
+      Background: Warm near-black, matches #1A1A17.
+      Chrome: Title and values in light ink, metric names in muted light gray; no dark-on-dark text.
+      Data: Lines, fills and dots in the same #009E73 as the light render; the fill reads as a dark green tint on the dark page; ring dots keep a page-colored center and stay visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
         passed: true
-        comment: Readable in both themes at full size; shrinks close to the legibility
-          edge on the 400px thumbnail given six tiles share the canvas
+        comment: Explicit sizes (title 28, name 20, value 34 bold CSS px), readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text/data collisions in either render
+        comment: No text collisions; headers sit clear of the lines
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Line weight and marker size appropriate for ~26-point sparse series
+        comment: 2 px lines and 8-11 px dots suit 26-point series; page-colored rings
+          keep dots visible on both surfaces
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/red pairing is the sanctioned finance semantic exception, drawn
-          from the CVD-optimized Imprint palette
+        comment: One hue for all tiles; no red/green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 3
         max: 4
-        passed: true
-        comment: Correct 3200x1800 canvas, nothing clipped, but a visible empty band
-          persists below each sparkline
+        passed: false
+        comment: 3x2 tile grid leaves about half the canvas height as empty bands
+          (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes by design (per spec); title present and descriptive
+        comment: N/A for axes (sparklines have none by design); metric names are reader
+          text
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First-series brand green #009E73, correct backgrounds in both themes,
-          identical data colors across themes'
+        comment: 'Every sparkline in brand green #009E73; #FAF8F1 / #1A1A17 surfaces;
+          data colors identical across themes'
     design_excellence:
-      score: 14
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Cohesive dashboard-tile design with intentional color semantics beyond
-          generic defaults
+        passed: false
+        comment: 'Deliberate per-tile typographic hierarchy: soft-ink name left, large
+          bold last value right'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: No spines/gridlines, subtle area fill, generous margins
+        passed: false
+        comment: Dots ringed in the page color so they separate from the line; header
+          and line composed as one block
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Bold value + colored trend badge per tile creates a clear focal point
-          per metric
+        passed: false
+        comment: Data displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -137,107 +132,113 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Small-multiples sparkline layout is an explicitly listed application
-          in the spec
+        comment: 'Basic sparklines: one line per tile, no derived channels, no extra
+          labels'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: No axes/gridlines, compact 5:1 ratio, min/max highlight, area fill
-          all present
+        comment: No axes/gridlines, thin straight line, 4:1 plot area, min/max/first/last
+          dots, fill, name and last value (C1, C3, C4 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Each series correctly plots its own sequential values
+        comment: 'min dataMin / max dataMax: each line spans its frame from lowest
+          to highest value (C2); marks at their values, no smoothing'
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the exact mandated format
+        comment: Exact mandated title; no legend needed, each tile directly labelled
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Covers most optional spec features; explicit first-point marker not
-          separately implemented
+        comment: Rising, dipping and plateauing shapes across six series show the
+          sparkline's purpose
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral SaaS KPI dashboard context
+        comment: Neutral SaaS KPI dashboard (revenue, users, latency, conversion,
+          churn, signups)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Realistic magnitudes for revenue, users, latency, rates, signups
+        comment: Plausible magnitudes ($K, ms, %); spec has no Check values
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Two small helper functions (lcg, walk) used for justified DRY across
-          6 series
+        comment: Columns -> Data -> Plot, top to bottom; lcg and walk are allowed
+          data helpers
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG
+        comment: Seeded LCG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the provided echarts global
+        comment: Only the echarts global and harness tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake interactivity
+        comment: Native markPoint max/min, no hand-rolled extremes
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: animation:false set, harness-managed output, current API
+        comment: 'Mounts into #container, animation:false, current API'
     library_mastery:
-      score: 10
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: Correct multi-grid gridIndex pattern, markPoint, graphic overlays
+        passed: false
+        comment: Multi-grid gridIndex/xAxisIndex/yAxisIndex pattern puts six sparklines
+          in one chart instance; hidden axes, areaStyle
       - id: LM-02
         name: Distinctive Features
-        score: 5
+        score: 3
         max: 5
-        passed: true
-        comment: Multi-grid small-multiples + markPoint extremes highlighting is a
-          genuine ECharts-specific showcase
+        passed: false
+        comment: markPoint with type max/min plus coord entries marks extremes and
+          endpoints natively on the line
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-14T17:57:57Z'
 impl_tags:
   dependencies: []
   techniques:
-  - faceting
+  - small-multiples
   - annotations
   patterns:
   - data-generation

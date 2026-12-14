@@ -1,44 +1,28 @@
 // anyplot.ai
 // stem-basic: Basic Stem Plot
-// Library: echarts 6.1.0 | JavaScript 22.23.1
-// Quality: 91/100 | Created: 2026-07-25
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 84/100 | Updated: 2026-12-14
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ---------------------------------------
-// Impulse response of a damped second-order system: y[n] = exp(-decay*n) * cos(omega*n)
-const N = 40;
-const decay = 0.12;
-const omega = 0.5;
-const indices = [];
-const values = [];
-for (let n = 0; n < N; n++) {
-  indices.push(String(n));
-  values.push(Number((Math.exp(-decay * n) * Math.cos(omega * n)).toFixed(4)));
-}
-const peakIndex = values.indexOf(Math.max(...values));
+// Columns: set these to your data's column names
+const SAMPLE = "Sample Index (n)"; // role: x
+const AMPLITUDE = "Amplitude"; // role: y
 
-// Peak marker keeps the same 16px size (spec requires consistent marker size)
-// but gets a soft halo + glow so the eye lands on the dominant sample first.
-const scatterData = values.map((v, i) =>
-  i === peakIndex
-    ? {
-        value: v,
-        itemStyle: {
-          color: t.palette[0],
-          borderColor: t.pageBg,
-          borderWidth: 3,
-          shadowBlur: 18,
-          shadowColor: t.palette[0],
-        },
-      }
-    : v,
-);
+// Data: impulse response of a damped second-order system,
+// y[n] = exp(-0.12 n) * cos(0.5 n), 40 deterministic samples
+const data = Array.from({ length: 40 }, (_, n) => ({
+  [SAMPLE]: n,
+  [AMPLITUDE]: Number((Math.exp(-0.12 * n) * Math.cos(0.5 * n)).toFixed(4)),
+}));
 
-// --- Init --------------------------------------------------------------------
+// Plot: reads only data and the constants above
+const samples = data.map((d) => String(d[SAMPLE]));
+const values = data.map((d) => d[AMPLITUDE]);
+
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option ------------------------------------------------------------------
+// ECharts has no native stem type: thin bars are the stems, scatter dots the markers.
 chart.setOption({
   animation: false,
   color: t.palette,
@@ -53,14 +37,14 @@ chart.setOption({
     axisPointer: { type: "line" },
     formatter: (params) => {
       const p = params.find((d) => d.seriesType === "scatter") ?? params[0];
-      return `Sample n = ${p.axisValueLabel}<br/>Amplitude = ${p.value.toFixed(4)}`;
+      return `${SAMPLE} = ${p.axisValueLabel}<br/>${AMPLITUDE} = ${p.value.toFixed(4)}`;
     },
   },
   grid: { left: 100, right: 60, top: 100, bottom: 90 },
   xAxis: {
     type: "category",
-    data: indices,
-    name: "Sample Index (n)",
+    data: samples,
+    name: SAMPLE,
     nameLocation: "middle",
     nameGap: 40,
     nameTextStyle: { color: t.ink, fontSize: 18 },
@@ -71,7 +55,7 @@ chart.setOption({
   },
   yAxis: {
     type: "value",
-    name: "Amplitude",
+    name: AMPLITUDE,
     nameLocation: "middle",
     nameGap: 65,
     nameTextStyle: { color: t.ink, fontSize: 18 },
@@ -100,7 +84,7 @@ chart.setOption({
     {
       name: "sample value",
       type: "scatter",
-      data: scatterData,
+      data: values,
       symbolSize: 16,
       itemStyle: { color: t.palette[0] },
       z: 3,

@@ -1,17 +1,9 @@
 // anyplot.ai
 // spectrogram-basic: Spectrogram Time-Frequency Heatmap
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 89/100 | Created: 2026-09-09
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 87/100 | Updated: 2026-12-14
 
 const t = window.ANYPLOT_TOKENS;
-
-// --- Signal (deterministic linear chirp, no RNG needed) --------------------
-const sampleRate = 8000; // Hz
-const duration = 3.0; // seconds
-const numSamples = Math.round(sampleRate * duration);
-const startFreq = 200; // Hz
-const endFreq = 3000; // Hz
-const chirpRate = (endFreq - startFreq) / duration;
 
 // Small fixed-seed LCG for reproducible broadband background noise (no Math.random).
 let noiseSeed = 42;
@@ -20,17 +12,40 @@ function nextNoise() {
   return (noiseSeed / 0x7fffffff) * 2 - 1;
 }
 
-const noiseAmplitude = 0.05;
-const signal = new Float64Array(numSamples);
-for (let n = 0; n < numSamples; n++) {
+// Columns: set these to your data's column names
+const TIME = "Time (s)"; // role: sample_rate
+const AMPLITUDE = "Amplitude"; // role: signal
+
+// Data: a linear chirp 200 Hz -> 3000 Hz in broadband noise, one row per sample
+const sampleRate = 8000; // Hz
+const duration = 3.0; // seconds
+const startFreq = 200; // Hz
+const endFreq = 3000; // Hz
+const chirpRate = (endFreq - startFreq) / duration;
+const data = Array.from({ length: Math.round(sampleRate * duration) }, (_, n) => {
   const time = n / sampleRate;
   const phase = 2 * Math.PI * (startFreq * time + (chirpRate * time * time) / 2);
-  signal[n] = Math.sin(phase) + noiseAmplitude * nextNoise();
-}
+  return { [TIME]: time, [AMPLITUDE]: Math.sin(phase) + 0.05 * nextNoise() };
+});
+
+// Plot: reads only data and the constants above
+const rampAt = (stops, v) => {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
+const rampColors = Array.from({ length: 256 }, (_, k) => rampAt(t.seqFields, k / 255));
+
+const signal = Float64Array.from(data, (d) => d[AMPLITUDE] ?? 0);
+const numSamples = signal.length;
+const sampleRateHz = Math.round(1 / (data[1][TIME] - data[0][TIME]));
 
 // --- Short-time Fourier transform --------------------------------------------
-const windowSize = 256; // must be a power of two for the FFT below
-const hopSize = 200;
+const windowSize = Math.min(256, 2 ** Math.floor(Math.log2(numSamples))); // power of two for the FFT below
+const hopSize = Math.max(1, Math.round(windowSize * 0.78));
 const numFreqBins = windowSize / 2 + 1;
 const numFrames = Math.floor((numSamples - windowSize) / hopSize) + 1;
 
@@ -79,14 +94,17 @@ function fft(real, imag) {
 const timeLabels = [];
 const freqLabels = [];
 for (let f = 0; f < numFreqBins; f++) {
-  freqLabels.push(Math.round((f * sampleRate) / windowSize));
+  freqLabels.push(Math.round((f * sampleRateHz) / windowSize));
 }
+
+// Label every 500 Hz: the bin spacing is sampleRate / windowSize.
+const freqTickStep = Math.max(1, Math.round(500 / (sampleRateHz / windowSize)));
 
 let peakDb = -Infinity;
 const powerDb = [];
 for (let frame = 0; frame < numFrames; frame++) {
   const start = frame * hopSize;
-  timeLabels.push((start / sampleRate).toFixed(2));
+  timeLabels.push((start / sampleRateHz).toFixed(2));
 
   const real = new Float64Array(windowSize);
   const imag = new Float64Array(windowSize);
@@ -115,7 +133,7 @@ chart.setOption({
   backgroundColor: "transparent",
   title: {
     text: "spectrogram-basic · javascript · echarts · anyplot.ai",
-    subtext: "Linear chirp 200 Hz → 3000 Hz rising through a broadband noise floor",
+    subtext: "Frequency content rising through a broadband noise floor",
     left: "center",
     textStyle: { color: t.ink, fontSize: 22 },
     subtextStyle: { color: t.inkSoft, fontSize: 14 },
@@ -123,11 +141,11 @@ chart.setOption({
   tooltip: {
     formatter: (params) => `${params.value[2]} dB`,
   },
-  grid: { left: 100, right: 110, top: 110, bottom: 90 },
+  grid: { left: 100, right: 170, top: 110, bottom: 90 },
   xAxis: {
     type: "category",
     data: timeLabels,
-    name: "Time (s)",
+    name: TIME,
     nameLocation: "middle",
     nameGap: 45,
     nameTextStyle: { color: t.ink, fontSize: 16 },
@@ -143,7 +161,7 @@ chart.setOption({
     nameLocation: "middle",
     nameGap: 65,
     nameTextStyle: { color: t.ink, fontSize: 16 },
-    axisLabel: { color: t.inkSoft, fontSize: 13, interval: Math.round(numFreqBins / 8) },
+    axisLabel: { color: t.inkSoft, fontSize: 13, interval: (i) => i % freqTickStep === 0 },
     axisLine: { lineStyle: { color: t.inkSoft } },
     axisTick: { show: false },
     splitLine: { show: false },
@@ -155,11 +173,11 @@ chart.setOption({
     orient: "vertical",
     itemWidth: 16,
     itemHeight: 220,
-    right: 20,
+    right: 30,
     top: "middle",
-    text: ["0 dB", "-80 dB"],
+    text: ["Power (dB re peak)\n0 dB", "-80 dB"],
     textStyle: { color: t.inkSoft, fontSize: 13 },
-    inRange: { color: t.seq },
+    inRange: { color: rampColors },
   },
   series: [
     {

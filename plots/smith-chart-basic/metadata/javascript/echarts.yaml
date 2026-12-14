@@ -2,9 +2,9 @@ library: echarts
 language: javascript
 specification_id: smith-chart-basic
 created: '2026-09-02T06:09:11Z'
-updated: '2026-12-14T17:48:50Z'
+updated: '2026-12-14T17:55:57Z'
 generated_by: claude-sonnet
-workflow_run: 49350770735
+workflow_run: 49352598914
 issue: 3792
 language_version: 22.23.5
 library_version: 6.1.0
@@ -12,12 +12,12 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/smith-cha
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/smith-chart-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/smith-chart-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/smith-chart-basic/javascript/echarts/plot-dark.html
-quality_score: 82
+quality_score: 84
 review:
   strengths:
   - 'Correct gamma-plane geometry: resistance circles at r/(1+r) with radius 1/(1+r)
     and reactance arcs centred at (1, 1/x), finely sampled so every arc reaches a
-    smooth |Γ|=1 boundary'
+    smooth, true-circle |Γ|=1 boundary'
   - 'Locus computed from Z/Z0 via Γ = (z-1)/(z+1) and handed to an ECharts line series
     in frequency order; grid curves are line series with null gaps (connectNulls:
     false)'
@@ -28,23 +28,16 @@ review:
   - 'Theme tokens threaded through every text and line; #009E73 locus identical in
     both renders'
   weaknesses:
-  - 'VQ-01 (both): grid value labels (0.2…5, j0.2…-j5) at 12 px, below the 14 px tick-label
-    reference, read small beside the 17 px frequency labels → 14 px (+2 px). Likely
-    cause: gridLabelStyle fontSize: 12.'
-  - 'VQ-05 (both): the disc spans about 73 % of the canvas side, with roughly 250
-    px empty left and right and a wide band between subtitle and the j1 label → enlarge
-    the disc by about 10 %. Likely cause: grid top ''12%'' / left-right ''8%'' with
-    axis limits ±1.15.'
   - 'Suggestion: the grid value labels could be scatter-series labels instead of graphic
     elements placed with convertToPixel, so they stay with the grid when the HTML
     view resizes.'
-  - 'Suggestion: the ''0.5'' grid label sits tight against the locus markers at the
+  - 'Suggestion: the ''0.5'' grid label sits tight above the locus markers at the
     top of the r = 0.5 circle; a little more lift would give it air.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title 'smith-chart-basic · javascript · echarts · anyplot.ai' and soft-grey subtitle 'Antenna feed impedance, 1-5 GHz · normalized to Z0 = 50 Ω' centred at the top. Faint grey grid: resistance circles 0.2/0.5/1/2/5 (labels at each circle's top), reactance arcs j0.2…j5 and -j0.2…-j5 all reaching the boundary (labels just outside it), the real axis, and a heavier dark-grey |Γ|=1 boundary that reads as a smooth circle. No Cartesian axes. All text readable; grid value labels are small (12 px).
-      Data: one #009E73 locus, 4 px line with 11 px markers, 13 points from 1.0 GHz near the lower-right boundary, round the left of the centre (crossing the real axis near 2.5 GHz) to 5.0 GHz on the r = 0.5 circle upper right. Labels 1.0 (now inside the disc), 2.3, 3.7, 5.0 GHz in ink, 17 px, none crossed by the boundary. Grey Z0 dot with label at the centre.
+      Chrome: bold dark title 'smith-chart-basic · javascript · echarts · anyplot.ai' and soft-grey subtitle 'Antenna feed impedance, 1-5 GHz · normalized to Z0 = 50 Ω' centred at the top. Faint grey grid: resistance circles 0.2/0.5/1/2/5 (14 px labels at each circle's top), reactance arcs j0.2…j5 and -j0.2…-j5 converging at the right end and reaching the boundary (labels just outside it), the real axis, and a heavier dark-grey |Γ|=1 boundary that reads as a true circle spanning about 80 % of the canvas side. No Cartesian axes. All text readable.
+      Data: one #009E73 locus, 4 px line with 11 px markers, 13 points from 1.0 GHz near the lower-right boundary, round the left of the centre (crossing the real axis between 2.3 and 2.7 GHz) to 5.0 GHz on the r = 0.5 circle upper right. Labels 1.0, 2.3, 3.7, 5.0 GHz in ink at 17 px, none crossed by the boundary. Grey Z0 dot with label at the centre.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -54,58 +47,57 @@ review:
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly and readable in both themes; the grid value
-          labels at 12 px sit below the 14 px tick reference and read small beside
-          the 17 px frequency labels (defect line)
+        comment: All text explicitly sized and readable in both themes; title 22,
+          subtitle 15, frequency labels 17, grid values 14 px (the tick-label reference)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or data; the 1.0 GHz label now sits inside
-          the disc, clear of the boundary stroke
+        comment: No text collides with text or data; the 1.0 GHz label sits inside
+          the disc clear of the boundary
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 13 points with 11 px markers on a 4 px line, well suited to the sparse
-          sweep
+        comment: 13 points as 11 px markers on a 4 px line, prominent for a sparse
+          sweep; grid faint but traceable
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single green locus over neutral grid; strong contrast in both themes
+        comment: Single green locus over a neutral grid; strong contrast in both themes
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Disc spans about 73 % of the square canvas with empty bands left,
-          right and under the subtitle; could be about 10 % larger (defect line)
+        comment: The disc with its reactance labels fills the square canvas below
+          the title block; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No Cartesian axes by design; resistance and reactance values printed
-          on the grid, subtitle states Z0 = 50 Ω
+        comment: No Cartesian axes by design; normalized resistance/reactance values
+          printed on the grid; subtitle states Z0 = 50 Ω
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Locus #009E73 in both themes; backgrounds #FAF8F1 / #1A1A17; chrome
-          from theme tokens'
+        comment: 'Locus #009E73 in both renders; backgrounds #FAF8F1 / #1A1A17; all
+          chrome from theme tokens'
     design_excellence:
       score: 10
       max: 20
@@ -115,23 +107,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Typographic hierarchy decided for this chart: bold title, soft subtitle,
-          17 px frequency labels over small grid values, a heavier inkSoft boundary
-          over the faint grid'
+        comment: 'Typographic hierarchy decided for this chart: bold title over a
+          soft subtitle, 17 px ink frequency labels above 14 px inkSoft grid values,
+          a heavier inkSoft |Γ|=1 boundary over the faint grid'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
         comment: 'Label placement decided: frequency labels offset radially and flipped
-          inside near |Γ|=1, grid values on their own circle tops and arc ends'
+          inside the disc near |Γ|=1, grid values at each resistance circle''s top
+          and just outside each reactance arc''s boundary crossing'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: true
-        comment: Data displayed with the labels the Notes ask for; no hierarchy chosen
-          beyond them
+        comment: Data displayed with the frequency labels the Notes ask for; no hierarchy
+          chosen beyond them
     spec_compliance:
       score: 15
       max: 15
@@ -141,29 +134,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Standard Smith impedance chart, one locus, matched-center mark (allowed);
-          no additions
+        comment: Standard Smith impedance chart with one locus and the allowed matched-center
+          mark; no additions
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Resistance circles and reactance arcs reaching the smooth |Γ|=1 boundary,
-          normalized locus in frequency order, frequency labels at four key points,
-          centre = matched
+        comment: Resistance circles and reactance arcs converging at the right end
+          inside a true-circle boundary (C1), connected normalized locus in frequency
+          order (C2), frequency labels at four key points (C3), faint grid with values
+          on their own circles/arcs (C4)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Γ real/imag mapped to x/y with equal ±1.15 ranges; marks at their
-          values, straight segments
+        comment: Γ real/imag on equal hidden axes so the disc is a true circle; marks
+          at their values, straight segments, no smoothing
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title exact; single series, no legend needed (N/A)
+        comment: Mandated title exact; single locus, no legend needed (N/A)
     data_quality:
       score: 15
       max: 15
@@ -173,24 +167,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Sweep runs from capacitive (lower half) through resonance to inductive
-          (upper half), crossing the real axis
+        comment: Sweep runs from capacitive (lower half) through series resonance
+          across the real axis to inductive (upper half)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Series R-L-C antenna feed, 1-5 GHz, Z0 = 50 Ω: real, neutral RF
+        comment: 'Series R-L-C antenna feed, 1-5 GHz, Z0 = 50 Ω: a real, neutral RF
           scenario'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: 2.33 GHz point computes to Γ = (-0.319, -0.170) and sits
-          there in the render; resonance 1/(2π√LC) ≈ 2.52 GHz falls between the 2.33
-          and 2.67 GHz points where the locus crosses the real axis; 5 GHz z ≈ 0.53
-          + j1.88 lies on the 0.5 circle between j1 and j2'
+        comment: 'Checked: resonance 1/(2π√(4 nH·1 pF)) ≈ 2.52 GHz falls between the
+          2.33 and 2.67 GHz points where the locus crosses the real axis; 5 GHz gives
+          z ≈ 0.53 + j1.88, drawn on the r = 0.5 circle between the j1 and j2 arcs'
     code_quality:
       score: 10
       max: 10
@@ -236,29 +229,26 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: Correct line/scatter series on hidden value axes with connectNulls
-          gaps and series labels; nothing beyond the default
+        comment: 'Line and scatter series on hidden value axes, null gaps with connectNulls:
+          false, series labels for frequencies; the default, nothing beyond'
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
-        passed: false
-        comment: Grid labels via graphic + convertToPixel are the file's own extra
-          and earn no LM credit; otherwise generic series use
+        passed: true
+        comment: Grid labels via graphic + convertToPixel are the file's own small
+          extra and earn no credit; otherwise generic series use
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-14T17:44:46Z'
+  rendered_at: '2026-12-14T17:52:47Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - custom-coordinates
-  - html-export
   patterns:
   - data-generation
-  - iteration-over-groups
-  dataprep:
-  - normalization
+  dataprep: []
   styling:
+  - publication-ready
   - minimal-chrome
