@@ -1,7 +1,7 @@
 // anyplot.ai
 // tree-decision: Decision Tree Visualization with Probabilities
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-14
+// Quality: 86/100 | Updated: 2026-12-14
 
 const t = window.ANYPLOT_TOKENS;
 const W = window.ANYPLOT_SIZE.width;
@@ -75,7 +75,7 @@ const nodes = data.filter((d, i) => data.findIndex((e) => e[NODE_ID] === d[NODE_
   y: py(d[NODE_ID]),
   symbol: SYMBOL[d[NODE_TYPE]] ?? "circle",
   symbolSize: SIZE[d[NODE_TYPE]] ?? 40,
-  symbolRotate: isLeaf(d) ? 90 : 0, // right-pointing triangle
+  symbolRotate: isLeaf(d) ? -90 : 0, // right-pointing triangle
   category: (CATEGORY[d[NODE_TYPE]] ?? 1),
   itemStyle: { color: t.palette[(CATEGORY[d[NODE_TYPE]] ?? 1)], opacity: d[PRUNED] ? 0.4 : 1 },
   label: {
@@ -88,7 +88,7 @@ const nodes = data.filter((d, i) => data.findIndex((e) => e[NODE_ID] === d[NODE_
         : `{name|${d[NODE_NAME]}}\n{val|EMV ${money(d[EMV])}}`,
     rich: {
       name: { color: t.ink, fontSize: 14, fontWeight: 600, lineHeight: 18, align: "center" },
-      val: { color: t.inkSoft, fontSize: 12, lineHeight: 16, align: "center" },
+      val: { color: t.inkSoft, fontSize: 14, lineHeight: 16, align: "center" },
     },
   },
 }));
@@ -110,7 +110,7 @@ const links = branches.map((d) => {
     label: {
       show: true,
       formatter: branchText,
-      fontSize: 12,
+      fontSize: 14,
       color: d[PRUNED] ? t.inkSoft : t.ink,
       opacity: d[PRUNED] ? 0.6 : 1,
     },
@@ -161,7 +161,7 @@ chart.setOption({
     data: CATEGORY_NAMES,
     top: 70,
     left: "center",
-    textStyle: { color: t.inkSoft, fontSize: 13 },
+    textStyle: { color: t.inkSoft, fontSize: 16 },
     itemWidth: 16,
     itemHeight: 16,
   },
