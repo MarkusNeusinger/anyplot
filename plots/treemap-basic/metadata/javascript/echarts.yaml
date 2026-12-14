@@ -2,50 +2,55 @@ library: echarts
 language: javascript
 specification_id: treemap-basic
 created: '2026-08-04T09:39:38Z'
-updated: '2026-08-04T10:07:10Z'
+updated: '2026-12-14T18:49:05Z'
 generated_by: claude-sonnet
-workflow_run: 30895153464
+workflow_run: 49363196809
 issue: 766
-language_version: 22.23.1
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/treemap-basic/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/treemap-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/treemap-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/treemap-basic/javascript/echarts/plot-dark.html
-quality_score: 94
+quality_score: 85
 review:
   strengths:
-  - 'Repair fully resolved the attempt-1 contrast failure: all 14 project-tile labels
-    now measure 5.03:1-17.32:1 against the fixed cream label, verified by direct pixel
-    sampling of both renders'
-  - Explicit per-division itemStyle.color indexed by array position removes the attempt-1
-    robustness gap - canonical Imprint order is now guaranteed regardless of ECharts'
-    default value-descending sort
-  - Correct 2-level treemap hierarchy (division -> project) with rectangle area proportional
-    to value; idiomatic, distinctive use of ECharts treemap levels[] - per-depth upperLabel
-    header bars, tuned colorSaturation/borderColorSaturation for hierarchy shading
-  - 'Clean, deterministic, minimal code - correct mount-node contract (animation:
-    false, no explicit size/devicePixelRatio)'
-  - Realistic, neutral R&D-budget dataset (19 nodes, $280k-$1850k range), well within
-    the 5-50 item spec range
-  - Both renders theme-correct, tile fills pixel-identical between light/dark, no
-    clipping at any canvas edge
+  - 'Native ECharts treemap with levels[] configuring each depth: hidden root, division
+    header strips via upperLabel, project labels inside their tiles'
+  - Explicit per-division itemStyle.color indexed by position keeps the canonical
+    Imprint order regardless of ECharts' value sort
+  - 'Two-level hierarchy reads at a glance: each division sits as one block with a
+    bold header strip and wider gaps than between its projects'
+  - Realistic, neutral R&D budget data (5 divisions, 14 projects) with a dominant
+    division and small tiles, area proportional to value
+  - 'Both renders theme-correct: page chrome flips, tile fills identical between light
+    and dark, no clipping'
   weaknesses:
-  - Core Services (the single largest tile, division = Platform Engineering) sits
-    closest to the contrast floor at 5.03:1 - comfortably above the 4.5:1 AA minimum
-    but with less margin than every other tile; re-verify if the palette or dataset
-    changes in a future edit
+  - 'SC-02 (both): the project tiles carry bright, saturated 3 px outlines (light
+    mint, sky blue, violet, tan, salmon) that are the loudest lines in the chart,
+    not the subtle borders the Notes and the spec''s border bullet ask for → a thin
+    border close to the tile or page tone (about 1-2 px, low contrast to the fill).
+    Likely cause: levels[2].itemStyle.borderColorSaturation 0.65 with the series borderWidth
+    3.'
+  - 'VQ-07 (both): no tile shows an Imprint hue itself: colorSaturation [0.12, 0.24]
+    darkens every child to 12-24 % lightness, so Platform Engineering reads #007A59-#003D2D
+    instead of #009E73, the lavender division reads deep violet (#470279) and the
+    blue one near-black navy (#131A2B), barely apart from the dark page → keep the
+    largest child of each division at its Imprint color and shade the others within
+    a narrower range. Likely cause: levels[1].colorSaturation [0.12, 0.24].'
+  - 'Suggestion: show each project''s budget under its name (label formatter with
+    {b} and {c}) so the areas can be read as numbers.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1
-      Chrome: Title "treemap-basic · javascript · echarts · anyplot.ai" centered at top, dark ink, fully visible. Five division header bars (Platform Engineering, Data & AI, Product Design, Security, QA & Support) in bold cream text on their own colored strip, all clearly legible.
-      Data: Divisions colored by explicit index into canonical Imprint order: Platform Engineering=#009E73 (slot 1), Product Design=lavender family (slot 2), Data & AI=blue family (slot 3), Security=#BD8233 (slot 4), QA & Support=matte-red family (slot 5). Project tiles shaded from parent hue with narrowed brightness range vs attempt 1. Pixel-sampled WCAG contrast of all 14 project-tile labels against fixed cream text: 5.03:1 (Core Services, largest tile) to 17.32:1 (Research) - all clear the 4.5:1 AA minimum.
+      Background: warm off-white #FAF8F1 (pixel-sampled).
+      Chrome: title "treemap-basic · javascript · echarts · anyplot.ai" centered at top in dark ink, fully readable. Division header strips (Platform Engineering, Data & AI, Product Design, Security, QA & Support) in bold cream text on darkened division tones.
+      Data: two-level treemap; Platform Engineering (green family, largest tile Core Services #007A59) left, Data & AI (dark navy) and Product Design (deep violet) center, Security (brown/ochre) and QA & Support (dark red) right. Project tiles shaded darker by value, outlined with bright 3 px borders in a light tint of each hue. All 14 project labels in cream inside their tiles.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 (pixel-sampled)
-      Chrome: Title and all division headers correctly flip to light/cream text on dark surface. No dark-on-dark failures. Division borders correctly switch from light page bg to dark page bg.
-      Data: Tile fill colors pixel-identical to light render (verified: Core Services=(0,122,89) in both, Threat Detection=(96,66,26) in both). Same improved contrast reproduces identically since it's fill-vs-fixed-label-color, not theme chrome.
+      Background: warm near-black #1A1A17 (pixel-sampled).
+      Chrome: title flips to light ink, readable; division headers unchanged cream on their strips. No dark-on-dark text.
+      Data: tile fills pixel-identical to the light render (e.g. (0,122,89), (71,2,121), (30,45,72) at the same points). The darkest tiles (Data Platform, Research, Customer Support) sit close to the page tone and are separated mainly by their outlines.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -54,72 +59,78 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All 14 project-tile labels now clear 4.5:1 contrast; Core Services
-          closest to floor at 5.03:1
+        comment: Title 22 px, bold division headers 16 px, project labels 15 px in
+          cream on dark tile fills; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions
+        comment: No text collisions; every label sits inside its own rectangle
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All tiles and labels clearly visible
+        comment: All 14 project tiles and 5 division blocks clearly visible; labels
+          on every tile
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Measured contrast 5.03:1-17.32:1 across all sampled tiles, previously
-          1.23:1-2.54:1
+        comment: Distinct hue families per division, cream labels well above 4.5:1
+          on the darkened fills; no red-green sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed, no clipping, good proportions
+        comment: Treemap fills the 3200x1800 canvas with even margins; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title matches spec format exactly
+        comment: Title in the mandated format; no axes (N/A for a treemap)
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Explicit per-division palette indexing guarantees canonical order
+        passed: false
+        comment: 'Backgrounds #FAF8F1 / #1A1A17 correct and division hues follow Imprint
+          order, but no tile shows the Imprint hue itself: all fills are darkened
+          to deep shades (defect line)'
     design_excellence:
-      score: 16
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 7
+        score: 5
         max: 8
         passed: true
-        comment: Narrower, tuned colorSaturation range reads as intentional and polished
+        comment: 'Beyond baseline: bold division header strips in a darkened tone
+          of each hue, cream labels tuned per depth'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Clean subtle borders/gaps, minimal chrome, consistent hierarchy shading
+        comment: Per-depth gapWidth (4 at divisions, 2 at projects) and header strips
+          give a clear, aligned two-level structure
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Area + color + nesting clearly communicate grouping and magnitude
+        passed: false
+        comment: 'Default: area and grouping show the data; no hierarchy chosen beyond
+          the Notes'
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -127,25 +138,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct 2-level treemap
+        comment: Correct two-level treemap, no unasked layers
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: All spec features present
+        passed: false
+        comment: Distinct colors, labels, nesting all present; the borders are bright
+          saturated 3 px outlines rather than the subtle borders the Notes and C3
+          ask for (defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Value correctly drives tile area
+        comment: Area proportional to budget; layout-positioned type
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format exactly
+        comment: Title matches required format; no legend needed (division headers
+          label the colors)
     data_quality:
       score: 15
       max: 15
@@ -155,19 +169,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 19 nodes, 2-level hierarchy, full feature coverage
+        comment: Two levels, 5 divisions, 14 projects, dominant and small tiles all
+          shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral R&D budget dataset
+        comment: Plausible, neutral R&D budget by division and project
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: $280k-$1850k range, sensible for domain
+        comment: $280k-$1,850k per project, sensible for an R&D budget; no Check values
+          in the spec
     code_quality:
       score: 10
       max: 10
@@ -177,53 +193,61 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No unnecessary functions/classes
+        comment: Row table (Division, Project, Budget) grouped into the tree in one
+          map/filter pass; reads top to bottom
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hard-coded deterministic data
+        comment: Deterministic hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No extraneous imports
+        comment: No imports beyond the harness globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI, appropriate complexity
+        comment: Appropriate complexity; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation disabled
+        comment: Mount-node contract, animation disabled, current ECharts 6 API
     library_mastery:
-      score: 9
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Explicit per-child itemStyle.color plus tuned levels[] config robust
-          to data reordering
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: Deliberate, well-tuned use of levels[]/colorSaturation/upperLabel
+        comment: Native treemap series with levels[] per depth, per-node itemStyle,
+          upperLabel
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: ECharts-specific upperLabel header strips and colorSaturation/borderColorSaturation
+          per-level shading
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-14T18:45:52Z'
 impl_tags:
   dependencies: []
-  techniques: []
-  patterns: []
+  techniques:
+  - html-export
+  patterns:
+  - groupby-aggregation
   dataprep: []
   styling:
   - minimal-chrome
+  - edge-highlighting

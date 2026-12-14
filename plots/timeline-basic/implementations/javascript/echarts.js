@@ -1,7 +1,7 @@
 // anyplot.ai
 // timeline-basic: Event Timeline
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-14
+// Quality: 85/100 | Updated: 2026-12-14
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -110,7 +110,7 @@ chart.setOption({
     formatter: (params) =>
       `<b>${params.data.name}</b><br/>${params.seriesName} &middot; ${params.data.dateLabel}`,
   },
-  grid: { left: 80, right: 80, top: 190, bottom: 190 },
+  grid: { left: 80, right: 80, top: 150, bottom: 100 },
   xAxis: {
     type: "time",
     min: minTime,

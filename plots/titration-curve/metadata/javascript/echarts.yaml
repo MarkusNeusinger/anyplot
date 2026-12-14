@@ -2,54 +2,54 @@ library: echarts
 language: javascript
 specification_id: titration-curve
 created: '2026-06-24T11:48:10Z'
-updated: '2026-06-24T12:06:54Z'
+updated: '2026-12-14T18:49:39Z'
 generated_by: claude-sonnet
-workflow_run: 28095812570
+workflow_run: 49363695702
 issue: 4407
-language_version: 22.22.3
-library_version: 5.5.1
+language_version: 22.23.5
+library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/titration-curve/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/titration-curve/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/titration-curve/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/titration-curve/javascript/echarts/plot-dark.html
-quality_score: 89
+quality_score: 86
 review:
   strengths:
-  - Full Imprint palette compliance with correct theme-adaptive chrome in both light
-    and dark renders — data colors identical, only chrome flips
-  - 'Precise titration chemistry: central-difference derivative calculation, dense
-    0.1 mL sampling around the equivalence point, and correct pH formula for both
-    acid and base excess regions produce a smooth, chemically accurate curve'
-  - Color-coded y-axis lines (axisLine colors matching t.palette[0] and t.palette[1])
-    elegantly communicates the dual-axis assignment without requiring extra labels
-  - Idiomatic use of ECharts markLine, markPoint, and areaStyle to annotate the equivalence
-    point and highlight the derivative peak
+  - 'Chemically exact HCl/NaOH model: pH computed from excess moles over total volume
+    on both sides, sampled at 0.1 mL across the jump, giving pH 1.0 at start, pH 7
+    at 25.0 mL and pH 12.5 at 50 mL'
+  - 'Equivalence point located from the data (derivative peak) and drawn with ECharts''
+    series-level markLine (dashed, end label ''EP: 25 mL, pH 7'') plus a coord markPoint
+    on the curve'
+  - Dual yAxis with yAxisIndex, each axis line and name colored to its series, keeps
+    the pH/derivative assignment readable
+  - Derivative visually subordinate (thinner line, 0.85 opacity, 8% area fill) as
+    C3 asks
+  - All text explicitly sized at or above the reference (axis titles and legend 16,
+    ticks 14) and theme tokens threaded through all chrome; categorical colors identical
+    in light and dark
   weaknesses:
-  - Buffer region shading is absent — the spec explicitly requests a semi-transparent
-    fill for the buffer/transition zone; for this strong acid/strong base system,
-    the steep transition region (e.g. 22–28 mL) should be shaded with a low-opacity
-    markArea; the existing dpH/dV areaStyle at 8% opacity is too faint and covers
-    only the spike geometry
-  - Named function calcPH(v) helper violates the KISS 'no functions' structure criterion;
-    could be restructured as an inline arrow function within the .map() call
-  - ECharts frame borders remain on all four sides — top and right axis borders/spines
-    are not removed, leaving a full box border around the chart; removing the top
-    border would improve visual refinement
+  - 'VQ-06 (both): the right axis title ''dpH/dV'' carries no unit → ''dpH/dV (pH/mL)''
+    or ''dpH/dV (mL⁻¹)''. Likely cause: yAxis[1].name "dpH/dV".'
+  - 'Suggestion: a tooltip with axisPointer would let the HTML view read exact pH
+    and dpH/dV values along the curve.'
+  - 'Suggestion: x-axis ticks every 5 mL would put the 25 mL equivalence volume on
+    a tick.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct theme surface
-      Chrome: Title "titration-curve · javascript · echarts · anyplot.ai" in dark ink (#1A1A17), centered, fully readable. X-axis label "Volume of NaOH added (mL)" visible at bottom. Left y-axis label "pH" in brand green, right y-axis label "dpH/dV" in lavender — both readable. Tick labels (0–14 pH, 0–50 mL, 0–40 dpH/dV) all readable. Legend "pH" and "dpH/dV" in upper-right, readable. Grid lines are horizontal-only, subtle.
-      Data: S-shaped pH curve in #009E73 (brand green, first Imprint palette position); dpH/dV spike in #C475FD (lavender, second Imprint palette position) with 8% opacity area fill. Dashed vertical line at x=25, "EP: 25 mL, pH 7" label at top. Green circle marker (size 14) at equivalence point (25, 7).
-      Legibility verdict: PASS — all text elements readable against the warm off-white background; no light-on-light issues
+      Background: warm off-white #FAF8F1 (transparent chart over the page), not pure white.
+      Chrome: bold dark-ink title 'titration-curve · javascript · echarts · anyplot.ai' centered on top (~31% width); x title 'Volume of NaOH added (mL)' at 16 px in soft ink, visibly larger than the 0-50 tick labels; left axis name 'pH' in green with ticks 0-14 every 2; right axis name 'dpH/dV' in lavender with ticks 0-40; subtle horizontal grid; legend top-right with green and lavender roundRect glyphs and 16 px text. All readable.
+      Data: green #009E73 S-curve from pH 1.0, near-vertical at 25 mL, flattening at ~12.5; lavender #C475FD derivative spike peaking ~33 at 25 mL with faint fill; dashed vertical line at 25 mL labelled 'EP: 25 mL, pH 7' above the plot; green dot ringed in the page color at (25, 7).
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct dark surface
-      Chrome: Title in light text (#F0EFE8), fully readable against dark background. Axis labels and tick labels in light soft ink (#B8B7B0). No dark-on-dark failures detected — all text elements flip correctly to light colors. Legend text readable. Color-coded axis labels (green for pH axis, lavender for dpH/dV axis) remain visible.
-      Data: pH curve identical #009E73 (brand green) — confirmed same as light render. dpH/dV identical #C475FD (lavender) — same as light render. EP annotation, circle marker, and dashed line all visible.
-      Legibility verdict: PASS — all text readable against dark background; chrome correctly inverted; no dark-on-dark failures
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title in light ink; tick labels, x title and legend text in light soft ink; axis names green/lavender; grid subtle dark gray; dashed EP line light gray. No dark-on-dark text.
+      Data: same #009E73 pH curve and #C475FD derivative as the light render; EP dot and label identical.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -57,82 +57,79 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title=22, nameTextStyle=14, axisLabel=14,
-          legend=14); readable in both themes; no overflow; proportions balanced
+        comment: 'All sizes explicit: title 22, axis titles 16, ticks 14, legend 16,
+          EP label 13 (annotation, reads fine); all text readable in both themes,
+          no dark-on-dark'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlap; EP label positioned at end of markLine away from
-          data; legend in empty upper-right corner
+        comment: No text collisions; EP label sits above the plot top at the markLine
+          end, legend in the empty upper-right margin
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: pH curve (width=3.5) and dpH/dV (width=2.5) clearly visible; circle
-          marker at EP prominent at size=14
+        comment: pH line 3.5 px and derivative 2.5 px clearly visible; legend roundRect
+          glyphs visible in both themes and matching the series
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green and lavender are well-separated and CVD-distinguishable; not
-          red-green only
+        comment: 'Green #009E73 vs lavender #C475FD are CVD-distinguishable; no red-green
+          signal'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Grid margins (left=90, right=115, top=105, bottom=90) accommodate
-          dual y-axis cleanly; plot fills canvas well
+        comment: 3200x1800 (gate passed); plot area fills the canvas, both y axes
+          and their names fit; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'X: ''Volume of NaOH added (mL)'' with units; Y-left: ''pH'' (unitless
-          by convention); Y-right: ''dpH/dV'' correct notation'
+        passed: false
+        comment: X 'Volume of NaOH added (mL)' and 'pH' are right; the right axis
+          'dpH/dV' carries no unit (defect line)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73 (t.palette[0]); second #C475FD (t.palette[1]);
-          option.color = t.palette; backgrounds #FAF8F1/#1A1A17; chrome theme-correct
-          in both renders'
+        comment: 'First series #009E73, second #C475FD in Imprint order via color:
+          t.palette; transparent background shows #FAF8F1 / #1A1A17; chrome theme-correct
+          in both'
     design_excellence:
-      score: 12
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Above defaults: color-coded y-axis lines matching series palette,
-          markPoint circle marker with pageBg border, area fill at 8% for secondary
-          series. Deliberate scientific visualization hierarchy. Not quite FiveThirtyEight
-          publication-ready.'
+        passed: false
+        comment: 'Beyond baseline: each y-axis line and axis name colored to its series
+          (green pH, lavender dpH/dV); EP markPoint ringed in the page color'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: 'Axis ticks hidden, horizontal-only grid, subtle area fill — good
-          refinements. Missing: ECharts chart frame/borders still visible on all four
-          sides; top and right axis borders remain.'
+        comment: 'Beyond baseline: axis ticks hidden, legend aligned to the plot''s
+          right edge, x grid dropped while the pH grid stays'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: EP annotation (dashed line + label + circle marker) + derivative
-          spike naturally guide viewer to equivalence point; clear visual hierarchy
-          between primary pH curve and secondary derivative
+        passed: false
+        comment: EP dot on the curve is a focal point the implementation chose beyond
+          the Notes' dashed line; derivative spike confirms it
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -140,31 +137,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct S-shaped titration curve with dual-axis dpH/dV overlay
+        comment: Titration S-curve with the optional dpH/dV overlay on a secondary
+          axis
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'EP dashed line + annotation + circle marker ✓; dpH/dV secondary
-          y-axis ✓; HCl+NaOH data ✓; correct axis labels ✓; y-axis 0-14 ✓. Missing:
-          explicit buffer region shading — spec requests semi-transparent fill for
-          transition zone; the dpH/dV areaStyle at 8% is too faint and geometrically
-          wrong for a buffer band'
+        passed: true
+        comment: 'Dashed EP line with ''EP: 25 mL, pH 7'' through the steepest part
+          (C2); derivative on secondary axis with own label, subordinate (C3); no
+          buffer shading valid for strong/strong (C4); y 0-14, EP at pH 7 (C5); S-curve
+          (C1); axis labels as specified'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'X: volume 0-50 mL; Y-left: pH 0-14; Y-right: dpH/dV 0-40; all data
-          visible'
+        comment: X 0-50 mL, pH 0-14, dpH/dV 0-40; marks at their values, no smoothing
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title is exactly 'titration-curve · javascript · echarts · anyplot.ai';
-          legend labels 'pH' and 'dpH/dV' match series names
+        comment: Title 'titration-curve · javascript · echarts · anyplot.ai'; legend
+          keys both series
     data_quality:
       score: 15
       max: 15
@@ -174,82 +170,80 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: S-shaped curve, acidic plateau, steep equivalence transition, basic
-          plateau, EP marking, derivative overlay — all key aspects present
+        comment: Acidic region, steep jump, basic plateau, EP and derivative peak
+          all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: HCl + NaOH titration is the canonical strong acid/base system; 0.1
-          M concentrations and 25 mL acid volume are standard laboratory values
+        comment: 25 mL 0.1 M HCl titrated with 0.1 M NaOH, the canonical lab system
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: pH 0-14 (full scale); equivalence at pH 7 (chemically correct); 25
-          mL EP (stoichiometrically correct for equal concentrations); dpH/dV scale
-          0-40 appropriate; dense 0.1 mL sampling around EP
+        comment: 'Checked on the axis and in code: pH 1.00 at 0 mL, EP at 25.0 mL
+          / pH 7, pH ~12.52 at 50 mL (0.0333 M OH- excess); derivative peak ~33 at
+          25 mL'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Has named function calcPH(v) helper; KISS criterion prefers no functions;
-          could be inlined as arrow function in .map()
+        passed: true
+        comment: Columns -> Data -> Plot zones top to bottom; calcPH is a short helper
+          in the Data block
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic; calcPH is pure math with no randomness; volume
-          arrays constructed from fixed loops
+        comment: Fully deterministic, no randomness
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; uses only harness globals; no extraneous references
+        comment: No imports; harness globals only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean ECharts option structure; data generation appropriately complex
-          for chemistry involved; no over-engineering or fake UI
+        comment: Short central-difference derivative (ECharts has none); no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'animation: false; echarts.init on #container with no explicit size
-          or devicePixelRatio; ECharts interactive library — HTML output expected'
+        comment: 'echarts.init on #container without size/dpr, animation:false; harness
+          writes plot-{theme}.png/html'
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Expertly uses dual yAxis array with yAxisIndex mapping, markLine
-          with symbol/label config, markPoint with coord-based placement, areaStyle
-          for secondary fill, nameTextStyle for color-coded axis labels
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: Uses ECharts-specific markLine for EP line with end-positioned label,
-          markPoint at specific coordinate, dual yAxis with color-coded axisLine styling
-          per series, areaStyle with low opacity — genuinely ECharts-specific
+        comment: Dual yAxis array with yAxisIndex, series areaStyle, option-object
+          structure as ECharts recommends
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: ECharts series-level markLine with end label and a coord-based markPoint
+          mark the EP without extra series
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-14T18:46:21Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -260,4 +254,6 @@ impl_tags:
   - data-generation
   dataprep: []
   styling:
+  - publication-ready
   - alpha-blending
+  - minimal-chrome

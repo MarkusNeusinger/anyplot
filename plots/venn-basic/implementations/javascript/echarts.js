@@ -1,106 +1,97 @@
 // anyplot.ai
 // venn-basic: Venn Diagram
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 94/100 | Created: 2026-09-09
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 78/100 | Updated: 2026-12-14
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Primary programming languages reported by software engineers in a skills
-// survey. Each set is the total engineers who know that language; the
-// overlap counts are the engineers who know two or all three.
-const SET_A = { name: "Python", total: 120, color: t.palette[0] };
-const SET_B = { name: "JavaScript", total: 100, color: t.palette[1] };
-const SET_C = { name: "SQL", total: 90, color: t.palette[2] };
+// Columns: set these to your data's column names
+const SET_A = "Python"; // role: set_a
+const SET_B = "JavaScript"; // role: set_b
+const SET_C = "SQL"; // role: set_c
+const SIZE = "size"; // role: size
 
-const REGIONS = {
-  aOnly: 55,
-  bOnly: 40,
-  cOnly: 40,
-  abOnly: 30,
-  acOnly: 20,
-  bcOnly: 15,
-  abc: 15,
+// Data: primary programming languages in a software-engineer skills survey.
+// Each row counts every engineer in the sets it flags, overlaps included.
+const data = [
+  { [SET_A]: true, [SET_B]: false, [SET_C]: false, [SIZE]: 120 },
+  { [SET_A]: false, [SET_B]: true, [SET_C]: false, [SIZE]: 100 },
+  { [SET_A]: false, [SET_B]: false, [SET_C]: true, [SIZE]: 90 },
+  { [SET_A]: true, [SET_B]: true, [SET_C]: false, [SIZE]: 45 },
+  { [SET_A]: true, [SET_B]: false, [SET_C]: true, [SIZE]: 35 },
+  { [SET_A]: false, [SET_B]: true, [SET_C]: true, [SIZE]: 30 },
+  { [SET_A]: true, [SET_B]: true, [SET_C]: true, [SIZE]: 15 },
+];
+
+// Plot: reads only data and the constants above
+const setNames = [SET_A, SET_B, SET_C].filter((n) => n in data[0]);
+const flagged = (d) => setNames.filter((n) => d[n]);
+
+// Inclusive size of the row that flags exactly this group of sets
+const inclusive = (group) => {
+  const row = data.find((d) => {
+    const f = flagged(d);
+    return f.length === group.length && group.every((n) => f.includes(n));
+  });
+  return row ? row[SIZE] : 0;
 };
 
-// --- Geometry -----------------------------------------------------------
-// Symmetric 3-circle layout: centers sit on a small circle around the
-// canvas center, 120 degrees apart. Each circle's radius is scaled by
-// sqrt(set total / average total) so the diagram visually hints at the
-// differing set sizes (proportional/Euler-style approximation) instead of
-// three identical circles. Region labels are placed along the same radial
-// directions at hand-tuned radii - scaled to each region's own circle(s)
-// so they still land inside the intended lens/petal without touching
-// neighbors now that radii differ.
+// Exclusive count of a group by inclusion-exclusion over the supersets
+const exclusive = (group) => {
+  const others = setNames.filter((n) => !group.includes(n));
+  let total = 0;
+  for (let mask = 0; mask < 1 << others.length; mask++) {
+    const extra = others.filter((_, i) => mask & (1 << i));
+    total += (extra.length % 2 ? -1 : 1) * inclusive([...group, ...extra]);
+  }
+  return total;
+};
+
+const sets = setNames.map((name, i) => ({
+  name,
+  total: inclusive([name]),
+  color: t.palette[i],
+}));
+
+// Symmetric layout: centers sit on a small circle around the canvas center.
+// Each circle's radius scales with sqrt(set total / average total), so the
+// circle areas follow the set sizes.
 const cx = width / 2;
 const cy = height / 2;
 const r = Math.min(width, height) * 0.22;
 const centerOffset = r * 0.62;
-
-const AVG_TOTAL = (SET_A.total + SET_B.total + SET_C.total) / 3;
-const radiusFor = (total) => r * Math.sqrt(total / AVG_TOTAL);
-const RADIUS_A = radiusFor(SET_A.total);
-const RADIUS_B = radiusFor(SET_B.total);
-const RADIUS_C = radiusFor(SET_C.total);
-const RADII = [RADIUS_A, RADIUS_B, RADIUS_C];
+const avgTotal = sets.reduce((s, d) => s + d.total, 0) / sets.length;
+const angles = sets.length === 2 ? [180, 0] : [150, 30, 270];
+const radii = sets.map((s) => r * Math.sqrt(s.total / avgTotal));
 
 const polar = (angleDeg, radius) => ({
   x: cx + radius * Math.cos((angleDeg * Math.PI) / 180),
   y: cy - radius * Math.sin((angleDeg * Math.PI) / 180),
 });
 
-const ANGLE_A = 150;
-const ANGLE_B = 30;
-const ANGLE_C = 270;
-const ANGLE_AB = 90;
-const ANGLE_AC = 210;
-const ANGLE_BC = 330;
-
-const CIRCLE_A = polar(ANGLE_A, centerOffset);
-const CIRCLE_B = polar(ANGLE_B, centerOffset);
-const CIRCLE_C = polar(ANGLE_C, centerOffset);
-
-const onlyLabelRadiusFor = (radius) => centerOffset + radius * 0.45;
-const pairLabelRadiusFor = (radiusI, radiusJ) => ((radiusI + radiusJ) / 2) * 0.75;
-
-// Nudged up from the canonical 0.5 midpoint so each additional overlapping
-// circle adds more opacity - single/double/triple regions stay distinct by
-// lightness alone, which keeps them distinguishable under CVD simulation
-// even when the blended hues are hard to tell apart.
 const OVERLAP_ALPHA = 0.55;
-
 const hexToRgba = (hex, alpha) => {
   const n = parseInt(hex.slice(1), 16);
-  const red = (n >> 16) & 255;
-  const green = (n >> 8) & 255;
-  const blue = n & 255;
-  return `rgba(${red}, ${green}, ${blue}, ${alpha})`;
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
 };
 
-// --- Title --------------------------------------------------------------
 const TITLE = "venn-basic · javascript · echarts · anyplot.ai";
 const titleFontSize = TITLE.length > 67 ? Math.round(22 * (67 / TITLE.length)) : 22;
 
-// --- Graphic elements -----------------------------------------------------
-const circles = [SET_A, SET_B, SET_C].map((set, i) => {
-  const centerPoint = [CIRCLE_A, CIRCLE_B, CIRCLE_C][i];
+const circles = sets.map((set, i) => {
+  const c = polar(angles[i], centerOffset);
   return {
     type: "circle",
-    shape: { cx: centerPoint.x, cy: centerPoint.y, r: RADII[i] },
-    style: {
-      fill: hexToRgba(set.color, OVERLAP_ALPHA),
-      stroke: t.pageBg,
-      lineWidth: 4,
-    },
+    shape: { cx: c.x, cy: c.y, r: radii[i] },
+    style: { fill: hexToRgba(set.color, OVERLAP_ALPHA), stroke: t.pageBg, lineWidth: 4 },
     z: 2,
   };
 });
 
-const setLabels = [SET_A, SET_B, SET_C].map((set, i) => {
-  const angle = [ANGLE_A, ANGLE_B, ANGLE_C][i];
-  const pos = polar(angle, RADII[i] * 1.55);
+const setLabels = sets.map((set, i) => {
+  const pos = polar(angles[i], centerOffset + radii[i] + 70);
   return {
     type: "text",
     left: pos.x,
@@ -119,59 +110,40 @@ const setLabels = [SET_A, SET_B, SET_C].map((set, i) => {
   };
 });
 
-const regionLabelSpecs = [
-  { count: REGIONS.aOnly, pos: polar(ANGLE_A, onlyLabelRadiusFor(RADIUS_A)) },
-  { count: REGIONS.bOnly, pos: polar(ANGLE_B, onlyLabelRadiusFor(RADIUS_B)) },
-  { count: REGIONS.cOnly, pos: polar(ANGLE_C, onlyLabelRadiusFor(RADIUS_C)) },
-  { count: REGIONS.abOnly, pos: polar(ANGLE_AB, pairLabelRadiusFor(RADIUS_A, RADIUS_B)) },
-  { count: REGIONS.acOnly, pos: polar(ANGLE_AC, pairLabelRadiusFor(RADIUS_A, RADIUS_C)) },
-  { count: REGIONS.bcOnly, pos: polar(ANGLE_BC, pairLabelRadiusFor(RADIUS_B, RADIUS_C)) },
-];
-
-const regionLabels = regionLabelSpecs.map((region) => ({
-  type: "text",
-  left: region.pos.x,
-  top: region.pos.y,
-  style: {
-    text: String(region.count),
-    fill: t.ink,
-    stroke: t.pageBg,
-    lineWidth: 3,
-    font: "bold 26px sans-serif",
-    textAlign: "center",
-    textVerticalAlign: "middle",
-  },
-  z: 5,
-}));
-
-// Focal point: the triple-overlap is the smallest and most noteworthy
-// relationship (engineers who know all three languages) - a subtle ring
-// plus a larger, bolder count gives it visual weight instead of treating
-// all seven regions identically.
-const abcRing = {
-  type: "circle",
-  shape: { cx, cy, r: 34 },
-  style: { fill: "transparent", stroke: t.ink, lineWidth: 1.5, opacity: 0.55 },
-  z: 4,
+// One label per region: a set alone sits along its own direction, a pair
+// opposite the set it excludes, the all-sets region at the center.
+const regionPosition = (group) => {
+  if (group.length === sets.length) return { x: cx, y: cy };
+  if (group.length === 1) {
+    const i = setNames.indexOf(group[0]);
+    return polar(angles[i], centerOffset + radii[i] * 0.45);
+  }
+  const idx = group.map((n) => setNames.indexOf(n));
+  const third = setNames.findIndex((_, i) => !idx.includes(i));
+  const mean = (idx.reduce((s, i) => s + radii[i], 0) / idx.length) * 0.75;
+  return polar(angles[third] + 180, mean);
 };
 
-const abcLabel = {
-  type: "text",
-  left: cx,
-  top: cy,
-  style: {
-    text: String(REGIONS.abc),
-    fill: t.ink,
-    stroke: t.pageBg,
-    lineWidth: 3,
-    font: "bold 32px sans-serif",
-    textAlign: "center",
-    textVerticalAlign: "middle",
-  },
-  z: 6,
-};
+const regionLabels = data.map((d) => {
+  const group = flagged(d);
+  const pos = regionPosition(group);
+  return {
+    type: "text",
+    left: pos.x,
+    top: pos.y,
+    style: {
+      text: String(exclusive(group)),
+      fill: t.ink,
+      stroke: t.pageBg,
+      lineWidth: 3,
+      font: "bold 26px sans-serif",
+      textAlign: "center",
+      textVerticalAlign: "middle",
+    },
+    z: 5,
+  };
+});
 
-// --- Init + option ------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 
 chart.setOption({
@@ -183,7 +155,5 @@ chart.setOption({
     top: height * 0.04,
     textStyle: { color: t.ink, fontSize: titleFontSize },
   },
-  graphic: {
-    elements: [...circles, ...setLabels, ...regionLabels, abcRing, abcLabel],
-  },
+  graphic: { elements: [...circles, ...setLabels, ...regionLabels] },
 });
