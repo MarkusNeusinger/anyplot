@@ -2,136 +2,124 @@ library: echarts
 language: javascript
 specification_id: scatter-lag
 created: '2026-06-24T23:21:58Z'
-updated: '2026-06-24T23:27:45Z'
+updated: '2026-12-14T17:21:42Z'
 generated_by: claude-sonnet
-workflow_run: 28135376916
+workflow_run: 49345430532
 issue: 5251
-language_version: 22.22.3
-library_version: 5.5.1
+language_version: 22.23.5
+library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-lag/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-lag/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-lag/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-lag/javascript/echarts/plot-dark.html
-quality_score: 90
+quality_score: 86
 review:
   strengths:
-  - Deterministic LCG-based AR(1) data generation with phi=0.82 produces a visually
-    clear positive-autocorrelation pattern
-  - Temporal gradient via visualMap (t.seq) reveals time structure within the scatter
-    — excellent use of ECharts continuous color mapping
-  - Diagonal reference line (y=x) cleanly rendered as a dashed silent line series
-    with appropriate opacity
-  - Pearson r annotation positioned via graphic element, readable in both themes
-  - 'Subtitle provides context: AR(1) process, lag k, and sample size n=249'
-  - 'Theme-adaptive chrome: t.ink, t.inkSoft, t.grid all correctly applied; pageBg
-    used as marker border color for definition'
-  - 'animation: false set, echarts.init called without explicit size or devicePixelRatio
-    — follows library rules exactly'
-  - 'All spec optional features implemented: diagonal reference, correlation annotation,
-    temporal coloring, configurable lag'
+  - Both axes share one integer-rounded range so the dashed y = x reference runs exactly
+    corner to corner, lighter than the points
+  - Time index mapped through ECharts' visualMap (dimension 2) on the imprint_seq
+    marks ramp, with a native color bar labelled with the t range
+  - 'Axis lines moved to the plot edges (onZero: false), so no ink line crosses the
+    point cloud'
+  - Pearson r placed in the empty lower-right corner, clear of all points
+  - Column constants and a marked Data block make the plot adapt to a user's series
+    and lag
   weaknesses:
-  - 'ECharts default grid border (4-sided box) is visible — add `grid: { borderWidth:
-    0 }` to remove it and achieve the preferred L-spine or spine-free look'
-  - 'top-level `color: t.palette` array is omitted — while the scatter uses visualMap
-    (correct), setting the palette array is good defensive practice for any future
-    categorical series'
-  - 'DE-02: No explicit suppression of the right/top axis border — the plot frame
-    appears as a box rather than an open L-shape, which is slightly less refined'
+  - 'Suggestion: min/max are floored/ceiled integers, so the axes show ticks -5, -4
+    … 4, 5 with an uneven last step; a range on the tick interval (e.g. -6 to 6) would
+    give evenly spaced ticks.'
+  - 'Suggestion: the scatter''s tooltip could show t, y(t) and y(t+k) for the HTML
+    view.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (~#FAF8F1) — correct theme surface, not pure white
-      Chrome: Title "scatter-lag · javascript · echarts · anyplot.ai" clearly readable in dark ink; subtitle "AR(1) process · lag k = 1 · n = 249 pairs" visible below; axis names "y(t)" and "y(t + 1)" readable in inkSoft; tick labels at -4/-2/0/2/4 visible; "Earlier"/"Later" colorbar labels readable; "r = 0.778" annotation clear in bold dark ink
-      Data: 249 scatter points colored by temporal index using imprint_seq gradient (teal-green #009E73 = earlier → slate-blue #4467A3 = later); dashed diagonal reference line (y=x) visible in inkSoft; colorbar vertical legend on right side
-      Legibility verdict: PASS — all text and data elements clearly readable against warm off-white background
+      Background: warm off-white #FAF8F1
+      Chrome: title 'scatter-lag · javascript · echarts · anyplot.ai' in dark ink, subtitle 'AR(1) process · lag k = 1 · n = 249 pairs', axis names y(t) / y(t + 1), ticks -5..5 on both axes, color bar 'Later (t = 248)' / 'Earlier (t = 0)', bold 'r = 0.778' lower right; all readable. Axis lines on the left and bottom edges; subtle grid.
+      Data: 249 points colored on the imprint_seq marks ramp, brand green #009E73 (early) through teal and blue to dark navy (late); dashed grey y = x diagonal corner to corner; points form a band along the diagonal.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (~#1A1A17) — correct theme surface, not pure black
-      Chrome: Title readable in light ink against dark background; subtitle visible; axis names and tick labels rendered in light inkSoft color; "Earlier"/"Later" colorbar labels readable; "r = 0.778" in bold white — no dark-on-dark failures observed
-      Data: Scatter point colors identical to light render (same imprint_seq teal-green → blue gradient); dashed diagonal reference line visible; colorbar identical
-      Legibility verdict: PASS — all chrome elements adapt correctly to dark theme, no dark-on-dark issues
+      Background: warm near-black #1A1A17
+      Chrome: title, subtitle, axis names, ticks, color-bar text and r label in light ink; no dark-on-dark text.
+      Data: same points and diagonal; the continuous ramp uses the dark marks stops (olive/green early to pale lavender late), as the theme rule for continuous ramps requires.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes at appropriate sizes (title 22px,
-          axis names 16px, labels 14px, colorbar 13px); minor concern at 400px mobile
-          scale
+        comment: Title 22, subtitle 14, axis names 16, ticks 14, color-bar text 13
+          px; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlaps; scatter density is moderate with alpha=0.75 preventing
-          visual confusion
+        comment: No text collisions; r label sits in the empty lower-right corner
+          clear of the points
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 249 points at symbolSize=9 with alpha=0.75 well-suited for medium
-          density; temporal gradient clearly visible
+        comment: 249 points at symbolSize 9, opacity 0.75 with a thin page-colored
+          outline; the dense center stays readable
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq (green->blue) is CVD-safe; reference line in inkSoft
-          provides sufficient contrast
+        comment: Sequential ramp varies in lightness as well as hue; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; generous margins (left:100, right:160, top:115,
-          bottom:90); no clipping; colorbar properly positioned
+        comment: Canvas gate passed; plot area fills the canvas with balanced margins,
+          nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'x: ''y(t)'', y: ''y(t + 1)'' with subtitle providing lag/n context;
-          title follows spec-id format exactly'
+        comment: y(t) and y(t + 1) state the lag; the synthetic AR(1) series is unitless
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Continuous coloring via t.seq (imprint_seq); background transparent
-          (page bg = FAF8F1 light / 1A1A17 dark); chrome correctly theme-adaptive
+        comment: Time index on t.seqMarks sampled with rampAt (imprint_seq marks stops
+          of the render's theme); chrome on theme tokens, backgrounds correct
     design_excellence:
-      score: 12
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Above default (4): temporal gradient is a sophisticated multi-dimensional
-          encoding; clean professional look; r annotation adds informational layer;
-          subtitle gives diagnostic context'
+        passed: false
+        comment: 'Above default: a subtitle carrying process, lag and pair count sets
+          a clear title/subtitle hierarchy'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: 'Grid lines subtle via t.grid; marker borderColor=pageBg gives nice
-          definition; but ECharts default grid border visible (4-sided box) — grid:
-          {borderWidth:0} not set'
+        passed: false
+        comment: 'Above default: axis lines moved to the plot edges (onZero: false)
+          giving a clean L frame clear of the data; page-colored marker outlines'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: 'Clear visual hierarchy: scatter (focal) + diagonal reference (context)
-          + r annotation (quantification) + temporal gradient (time structure). Guides
-          viewer to read autocorrelation pattern'
+        passed: false
+        comment: 'Default: the diagonal, r and time coloring are what the Notes ask
+          for; no further focal point chosen'
     spec_compliance:
       score: 15
       max: 15
@@ -141,28 +129,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct lag plot: scatter of y(t) vs y(t+1) from AR(1) process'
+        comment: 'Correct lag plot: unconnected scatter of y(t) against y(t+k)'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Diagonal reference line ✓, Pearson r annotation ✓, temporal color
-          index ✓, configurable lag ✓
+        comment: Diagonal y = x reference, configurable lag (LAG column), time-index
+          coloring with color bar, r annotation — all Notes and C1–C4 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x=y(t), y=y(t+lag), 249 pairs from n=250 AR(1) observations, symmetric
-          axis range
+        comment: Both axes share one range (-5 to 5), so y = x runs corner to corner;
+          marks at their data values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''scatter-lag · javascript · echarts · anyplot.ai'' ✓; colorbar
-          labeled Earlier/Later ✓'
+        comment: Title in the mandated format; color bar labelled Earlier/Later
     data_quality:
       score: 15
       max: 15
@@ -172,22 +159,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows autocorrelation (linear pattern along diagonal), temporal evolution,
-          r value, appropriate reference line
+        comment: Strong positive autocorrelation band along the diagonal plus a few
+          far points; time coloring shows the series' drift
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: AR(1) with phi=0.82 is a classic realistic strong-autocorrelation
-          scenario; n=250 is a practical dataset size; neutral context
+        comment: Synthetic AR(1) process is one of the spec's named examples; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Symmetric range ~-5 to 5, integer tick labels, appropriate for normalized
-          AR(1) process
+        comment: phi = 0.82 gives r = 0.778 at lag 1, consistent with the process;
+          values in a sensible ±4 range
     code_quality:
       score: 10
       max: 10
@@ -197,63 +183,66 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions or classes; top-level code; well-organized sections
-          with comments
+        comment: Reads top to bottom; only the seeded LCG generator and the library
+          prompt's rampAt helper
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: LCG with fixed seed 42 using Box-Muller transform; fully deterministic
+        comment: Seeded LCG (42) + Box-Muller, fully deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports (browser env); only uses provided globals (window.ANYPLOT_TOKENS,
-          echarts, document)
+        comment: No imports; only harness globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; no fake UI; Pearson r computed cleanly inline
+        comment: Pearson r computed inline (no library call available); appropriate
+          complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'echarts.init without explicit size/devicePixelRatio; animation:
-          false set; harness handles PNG/HTML output'
+        comment: 'Mount-node contract, animation: false, harness saves plot-{theme}.png/.html'
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: visualMap for continuous coloring, graphic for positioned annotation,
-          mixed series types (line+scatter), proper axis config with nameLocation/nameGap
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
-        passed: true
-        comment: ECharts visualMap component for temporal gradient (distinctive ECharts
-          feature); graphic text component for r annotation; silent+emphasis.disabled
-          on reference line; top-level color array omitted (minor miss)
+        passed: false
+        comment: visualMap bound to data dimension 2, a silent line series for the
+          reference, graphic text for r
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: ECharts' continuous visualMap component supplies the color bar natively
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-14T17:18:40Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - colorbar
+  - annotations
+  - layer-composition
   - html-export
   patterns:
   - data-generation
-  dataprep: []
+  dataprep:
+  - time-series
   styling:
   - alpha-blending
   - custom-colormap
+  - publication-ready
