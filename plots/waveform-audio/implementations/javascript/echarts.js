@@ -1,56 +1,61 @@
 // anyplot.ai
 // waveform-audio: Audio Waveform Plot
-// Library: echarts 5.5.1 | JavaScript 22.22.3
-// Quality: 81/100 | Created: 2026-06-03
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-14
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
 
-// Inline RGB components for gradient stops (palette[0] = #009E73)
 const waveColor = t.palette[0];
 const wR = parseInt(waveColor.slice(1, 3), 16);
 const wG = parseInt(waveColor.slice(3, 5), 16);
 const wB = parseInt(waveColor.slice(5, 7), 16);
 
-// Synthetic speech-like waveform: 5000 samples over 1 second
-const N = 5000;
-const duration = 1.0;
-const rawData = [];
+// Constants
+const SAMPLE_RATE = 8000; // samples per second of the synthetic clip
+const F0 = 175; // voiced fundamental in Hz
+const CYCLES_PER_BIN = 2; // envelope bin width in carrier cycles
 
-for (let i = 0; i < N; i++) {
-    const time = (i / N) * duration;
+// Columns: set these to your data's column names
+const TIME = "Time (s)"; // role: time
+const AMPLITUDE = "Amplitude"; // role: amplitude
+
+// Data: replace this block with your own records, one object per row
+const data = Array.from({ length: SAMPLE_RATE }, (_, i) => {
+    const time = i / SAMPLE_RATE;
     // Three Gaussian syllabic envelopes at 0.14 s, 0.47 s, 0.81 s
     const env1 = Math.exp(-32 * Math.pow(time - 0.14, 2));
     const env2 = Math.exp(-28 * Math.pow(time - 0.47, 2));
     const env3 = Math.exp(-38 * Math.pow(time - 0.81, 2));
     const envelope = (env1 + 0.88 * env2 + 0.72 * env3) * 0.85;
-    // 175 Hz fundamental with four harmonics
-    const f0 = 175;
     const carrier =
-        0.48 * Math.sin(2 * Math.PI * f0 * time) +
-        0.26 * Math.sin(2 * Math.PI * 2 * f0 * time) +
-        0.14 * Math.sin(2 * Math.PI * 3 * f0 * time) +
-        0.09 * Math.sin(2 * Math.PI * 4 * f0 * time) +
-        0.03 * Math.sin(2 * Math.PI * 5 * f0 * time);
-    rawData.push(Math.max(-1, Math.min(1, carrier * envelope)));
-}
+        0.48 * Math.sin(2 * Math.PI * F0 * time) +
+        0.26 * Math.sin(2 * Math.PI * 2 * F0 * time) +
+        0.14 * Math.sin(2 * Math.PI * 3 * F0 * time) +
+        0.09 * Math.sin(2 * Math.PI * 4 * F0 * time) +
+        0.03 * Math.sin(2 * Math.PI * 5 * F0 * time);
+    return { [TIME]: time, [AMPLITUDE]: Math.max(-1, Math.min(1, carrier * envelope)) };
+});
 
-// Downsample to 300-bin min/max envelope to avoid aliasing
-const BINS = 300;
-const binSize = Math.floor(N / BINS);
-const maxEnv = [], minEnv = [];
-for (let b = 0; b < BINS; b++) {
-    const start = b * binSize;
-    const end = Math.min(start + binSize, N);
-    const tCenter = ((start + end) / 2 / N) * duration;
-    let bMax = -Infinity, bMin = Infinity;
-    for (let k = start; k < end; k++) {
-        if (rawData[k] > bMax) bMax = rawData[k];
-        if (rawData[k] < bMin) bMin = rawData[k];
-    }
-    maxEnv.push([tCenter, bMax]);
-    minEnv.push([tCenter, bMin]);
+// Plot: reads only data and the constants above
+// Min/max envelope: each bin spans two carrier cycles, so its extremes sit on the
+// true peaks; binning by time covers every sample, including the last stretch
+const rows = data.filter((d) => d[TIME] != null && d[AMPLITUDE] != null);
+const binSeconds = CYCLES_PER_BIN / F0;
+const bins = new Map();
+for (const d of rows) {
+    const k = Math.floor(d[TIME] / binSeconds);
+    if (!bins.has(k)) bins.set(k, []);
+    bins.get(k).push(d);
 }
+const maxEnv = [], minEnv = [];
+for (const bin of bins.values()) {
+    const tCenter = (bin[0][TIME] + bin[bin.length - 1][TIME]) / 2;
+    const values = bin.map((d) => d[AMPLITUDE]);
+    maxEnv.push([tCenter, Math.max(...values)]);
+    minEnv.push([tCenter, Math.min(...values)]);
+}
+const tEnd = Math.max(...rows.map((d) => d[TIME]));
 
 const chart = echarts.init(document.getElementById("container"));
 
@@ -66,7 +71,7 @@ chart.setOption({
     grid: { left: 95, right: 50, top: 80, bottom: 85, containLabel: true },
     xAxis: {
         type: "value",
-        name: "Time (s)",
+        name: TIME,
         nameLocation: "middle",
         nameGap: 46,
         nameTextStyle: { color: t.inkSoft, fontSize: 18 },
@@ -79,11 +84,11 @@ chart.setOption({
         axisTick: { lineStyle: { color: t.inkSoft } },
         splitLine: { show: false },
         min: 0,
-        max: 1.0
+        max: Math.ceil(tEnd)
     },
     yAxis: {
         type: "value",
-        name: "Amplitude",
+        name: AMPLITUDE,
         nameLocation: "middle",
         nameGap: 52,
         nameTextStyle: { color: t.inkSoft, fontSize: 18 },
