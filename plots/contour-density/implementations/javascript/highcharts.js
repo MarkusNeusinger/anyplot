@@ -1,12 +1,12 @@
 // anyplot.ai
 // contour-density: Density Contour Plot
 // Library: highcharts 12.6.0 | JavaScript 22.23.2
+// License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
 // Quality: 90/100 | Created: 2026-09-04
 //# anyplot-orientation: landscape
 
-const THEME = window.ANYPLOT_THEME;
-const t = window.ANYPLOT_TOKENS;
-const INK_MUTED = THEME === "light" ? "#6B6A63" : "#A8A79F";
+// Pipeline: Gaussian KDE on a grid -> marching squares per density level -> path stitching
+// -> one spline series per level, since the core bundle has no native contour series.
 
 // --- Deterministic RNG (LCG) + Box-Muller normal deviates -------------------
 function makeRng(seed) {
@@ -21,24 +21,37 @@ function randomNormal(rng) {
   const u2 = rng();
   return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
 }
+
+// Columns: set these to your data's column names
+const DIAMETER = "Part Diameter (mm)"; // role: x
+const WEIGHT = "Part Weight (g)"; // role: y
+
+// Data: replace this block with your own records, one object per part
 function generateCluster(rng, n, meanX, meanY, sdX, sdY, rho) {
-  const points = [];
+  const rows = [];
   for (let k = 0; k < n; k++) {
     const z1 = randomNormal(rng);
     const z2 = randomNormal(rng);
-    points.push({
-      x: meanX + sdX * z1,
-      y: meanY + sdY * (rho * z1 + Math.sqrt(1 - rho * rho) * z2),
+    rows.push({
+      [DIAMETER]: meanX + sdX * z1,
+      [WEIGHT]: meanY + sdY * (rho * z1 + Math.sqrt(1 - rho * rho) * z2),
     });
   }
-  return points;
+  return rows;
 }
-
-// --- Data: machined-part QC measurements, main batch + a tool-wear drift ---
 const rng = makeRng(42);
-const mainBatch = generateCluster(rng, 550, 25.0, 48.0, 0.14, 0.55, 0.55);
-const driftBatch = generateCluster(rng, 150, 25.55, 49.1, 0.12, 0.45, 0.45);
-const parts = mainBatch.concat(driftBatch);
+const data = [
+  ...generateCluster(rng, 550, 25.0, 48.0, 0.14, 0.55, 0.55), // main batch
+  ...generateCluster(rng, 150, 25.55, 49.1, 0.12, 0.45, 0.45), // tool-wear drift
+];
+
+// Plot: reads only data and the constants above
+const THEME = window.ANYPLOT_THEME;
+const t = window.ANYPLOT_TOKENS;
+const INK_MUTED = THEME === "light" ? "#6B6A63" : "#A8A79F";
+const parts = data
+  .filter((d) => d[DIAMETER] != null && d[WEIGHT] != null)
+  .map((d) => ({ x: d[DIAMETER], y: d[WEIGHT] }));
 
 // --- 2D kernel density estimate on a grid -----------------------------------
 function std(values) {
@@ -208,18 +221,20 @@ function pathsToSeriesData(paths) {
   return data;
 }
 
-// --- Sequential Imprint colormap for the density levels ---------------------
+// --- Sequential Imprint ramp (marks stops) sampled at each density level ---
 function hexToRgb(hex) {
   const value = parseInt(hex.slice(1), 16);
   return [(value >> 16) & 255, (value >> 8) & 255, value & 255];
 }
-function lerpColor(hex1, hex2, frac) {
-  const a = hexToRgb(hex1);
-  const b = hexToRgb(hex2);
-  const r = Math.round(a[0] + (b[0] - a[0]) * frac);
-  const g = Math.round(a[1] + (b[1] - a[1]) * frac);
-  const bl = Math.round(a[2] + (b[2] - a[2]) * frac);
-  return `rgb(${r}, ${g}, ${bl})`;
+function rampColor(stops, pos) {
+  let k = 1;
+  while (k < stops.length - 1 && pos > stops[k][0]) k++;
+  const [p0, c0] = stops[k - 1];
+  const [p1, c1] = stops[k];
+  const f = Math.min(1, Math.max(0, (pos - p0) / (p1 - p0)));
+  const a = hexToRgb(c0);
+  const b = hexToRgb(c1);
+  return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * f)).join(", ")})`;
 }
 
 const levelFractions = [0.12, 0.28, 0.46, 0.64, 0.82];
@@ -228,9 +243,10 @@ const contourSeries = levelFractions.map((frac, idx) => {
   return {
     type: "spline",
     name: `Density ${Math.round(frac * 100)}%`,
-    color: lerpColor(t.seq[0], t.seq[1], idx / (levelFractions.length - 1)),
+    color: rampColor(t.seqMarks, idx / (levelFractions.length - 1)),
     data: pathsToSeriesData(paths),
     lineWidth: 2.5,
+    cropThreshold: Infinity,
     marker: { enabled: false },
     enableMouseTracking: false,
     showInLegend: true,
@@ -245,7 +261,7 @@ const scatterSeries = {
   data: parts.map((p) => [p.x, p.y]),
   marker: { radius: 2.5, symbol: "circle", lineWidth: 0 },
   showInLegend: false,
-  tooltip: { pointFormat: "Diameter: {point.x:.2f} mm<br/>Weight: {point.y:.2f} g" },
+  tooltip: { pointFormat: `${DIAMETER}: {point.x:.2f}<br/>${WEIGHT}: {point.y:.2f}` },
 };
 
 // --- Chart -------------------------------------------------------------------
@@ -253,6 +269,7 @@ const title = "Process QC · contour-density · javascript · highcharts · anyp
 const titleFontSize = Math.round(22 * Math.min(1, 67 / title.length));
 
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "spline",
     backgroundColor: "transparent",
@@ -265,14 +282,14 @@ Highcharts.chart("container", {
     style: { color: t.ink, fontSize: `${titleFontSize}px`, fontWeight: "600" },
   },
   xAxis: {
-    title: { text: "Part Diameter (mm)", style: { color: t.inkSoft, fontSize: "16px" } },
+    title: { text: DIAMETER, style: { color: t.inkSoft, fontSize: "16px" } },
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     gridLineColor: t.grid,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
   },
   yAxis: {
-    title: { text: "Part Weight (g)", style: { color: t.inkSoft, fontSize: "16px" } },
+    title: { text: WEIGHT, style: { color: t.inkSoft, fontSize: "16px" } },
     gridLineColor: t.grid,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
   },
