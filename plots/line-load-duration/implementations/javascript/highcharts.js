@@ -1,39 +1,43 @@
 // anyplot.ai
 // line-load-duration: Load Duration Curve for Energy Systems
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 87/100 | Updated: 2026-12-01
+// Quality: 87/100 | Updated: 2026-12-14
 
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
 
-// Deterministic LCG — browser has no seeded Math.random
+// Constants
+const BASE_CAP  = 600;   // MW, generation capacity tiers
+const INTER_CAP = 900;
+const PEAK_CAP  = 1200;
+
+// Columns: set these to your data's column names
+const HOUR = "Hours of the Year (sorted by descending demand)";  // role: hour
+const LOAD = "Power Demand (MW)";  // role: load_mw
+
+// Data: replace this block with your own records, one object per hour, sorted by descending load
 let _seed = 42;
 function rand() {
   _seed = (_seed * 1664525 + 1013904223) >>> 0;
   return _seed / 4294967296;
 }
-
-// Generate 8760 hourly loads (MW) with seasonal + morning/evening peak patterns
-const rawLoads = Array.from({length: 8760}, (_, h) => {
+const data = Array.from({ length: 8760 }, (_, h) => {
   const dayOfYear = Math.floor(h / 24);
   const hourOfDay = h % 24;
-  const seasonal = 200 * Math.cos(2 * Math.PI * dayOfYear / 365);
-  const morning  = 250 * Math.exp(-0.5 * Math.pow((hourOfDay - 9) / 2, 2));
-  const evening  = 220 * Math.exp(-0.5 * Math.pow((hourOfDay - 19) / 2, 2));
-  const noise    = 60 * (rand() * 2 - 1);
+  const seasonal = 200 * Math.cos((2 * Math.PI * dayOfYear) / 365);
+  const morning = 250 * Math.exp(-0.5 * Math.pow((hourOfDay - 9) / 2, 2));
+  const evening = 220 * Math.exp(-0.5 * Math.pow((hourOfDay - 19) / 2, 2));
+  const noise = 60 * (rand() * 2 - 1);
   return 700 + seasonal + morning + evening + noise;
-});
+})
+  .sort((a, b) => b - a)
+  .map((load, rank) => ({ [HOUR]: rank, [LOAD]: load }));
 
-// Sort descending to form the load duration curve
-rawLoads.sort((a, b) => b - a);
+// Plot: reads only data and the constants above
+const rawLoads = data.map((d) => d[LOAD]);
 
-// Generation capacity thresholds (MW)
-const BASE_CAP  = 600;
-const INTER_CAP = 900;
-const PEAK_CAP  = 1200;
-
-// Find hour indices where load first drops below each threshold
+// Hour indices where the load first drops below each threshold
 const interHour = rawLoads.findIndex(v => v < INTER_CAP);
 const baseHour  = rawLoads.findIndex(v => v < BASE_CAP);
 
@@ -44,6 +48,9 @@ const peakData  = rawLoads.map(v => Math.max(0, v - INTER_CAP));
 
 // Total annual energy (sum of hourly MWh → TWh)
 const totalTWh = rawLoads.reduce((s, v) => s + v, 0) / 1e6;
+
+// Axis top leaves room above the highest of capacity line and load
+const yTop = Math.ceil(Math.max(PEAK_CAP, ...rawLoads) / 100) * 100;
 
 // Ordered tiers (base < intermediate < peak): steps of the Imprint seq ramp (marks stops)
 function rampColor(pos) {
@@ -76,7 +83,7 @@ Highcharts.chart("container", {
   },
   xAxis: {
     title: {
-      text: "Hours of the Year (sorted by descending demand)",
+      text: HOUR,
       style: { color: t.inkSoft, fontSize: "16px" },
     },
     lineColor: t.inkSoft,
@@ -90,9 +97,9 @@ Highcharts.chart("container", {
   },
   yAxis: {
     min: 0,
-    max: 1300,
+    max: yTop,
     title: {
-      text: "Power Demand (MW)",
+      text: LOAD,
       style: { color: t.inkSoft, fontSize: "16px" },
     },
     gridLineColor: t.grid,
