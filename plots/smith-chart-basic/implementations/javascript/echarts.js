@@ -165,17 +165,17 @@ chart.setOption({
     textStyle: { color: t.ink, fontSize: 22 },
     subtextStyle: { color: t.inkSoft, fontSize: 15 },
   },
-  grid: { left: "8%", right: "8%", top: "12%", bottom: "4%" },
+  grid: { left: "5%", right: "5%", top: "8.5%", bottom: "1.5%" },
   xAxis: {
     type: "value",
-    min: -1.15,
-    max: 1.15,
+    min: -1.12,
+    max: 1.12,
     show: false,
   },
   yAxis: {
     type: "value",
-    min: -1.15,
-    max: 1.15,
+    min: -1.12,
+    max: 1.12,
     show: false,
   },
   series: [
@@ -221,7 +221,7 @@ chart.setOption({
 // Placed after the first setOption so convertToPixel resolves exact pixel
 // coordinates from the grid's data space, rather than approximating with
 // percentage offsets.
-const gridLabelStyle = { fill: t.inkSoft, fontSize: 12, textAlign: "center" };
+const gridLabelStyle = { fill: t.inkSoft, fontSize: 14, textAlign: "center" };
 const gridLabelElements = [
   ...resistanceLabelData.map(({ text, point }) => {
     const [x, y] = chart.convertToPixel({ xAxisIndex: 0, yAxisIndex: 0 }, point);
