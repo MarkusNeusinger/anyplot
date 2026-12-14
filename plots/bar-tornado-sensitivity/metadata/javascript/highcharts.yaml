@@ -2,9 +2,9 @@ library: highcharts
 language: javascript
 specification_id: bar-tornado-sensitivity
 created: '2026-08-20T17:25:23Z'
-updated: '2026-12-14T20:06:44Z'
+updated: '2026-12-14T20:15:04Z'
 generated_by: claude-sonnet
-workflow_run: 49379132681
+workflow_run: 49380989957
 issue: 4566
 language_version: 22.23.5
 library_version: 13.1.1
@@ -12,71 +12,63 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-torna
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-tornado-sensitivity/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-tornado-sensitivity/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-tornado-sensitivity/javascript/highcharts/plot-dark.html
-quality_score: 87
+quality_score: 88
 review:
   strengths:
   - 'Idiomatic Highcharts tornado: two stacked bar series on delta-from-base values,
-    so every bar grows from the base case and the base-case line is a yAxis plotLine
-    with its own ''$12.4M'' label'
-  - Value axis fitted to the data with startOnTick/endOnTick off and round $1M ticks
-    computed in delta space, labelled back as absolute NPV, so the bars span nearly
-    the full plot width
-  - Scenario colors applied by scenario on every bar, so the inverse-direction parameters
+    so every bar grows from the base case, with the base case as a labelled yAxis
+    plotLine'
+  - Value axis fitted to the data with round $1M ticks computed in delta space and
+    labelled back as absolute NPV, so the bars span nearly the full plot width
+  - Scenario colors applied by scenario on every bar, so inverse-direction parameters
     (Discount Rate, Capital Cost, Tax Credit Rate) show their low-input color on the
     correct side, with a two-entry legend
   - 'Self-chosen focal point: the leading driver gets an ink frame and bold labels,
     and a computed subtitle names it with its $6.8M range'
-  - Realistic, neutral solar-farm NPV scenario, sorted correctly by |high - low|,
-    in an adaptable column-constant data block; palette.colorScheme pinned to the
-    theme so the HTML never follows the viewer's OS setting
+  - Value labels in dark ink on the mid-light fills in both themes, readable on every
+    segment
   weaknesses:
-  - 'VQ-01 (dark): the value labels use the light theme ink on the mid-light #C475FD
-    lavender and #009E73 green fills, about 2.4-2.8:1 contrast, so they read weaker
-    than the fill calls for → ink chosen by the fill (dark ink on these fills, or
-    Highcharts dataLabels color ''contrast''). Likely cause: dataLabels.color: t.ink,
-    which follows the theme instead of the fill.'
-  - 'Suggestion: placing the low/high values just outside the bar ends (Notes: ''at
-    bar ends'') would free the bars and avoid the fill-contrast question entirely.'
+  - 'Suggestion: placing the low/high values just outside the bar ends would free
+    the bars and show the values without relying on fill contrast.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white consistent with #FAF8F1 (transparent chart over the page) — not pure white.
-      Chrome: title 'bar-tornado-sensitivity · javascript · highcharts · anyplot.ai' bold dark ink; soft-ink subtitle 'Electricity Price is the leading driver of NPV uncertainty (range: $6.8M)'; category labels (Electricity Price ... Tax Credit Rate) and value ticks $9M-$16M in soft ink; axis title 'Project NPV ($ millions)'; legend below with green 'High input scenario' and lavender 'Low input scenario' dots; black base-case line labelled 'Base case: $12.4M' above the top bar. All readable.
-      Data: 8 horizontal bars split at $12.4M, widest (Electricity Price, $8.9M-$15.7M) at the top tapering to Tax Credit Rate ($12.0M-$12.9M). High input in #009E73, low input in #C475FD, applied by scenario (low input on the right for Discount Rate, Capital Cost, O&M, etc.). Top bar framed in ink with bold labels. Dark value labels centered in each segment. The value axis starts just below $9M, so bars fill nearly the whole plot width.
+      Background: warm off-white #FAF8F1 (transparent chart over the page), not pure white.
+      Chrome: bold dark title 'bar-tornado-sensitivity · javascript · highcharts · anyplot.ai'; soft-ink subtitle 'Electricity Price is the leading driver of NPV uncertainty (range: $6.8M)'; category labels Electricity Price ... Tax Credit Rate and ticks $9M-$16M in soft ink; axis title 'Project NPV ($ millions)'; legend below with green 'High input scenario' and lavender 'Low input scenario'; black base-case line labelled 'Base case: $12.4M' above the top bar. All readable.
+      Data: 8 horizontal bars split at $12.4M, widest (Electricity Price, $8.9M-$15.7M) at the top tapering to Tax Credit Rate ($12.0M-$12.9M). High input #009E73, low input #C475FD, by scenario. Top bar framed in ink with bold labels. Dark value labels centered in each segment.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black consistent with #1A1A17 — not pure black.
-      Chrome: title, subtitle, category labels, ticks, axis title and legend text in light inks, all readable; no dark-on-dark. Base-case line and the top bar's frame turn white; grid lines subtle dark grey.
-      Data: green #009E73 and lavender #C475FD identical to the light render. Value labels switch to light ink on the same fills — readable, but with lower contrast on the lavender and green fills than the dark labels in the light render.
-      Legibility verdict: PASS (value labels on fills weaker, see VQ-01)
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, subtitle, category labels, ticks, axis title and legend in light inks, all readable; no dark-on-dark. Base-case line and the top bar's frame turn white; grid subtle.
+      Data: green #009E73 and lavender #C475FD identical to the light render. Value labels stay dark ink on the mid-light fills, readable on every segment.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (22/16/14/13 px) and all chrome readable
-          in both themes; in the dark render the value labels are light ink on the
-          mid-light lavender and green fills, which reads weaker than the fill calls
-          for (defect line)
+        comment: All font sizes set (22/16/14/13 px); chrome readable in both themes;
+          value labels use dark ink on the mid-light green and lavender fills in both
+          themes, so they stay readable on their fills
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 'No collisions: the base-case label sits between the subtitle and
-          the top bar, value labels fit inside their segments'
+        comment: 'No collisions: the base-case label sits in the gap above the top
+          bar, every value label fits inside its segment'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: 8 broad bars, even the narrowest (Tax Credit Rate) clearly visible;
-          legend swatches match the bar colors in both themes
+          legend dots match the bar fills in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -89,24 +81,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: The value axis is fitted to the data (startOnTick/endOnTick false),
-          bars span almost the full plot width; legend sits close below the axis title;
-          nothing cut off
+        comment: Value axis fitted to the data, bars span nearly the full plot width,
+          legend close below the axis title; nothing cut off; canvas gate passed
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Value axis 'Project NPV ($ millions)' with units; category axis self-explanatory
-          via parameter names
+        comment: Value axis 'Project NPV ($ millions)' with units; parameter names
+          on the category axis
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, second #C475FD (Imprint positions 1-2), identical
-          across themes; backgrounds #FAF8F1 / #1A1A17 via transparent chart; chrome
-          theme-correct'
+        comment: 'High input #009E73, low input #C475FD (Imprint positions 1-2), identical
+          in both themes; backgrounds #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
       score: 12
       max: 20
@@ -116,16 +106,16 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond the baseline: dollar-formatted absolute values on axis and
-          labels, a computed insight subtitle in the soft ink under the title, bold
-          labels for the leading driver'
+        comment: 'Beyond the baseline: dollar-formatted absolute NPV on ticks and
+          labels, a computed insight subtitle in the soft ink, bold labels for the
+          leading driver'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Round $1M ticks computed in delta space, no category grid, the base-case
-          label placed in the gap above the top bar; axis fitted tightly to the data
+        comment: Round $1M ticks computed in delta space and mapped back, no category
+          grid, base-case label placed in the gap above the top bar
       - id: DE-03
         name: Data Storytelling
         score: 4
@@ -149,24 +139,22 @@ review:
         max: 4
         passed: true
         comment: Base-case line across all bars (C3), sorted widest at top (C1), scenario
-          colors applied by scenario on every bar incl. Discount Rate and Tax Credit
-          Rate inversions with a legend (C2), parameter names on the category axis,
-          output values labelled
+          colors by scenario on every bar with a legend (C2), parameter names on the
+          category axis, values readable in their segments (C4)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Parameters on the category axis, NPV on the value axis; bars start
-          at the base case; round $1M ticks readable across the range
+        comment: Parameters on the category axis, NPV on the value axis; segments
+          start at the base case and end at their scenario values; round $1M ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title exactly 'bar-tornado-sensitivity · javascript · highcharts
-          · anyplot.ai'; legend 'High input scenario' / 'Low input scenario'; base-case
-          line labelled
+          · anyplot.ai'; legend 'High input scenario' / 'Low input scenario'
     data_quality:
       score: 15
       max: 15
@@ -176,8 +164,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 8 parameters with ranges from 6.8 down to 0.9, asymmetric bars, and
-          inverse-direction parameters (low input on the right)
+        comment: 8 parameters, ranges 6.8 down to 0.9, asymmetric bars, inverse-direction
+          parameters with low input on the right
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -189,10 +177,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: all rows share base 12.4; directions plausible (higher
-          discount rate, capital cost, O&M lower NPV; higher electricity price and
-          tax credit raise it); sort order by |high-low| matches the render (6.8,
-          6.7, 4.5, 2.3, 1.6, 1.3, 1.3, 0.9). No Check values in the spec'
+        comment: 'Checked: all rows share base 12.4; directions plausible; sort by
+          |high-low| matches the render (6.8, 6.7, 4.5, 2.3, 1.6, 1.3, 1.3, 0.9).
+          No Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -202,8 +189,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Columns -> Data -> Plot, top to bottom; one-line pointEffect and
-          labelFormatter are short helpers/callbacks
+        comment: Columns -> Data -> Plot top to bottom; pointEffect and labelFormatter
+          are short helpers/callbacks
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -215,13 +202,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports; only the harness globals
+        comment: No imports; harness globals only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Series built once by mapping over two scenario descriptors; no duplication
+        comment: Series built once by mapping two scenario descriptors; no duplication
           or fake UI
       - id: CQ-05
         name: Output & API
@@ -229,7 +216,7 @@ review:
         max: 1
         passed: true
         comment: Highcharts.chart('container', ...), animation off, palette.colorScheme
-          pinned to the theme, License header kept
+          pinned to the theme
     library_mastery:
       score: 6
       max: 10
@@ -239,30 +226,29 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Highcharts' stacked-bar tornado idiom (stacking normal on delta-from-base
-          values) with yAxis.plotLines for the base case and an axis label formatter
-          mapping deltas back to absolute NPV
+        comment: Highcharts stacked-bar tornado idiom (stacking normal on delta-from-base
+          values), yAxis.plotLines for the base case, axis label formatter mapping
+          deltas back to absolute NPV
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: true
-        comment: Point-level option overrides (per-point borderColor/borderWidth and
-          dataLabels) and point.custom feeding the tooltip formatter; otherwise generic
+        comment: Point-level option overrides (per-point borderWidth/borderColor and
+          dataLabels) and point.custom feeding the tooltip formatter
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  rendered_at: '2026-12-14T20:02:41Z'
+  rendered_at: '2026-12-14T20:12:00Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - manual-ticks
+  - annotations
   - hover-tooltips
   - html-export
   patterns:
-  - data-generation
+  - iteration-over-groups
   dataprep: []
   styling:
-  - publication-ready
-  - minimal-chrome
+  - edge-highlighting
