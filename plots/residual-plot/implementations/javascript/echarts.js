@@ -42,6 +42,7 @@ const isOutlier = (d) => Math.abs(residualOf(d)) > limit;
 const normalPoints = data.filter((d) => !isOutlier(d)).map((d) => [d[Y_PRED], residualOf(d)]);
 const outlierPoints = data.filter(isOutlier).map((d) => [d[Y_PRED], residualOf(d)]);
 const outlierName = `Outlier (|z| > ${SIGMA_LIMIT}σ)`;
+const bandName = `±${SIGMA_LIMIT}σ band`;
 
 const xMin = Math.floor((Math.min(...fitted) - 2) / 5) * 5;
 const xMax = Math.ceil((Math.max(...fitted) + 2) / 5) * 5;
@@ -59,7 +60,7 @@ chart.setOption({
     textStyle: { color: t.ink, fontSize: 22, fontWeight: 500 },
   },
   legend: {
-    data: ["Normal", outlierName],
+    data: ["Normal", outlierName, bandName],
     top: 72,
     textStyle: { color: t.ink, fontSize: 18 },
   },
@@ -123,6 +124,14 @@ chart.setOption({
       data: outlierPoints,
       symbolSize: 18,
       itemStyle: { color: t.palette[4], opacity: 0.9 },
+    },
+    {
+      // legend key for the shaded markArea band (draws no points)
+      name: bandName,
+      type: "scatter",
+      data: [],
+      symbol: "rect",
+      itemStyle: { color: t.grid, borderColor: t.inkSoft, borderWidth: 1 },
     },
   ],
 });
