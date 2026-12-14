@@ -7,34 +7,95 @@
 const THEME = window.ANYPLOT_THEME || "light";
 const t = window.ANYPLOT_TOKENS;
 
-// Sprint data: 10 working days (Jun 2–13 2025), initial scope 40 story points
-const categories = [
-  "Start",  "Jun 2", "Jun 3", "Jun 4",  "Jun 5",
-  "Jun 6",  "Jun 7", "Jun 8", "Jun 9",  "Jun 10",
-  "Jun 11", "Jun 12", "Jun 13"
+// Constants
+const WEEKEND_DAYS = [0, 6]; // UTC weekday numbers of Sunday and Saturday
+
+// Columns: set these to your data's column names
+const DAY = "Sprint day"; // role: day
+const REMAINING = "Remaining Story Points"; // role: remaining
+const IDEAL = "Ideal Burndown"; // role: ideal
+const SCOPE_CHANGE = "Scope change (story points)"; // role: scope_change
+
+// Data: replace this block with your own records, one object per row.
+// First row is the sprint start (40 points committed); +8 added end of Jun 5.
+const data = [
+  { [DAY]: "2025-06-01", [REMAINING]: 40, [IDEAL]: 40, [SCOPE_CHANGE]: null },
+  { [DAY]: "2025-06-02", [REMAINING]: 37, [IDEAL]: 36, [SCOPE_CHANGE]: null },
+  { [DAY]: "2025-06-03", [REMAINING]: 33, [IDEAL]: 32, [SCOPE_CHANGE]: null },
+  { [DAY]: "2025-06-04", [REMAINING]: 30, [IDEAL]: 28, [SCOPE_CHANGE]: null },
+  { [DAY]: "2025-06-05", [REMAINING]: 34, [IDEAL]: 24, [SCOPE_CHANGE]: 8 },
+  { [DAY]: "2025-06-06", [REMAINING]: 30, [IDEAL]: 20, [SCOPE_CHANGE]: null },
+  { [DAY]: "2025-06-07", [REMAINING]: 30, [IDEAL]: 20, [SCOPE_CHANGE]: null },
+  { [DAY]: "2025-06-08", [REMAINING]: 30, [IDEAL]: 20, [SCOPE_CHANGE]: null },
+  { [DAY]: "2025-06-09", [REMAINING]: 24, [IDEAL]: 16, [SCOPE_CHANGE]: null },
+  { [DAY]: "2025-06-10", [REMAINING]: 18, [IDEAL]: 12, [SCOPE_CHANGE]: null },
+  { [DAY]: "2025-06-11", [REMAINING]: 10, [IDEAL]: 8, [SCOPE_CHANGE]: null },
+  { [DAY]: "2025-06-12", [REMAINING]: 5, [IDEAL]: 4, [SCOPE_CHANGE]: null },
+  { [DAY]: "2025-06-13", [REMAINING]: 0, [IDEAL]: 0, [SCOPE_CHANGE]: null },
 ];
 
-// Actual remaining story points (step series);
-// +8 scope added end of Jun 5 (Thu, day 4) — team finishes at zero by sprint end
-const actualRemaining = [40, 37, 33, 30, 34, 30, 30, 30, 24, 18, 10, 5, 0];
+// Plot: reads only data and the constants above
+const categories = data.map((d, i) =>
+  i === 0
+    ? "Start"
+    : new Date(d[DAY]).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })
+);
 
-// Ideal burndown: 40 → 0 linearly over 10 working days (flat on weekends)
-const idealRemaining  = [40, 36, 32, 28, 24, 20, 20, 20, 16, 12,  8, 4, 0];
+// Weekend bands: runs of Saturday/Sunday rows after the sprint-start row
+const isWeekend = data.map((d, i) => i > 0 && WEEKEND_DAYS.includes(new Date(d[DAY]).getUTCDay()));
+const weekendColor = THEME === "light" ? "rgba(26,26,23,0.06)" : "rgba(240,239,232,0.08)";
+const plotBands = [];
+isWeekend.forEach((weekend, i) => {
+  if (!weekend) return;
+  if (i > 0 && isWeekend[i - 1]) {
+    plotBands[plotBands.length - 1].to = i + 0.5;
+    return;
+  }
+  plotBands.push({
+    from: i - 0.5,
+    to: i + 0.5,
+    color: weekendColor,
+    label: {
+      text: "Weekend",
+      style: { color: t.inkSoft, fontSize: "12px" },
+      align: "center",
+      verticalAlign: "top",
+      y: 15,
+    },
+  });
+});
 
-// Weekend band: subtly distinct from the page background
-const weekendColor = THEME === "light"
-  ? "rgba(26,26,23,0.06)"
-  : "rgba(240,239,232,0.08)";
+// Scope-change lines on the rows where the total scope shifts
+const plotLines = data.flatMap((d, i) =>
+  d[SCOPE_CHANGE] == null || d[SCOPE_CHANGE] === 0
+    ? []
+    : [
+        {
+          value: i,
+          color: "#DDCC77",
+          dashStyle: "ShortDash",
+          width: 2,
+          zIndex: 5,
+          label: {
+            text: `Scope ${d[SCOPE_CHANGE] > 0 ? "+" : ""}${d[SCOPE_CHANGE]} pts`,
+            style: { color: "#DDCC77", fontSize: "12px", fontWeight: "600" },
+            align: "left",
+            rotation: 0,
+            x: 5,
+            y: 80,
+          },
+        },
+      ]
+);
 
 Highcharts.chart("container", {
+  palette: { colorScheme: THEME },
   chart: {
     backgroundColor: "transparent",
     animation: false,
     style: { fontFamily: "inherit" },
-    marginTop: 60,
-    marginRight: 40,
-    marginBottom: 80,
-    marginLeft: 80,
+    spacingBottom: 20,
+    spacingRight: 40,
   },
   credits: { enabled: false },
   colors: t.palette,
@@ -47,47 +108,18 @@ Highcharts.chart("container", {
     categories,
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
-    labels: { style: { color: t.inkSoft, fontSize: "13px" }, rotation: -30 },
+    labels: { style: { color: t.inkSoft, fontSize: "14px" }, rotation: -30 },
     title: {
-      text: "Sprint Day",
+      text: DAY,
       style: { color: t.inkSoft, fontSize: "16px" },
       margin: 15,
     },
-    plotBands: [
-      {
-        from: 5.5,
-        to: 7.5,
-        color: weekendColor,
-        label: {
-          text: "Weekend",
-          style: { color: t.inkSoft, fontSize: "12px" },
-          align: "center",
-          verticalAlign: "top",
-          y: 15,
-        },
-      },
-    ],
-    plotLines: [
-      {
-        value: 4,
-        color: "#DDCC77",
-        dashStyle: "ShortDash",
-        width: 2,
-        zIndex: 5,
-        label: {
-          text: "Scope +8 pts",
-          style: { color: "#DDCC77", fontSize: "12px", fontWeight: "600" },
-          align: "left",
-          rotation: 0,
-          x: 5,
-          y: 80,
-        },
-      },
-    ],
+    plotBands,
+    plotLines,
   },
   yAxis: {
     title: {
-      text: "Remaining Story Points",
+      text: REMAINING,
       style: { color: t.inkSoft, fontSize: "16px" },
     },
     min: 0,
@@ -112,7 +144,7 @@ Highcharts.chart("container", {
   series: [
     {
       name: "Actual Remaining",
-      data: actualRemaining,
+      data: data.map((d) => d[REMAINING]),
       type: "line",
       step: "left",
       color: t.palette[0],
@@ -120,8 +152,8 @@ Highcharts.chart("container", {
       zIndex: 2,
     },
     {
-      name: "Ideal Burndown",
-      data: idealRemaining,
+      name: IDEAL,
+      data: data.map((d) => d[IDEAL]),
       type: "line",
       color: t.inkSoft,
       dashStyle: "ShortDash",
