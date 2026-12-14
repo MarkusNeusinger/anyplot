@@ -12,129 +12,114 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ridgeline
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ridgeline-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/ridgeline-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/ridgeline-basic/javascript/echarts/plot-dark.html
-quality_score: 89
+quality_score: 82
 review:
   strengths:
-  - 'All three prior weaknesses fixed: X_MAX raised to 18 (multiple of the 3-unit
-    tick step) giving evenly spaced x-axis ticks 0/3/6/9/12/15/18; the bottom grid''s
-    splitLine is re-enabled for a subtle orientation reference; areaStyle opacity
-    lowered from 0.78 to 0.68 so overlap zones read less muddy'
-  - 'Correct Imprint palette in canonical order with brand green #009E73 always first,
-    identical data colors across both themes'
-  - Y-axis displays group (region) labels rather than numeric density values, exactly
-    as the spec requires
-  - Regions ordered by ascending mean wait time creates a clear top-to-bottom visual
-    narrative (tightest/lowest ridge at top, widest/highest at bottom)
-  - 'Deterministic data pipeline: seeded LCG + Box-Muller for synthetic samples, manual
-    Gaussian KDE with Silverman''s rule of thumb, fully reproducible with no external
-    RNG'
-  - Theme-adaptive chrome (ink/inkSoft tokens) correctly threaded through title, axis
-    labels, and axis lines; both light and dark renders are fully legible with no
-    dark-on-dark or light-on-light failures
+  - One ECharts grid, xAxis and yAxis per ridge stacks eight baselines at even 50%
+    overlap without offsetting data values
+  - The per-ridge yAxis axisLabel formatter prints the region name at the baseline
+    tick instead of density numbers
+  - Regions ordered top to bottom by mean wait time
+  - Imprint palette in canonical order with brand green first, identical in both themes;
+    all text legible in both themes
+  - X-axis 0–18 min fits the ridges with evenly spaced ticks
   weaknesses:
-  - Grid reference lines only appear across the bottom ~3 of 8 ridges (Central/West/Mountain)
-    because splitLine is enabled solely on the last grid (i===N-1), whose height (bandStep*2
-    from the 50% overlap) visually extends upward across those rows; North through
-    Atlantic have no grid reference at all, which reads as an inconsistent chrome
-    treatment. Either add a matching low-opacity splitLine to every grid, or drop
-    the grid entirely for full consistency.
-  - Library Mastery still relies entirely on the standard ECharts multi-grid ridgeline
-    workaround with no library-distinctive extra (e.g. a visualMap-driven gradient
-    per ridge, or per-point itemStyle color stops) — same note as the previous review,
-    still unaddressed.
-  - Tick label fontSize (15) and axis name fontSize (17) are on the modest side per
-    the '2-3x larger than defaults' sizing guidance — legible but could grow slightly
-    for extra polish and visual weight.
+  - 'DE-02 (both): the vertical grid lines are drawn only by the bottom ridge''s grid,
+    so they appear behind Central, West and Mountain and stop abruptly at Central''s
+    baseline, an inconsistent chrome treatment → no grid at all, or the same subtle
+    grid behind every ridge. Likely cause: splitLine.show = (i === N - 1) on the last
+    xAxis only.'
+  - 'Suggestion: an ECharts-specific touch such as a per-ridge linear-gradient areaStyle
+    would show more of the library.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Title "Call Center Wait Times · ridgeline-basic · javascript · echarts · anyplot.ai" is dark ink text, centered top, fully readable. Region labels (North, East, Pacific, South, Atlantic, Central, West, Mountain) run down the left side in dark bold-ish text, all legible. X-axis "Wait Time (minutes)" title and tick labels (0, 3, 6, 9, 12, 15, 18) are medium-gray (inkSoft), evenly spaced and clearly visible against the light background. A subtle vertical grid is visible in the bottom portion of the chart (Central/West/Mountain rows) from the bottom grid's splitLine.
-      Data: 8 overlapping density ridges, one per region, ordered top-to-bottom by ascending mean wait time. First series (North) is Imprint brand green #009E73; subsequent ridges follow the canonical Imprint order (lavender, blue, ochre, matte red, cyan, rose, lime). Each ridge is a smoothed KDE curve with semi-transparent area fill (opacity 0.68), with lower ridges drawn on top so each mountain partially occludes the one above it — the intended ridgeline silhouette effect.
-      Legibility verdict: PASS — no text collides with data or other text, no light-on-light issues.
+      Background: warm off-white, consistent with #FAF8F1.
+      Chrome: title "Call Center Wait Times · ridgeline-basic · javascript · echarts · anyplot.ai" centred at the top in dark ink. Region labels North … Mountain at the left, each at its ridge's baseline, in dark ink. Bottom x-axis 0–18 min in steps of 3 with the title "Wait Time (minutes)". Faint vertical grid lines appear only behind the Central, West and Mountain ridges and stop at Central's baseline. All text readable.
+      Data: eight smoothed KDE ridges, 0.68-opacity fills with 2 px outlines, ~50% overlap; North in #009E73, then the canonical Imprint order. Ridges move right and widen from North to Mountain; the axis ends about where the last tails meet their baselines.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Title renders in light/white ink, fully readable against the dark background. Region labels are light-colored text, all legible. X-axis title and tick labels are light gray (inkSoft on dark), clearly visible — no dark-on-dark failures observed anywhere.
-      Data: Identical ridge colors and shapes to the light render — same green-first canonical Imprint sequence, same overlap/z-ordering, confirming only chrome (background/text) flipped between themes.
-      Legibility verdict: PASS — all text remains legible, brand green and the rest of the palette read clearly against the dark surface.
+      Background: warm near-black, consistent with #1A1A17.
+      Chrome: title, labels and ticks in light ink/grey, no dark-on-dark text; the same partial grid behind the bottom three ridges in a faint dark grey.
+      Data: identical ridge hues and order to the light render; outlines traceable, brand green clearly visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicit; readable in both themes; tick labels (15px)
-          and axis name (17px) are legible but modest
+        comment: All sizes explicit (title 19, ticks 15, axis title 17, region labels
+          16 px), at or above the 14/16 px references, readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with other text or data in either render
+        comment: No text collides with text or ridges in either render
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: KDE ridge lines and fills well-sized for 300 samples/group; smooth
-          curves clearly visible
+        comment: 2 px outlines and 0.68-opacity fills suit eight dense KDE curves
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette is CVD-safe; adequate contrast, no red-green-only
-          encoding
+        comment: Imprint hues plus vertical position separate the ridges; no red-green-only
+          signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Good canvas utilization and balanced margins; minor deduction for
-          the grid only spanning the bottom 3 of 8 ridges instead of the full chart
-          height
+        comment: The ridge stack fills the canvas below the title; margins hold the
+          labels only
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '"Wait Time (minutes)" includes units'
+        comment: '''Wait Time (minutes)'' with unit; region names on the vertical
+          axis'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Canonical Imprint order, brand green first, identical across themes,
-          correct theme backgrounds
+        comment: 'Canonical Imprint order, #009E73 first, identical across themes,
+          correct backgrounds and chrome'
     design_excellence:
-      score: 15
+      score: 7
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Thoughtful color-per-region mapping, clean typography hierarchy,
-          minimal-chrome look clearly above library defaults
+        comment: 'The style-guide baseline: Imprint palette, theme tokens, explicit
+          sizes; nothing decided beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 1
         max: 6
         passed: true
-        comment: Spines/axis lines hidden except the bottom axis, generous whitespace;
-          minor deduction for the inconsistent partial grid
+        comment: Grid lines drawn only by the bottom grid, so they appear behind Central/West/Mountain
+          and stop mid-chart (defect line)
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: Ascending mean-ordering gives a clear top-to-bottom hierarchy (best-to-worst
-          regions) without needing annotations
+        comment: Ordering by mean is what the Notes ask; no hierarchy chosen beyond
+          it
     spec_compliance:
       score: 15
       max: 15
@@ -144,26 +129,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct stacked, overlapping density-curve ridgeline
+        comment: Stacked, partially overlapping density ridges; no rug, reference
+          line or highlight
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: ~50% overlap, group labels on y-axis, meaningful ordering — all present
+        comment: 'C1–C5 met: shared value axis, even baselines, group labels at baselines,
+          ~50% overlap with traceable outlines, meaningful order'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Wait time on x, density on y per ridge, all regions shown
+        comment: Axis 0–18 min fitted to the ridges; marks at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct with descriptive prefix; no legend needed since
-          labels are on the y-axis
+        comment: Title format correct with descriptive prefix; no legend needed, the
+          groups are labelled directly
     data_quality:
       score: 15
       max: 15
@@ -173,22 +160,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 8 regions with distinct means/std devs showing varied spread and
-          skew via the floor at 0.2
+        comment: Eight groups differing in location and spread, with right skew in
+          the slower hubs
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, comprehensible business scenario (call-center wait times
-          by region)
+        comment: Call-center wait times by regional hub, neutral business scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Wait times of 4.5-9.5 min mean with plausible std devs are realistic
-          for call-center contexts
+        comment: 'Checked: peaks read off the axis at ~4.5 min (North) to ~10 min
+          (Mountain), matching the generator means 4.5–9.5; no check values in the
+          spec'
     code_quality:
       score: 10
       max: 10
@@ -198,35 +185,35 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear imports/data/plot flow; kde()/PRNG helpers are data-prep utilities,
-          not structural over-engineering
+        comment: Top-level LCG/Gaussian generator and a short pure kde() helper; the
+          per-ridge drawing written out in the loop body
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG, fully deterministic
+        comment: Fixed-seed LCG + Box-Muller
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; uses the provided echarts global only
+        comment: No imports; uses the echarts global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for a multi-grid ridgeline; no fake functionality
+        comment: 'Written-out Gaussian KDE is allowed: ECharts has no KDE'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'echarts.init with no explicit size/devicePixelRatio, animation:
+        comment: 'echarts.init on #container without size or devicePixelRatio, animation:
           false'
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -234,16 +221,27 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Multi-grid/multi-axis arrays are the standard community pattern for
-          ECharts ridgelines since there's no native series type
+        comment: Composes one grid/xAxis/yAxis per ridge via gridIndex/xAxisIndex/yAxisIndex
+          and uses a per-axis axisLabel formatter for the baseline group label, ECharts'
+          coordinate-system composition rather than offsetting data
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
-        passed: false
-        comment: Still a generic multi-grid workaround; no ECharts-distinctive extra
-          such as visualMap gradients per ridge
+        passed: true
+        comment: Line series with areaStyle and smooth; nothing distinctive beyond
+          that
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  last_kept:
+    pr: 21150
+    code: regression
+    note: '#21150 was kept because the review found it worse than the live version
+      here: The x-axis now runs to 21 min instead of 18 while every ridge is flat
+      by ~17 min, so about a fifth of the width holds only flat tails and the ridges
+      are compressed horizontally (right side of the plot. Keep these as the live
+      version has them.'
 impl_tags:
   dependencies: []
   techniques:
