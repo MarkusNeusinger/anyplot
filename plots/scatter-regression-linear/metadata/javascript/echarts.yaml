@@ -2,96 +2,87 @@ library: echarts
 language: javascript
 specification_id: scatter-regression-linear
 created: '2026-08-05T13:37:18Z'
-updated: '2026-08-05T13:51:53Z'
+updated: '2026-12-14T17:28:34Z'
 generated_by: claude-sonnet
-workflow_run: 31010357156
+workflow_run: 49346887797
 issue: 1821
-language_version: 22.23.1
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-linear/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-linear/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-linear/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-linear/javascript/echarts/plot-dark.html
-quality_score: 89
+quality_score: 87
 review:
   strengths:
-  - 'Repair loop fixes are real and visible: axis lines were dimmed from t.inkSoft
-    to the softer t.grid token, the x-axis vertical splitlines were removed, and the
-    confidence band gained a distinct dashed border (opacity 0.4, width 1) — directly
-    resolving the Review 1 weakness that axis lines stayed at full visibility and
-    the band/line shared one undifferentiated hue.'
-  - Manual OLS regression with a proper t-distribution 95% confidence band (Cornish-Fisher
-    t-quantile expansion), not a canned or fake fit.
-  - 'Correct Imprint palette application: first series #009E73 for scatter points,
-    palette[1] consistently reused across the regression line, the CI band fill, and
-    its new border.'
-  - Equation + R² annotation rendered as a theme-adaptive bordered callout box, legible
-    in both renders and positioned so nothing clips at the canvas edge.
-  - 'Full theme correctness — both renders use the correct #FAF8F1 / #1A1A17 backgrounds
-    with all chrome (title, legend, ticks) readable.'
+  - Proper OLS fit with a t-based 95% confidence band (Cornish-Fisher t-quantile),
+    so the band visibly narrows at the mean and widens toward both ends
+  - ECharts stacked-line idiom (invisible lower bound + stacked width) draws the CI
+    band natively as a range area
+  - R² and the regression equation in a theme-adaptive bordered callout on the elevated-surface
+    token, placed in the empty lower-right corner clear of points and line
+  - 'Correct Imprint use and full theme correctness: #009E73 points, palette[1] fit
+    and band, readable chrome on #FAF8F1 and #1A1A17'
+  - Column constants and a single data block make the snippet easy to point at other
+    data
   weaknesses:
-  - Design excellence still reads as a fairly plain two-color composition; DE-01 would
-    benefit from an additional refinement layer (e.g. a subtle marker edge stroke
-    or a secondary accent) to move further past a well-configured library skeleton.
-  - The dense cluster of overlapping points around x=14-15 still visually merges into
-    a single blob even after the symbolSize (14→12) and alpha (0.65→0.55) reduction
-    — a thin white marker stroke (per the style guide's 'white edge' scatter recommendation)
-    would help separate overlapping observations.
-  - 'LM-02: the stacked-area CI band trick is a genuine echarts idiom but a fairly
-    common one; leaning on a more distinctive feature (e.g. visualMap, markArea, or
-    graphic-layer emphasis) would push Library Mastery higher.'
+  - 'Suggestion: the title at 17 px sits below the library prompt''s 22 px example;
+    a slightly larger title would give it more hierarchy over the 16 px axis names.'
+  - 'Suggestion: the 1 px page-colored marker edge is barely visible at opacity 0.55;
+    a slightly heavier edge would separate the x≈14 cluster more clearly.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white, not dark.
-      Chrome: Title "Ad Spend vs Sales Revenue · scatter-regression-linear · javascript · echarts · anyplot.ai" centered top in dark ink, clearly legible, comfortably sized (~40% of canvas width, no clipping). Legend below title ("Weekly observations", "Linear fit", "95% confidence band") in soft dark gray, fully readable. X-axis "Advertising Spend ($1,000s)" and Y-axis "Weekly Sales Revenue ($1,000s)" labels dark and legible with visible units. Tick labels soft gray. Horizontal gridlines are subtle; vertical splitlines have been removed, giving a cleaner look than the previous attempt. Axis lines are now the dimmer grid-token color rather than full-strength ink. Equation callout box bottom-right ("y = 4.86x + 34.1 · R² = 0.866") uses a near-white elevated background with bold dark text and a thin border, positioned well clear of the canvas edge.
-      Data: ~70 green (#009E73) scatter points at alpha ~0.55 showing a clear positive linear trend with realistic noise; a solid purple regression line (palette[1]) cuts through the cloud; a semi-transparent purple confidence band (opacity ~0.16) surrounds the line, now with a visible dashed purple border along its edge that gives the band a distinct silhouette from the solid fit line. A small cluster of overlapping points remains around x=14-15 but is still individually distinguishable.
-      Legibility verdict: PASS — no light-on-light text anywhere.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: centered title 'Ad Spend vs Sales Revenue · scatter-regression-linear · javascript · echarts · anyplot.ai' in dark ink (~41% of width), legend row beneath (Weekly observations, Linear fit, 95% confidence band), axis names 'Advertising Spend ($1,000s)' and 'Weekly Sales Revenue ($1,000s)' dark, soft-gray ticks 0–60 and 0–400, subtle horizontal grid only, no vertical grid. Equation callout 'y = 4.86x + 34.1 · R² = 0.866' bold dark on a light elevated box in the empty lower-right corner. All readable.
+      Data: 70 translucent #009E73 points with a thin page-colored edge, a solid purple (palette[1]) fit line rising left to right, and a pale lavender 95% band with a faint dashed edge, narrow at the center and widening at both ends; points inside the band stay visible.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black, not light.
-      Chrome: Same title now in light/white ink, clearly legible against the dark background. Legend text light gray, fully readable. Axis titles and tick labels light-colored and legible; gridlines subtle but visible; vertical splitlines absent as in the light render. Equation callout box uses a darker elevated background (distinct from the page background) with light bold text and a thin border — no dark-on-dark failure.
-      Data: Data colors are identical to the light render — same green scatter points, same purple regression line, and the same dashed-border confidence band treatment (reads slightly more saturated against the dark backdrop, an expected consequence of shared opacity, not a color change).
-      Legibility verdict: PASS — all chrome elements read clearly against the dark surface; brand green remains vivid.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis names in light ink, ticks and legend in light soft gray, subtle grid; the equation callout sits on a darker elevated box with light bold text. No dark-on-dark text anywhere.
+      Data: identical categorical colors — same green points and purple line; the band reads as a muted plum against the dark page. Brand green stays visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text explicitly sized (14-17px) and fully readable in both themes;
-          long mandated title is well-proportioned (~40% width), no overflow
+        comment: All text explicitly sized (title 17, legend 15, axis names 16, ticks
+          14) and readable in both themes; no dark-on-dark or light-on-light
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text/legend collisions; the marker clustering around x=14-15 is
-          real data density, not text overlap
+        comment: No text collisions; the equation box sits in the empty lower-right
+          corner; the small x≈14 cluster overlaps with translucency, which is expected
+          for a scatter
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: symbolSize 12 + alpha 0.55 (reduced from 14/0.65 in repair) is well-suited
-          to ~70 points; CI band border now visible on both backgrounds
+        comment: symbolSize 12 at opacity 0.55 suits 70 points; line 3.5 px; band
+          and legend glyphs visible on both backgrounds
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs purple gives strong hue+lightness contrast, not reliant
-          on red-green
+        comment: Green points vs purple fit differ in hue and lightness; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Title, legend, axes and equation callout all within bounds, generous
-          balanced margins, nothing clipped or overflowing
+        comment: Plot fills the landscape canvas with balanced margins; nothing clipped
+          or overflowing
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -103,10 +94,10 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, line/band/border reuse palette[1] consistently;
-          correct #FAF8F1/#1A1A17 backgrounds in both renders'
+        comment: 'Points #009E73 (palette[0]), fit, band and band edge palette[1];
+          backgrounds #FAF8F1 / #1A1A17; data colors identical across themes'
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -114,24 +105,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Bordered equation callout and deliberate two-tone accent color raise
-          it above generic defaults, but the composition remains close to a well-configured
-          library skeleton
+        comment: 'Beyond baseline: the R²/equation set in a bordered callout on the
+          elevated-surface token with bold weight, and a one-hue accent system (fit,
+          band fill and dashed band edge share palette[1])'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Improved from Review 1: axis lines now dimmed to grid-token color,
-          vertical splitlines removed, and the CI band gained a distinct border for
-          tonal separation from the fit line'
+        comment: 'Beyond baseline: the band gets a faint dashed edge that separates
+          it from the solid fit line, axis lines softened to the grid token, legend
+          band glyph switched to a roundRect swatch'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Regression line + equation callout create a clear focal point that
-          guides the eye toward the fit
+        comment: The fit line plus the equation callout form a chosen focal point
+          that tells the reader the slope and fit strength at a glance
     spec_compliance:
       score: 15
       max: 15
@@ -141,27 +132,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct scatter + regression line + CI band composition
+        comment: Scatter + OLS line + 95% CI band, as the spec describes
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: R²/equation annotation, contrasting fit line, semi-transparent 95%
-          CI band, alpha-blended points all present
+        comment: R² and equation shown, solid contrasting fit line, semi-transparent
+          95% CI band, translucent points, axis labels and a regression title; C1–C4
+          all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X/Y correctly mapped, axes cover full data range starting at 0
+        comment: Points at their exact values; axes 0–60 / 0–400 cover all data with
+          readable ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title follows '{Descriptive Title} · spec-id · language · library
-          · anyplot.ai'; legend labels match series
+        comment: Title 'Ad Spend vs Sales Revenue · scatter-regression-linear · javascript
+          · echarts · anyplot.ai'; legend names the band '95% confidence band'
     data_quality:
       score: 15
       max: 15
@@ -171,20 +164,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows scatter, regression line, CI band, R², and equation — all spec-required
-          aspects
+        comment: Shows scatter, fitted line, band narrowing at the mean and widening
+          at both ends, R² and equation
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Ad spend vs sales revenue is plausible and neutral
+        comment: Ad spend vs weekly sales revenue is a plausible, neutral business
+          scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values in sensible $1,000s ranges (5-60 spend, ~8-370 revenue)
+        comment: Spend 5–60 k$, revenue ~8–370 k$, slope 4.86 and R² 0.866 fall out
+          of the OLS computation on the generated data; slope sign matches the rising
+          line
     code_quality:
       score: 10
       max: 10
@@ -194,35 +190,36 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear top-to-bottom flow; the two small RNG helper functions are
-          the library-mandated deterministic-seed workaround, not incidental structure
+        comment: 'Reads top to bottom: seeded generator, column constants, data block,
+          fit, option; no wrapper functions'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seeded mulberry32(42) PRNG
+        comment: Seeded mulberry32(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; only ANYPLOT_TOKENS/echarts globals used
+        comment: No imports; only the echarts and ANYPLOT_TOKENS globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Manual OLS + CI math is appropriately scoped, no fake functionality
+        comment: Short written-out OLS and CI, which the library prompt allows (ECharts
+          has no regression)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Correct mount-node contract: echarts.init with no explicit size,
-          animation:false set'
+        comment: 'Mount-node contract kept: echarts.init on #container, animation:false,
+          harness writes PNG/HTML'
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -230,25 +227,31 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Clean dual-series composition (scatter + line) using the high-level
-          option API
+        comment: 'High-level option API: stacked line pair for the CI band, legend
+          data with a per-entry icon, value axes with nameLocation'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: true
-        comment: Stacked-area trick (invisible lower-bound line + stacked area, now
-          with a dashed border) for the CI band is echarts-specific but a fairly common
-          idiom
+        comment: ECharts-specific stack trick for a range band and the graphic text
+          component for the callout; tooltips/hover native in the HTML
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-14T17:25:20Z'
 impl_tags:
   dependencies: []
   techniques:
+  - layer-composition
   - annotations
-  - confidence-interval
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   dataprep:
   - regression
   styling:
   - alpha-blending
+  - edge-highlighting
+  - grid-styling

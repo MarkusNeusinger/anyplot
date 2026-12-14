@@ -22,8 +22,8 @@ function randNormal() {
   return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
 }
 const data = Array.from({ length: 420 }, () => {
-  const distance = Math.min(34, Math.max(1, 12 + 5 * randNormal()));
-  const time = Math.min(95, Math.max(3, 2.1 * distance + 5 + 6 * randNormal()));
+  const distance = Math.exp(2.35 + 0.45 * randNormal());
+  const time = 2.1 * distance + 5 + 6 * randNormal();
   return { [DISTANCE]: distance, [TIME]: time };
 });
 
@@ -52,10 +52,10 @@ function histogram(values, min, max, binCount) {
 
 const xPad = (Math.max(...xs) - Math.min(...xs)) * 0.08;
 const yPad = (Math.max(...ys) - Math.min(...ys)) * 0.08;
-const xMin = Math.min(...xs) - xPad;
-const xMax = Math.max(...xs) + xPad;
-const yMin = Math.min(...ys) - yPad;
-const yMax = Math.max(...ys) + yPad;
+const xMin = Math.floor(Math.min(...xs) - xPad);
+const xMax = Math.ceil(Math.max(...xs) + xPad);
+const yMin = Math.floor(Math.min(...ys) - yPad);
+const yMax = Math.ceil(Math.max(...ys) + yPad);
 
 const BIN_COUNT = 18;
 const xBins = histogram(xs, xMin, xMax, BIN_COUNT);
@@ -120,8 +120,8 @@ chart.setOption({
       nameLocation: "middle",
       nameGap: 46,
       nameTextStyle: { color: t.ink, fontSize: 16 },
-      axisLabel: { color: t.inkSoft, fontSize: 14, showMaxLabel: false },
-      axisLine: { lineStyle: { color: t.inkSoft } },
+      axisLabel: { color: t.inkSoft, fontSize: 14, showMaxLabel: false, showMinLabel: false },
+      axisLine: { onZero: false, lineStyle: { color: t.inkSoft } },
       splitLine: { lineStyle: { color: t.grid } },
     },
     {
@@ -157,8 +157,8 @@ chart.setOption({
       nameLocation: "middle",
       nameGap: 60,
       nameTextStyle: { color: t.ink, fontSize: 16 },
-      axisLabel: { color: t.inkSoft, fontSize: 14, showMaxLabel: false },
-      axisLine: { lineStyle: { color: t.inkSoft } },
+      axisLabel: { color: t.inkSoft, fontSize: 14, showMaxLabel: false, showMinLabel: false },
+      axisLine: { onZero: false, lineStyle: { color: t.inkSoft } },
       splitLine: { lineStyle: { color: t.grid } },
     },
     {
