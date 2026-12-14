@@ -22,16 +22,15 @@ for (const file of ["a", "b", "c", "d", "e", "f", "g", "h"]) {
 const files = [...new Set(data.map((d) => d[FILE]))];
 const ranks = [...new Set(data.map((d) => d[RANK]))];
 
-// Only the dark squares are drawn as points; the light squares are the page
-// background showing through. Standard coloring puts light squares on h1 and
-// a8, so a square is dark when its file index + rank index is even.
-const darkSquares = data
-  .map((d) => ({
-    x: files.indexOf(d[FILE]),
-    y: ranks.indexOf(d[RANK]),
-    name: d[FILE] + d[RANK],
-  }))
-  .filter((p) => (p.x + p.y) % 2 === 0);
+// Standard coloring puts light squares on h1 and a8, so a square is dark when
+// its file index + rank index is even. Both colors are drawn as points so the
+// board keeps its orientation and its edge against the page in both themes.
+const squares = data.map((d) => ({
+  x: files.indexOf(d[FILE]),
+  y: ranks.indexOf(d[RANK]),
+  name: d[FILE] + d[RANK],
+}));
+const isDark = (p) => (p.x + p.y) % 2 === 0;
 
 Highcharts.chart("container", {
   palette: { colorScheme: t.theme },
@@ -40,17 +39,21 @@ Highcharts.chart("container", {
     backgroundColor: "transparent",
     animation: false,
     style: { fontFamily: "inherit" },
+    // Equal margins left/right and top/bottom leave a square plot area, so
+    // every cell is a true square.
+    marginTop: 90,
+    marginBottom: 70,
+    marginLeft: 80,
+    marginRight: 80,
     events: {
       load: function () {
-        // Square markers are sized in pixels, so the tile size is known only
-        // once the plot area is laid out. A category axis reserves 0.5 units
-        // of padding on each side, so each cell spans plotSize / (n + 1)
-        // pixels; size the marker to that so squares tile edge to edge.
-        const cell =
-          Math.min(this.plotSizeX / (files.length + 1), this.plotSizeY / (ranks.length + 1));
-        this.series[0].points.forEach((point) => {
-          point.update({ marker: { radius: cell / 2 } }, false);
-        });
+        // Square markers are sized in pixels: one cell is the plot size over
+        // axis units, with a hair of overlap to hide seams.
+        this.xAxis[0].setExtremes(-0.5, files.length - 0.5, false);
+        this.yAxis[0].setExtremes(-0.5, ranks.length - 0.5, false);
+        this.redraw(false);
+        const cell = Math.min(this.xAxis[0].transA, this.yAxis[0].transA);
+        this.series.forEach((s) => s.update({ marker: { radius: cell / 2 + 0.5 } }, false));
         this.redraw();
       },
     },
@@ -63,6 +66,13 @@ Highcharts.chart("container", {
   },
   xAxis: {
     categories: files,
+    min: -0.5,
+    max: files.length - 0.5,
+    startOnTick: false,
+    endOnTick: false,
+    minPadding: 0,
+    maxPadding: 0,
+    tickPositions: [0, 1, 2, 3, 4, 5, 6, 7],
     lineWidth: 0,
     tickLength: 0,
     gridLineWidth: 0,
@@ -70,6 +80,13 @@ Highcharts.chart("container", {
   },
   yAxis: {
     categories: ranks,
+    min: -0.5,
+    max: ranks.length - 0.5,
+    startOnTick: false,
+    endOnTick: false,
+    minPadding: 0,
+    maxPadding: 0,
+    tickPositions: [0, 1, 2, 3, 4, 5, 6, 7],
     lineWidth: 0,
     tickLength: 0,
     gridLineWidth: 0,
@@ -89,8 +106,15 @@ Highcharts.chart("container", {
   },
   series: [
     {
+      name: "Light squares",
+      data: squares.filter((p) => !isDark(p)),
+      // Cream stays lighter than the ochre on both page colors.
+      color: "#E8D6A9",
+      marker: { symbol: "square", radius: 40, lineWidth: 0 },
+    },
+    {
       name: "Dark squares",
-      data: darkSquares,
+      data: squares.filter(isDark),
       // Semantic exception (default-style-guide.md): wood -> ochre.
       color: t.palette[3],
       marker: { symbol: "square", radius: 40, lineWidth: 0 },
