@@ -1,6 +1,7 @@
 // anyplot.ai
 // kagi-basic: Basic Kagi Chart
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
+// License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
 // Quality: 82/100 | Updated: 2026-12-14
 
 const t = window.ANYPLOT_TOKENS;
@@ -30,7 +31,7 @@ const data = (() => {
   const rows = [];
   for (let i = 0; i < 260; i++) {
     momentum = momentum * 0.82 + (rand() - 0.5) * 2.6;
-    price = Math.max(38, price + momentum);
+    price += momentum + 0.03 * (70 - price); // mean reversion toward 70 keeps the walk in a plausible band
     while (day.getUTCDay() === 0 || day.getUTCDay() === 6) day.setUTCDate(day.getUTCDate() + 1);
     rows.push({ [DATE]: day.toISOString().slice(0, 10), [CLOSE]: Math.round(price * 100) / 100 });
     day.setUTCDate(day.getUTCDate() + 1);
@@ -78,24 +79,40 @@ vertices.push(extreme);
 
 // Yang/yin: thickness flips only when a column breaks the prior same-direction
 // extreme (the last shoulder for up, the last waist for down)
-let thick = null;
+// The vertical flips state at the price where it crosses that extreme, so a
+// breaking vertical is split there; the horizontal keeps the incoming state.
+let thick = vertices[1] > vertices[0];
 const segments = [];
 for (let i = 1; i < vertices.length; i++) {
   const goingUp = vertices[i] > vertices[i - 1];
-  if (i === 1) {
+  const priorExtreme = i > 1 ? vertices[i - 2] : null;
+  const breaks = priorExtreme !== null && (goingUp ? vertices[i] > priorExtreme : vertices[i] < priorExtreme);
+  const flips = breaks && thick !== goingUp;
+  if (flips) {
+    segments.push({
+      data: [
+        [i - 1, vertices[i - 1]],
+        [i, priorExtreme],
+      ],
+      thick,
+    });
     thick = goingUp;
+    segments.push({
+      data: [
+        [i, priorExtreme],
+        [i, vertices[i]],
+      ],
+      thick,
+    });
   } else {
-    const priorExtreme = vertices[i - 2];
-    if (goingUp && vertices[i] > priorExtreme) thick = true;
-    else if (!goingUp && vertices[i] < priorExtreme) thick = false;
+    segments.push({
+      data: [
+        [i - 1, vertices[i - 1]],
+        [i, vertices[i]],
+      ],
+      thick,
+    });
   }
-  segments.push({
-    data: [
-      [i - 1, vertices[i - 1]],
-      [i, vertices[i]],
-    ],
-    thick,
-  });
 }
 
 const YANG = t.palette[0]; // Imprint green: yang, price breaks its prior high
