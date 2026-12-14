@@ -2,78 +2,58 @@ library: highcharts
 language: javascript
 specification_id: flamegraph-basic
 created: '2026-08-20T19:34:33Z'
-updated: '2026-08-20T20:07:07Z'
+updated: '2026-12-14T22:08:05Z'
 generated_by: claude-sonnet
-workflow_run: 32407965736
+workflow_run: 49403646392
 issue: 4665
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/flamegraph-basic/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/flamegraph-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/flamegraph-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/flamegraph-basic/javascript/highcharts/plot-dark.html
-quality_score: 94
+quality_score: 81
 review:
   strengths:
-  - 'Correct flame-graph semantics: root at the bottom, depth rows layered upward,
-    sibling bars directly adjacent (pointPadding 0.02 / groupPadding 0), and function-name
-    labels shown only inside bars wide enough to hold them.'
-  - Documented, well-justified semantic-exception warm palette (amber → ochre → matte
-    red) built exclusively from Imprint anchors — no custom hex values — matching
-    the spec's explicit request for conventional flame-graph yellows/oranges/reds.
-  - 'Distinctive Highcharts mastery: a chart.events.render hook measures each data
-    label''s real getBBox() against its bar''s rendered box and hides any label that
-    would overflow, correctly accounting for the transposed coordinate system of an
-    inverted bar chart (width/height swap is explained in a comment).'
-  - Theme-adaptive chrome is correctly threaded through title/subtitle/axis/tooltip
-    via ANYPLOT_TOKENS, and the warm data colors are pixel-identical between the light
-    and dark renders — only chrome flips.
-  - 'Realistic, deterministic synthetic profiling data (63 folded-stack samples with
-    correct exclusive/self-time semantics) that produces a legible hot-path story:
-    the executeQuery → queryDatabase → handleApi → routeRequest → main chain visibly
-    trends toward the hot end of the ramp.'
+  - 'Correct flame-graph geometry from a folded-stack table: root at the bottom, each
+    callee directly on its caller and within its width, siblings adjacent, self time
+    left as gaps.'
+  - Labels shown only where they fit, via a chart.events.render hook that measures
+    each data label's getBBox against its bar and hides the rest — no label spills
+    past its own frame.
+  - Theme tokens threaded through title, subtitle, axis and tooltip; warm frame colors
+    identical in both renders with page-colored 1 px separators keeping siblings distinct.
+  - Realistic, neutral web-server CPU profile (TLS, auth, query planning, GC, logging)
+    with 63 stacks and towers of varied depth.
   weaknesses:
-  - The fixed dark data-label ink (#1A1A17) sits at borderline WCAG contrast (~3.6:1)
-    against the deepest matte-red frames (e.g. 'main', 'routeRequest', 'handleApi')
-    — still legible in both renders, but a thin light stroke or lighter ink for high-heat
-    frames would be safer.
-  - No grid lines at all — acceptable for the flame-graph convention and not a deduction
-    here, but worth confirming intentional rather than an oversight if this pattern
-    recurs elsewhere.
-  - The tree-build/rollup/color-interpolation helper functions (rollUp, walk, padDown,
-    lerp, hash, warmColor) push CQ-01 (KISS) below the ideal 'no functions' bar —
-    largely unavoidable for a folded-stack → hierarchical flame-graph transform, but
-    flagged for completeness.
+  - 'VQ-01 (both): the function names on the matte-red frames (main, routeRequest,
+    handleApi) are fixed #1A1A17 ink at about 2.7:1 on the red fill and read faint
+    → a label color that follows the fill (light ink on the red frames, dark on the
+    yellow/ochre), at least 4.5:1. Likely cause: dataLabels.style.color fixed to "#1A1A17"
+    for every frame (line 185).'
+  - 'SC-01 (both): the fill color maps each frame''s share of total samples (log heat
+    term), so main → routeRequest → handleApi glow matte red as a highlighted hot
+    path, which the basic variant excludes → pick each frame''s warm shade from its
+    name hash alone, without the share term. Likely cause: `heat * 0.65` in warmColor
+    (lines 154–155).'
+  - 'CQ-04 (code): lines 139–144 hand-write an RGB lerp over Highcharts.color(...).rgba
+    → `Highcharts.color(a).tweenTo(Highcharts.color(b), f)` returns the same blended
+    color in one call. Likely cause: interpolation written out instead of the Color
+    API.'
+  - 'Suggestion: a smaller FIT_PADDING (about 6 px) would let wide frames such as
+    authMiddleware and parseResults keep their names.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Title "flamegraph-basic · javascript · highcharts · anyplot.ai" in bold dark ink, clearly
-        readable. Subtitle in muted gray-brown, readable. Left-side "Depth 0 · root" .. "Depth 6" category
-        labels in dark ink, all legible. Vertical "Call stack depth" axis title along the far left margin,
-        readable. No grid lines. Thin vertical axis line at left only (L-shape convention adapted to the
-        inverted/horizontal bar orientation).
-      Data: Stacked horizontal bars per depth row, colored on a continuous amber → ochre → matte-red ramp
-        (log-scaled sample share blended with a name hash for variety among same-share siblings). Root
-        "main" spans full width at the bottom; call stack widens/narrows upward through depth 6. Function
-        names ("main", "routeRequest", "handleApi", "queryDatabase", "executeQuery", "fetchRows",
-        "acceptConnections", "backgroundJobs", "businessLogic") are labeled inside bars wide enough to hold
-        them, in fixed dark ink (#1A1A17) — legible against every fill color, including the darkest
-        matte-red frames, though contrast there is closer to borderline than generous. Narrower nested
-        frames (e.g. under acceptConnections/backgroundJobs) are unlabeled, correctly, since they're too
-        narrow for text.
-      Legibility verdict: PASS
+      Background: warm off-white, #FAF8F1, not pure white.
+      Chrome: bold dark title 'flamegraph-basic · javascript · highcharts · anyplot.ai', muted subtitle 'CPU profile of a request-handling call stack — bar width is share of total samples', category labels 'Depth 0 · root' … 'Depth 6' and rotated 'Call stack depth' axis title in soft ink; thin left axis line, no grid, value axis hidden. All readable.
+      Data: stacked frames per depth row, root 'main' spanning from the axis line to the right edge; amber → ochre → matte-red warm shades, the widest frames (main, routeRequest, handleApi) red. Names inside wide frames (main, acceptConnections, backgroundJobs, routeRequest, handleApi, businessLogic, queryDatabase, executeQuery, fetchRows) in dark ink; on the red frames the dark ink is low-contrast but legible. Narrow frames unlabeled. 1 px page-colored separators between siblings.
+      Legibility verdict: PASS (labels on the red frames are low-contrast)
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Title and subtitle now render in light ink/gray, clearly readable against the dark surface.
-        "Depth" category labels and the vertical "Call stack depth" axis title are light-colored and
-        legible. No dark-on-dark chrome anywhere.
-      Data: Bar colors are pixel-identical to the light render (same amber/ochre/matte-red ramp per frame)
-        — confirms only chrome flipped, not data colors. The fixed dark data-label ink still sits inside
-        the warm fills (not on the near-black page background), so it remains legible exactly as in the
-        light render — no dark-on-dark failure despite the ink color being constant across themes, since
-        the label backdrop is always the warm bar fill, not the page surface.
-      Legibility verdict: PASS
+      Background: warm near-black, #1A1A17, not pure black.
+      Chrome: title, subtitle, depth labels and axis title in light ink, all readable; no dark-on-dark chrome.
+      Data: frame colors identical to the light render; separators now dark page color. Dark label ink sits on the warm fills only, same contrast as in light.
+      Legibility verdict: PASS (labels on the red frames are low-contrast)
   criteria_checklist:
     visual_quality:
       score: 29
@@ -83,110 +63,111 @@ review:
         name: Text Legibility
         score: 7
         max: 8
-        passed: true
-        comment: All text readable in both themes; fixed dark label ink is borderline-contrast
-          (not failing) on the deepest matte-red frames
+        passed: false
+        comment: 'All chrome explicitly sized (22/14/16/14 px) and readable in both
+          themes; the fixed #1A1A17 in-bar labels sit at about 2.7:1 on the matte-red
+          frames main, routeRequest, handleApi (defect line)'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text/label/data collisions in either render; overflowing labels
-          are dynamically hidden via getBBox() fit check
+        comment: No text collisions; labels that do not fit their bar are hidden by
+          the render-event fit check
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bars and their borders are clearly distinguishable at every depth;
-          sibling frames separated by pageBg-colored borders
+        comment: Frames clearly visible at every depth; 1 px page-colored separators
+          keep siblings distinct
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Warm monochromatic ramp is a secondary encoding on top of width/hierarchy,
-          so color-vision deficiency does not block reading the chart; no red-green
-          pairing used
+        comment: Warm ramp is redundant with width and hierarchy; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas dimension gate passed (no gate file present); good proportions,
-          nothing cut off, no overflow
+        comment: Canvas gate passed (no gate file); the flame fills the plot area,
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive 'Call stack depth' axis title and depth-per-row category
-          labels
+        comment: '''Call stack depth'' axis title with ''Depth 0 · root'' … ''Depth
+          6'' categories; descriptive subtitle'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Documented semantic-exception warm ramp built strictly from Imprint
-          anchors (amber, ochre palette[3], matte red palette[4]); backgrounds correct
-          in both themes; data colors identical light/dark
+        comment: 'Warm flame convention (spec Notes) built from Imprint warm anchors
+          (amber, ochre, matte red); #FAF8F1 / #1A1A17 backgrounds; data colors identical
+          in both renders'
     design_excellence:
-      score: 16
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Custom log-scaled heat + name-hash color interpolation goes well
-          beyond default styling
+        comment: 'Style-guide baseline: explicit type scale, theme tokens; nothing
+          decided beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: No grid, minimal chrome, generous whitespace, subtle pageBg-colored
-          borders between bars
+        comment: 'Beyond the baseline: value axis and grid removed for this chart,
+          rows tightly packed, and labels placed only where a measured fit allows'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
         passed: true
-        comment: Heat ramp draws the eye to the hot call path (executeQuery/queryDatabase/handleApi/routeRequest/main)
-          at a glance
+        comment: Default; the red emphasis on the widest frames is a derived hot-path
+          highlight the basic variant excludes and earns no credit
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: Genuine flame graph via stacked horizontal bars, one series per stack
-          frame
+        passed: false
+        comment: Genuine flame graph, but the fill color maps each frame's share of
+          samples, so main → routeRequest → handleApi read as a highlighted hot path,
+          which C5 excludes (defect line)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Warm palette, adjacent bars, root-at-bottom layering, in-bar labels
-          when wide enough — all present
+        comment: Root at bottom, callees on top of callers within their width, adjacent
+          siblings, warm palette, in-bar names where they fit (C1–C4)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Bar width correctly encodes share of total samples; depth rows correctly
-          map call-stack levels
+        comment: Width = share of total samples; the hidden value axis ends exactly
+          at the root total (startOnTick/endOnTick false), so main spans from the
+          axis line to the right edge
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly matches 'flamegraph-basic · javascript · highcharts
-          · anyplot.ai'; legend correctly omitted (63 frames, not legend-appropriate)
+        comment: Title 'flamegraph-basic · javascript · highcharts · anyplot.ai' exact;
+          no legend needed (N/A, frames are direct-labeled)
     data_quality:
       score: 15
       max: 15
@@ -196,85 +177,91 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Depth, width-share, hierarchy, and self/total-time roll-up are all
-          represented
+        comment: Depth, widths, self-time gaps, ragged towers up to depth 6 — all
+          aspects shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral request-handling CPU profile (TLS, auth, DB query,
-          GC, logging)
+        comment: Plausible, neutral web-server CPU profile (TLS, auth, DB query, GC,
+          logging)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 63 folded-stack samples, within the spec's 50-500 unique stack traces
-          range
+        comment: 63 folded stacks (within 50–500); sample counts sensible; no Check
+          values in the spec
     code_quality:
       score: 9
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Several helper functions (rollUp, walk, padDown, lerp, hash, warmColor)
-          — necessary for the folded-stack-to-tree transform, not gratuitous
+        comment: Reads top to bottom; tree build (rollUp, walk, padDown) and color
+          helpers are short pure helpers above first use; the render callback only
+          toggles label visibility
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully hardcoded, deterministic data
+        comment: Fully hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the global Highcharts
+        comment: No imports beyond the harness globals
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: No fake interactivity; well-commented rationale for non-obvious decisions
+        passed: false
+        comment: Hand-written RGB lerp where Highcharts.color().tweenTo() computes
+          it (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, both animation flags disabled, credits
-          off
+        comment: 'Renders into #container, animation disabled on chart and series,
+          credits off'
     library_mastery:
-      score: 10
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 3
         max: 5
         passed: true
-        comment: Clever, idiomatic stacked-bar-per-frame construction to render a
-          flame graph within the core bundle (no treemap/sunburst module available)
+        comment: 'Default: stacked bar series per frame with transparent spacer series
+          is a workable but non-standard construction'
       - id: LM-02
         name: Distinctive Features
-        score: 5
+        score: 2
         max: 5
         passed: true
-        comment: chart.events.render + getBBox() post-render label-fit measurement
-          is a genuinely distinctive, non-generic Highcharts technique
+        comment: chart.events.render hook measuring each dataLabel's getBBox against
+          its point graphic; palette.colorScheme threaded from the theme
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-14T22:03:56Z'
 impl_tags:
   dependencies: []
   techniques:
-  - hover-tooltips
-  patterns:
-  - data-generation
-  dataprep: []
-  styling:
   - custom-colormap
-  - edge-highlighting
+  - hover-tooltips
+  - html-export
+  patterns:
+  - iteration-over-groups
+  dataprep:
+  - groupby-aggregation
+  styling:
   - minimal-chrome
