@@ -1,16 +1,16 @@
 // anyplot.ai
 // andrews-curves: Andrews Curves for Multivariate Data
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 87/100 | Updated: 2026-12-14
+// Quality: 86/100 | Updated: 2026-12-14
 
 const t = window.ANYPLOT_TOKENS;
 
 // Columns: set these to your data's column names
-const CLUSTER = "Cluster"; // role: category
+const CLUSTER = "Species"; // role: category
 const MEASURES = ["Sepal length", "Sepal width", "Petal length", "Petal width"]; // role: variable_
 
 // Data: replace this block with your own records, one object per row
-// Three flower-measurement clusters modeled on the classic iris relationships:
+// Three flower species modeled on the classic iris relationships:
 // petals separate the clusters far more cleanly than sepals.
 const data = (() => {
   // Fixed-seed LCG — the browser has no seeded RNG.
@@ -25,9 +25,9 @@ const data = (() => {
     return mean + Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2) * std;
   };
   const clusters = [
-    { name: "Cluster A", n: 20, means: [5.0, 3.4, 1.5, 0.25], stds: [0.35, 0.38, 0.17, 0.1] },
-    { name: "Cluster B", n: 20, means: [5.9, 2.8, 4.3, 1.3], stds: [0.51, 0.31, 0.47, 0.2] },
-    { name: "Cluster C", n: 20, means: [6.6, 3.0, 5.6, 2.0], stds: [0.64, 0.32, 0.55, 0.27] },
+    { name: "Setosa", n: 20, means: [5.0, 3.4, 1.5, 0.25], stds: [0.35, 0.38, 0.17, 0.1] },
+    { name: "Versicolor", n: 20, means: [5.9, 2.8, 4.3, 1.3], stds: [0.51, 0.31, 0.47, 0.2] },
+    { name: "Virginica", n: 20, means: [6.6, 3.0, 5.6, 2.0], stds: [0.64, 0.32, 0.55, 0.27] },
   ];
   const rows = [];
   clusters.forEach((c) => {
