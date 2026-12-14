@@ -2,47 +2,53 @@ library: highcharts
 language: javascript
 specification_id: errorbar-basic
 created: '2026-06-30T20:33:29Z'
-updated: '2026-06-30T20:52:53Z'
+updated: '2026-12-14T22:00:41Z'
 generated_by: claude-sonnet
-workflow_run: 28473626655
+workflow_run: 49402295343
 issue: 973
-language_version: 22.23.0
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/errorbar-basic/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/errorbar-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/errorbar-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/errorbar-basic/javascript/highcharts/plot-dark.html
-quality_score: 92
+quality_score: 84
 review:
   strengths:
-  - Single-series brand green (#009E73) scatter with manually drawn SVG error bars
-    and caps — correct workaround for highcharts-more not being available
-  - Peak at 37°C highlighted with larger marker and annotation, creating a clear focal
-    point and storytelling element
-  - Subtitle explains error bars (± 1 SD), informative axis labels with units on Y-axis
-  - Theme-adaptive chrome fully wired via ANYPLOT_TOKENS — both renders look clean
-    and correct
-  - Deterministic hard-coded data with realistic enzyme kinetics bell-curve shape
+  - Every stem and both caps of all eight error bars are carried by one null-separated
+    core `line` series (lines 32-41, 82-90). Highcharts draws the error bars from
+    data even though the `errorbar` type in highcharts-more is not loaded.
+  - The cap half-width is derived from the smallest x spacing (`Math.min(...gaps)
+    * 0.3`, lines 30-31). Caps stay one width across all points, and the 35/37 °C
+    caps never collide.
+  - The scatter markers sit on top of the error bars (zIndex 2 over 1) with a page-colored
+    ring. Each reads as a point with whiskers in both themes.
+  - A numeric temperature axis places 37 °C at its true position between 35 and 40.
+    The x limits are padded half a tick from the data (lines 65-66), so the outer
+    caps are not cut.
+  - Column constants (Temperature (°C), Enzyme activity (nmol/min), Standard deviation)
+    feed the axis titles directly. The plausible enzyme-kinetics scenario (n=12, SD
+    2.3-6.3) peaks near body temperature.
+  - 'All chrome uses theme tokens and the color scheme is pinned (`palette.colorScheme:
+    t.theme`). Both renders are correct and fully readable.'
   weaknesses:
-  - Error bars implemented via SVG renderer render event — clever and correct, but
-    the render callback adds complexity; consider whether a simpler layout approach
-    could achieve the same result
-  - X-axis title is \"Temperature\" without \"(°C)\" unit — tick labels carry the
-    units but axis title could be \"Temperature (°C)\" for full formality
-  - 'Design Excellence could be elevated: grid only shows on Y-axis (good) but removing
-    the bottom/left axis lines would further clean up the look'
+  - 'Suggestion: `tooltip.enabled: false` and `enableMouseTracking: false` switch
+    off hover in the HTML. A tooltip on the scatter series showing the mean ± SD per
+    temperature would add value to the interactive view without changing the PNG.'
+  - 'Suggestion: the subtitle could also state the group size (n = 12 per group),
+    which the data comment already records.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct Imprint light surface, not pure white
-      Chrome: Title "errorbar-basic · javascript · highcharts · anyplot.ai" in dark ink at 22px — readable and spans ~65% of width. Subtitle "Error bars represent ± 1 standard deviation" in inkSoft at 14px. X-axis title "Temperature" and Y-axis "Enzyme Activity (nmol/min)" in inkSoft at 16px. Tick labels at 14px in inkSoft. Annotation "← Optimal: 37°C" at 13px in inkSoft near peak point.
-      Data: 8 scatter points in #009E73 (brand green) with white-ring outline markers (radius 7). Error bars with T-caps drawn via SVG renderer in same green. Peak at 37°C has enlarged marker (radius 11). Data forms a bell curve peaking at 74.5 nmol/min at 37°C. Subtle horizontal grid lines in t.grid color.
-      Legibility verdict: PASS — all elements clearly readable, no overflow, no overlap
+      Background: warm off-white #FAF8F1 (container page shows through a transparent chart), not pure white.
+      Chrome: title "errorbar-basic · javascript · highcharts · anyplot.ai" in dark ink (22px, ~33% of width), subtitle "Error bars represent ± 1 standard deviation" in inkSoft. Y-axis title "Enzyme activity (nmol/min)", x-axis title "Temperature (°C)", tick labels 10–85 (step 5) and 20–50 (step 5) in inkSoft at 14px. Subtle horizontal grid lines and a dark x-axis line. All text is readable.
+      Data: 8 brand-green #009E73 circular markers (radius 7, page-colored ring) at 20/25/30/35/37/40/45/50 °C, each on a green vertical error bar with wide T-caps of equal width and line weight. A bell-shaped rise to 74.5 at 37 °C and a fall to 22.1 at 50 °C. The error bars span 2.3–6.3, all inside the axis.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct Imprint dark surface, not pure black
-      Chrome: Title and all labels rendered in light text (t.ink = #F0EFE8 / t.inkSoft = #B8B7B0) — fully readable against dark background. No dark-on-dark issues observed. Annotation visible and readable.
-      Data: Data colors are identical to light render — same #009E73 green for all markers and error bars. Error bar caps and stems at same green. Peak marker enlarged as in light render.
-      Legibility verdict: PASS — both themes fully readable with correct theme-adaptive chrome
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title in light ink, subtitle, axis titles and tick labels in light inkSoft. Grid lines are subtle but visible, and the x-axis line is light. No dark-on-dark text anywhere.
+      Data: markers and error bars in the identical #009E73 as the light render. The marker rings take the dark page color, so the stems show a small gap at each marker. Caps are clearly visible against the dark page.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -53,77 +59,75 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set: title 22px, axis titles 16px, tick/legend
-          labels 14px, annotation 13px. Well-proportioned in both themes. Title ~65%
-          width.'
+        comment: Font sizes are set explicitly (22/14/16/14 px). Everything is readable
+          in both themes and the axis titles are balanced.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping elements. Annotation sits cleanly to the right of
-          the peak marker.
+        comment: No text collisions. The 35/37/40 °C caps sit close but stay apart.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 8 sparse points — radius 7 markers well-sized. Error bar caps visible.
-          Peak marker at radius 11 is clearly differentiated.
+        comment: Eight sparse points with prominent radius-7 markers and 2.5px error
+          bars and caps. No legend (single series).
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Single series in #009E73. White ring (lineColor: pageBg) on markers
-          adds definition. CVD-safe.'
+        comment: Single green series with good contrast on both surfaces; no color-only
+          encoding.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Good canvas utilization. Data spread across full plot area. Balanced
-          margins.
+        comment: The plot area fills the landscape canvas with balanced margins; nothing
+          is cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Y-axis: ''Enzyme Activity (nmol/min)'' with units. X-axis: ''Temperature''
-          — tick labels carry the °C units.'
+        comment: 'Both axis titles are descriptive with units: Temperature (°C) and
+          Enzyme activity (nmol/min).'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, colors: t.palette. backgroundColor: transparent
-          (pageBg shows through). Theme-adaptive chrome via t.ink, t.inkSoft, t.grid
-          in both renders.'
+        comment: 'The series is #009E73 (t.palette[0]), the backgrounds are #FAF8F1
+          and #1A1A17, and the chrome is theme-correct in both renders.'
     design_excellence:
-      score: 14
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: 'Strong design: Imprint palette, peak marker differentiation, clean
-          minimal chrome, good typography hierarchy. Clearly above defaults.'
+        comment: The style-guide baseline (tokens, Imprint green, explicit sizes);
+          nothing beyond it.
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Subtle grid via t.grid, no plot border, white-ring markers. Some
-          explicit refinement visible.
+        comment: Cap width is computed from the point spacing and the x range is padded
+          half a tick, refinements chosen for this chart beyond the spine and grid
+          rules.
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: 'Enlarged peak marker + annotation ''Optimal: 37°C'' creates clear
-          focal point. Subtitle explains error bars. Visual hierarchy guides the viewer.'
+        comment: The data is displayed plainly; no hierarchy is chosen beyond the
+          spec (as the basic variant asks).
     spec_compliance:
       score: 15
       max: 15
@@ -133,29 +137,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Scatter + manually-drawn SVG error bars with T-caps — correct implementation
-          given highcharts-more is not available.
+        comment: Points with error bars only. No highlight, callout or reference layer.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Error bars with visible caps, consistent widths, error magnitude
-          varies across groups.
+        comment: Visible caps at both ends, one cap width and line weight (Notes,
+          C2). Markers drawn on top of the bars (C3). One color, basic variant only
+          (C4).
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'X: temperature categories, Y: enzyme activity mean, error bars represent
-          ± SD.'
+        comment: Numeric x at the true temperatures. The y axis (10–85) spans every
+          error bar; it does not start at zero, which C5 permits. Markers are at their
+          values.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''errorbar-basic · javascript · highcharts · anyplot.ai''
-          — correct format. Single series, no legend appropriate.'
+        comment: The title has the mandated format. A single series needs no legend
+          (N/A).
     data_quality:
       score: 15
       max: 15
@@ -165,23 +170,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows varying errors, clear pattern (bell curve), highlighted peak
-          — all errorbar aspects covered.
+        comment: Eight groups with error magnitudes varying from 2.3 to 6.3. A clear
+          rise-and-fall pattern.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Enzyme activity vs temperature is a textbook scientific scenario.
-          Neutral, comprehensible.
+        comment: 'Enzyme activity vs temperature, mean ± SD with n=12: a neutral,
+          real-world lab scenario.'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values (18–75 nmol/min) with SD (2.3–6.3) are biologically plausible
-          for enzyme kinetics. Bell curve peaking at 37°C (body temperature) is factually
-          correct.
+        comment: 'No check values in the spec. Checked that the means (18–75 nmol/min)
+          and SDs (2.3–6.3) are plausible and that the peak sits near 37 °C. Bounds
+          read off the axis match mean ± SD (e.g. 37 °C: 69.4–79.6).'
     code_quality:
       score: 10
       max: 10
@@ -191,35 +196,37 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Data → chart config with render callback. No unnecessary abstractions.
+        comment: Constants, Data, then Plot from top to bottom. Only arrow functions
+          passed to map/flatMap; no wrapper functions.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: All data hard-coded inline, fully deterministic.
+        comment: Hard-coded deterministic data.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports — Highcharts and ANYPLOT_TOKENS are globals. Clean.
+        comment: No imports; only the Highcharts and ANYPLOT_TOKENS globals are used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for the SVG workaround. SVG lifecycle managed
-          correctly (destroy + recreate). No fake UI.
+        comment: 107 lines with a compact error-path construction and no dead code.
+          The native errorbar series is not loaded, so a core-series path is the shortest
+          available form.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Highcharts.chart(''container'', ...) with animation: false. Harness
-          produces plot-{theme}.png and plot-{theme}.html.'
+        comment: Highcharts.chart('container', …) with animation off at chart and
+          series level and the color scheme pinned. The harness writes plot-{theme}.png/.html.
     library_mastery:
-      score: 8
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -227,24 +234,24 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Correct use of render events, SVG renderer API, axis coordinate conversion
-          (toPixels). Slight deduction as native errorbar series type unavailable
-          forces a workaround.
+        comment: 'Highcharts draws all the data from core series. The null-separated
+          line path is the Highcharts gap idiom: one series carries every stem and
+          cap, layered under the scatter by zIndex.'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 1
         max: 5
         passed: true
-        comment: Uses Highcharts SVG renderer (c.renderer.path/text), coordinate mapping
-          (yAxis.toPixels, plotLeft, plotTop), render event lifecycle — distinctly
-          Highcharts-specific.
+        comment: Nothing beyond what the library prompt mandates.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-14T21:56:56Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
-  - html-export
-  patterns:
-  - data-generation
+  - layer-composition
+  patterns: []
   dataprep: []
-  styling: []
+  styling:
+  - edge-highlighting
