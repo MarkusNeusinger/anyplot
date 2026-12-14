@@ -1,17 +1,16 @@
 // anyplot.ai
 // hexbin-map-geographic: Hexagonal Binning Map
 // Library: highcharts 12.6.0 | JavaScript 22.23.2
+// License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
 // Quality: 92/100 | Created: 2026-08-25
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Layout constants --------------------------------------------------------
+// Constants
 // The mount is a fixed 1600×900 CSS box (harness renders at deviceScaleFactor 2
-// -> 3200×1800 PNG). Margins are set explicitly (not "spacing") so the plot area
-// pixel size is known at codegen time, letting us pick a km bounding box whose
-// aspect ratio exactly matches plotWidth/plotHeight — that's what keeps the
-// hand-tiled hexagons regular instead of stretched (1 km must map to the same
-// pixel count on both axes).
+// -> 3200×1800 PNG). Margins are set explicitly so the plot area pixel size is
+// known up front; the km bounding box is then fitted to that pixel aspect, which
+// keeps the hand-tiled hexagons regular (1 km = the same pixels on both axes).
 const MOUNT_WIDTH = 1600;
 const MOUNT_HEIGHT = 900;
 const MARGIN_LEFT = 85;
@@ -21,207 +20,213 @@ const MARGIN_BOTTOM = 195; // x-axis title/ticks + gap + hand-drawn gradient leg
 const PLOT_WIDTH = MOUNT_WIDTH - MARGIN_LEFT - MARGIN_RIGHT;
 const PLOT_HEIGHT = MOUNT_HEIGHT - MARGIN_TOP - MARGIN_BOTTOM;
 
-// Fictional coastal service area — illustrative lat/lon, not a real place.
+// Fictional coastal service area — illustrative reference point, not a real place.
 const LAT0 = 41.85;
 const LON0 = -71.35;
 const KM_PER_DEG_LAT = 110.57;
 const KM_PER_DEG_LON = 111.32 * Math.cos((LAT0 * Math.PI) / 180);
 
-const X_RANGE_KM = 8; // area width, city-scale
-const Y_RANGE_KM = (X_RANGE_KM * PLOT_HEIGHT) / PLOT_WIDTH; // locks pixel aspect
-const X_MIN = -X_RANGE_KM / 2;
-const X_MAX = X_RANGE_KM / 2;
-const Y_MIN = -Y_RANGE_KM / 2;
-const Y_MAX = Y_RANGE_KM / 2;
-const PX_PER_KM = PLOT_WIDTH / X_RANGE_KM;
-
 // Hexagon size — configurable: smaller = more detail, larger = more overview.
 const HEX_RADIUS_KM = 0.28;
-const HEX_RADIUS_PX = HEX_RADIUS_KM * PX_PER_KM;
+const MAX_ALPHA_LOSS = 0.2; // hexagons stay opaque at the low end, fall to 0.8 at the top
 const SQRT3 = Math.sqrt(3);
 
-// --- Deterministic PRNG (browser has no seeded RNG) --------------------------
-let lcgState = 42;
-function nextRandom() {
-  lcgState = (lcgState * 1103515245 + 12345) % 2147483648;
-  return lcgState / 2147483648;
+// Base-map shoreline of Meridian Bay in km east/north of the reference point:
+// water lies south of this wavy curve.
+function shoreKm(x) {
+  return -0.5 + 0.4 * Math.sin((x / 8) * Math.PI * 1.4 + 0.6);
 }
-function jitter(spread) {
+
+// Columns: set these to your data's column names
+const LAT = "Latitude"; // role: lat
+const LON = "Longitude"; // role: lon
+const FARE = "Fare (USD)"; // role: value
+const ZONE = "Demand zone"; // role: extra
+
+// Data: replace this block with your own records, one object per pickup
+const data = (() => {
+  // Deterministic PRNG (browser has no seeded RNG)
+  let state = 42;
+  const next = () => {
+    state = (state * 1103515245 + 12345) % 2147483648;
+    return state / 2147483648;
+  };
   // Sum of 3 uniforms centred on 0 — cheap approx-normal, bounded, deterministic.
-  return ((nextRandom() + nextRandom() + nextRandom() - 1.5) / 1.5) * spread;
-}
+  const jitter = (spread) => ((next() + next() + next() - 1.5) / 1.5) * spread;
 
-// --- Coastline (base-map context) --------------------------------------------
-// Water sits south of this wavy curve; ride-hailing pickups never originate on
-// water, so the exclusion also shapes which hexagons end up with data.
-function coastlineY(x) {
-  return -0.15 * Y_RANGE_KM + 0.12 * Y_RANGE_KM * Math.sin((x / X_RANGE_KM) * Math.PI * 1.4 + 0.6);
-}
+  const total = 4000;
+  // Offsets in km from the reference point; the Waterfront pickups sit on a pier,
+  // so they may dip below the shoreline and overlap the water polygon.
+  const hotspots = [
+    { name: "Downtown", cx: -1.3, cy: 0.9, spread: 0.85, weight: 0.38, waterMargin: 0.05 },
+    { name: "Transit Hub", cx: 0.35, cy: 1.1, spread: 0.55, weight: 0.27, waterMargin: 0.05 },
+    { name: "Waterfront Promenade", cx: 1.6, cy: -0.15, spread: 0.5, weight: 0.2, waterMargin: -0.22 },
+    { name: "North Residential", cx: -2.5, cy: 1.3, spread: 1.0, weight: 0.15, waterMargin: 0.05 },
+  ];
+  const rows = [];
+  hotspots.forEach((h) => {
+    const target = Math.round(total * h.weight);
+    let placed = 0;
+    let attempts = 0;
+    while (placed < target && attempts < target * 20) {
+      attempts += 1;
+      const x = h.cx + jitter(h.spread);
+      const y = h.cy + jitter(h.spread);
+      if (x < -4 || x > 4 || y < -1.6 || y > 1.6) continue;
+      if (y < shoreKm(x) + h.waterMargin) continue; // no pickups on open water
+      const fare = Math.max(4, 7 + Math.hypot(x - h.cx, y - h.cy) * 1.4 + jitter(3));
+      rows.push({
+        [LAT]: LAT0 + y / KM_PER_DEG_LAT,
+        [LON]: LON0 + x / KM_PER_DEG_LON,
+        [FARE]: Math.round(fare * 100) / 100,
+        [ZONE]: h.name,
+      });
+      placed += 1;
+    }
+  });
+  return rows;
+})();
 
-// --- Data: ride-hailing pickups around four demand hotspots -------------------
-// (lat, lon, value=fare $) aggregated per hex cell into count / sum / mean.
-const N_POINTS = 4000;
-const HOTSPOTS = [
-  { name: "Downtown", cx: -1.3, cy: 0.9, spread: 0.85, weight: 0.38 },
-  { name: "Transit Hub", cx: 0.35, cy: 1.1, spread: 0.55, weight: 0.27 },
-  // Waterfront Promenade sits on a pier, so its pickups are allowed to dip
-  // below the coastline — this is what actually lets the hex-cell alpha=0.85
-  // fill show the water polygon underneath instead of only ever sitting on land.
-  { name: "Waterfront Promenade", cx: 1.6, cy: -0.15, spread: 0.5, weight: 0.2, waterMargin: -0.22 },
-  { name: "North Residential", cx: -2.5, cy: 1.3, spread: 1.0, weight: 0.15 },
-];
+// Plot: reads only data and the constants above
+const rows = data.filter((d) => d[LAT] != null && d[LON] != null);
+const points = rows.map((d) => ({
+  x: (d[LON] - LON0) * KM_PER_DEG_LON,
+  y: (d[LAT] - LAT0) * KM_PER_DEG_LAT,
+  value: d[FARE],
+  zone: d[ZONE],
+}));
 
-const points = [];
-HOTSPOTS.forEach((hotspot) => {
-  const target = Math.round(N_POINTS * hotspot.weight);
-  let placed = 0;
-  let attempts = 0;
-  const waterMargin = hotspot.waterMargin ?? 0.05;
-  while (placed < target && attempts < target * 20) {
-    attempts += 1;
-    const x = hotspot.cx + jitter(hotspot.spread);
-    const y = hotspot.cy + jitter(hotspot.spread);
-    if (x < X_MIN || x > X_MAX || y < Y_MIN || y > Y_MAX) continue;
-    if (y < coastlineY(x) + waterMargin) continue; // no pickups on open water
-    const distFromCenter = Math.hypot(x - hotspot.cx, y - hotspot.cy);
-    const fare = Math.max(4, 7 + distFromCenter * 1.4 + jitter(3));
-    points.push({ x, y, value: fare });
-    placed += 1;
-  }
-});
+// Axis limits come from the data, padded by one hexagon and fitted to the pixel aspect
+const xs = points.map((p) => p.x);
+const ys = points.map((p) => p.y);
+const pad = 2 * HEX_RADIUS_KM;
+const spanX = Math.max(Math.max(...xs) - Math.min(...xs) + 2 * pad, ((Math.max(...ys) - Math.min(...ys) + 2 * pad) * PLOT_WIDTH) / PLOT_HEIGHT);
+const spanY = (spanX * PLOT_HEIGHT) / PLOT_WIDTH;
+const midX = (Math.max(...xs) + Math.min(...xs)) / 2;
+const midY = (Math.max(...ys) + Math.min(...ys)) / 2;
+const X_MIN = midX - spanX / 2;
+const X_MAX = midX + spanX / 2;
+const Y_MIN = midY - spanY / 2;
+const Y_MAX = midY + spanY / 2;
+const HEX_RADIUS_PX = (HEX_RADIUS_KM * PLOT_WIDTH) / spanX;
 
-// --- Hexagonal binning (pointy-top axial grid, cube-rounded) ------------------
-function pixelToAxial(x, y, size) {
-  const q = ((SQRT3 / 3) * x - (1 / 3) * y) / size;
-  const r = ((2 / 3) * y) / size;
-  return cubeRound(q, r);
-}
+// Hexagonal binning (pointy-top axial grid, cube-rounded)
 function cubeRound(qf, rf) {
-  const xf = qf;
-  const zf = rf;
-  const yf = -xf - zf;
-  let rx = Math.round(xf);
-  let ry = Math.round(yf);
-  let rz = Math.round(zf);
-  const dx = Math.abs(rx - xf);
-  const dy = Math.abs(ry - yf);
-  const dz = Math.abs(rz - zf);
-  if (dx > dy && dx > dz) rx = -ry - rz;
-  else if (dy > dz) ry = -rx - rz;
-  else rz = -rx - ry;
-  return { q: rx, r: rz };
-}
-function axialToPixel(q, r, size) {
-  return { x: size * (SQRT3 * q + (SQRT3 / 2) * r), y: size * 1.5 * r };
+  const sf = -qf - rf;
+  let rq = Math.round(qf);
+  let rs = Math.round(sf);
+  let rr = Math.round(rf);
+  const dq = Math.abs(rq - qf);
+  const ds = Math.abs(rs - sf);
+  const dr = Math.abs(rr - rf);
+  if (dq > ds && dq > dr) rq = -rs - rr;
+  else if (ds > dr) rs = -rq - rr;
+  else rr = -rq - rs;
+  return { q: rq, r: rr };
 }
 
 const bins = new Map();
 points.forEach((p) => {
-  const { q, r } = pixelToAxial(p.x, p.y, HEX_RADIUS_KM);
+  const { q, r } = cubeRound(((SQRT3 / 3) * p.x - p.y / 3) / HEX_RADIUS_KM, ((2 / 3) * p.y) / HEX_RADIUS_KM);
   const key = `${q},${r}`;
   let bin = bins.get(key);
   if (!bin) {
-    const center = axialToPixel(q, r, HEX_RADIUS_KM);
-    bin = { x: center.x, y: center.y, count: 0, sum: 0 };
+    bin = {
+      x: HEX_RADIUS_KM * (SQRT3 * q + (SQRT3 / 2) * r),
+      y: HEX_RADIUS_KM * 1.5 * r,
+      count: 0,
+      sum: 0,
+      zones: new Map(),
+    };
     bins.set(key, bin);
   }
   bin.count += 1;
   bin.sum += p.value;
+  bin.zones.set(p.zone, (bin.zones.get(p.zone) ?? 0) + 1);
 });
 
 const hexCells = Array.from(bins.values()).map((bin) => {
-  const mean = bin.sum / bin.count;
-  const lat = LAT0 + bin.y / KM_PER_DEG_LAT;
-  const lon = LON0 + bin.x / KM_PER_DEG_LON;
+  const [zone] = [...bin.zones.entries()].sort((a, b) => b[1] - a[1])[0];
   return {
     x: bin.x,
     y: bin.y,
     count: bin.count,
     sum: Math.round(bin.sum),
-    mean: Math.round(mean * 10) / 10,
-    lat: Math.round(lat * 1000) / 1000,
-    lon: Math.round(lon * 1000) / 1000,
+    mean: Math.round((bin.sum / bin.count) * 10) / 10,
+    lat: Math.round((LAT0 + bin.y / KM_PER_DEG_LAT) * 1000) / 1000,
+    lon: Math.round((LON0 + bin.x / KM_PER_DEG_LON) * 1000) / 1000,
+    zone,
   };
 });
 const minCount = Math.min(...hexCells.map((c) => c.count));
 const maxCount = Math.max(...hexCells.map((c) => c.count));
 
-// The core Highcharts bundle has no heatmap/colorAxis module (see
-// prompts/library/highcharts.md), so each cell's fill is computed by hand — a
-// linear interpolation across the two-stop imprint_seq gradient.
-function hexToRgb(hex) {
-  const n = parseInt(hex.slice(1), 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-}
-const seqLow = hexToRgb(t.seq[0]);
-const seqHigh = hexToRgb(t.seq[1]);
-function valueToColor(value, min, max) {
-  const frac = max > min ? (value - min) / (max - min) : 1;
-  const rgb = seqLow.map((c, i) => Math.round(c + (seqHigh[i] - c) * frac));
-  return `rgba(${rgb[0]},${rgb[1]},${rgb[2]},0.85)`;
-}
+// The core Highcharts bundle has no heatmap/colorAxis module, so each cell's fill
+// is computed by hand along the Imprint sequential ramp for fields (cells that fill
+// the plot), blended linearly in sRGB between its [position, hex] stops.
+const rampAt = (stops, v) => {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f));
+};
 hexCells.forEach((c) => {
-  c.color = valueToColor(c.count, minCount, maxCount);
+  const frac = maxCount > minCount ? (c.count - minCount) / (maxCount - minCount) : 1;
+  const [r, g, b] = rampAt(t.seqFields, frac);
+  // Translucent so the base map shows through: opacity falls from 1 at the low end
+  c.color = `rgba(${r},${g},${b},${1 - MAX_ALPHA_LOSS * frac})`;
 });
 
-// Sampled coastline curve for the water-fill area series (base-map context).
-const coastlineSamples = [];
-for (let i = 0; i <= 40; i++) {
-  const x = X_MIN + (i / 40) * X_RANGE_KM;
-  coastlineSamples.push([x, coastlineY(x)]);
-}
+// Bay waters: area under the shoreline, sampled across the visible x range
+const shoreSamples = Array.from({ length: 41 }, (_, i) => {
+  const x = X_MIN + (i / 40) * (X_MAX - X_MIN);
+  return [x, shoreKm(x)];
+});
 
-// Schematic street grid — additional base-map context beyond the coastline
-// alone (per spec: "base map showing geographic context"). Each line is its
-// own tiny series (not one multi-segment series) so Highcharts never
-// re-sorts the two endpoints by x, which would otherwise scramble the grid.
-const streetRgb = hexToRgb(t.inkSoft);
-const streetLineColor = `rgba(${streetRgb[0]},${streetRgb[1]},${streetRgb[2]},0.45)`;
-const STREET_GRID_X_FRACS = [0.2, 0.4, 0.6, 0.8];
-const STREET_GRID_Y_FRACS = [0.35, 0.55, 0.75];
-function streetLine(data) {
-  return {
-    type: "line",
-    data,
-    color: streetLineColor,
-    lineWidth: 1,
-    dashStyle: "Dash",
-    marker: { enabled: false },
-    enableMouseTracking: false,
-    showInLegend: false,
-    zIndex: 0,
-  };
-}
+// Schematic street grid — base-map context beyond the shoreline. Each line is its
+// own tiny series so Highcharts never re-sorts the two endpoints by x.
+const streetRgb = [1, 3, 5].map((k) => parseInt(t.inkSoft.slice(k, k + 2), 16));
+const streetLineColor = `rgba(${streetRgb.join(",")},0.45)`;
+const streetLine = (pointsOfLine) => ({
+  type: "line",
+  data: pointsOfLine,
+  color: streetLineColor,
+  lineWidth: 1,
+  dashStyle: "Dash",
+  marker: { enabled: false },
+  enableMouseTracking: false,
+  showInLegend: false,
+  zIndex: 0,
+});
 const streetGridSeries = [
-  ...STREET_GRID_X_FRACS.map((f) => streetLine([
-    [X_MIN + f * X_RANGE_KM, Y_MAX],
-    [X_MIN + f * X_RANGE_KM, Y_MIN],
-  ])),
-  ...STREET_GRID_Y_FRACS.map((f) => streetLine([
-    [X_MIN, Y_MIN + f * Y_RANGE_KM],
-    [X_MAX, Y_MIN + f * Y_RANGE_KM],
-  ])),
+  ...[0.2, 0.4, 0.6, 0.8].map((f) => streetLine([[X_MIN + f * (X_MAX - X_MIN), Y_MAX], [X_MIN + f * (X_MAX - X_MIN), Y_MIN]])),
+  ...[0.35, 0.55, 0.75].map((f) => streetLine([[X_MIN, Y_MIN + f * (Y_MAX - Y_MIN)], [X_MAX, Y_MIN + f * (Y_MAX - Y_MIN)]])),
 ];
 
-// --- Custom hexagon marker symbol --------------------------------------------
-// Pointy-top orientation to match the axial math above; registering a symbol on
-// the SVGRenderer is a core-Highcharts feature (no add-on module needed).
+// Custom pointy-top hexagon marker symbol (a core SVGRenderer feature)
 Highcharts.SVGRenderer.prototype.symbols.hexagon = function (x, y, w, h) {
   const cx = x + w / 2;
   const cy = y + h / 2;
-  const r = w / 2;
+  const radius = w / 2;
   const path = [];
   for (let i = 0; i < 6; i++) {
     const angle = (Math.PI / 180) * (-90 + 60 * i);
-    const px = cx + r * Math.cos(angle);
-    const py = cy + r * Math.sin(angle);
-    path.push(i === 0 ? "M" : "L", px, py);
+    path.push(i === 0 ? "M" : "L", cx + radius * Math.cos(angle), cy + radius * Math.sin(angle));
   }
   path.push("Z");
   return path;
 };
 
-// --- Chart ---------------------------------------------------------------
+// Three densest demand zones, each at its peak cell, named above the plot area
+const peakByZone = new Map();
+hexCells.forEach((c) => {
+  const best = peakByZone.get(c.zone);
+  if (!best || c.count > best.count) peakByZone.set(c.zone, c);
+});
+const topZones = [...peakByZone.entries()].sort((a, b) => b[1].count - a[1].count).slice(0, 3);
+
 const title = "hexbin-map-geographic · javascript · highcharts · anyplot.ai";
 
 function drawColorLegend(chart) {
@@ -230,61 +235,46 @@ function drawColorLegend(chart) {
   const y0 = chart.plotTop + chart.plotHeight + 68;
   const barWidth = 260;
   const barHeight = 16;
-
-  r.text("Pickups per cell", x0, y0 - 10)
+  r.text("Pickups per cell (count)", x0, y0 - 10)
     .css({ color: t.inkSoft, fontSize: "14px", fontWeight: "600" })
     .add();
-
   r.rect(x0, y0, barWidth, barHeight, 3)
-    .attr({
-      fill: {
-        linearGradient: { x1: 0, y1: 0, x2: 1, y2: 0 },
-        stops: [
-          [0, t.seq[0]],
-          [1, t.seq[1]],
-        ],
-      },
-      "stroke-width": 0,
-    })
+    .attr({ fill: { linearGradient: { x1: 0, y1: 0, x2: 1, y2: 0 }, stops: t.seqFields }, "stroke-width": 0 })
     .add();
-  r.text(String(minCount), x0, y0 + barHeight + 18)
-    .css({ color: t.inkSoft, fontSize: "12px" })
-    .add();
-  r.text(String(maxCount), x0 + barWidth - 14, y0 + barHeight + 18)
-    .css({ color: t.inkSoft, fontSize: "12px" })
-    .add();
+  r.text(String(minCount), x0, y0 + barHeight + 18).css({ color: t.inkSoft, fontSize: "12px" }).add();
+  r.text(String(maxCount), x0 + barWidth - 14, y0 + barHeight + 18).css({ color: t.inkSoft, fontSize: "12px" }).add();
 }
 
 function drawWaterLabel(chart) {
-  const px = chart.xAxis[0].toPixels(X_MAX - 1.1, false);
-  const py = chart.yAxis[0].toPixels(Y_MIN + 0.35, false);
+  const px = chart.xAxis[0].toPixels(X_MIN + 0.35 * (X_MAX - X_MIN), false);
+  const py = chart.yAxis[0].toPixels(Y_MIN + 0.15, false);
   chart.renderer
     .text("Meridian Bay (water)", px, py)
     .css({ color: t.inkSoft, fontSize: "13px", fontStyle: "italic" })
     .add();
 }
 
-// Label the two densest hotspots directly on the chart (turns the color
-// contrast into a named story instead of leaving it to the tooltip alone).
-// Placed in the margin band just above the plot area — hex cells can be
-// clipped right up to the axis-max edge, so any label inside the plot area
-// risks sitting on top of a cell; the margin band is guaranteed clear.
-function drawHotspotLabels(chart) {
-  const topHotspots = [HOTSPOTS[0], HOTSPOTS[1]]; // Downtown, Transit Hub
-  const py = chart.plotTop - 10;
-  topHotspots.forEach((h) => {
-    const px = chart.xAxis[0].toPixels(h.cx, false);
-    chart.renderer
-      .text(h.name, px, py)
-      .attr({ align: "center" })
-      .css({ color: t.ink, fontSize: "13px", fontWeight: "700" })
-      .add();
-  });
+// Placed in the margin band above the plot area, which no hexagon can reach
+function drawZoneLabels(chart) {
+  let lastPx = -Infinity;
+  topZones
+    .map(([name, cell]) => [name, chart.xAxis[0].toPixels(cell.x, false)])
+    .sort((a, b) => a[1] - b[1])
+    .forEach(([name, px]) => {
+      if (px - lastPx < 150) return; // keep names from colliding
+      lastPx = px;
+      chart.renderer
+        .text(name, px, chart.plotTop - 10)
+        .attr({ align: "center" })
+        .css({ color: t.ink, fontSize: "13px", fontWeight: "700" })
+        .add();
+    });
 }
 
 Highcharts.chart(
   "container",
   {
+    palette: { colorScheme: t.theme },
     chart: {
       type: "scatter",
       backgroundColor: "transparent",
@@ -297,13 +287,9 @@ Highcharts.chart(
     },
     credits: { enabled: false },
     colors: t.palette,
-    title: {
-      text: title,
-      align: "left",
-      style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
-    },
+    title: { text: title, align: "left", style: { color: t.ink, fontSize: "22px", fontWeight: "600" } },
     subtitle: {
-      text: "Ride-hailing pickups aggregated into 0.28 km hexagonal cells near Meridian Bay — hover a cell for total & average fare",
+      text: `${rows.length.toLocaleString("en-US")} ride-hailing pickups aggregated into ${HEX_RADIUS_KM} km hexagonal cells near Meridian Bay — hover a cell for total & average fare`,
       align: "left",
       style: { color: t.inkSoft, fontSize: "14px" },
     },
@@ -312,7 +298,7 @@ Highcharts.chart(
       max: X_MAX,
       startOnTick: false,
       endOnTick: false,
-      title: { text: "km east of downtown", style: { color: t.inkSoft, fontSize: "16px" } },
+      title: { text: "km east of reference point", style: { color: t.inkSoft, fontSize: "16px" } },
       lineColor: t.inkSoft,
       tickColor: t.inkSoft,
       gridLineColor: t.grid,
@@ -324,7 +310,7 @@ Highcharts.chart(
       max: Y_MAX,
       startOnTick: false,
       endOnTick: false,
-      title: { text: "km north of downtown", style: { color: t.inkSoft, fontSize: "16px" } },
+      title: { text: "km north of reference point", style: { color: t.inkSoft, fontSize: "16px" } },
       lineColor: t.inkSoft,
       tickColor: t.inkSoft,
       gridLineColor: t.grid,
@@ -332,21 +318,14 @@ Highcharts.chart(
       labels: { style: { color: t.inkSoft, fontSize: "14px" } },
     },
     legend: { enabled: false },
-    tooltip: {
-      backgroundColor: t.elevatedBg,
-      borderColor: t.inkSoft,
-      style: { color: t.ink, fontSize: "13px" },
-      useHTML: false,
-    },
-    plotOptions: {
-      series: { animation: false },
-    },
+    tooltip: { backgroundColor: t.elevatedBg, borderColor: t.inkSoft, style: { color: t.ink, fontSize: "13px" }, useHTML: false },
+    plotOptions: { series: { animation: false } },
     series: [
       ...streetGridSeries,
       {
         name: "Bay waters",
         type: "area",
-        data: coastlineSamples,
+        data: shoreSamples,
         threshold: Y_MIN,
         color: "rgba(68,103,163,0.16)",
         lineWidth: 1.5,
@@ -385,6 +364,6 @@ Highcharts.chart(
   function (chart) {
     drawColorLegend(chart);
     drawWaterLabel(chart);
-    drawHotspotLabels(chart);
+    drawZoneLabels(chart);
   },
 );
