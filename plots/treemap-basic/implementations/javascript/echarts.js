@@ -8,6 +8,7 @@ const t = window.ANYPLOT_TOKENS;
 // stays a fixed light cream in both themes, since tile fill colors are
 // identical between light/dark — only the page chrome around them flips.
 const TILE_LABEL = "#FAF8F1";
+const DARK = "#1A1A17";
 
 // Columns: set these to your data's column names
 const DIVISION = "Division"; // role: category
@@ -40,6 +41,34 @@ const divisions = [...new Set(data.map((d) => d[DIVISION]))].map((name) => ({
     .map((d) => ({ name: d[PROJECT], value: d[BUDGET] })),
 }));
 
+// Blend a hex color toward the dark page tone; tile fills must not depend on the theme.
+const shade = (hex, f) => {
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(hex, k) * (1 - f) + ch(DARK, k) * f).toString(16).padStart(2, "0")).join("");
+};
+// Label color with the higher contrast against a tile fill.
+const lum = (hex) => {
+  const ch = (k) => {
+    const v = parseInt(hex.slice(1 + 2 * k, 3 + 2 * k), 16) / 255;
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * ch(0) + 0.7152 * ch(1) + 0.0722 * ch(2);
+};
+const labelOn = (hex) => ((lum(TILE_LABEL) + 0.05) / (lum(hex) + 0.05) >= (lum(hex) + 0.05) / (lum(DARK) + 0.05) ? TILE_LABEL : DARK);
+// The largest project of a division keeps the Imprint hue; smaller ones darken up to 30 %.
+const tree = divisions.map((div, i) => {
+  const hue = t.palette[i % t.palette.length];
+  const top = Math.max(...div.children.map((c) => c.value));
+  return {
+    ...div,
+    itemStyle: { color: hue, borderColor: shade(hue, 0.55) },
+    children: div.children.map((c) => {
+      const fill = shade(hue, 0.3 * (1 - c.value / top));
+      return { ...c, itemStyle: { color: fill }, label: { color: labelOn(fill) } };
+    }),
+  };
+});
+
 // --- Init --------------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 
@@ -70,17 +99,11 @@ chart.setOption({
       animationDurationUpdate: 0,
       universalTransition: false,
       breadcrumb: { show: false },
-      // Explicit per-division color (indexed by the division's position in
-      // this array, not by ECharts' default value-descending sort) so the
-      // canonical Imprint palette order is guaranteed regardless of data.
-      data: divisions.map((d, i) => ({
-        ...d,
-        itemStyle: { color: t.palette[i] },
-      })),
+      data: tree,
       itemStyle: {
         borderColor: t.pageBg,
-        borderWidth: 3,
-        gapWidth: 3,
+        borderWidth: 1.5,
+        gapWidth: 2,
       },
       levels: [
         {
@@ -89,17 +112,8 @@ chart.setOption({
           itemStyle: { borderWidth: 0, gapWidth: 0 },
         },
         {
-          // depth 1 — divisions: colored per Imprint palette above.
-          // colorSaturation here sets the *lightness* range ECharts uses to
-          // shade this division's own children (depth-2 project tiles) by
-          // relative value — capped low enough that even the largest child
-          // in a division stays dark enough for the fixed cream label to
-          // clear 4.5:1 contrast. borderColorSaturation darkens the
-          // division's own hue for the header strip, keeping it distinct
-          // from both the page background and the project tiles nested
-          // inside it.
-          colorSaturation: [0.12, 0.24],
-          itemStyle: { borderColorSaturation: 0.2, gapWidth: 4 },
+          // depth 1 — divisions: their border is the darkened header strip
+          itemStyle: { borderWidth: 3, gapWidth: 4 },
           upperLabel: {
             show: true,
             height: 36,
@@ -110,10 +124,9 @@ chart.setOption({
         },
         {
           // depth 2 — projects, shaded from the parent division color
-          itemStyle: { borderColorSaturation: 0.65, gapWidth: 2 },
+          itemStyle: { borderColor: t.pageBg, borderWidth: 1.5, gapWidth: 2 },
           label: {
             show: true,
-            color: TILE_LABEL,
             fontSize: 15,
             fontWeight: 500,
             overflow: "truncate",
