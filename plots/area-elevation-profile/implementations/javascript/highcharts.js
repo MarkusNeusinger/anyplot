@@ -1,7 +1,7 @@
 // anyplot.ai
 // area-elevation-profile: Terrain Elevation Profile Along Transect
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-14
+// Quality: 88/100 | Updated: 2026-12-14
 
 //# anyplot-orientation: landscape
 
@@ -156,7 +156,9 @@ Highcharts.chart(
   },
   (chart) => {
     // Vertical exaggeration of the drawn profile: pixels per metre vertically over pixels per metre horizontally
-    const ve = chart.plotHeight / (yMax - yMin) / (chart.plotWidth / ((xMax - xMin) * 1000));
+    const yAxis = chart.yAxis[0];
+    const xAxis = chart.xAxis[0];
+    const ve = chart.plotHeight / (yAxis.max - yAxis.min) / (chart.plotWidth / ((xAxis.max - xAxis.min) * 1000));
     chart.setSubtitle({ text: subtitleText(Math.round(ve)) });
   },
 );
