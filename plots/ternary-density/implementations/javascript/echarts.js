@@ -60,61 +60,51 @@ const data = (() => {
 const TITLE = "Soil Texture Composition · ternary-density · javascript · echarts · anyplot.ai";
 const titleFontSize = Math.max(15, Math.round(22 * Math.min(1, 67 / TITLE.length)));
 
-// Samples as Cartesian points, grouped; each row is rescaled to its own total
-const groupNames = [...new Set(data.map((d) => d[SOIL_CLASS] ?? ""))];
-const samplesByGroup = groupNames.map((g) =>
-  data
-    .filter((d) => (d[SOIL_CLASS] ?? "") === g)
-    .map((d) => {
-      const total = d[SAND] + d[SILT] + d[CLAY];
-      return baryToCart(d[SAND] / total, d[SILT] / total, d[CLAY] / total);
-    }),
-);
+// Samples as Cartesian points; each row is rescaled to its own total
+const samples = data.map((d) => {
+  const total = d[SAND] + d[SILT] + d[CLAY];
+  return baryToCart(d[SAND] / total, d[SILT] / total, d[CLAY] / total);
+});
 
-// Kernel density estimate on a fine grid, clipped to the triangle.
-// Each group's field is normalized to its own peak before combining (max across
-// groups), so every mode reads with comparable weight whatever its sample count.
-const nx = 68;
+// One kernel density estimate over all samples, so colour follows where compositions
+// actually concentrate. Cells just outside the triangle are computed too; the clipPath
+// trims them, so the surface reaches the edges without notches.
+const nx = 200;
 const dx = 1 / nx;
 const dy = dx;
 const ny = Math.ceil(H / dy);
-const bandwidth = 0.05;
+const bandwidth = 0.04;
 const twoH2 = 2 * bandwidth * bandwidth;
-const groupPeaks = samplesByGroup.map(() => 0);
-const cellRows = [];
+const cells = [];
 for (let iy = 0; iy < ny; iy++) {
   const cy = (iy + 0.5) * dy;
   for (let ix = 0; ix < nx; ix++) {
     const cx = (ix + 0.5) * dx;
     const [a, b, c] = cartToBary(cx, cy);
-    if (a < -1e-6 || b < -1e-6 || c < -1e-6) continue;
-    const groupDensities = samplesByGroup.map((pts, gi) => {
-      let density = 0;
-      for (let k = 0; k < pts.length; k++) {
-        const ddx = cx - pts[k][0];
-        const ddy = cy - pts[k][1];
-        density += Math.exp(-(ddx * ddx + ddy * ddy) / twoH2);
-      }
-      density /= pts.length;
-      if (density > groupPeaks[gi]) groupPeaks[gi] = density;
-      return density;
-    });
-    cellRows.push([cx, cy, groupDensities]);
+    if (a < -0.02 || b < -0.02 || c < -0.02) continue;
+    let density = 0;
+    for (let k = 0; k < samples.length; k++) {
+      const ddx = cx - samples[k][0];
+      const ddy = cy - samples[k][1];
+      density += Math.exp(-(ddx * ddx + ddy * ddy) / twoH2);
+    }
+    cells.push([cx, cy, density / samples.length]);
   }
 }
-const cells = cellRows.map(([cx, cy, groupDensities]) => [
-  cx,
-  cy,
-  Math.max(...groupDensities.map((d, gi) => d / groupPeaks[gi])),
-]);
 const maxDensity = Math.max(...cells.map((c) => c[2]));
 
-// Ternary grid lines (20% intervals), drawn beneath the density layer
+// Ternary grid lines (20% intervals), drawn above the density at low alpha
 const gridSegments = [];
+// Tick labels (percent), one set per edge: sand on the right edge, silt on the left, clay on the bottom
+const tickLabels = [];
 [0.2, 0.4, 0.6, 0.8].forEach((k) => {
+  const pct = `${Math.round(k * 100)}%`;
   gridSegments.push([baryToCart(k, 1 - k, 0), baryToCart(k, 0, 1 - k)]); // constant sand
   gridSegments.push([baryToCart(1 - k, k, 0), baryToCart(0, k, 1 - k)]); // constant silt
   gridSegments.push([baryToCart(1 - k, 0, k), baryToCart(0, 1 - k, k)]); // constant clay
+  tickLabels.push({ pos: baryToCart(k, 0, 1 - k), text: pct, dx: 12, dy: 0, align: "left" });
+  tickLabels.push({ pos: baryToCart(1 - k, k, 0), text: pct, dx: -12, dy: 0, align: "right" });
+  tickLabels.push({ pos: baryToCart(0, 1 - k, k), text: pct, dx: 0, dy: 20, align: "center" });
 });
 
 // Imprint sequential ramp (fields stops: colored cells fill the plot), sampled at 256 even steps
@@ -140,12 +130,12 @@ chart.setOption({
     textStyle: { color: t.ink, fontSize: titleFontSize, fontWeight: 600 },
   },
   // width : height = x span : y span, so the triangle stays equilateral
-  grid: { left: 100, top: 190, width: 940, height: 886 },
+  grid: { left: 70, top: 170, width: 1000, height: 943 },
   xAxis: { type: "value", min: -0.0545, max: 1.0545, show: false },
   yAxis: { type: "value", min: -0.09, max: 0.956, show: false },
   visualMap: {
     type: "continuous",
-    seriesIndex: 1,
+    seriesIndex: 0,
     dimension: 2,
     min: 0,
     max: maxDensity,
@@ -162,7 +152,35 @@ chart.setOption({
   },
   series: [
     {
-      // Ternary grid lines, semi-transparent, beneath the density fill
+      // KDE density heatmap over the compositional simplex, opaque so the colour bar matches
+      type: "custom",
+      data: cells,
+      progressive: 0,
+      progressiveThreshold: 1e9,
+      renderItem: (params, api) => {
+        const pt = api.coord([api.value(0), api.value(1)]);
+        const size = api.size([dx, dy]);
+        // Integer edges: neighbouring cells neither overlap nor leave seams
+        const x0 = Math.round(pt[0] - size[0] / 2);
+        const y0 = Math.round(pt[1] - size[1] / 2);
+        const x1 = Math.round(pt[0] + size[0] / 2);
+        const y1 = Math.round(pt[1] + size[1] / 2);
+        return {
+          type: "rect",
+          shape: { x: x0, y: y0, width: x1 - x0 + 1, height: y1 - y0 + 1 },
+          // Keep the density inside the triangle's edges
+          clipPath: {
+            type: "polygon",
+            shape: { points: [baryToCart(1, 0, 0), baryToCart(0, 1, 0), baryToCart(0, 0, 1)].map((p) => api.coord(p)) },
+          },
+          style: { fill: api.visual("color") },
+        };
+      },
+      silent: true,
+      z: 2,
+    },
+    {
+      // Ternary grid lines, semi-transparent, above the density so they stay visible on the peaks
       type: "custom",
       data: gridSegments.map(() => 0),
       renderItem: (params, api) => {
@@ -170,38 +188,11 @@ chart.setOption({
         return {
           type: "polyline",
           shape: { points: [api.coord(seg[0]), api.coord(seg[1])] },
-          style: { stroke: t.grid, lineWidth: 1.5 },
+          style: { stroke: t.inkSoft, lineWidth: 1.5, opacity: 0.45 },
         };
       },
       silent: true,
-      z: 1,
-    },
-    {
-      // KDE density heatmap over the compositional simplex
-      type: "custom",
-      data: cells,
-      renderItem: (params, api) => {
-        const pt = api.coord([api.value(0), api.value(1)]);
-        const size = api.size([dx, dy]);
-        const norm = api.value(2) / maxDensity;
-        // Integer edges: neighbouring translucent cells neither overlap nor leave seams
-        const x0 = Math.round(pt[0] - size[0] / 2);
-        const y0 = Math.round(pt[1] - size[1] / 2);
-        const x1 = Math.round(pt[0] + size[0] / 2);
-        const y1 = Math.round(pt[1] + size[1] / 2);
-        return {
-          type: "rect",
-          shape: { x: x0, y: y0, width: x1 - x0, height: y1 - y0 },
-          // Keep the density inside the triangle's edges
-          clipPath: {
-            type: "polygon",
-            shape: { points: [baryToCart(1, 0, 0), baryToCart(0, 1, 0), baryToCart(0, 0, 1)].map((p) => api.coord(p)) },
-          },
-          style: { fill: api.visual("color"), opacity: 0.06 + 0.88 * Math.pow(norm, 1.3) },
-        };
-      },
-      silent: true,
-      z: 2,
+      z: 3,
     },
     {
       // Triangle border
@@ -215,7 +206,30 @@ chart.setOption({
         style: { fill: "none", stroke: t.inkSoft, lineWidth: 2.5 },
       }),
       silent: true,
-      z: 3,
+      z: 4,
+    },
+    {
+      // Percentage tick labels along each edge
+      type: "custom",
+      data: tickLabels.map(() => 0),
+      renderItem: (params, api) => {
+        const tk = tickLabels[params.dataIndex];
+        const pt = api.coord(tk.pos);
+        return {
+          type: "text",
+          style: {
+            text: tk.text,
+            x: pt[0] + tk.dx,
+            y: pt[1] + tk.dy,
+            fill: t.inkSoft,
+            fontSize: 18,
+            align: tk.align,
+            verticalAlign: "middle",
+          },
+        };
+      },
+      silent: true,
+      z: 5,
     },
     {
       // Vertex labels, named after the component columns
@@ -246,7 +260,7 @@ chart.setOption({
         };
       },
       silent: true,
-      z: 4,
+      z: 6,
     },
   ],
 });
