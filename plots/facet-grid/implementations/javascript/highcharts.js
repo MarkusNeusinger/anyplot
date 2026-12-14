@@ -94,7 +94,7 @@ rows.forEach((rowFacet, r) => {
       offset: 0,
       min: X_MIN,
       max: X_MAX,
-      tickAmount: 4,
+      tickInterval: 200,
       startOnTick: false,
       endOnTick: false,
       // Only the bottom row draws the axis line + ticks, otherwise every
