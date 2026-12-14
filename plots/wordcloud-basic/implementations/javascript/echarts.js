@@ -1,7 +1,7 @@
 // anyplot.ai
 // wordcloud-basic: Basic Word Cloud
-// Library: echarts 6.1.0 | JavaScript 22.23.1
-// Quality: pending | Created: 2026-08-04
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 80/100 | Updated: 2026-12-14
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
