@@ -12,48 +12,44 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/eye-diagr
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/eye-diagram-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/eye-diagram-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/eye-diagram-basic/javascript/highcharts/plot-dark.html
-quality_score: 90
+quality_score: 78
 review:
   strengths:
-  - Sophisticated density-heatmap-style eye diagram using 160 semi-transparent overlapping
-    NRZ traces with brand green at opacity 0.09 — density builds naturally through
-    additive blending
-  - Deterministic LCG RNG with seed 42 ensures reproducible synthetic NRZ signal with
-    realistic PCIe-style parameters (jitter_sigma=3% UI, noise_sigma=4% amplitude)
-  - All font sizes explicitly set (title 22px, axis 16px, ticks 14px), both renders
-    fully readable with proper theme-adaptive chrome tokens
-  - Decision level plotLine annotation at 0.5V with label — adds meaningful signal
-    interpretation context to the eye diagram
-  - 'Excellent Highcharts idioms: turboThreshold:0 for large datasets, states.inactive.opacity:1
-    prevents greying, enableMouseTracking:false for performance, marker:disabled for
-    clean lines'
+  - Realistic NRZ simulation with all 8 three-bit patterns, sigmoid band-limited edges,
+    ~5.7% noise and 3% UI jitter, deterministic LCG seed
+  - Theme tokens threaded through title, axes and labels; both renders legible
+  - Folds traces into a 0-2 UI window so the crossing at 1 UI and the open eye are
+    clear in the light render
   weaknesses:
-  - Trace count is 160 (8 patterns × 20 each) which falls below the spec minimum of
-    200 overlaid traces; sample density is 50 samples/UI (100 samples over 2 UI) vs
-    spec-required 100-200 samples/UI — both are below spec minimums though the visual
-    result is still effective
-  - The spec calls for hot-color density heatmap coloring (warm colors for high density)
-    but the implementation uses single-color opacity blending — the core Highcharts
-    bundle lacks a heatmap module but a sequential color ramp via colorAxis could
-    partially address this
-  - Decision level label uses align:right with x:-8 which places it very close to
-    the right plot boundary; on narrow canvases this could be tight, though it passes
-    in both renders
+  - 'SC-01 (both): a dashed ''Decision level'' plotLine at 0.5 V is a threshold line
+    the basic variant excludes → remove it. Likely cause: yAxis.plotLines.'
+  - 'SC-02 (both): density is shown only by stacking one green at 0.09 opacity, not
+    by the density heatmap coloring with a sequential colormap the Notes ask for →
+    bin the traces and color by count with imprint_seq (t.seqFields). Likely cause:
+    one line series per trace with fixed color/opacity.'
+  - 'VQ-03 (dark): #009E73 at 0.09 opacity on #1A1A17 leaves the transition paths
+    dim and the bands muddy → density-ramp coloring that brightens with count. Likely
+    cause: opacity: 0.09 on every line series.'
+  - 'SC-03 (both): y axis hard-coded to -0.25..1.25 while the data spans about 0..1
+    V, leaving empty bands top and bottom → fit the limits to the data. Likely cause:
+    yAxis min: -0.1, max: 1.1 with tick rounding.'
+  - 'Suggestion: 160 traces at 50 samples per UI sit below the Data section''s 200-500
+    traces and 100-200 samples per UI.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct, not pure white.
-      Chrome: Title "eye-diagram-basic · javascript · highcharts · anyplot.ai" in dark ink, clearly readable (~55% plot width). X-axis label "Time (UI)" and Y-axis label "Voltage (V)" readable in inkSoft. Tick labels at 0, 0.5, 1.0, 1.5, 2.0 (time) and -0.25 to 1.25 (voltage) clearly readable. Dashed decision-level plotLine at 0.5V with "Decision level" label visible at right edge.
-      Data: All 160 traces rendered in brand green #009E73 at opacity 0.09 — additive blending builds density, forming the characteristic eye pattern with a clear eye opening centered around 0.5–1.5 UI.
-      Legibility verdict: PASS — all text readable against warm off-white background; no light-on-light text.
+      Background: warm off-white #FAF8F1, correct.
+      Chrome: bold dark title, 'Time (UI)' x title with ticks 0-2, 'Voltage (V)' y title with ticks -0.25 to 1.25; light grey grid on both axes; dashed dark 'Decision level' line at 0.5 V labelled at the right. All readable.
+      Data: 160 thin #009E73 lines at 0.09 opacity forming two noisy level bands at ~0.15 and ~0.85 V with crossings at 0 and 1 UI; the eye is open; empty bands below 0 V and above 1 V.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct, not pure black.
-      Chrome: Title and axis labels render in light inkSoft tokens against dark background — clearly readable. Tick labels visible in appropriate light color. Grid lines subtle. Decision level plotLine and label visible.
-      Data: Colors are identical to light render — same brand green #009E73 at same opacity. Eye diagram shape is the same. The dark surface makes the green traces appear slightly more vibrant, which is expected and not a color shift.
-      Legibility verdict: PASS — all chrome correctly theme-adaptive; no dark-on-dark failures detected. Brand green #009E73 reads well on the dark surface.
+      Background: warm near-black #1A1A17, correct.
+      Chrome: light title, axis titles and ticks, subtle grid, light dashed decision line and label; no dark-on-dark text.
+      Data: same green lines at 0.09 opacity, identical hue to light; on the dark surface the bands read dim and the transition paths are faint.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -61,136 +57,121 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 22px, axis 16px, ticks 14px,
-          annotation 12px); well-proportioned in both renders; both themes fully legible
+        comment: Title 22px, axis 16px, ticks 14px, plotLine label 12px; readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text elements; decision level label at right edge
-          is clear of other annotations
+        comment: No text collisions
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: 160 traces at opacity 0.09 build excellent density; eye opening clearly
-          visible in both renders; density-appropriate for eye diagram
+        passed: false
+        comment: 'Dark render: #009E73 at 0.09 opacity on near-black leaves transition
+          paths dim (defect line)'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single brand green (#009E73) is colorblind-safe; decision level uses
-          neutral inkSoft; no red-green issues
+        comment: Single brand green; CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; eye diagram fills landscape canvas well with
-          balanced margins; no elements clipped
+        comment: Plot fills the canvas; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Time (UI) and Voltage (V) — both descriptive with units
+        comment: '''Time (UI)'', ''Voltage (V)'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: All traces use palette[0]=#009E73; transparent background (page surface
-          shows through); theme-adaptive chrome tokens used throughout; identical
-          data colors in both renders
+        comment: 'Brand green #009E73, correct surfaces and theme chrome'
     design_excellence:
-      score: 14
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: 'Strong design: density heatmap via opacity blending is a sophisticated
-          technique above library defaults; brand green at 0.09 opacity creates a
-          professional publication-quality look'
+        comment: Style-guide baseline
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: 'Good refinement: marker disabled, turboThreshold for large datasets,
-          states.inactive.opacity for no greying, enableMouseTracking off, no legend
-          for single-concept viz'
+        comment: Default grid on both axes; nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: 'Good storytelling: density naturally shows signal concentration;
-          decision level annotation at 0.5V guides interpretation; eye opening is
-          the visual focal point'
+        comment: Decision-level line is an excluded addition and earns no credit
     spec_compliance:
-      score: 14
+      score: 12
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: 'Correct eye diagram: overlapping semi-transparent NRZ signal traces
-          forming characteristic eye shape'
+        passed: false
+        comment: Eye diagram, but a dashed 'Decision level' plotLine at 0.5 V is a
+          threshold line the basic variant excludes (defect line)
       - id: SC-02
         name: Required Features
         score: 3
         max: 4
-        passed: true
-        comment: Density visualization, correct axis units, sigmoid transitions, noise/jitter
-          simulation all present; trace count (160) is below spec minimum (200); samples/UI
-          (50) below spec (100-200)
+        passed: false
+        comment: 'C2 / Notes density heatmap coloring missing: single-hue opacity
+          stacking, no sequential colormap (defect line)'
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Time [0,2] UI on X, Voltage (V) on Y; all data visible
+        passed: false
+        comment: Y axis hard-coded -0.25..1.25 runs far past the data (~0..1) (defect
+          line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''eye-diagram-basic · javascript · highcharts · anyplot.ai''
-          — correct format; no legend (appropriate for single-color density viz)'
+        comment: Title correct; plotLine labelled; single series
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Shows all 8 NRZ bit patterns; demonstrates jitter (JITTER_SIGMA=0.03),
-          noise (NOISE_SIGMA=0.04), ISI via 3-bit patterns; decision level annotation;
-          eye opening clearly visible
+        comment: All 8 three-bit patterns; noise, jitter and ISI visible
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: PCIe-style high-speed serial link simulation — neutral, scientific,
-          realistic engineering context
+        comment: PCIe-style NRZ link
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: V_HIGH=0.85, V_LOW=0.15 realistic for differential signaling; jitter
-          3% UI and noise 4% amplitude are physically realistic values
+        comment: No check values; checked noise 0.04 V on 0.7 V swing and jitter 0.03
+          UI
     code_quality:
       score: 10
       max: 10
@@ -200,57 +181,58 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'RNG helpers (rand/randn) are necessary for browser determinism;
-          linear flow: RNG → params → data loop → chart config'
+        comment: Short rand/randn helpers, linear flow
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG with _seed=42 — fully deterministic in browser (no
-          Math.random)
+        comment: Seeded LCG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; only window.ANYPLOT_TOKENS used — correct for Highcharts
-          harness
+        comment: No imports
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, well-named constants; logical structure; domain-appropriate
-          comments (PCIe, NRZ); no over-engineering
+        comment: Appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct Highcharts.chart('container'); animation:false; no explicit
-          width/height; credits disabled; harness handles PNG output
+        comment: Highcharts.chart('container'), animation off
     library_mastery:
-      score: 8
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Expertly uses plotLines for reference annotations, plotOptions.series
-          for global config, states.inactive.opacity, turboThreshold — all idiomatic
-          Highcharts patterns
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Uses Highcharts-specific plotLines API with labeled decision boundary,
-          states management to prevent series greying, turboThreshold for large datasets
-          — some distinctive features; core density technique is library-agnostic
+        comment: One line series per trace; default
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: true
+        comment: plotLines is used for an excluded addition; no credit
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  last_kept:
+    pr: 21432
+    code: criterion_below
+    note: '#21432 was kept because it scored below the live version''s re-score on
+      these criteria: SC-04 2 < 3: Title correct; the density color ramp has no color
+      bar (defect line); CQ-04 1 < 2: Hand-written ramp interpolation (lines 88-99)
+      that colorAxis.stops computes (defect line). Do not score lower than the live
+      version on them.'
 impl_tags:
   dependencies: []
   techniques:
