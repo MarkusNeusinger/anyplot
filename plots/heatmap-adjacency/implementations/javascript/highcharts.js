@@ -1,251 +1,196 @@
 // anyplot.ai
 // heatmap-adjacency: Network Adjacency Matrix Heatmap
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 90/100 | Created: 2026-09-05
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-14
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: co-authorship network across five university research labs ------
-// The core Highcharts bundle has no heatmap/colorAxis module loaded, so the
-// matrix is drawn cell-by-cell with the SVG renderer, same as any other
-// vector shape Highcharts can draw natively.
+// Columns: set these to your data's column names
+const SOURCE = 'Researcher A'; // role: source
+const TARGET = 'Researcher B'; // role: target
+const WEIGHT = 'Joint papers'; // role: weight
+
+// Data: co-authorship network across five university research labs, one row per
+// directed pair of an undirected edge (both directions listed)
 const LABS = ['Neuroscience', 'Robotics', 'Genomics', 'Climate Science', 'Materials Science'];
-const LAB_SIZE = 8;
-const N = LABS.length * LAB_SIZE; // 40 researchers total across five labs
-const labOf = (i) => Math.floor(i / LAB_SIZE);
-const NODE_NAMES = Array.from({ length: N }, (_, i) => `${LABS[labOf(i)].slice(0, 2).toUpperCase()}${(i % LAB_SIZE) + 1}`);
-
-// Deterministic LCG — the browser has no seeded RNG.
-let seed = 42;
-function rand() {
-  seed = (seed * 1103515245 + 12345) & 0x7fffffff;
-  return seed / 0x7fffffff;
+function makeLcg(seed) {
+  let s = seed;
+  return () => {
+    s = (s * 1103515245 + 12345) & 0x7fffffff;
+    return s / 0x7fffffff;
+  };
 }
-
-// Nodes are already ordered by lab (cluster) so the block-diagonal structure
-// is visible without a separate reordering step. Intra-lab pairs collaborate
-// far more often and more deeply than cross-lab pairs, which is what produces
-// the dense diagonal blocks against a sparse off-diagonal background.
-const WEIGHT = Array.from({ length: N }, () => new Array(N).fill(0));
-for (let i = 0; i < N; i++) {
-  for (let j = i + 1; j < N; j++) {
-    const sameLab = labOf(i) === labOf(j);
-    const edgeProbability = sameLab ? 0.6 : 0.07;
-    if (rand() < edgeProbability) {
-      const maxPapers = sameLab ? 12 : 4;
-      const papers = 1 + Math.round(rand() * (maxPapers - 1));
-      WEIGHT[i][j] = papers;
-      WEIGHT[j][i] = papers; // undirected graph — fill both triangles
+const rand = makeLcg(42);
+const people = LABS.flatMap((lab) =>
+  Array.from({ length: 8 }, (_, k) => ({ name: `${lab} ${k + 1}`, lab }))
+);
+const rows = [];
+for (let i = 0; i < people.length; i++) {
+  for (let j = i + 1; j < people.length; j++) {
+    const sameLab = people[i].lab === people[j].lab;
+    if (rand() < (sameLab ? 0.6 : 0.07)) {
+      const papers = 1 + Math.round(rand() * ((sameLab ? 12 : 4) - 1));
+      rows.push({ [SOURCE]: people[i].name, [TARGET]: people[j].name, [WEIGHT]: papers });
+      rows.push({ [SOURCE]: people[j].name, [TARGET]: people[i].name, [WEIGHT]: papers });
     }
   }
 }
-// Diagonal (self-pairs) carries no meaning; it is hatched (see drawAll) to
-// disambiguate "not applicable" from a genuine zero-weight absent edge.
+const data = rows;
 
-let maxWeight = 0;
-WEIGHT.forEach((row) => row.forEach((w) => { if (w > maxWeight) maxWeight = w; }));
+// Plot: nodes ordered by lab (cluster) so the block-diagonal structure shows
+// A node's lab is its name without the trailing member number
+const edges = data.filter((d) => d[SOURCE] != null && d[TARGET] != null && d[WEIGHT] != null);
+const labOf = (name) => String(name).replace(/\s+\d+$/, '');
+const labByNode = new Map(edges.flatMap((d) => [[d[SOURCE], labOf(d[SOURCE])], [d[TARGET], labOf(d[TARGET])]]));
+const labOrder = [...new Set(labByNode.values())];
+const nodes = [...labByNode.keys()].sort(
+  (a, b) => labOrder.indexOf(labByNode.get(a)) - labOrder.indexOf(labByNode.get(b)) || a.localeCompare(b, undefined, { numeric: true })
+);
+const N = nodes.length;
+const index = new Map(nodes.map((name, i) => [name, i]));
+const weightOf = new Map(edges.map((d) => [`${index.get(d[SOURCE])},${index.get(d[TARGET])}`, d[WEIGHT]]));
+const weights = edges.map((d) => d[WEIGHT]);
+const minWeight = Math.min(...weights);
+const maxWeight = Math.max(...weights);
 
-// --- Color: imprint_seq — single-polarity data (joint-paper count >= 0) ----
+// Lab blocks as [lab, first row, row count] along the node order
+const blocks = labOrder
+  .map((lab) => {
+    const members = nodes.map((n, i) => (labByNode.get(n) === lab ? i : -1)).filter((i) => i >= 0);
+    return { lab, start: members[0], size: members.length };
+  })
+  .filter((b) => b.size > 0);
+
+// imprint_seq fields ramp: interpolate the theme's [position, hex] stops
 function hexToRgb(hex) {
-  return [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
-}
-const SEQ_LO = hexToRgb(t.seq[0]); // #009E73
-const SEQ_HI = hexToRgb(t.seq[1]); // #4467A3
-function lerp(a, b, f) {
-  return a + (b - a) * f;
+  return [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16));
 }
 function weightFill(w) {
-  if (w === 0) return t.elevatedBg; // absent edge — distinct from the color scale
-  const f = w / maxWeight;
-  const [red, green, blue] = [lerp(SEQ_LO[0], SEQ_HI[0], f), lerp(SEQ_LO[1], SEQ_HI[1], f), lerp(SEQ_LO[2], SEQ_HI[2], f)];
-  return `rgb(${Math.round(red)},${Math.round(green)},${Math.round(blue)})`;
+  const f = maxWeight === minWeight ? 0 : (w - minWeight) / (maxWeight - minWeight);
+  const stops = t.seqFields;
+  let k = 1;
+  while (k < stops.length - 1 && f > stops[k][0]) k++;
+  const [p0, c0] = stops[k - 1];
+  const [p1, c1] = stops[k];
+  const u = Math.min(1, Math.max(0, (f - p0) / (p1 - p0)));
+  const [a, b] = [hexToRgb(c0), hexToRgb(c1)];
+  return `rgb(${a.map((v, c) => Math.round(v + (b[c] - v) * u)).join(',')})`;
 }
 
-// --- Title (fontsize scaled off the 67-char baseline) -----------------------
+// Title: font size scaled off the 67-char baseline
 const TITLE_TEXT = 'Co-authorship Network by Lab · heatmap-adjacency · javascript · highcharts · anyplot.ai';
 const TITLE_FS = Math.max(Math.round(22 * Math.min(1, 67 / TITLE_TEXT.length)), 14);
 
-// Fixed chart geometry (square canvas, harness-guaranteed 1200x1200 CSS px) —
-// a single source of truth for the margin, the grid, and the invisible hover
-// layer below, so everything lines up without a runtime resync. A fixed
-// column is reserved to the right of the grid for the colorbar + its labels
-// so long strings like "Joint papers" never run past the canvas edge.
-const CHART_MARGIN = [130, 10, 175, 150]; // [top, right, bottom, left]
-const COLORBAR_COLUMN = 200;
+// The plot area is exactly the square matrix; margins hold titles, labels and the colorbar
 const size = window.ANYPLOT_SIZE;
-const gridSpan = Math.min(
-  size.width - CHART_MARGIN[1] - CHART_MARGIN[3] - COLORBAR_COLUMN,
-  size.height - CHART_MARGIN[0] - CHART_MARGIN[2]
-);
+const MARGIN = { top: 110, right: 180, left: 190 };
+const gridSpan = size.width - MARGIN.left - MARGIN.right;
 const CELL = gridSpan / N;
-const MARKER_RADIUS = Math.max(CELL / 2 - 1, 2);
 
-const drawn = [];
-function clearDrawn() {
-  drawn.forEach((el) => {
-    try {
-      el.destroy();
-    } catch (_err) {
-      // already removed
-    }
-  });
-  drawn.length = 0;
-}
-
-function drawAll() {
-  const chart = this;
-  clearDrawn();
-  const r = chart.renderer;
-  const gridLeft = chart.plotLeft + (chart.plotWidth - COLORBAR_COLUMN - gridSpan) / 2;
-  const gridTop = chart.plotTop + (chart.plotHeight - gridSpan) / 2;
-
-  // Matrix cells — full N x N grid, both triangles filled (undirected graph).
-  // Diagonal (self-pair) cells get a hatch overlay so "not applicable" reads
-  // as visually distinct from a genuine zero-weight absent edge.
-  for (let row = 0; row < N; row++) {
-    for (let col = 0; col < N; col++) {
-      const w = WEIGHT[row][col];
-      const x = gridLeft + col * CELL;
-      const y = gridTop + row * CELL;
-      drawn.push(
-        r
-          .rect(x + 0.5, y + 0.5, CELL - 1, CELL - 1, 0)
-          .attr({ fill: weightFill(w), stroke: 'none', zIndex: 2 })
-          .add()
-      );
-      if (row === col) {
-        const pad = Math.max(CELL * 0.15, 1);
-        drawn.push(
-          r.path(['M', x + pad, y + pad, 'L', x + CELL - pad, y + CELL - pad]).attr({ stroke: t.inkSoft, 'stroke-width': 1, opacity: 0.4, zIndex: 3 }).add()
-        );
-        drawn.push(
-          r.path(['M', x + CELL - pad, y + pad, 'L', x + pad, y + CELL - pad]).attr({ stroke: t.inkSoft, 'stroke-width': 1, opacity: 0.4, zIndex: 3 }).add()
-        );
-      }
-    }
-  }
-
-  // Block-boundary dividers between labs — thicker lines so the cluster
-  // structure the node ordering encodes is immediately legible.
-  for (let b = 1; b < LABS.length; b++) {
-    const pos = gridLeft + b * LAB_SIZE * CELL;
-    drawn.push(
-      r.path(['M', pos, gridTop, 'L', pos, gridTop + gridSpan]).attr({ stroke: t.inkSoft, 'stroke-width': 1.5, zIndex: 3 }).add()
-    );
-    const posY = gridTop + b * LAB_SIZE * CELL;
-    drawn.push(
-      r.path(['M', gridLeft, posY, 'L', gridLeft + gridSpan, posY]).attr({ stroke: t.inkSoft, 'stroke-width': 1.5, zIndex: 3 }).add()
-    );
-  }
-  // Outer frame around the full matrix.
-  drawn.push(
-    r.rect(gridLeft, gridTop, gridSpan, gridSpan).attr({ fill: 'none', stroke: t.inkSoft, 'stroke-width': 1.5, zIndex: 3 }).add()
-  );
-
-  // Sparse tick marks halfway through each block — full per-node labels would
-  // crowd a 40x40 grid, but a light mid-block tick gives orientation within
-  // each lab's rows/columns without adding text.
-  for (let i = LAB_SIZE / 2; i < N; i += LAB_SIZE) {
-    const x = gridLeft + i * CELL;
-    drawn.push(r.path(['M', x, gridTop + gridSpan, 'L', x, gridTop + gridSpan + 6]).attr({ stroke: t.grid, 'stroke-width': 1, zIndex: 2 }).add());
-    const y = gridTop + i * CELL;
-    drawn.push(r.path(['M', gridLeft - 6, y, 'L', gridLeft, y]).attr({ stroke: t.grid, 'stroke-width': 1, zIndex: 2 }).add());
-  }
-
-  // Lab labels centered on each block — per-node tick labels would crowd a
-  // 40x40 grid, so only the group boundaries are labeled (x below, y left).
-  LABS.forEach((lab, b) => {
-    const center = gridLeft + (b + 0.5) * LAB_SIZE * CELL;
-    drawn.push(
-      r.text(lab, center, gridTop + gridSpan + 34).attr({ align: 'center', zIndex: 2 }).css({ color: t.inkSoft, fontSize: '16px', fontWeight: '500' }).add()
-    );
-    const centerY = gridTop + (b + 0.5) * LAB_SIZE * CELL;
-    drawn.push(
-      r
-        .text(lab, gridLeft - 14, centerY + 5)
-        .attr({ align: 'right', zIndex: 2 })
-        .css({ color: t.inkSoft, fontSize: '16px', fontWeight: '500' })
-        .add()
-    );
-  });
-
-  // Vertical colorbar in the freed right margin.
-  const barLeft = gridLeft + gridSpan + 34;
-  const barTop = gridTop;
-  const barWidth = 22;
-  const barHeight = gridSpan;
-  const segments = 50;
-  const segH = barHeight / segments;
-  for (let i = 0; i < segments; i++) {
-    const w = maxWeight - ((maxWeight * i) / (segments - 1));
-    drawn.push(r.rect(barLeft, barTop + i * segH, barWidth, segH + 0.5).attr({ fill: weightFill(Math.max(w, 0.01)), zIndex: 2 }).add());
-  }
-  drawn.push(r.rect(barLeft, barTop, barWidth, barHeight).attr({ fill: 'none', stroke: t.inkSoft, 'stroke-width': 1, zIndex: 3 }).add());
-  [
-    [maxWeight, 0],
-    [1, 1],
-  ].forEach(([w, frac]) => {
-    drawn.push(
-      r.text(String(w), barLeft + barWidth + 10, barTop + frac * barHeight + 5).attr({ align: 'left', zIndex: 2 }).css({ color: t.inkSoft, fontSize: '13px' }).add()
-    );
-  });
-  drawn.push(r.text('Joint papers', barLeft, barTop - 16).attr({ align: 'left', zIndex: 2 }).css({ color: t.inkSoft, fontSize: '14px', fontWeight: '500' }).add());
-  // "No collaboration" swatch below the colorbar for the absent-edge fill.
-  const swatchTop = barTop + barHeight + 22;
-  drawn.push(r.rect(barLeft, swatchTop, barWidth, barWidth).attr({ fill: t.elevatedBg, stroke: t.inkSoft, 'stroke-width': 1, zIndex: 3 }).add());
-  drawn.push(
-    r.text('No papers', barLeft + barWidth + 10, swatchTop + barWidth / 2 + 5).attr({ align: 'left', zIndex: 2 }).css({ color: t.inkSoft, fontSize: '13px' }).add()
-  );
-  // "Self-pair" swatch — same hatch pattern drawn on the matrix diagonal, so
-  // the legend disambiguates "not applicable" from a genuine absent edge.
-  const swatch2Top = swatchTop + barWidth + 14;
-  drawn.push(r.rect(barLeft, swatch2Top, barWidth, barWidth).attr({ fill: t.elevatedBg, stroke: t.inkSoft, 'stroke-width': 1, zIndex: 3 }).add());
-  const hp = barWidth * 0.15;
-  drawn.push(
-    r.path(['M', barLeft + hp, swatch2Top + hp, 'L', barLeft + barWidth - hp, swatch2Top + barWidth - hp]).attr({ stroke: t.inkSoft, 'stroke-width': 1, opacity: 0.4, zIndex: 3 }).add()
-  );
-  drawn.push(
-    r.path(['M', barLeft + barWidth - hp, swatch2Top + hp, 'L', barLeft + hp, swatch2Top + barWidth - hp]).attr({ stroke: t.inkSoft, 'stroke-width': 1, opacity: 0.4, zIndex: 3 }).add()
-  );
-  drawn.push(
-    r.text('Self-pair (n/a)', barLeft + barWidth + 10, swatch2Top + barWidth / 2 + 5).attr({ align: 'left', zIndex: 2 }).css({ color: t.inkSoft, fontSize: '13px' }).add()
-  );
-}
-
-// Invisible scatter layer aligned to each cell so hovering exposes a real
-// Highcharts tooltip — the core bundle has no heatmap/colorAxis module, but a
-// matched-axis scatter series recovers native hover interactivity without
-// disturbing the hand-drawn matrix above it.
-const cellPoints = [];
+const cells = [];
 for (let row = 0; row < N; row++) {
   for (let col = 0; col < N; col++) {
-    cellPoints.push({ x: col, y: row, papers: WEIGHT[row][col], from: NODE_NAMES[row], to: NODE_NAMES[col] });
+    const papers = weightOf.get(`${row},${col}`) ?? 0;
+    cells.push({
+      x: col,
+      y: row,
+      color: papers > 0 ? weightFill(papers) : t.elevatedBg,
+      papers,
+      from: nodes[row],
+      to: nodes[col],
+    });
   }
+}
+
+// Decorations drawn once the chart exists: hatch, dividers, lab labels, colorbar, legend
+function decorate() {
+  const r = this.renderer;
+  const gridLeft = this.plotLeft;
+  const gridTop = this.plotTop;
+  const text = (str, x, y, attrs, css) => r.text(str, x, y).attr({ zIndex: 5, ...attrs }).css({ color: t.inkSoft, ...css }).add();
+  const line = (x1, y1, x2, y2, color, width, opacity = 1) =>
+    r.path(['M', x1, y1, 'L', x2, y2]).attr({ stroke: color, 'stroke-width': width, opacity, zIndex: 4 }).add();
+  const hatch = (x, y, s, pad) => {
+    line(x + pad, y + pad, x + s - pad, y + s - pad, t.inkSoft, 1, 0.4);
+    line(x + s - pad, y + pad, x + pad, y + s - pad, t.inkSoft, 1, 0.4);
+  };
+
+  // Self-pairs on the diagonal are not applicable: hatch them
+  for (let i = 0; i < N; i++) hatch(gridLeft + i * CELL, gridTop + i * CELL, CELL, CELL * 0.15);
+
+  // Block dividers and frame
+  blocks.slice(1).forEach((b) => {
+    line(gridLeft + b.start * CELL, gridTop, gridLeft + b.start * CELL, gridTop + gridSpan, t.inkSoft, 1.5);
+    line(gridLeft, gridTop + b.start * CELL, gridLeft + gridSpan, gridTop + b.start * CELL, t.inkSoft, 1.5);
+  });
+  r.rect(gridLeft, gridTop, gridSpan, gridSpan).attr({ fill: 'none', stroke: t.inkSoft, 'stroke-width': 1.5, zIndex: 4 }).add();
+
+  // Lab names at the block centers (per-node labels would crowd 40 rows)
+  blocks.forEach((b) => {
+    const center = (b.start + b.size / 2) * CELL;
+    line(gridLeft + center, gridTop + gridSpan, gridLeft + center, gridTop + gridSpan + 6, t.inkSoft, 1);
+    line(gridLeft - 6, gridTop + center, gridLeft, gridTop + center, t.inkSoft, 1);
+    text(b.lab, gridLeft + center, gridTop + gridSpan + 30, { align: 'center' }, { fontSize: '16px', fontWeight: '500' });
+    text(b.lab, gridLeft - 14, gridTop + center + 5, { align: 'right' }, { fontSize: '16px', fontWeight: '500' });
+  });
+
+  // Axis titles
+  text('Researcher (grouped by lab)', gridLeft + gridSpan / 2, gridTop + gridSpan + 62, { align: 'center' }, { fontSize: '16px' });
+  const yTitleX = 22;
+  const yTitleY = gridTop + gridSpan / 2;
+  text('Researcher (grouped by lab)', yTitleX, yTitleY, { align: 'center', rotation: -90, rotationOriginX: yTitleX, rotationOriginY: yTitleY }, { fontSize: '16px' });
+
+  // Vertical colorbar to the right of the matrix
+  const barLeft = gridLeft + gridSpan + 30;
+  const barWidth = 22;
+  const segments = 60;
+  const segH = gridSpan / segments;
+  for (let i = 0; i < segments; i++) {
+    const w = maxWeight - ((maxWeight - minWeight) * i) / (segments - 1);
+    r.rect(barLeft, gridTop + i * segH, barWidth, segH + 0.5).attr({ fill: weightFill(w), zIndex: 3 }).add();
+  }
+  r.rect(barLeft, gridTop, barWidth, gridSpan).attr({ fill: 'none', stroke: t.inkSoft, 'stroke-width': 1, zIndex: 4 }).add();
+  [minWeight, Math.round((minWeight + maxWeight) / 2), maxWeight].forEach((w) => {
+    const y = gridTop + ((maxWeight - w) / (maxWeight - minWeight)) * gridSpan;
+    line(barLeft + barWidth, y, barLeft + barWidth + 5, y, t.inkSoft, 1);
+    text(String(w), barLeft + barWidth + 9, y + 5, { align: 'left' }, { fontSize: '14px' });
+  });
+  text(WEIGHT, barLeft, gridTop - 16, { align: 'left' }, { fontSize: '15px', fontWeight: '500' });
+
+  // Legend swatches for the two non-weighted states
+  const swatch = (top, label, hatched) => {
+    r.rect(barLeft, top, barWidth, barWidth).attr({ fill: t.elevatedBg, stroke: t.inkSoft, 'stroke-width': 1, zIndex: 3 }).add();
+    if (hatched) hatch(barLeft, top, barWidth, barWidth * 0.15);
+    text(label, barLeft + barWidth + 9, top + barWidth / 2 + 5, { align: 'left' }, { fontSize: '14px' });
+  };
+  swatch(gridTop + gridSpan + 20, 'No papers', false);
+  swatch(gridTop + gridSpan + 20 + barWidth + 12, 'Self-pair (n/a)', true);
 }
 
 Highcharts.chart('container', {
+  palette: { colorScheme: t.theme },
   chart: {
     backgroundColor: 'transparent',
     animation: false,
     style: { fontFamily: 'inherit' },
-    margin: CHART_MARGIN,
-    events: { load: drawAll, redraw: drawAll },
+    margin: [MARGIN.top, MARGIN.right, size.height - MARGIN.top - gridSpan, MARGIN.left],
+    events: { load: decorate },
   },
   credits: { enabled: false },
+  colors: t.palette,
   title: {
     text: TITLE_TEXT,
     style: { color: t.ink, fontSize: TITLE_FS + 'px', fontWeight: '600' },
   },
   subtitle: {
-    text: '40 researchers across five labs, ordered by lab to expose block-diagonal collaboration clusters',
+    text: `${N} researchers across ${blocks.length} labs, ordered by lab to expose block-diagonal collaboration clusters`,
     style: { color: t.inkSoft, fontSize: '14px' },
   },
   xAxis: { visible: false, min: -0.5, max: N - 0.5 },
-  yAxis: { visible: false, gridLineWidth: 0, min: -0.5, max: N - 0.5, reversed: true },
+  yAxis: { visible: false, gridLineWidth: 0, min: -0.5, max: N - 0.5, reversed: true, startOnTick: false, endOnTick: false },
   legend: { enabled: false },
   tooltip: {
-    enabled: true,
     backgroundColor: t.elevatedBg,
     borderColor: t.inkSoft,
     borderRadius: 6,
@@ -253,29 +198,18 @@ Highcharts.chart('container', {
     formatter: function () {
       const p = this.point;
       if (p.from === p.to) return `<b>${p.from}</b><br/>Self-pair — not applicable`;
-      return p.papers > 0 ? `<b>${p.from} ↔ ${p.to}</b><br/>${p.papers} joint paper${p.papers === 1 ? '' : 's'}` : `<b>${p.from} ↔ ${p.to}</b><br/>No collaboration`;
+      return p.papers > 0
+        ? `<b>${p.from} ↔ ${p.to}</b><br/>${p.papers} joint paper${p.papers === 1 ? '' : 's'}`
+        : `<b>${p.from} ↔ ${p.to}</b><br/>No collaboration`;
     },
   },
   plotOptions: {
     series: { animation: false },
     scatter: {
-      enableMouseTracking: true,
+      turboThreshold: 0,
       stickyTracking: false,
-      marker: {
-        enabled: true,
-        symbol: 'square',
-        radius: MARKER_RADIUS,
-        fillColor: 'rgba(0,0,0,0.001)',
-        lineWidth: 0,
-        states: { hover: { enabled: false } },
-      },
+      marker: { enabled: true, symbol: 'square', radius: CELL / 2 - 0.5, lineWidth: 0, states: { hover: { enabled: false } } },
     },
   },
-  series: [
-    {
-      type: 'scatter',
-      name: 'Collaboration',
-      data: cellPoints,
-    },
-  ],
+  series: [{ type: 'scatter', name: 'Collaboration', data: cells }],
 });

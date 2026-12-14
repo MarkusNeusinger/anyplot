@@ -2,9 +2,9 @@ library: highcharts
 language: javascript
 specification_id: gauge-activity-rings
 created: '2026-06-14T20:40:36Z'
-updated: '2026-12-14T22:23:10Z'
+updated: '2026-12-14T22:31:51Z'
 generated_by: claude-sonnet
-workflow_run: 49406744539
+workflow_run: 49408152239
 issue: 8648
 language_version: 22.23.5
 library_version: 13.1.1
@@ -12,53 +12,45 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/gauge-act
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/gauge-activity-rings/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/gauge-activity-rings/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/gauge-activity-rings/javascript/highcharts/plot-dark.html
-quality_score: 76
+quality_score: 85
 review:
   strengths:
-  - 'Every activity-ring property is present: thick arcs from 12 o''clock sweeping
-    clockwise with rounded caps, a full-circle track in each ring''s own color behind
-    every arc, concentric true circles ordered Move/Exercise/Stand outside-in with
-    equal stroke and gap'
+  - 'Every activity-ring property is present: arcs from 12 o''clock sweeping clockwise
+    with rounded ends, a full-circle track in each ring''s own color, true concentric
+    circles ordered Move/Exercise/Stand outside-in with equal stroke and gap'
+  - 'The library draws the data: each ring is a pair of core pie series (full track
+    plus progress slice) sized with size/innerSize, and pie borderRadius ''50%'' produces
+    the rounded ends'
+  - The ring block fills the square canvas, with the legend directly below and the
+    headline inside the innermost ring
   - Track opacity tuned per theme (0.18 light, 0.25 dark) so the remaining progress
-    reads on both surfaces while data colors stay identical
-  - Two-level legend (bold metric over 'value/goal unit · percent') plus a 46px center
-    headline gives the exact numbers at a glance
-  - Data block follows the adaptable role-constant layout; units and percentages derive
-    from the records
-  - Color scheme pinned with palette.colorScheme, so the HTML does not follow the
-    viewer's OS dark mode
+    reads on both surfaces while the ring colors stay identical
+  - Color scheme pinned with palette.colorScheme and ring geometry derived from the
+    number of records, so other data adapts without edits
   weaknesses:
-  - 'VQ-05 (both): the ring block spans only about 57% of the canvas width (radius
-    about 318 of 1200 CSS px), leaving wide empty bands between the subtitle and the
-    rings and below the legend → outer radius about 0.33-0.36 of the width so the
-    rings and legend fill the square (about +20%). Likely cause: maxR = Math.min(W
-    * 0.265, ...) at line 48 caps the radius by width.'
-  - 'CQ-01 (code): line 39 `function drawRings(chart)`, called from chart.events.render,
-    holds the whole plot (all rings, tracks, the center headline and the legend) →
-    draw at the top level or let a series carry the data. Likely cause: a callback
-    that holds the whole chart.'
-  - 'LM-01 (code): the file draws the data — lines 78, 89, 123 draw every ring, track
-    and legend key with chart.renderer beside an empty `series: []` (line 165) → let
-    a Highcharts series take the values; the core bundle has no gauge/solidgauge (highcharts-more
-    is not loaded), so a core series such as a pie/variable donut per ring is the
-    route to look at. Likely cause: renderer-only drawing.'
-  - 'Suggestion: draw the center headline and legend as part of the chart chrome rather
-    than ad hoc renderer text.'
+  - 'CQ-01 (code): line 37 `const ringSeries = (d, i) => {...}`, called through data.flatMap,
+    holds each ring''s whole drawing (track series, progress series, geometry, colors
+    and legend name) → build the series in a loop or an inline .map arrow at the top
+    level of the series option. Likely cause: a named per-ring series builder.'
+  - 'Suggestion: the ''Daily fitness goal completion'' caption sits alone in the bottom-left
+    corner; centring it under the legend would tie it to the chart.'
+  - 'Suggestion: the legend detail reads ''kcal ·70%'' with a space only before the
+    dot; ''kcal · 70%'' would read evenly.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1.
-      Chrome: title 'gauge-activity-rings · javascript · highcharts · anyplot.ai' (22px dark ink), subtitle 'Daily fitness goal completion' in soft ink, center '70%' 46px bold over 'Move goal'; all readable.
-      Data: Move #009E73 outer (70%), Exercise #C475FD middle (83%), Stand #4467A3 inner (75%) — thick arcs from 12 o'clock clockwise with rounded caps over faint same-hue tracks; legend below with color dots, bold names and 14px 'value/goal unit · percent' lines. First series is #009E73. The ring block uses about 57% of the canvas width with wide empty bands above and below.
+      Background: warm off-white #FAF8F1, square 2400x2400.
+      Chrome: title 'gauge-activity-rings · javascript · highcharts · anyplot.ai' in dark ink at top center; center headline '70%' (46px bold) over 'Move goal'; one-line legend below the rings ('Move 420/600 kcal ·70%', 'Exercise 25/30 min ·83%', 'Stand 9/12 hr ·75%', bold names); caption 'Daily fitness goal completion' at the bottom left. All readable.
+      Data: three thick concentric rings filling about 85% of the width: Move #009E73 outermost (70%), Exercise #C475FD (83%), Stand #4467A3 innermost (75%), each starting at 12 o'clock and sweeping clockwise with rounded ends over a faint same-hue track. First series is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and headline in light ink, subtitle, caption and legend in soft light grey; no dark-on-dark text.
-      Data: ring colors identical to the light render; tracks at 25% opacity show as dark green/purple/navy bands, clearly visible.
+      Chrome: title in light ink, headline, legend and caption in soft light grey; no dark-on-dark text.
+      Data: ring colors identical to the light render; tracks at 25% opacity show as dark green, plum and navy bands, clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -66,52 +58,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'Title 22px, subtitle 14px, headline 46px, legend names and details
-          14px: all at or above the reference and readable in both themes.'
+        comment: 'Title 22px, legend 14px, center headline 46px over a 14px label,
+          caption 14px: all set explicitly and readable in both themes.'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or rings; center headline sits well inside
-          the innermost ring; legend clear of the outer ring.
+        comment: No text collides with text or rings; the headline sits inside the
+          innermost ring and the legend is clear of the outer ring.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Thick arcs, rounded caps and faint tracks all clearly visible in
-          both themes; legend dots match the ring colors.
+        comment: Thick arcs, rounded ends and faint tracks clearly visible in both
+          themes; legend dots match the ring colors.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green / lavender / blue are distinct in lightness and hue; no red-green-only
+        comment: Green, lavender and blue differ in hue and lightness; no red-green-only
           signal.
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Square canvas, nothing cut off, but the ring block spans only about
-          57% of the canvas width with wide empty bands above the rings and below
-          the legend (defect line).
+        passed: true
+        comment: Square canvas; the ring block spans about 85% of the width, nothing
+          cut off, legend directly below.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'N/A: no axes for a radial progress chart; mandated title plus a
-          descriptive subtitle.'
+        comment: 'N/A: a radial progress chart has no axes; mandated title present.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Move #009E73, Exercise #C475FD, Stand #4467A3 in canonical Imprint
-          order; tracks are each ring''s own color at low opacity; backgrounds #FAF8F1
-          / #1A1A17; chrome theme-correct in both renders.'
+          order, identical in both renders; tracks are each ring''s color at low opacity;
+          backgrounds #FAF8F1 / #1A1A17.'
     design_excellence:
       score: 10
       max: 20
@@ -121,17 +111,17 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Beyond the baseline: two-level legend typography (bold metric name
-          over value/goal/unit/percent detail) and a 46px bold headline over a soft
-          caption; restrained palette use.'
+        comment: 'Beyond the baseline: legend entries pair a bold metric name with
+          value/goal/unit/percent detail, and a 46px bold headline sits over a soft
+          14px label.'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
         comment: 'Beyond the baseline: track opacity tuned per theme (0.18 light /
-          0.25 dark) so the remaining progress reads on both surfaces; consistent
-          ring gap of 30% of the stroke width.'
+          0.25 dark) and ring geometry derived from the ring count with a gap of 25%
+          of the stroke.'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -149,31 +139,30 @@ review:
         max: 5
         passed: true
         comment: 'Concentric radial progress arcs from 12 o''clock, clockwise, rounded
-          caps: correct type.'
+          ends over full tracks: correct type.'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and ''A good version shows'' bullets met: thick arcs from
-          the top (C1), faint full-circle tracks (C2), concentric true circles outer-to-inner
-          with equal stroke and gaps (C3), distinct colors with a legend and a center
-          headline inside the innermost ring (C4); C5 does not apply to this data
-          (no metric reaches its goal).'
+        comment: C1 arcs from the top with rounded ends, C2 faint full tracks visible
+          in both themes, C3 true concentric circles outer-to-inner with equal stroke
+          and gap, C4 legend plus a headline inside the innermost ring; C5 does not
+          apply (no metric reaches its goal), and the sweep is clamped at 1 in code.
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'Sweeps match value/goal: Move 70% (~252 deg), Exercise 83% (~300
-          deg), Stand 75% (270 deg, ends at 9 o''clock).'
+        comment: Arc ends read about 252 deg (Move 70%), 300 deg (Exercise 83%) and
+          270 deg (Stand 75%) clockwise from the top.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'gauge-activity-rings · javascript · highcharts · anyplot.ai'
-          correct; legend maps every ring color to its metric name.
+        comment: Title 'gauge-activity-rings · javascript · highcharts · anyplot.ai';
+          legend maps every ring color to its metric name.
     data_quality:
       score: 15
       max: 15
@@ -183,9 +172,9 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows multiple rings of different completion, tracks, caps and a
-          summary; the over-goal case is conditional and the chosen data does not
-          meet it.
+        comment: Three rings at different completions with tracks, rounded ends and
+          a headline; the over-goal case is conditional and the data does not meet
+          it.
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -197,20 +186,19 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: 420/600 = 70%, 25/30 = 83%, 9/12 = 75% in the legend and
-          in the arc sweeps; goals 600 kcal, 30 min, 12 hr are credible.'
+        comment: 'Checked: 420/600 = 70%, 25/30 = 83%, 9/12 = 75% in the legend, the
+          headline and the arc sweeps; goals are credible.'
     code_quality:
-      score: 7
+      score: 9
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 0
+        score: 2
         max: 3
         passed: false
-        comment: 'drawRings() (line 39) is a render-event callback that holds the
-          whole plot: every ring, track, the center headline and the legend (defect
-          line).'
+        comment: The named ringSeries() (line 37) holds each ring's whole drawing,
+          track and progress series (defect line).
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -228,48 +216,48 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Arc geometry is a short, direct SVG path; no algorithm a core call
-          would compute (the gauge/solidgauge series lives in highcharts-more, which
-          is not loaded).
+        comment: 'Compact: two core pie series per ring, no hand-drawn geometry.'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Highcharts.chart('container', ...), animation off, square directive;
-          harness writes plot-{theme}.png/.html.
+        comment: Highcharts.chart('container', ...), animation off, colorScheme pinned,
+          square directive; harness writes plot-{theme}.png/.html.
     library_mastery:
-      score: 0
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 0
+        score: 4
         max: 5
         passed: false
-        comment: 'The file draws the data: no series holds data (series: []), all
-          marks are chart.renderer paths/circles/text (defect line).'
+        comment: 'The library draws the data: concentric core pie series sized with
+          size/innerSize per ring, a series-level legend (legendType: ''series''),
+          and a floating subtitle as the center headline.'
       - id: LM-02
         name: Distinctive Features
-        score: 0
+        score: 2
         max: 5
         passed: false
-        comment: The file draws the data, so no library-mastery credit.
+        comment: Pie borderRadius '50%' turns the sector ends into the rounded caps,
+          and Highcharts.color().setOpacity() derives the tracks from the palette.
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  rendered_at: '2026-12-14T22:19:59Z'
-  drawn_by_file: no_data
+  rendered_at: '2026-12-14T22:28:08Z'
 impl_tags:
   dependencies: []
   techniques:
   - custom-legend
-  - annotations
+  - layer-composition
   - html-export
   patterns:
+  - data-generation
   - iteration-over-groups
   dataprep:
   - normalization
   styling:
-  - minimal-chrome
   - alpha-blending
+  - minimal-chrome
