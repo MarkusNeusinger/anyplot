@@ -12,132 +12,112 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-stack
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-stacked-labeled/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-stacked-labeled/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-stacked-labeled/javascript/highcharts/plot-dark.html
-quality_score: 94
+quality_score: 88
 review:
   strengths:
-  - 'Peak-quarter storytelling layer added: a subtle Imprint-green plotBand highlights
-    the Q4 column, and its stack-total label is bolder, larger, and rendered in brand
-    green — the eye lands on the standout quarter immediately.'
-  - Data-driven subtitle ("Q4 leads at $51M in Hardware — total revenue climbs every
-    quarter") names both the standout quarter and its top contributor, giving the
-    viewer the takeaway without doing mental arithmetic.
-  - Component data now varies naturally (Hardware dips in Q2, Services and Support
-    dip in Q3) instead of uniform quarter-over-quarter growth, better showcasing the
-    stacked-composition aspect of the spec.
-  - Correct idiomatic use of Highcharts' built-in stackLabels with a custom formatter
-    ("$XM") for the mandated total labels, plus plotBands and Highcharts.color().setOpacity()
-    for the peak-highlight treatment.
-  - 'Imprint palette and theme-adaptive chrome remain fully correct in both renders
-    — first series #009E73, canonical order for the rest, identical data colors across
-    themes, no dark-on-dark or light-on-light failures.'
-  - Clean, minimal, fully reproducible code (hardcoded deterministic arrays, no functions/classes)
-    with tuned axis headroom (maxPadding) so total labels never crowd the canvas top.
+  - Native stackLabels with a useHTML formatter draw every total above its stack in
+    one $XM format, readable in both themes
+  - Peak quarter emphasised with an xAxis plotBand and a larger brand-green total
+    label
+  - Theme tokens threaded through title, axes, grid, legend and stack labels
   weaknesses:
-  - Title still renders at roughly 45-48% of the plot width even at the bumped 27px
-    size — below the ~70-85% the style guide expects for this exact mandated title
-    string. Not a legibility problem (fully readable, not clipped), just a proportional
-    nit; a further size bump would close the gap.
-  - The peak-highlight plotBand is very subtle (8% opacity) — effective but easy to
-    miss at a quick glance; a couple points more opacity would make the storytelling
-    emphasis land faster without competing with the data.
-  - Visual refinement (grid, spines, whitespace) is unchanged from the previous attempt
-    — solid but still close to the token-default baseline rather than an exhaustively
-    polished treatment.
+  - 'LM-01 (code): palette.colorScheme is left at its default, so Highcharts'' own
+    defaults (tooltip, borders) follow the viewer''s OS dark-mode setting in the HTML
+    instead of the render''s theme → set palette: { colorScheme: t.theme }. Likely
+    cause: the option is missing from the chart config.'
+  - 'Suggestion: derive the peak quarter and the subtitle''s figures from the data
+    instead of hard-coding the last index and ''Hardware''.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Bold dark-ink title "bar-stacked-labeled · javascript · highcharts · anyplot.ai" centered at top; soft-dark subtitle "Q4 leads at $51M in Hardware — total revenue climbs every quarter"; rotated "Revenue ($M)" y-axis title; soft-dark Q1-Q4 category labels and y-axis ticks (0-140); subtle horizontal gridlines; centered legend with four swatches (Hardware, Software, Services, Support). All fully readable against the light background.
-      Data: Four stacked columns, each built bottom-to-top from Support (ochre #BD8233) → Services (blue #4467A3) → Software (lavender #C475FD) → Hardware (green #009E73, topmost) — first categorical series is confirmed #009E73. Bold total labels sit above each stack ("$97M", "$105M", "$111M", "$130M"); the Q4 label is larger and rendered in brand green, and a soft green-tinted plotBand highlights the Q4 column to draw the eye to the peak quarter.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'bar-stacked-labeled · javascript · highcharts · anyplot.ai' centered at top with a soft subtitle 'Q4 leads at $51M in Hardware — total revenue climbs every quarter'; rotated y-axis title 'Revenue ($M)', ticks 0-140, Q1-Q4 category labels, subtle horizontal grid, centered legend (Hardware, Software, Services, Support). All readable.
+      Data: four stacked columns, Support (ochre) at the bottom, then Services (blue), Software (lavender), Hardware (#009E73) on top; bold ink totals $97M, $105M, $111M above Q1-Q3 and a larger green $130M above Q4, which sits on a pale green highlight band (about 8% opacity).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Same layout with title/subtitle/axis titles/ticks/legend all rendered in light tones (no dark-on-dark anywhere); gridlines still subtly visible.
-      Data: Data colors are pixel-identical to the light render (ochre/blue/lavender/green stack, same $-value total labels, same Q4 green highlight band and green/bold peak label) — only chrome flipped between themes.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, subtitle, axis title, ticks and legend in light ink; grid subtle; no dark-on-dark text.
+      Data: segment colors identical to the light render; totals in light ink, Q4 total in brand green; the Q4 band is a faint dark green tint.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set, fully readable in both themes, no
-          overflow/clipping; title still fills only ~45-48% of plot width vs. the
-          ~70-85% expected for this mandated title format
+        comment: Title 27px bold, axis title 16px, ticks/legend 14px (library-prompt
+          reference sizes); every text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlap anywhere — title, subtitle, axis labels, stack totals,
-          and legend all sit clear of each other
+        comment: 'No collisions: total labels sit clear above each stack, legend clear
+          of the axis'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Column segments and total labels clearly visible and appropriately
-          sized for 4 categories x 4 components
+        comment: Wide columns, legend dots match segment fills in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Distinct hues (green/lavender/blue/ochre) with good contrast, CVD-safe,
-          no red-green-only signal
+        comment: Imprint palette, four well-separated hues; totals also given as text
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Chart fills a healthy majority of the canvas, balanced margins, legend
-          anchored directly below the plot
+        comment: Plot fills the 3200x1800 canvas with balanced margins; nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Y-axis labeled 'Revenue ($M)' with units; category axis is self-explanatory
-          (Q1-Q4)
+        comment: Y-axis 'Revenue ($M)' with unit; Q1-Q4 categories self-explanatory
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, remaining series in canonical Imprint order,
-          identical data colors across themes, correct theme-adaptive chrome and backgrounds'
+        comment: 'Hardware #009E73 first, Imprint order after it; identical data colors
+          in both themes; #FAF8F1 / #1A1A17 surfaces'
     design_excellence:
-      score: 16
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Peak-highlight band, differentiated peak total-label color/size,
-          and rounded bar corners add a clear design layer above the previous attempt's
-          plain token mapping
+        comment: 'Beyond baseline: bold total labels in ink with a larger brand-green
+          total for the peak quarter, rounded column corners, quiet subtitle — a clear
+          typographic hierarchy'
       - id: DE-02
         name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: 'Beyond baseline: headroom tuned with maxPadding 0.14 and endOnTick
+          false, single y grid, tight point/group padding, 10% tinted peak band that
+          stays behind the data'
+      - id: DE-03
+        name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: Subtle single-axis grid, tuned padding/headroom, and a soft alpha-blended
-          highlight band; still close to a well-configured baseline rather than exhaustively
-          polished
-      - id: DE-03
-        name: Data Storytelling
-        score: 6
-        max: 6
-        passed: true
-        comment: Peak band + bolder green total label + data-driven subtitle naming
-          the leading quarter and its top contributor — a clear focal point, viewer
-          sees the insight immediately
+        comment: 'Focal point chosen by the implementation: the peak quarter''s band
+          and green total, plus a data-driven subtitle naming the leader and the climbing
+          totals'
     spec_compliance:
       score: 15
       max: 15
@@ -147,27 +127,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct stacked column chart with total labels above each stack
+        comment: Stacked column chart with total labels above every stack
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Total labels above each stack, consistent $XM formatting, adequate
-          headroom above tallest bar (maxPadding + endOnTick:false)
+        comment: 'C1-C5 met: shared zero baseline, totals above every stack, headroom
+          above the tallest stack, one $XM format, one color per component in a legend
+          in constant order'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Categories on x-axis, stacked revenue on y-axis, all data visible
+        comment: Quarters on x, stacked revenue on y from zero; all data visible
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly matches 'bar-stacked-labeled · javascript · highcharts
-          · anyplot.ai'; legend labels match series names
+        comment: Title 'bar-stacked-labeled · javascript · highcharts · anyplot.ai';
+          legend names the four product lines
     data_quality:
       score: 15
       max: 15
@@ -177,22 +158,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Components now show natural variation (Hardware dips Q2, Services/Support
-          dip Q3) rather than uniform growth, showcasing the stacked-composition aspect
+        comment: Four components over four quarters with uneven variation (Hardware
+          dips in Q2, Services in Q3) and unequal stack heights
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, comprehensible business scenario — quarterly revenue by
-          product line
+        comment: 'Neutral, plausible scenario: quarterly revenue by Hardware/Software/Services/Support'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values and quarter-over-quarter growth rates are realistic for a
-          growing hardware/software business
+        comment: 'Checked totals against the segments: 41+27+18+11=97, 38+32+21+14=105,
+          44+35+19+13=111, 51+39+24+16=130 — all four labels match'
     code_quality:
       score: 10
       max: 10
@@ -202,53 +182,57 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat imports/data/chart structure, no functions or classes
+        comment: Flat data arrays then one chart call; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded data arrays
+        comment: Hard-coded deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only uses the provided ANYPLOT_TOKENS/Highcharts globals, nothing
-          unused
+        comment: Only the ANYPLOT_TOKENS and Highcharts globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriately concise, no over-engineering, no fake interactivity
+        comment: Concise and appropriate
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Calls Highcharts.chart('container', ...) per the mount-node contract,
-          animation disabled, current API (stackLabels.formatter, useHTML)
+        comment: Highcharts.chart('container', …) mount contract, animation disabled,
+          current API
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 3
         max: 5
         passed: true
-        comment: Idiomatic stackLabels, plotBands, and Highcharts.color() utility
-          used exactly as the library intends
+        comment: Idiomatic stacking and stackLabels, but palette.colorScheme is not
+          pinned (defect line)
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: stackLabels.formatter with useHTML plus plotBands + programmatic
-          color opacity are distinctive Highcharts capabilities, well-matched to this
-          spec
+        comment: stackLabels.formatter with useHTML, xAxis.plotBands, and Highcharts.color().setOpacity()
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  last_kept:
+    pr: 21327
+    code: no_visible_improvement
+    note: '#21327 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques:
