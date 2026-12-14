@@ -11,6 +11,7 @@ const t = window.ANYPLOT_TOKENS;
 const TRACK_WEIGHT = [18, 26, 23, 17]; // genes, coverage, variants, regulatory, in the order the tracks appear
 const TRACK_GAP = 5.5;
 const STRAND_ARROW = { "+": "▶", "-": "◀" }; // chevron pointing along the strand
+const VALUE_LABEL = { coverage: "read depth", variants: "QUAL" }; // quantity and unit named on each quantitative track
 const FEATURE_ROW = 1; // feature tracks draw their rectangles on one row of a 0-2 axis
 
 // Columns: set these to your data's column names
@@ -83,7 +84,7 @@ const label = (s) => String(s ?? "").charAt(0).toUpperCase() + String(s ?? "").s
 const maxOf = (rows) => Math.max(1, ...rows.map((d) => d[VALUE]).filter((v) => v != null));
 
 const shading = Highcharts.color(t.elevatedBg).setOpacity(0.5).get();
-const trackTitleStyle = { color: t.inkSoft, fontSize: "16px", fontWeight: "600" };
+const trackTitleStyle = { color: t.inkSoft, fontSize: "16px", fontWeight: "600", whiteSpace: "nowrap" };
 
 // Pane geometry: weights scaled to fill 100 % with a gap between panes
 const weightSum = tracks.reduce((sum, _, i) => sum + (TRACK_WEIGHT[i] ?? 20), 0);
@@ -97,7 +98,7 @@ const yAxis = tracks.map((name, i) => {
   const quantitative = rows.some((d) => d[VALUE] != null);
   const limit = quantitative ? maxOf(rows) * 1.18 : 2;
   return {
-    title: { text: label(name), align: "high", rotation: 0, textAlign: "left", x: 0, y: -6, style: trackTitleStyle },
+    title: { text: quantitative && VALUE_LABEL[name] ? `${label(name)} (${VALUE_LABEL[name]})` : label(name), align: "high", rotation: 0, textAlign: "left", x: 0, y: -6, style: trackTitleStyle },
     top: `${top}%`,
     height: `${height}%`,
     offset: 0,

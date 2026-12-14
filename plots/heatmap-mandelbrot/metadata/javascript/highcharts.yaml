@@ -2,153 +2,143 @@ library: highcharts
 language: javascript
 specification_id: heatmap-mandelbrot
 created: '2026-08-25T00:38:53Z'
-updated: '2026-08-25T00:49:57Z'
+updated: '2026-12-14T22:40:58Z'
 generated_by: claude-sonnet
-workflow_run: 32793860048
+workflow_run: 49410031295
 issue: 4431
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-mandelbrot/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-mandelbrot/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-mandelbrot/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-mandelbrot/javascript/highcharts/plot-dark.html
-quality_score: 92
+quality_score: 78
 review:
   strengths:
-  - New feature callouts ('Cardioid', 'Period-2 bulb') resolve attempt 1's DE-03 weakness
-    — a Highcharts renderer 'callout' label shape with a leader line points precisely
-    at the cusp/bulb, adding real data storytelling on top of the visual.
-  - 'Clever, well-documented workaround for the core-bundle constraint: computes the
-    escape-time raster into an off-screen canvas and embeds it as a single renderer.image
-    instead of thousands of SVG rects, avoiding both the missing heatmap module and
-    a DOM-size/perf problem.'
-  - Smooth/continuous escape-time coloring (renormalized iteration count via log-log
-    formula) fully satisfies the spec's 'avoid discrete color banding' requirement
-    — no visible banding in either render.
-  - 'Shows the complete classic view: main cardioid, period-2 bulb, satellite bulbs,
-    and the negative-real spike/tendrils, matching the spec''s required features.'
-  - Custom-built colorbar (Fast/Slow/In-set) drawn with the Imprint sequential ramp
-    (t.seq[0] -> t.seq[1]), correctly distinguishing the continuous escape-time gradient
-    from the solid in-set color.
-  - Square 2400x2400 canvas achieved cleanly via symmetric margins that force plotWidth
-    === plotHeight, so the square complex-plane data maps onto the plot area with
-    no distortion.
-  - Data raster, colorbar, and callout content are visually identical between light
-    and dark renders — only chrome (background, title, axis, callout box fill/border)
-    flips, exactly as required.
+  - 'Smooth normalized iteration count (log-log renormalization) removes all banding:
+    the exterior transitions are continuous in both renders'
+  - Exterior and colorbar take the Imprint sequential field ramp with the theme's
+    own stops (t.seqFields), so the boundary fringe and filaments read clearly on
+    light and glow on dark
+  - 'Square complex-plane window mapped onto a square plot area via symmetric margins:
+    real and imaginary axes share one scale and the set is undistorted'
+  - Full set shown uncropped with cardioid, period-2 bulb, satellite bulbs, filaments
+    and the negative-real spike, and a uniform near-black interior distinct from every
+    exterior color
+  - Colorbar includes a separate In-set swatch, so the solid interior color has its
+    own key
   weaknesses:
-  - 'Header block is missing the mandated ''// License:'' line — prompts/library/highcharts.md
-    explicitly requires ''Keep the // License: line in the header block ... so it
-    ships in every generated snippet.'' Add e.g. ''// License: Highcharts — commercial
-    license, free for non-commercial use (highcharts.com/license)'' after the Library
-    line.'
-  - The invisible zero-opacity scatter series used purely to force Cartesian axis
-    rendering is a clever but non-obvious trick; a one-line comment already explains
-    it, but consider whether a lighter-weight axis-forcing approach exists for future
-    maintainers.
-  - Several helper functions (hexToRgb, clearDrawn, drawAll, addCallout) push structure
-    beyond the simplest possible KISS shape — justified here by the raster + custom-colorbar
-    + callout requirements, but worth flagging since most highcharts snippets in this
-    catalog are flatter.
+  - 'SC-03 (both): the colorbar is labelled only ''Slow'' and ''Fast'', so no escape-iteration
+    value can be read off any exterior color → labelled round ticks along the bar
+    (for example 0, 25, 50, 75, 100 iterations). Likely cause: the [''Slow'', 0],
+    [''Fast'', 1] label list in drawAll().'
+  - 'CQ-01 (code): line 120 `function drawAll()`, the chart''s load/redraw callback,
+    holds the raster image, the 60-segment colorbar, its labels and both callouts,
+    with `toPx` and `addCallout` nested inside it → keep the drawing at the top level
+    in reading order. Likely cause: all renderer drawing routed through one callback.'
+  - 'LM-01 (code): the Mandelbrot raster is painted by `chart.renderer.image(RASTER_URL,
+    …)` (line 126) beside a hidden two-point scatter series (lines 262-273), so the
+    file, not Highcharts, draws the data → the core bundle has no heatmap series to
+    take a 1400x1400 field, so a library-drawn form would need data handed to a core
+    series. Likely cause: the heatmap module is not loaded.'
+  - 'Suggestion: a non-linear (for example log) mapping of the normalized iteration
+    count would spread the ramp over more of the exterior instead of concentrating
+    it in the thin boundary fringe.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1), matching the required light chrome surface.
-      Chrome: Bold black title "heatmap-mandelbrot · javascript · highcharts · anyplot.ai" centered at top, gray subtitle "z(n+1) = z(n)² + c · max iterations = 100" below it, dark axis titles "Re(c)" / "Im(c)", gray tick labels on both axes, gray "Iterations" colorbar label with "Fast"/"Slow"/"In set" swatch labels on the right. Two new callout boxes (white fill, dark border, dark text) with leader lines: "Cardioid" pointing into the cusp of the main cardioid, and "Period-2 bulb" pointing into the circular bulb to its left. All text clearly legible against the light background.
-      Data: The full Mandelbrot set rendered as a dense raster — solid black cardioid and period-2 bulb (and smaller satellite bulbs) surrounded by a green (#009E73) field that blends toward blue (#4467A3) near the fractal boundary via smooth/continuous escape-time coloring. First/near-boundary color is Imprint green as required.
+      Background: warm off-white #FAF8F1 around a square plot area filled edge to edge by the raster.
+      Chrome: bold dark title "heatmap-mandelbrot · javascript · highcharts · anyplot.ai", grey subtitle "z(n+1) = z(n)² + c · max iterations = 100", Re(c) / Im(c) axis titles, ticks -2..0.5 and -1.4..1.4, colorbar "Iterations" with Slow (top) / Fast (bottom) and an In-set swatch, white callout boxes "Cardioid" and "Period-2 bulb" with grey leaders. All readable.
+      Data: escape-time raster on the imprint_seq light field stops: pale mint far exterior, dark teal to indigo fringe along the boundary with clearly visible filaments, near-black uniform interior (cardioid, period-2 bulb, satellite bulbs, spike with mini-brot). No banding, set uncropped and mirror-symmetric.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17), matching the required dark chrome surface.
-      Chrome: White title, light-gray subtitle, light axis titles and tick labels, light-gray colorbar labels — same layout and content as the light render. The two callout boxes now flip to a dark fill with a light border and light text, so they remain legible against the dark surface (no dark-on-dark).
-      Data: Identical raster to the light render — black in-set regions, same green-to-blue continuous gradient for escape-time coloring. Only chrome (background, text colors, axis line colors, callout box fill/border) flipped; no shift in data colors.
-      Legibility verdict: PASS — no dark-on-dark or light-on-light failures observed; all text, including the new callout labels, reads clearly against the near-black surface.
+      Background: warm near-black #1A1A17.
+      Chrome: light title and subtitle, light-grey axis titles and ticks, colorbar labels, dark-filled callout boxes with light text and borders. No dark-on-dark text.
+      Data: same raster geometry; the continuous ramp takes the dark field stops (dark olive far exterior, bright teal to pale lavender fringe), which is the intended theme flip for a continuous ramp. In-set near-black identical to the light render and still distinct from the olive exterior.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title, subtitle, axis titles, tick labels, colorbar labels, and the
-          new callout labels are all clearly readable in both themes at appropriate
-          font sizes.
+        comment: Title, subtitle, Re(c)/Im(c) axis titles, tick labels, colorbar labels
+          and callout text all set explicitly and clearly readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text or element collisions; the two new callout boxes and leader
-          lines are placed clear of the title, axes, and each other.
+        comment: No text collisions; callout boxes sit in open exterior, leader lines
+          end inside the black regions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Escape-time raster at 1400px resolution renders the fractal boundary
-          with fine detail; in-set vs. escaping regions are unambiguous.
+        comment: 'Boundary fringe, filaments and satellite bulbs stand out clearly:
+          dark teal/indigo on mint in light, bright teal glow on olive in dark'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green-to-blue sequential ramp plus solid near-black in-set color
-          gives strong, non-red-green contrast.
+        comment: Sequential lightness ramp plus solid near-black interior; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Exact 2400x2400 square canvas; symmetric margins keep the complex
-          plane undistorted; callout boxes stay within plot bounds; nothing clipped
-          or overflowing.
+        comment: 2400x2400 square canvas, square plot area holds the square complex
+          window without distortion; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Re(c) / Im(c) axis titles are descriptive; title follows the mandated
-          format exactly.
+        comment: Re(c) / Im(c) name the real and imaginary parts; dimensionless quantities
+          need no unit
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Continuous colorbar built from imprint_seq (t.seq[0]->t.seq[1]);
-          backgrounds are theme-correct #FAF8F1 / #1A1A17; data colors identical across
-          themes.'
+        comment: 'Exterior and colorbar use imprint_seq with the theme''s field stops
+          (t.seqFields); backgrounds #FAF8F1 / #1A1A17; chrome theme-correct in both
+          renders'
     design_excellence:
-      score: 17
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 7
+        score: 5
         max: 8
         passed: true
-        comment: Custom raster-to-image technique, hand-built continuous colorbar,
-          and now labeled feature callouts show real design intent beyond default
-          chart styling.
+        comment: 'Raised one: a formula subtitle (z(n+1) = z(n)^2 + c, max iterations)
+          sets a clear title/subtitle/axis hierarchy, and the colorbar carries a separated
+          In-set swatch'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Grid disabled appropriately for a raster heatmap, generous margins,
-          subtle axis lines; colorbar swatches remain functional but plain.
+        comment: 'Raised one: grid removed for a raster field, colorbar aligned to
+          the plot''s top edge with the In-set swatch set apart below it'
       - id: DE-03
         name: Data Storytelling
-        score: 6
+        score: 3
         max: 6
         passed: true
-        comment: The fix commit added explicit 'Cardioid' and 'Period-2 bulb' callouts
-          with leader lines pointing at the exact features, resolving attempt 1's
-          gap and giving the plot a clear guided narrative on top of the colorbar-aided
-          focal point.
+        comment: 'Raised one: renderer callouts name the cardioid and period-2 bulb,
+          giving the viewer two anchors the Notes do not prescribe'
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -156,121 +146,125 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Continuous-color raster heatmap of escape-time values — correct plot
-          type given the core-bundle constraint (no heatmap module available).
+        comment: Escape-time Mandelbrot raster on the complex plane
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Smooth coloring, cardioid + period-2 bulb shown AND now explicitly
-          labeled, axes labeled with real/imaginary values, in-set points solid near-black.
+        comment: Smooth normalized iteration count, perceptually uniform ramp, full
+          set with cardioid, period-2 bulb, satellite bulbs and filaments, solid in-set
+          color, equal axis scale, Re/Im axes; all C1-C5 bullets met
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: X/Y axes correctly map Re(c)/Im(c); full requested extent shown.
+        passed: false
+        comment: Axes correct and the full set uncropped, but the colorbar is labelled
+          only Slow/Fast, so no iteration value can be read off a color (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format exactly; custom colorbar legend
-          labels (Fast/Slow/In set) accurately describe the data.
+        comment: Mandated title format exact; colorbar labels Slow (top, dark end)
+          / Fast (bottom, light end) / In set match the raster
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Shows cardioid, period-2 bulb, satellite bulbs, self-similar tendrils,
-          and the negative-real spike.
+        comment: Cardioid, period-2 bulb, period-3 bulbs, the negative-real spike
+          with mini-brot, filaments and the boundary fringe all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Mathematically canonical framing of the Mandelbrot set; neutral,
-          non-controversial.
+        comment: Canonical mathematical object, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: max_iterations=100 matches spec default; viewport framing is the
-          conventional full-set view.
+        comment: max_iterations = 100 (spec default), 1400x1400 raster above the 800x600
+          floor; window -2.1..0.6 x -1.35..1.35 holds the whole set; checked cardioid
+          cusp at Re = 0.25 and bulb centre at Re = -1 on the axis
     code_quality:
       score: 8
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 1
         max: 3
-        passed: true
-        comment: A few small helper functions (hexToRgb, clearDrawn, drawAll, addCallout)
-          are used, justified by the raster + custom-colorbar + callout requirements
-          but beyond the flattest possible structure.
+        passed: false
+        comment: drawAll() (line 120, the load/redraw callback) holds the raster image,
+          the whole colorbar and the callouts, with toPx/addCallout nested inside
+          it (defect line)
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic math, no RNG.
+        comment: Fully deterministic computation
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the Highcharts global, as required for the core
-          bundle.
+        comment: Only the Highcharts global and the harness tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for the raster + callout technique; no fake
-          UI or simulated interactivity.
+        comment: Escape-time loop is the computation itself; no library call replaces
+          it; no fake UI
       - id: CQ-05
         name: Output & API
-        score: 0
+        score: 1
         max: 1
-        passed: false
-        comment: Uses the mount-node contract correctly, but the header is missing
-          the mandated '// License:' line required by prompts/library/highcharts.md
-          for every Highcharts snippet.
+        passed: true
+        comment: Mount-node contract, animation disabled, readiness flag set, License
+          header line present
     library_mastery:
-      score: 9
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 0
         max: 5
-        passed: true
-        comment: 'Idiomatic given the core-bundle constraint: renderer.image + chart
-          events (load/redraw) instead of an unavailable module.'
+        passed: false
+        comment: 'The file draws the data: the raster is a chart.renderer.image beside
+          a hidden two-point scatter series (defect line)'
       - id: LM-02
         name: Distinctive Features
-        score: 5
+        score: 0
         max: 5
-        passed: true
-        comment: Distinctive use of Highcharts' SVG renderer for raster embedding,
-          manual colorbar construction, an invisible anchor series to force axis rendering,
-          and the renderer's native 'callout' label shape with leader lines for feature
-          annotation.
+        passed: false
+        comment: The file draws the data, so no Library Mastery points
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-14T22:36:39Z'
+  drawn_by_file: file
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - annotations
+  - custom-legend
+  - html-export
   patterns:
+  - data-generation
   - matrix-construction
-  dataprep: []
+  dataprep:
+  - normalization
   styling:
   - custom-colormap
