@@ -75,11 +75,13 @@ const placeholderData = rows.map((r) => r.placeholder);
 const increaseData = rows.map((r) => (r.kind === "increase" ? r.value : "-"));
 const decreaseData = rows.map((r) => (r.kind === "decrease" ? r.value : "-"));
 const anchorData = rows.map((r) => (r.kind === "anchor" ? r.value : "-"));
-const flowData = rows.map((r) => r.after);
+// Connector segments: one vertical dash per gap between neighbouring bars, at the running total.
+const flowData = rows.slice(0, -1).map((r, i) => [r.after, i]);
+const BAR_WIDTH = 34;
 
 // Headroom right of the longest bar keeps its value label inside the axis.
 const peak = Math.max(...rows.map((r) => r.placeholder + r.value));
-const axisMax = Math.ceil(peak / 0.05) * 0.05 + 0.1;
+const axisMax = Math.ceil((peak + 0.05) / 0.1) * 0.1;
 
 const barLabel = {
   show: true,
@@ -108,7 +110,7 @@ chart.setOption({
     itemHeight: 16,
     textStyle: { color: t.ink, fontSize: 15 },
   },
-  grid: { left: 40, right: 150, top: 125, bottom: 70, containLabel: true },
+  grid: { left: 40, right: 60, top: 125, bottom: 70, containLabel: true },
   xAxis: {
     type: "value",
     max: axisMax,
@@ -134,7 +136,7 @@ chart.setOption({
       type: "bar",
       stack: "flow",
       silent: true,
-      barWidth: 34,
+      barWidth: BAR_WIDTH,
       itemStyle: { color: "transparent" },
       data: placeholderData,
       tooltip: { show: false },
@@ -143,7 +145,7 @@ chart.setOption({
       name: "Increases prediction",
       type: "bar",
       stack: "flow",
-      barWidth: 34,
+      barWidth: BAR_WIDTH,
       itemStyle: { color: t.palette[4] },
       label: barLabel,
       data: increaseData,
@@ -152,7 +154,7 @@ chart.setOption({
       name: "Decreases prediction",
       type: "bar",
       stack: "flow",
-      barWidth: 34,
+      barWidth: BAR_WIDTH,
       itemStyle: { color: t.palette[2] },
       label: barLabel,
       data: decreaseData,
@@ -161,20 +163,27 @@ chart.setOption({
       name: "Base / final value",
       type: "bar",
       stack: "flow",
-      barWidth: 34,
+      barWidth: BAR_WIDTH,
       itemStyle: { color: t.ink, opacity: 0.85 },
       label: barLabel,
       data: anchorData,
     },
     {
       name: "flow",
-      type: "line",
+      type: "custom",
       data: flowData,
-      symbol: "none",
       silent: true,
       z: 3,
-      lineStyle: { type: "dashed", width: 1.5, color: t.inkSoft, opacity: 0.55 },
       tooltip: { show: false },
+      renderItem: (params, api) => {
+        const from = api.coord([api.value(0), api.value(1)]);
+        const to = api.coord([api.value(0), api.value(1) + 1]);
+        return {
+          type: "line",
+          shape: { x1: from[0], y1: from[1] - BAR_WIDTH / 2, x2: to[0], y2: to[1] + BAR_WIDTH / 2 },
+          style: { stroke: t.inkSoft, lineWidth: 1.5, lineDash: [5, 4], opacity: 0.7 },
+        };
+      },
     },
   ],
 });
