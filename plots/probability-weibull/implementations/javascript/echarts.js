@@ -1,7 +1,7 @@
 // anyplot.ai
 // probability-weibull: Weibull Probability Plot for Reliability Analysis
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 79/100 | Updated: 2026-12-14
+// Quality: 85/100 | Updated: 2026-12-14
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
@@ -53,8 +53,8 @@ rows.forEach((d, idx) => {
   }
 });
 
-// Linear regression: log10(time) vs Weibull y gives beta (shape) and eta (scale)
-const logT = failurePoints.map((p) => Math.log10(p.time));
+// Linear regression: ln(time) vs Weibull y gives beta (shape) and eta (scale)
+const logT = failurePoints.map((p) => Math.log(p.time));
 const yVals = failurePoints.map((p) => p.yW);
 const nF = failurePoints.length;
 const mLogT = logT.reduce((a, b) => a + b, 0) / nF;
@@ -66,7 +66,7 @@ for (let i = 0; i < nF; i++) {
 }
 const beta = ssXY / ssXX;
 const intercept = mY - beta * mLogT;
-const eta = Math.pow(10, -intercept / beta);
+const eta = Math.exp(-intercept / beta);
 
 // Axis limits from the data
 const times = rows.map((d) => d[TIME]);
@@ -76,12 +76,19 @@ const yMin = Math.min(...yVals) - 1.15;
 const yMax = Math.max(...yVals) + 1.09;
 
 const fitData = [
-  [tMin, beta * Math.log10(tMin) + intercept],
-  [tMax, beta * Math.log10(tMax) + intercept],
+  [tMin, beta * Math.log(tMin) + intercept],
+  [tMax, beta * Math.log(tMax) + intercept],
 ];
 
+// Round probabilities for the axis ticks, placed at their Weibull-scale position
+const tickProbs = [0.01, 0.02, 0.05, 0.1, 0.2, 0.3, 0.5, 0.632, 0.8, 0.9, 0.95, 0.99];
+const tickYs = tickProbs
+  .map((p) => ({ p, y: Math.log(-Math.log(1 - p)) }))
+  .filter((q) => q.y > yMin + 0.1 && q.y < yMax - 0.1);
+const probOf = (val) => (1 - Math.exp(-Math.exp(val))) * 100;
+
 // Censored markers sit on the fitted line at their suspension time
-const censoredData = censoredTimes.map((time) => [time, beta * Math.log10(time) + intercept]);
+const censoredData = censoredTimes.map((time) => [time, beta * Math.log(time) + intercept]);
 
 const betaStr = beta.toFixed(2);
 const etaStr = Math.round(eta).toLocaleString("en-US");
@@ -108,8 +115,8 @@ chart.setOption({
     data: [
       { name: "Failure", icon: "circle" },
       { name: "Censored (suspended)", icon: "circle" },
-      { name: "Weibull Fit" },
-      { name: "63.2% Reference" },
+      { name: "Weibull Fit", icon: "roundRect" },
+      { name: "63.2% Reference", icon: "roundRect" },
     ],
   },
 
@@ -141,19 +148,19 @@ chart.setOption({
     nameTextStyle: { color: t.inkSoft, fontSize: 16 },
     min: yMin,
     max: yMax,
-    interval: 1,
     axisLabel: {
       color: t.inkSoft,
       fontSize: 13,
+      customValues: tickYs.map((q) => q.y),
       // Convert the Weibull y-value back to a probability percentage
       formatter: (val) => {
-        if (val < yMin + 0.2 || val > yMax - 0.15) return "";
-        const pct = (1 - Math.exp(-Math.exp(val))) * 100;
-        return pct < 1 ? pct.toFixed(1) + "%" : Math.round(pct) + "%";
+        const pct = probOf(val);
+        return (Math.abs(pct - 63.2) < 0.1 ? pct.toFixed(1) : String(Math.round(pct))) + "%";
       },
     },
+    axisTick: { customValues: tickYs.map((q) => q.y) },
     axisLine: { lineStyle: { color: t.inkSoft } },
-    splitLine: { lineStyle: { color: t.grid } },
+    splitLine: { lineStyle: { color: t.grid }, customValues: tickYs.map((q) => q.y) },
   },
 
   series: [
@@ -163,6 +170,7 @@ chart.setOption({
       data: fitData,
       symbol: "none",
       lineStyle: { color: t.palette[2], width: 3 },
+      itemStyle: { color: t.palette[2] },
       z: 2,
     },
     // Horizontal reference at 63.2% cumulative probability (y = 0)
@@ -172,6 +180,7 @@ chart.setOption({
       data: [[tMin, 0], [tMax, 0]],
       symbol: "none",
       lineStyle: { color: t.palette[3], width: 2, type: "dashed" },
+      itemStyle: { color: t.palette[3] },
       z: 1,
     },
     {
@@ -196,7 +205,7 @@ chart.setOption({
   graphic: [
     {
       type: "group",
-      left: "66%",
+      left: "40%",
       top: "18%",
       children: [
         {
