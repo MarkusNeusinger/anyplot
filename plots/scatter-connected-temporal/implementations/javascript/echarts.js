@@ -90,6 +90,7 @@ const chart = echarts.init(document.getElementById("container"));
 
 chart.setOption({
   animation: false,
+  color: t.palette,
   backgroundColor: "transparent",
   // The time index (third value) drives marker fill and path color
   visualMap: {
@@ -141,7 +142,7 @@ chart.setOption({
       symbol: "circle",
       showSymbol: true,
       label: { show: false },
-      lineStyle: { width: 2.5, opacity: 0.65 },
+      lineStyle: { color: t.inkSoft, width: 2.5, opacity: 0.55 },
       // Arrow on the final segment shows the direction of time
       markLine: {
         silent: true,
