@@ -75,6 +75,10 @@ const LETTER_COLOR = {
 // as a fraction of font size — used to stretch each glyph to fill its cell exactly.
 const GLYPH_WIDTH_RATIO = { A: 0.722, C: 0.722, G: 0.778, T: 0.611 };
 const CAP_HEIGHT_RATIO = 0.718;
+// textVerticalAlign 'middle' centers the font's em box, which sits above the
+// cap-height midpoint; measured on the flat-topped T, the capital rides this
+// fraction of the font size high, so the anchor is moved down by it.
+const CAP_CENTER_OFFSET = 0.059;
 const REFERENCE_FONT_SIZE = 100;
 
 // Below this rendered height, four stacked glyphs smear into an illegible
@@ -156,7 +160,7 @@ function renderItem(params, api) {
   return {
     type: "text",
     x: centerX,
-    y: centerY,
+    y: centerY + CAP_CENTER_OFFSET * REFERENCE_FONT_SIZE * scaleY,
     scaleX: scaleX,
     scaleY: scaleY,
     style: {
