@@ -2,132 +2,126 @@ library: highcharts
 language: javascript
 specification_id: area-cumulative-flow
 created: '2026-08-18T03:17:49Z'
-updated: '2026-08-18T03:40:07Z'
+updated: '2026-12-14T19:29:29Z'
 generated_by: claude-sonnet
-workflow_run: 32093779403
+workflow_run: 49371866325
 issue: 5239
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/area-cumulative-flow/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/area-cumulative-flow/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/area-cumulative-flow/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/area-cumulative-flow/javascript/highcharts/plot-dark.html
-quality_score: 85
+quality_score: 86
 review:
   strengths:
-  - Development band is now solidly visible throughout the chart (6-72px thick, data
-    WIP min=2/max=60/mean=35) - a real, verified fix for the worst offender flagged
-    in attempt 1
-  - New dashed xAxis.plotLine with label 'Testing backlog tops 100 items', computed
-    from the actual simulated data, directly answers attempt 1's Design Excellence
-    feedback and gives the chart a clear narrative focal point
-  - 'Correct chart construction retained: stacked area with stacking:''normal'', series
-    ordered Backlog to Done so Backlog sits on top and Done on the bottom of the stack,
-    matching the spec''s required workflow order'
-  - 'WIP-band math remains correct: each series is cumulative[stage] - cumulative[stage+1],
-    correctly reconstructing per-stage WIP'
-  - 'Both backgrounds measure exactly #FAF8F1 / #1A1A17; first series exactly #009E73;
-    data hues pixel-identical between light and dark renders; no dark-on-dark or light-on-light
-    chrome failures'
-  - 'Clean, idiomatic Highcharts usage retained: animation:false on both chart and
-    plotOptions.series, credits.enabled:false, no explicit chart.width/height, deterministic
-    in-memory LCG data generation, no imports/CDN/fetch'
+  - 'Correct CFD construction: per-stage WIP (cumulative[i] - cumulative[i+1]) stacked
+    with stacking:''normal'', so every band boundary sits at its stage''s cumulative
+    count and Backlog lands on top, Done at the bottom'
+  - Data generated with stage capacities that shrink along the pipeline, so Testing's
+    band visibly widens into the bottleneck while the boundaries stay monotone and
+    never cross
+  - 'Theme tokens threaded through every chrome element; both renders readable with
+    identical Imprint band colors, Backlog in #009E73'
+  - 'Idiomatic Highcharts: datetime x-axis with a 14-day tickInterval, shared tooltip
+    with xDateFormat for the HTML view, animation disabled on chart and series'
+  - 'Adaptable layout: role constants, one Data block ending in const data, and plot
+    code that derives stages and dates from the records'
   weaknesses:
-  - 'The Backlog band fix is incomplete: Backlog has no explicit capacity (CAPACITIES[0]=Infinity)
-    and its inflow is capped only indirectly by Analysis''s capacity (11), which sits
-    barely above the mean daily arrival rate (~12) with real variance, so Backlog
-    WIP fully drains to 0 on 11 of 90 days and stays under 5 items on 32 of 90 days
-    (35% of the chart), overwhelmingly in the first ~65% of the timeline. Development
-    received the equivalent fix (tightened capacity relative to inflow) and is now
-    consistently visible - Backlog needs the same treatment: give it an explicit capacity
-    noticeably below the mean arrival rate (not Infinity), or clamp its daily net
-    change so it maintains a readable minimum WIP floor throughout.'
-  - 'Design Excellence beyond the new plotLine is still generic: default Highcharts
-    area styling with token colors swapped in, no other bespoke polish.'
+  - 'Suggestion: a slightly heavier band edge in the page color would separate adjacent
+    bands more crisply where Backlog is nearly a line.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Measures exact #FAF8F1 (250,248,241) - warm off-white, not pure white.
-      Chrome: Bold dark title "area-cumulative-flow · javascript · highcharts · anyplot.ai" centered, no clipping (bbox spans px 1005-2192 of 3200, ~37% width). Y-axis "Cumulative Items" 0-1200; x-axis dates at 14-day intervals. New dashed vertical plotLine labeled "Testing backlog tops 100 items" marks the bottleneck onset day. Legend lists all 5 stages with matching swatches. All text dark-on-light and clearly readable.
-      Data: Five stacked bands top-to-bottom: Backlog (green #009E73), Analysis (purple), Development (blue), Testing (ochre), Done (red). Pixel-sampling across x=5%-97%: Development is now consistently visible (6-72px thick) - fixed vs. attempt 1. Backlog is markedly better in the back third (22-37px from ~day 65 on) but still collapses to 0px on 11/90 days and stays under 5 items on 32/90 days, mostly in the first two-thirds of the timeline. First series exactly #009E73.
-      Legibility verdict: PASS (all chrome text readable; residual issue is a data band, not text)
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'area-cumulative-flow · javascript · highcharts · anyplot.ai' centered at top (~37% of width); y-axis title 'Cumulative items' with ticks 0-1200 in steps of 100; x-axis title 'Date' with ticks Jan 12, Jan 26, Feb 9, Feb 23, Mar 9, Mar 23; subtle horizontal grid; legend at bottom center; dashed vertical plotLine at early Feb labeled 'Testing band tops 100 items'. All text dark on light and readable.
+      Data: five opaque stacked bands, top to bottom Backlog (#009E73 green), Analysis (purple), Development (blue), Testing (ochre), Done (red). Done rises from 0 to ~590; total reaches ~1070. Testing widens the most; Backlog is thin early and widens late. First series is #009E73.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Measures exact #1A1A17 (26,26,23) - warm near-black, not pure black.
-      Chrome: Same layout, all text flipped to light-on-dark - title, axis labels, tick labels, legend, and plotLine label all clearly legible. No dark-on-dark failures.
-      Data: Confirmed pixel-identical to light render (green/purple/blue/ochre/red match); only chrome flipped as expected. Same Backlog intermittent-zero-band issue present (data-scale issue, independent of theme).
-      Legibility verdict: PASS (no dark-on-dark text failures)
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: same layout; title, axis titles, ticks, legend and plotLine label flipped to light text and all readable; plotLine dashed in light inkSoft. No dark-on-dark text.
+      Data: band colors identical to the light render; only chrome flipped.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes, no clipping
+        comment: Title 22px, axis titles 16px, ticks/legend 14px; all text readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between text or data
+        comment: No text collisions; the plotLine label sits clear above the stack
+          in the empty upper-left area
       - id: VQ-03
         name: Element Visibility
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: Development now consistently visible (fixed); Backlog still 0px on
-          11/90 days, under 5 items on 32/90 days, mostly in first two-thirds of timeline
+        passed: true
+        comment: Five opaque bands with 1.5px edge lines; Backlog thin early on, which
+          the spec's C5 permission covers
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Adequate contrast, CVD-safe Imprint palette
+        comment: Imprint hues with distinct luminance; red Done and green Backlog
+          are never adjacent and the legend names every band
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed, good proportions, nothing cut off
+        comment: Plot fills the 3200x1800 canvas with balanced margins; nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive Y-axis title with units, clear date axis
+        comment: '''Date'' and ''Cumulative items'' axis titles; the count''s unit
+          is items'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, canonical Imprint order, correct theme backgrounds'
+        comment: 'Backlog #009E73 first, canonical Imprint order, #FAF8F1 / #1A1A17
+          surfaces, identical data colors across themes'
     design_excellence:
-      score: 14
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: false
-        comment: Clean token-driven styling, still no bespoke polish beyond theme
-          mapping and the new plotLine
+        passed: true
+        comment: Clean token-driven typography (600-weight title, inkSoft chrome)
+          at the style-guide baseline; nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
-        max: 6
-        passed: false
-        comment: Good grid/whitespace restraint but not distinctive
-      - id: DE-03
-        name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
         passed: true
-        comment: New dashed plotLine + label calling out the Testing bottleneck onset
-          gives a clear guided focal point
+        comment: Subtle horizontal grid only, no vertical grid; baseline spine and
+          grid rules met, nothing beyond
+      - id: DE-03
+        name: Data Storytelling
+        score: 4
+        max: 6
+        passed: true
+        comment: 'Self-chosen focal point: data designed so Testing''s band widens
+          visibly as the bottleneck, and a computed plotLine marks the day that band
+          tops 100 items'
     spec_compliance:
       score: 15
       max: 15
@@ -143,43 +137,47 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: All spec features present
+        comment: Workflow order with Backlog on top and Done at the bottom, zero baseline,
+          legend, dated x-axis at 14-day intervals; all Notes and C1-C4 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X/Y correct, stages stacked in workflow order
+        comment: Bands are WIP differences stacked so each boundary sits at the stage's
+          cumulative count; y from 0, all 90 days shown
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format, legend matches stages
+        comment: Mandated title format; legend lists the five stages matching the
+          bands
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Four of five stages read clearly across nearly the whole chart; Backlog
-          readable mainly in final third
+        comment: Shows growing WIP, a widening bottleneck band, a draining thin stage
+          and monotone boundaries
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible Kanban delivery pipeline scenario
+        comment: Plausible software Kanban pipeline (Backlog, Analysis, Development,
+          Testing, Done), neutral
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Backlog's dynamic range (0-35) against 0-1200 y-axis still periodically
-          drops to sub-pixel/zero height
+        passed: true
+        comment: ~10-16 arrivals/day over 90 days to ~1070 items, Done ~590; capacities
+          shrink stage by stage; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -189,31 +187,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No unnecessary functions/classes
+        comment: Columns, Data (IIFE with seeded generator), Plot zones top to bottom;
+          no builder functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic fixed-seed LCG
+        comment: Fixed-seed LCG, deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports needed, Highcharts global used directly
+        comment: No imports; Highcharts global only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI
+        comment: Appropriate complexity; no fake UI, no hand-written algorithm a call
+          replaces
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation disabled
+        comment: Mount-node contract, animation disabled on chart and series, no explicit
+          size
     library_mastery:
       score: 6
       max: 10
@@ -223,19 +224,24 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Correct native stacked-area idiom, datetime x-axis, shared tooltip
+        comment: Native area series with stacking:'normal', datetime axis with tickInterval,
+          shared tooltip with xDateFormat; above default
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: New xAxis.plotLine with label is a genuine Highcharts-specific touch,
-          still modest
-  verdict: REJECTED
+        passed: true
+        comment: 'xAxis.plotLines with a label: a Highcharts-specific axis feature,
+          modest'
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-14T19:26:18Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups

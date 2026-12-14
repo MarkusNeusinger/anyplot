@@ -1,7 +1,7 @@
 // anyplot.ai
 // wireframe-3d-basic: Basic 3D Wireframe Plot
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 79/100 | Updated: 2026-12-14
+// Quality: 81/100 | Updated: 2026-12-14
 
 const t = window.ANYPLOT_TOKENS;
 const size = window.ANYPLOT_SIZE;
@@ -180,7 +180,8 @@ axisTicks.forEach((v) => {
   line3d([CORNER, v, zMin], [CORNER + TICK_LEN, v, zMin]);
   label3d([CORNER + TICK_LEN * 2.2, v, zMin], String(v), tickLabel);
 });
-label3d([CORNER + TICK_LEN * 2.2, 0, zMin], Y, { ...titleLabel, offset: [36, 0] });
+// Anchored midway between two ticks, so the title clears every tick label.
+label3d([CORNER + TICK_LEN * 2.2, niceStep / 2, zMin], Y, { ...titleLabel, offset: [48, 0] });
 
 // Z axis — ticks extend in -y
 line3d([Z_CORNER_X, Z_CORNER_Y, zMin], [Z_CORNER_X, Z_CORNER_Y, zMax]);
