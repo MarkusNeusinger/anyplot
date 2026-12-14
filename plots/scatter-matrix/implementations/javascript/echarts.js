@@ -47,10 +47,21 @@ const axisNames = VARIABLES;
 // Shared axis ranges per variable, padded, so columns/rows align across cells.
 const varMin = variables.map((name) => Math.min(...data.map((d) => d[name]).filter(isNum)));
 const varMax = variables.map((name) => Math.max(...data.map((d) => d[name]).filter(isNum)));
+// Round outward to a 1-2-5 tick step so edge labels read as round values; a
+// variable that is non-negative everywhere never gets a range below zero.
+function niceStep(span) {
+  const raw = span / 4;
+  const mag = 10 ** Math.floor(Math.log10(raw));
+  const m = raw / mag;
+  return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * mag;
+}
+const varStep = variables.map((_, v) => niceStep(varMax[v] - varMin[v]));
 const varRange = variables.map((_, v) => {
-  const pad = (varMax[v] - varMin[v]) * 0.1;
-  return [varMin[v] - pad, varMax[v] + pad];
+  const lo = Math.floor(varMin[v] / varStep[v]) * varStep[v];
+  const hi = Math.ceil(varMax[v] / varStep[v]) * varStep[v];
+  return [varMin[v] >= 0 ? Math.max(0, lo) : lo, hi];
 });
+const tickDigits = varStep.map((s) => Math.max(0, -Math.floor(Math.log10(s) + 1e-9)));
 
 // --- Layout: N x N grid of value-axis cartesians -----------------------------
 const N = variables.length;
@@ -61,27 +72,13 @@ const outerBottom = 9;
 const gap = 2.8;
 const cellW = (100 - outerLeft - outerRight - gap * (N - 1)) / N;
 const cellH = (100 - outerTop - outerBottom - gap * (N - 1)) / N;
-const cellWpx = (size.width * cellW) / 100;
 
 const grids = [];
 const xAxes = [];
 const yAxes = [];
 const series = [];
 
-const histBins = 9;
-const barWidth = Math.max(2, (cellWpx / histBins) * 0.78);
-
-// Regular split-line ticks near a forced min/max label collide with it
-// (e.g. "2.5" running into "2.7"); hide any regular tick that lands within
-// 8% of the range from the forced edge, keeping the forced edge label itself.
-function edgeSafeFormatter([lo, hi], showMin, showMax) {
-  const thresh = (hi - lo) * 0.08;
-  return (val) => {
-    if (showMax && val !== hi && Math.abs(val - hi) < thresh) return "";
-    if (showMin && val !== lo && Math.abs(val - lo) < thresh) return "";
-    return val.toFixed(1);
-  };
-}
+const histBins = 10;
 
 for (let row = 0; row < N; row++) {
   for (let col = 0; col < N; col++) {
@@ -102,16 +99,17 @@ for (let row = 0; row < N; row++) {
       nameLocation: "middle",
       nameGap: 30,
       nameTextStyle: { color: t.ink, fontSize: 14 },
+      interval: varStep[col],
       axisLabel: {
         show: isBottomRow,
         color: t.inkSoft,
-        fontSize: 11,
-        formatter: edgeSafeFormatter(varRange[col], col === 0, col === N - 1),
-        showMinLabel: col === 0,
-        showMaxLabel: col === N - 1,
+        fontSize: 13,
+        formatter: (val) => val.toFixed(tickDigits[col]),
+        showMinLabel: true,
+        showMaxLabel: true,
       },
       axisTick: { show: false },
-      axisLine: { show: isBottomRow, lineStyle: { color: t.inkSoft } },
+      axisLine: { show: isBottomRow, onZero: false, lineStyle: { color: t.inkSoft } },
       splitLine: { show: true, lineStyle: { color: t.grid } },
     });
 
@@ -119,13 +117,13 @@ for (let row = 0; row < N; row++) {
       // Diagonal: histogram of this variable across all species.
       const [lo, hi] = varRange[col];
       const binWidth = (hi - lo) / histBins;
-      const counts = new Array(histBins).fill(0);
+      // Per-species counts stacked in the legend colors, shared bins.
+      const counts = groups.map(() => new Array(histBins).fill(0));
       data.filter((d) => isNum(d[variables[col]])).forEach((d) => {
         const bin = Math.min(histBins - 1, Math.floor((d[variables[col]] - lo) / binWidth));
-        counts[bin] += 1;
+        counts[groups.indexOf(d[SPECIES])][bin] += 1;
       });
-      const maxCount = Math.max(...counts);
-      const barData = counts.map((c, b) => [lo + (b + 0.5) * binWidth, c]);
+      const maxCount = Math.max(...counts[0].map((_, b) => counts.reduce((sum, c) => sum + c[b], 0)));
 
       yAxes.push({
         gridIndex: idx,
@@ -139,14 +137,32 @@ for (let row = 0; row < N; row++) {
         splitLine: { show: false },
       });
 
-      series.push({
-        type: "bar",
-        xAxisIndex: idx,
-        yAxisIndex: idx,
-        data: barData,
-        barWidth,
-        itemStyle: { color: t.palette[0], opacity: 0.85 },
-        silent: true,
+      groups.forEach((group, groupIndex) => {
+        series.push({
+          name: group,
+          // custom rects: a bar series would pad the value axis and shift the cell off its column
+          type: "custom",
+          xAxisIndex: idx,
+          yAxisIndex: idx,
+          data: counts[groupIndex].map((c, b) => [
+            lo + b * binWidth,
+            lo + (b + 1) * binWidth,
+            counts.slice(0, groupIndex).reduce((sum, cs) => sum + cs[b], 0),
+            counts.slice(0, groupIndex + 1).reduce((sum, cs) => sum + cs[b], 0),
+          ]),
+          renderItem: (params, api) => {
+            const [x0, y0] = api.coord([api.value(0), api.value(2)]);
+            const [x1, y1] = api.coord([api.value(1), api.value(3)]);
+            const gapPx = 3;
+            return {
+              type: "rect",
+              shape: { x: x0 + gapPx / 2, y: y1, width: Math.max(1, x1 - x0 - gapPx), height: y0 - y1 },
+              style: api.style(),
+            };
+          },
+          itemStyle: { color: t.palette[groupIndex], opacity: 0.85 },
+          silent: true,
+        });
       });
     } else {
       yAxes.push({
@@ -156,18 +172,19 @@ for (let row = 0; row < N; row++) {
         max: varRange[row][1],
         name: isLeftCol ? axisNames[row] : "",
         nameLocation: "middle",
-        nameGap: 46,
+        nameGap: 50,
         nameTextStyle: { color: t.ink, fontSize: 14 },
+        interval: varStep[row],
         axisLabel: {
           show: isLeftCol,
           color: t.inkSoft,
-          fontSize: 11,
-          formatter: edgeSafeFormatter(varRange[row], row === N - 1, row === 0),
-          showMinLabel: row === N - 1,
-          showMaxLabel: row === 0,
+          fontSize: 13,
+          formatter: (val) => val.toFixed(tickDigits[row]),
+          showMinLabel: true,
+          showMaxLabel: true,
         },
         axisTick: { show: false },
-        axisLine: { show: isLeftCol, lineStyle: { color: t.inkSoft } },
+        axisLine: { show: isLeftCol, onZero: false, lineStyle: { color: t.inkSoft } },
         splitLine: { show: true, lineStyle: { color: t.grid } },
       });
 
