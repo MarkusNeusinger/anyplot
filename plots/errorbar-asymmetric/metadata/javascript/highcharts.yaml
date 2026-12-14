@@ -12,118 +12,110 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/errorbar-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/errorbar-asymmetric/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/errorbar-asymmetric/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/errorbar-asymmetric/javascript/highcharts/plot-dark.html
-quality_score: 90
+quality_score: 77
 review:
   strengths:
-  - Custom SVG-rendered whiskers via chart.events.render + axis.toPixels() correctly
-    reproduce asymmetric error bars without the unavailable highcharts-more errorbar
-    series, and redraw correctly on every render (resize-safe).
-  - 'Marker halo (lineColor: t.pageBg) makes the point marker pop cleanly where it
-    overlaps the whisker line — a thoughtful visual-refinement detail.'
-  - 'Correct Imprint palette usage (first series #009E73, identical data color across
-    themes) and theme-adaptive chrome (background, grid, ink tokens) in both renders.'
-  - Tooltip formatter surfaces the median plus the 10th-90th percentile range per
-    station, and the subtitle explains what the whiskers represent, satisfying the
-    spec's legend/annotation requirement for a single-series chart.
-  - Y-axis padding via rangePad keeps every whisker cap comfortably inside the plot
-    area — no clipping in either render.
+  - Marker outline in the page color separates each median circle from its whisker
+    in both themes
+  - Subtitle states the 10th-90th percentile bounds, satisfying the annotation requirement
+    for one series
+  - Tooltip formatter reports median and percentile range per station in the HTML
+    view
   weaknesses:
-  - Stations are listed in an arbitrary (non-sorted) order — sorting by median or
-    by interval width, or highlighting the widest-uncertainty station, would give
-    the chart a clearer visual focal point (DE-03).
-  - No optional secondary cue (e.g. a small callout for the widest interval) beyond
-    the subtitle text to reinforce what the asymmetric bounds mean — acceptable as-is
-    but a minor missed storytelling opportunity.
+  - 'LM-01 (code): the whiskers and caps, the plot''s main content, are drawn with
+    chart.renderer.path() in drawErrorBars (lines 30-51) from chart.events.render,
+    beside a scatter series that holds only the medians → hand the bounds to Highcharts
+    as a series, e.g. one null-separated line series of arm and cap segments with
+    cropThreshold: Infinity. Likely cause: the errorbar series lives in highcharts-more,
+    which is not loaded.'
+  - 'CQ-01 (code): line 30 `const drawErrorBars = (chart) => {…}` hides the whole
+    whisker drawing in a 21-line function called from the render event → build the
+    whisker data at the top level and pass it as a series. Likely cause: the renderer
+    route needs a redraw callback.'
+  - 'Suggestion: order the stations by median or by interval width so the asymmetry
+    pattern reads at a glance.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1.
-      Chrome: Title "errorbar-asymmetric · javascript · highcharts · anyplot.ai" in bold dark text, subtitle "Whiskers span the 10th-90th percentile range at each station" in soft gray, x-axis "Monitoring Station" and y-axis "Ozone Concentration (ppb)" titles and tick labels all in soft dark gray — all clearly legible against the light background. Horizontal gridlines are subtle.
-      Data: 10 stations each show a green (#009E73) filled circle marker at the median value with a vertical whisker line and horizontal caps at the top (90th pct) and bottom (10th pct) extending above/below by different amounts (asymmetric). Marker has a thin light-colored ring (matches page background) giving it a clean halo against the whisker line.
+      Background: warm off-white, consistent with #FAF8F1.
+      Chrome: bold dark title "errorbar-asymmetric · javascript · highcharts · anyplot.ai", soft subtitle "Whiskers span the 10th–90th percentile range at each station", y-axis "Ozone Concentration (ppb)" with ticks 25–80 every 5, x-axis "Monitoring Station" with ten station names; subtle horizontal grid. All text readable.
+      Data: ten #009E73 vertical whiskers with caps at both ends and a green circle marker with a page-colored outline at each median; arms visibly unequal (Westfield 48–74 around 58, Downtown 49–70 around 61). Stations spaced evenly with half a category of padding at each end.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17.
-      Chrome: Same title and subtitle now rendered in white/light-gray text, axis titles and tick labels in light soft-gray — all clearly legible against the dark background. No dark-on-dark text observed. Gridlines are subtle but visible.
-      Data: Same 10 stations, same green (#009E73) markers and whiskers — colors are identical to the light render; only the chrome (background, text, grid) has flipped to the dark theme. Marker halo ring now matches the dark page background.
+      Background: warm near-black, consistent with #1A1A17.
+      Chrome: near-white title, light soft-gray subtitle, axis titles and ticks, faint grid. No dark-on-dark text.
+      Data: same #009E73 whiskers, caps and circles as the light render, identical color; marker outline matches the dark page.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text explicitly sized (title 22px, axis titles 16px, tick/legend
-          14px) and readable in both themes.
+        comment: Title 22px, ticks 14px, axis titles 16px; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text/data collisions in either render; 10 stations comfortably
-          spaced.
+        comment: No collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Marker radius 7 and 2.5px whisker strokes are well-sized for 10 sparse
-          data points.
+        comment: 2.5px whiskers, radius-7 markers with outline suit 10 points
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single-series green has strong contrast on both light and dark backgrounds;
-          no red-green reliance.
+        comment: Single green series, strong contrast
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; rangePad keeps all whisker caps inside bounds;
-          no overflow or clipping.
+        comment: Bars spread across the width with half-category padding; margins
+          hold only text
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axis titles are descriptive with units (Ozone Concentration (ppb),
-          Monitoring Station).
+        comment: Descriptive with unit
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series uses #009E73; identical data color across themes; correct
-          #FAF8F1/#1A1A17 backgrounds.'
+        comment: '#009E73, correct backgrounds, theme tokens'
     design_excellence:
-      score: 12
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: Custom renderer-based whiskers and marker halo ring show above-default
-          polish.
+        comment: Style-guide baseline
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: Subtle single-axis grid, generous whitespace, clean chrome — no clutter.
+        comment: 'Subtle grid, clean chrome: baseline'
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
-        passed: false
-        comment: Subtitle explains the whiskers, but stations are unsorted with no
-          highlighted focal point.
+        passed: true
+        comment: Data displayed, no hierarchy chosen
     spec_compliance:
       score: 15
       max: 15
@@ -133,28 +125,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correctly implements asymmetric error bars via scatter + custom whiskers
-          (the only route available without highcharts-more).
+        comment: Asymmetric error bars with central markers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Visible caps present; subtitle + tooltip explain the 10th-90th percentile
-          bounds.
+        comment: Caps both ends, distinct marker, subtitle names the bounds (C1-C3);
+          C4 N/A
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = station category, Y = median with correct upper/lower bound mapping.
+        comment: Values at their positions; axis 25-80 covers all bars with a little
+          room
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format exactly; legend correctly omitted for
-          single series.
+        comment: Mandated title; single series, subtitle explains
     data_quality:
       score: 15
       max: 15
@@ -164,77 +155,83 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Median, asymmetric lower/upper bounds all present and distinct per
-          station.
+        comment: Asymmetry in both directions, varying ratios
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral ozone-monitoring scenario with a sensible instrument-ceiling
-          rationale for asymmetry.
+        comment: Neutral ozone monitoring scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Ozone values (35-61 ppb) and bound magnitudes are realistic for the
-          domain.
+        comment: Realistic ppb values; no Check values in the spec
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Single helper function only where required by the renderer-drawing
-          technique; no unnecessary abstraction.
+        passed: false
+        comment: drawErrorBars (lines 30-51) hides the whole whisker drawing in a
+          function run from the render event (defect line)
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully hard-coded, deterministic data arrays.
+        comment: Deterministic arrays
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; uses only the provided Highcharts/tokens globals.
+        comment: No imports
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for the constraint; no fake UI.
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract usage, animation disabled everywhere.
+        comment: Mount-node contract, animation off
     library_mastery:
-      score: 9
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 0
         max: 5
-        passed: true
-        comment: Scatter base series plus renderer overlay is the correct idiomatic
-          workaround given the core-bundle constraint.
+        passed: false
+        comment: The file draws the error bars itself with chart.renderer (defect
+          line)
       - id: LM-02
         name: Distinctive Features
-        score: 5
+        score: 0
         max: 5
-        passed: true
-        comment: Hand-rolled error-bar rendering reacting to chart.events.render and
-          axis.toPixels(), with proper group cleanup on redraw — genuinely distinctive
-          Highcharts internals usage.
+        passed: false
+        comment: 0 by the drawing route
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  last_kept:
+    pr: 21428
+    code: regression
+    note: '#21428 was kept because the review found it worse than the live version
+      here: The x-axis now leaves a full empty category width at both ends instead
+      of half a category, so the ten error bars are squeezed toward the center (left
+      of Riverside and right of Parkside, both renders). Keep these as the live version
+      has them.'
+  drawn_by_file: file
 impl_tags:
   dependencies: []
   techniques:
