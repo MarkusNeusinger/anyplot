@@ -53,40 +53,29 @@ for (let i = 1; i < rows.length; i++) {
     }
 }
 
-const xPlotLines = [];
+// Margin segments: GM runs from the magnitude curve to the 0 dB line, PM from the phase curve to the reference phase
+const marginSeries = (name, color, f, from, to, yAxis, align, text) => ({
+    name,
+    type: "line",
+    yAxis,
+    color,
+    dashStyle: "ShortDash",
+    lineWidth: 3,
+    showInLegend: false,
+    enableMouseTracking: false,
+    zIndex: 3,
+    data: [
+        [f, from],
+        { x: f, y: (from + to) / 2, dataLabels: { enabled: true, format: text, align, x: align === "left" ? 8 : -8, verticalAlign: "middle", style: { color, fontSize: "14px", fontWeight: "600", textOutline: "none" } } },
+        [f, to]
+    ]
+});
+const marginSeriesList = [];
 if (fGc !== null) {
-    xPlotLines.push({
-        value: fGc,
-        color: t.palette[3],
-        dashStyle: "ShortDash",
-        width: 1.5,
-        zIndex: 3,
-        label: {
-            text: "PM = " + (phaseAtGc - REF_PHASE).toFixed(1) + "°",
-            style: { color: t.palette[3], fontSize: "14px", fontWeight: "600" },
-            rotation: 0,
-            verticalAlign: "top",
-            y: 18,
-            x: 5
-        }
-    });
+    marginSeriesList.push(marginSeries("Phase margin", t.palette[3], fGc, phaseAtGc, REF_PHASE, 1, "right", "PM = " + (phaseAtGc - REF_PHASE).toFixed(1) + "°"));
 }
 if (fPc !== null) {
-    xPlotLines.push({
-        value: fPc,
-        color: t.palette[4],
-        dashStyle: "ShortDash",
-        width: 1.5,
-        zIndex: 3,
-        label: {
-            text: "GM = " + (-magAtPc).toFixed(1) + " dB",
-            style: { color: t.palette[4], fontSize: "14px", fontWeight: "600" },
-            rotation: 0,
-            verticalAlign: "bottom",
-            y: -16,
-            x: 5
-        }
-    });
+    marginSeriesList.push(marginSeries("Gain margin", t.palette[4], fPc, magAtPc, 0, 0, "left", "GM = " + (-magAtPc).toFixed(1) + " dB"));
 }
 
 const refLabel = (text) => ({
@@ -136,8 +125,7 @@ Highcharts.chart("container", {
         tickColor: t.inkSoft,
         gridLineColor: t.grid,
         gridLineWidth: 1,
-        labels: { style: { color: t.inkSoft, fontSize: "14px" } },
-        plotLines: xPlotLines
+        labels: { style: { color: t.inkSoft, fontSize: "14px" } }
     },
     yAxis: [
         {
@@ -170,6 +158,7 @@ Highcharts.chart("container", {
     },
     series: [
         { name: "Magnitude", data: magData, yAxis: 0, color: t.palette[0] },
-        { name: "Phase", data: phaseData, yAxis: 1, color: t.palette[1] }
+        { name: "Phase", data: phaseData, yAxis: 1, color: t.palette[1] },
+        ...marginSeriesList
     ]
 });
