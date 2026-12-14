@@ -1,7 +1,7 @@
 // anyplot.ai
 // histogram-density: Density Histogram
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-14
+// Quality: 86/100 | Updated: 2026-12-14
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -91,6 +91,7 @@ Highcharts.chart("container", {
     lineWidth: 0,
     tickWidth: 0,
     gridLineColor: t.grid,
+    tickInterval: 0.05,
     labels: {
       style: { color: t.inkSoft, fontSize: "14px" },
       format: "{value:.2f}",
