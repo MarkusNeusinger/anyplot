@@ -2,9 +2,9 @@ library: highcharts
 language: javascript
 specification_id: histogram-2d
 created: '2026-09-05T03:57:41Z'
-updated: '2026-12-14T22:55:16Z'
+updated: '2026-12-14T23:04:00Z'
 generated_by: claude-sonnet
-workflow_run: 49412597736
+workflow_run: 49414049415
 issue: 2012
 language_version: 22.23.5
 library_version: 13.1.1
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/histogram
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-2d/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/histogram-2d/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-2d/javascript/highcharts/plot-dark.html
-quality_score: 82
+quality_score: 85
 review:
   strengths:
   - 'Bins colored with t.seqFields, the imprint_seq fields stops of each theme: light
@@ -22,64 +22,51 @@ review:
     log-spaced positions, matching the Notes' log-scale suggestion.
   - Data drawn by a core Highcharts scatter series with square markers and per-point
     colors, the core-bundle form of a heatmap; tooltip shows each bin's center and
-    count.
+    count in the HTML.
   - Theme tokens threaded through title, subtitle, axes, tooltip and colorbar; palette
     colorScheme pinned to the theme.
   - Seeded, deterministic data with column constants and a clean Data block.
   weaknesses:
-  - 'SC-02 (both): page-colored hairlines about 1.5 px high separate every row of
-    bins, so the grid does not tile without gaps (C1) → rows touch with no gap (+1.5
-    px bin height). Likely cause: square markers sized from Math.min(plotWidth, plotHeight)
-    while the plot area is 890x970 CSS px (MARGIN right 190 vs top+bottom 230); make
-    the plot area square or size the markers to the taller bin.'
-  - 'VQ-01 (both): colorbar tick labels (''80'', ''18'', ''3'', ''1'') at 12px, below
-    the 14px tick/legend reference, read small beside the 14px axis ticks → 14px (+2px).
-    Likely cause: drawColorbar text css fontSize ''12px''.'
-  - 'CQ-04 (code): lines 55-66 (rampColor) and 88-125 (drawColorbar) hand-write the
-    color interpolation and an SVGRenderer colorbar that the core colorAxis computes
-    (the comment claiming no colorAxis module is wrong; colorAxis is in core) → colorAxis
-    { type: ''logarithmic'', stops: t.seqFields } with the scatter series'' colorKey:
-    ''count''. Likely cause: assumption that colorAxis needs the heatmap module.'
   - 'Suggestion: optional marginal histograms on the top and right edges, sharing
     the heatmap''s axes, would add univariate context.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white consistent with #FAF8F1.
-      Chrome: bold dark title 'histogram-2d · javascript · highcharts · anyplot.ai' with comfortable top margin, soft subtitle 'Simulated daily returns · n = 4,000', axis titles 'Asset A Daily Return (%)' / 'Asset B Daily Return (%)', ticks -10..10 every 5, subtle light-grey grid; vertical colorbar on the right titled 'Count (log scale)' with ticks 1, 3, 18, 80. All text readable.
-      Data: 26x26 square bins forming a tilted ellipse (positive correlation); fields ramp from pale mint (count 1) through brand green #009E73 and deep blue to dark violet in the core. Thin page-colored hairlines separate bin rows. Empty fringe bins left blank.
+      Chrome: bold dark title 'histogram-2d · javascript · highcharts · anyplot.ai', soft subtitle 'Simulated daily returns · n = 4,000', axis titles 'Asset A Daily Return (%)' / 'Asset B Daily Return (%)', ticks -10..10 every 5, subtle grid; vertical colorbar 'Count (log scale)' with ticks 1, 3, 18, 80 at 14px. All text readable.
+      Data: square plot area with 26x26 square bins tiling without gaps, forming a tilted ellipse; fields ramp from pale mint (count 1) through brand green #009E73 and deep blue to dark violet in the core. Empty fringe bins blank.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black consistent with #1A1A17.
-      Chrome: same title, subtitle, axis titles, ticks and colorbar labels in light ink; grid faint; no dark-on-dark text.
-      Data: identical bin layout; the continuous fields ramp uses the dark stops, dark olive (low) through brand green to pale blue in the core; low-count bins remain distinguishable from the page. Same row hairlines (dark).
+      Chrome: same title, subtitle, axis titles, ticks and colorbar labels in light ink; faint grid; no dark-on-dark text.
+      Data: identical bin layout, gapless; the fields ramp uses the dark stops, dark olive (low) through brand green to pale lavender-blue in the core; low-count bins distinguishable from the page.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: Title 22px, axis titles 16px, ticks 14px, readable in both themes;
-          colorbar tick labels at 12px sit below the 14px reference (defect line).
+        passed: true
+        comment: Title 22px, axis titles 16px, ticks and colorbar labels 14px; readable
+          in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; colorbar ticks are de-collided (16 px minimum
-          spacing).
+        comment: No text collisions; colorbar ticks de-collided with a 16 px minimum
+          spacing.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 26x26 bins sized to the grid; every occupied bin, including count-1
-          bins, is visible in both themes.
+        comment: 26x26 bins sized to the grid; every occupied bin, count-1 bins included,
+          visible in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -91,22 +78,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Square canvas well used; title has breathing room; colorbar fits
-          on the right.
+        comment: Square canvas; plot area plus colorbar span the full width, title
+          has breathing room, nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axis titles 'Asset A Daily Return (%)' / 'Asset B Daily Return (%)'
-          carry units.
+        comment: '''Asset A Daily Return (%)'' / ''Asset B Daily Return (%)'' carry
+          units.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Uses t.seqFields (imprint_seq fields stops per theme) for the bins
-          and the colorbar; backgrounds correct in both themes.
+        comment: 'Bins and colorbar use t.seqFields (imprint_seq fields stops per
+          theme); backgrounds #FAF8F1 / #1A1A17.'
     design_excellence:
       score: 11
       max: 20
@@ -115,25 +102,25 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Subtitle with n in soft ink gives a clear title/subtitle/axis hierarchy
+        passed: false
+        comment: Soft-ink subtitle with n = 4,000 adds a title/subtitle/axis hierarchy
           beyond the baseline.
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Colorbar aligned exactly to the plot area height; 5-unit grid chosen
-          for the return range.
+        passed: false
+        comment: Colorbar aligned exactly to the plot-area height; 5-unit grid chosen
+          for the return range; symmetric axes.
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: Log-scaled fields ramp makes the dark violet (light) / pale blue
-          (dark) core the focal point while tails stay visible.
+        passed: false
+        comment: Log-scaled ramp makes the dense core the focal point (dark violet
+          in light, pale blue in dark) while the tails stay visible.
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -145,12 +132,11 @@ review:
           count.'
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Colorbar labeled 'Count (log scale)' and log color mapping present;
-          bins are separated by hairline gaps between rows, so the grid does not tile
-          without gaps (C1, defect line).
+        passed: true
+        comment: Colorbar 'Count (log scale)' and log mapping present; rows and columns
+          tile without gaps (C1).
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -163,8 +149,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format; single series, legend correctly
-          disabled; colorbar keys the color.
+        comment: Mandated title format; single series, legend disabled; colorbar keys
+          the color.
     data_quality:
       score: 15
       max: 15
@@ -174,8 +160,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows the tilted elliptical joint density, a dense core and sparse
-          tails, on a log count scale.
+        comment: Tilted elliptical joint density, dense core and sparse tails, on
+          a log count scale.
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -187,10 +173,10 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'sigma 2.6 %, rho 0.65, n = 4,000, max bin count 80: sensible daily-return
-          scale; no Check values in the Notes.'
+        comment: sigma 2.6 %, rho 0.65, n = 4,000, max bin count 80; no Check values
+          in the Notes.
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -198,9 +184,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Reads top to bottom; makeLcg, rampColor and drawColorbar are short
-          helpers above their use (the colorbar callback is a load event, not the
-          plot itself).
+        comment: Top to bottom; makeLcg, rampColor and drawColorbar are short helpers
+          above their use (load event callback).
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -215,11 +200,12 @@ review:
         comment: No imports; only harness globals.
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Hand-written color interpolation and an SVGRenderer colorbar replace
-          the core colorAxis (defect line).
+        passed: true
+        comment: Hand binning is allowed by the library prompt's Computation line;
+          colorAxis lives in the coloraxis/heatmap module the core bundle does not
+          load, so the renderer colorbar and rampColor replace no available call.
       - id: CQ-05
         name: Output & API
         score: 1
@@ -234,36 +220,28 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
-        comment: 'Library draws the data via a scatter series with per-point colors
-          and square markers (heatmap module unavailable): default; colorAxis not
-          used.'
+        passed: false
+        comment: 'Core scatter series with square markers and per-point colors carries
+          the bins (heatmap module unavailable): default.'
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
-        passed: true
-        comment: 'The renderer-built colorbar is a hand-built stand-in for colorAxis
-          and earns no credit; tooltip formatter only: default.'
+        passed: false
+        comment: 'Renderer colorbar is a stand-in, tooltip formatter only: default.'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  rendered_at: '2026-12-14T22:51:31Z'
+  rendered_at: '2026-12-14T22:59:12Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
-  - custom-colormap
+  - custom-legend
   - hover-tooltips
-  - html-export
-  - manual-ticks
   patterns:
   - data-generation
-  - matrix-construction
   dataprep:
   - binning
-  - normalization
   styling:
-  - minimal-chrome
-  - grid-styling
-  - dark-theme
+  - publication-ready

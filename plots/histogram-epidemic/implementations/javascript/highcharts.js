@@ -1,7 +1,7 @@
 // anyplot.ai
 // histogram-epidemic: Epidemic Curve (Epi Curve)
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-14
+// Quality: 87/100 | Updated: 2026-12-14
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -138,8 +138,8 @@ Highcharts.chart("container", {
     column: {
       stacking: "normal",
       borderWidth: 0,
-      groupPadding: 0.06,
-      pointPadding: 0.02,
+      groupPadding: 0,
+      pointPadding: 0,
     },
   },
   series: [
