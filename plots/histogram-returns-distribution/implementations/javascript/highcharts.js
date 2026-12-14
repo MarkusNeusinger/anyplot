@@ -1,7 +1,7 @@
 // anyplot.ai
 // histogram-returns-distribution: Returns Distribution Histogram
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 88/100 | Updated: 2026-12-14
+// Quality: 89/100 | Updated: 2026-12-14
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -109,7 +109,7 @@ Highcharts.chart("container", {
           'text-transform:uppercase;color:' + t.ink + ';margin-bottom:6px;">Statistics</div>' +
           row("Mean", mean.toFixed(2) + "%") +
           row("Std Dev", std.toFixed(2) + "%") +
-          row("Skewness", skewness.toFixed(2), t.amber) +
+          row("Skewness", skewness.toFixed(2)) +
           row("Kurtosis", kurtosis.toFixed(2));
         chart.renderer
           .label(statsText, chart.plotLeft + 12, chart.plotTop + 10, undefined, undefined, undefined, true)

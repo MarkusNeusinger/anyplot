@@ -1,7 +1,7 @@
 // anyplot.ai
 // histogram-stacked: Stacked Histogram
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-14
+// Quality: 87/100 | Updated: 2026-12-14
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
@@ -94,7 +94,7 @@ Highcharts.chart("container", {
     series: { animation: false, stacking: "normal" },
     column: {
       borderWidth: 0,
-      pointPadding: 0.05,
+      pointPadding: 0,
       groupPadding: 0,
       borderRadius: { radius: 4, scope: "stack" },
     },
