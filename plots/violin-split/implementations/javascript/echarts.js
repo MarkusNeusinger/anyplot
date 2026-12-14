@@ -1,42 +1,52 @@
 // anyplot.ai
 // violin-split: Split Violin Plot
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 90/100 | Created: 2026-09-09
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 87/100 | Updated: 2026-12-14
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
+// Columns: set these to your data's column names
+const AGE_GROUP = "Age group"; // role: category
+const SLEEP = "Sleep Duration (hours)"; // role: value
+const NIGHT = "Night"; // role: split_group
+
+// Data: replace this block with your own records, one object per row
 // Nightly sleep duration (hours) by age group, split into weekday vs weekend
-// nights. Weekend distributions shift right (later wake times) and widen —
-// the split violin makes the shift and the spread change visible at once.
-function lcg(seed) {
-  let state = seed >>> 0;
-  return () => {
+// nights. Weekend distributions shift right (later wake times) and widen.
+const data = (() => {
+  let state = 42;
+  const rand = () => {
     state = (state * 1664525 + 1013904223) >>> 0;
     return state / 4294967296;
   };
-}
-const rand = lcg(42);
-function randNormal(mean, std) {
-  const u1 = Math.max(rand(), 1e-9);
-  const u2 = rand();
-  const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-  return mean + z * std;
-}
+  const randNormal = (mean, std) => {
+    const u1 = Math.max(rand(), 1e-9);
+    const u2 = rand();
+    return mean + Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2) * std;
+  };
+  const groups = ["Teens", "Young Adults", "Adults", "Seniors"];
+  const nights = [
+    { name: "Weekday", means: [7.1, 6.4, 6.8, 6.6], stds: [0.8, 0.75, 0.65, 0.7] },
+    { name: "Weekend", means: [8.7, 8.1, 7.3, 6.9], stds: [1.1, 1.05, 0.85, 0.75] },
+  ];
+  const rows = [];
+  for (const night of nights) {
+    groups.forEach((group, i) => {
+      for (let k = 0; k < 180; k++) {
+        rows.push({ [AGE_GROUP]: group, [NIGHT]: night.name, [SLEEP]: Math.max(2, randNormal(night.means[i], night.stds[i])) });
+      }
+    });
+  }
+  return rows;
+})();
 
-const CATEGORIES = ["Teens", "Young Adults", "Adults", "Seniors"];
-const N = 180;
-const weekdayMeans = [7.1, 6.4, 6.8, 6.6];
-const weekdayStds = [0.8, 0.75, 0.65, 0.7];
-const weekendMeans = [8.7, 8.1, 7.3, 6.9];
-const weekendStds = [1.1, 1.05, 0.85, 0.75];
-
-const weekdayByCategory = CATEGORIES.map((_, i) =>
-  Array.from({ length: N }, () => Math.max(2, randNormal(weekdayMeans[i], weekdayStds[i])))
-);
-const weekendByCategory = CATEGORIES.map((_, i) =>
-  Array.from({ length: N }, () => Math.max(2, randNormal(weekendMeans[i], weekendStds[i])))
-);
+// Plot: reads only data and the constants above
+const CATEGORIES = [...new Set(data.map((d) => d[AGE_GROUP]))];
+const NIGHTS = [...new Set(data.map((d) => d[NIGHT]))];
+const valuesFor = (night, category) =>
+  data.filter((d) => d[NIGHT] === night && d[AGE_GROUP] === category).map((d) => d[SLEEP]);
+const weekdayByCategory = CATEGORIES.map((c) => valuesFor(NIGHTS[0], c));
+const weekendByCategory = CATEGORIES.map((c) => valuesFor(NIGHTS[1], c));
 
 // --- Stats helpers ------------------------------------------------------------
 function quantile(sorted, p) {
@@ -180,7 +190,7 @@ chart.setOption({
     textStyle: { color: t.ink, fontSize: 17, fontWeight: 500 },
   },
   legend: {
-    data: ["Weekday", "Weekend"],
+    data: NIGHTS,
     top: 78,
     left: "center",
     textStyle: { color: t.inkSoft, fontSize: 15 },
@@ -201,7 +211,7 @@ chart.setOption({
   },
   yAxis: {
     type: "value",
-    name: "Sleep Duration (hours)",
+    name: SLEEP,
     nameLocation: "middle",
     nameGap: 60,
     nameTextStyle: { color: t.ink, fontSize: 16 },
@@ -214,7 +224,7 @@ chart.setOption({
   series: [
     {
       type: "custom",
-      name: "Weekday",
+      name: NIGHTS[0],
       renderItem: renderWeekdayHalf,
       data: CATEGORIES.map((_, idx) => idx),
       encode: { x: 0 },
@@ -224,7 +234,7 @@ chart.setOption({
     },
     {
       type: "custom",
-      name: "Weekend",
+      name: NIGHTS[1],
       renderItem: renderWeekendHalf,
       data: CATEGORIES.map((_, idx) => idx),
       encode: { x: 0 },

@@ -2,48 +2,46 @@ library: echarts
 language: javascript
 specification_id: violin-split
 created: '2026-09-09T21:46:34Z'
-updated: '2026-09-09T21:59:12Z'
+updated: '2026-12-14T18:59:43Z'
 generated_by: claude-sonnet
-workflow_run: 34408076782
+workflow_run: 49365637727
 issue: 1949
-language_version: 22.23.2
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/violin-split/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/violin-split/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/violin-split/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/violin-split/javascript/echarts/plot-dark.html
-quality_score: 90
+quality_score: 87
 review:
   strengths:
-  - 'All three weaknesses from attempt 1 were fixed: quartile ticks added (DQ-01),
-    x/y tick-label fonts balanced (VQ-01), and KDE local range headroom fixed so tails
-    taper smoothly instead of flattening at the axis boundary (VQ-05)'
-  - Correct split-violin structure via two ECharts custom series rendering left/right
-    halves per category, meeting cleanly at the center line
-  - 'Statistically careful: each half''s KDE is evaluated over its own local data-driven
-    range, avoiding the "stretched needle" artifact, while the axis padding now guarantees
-    every local range clears without clipping'
-  - Deterministic in-memory data generation via a seeded LCG, no external RNG or network
-    calls
-  - Theme-adaptive chrome correctly threaded through window.ANYPLOT_TOKENS, legible
-    in both renders with identical data colors
+  - Each half is a KDE of its own group over its own data range, so the shift and
+    widening on weekends is a true comparison, not a mirror
+  - 'Inner markers with a chosen hierarchy: bold full-width median, thinner faded
+    Q1/Q3 ticks, visible against the fill in both themes'
+  - 'Idiomatic ECharts custom series: renderItem with api.coord/api.size draws the
+    halves on the library''s category and value scales'
+  - Theme tokens threaded through all chrome and the tick strokes; data colors identical
+    in both renders
+  - Data block with role constants, categories and groups read from the records
   weaknesses:
-  - Styling still stays fairly close to a standard violin layout - no distinctly bespoke
-    treatment (e.g. varied opacity by density, annotation callouts) to lift aesthetic
-    sophistication further
-  - Visual hierarchy is even across categories; nothing draws the eye to the most
-    notable comparison (e.g. Teens showing the largest weekday/weekend shift)
+  - 'Suggestion: the y-axis min of 3 adds an off-step ''3'' tick below the 2-hour
+    grid; rounding axisMin to the tick interval would keep the ticks evenly spaced.'
+  - 'Suggestion: renderWeekdayHalf and renderWeekendHalf differ only in data source,
+    color and side; one renderer parameterized by series index would halve that block.'
+  - 'Suggestion: the Teens weekend half has a long thin upper needle to ~13.2 h; a
+    slightly shorter cut (2 bandwidths) would end the tails closer to the data.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 - not pure white, not dark.
-      Chrome: Title "Sleep Duration: Weekday vs Weekend · violin-split · javascript · echarts · anyplot.ai" centered in dark ink; rounded-swatch legend ("Weekday" green, "Weekend" lavender); x-axis category labels and y-axis "Sleep Duration (hours)" title all clearly visible; subtle horizontal gridlines.
-      Data: Green (#009E73) left halves and lavender (#C475FD) right halves per category, meeting at the center line. Each half shows a bold median tick plus thinner Q1/Q3 ticks. Tails taper smoothly to zero density inside the axis bounds (no flattening at the edge). First categorical series is the brand green.
+      Background: Warm off-white #FAF8F1, not pure white.
+      Chrome: Title "Sleep Duration: Weekday vs Weekend · violin-split · javascript · echarts · anyplot.ai" centered in dark ink; legend with rounded swatches Weekday (green) / Weekend (lavender); y-axis "Sleep Duration (hours)" with ticks 3,4,...,14; category labels Teens, Young Adults, Adults, Seniors; subtle horizontal grid. All readable.
+      Data: Four split violins, green #009E73 Weekday on the left and lavender Weekend on the right, meeting at the center line; dark-ink bold median tick and thinner faded Q1/Q3 ticks on each half. Weekend halves sit higher and wider (Teens median ~8.7 vs ~7.2 h).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 - not pure black, not light.
-      Chrome: Same title/legend/axis structure rendered in light ink/gray text; faint light gridlines. All text clearly legible against the dark surface, no dark-on-dark issues.
-      Data: Colors are pixel-identical to the light render (green/lavender fills, median/quartile tick positions and tapering) - only chrome (background, text, grid) flipped, as required.
+      Background: Warm near-black #1A1A17, not pure black.
+      Chrome: Title, legend, axis title and ticks in light ink; faint grid. No dark-on-dark text.
+      Data: Same green/lavender halves as the light render; median and quartile ticks flip to light ink and stay visible against the fills.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -55,46 +53,48 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: x/y tick-label fonts now balanced at 15px/15px
+        comment: Title 17px, axis/tick/legend 15-16px at 2x; all text readable in
+          both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Quartile ticks close to median tick but distinct, no collisions
+        comment: No text collisions; median and quartile ticks stay distinct
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Violin fills and ticks clearly visible in both themes
+        comment: Fills at 0.78 opacity with solid outline, ticks visible against fill
+          in both themes, legend swatches match
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/lavender split has adequate contrast, not red-green
+        comment: Green vs lavender split, not red-green, strong contrast
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; KDE tails taper smoothly, no clipping
+        comment: Violins span the plot area, balanced margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive y-axis label with units, correct title format
+        comment: '''Sleep Duration (hours)'' with unit; categories readable'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Brand green first, lavender second, identical across themes, correct
-          chrome backgrounds
+        comment: 'Weekday #009E73, Weekend Imprint position 2, identical across themes;
+          theme backgrounds correct'
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -102,22 +102,22 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Custom render with quartile ticks and refined legend, but still reads
-          close to a conventional violin layout
+        comment: 'Typographic hierarchy in the inner markers: bold full-width median
+          vs thinner, shorter, faded quartile ticks; rounded legend swatches'
       - id: DE-02
         name: Visual Refinement
-        score: 4
-        max: 6
-        passed: true
-        comment: Minimal spines, subtle gridlines, generous margins, refined legend
-          icon
-      - id: DE-03
-        name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: false
-        comment: Clear narrative, quartile ticks add secondary read, but no single
-          focal point emphasized
+        comment: Outlined translucent halves with ticks sized per statistic, no y-axis
+          line, no x ticks, generous whitespace
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: false
+        comment: Median emphasized over quartiles so the weekday/weekend median shift
+          reads first, beyond the Notes' quartile suggestion
     spec_compliance:
       score: 15
       max: 15
@@ -127,26 +127,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct split violin plot
+        comment: 'Split violin: two half densities per category around a shared center
+          line'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Distinct colors + legend, halves meet at center, alpha transparency
-          used
+        comment: Distinct colors + legend, halves meet at center, alpha, quartile
+          markers; C1-C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Category on x, value distribution on y, correct
+        comment: Category on x, shared value axis not forced to zero; KDE from each
+          half's own data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format, legend labels match split_group values
+        comment: Descriptive prefix + mandated title; legend Weekday/Weekend
     data_quality:
       score: 15
       max: 15
@@ -156,80 +158,88 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Inner quartile markers now added alongside median tick
+        comment: Shifted and widened halves, skew differences across four categories
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible sleep-duration-by-age-group scenario, neutral
+        comment: 'Sleep duration by age group, weekday vs weekend: plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Sensible hour ranges (4-14h) for domain
+        comment: Medians 6.3-8.7 h, 180 nights per half, within 30-500; plausible
+          hours
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Several helper functions, justified by custom KDE/render-item approach
+        comment: Top-down; stats helpers are pure math, the render functions are ECharts
+          renderItem callbacks with short drawing helpers
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seeded LCG, fully deterministic
+        comment: Seeded LCG (42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports
+        comment: No imports; only the echarts global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI, appropriate complexity for custom-series KDE rendering
+        comment: KDE written out is allowed (ECharts has none); no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation disabled
+        comment: Mount-node contract, animation:false, finished hook
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Correct custom-series API contract (api.coord, api.size)
+        passed: false
+        comment: Custom series with api.coord/api.size so the halves follow the category
+          and value scales; encode on the series
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: ECharts custom renderItem series, the right mechanism absent a native
-          violin chart
+        passed: false
+        comment: renderItem returning group elements (polygon + line children) per
+          datum, ECharts' custom-series mechanism
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-14T18:57:01Z'
 impl_tags:
   dependencies: []
   techniques:
-  - custom-series-rendering
-  - manual-ticks
+  - custom-renderer
+  - legend
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
   - kde
+  - quantiles
   styling:
   - alpha-blending
+  - publication-ready
