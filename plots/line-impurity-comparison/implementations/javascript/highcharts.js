@@ -1,44 +1,37 @@
 // anyplot.ai
 // line-impurity-comparison: Gini Impurity vs Entropy Comparison
 // Library: highcharts 12.6.0 | JavaScript 22.23.2
+// License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
 // Quality: 90/100 | Created: 2026-08-26
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (deterministic, 101 points so p = 0.5 lands exactly on a sample) -
-const n = 101;
-const probabilities = Array.from({ length: n }, (_, i) => i / (n - 1));
-const midIndex = (n - 1) / 2; // p = 0.5, where both criteria peak
+// Columns: set these to your data's column names
+const PROB = "Probability p"; // role: p
+const GINI = "Gini impurity — 2p(1−p)"; // role: extra
+const ENTROPY = "Entropy (normalized) — −p·log₂p − (1−p)·log₂(1−p)"; // role: extra
 
-function giniImpurity(p) {
-  return 2 * p * (1 - p);
-}
+// Data: replace this block with your own records, one object per row
+// (101 points, so p = 0.5 lands exactly on a sample)
+const data = Array.from({ length: 101 }, (_, i) => {
+  const p = i / 100;
+  return {
+    [PROB]: p,
+    [GINI]: 2 * p * (1 - p),
+    // edge cases p = 0 and p = 1: entropy is defined as 0
+    [ENTROPY]: p === 0 || p === 1 ? 0 : -p * Math.log2(p) - (1 - p) * Math.log2(1 - p),
+  };
+});
 
-function entropy(p) {
-  if (p === 0 || p === 1) return 0; // edge cases: entropy defined as 0
-  return -p * Math.log2(p) - (1 - p) * Math.log2(1 - p);
-}
+// Plot: reads only data and the constants above
+const columns = [GINI, ENTROPY];
+const labelOffsets = [-16, 22]; // keeps the two peak labels clear of each other
+const peakIndex = data.reduce((best, d, i) => (d[GINI] > data[best][GINI] ? i : best), 0);
+const peakP = data[peakIndex][PROB];
+const yTop = Math.max(...data.map((d) => d[ENTROPY]), ...data.map((d) => d[GINI]));
 
-function seriesData(valueFn, markerColor, labelY) {
-  return probabilities.map((p, i) => {
-    const y = valueFn(p);
-    if (i !== midIndex) return [p, y];
-    return {
-      x: p,
-      y,
-      marker: { enabled: true, radius: 6, fillColor: markerColor, lineColor: t.pageBg, lineWidth: 2 },
-      dataLabels: {
-        enabled: true,
-        format: "{y:.2f}",
-        y: labelY,
-        style: { color: t.ink, fontSize: "14px", fontWeight: "600", textOutline: "none" },
-      },
-    };
-  });
-}
-
-// --- Chart -------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: { type: "line", backgroundColor: "transparent", animation: false,
            style: { fontFamily: "inherit" } },
   credits: { enabled: false },
@@ -46,7 +39,7 @@ Highcharts.chart("container", {
   title: { text: "line-impurity-comparison · javascript · highcharts · anyplot.ai",
            style: { color: t.ink, fontSize: "22px", fontWeight: "600" } },
   xAxis: {
-    title: { text: "Probability p", style: { color: t.inkSoft, fontSize: "16px" } },
+    title: { text: PROB, style: { color: t.inkSoft, fontSize: "16px" } },
     min: 0,
     max: 1,
     tickInterval: 0.1,
@@ -56,13 +49,13 @@ Highcharts.chart("container", {
     gridLineWidth: 1,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
     plotLines: [{
-      value: 0.5,
+      value: peakP,
       color: t.inkSoft,
       dashStyle: "Dash",
       width: 1.5,
       zIndex: 3,
       label: {
-        text: "p = 0.5 · maximum impurity",
+        text: `p = ${peakP} · maximum impurity`,
         rotation: 0,
         align: "center",
         verticalAlign: "bottom",
@@ -74,7 +67,8 @@ Highcharts.chart("container", {
   yAxis: {
     title: { text: "Impurity Measure (normalized)", style: { color: t.inkSoft, fontSize: "16px" } },
     min: 0,
-    max: 1.05,
+    max: yTop * 1.05,
+    endOnTick: false,
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     gridLineColor: t.grid,
@@ -94,17 +88,23 @@ Highcharts.chart("container", {
   plotOptions: {
     series: { animation: false, marker: { enabled: false }, lineWidth: 3 },
   },
-  series: [
-    {
-      name: "Gini impurity — 2p(1−p)",
-      data: seriesData(giniImpurity, t.palette[0], -16),
-      color: t.palette[0],
-    },
-    {
-      name: "Entropy (normalized) — −p·log₂p − (1−p)·log₂(1−p)",
-      data: seriesData(entropy, t.palette[1], 22),
-      color: t.palette[1],
-      dashStyle: "ShortDash",
-    },
-  ],
+  series: columns.map((col, k) => ({
+    name: col,
+    color: t.palette[k],
+    dashStyle: k === 0 ? "Solid" : "ShortDash",
+    data: data.map((d, i) => {
+      if (i !== peakIndex) return [d[PROB], d[col]];
+      return {
+        x: d[PROB],
+        y: d[col],
+        marker: { enabled: true, radius: 6, fillColor: t.palette[k], lineColor: t.pageBg, lineWidth: 2 },
+        dataLabels: {
+          enabled: true,
+          format: "{y:.2f}",
+          y: labelOffsets[k],
+          style: { color: t.ink, fontSize: "14px", fontWeight: "600", textOutline: "none" },
+        },
+      };
+    }),
+  })),
 });
