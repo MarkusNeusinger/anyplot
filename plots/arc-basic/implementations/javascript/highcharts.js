@@ -1,86 +1,90 @@
 // anyplot.ai
 // arc-basic: Basic Arc Diagram
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 89/100 | Created: 2026-08-24
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-14
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-const stages = [
-  "Checkout", "Lint", "UnitTest", "Build", "IntegrationTest", "SecurityScan",
-  "PackageArtifact", "PublishRegistry", "DeployStaging", "SmokeTest",
-  "LoadTest", "ApproveGate", "DeployProd", "Monitor",
+// Columns: set these to your data's column names
+const SOURCE = "Source stage";  // role: source
+const TARGET = "Target stage";  // role: target
+const WEIGHT = "Coupling strength";  // role: weights
+
+// Data: CI/CD pipeline stage dependencies, one object per connection
+const data = [
+  { [SOURCE]: "Checkout", [TARGET]: "Lint", [WEIGHT]: 4 },
+  { [SOURCE]: "Checkout", [TARGET]: "UnitTest", [WEIGHT]: 5 },
+  { [SOURCE]: "Checkout", [TARGET]: "Build", [WEIGHT]: 7 },
+  { [SOURCE]: "Lint", [TARGET]: "Build", [WEIGHT]: 3 },
+  { [SOURCE]: "UnitTest", [TARGET]: "Build", [WEIGHT]: 6 },
+  { [SOURCE]: "UnitTest", [TARGET]: "IntegrationTest", [WEIGHT]: 5 },
+  { [SOURCE]: "Build", [TARGET]: "IntegrationTest", [WEIGHT]: 8 },
+  { [SOURCE]: "IntegrationTest", [TARGET]: "SecurityScan", [WEIGHT]: 4 },
+  { [SOURCE]: "SecurityScan", [TARGET]: "PackageArtifact", [WEIGHT]: 3 },
+  { [SOURCE]: "Build", [TARGET]: "PackageArtifact", [WEIGHT]: 6 },
+  { [SOURCE]: "PackageArtifact", [TARGET]: "PublishRegistry", [WEIGHT]: 9 },
+  { [SOURCE]: "SecurityScan", [TARGET]: "DeployStaging", [WEIGHT]: 2 },
+  { [SOURCE]: "PublishRegistry", [TARGET]: "DeployStaging", [WEIGHT]: 7 },
+  { [SOURCE]: "PackageArtifact", [TARGET]: "DeployStaging", [WEIGHT]: 5 },
+  { [SOURCE]: "DeployStaging", [TARGET]: "SmokeTest", [WEIGHT]: 8 },
+  { [SOURCE]: "DeployStaging", [TARGET]: "LoadTest", [WEIGHT]: 4 },
+  { [SOURCE]: "IntegrationTest", [TARGET]: "SmokeTest", [WEIGHT]: 3 },
+  { [SOURCE]: "SmokeTest", [TARGET]: "ApproveGate", [WEIGHT]: 6 },
+  { [SOURCE]: "LoadTest", [TARGET]: "ApproveGate", [WEIGHT]: 5 },
+  { [SOURCE]: "ApproveGate", [TARGET]: "DeployProd", [WEIGHT]: 9 },
+  { [SOURCE]: "DeployProd", [TARGET]: "Monitor", [WEIGHT]: 7 },
+  { [SOURCE]: "Checkout", [TARGET]: "Monitor", [WEIGHT]: 2 },
+  { [SOURCE]: "Build", [TARGET]: "Monitor", [WEIGHT]: 2 },
 ];
 
-// [fromIndex, toIndex, couplingStrength]
-const dependencies = [
-  [0, 1, 4], [0, 2, 5], [0, 3, 7], [0, 13, 2],
-  [1, 3, 3], [2, 3, 6], [2, 4, 5],
-  [3, 4, 8], [3, 6, 6], [3, 13, 2],
-  [4, 5, 4], [4, 9, 3],
-  [5, 6, 3], [5, 8, 2],
-  [6, 7, 9], [6, 8, 5],
-  [7, 8, 7],
-  [8, 9, 8], [8, 10, 4],
-  [9, 11, 6], [10, 11, 5],
-  [11, 12, 9],
-  [12, 13, 7],
-];
+// Plot: nodes in order of first appearance; each arc is a half-ellipse line series
+const nodes = [...new Set(data.flatMap((d) => [d[SOURCE], d[TARGET]]))];
+const position = Object.fromEntries(nodes.map((name, i) => [name, i]));
+const maxWeight = Math.max(...data.map((d) => d[WEIGHT]));
+const maxDistance = Math.max(...data.map((d) => Math.abs(position[d[SOURCE]] - position[d[TARGET]])));
+const STEPS = 48;
 
-const nodeCount = stages.length;
-const maxDistance = nodeCount - 1;
-const maxWeight = Math.max(...dependencies.map((d) => d[2]));
+const arcSeries = data.map((d) => {
+  const a = position[d[SOURCE]];
+  const b = position[d[TARGET]];
+  const radius = Math.abs(b - a) / 2;
+  const centre = (a + b) / 2;
+  const points = Array.from({ length: STEPS + 1 }, (_, i) => {
+    const angle = Math.PI * (1 - i / STEPS);
+    return [centre + radius * Math.cos(angle), radius * Math.sin(angle)];
+  });
+  return {
+    type: "line",
+    name: `${d[SOURCE]} – ${d[TARGET]}`,
+    data: points,
+    color: t.palette[0],
+    lineWidth: 1.5 + (d[WEIGHT] / maxWeight) * 4.5,
+    opacity: 0.55 + (d[WEIGHT] / maxWeight) * 0.35,
+    marker: { enabled: false },
+    enableMouseTracking: false,
+    states: { inactive: { enabled: false } },
+    zIndex: 1,
+  };
+});
 
-// --- Chart -------------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
-    type: "scatter",
+    type: "line",
     backgroundColor: "transparent",
     animation: false,
     style: { fontFamily: "inherit" },
-    marginTop: 70,
+    marginTop: 90,
     marginBottom: 150,
     marginLeft: 40,
     marginRight: 40,
-    events: {
-      render() {
-        const chart = this;
-        if (chart.arcGroup) chart.arcGroup.destroy();
-        const arcGroup = chart.renderer.g("arc-diagram").add();
-        chart.arcGroup = arcGroup;
-
-        const xAxis = chart.xAxis[0];
-        const baseY = chart.plotTop + chart.plotHeight;
-        const maxHeight = chart.plotHeight * 0.96;
-
-        dependencies.forEach(([from, to, weight]) => {
-          const x1 = xAxis.toPixels(from);
-          const x2 = xAxis.toPixels(to);
-          const distance = Math.abs(from - to);
-          const arcHeight = Math.sqrt(distance / maxDistance) * maxHeight;
-          const midX = (x1 + x2) / 2;
-          const controlY = baseY - arcHeight;
-          const strokeWidth = 1.5 + (weight / maxWeight) * 4.5;
-          const opacity = 0.38 + (weight / maxWeight) * 0.32;
-
-          chart.renderer
-            .path(["M", x1, baseY, "Q", midX, controlY, x2, baseY])
-            .attr({
-              stroke: t.palette[0],
-              "stroke-width": strokeWidth,
-              fill: "none",
-              opacity,
-            })
-            .add(arcGroup);
-        });
-      },
-    },
   },
   credits: { enabled: false },
+  colors: t.palette,
   title: {
     text: "arc-basic · javascript · highcharts · anyplot.ai",
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
-    margin: 40,
+    margin: 30,
   },
   subtitle: {
     text: "CI/CD pipeline dependencies — arc height = stage distance, thickness/opacity = coupling strength",
@@ -88,7 +92,7 @@ Highcharts.chart("container", {
   },
   xAxis: {
     min: -0.5,
-    max: nodeCount - 0.5,
+    max: nodes.length - 0.5,
     lineWidth: 0,
     tickLength: 0,
     gridLineWidth: 0,
@@ -97,7 +101,9 @@ Highcharts.chart("container", {
   },
   yAxis: {
     min: 0,
-    max: 1,
+    max: (maxDistance / 2) * 1.04,
+    startOnTick: false,
+    endOnTick: false,
     gridLineWidth: 0,
     lineWidth: 0,
     tickLength: 0,
@@ -106,9 +112,17 @@ Highcharts.chart("container", {
   },
   legend: { enabled: false },
   tooltip: { enabled: false },
-  plotOptions: {
-    series: { animation: false },
-    scatter: {
+  plotOptions: { series: { animation: false } },
+  series: [
+    ...arcSeries,
+    {
+      type: "scatter",
+      name: "Pipeline stages",
+      data: nodes.map((name, i) => ({ x: i, y: 0, name })),
+      clip: false,
+      zIndex: 2,
+      enableMouseTracking: false,
+      marker: { symbol: "circle", radius: 7, fillColor: t.ink, lineColor: t.pageBg, lineWidth: 1.5 },
       dataLabels: {
         enabled: true,
         format: "{point.name}",
@@ -119,24 +133,7 @@ Highcharts.chart("container", {
         overflow: "allow",
         y: 14,
         x: -2,
-        style: {
-          color: t.inkSoft,
-          fontSize: "14px",
-          fontWeight: "400",
-          textOutline: "none",
-        },
-      },
-    },
-  },
-  series: [
-    {
-      name: "Pipeline stages",
-      data: stages.map((name, i) => ({ x: i, y: 0, name })),
-      marker: {
-        radius: 7,
-        fillColor: t.ink,
-        lineColor: t.pageBg,
-        lineWidth: 1.5,
+        style: { color: t.inkSoft, fontSize: "14px", fontWeight: "400", textOutline: "none" },
       },
     },
   ],
