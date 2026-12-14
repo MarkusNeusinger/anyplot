@@ -2,7 +2,7 @@
 // depth-order-book: Order Book Depth Chart
 // Library: highcharts 12.6.0 | JavaScript 22.22.3
 // License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
-// Quality: 86/100 | Created: 2026-06-15
+// Quality: pending | Created: 2026-06-15
 
 const t = window.ANYPLOT_TOKENS;
 
