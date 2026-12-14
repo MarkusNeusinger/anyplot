@@ -1,208 +1,172 @@
 // anyplot.ai
 // contour-basic: Basic Contour Plot
 // Library: highcharts 12.6.0 | JavaScript 22.22.3
+// License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
 // Quality: 87/100 | Created: 2026-06-25
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (deterministic elevation: two peaks with saddle pass) --------------
-const N = 80;
-const xMin = -5, xMax = 5, yMin = -4, yMax = 4;
-const xs = Array.from({ length: N }, (_, i) => xMin + (xMax - xMin) * i / (N - 1));
-const ys = Array.from({ length: N }, (_, i) => yMin + (yMax - yMin) * i / (N - 1));
-
-function rawElev(x, y) {
-    const p1 = Math.exp(-((x - 1.4) ** 2 + (y - 0.9) ** 2) / 3.5);
-    const p2 = 0.84 * Math.exp(-((x + 1.6) ** 2 + (y + 0.5) ** 2) / 3.8);
-    const p3 = 0.40 * Math.exp(-(((x - 0.4) ** 2) / 6 + ((y - 2.6) ** 2) / 1.8));
-    return p1 + p2 + p3;
-}
-
-const grid = [];
-let zMin = Infinity, zMax = -Infinity;
-for (let i = 0; i < N; i++) {
-    grid[i] = [];
-    for (let j = 0; j < N; j++) {
-        const z = 100 + 900 * rawElev(xs[i], ys[j]);
-        grid[i][j] = z;
-        if (z < zMin) zMin = z;
-        if (z > zMax) zMax = z;
-    }
-}
-
+// Constants
 const NUM_LEVELS = 10;
-const levels = Array.from({ length: NUM_LEVELS }, (_, k) =>
-    zMin + (k + 0.5) * (zMax - zMin) / NUM_LEVELS
-);
 
-// Color interpolation: Imprint seq (#009E73 → #4467A3)
-function lerpColor(c1, c2, tt) {
-    const parse = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
-    const [r1, g1, b1] = parse(c1);
-    const [r2, g2, b2] = parse(c2);
-    return '#' + [r1 + tt * (r2 - r1), g1 + tt * (g2 - g1), b1 + tt * (b2 - b1)]
-        .map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
+// Columns: set these to your data's column names
+const X = "X (km)"; // role: x
+const Y = "Y (km)"; // role: y
+const Z = "Elevation (m)"; // role: z
+
+// Data: replace this block with your own grid, one record per grid point
+const data = Array.from({ length: 80 * 80 }, (_, n) => {
+  const x = -5 + (10 * Math.floor(n / 80)) / 79;
+  const y = -4 + (8 * (n % 80)) / 79;
+  const hill = Math.exp(-((x - 1.4) ** 2 + (y - 0.9) ** 2) / 3.5);
+  const second = 0.84 * Math.exp(-((x + 1.6) ** 2 + (y + 0.5) ** 2) / 3.8);
+  const ridge = 0.4 * Math.exp(-((x - 0.4) ** 2 / 6 + (y - 2.6) ** 2 / 1.8));
+  return { [X]: x, [Y]: y, [Z]: 100 + 900 * (hill + second + ridge) };
+});
+
+// Plot: reads only data and the constants above
+const xs = [...new Set(data.map((d) => d[X]))].sort((a, b) => a - b);
+const ys = [...new Set(data.map((d) => d[Y]))].sort((a, b) => a - b);
+const grid = xs.map(() => ys.map(() => null));
+data.forEach((d) => {
+  grid[xs.indexOf(d[X])][ys.indexOf(d[Y])] = d[Z];
+});
+const zVals = data.map((d) => d[Z]).filter((v) => v != null);
+const zMin = Math.min(...zVals);
+const zMax = Math.max(...zVals);
+const levels = Array.from({ length: NUM_LEVELS }, (_, k) => zMin + ((k + 0.5) * (zMax - zMin)) / NUM_LEVELS);
+
+// Color of a level: the Imprint sequential ramp (marks stops), interpolated at position p
+function rampColor(p) {
+  const stops = t.seqMarks;
+  const k = Math.max(1, stops.findIndex(([pos]) => pos >= p));
+  const [p0, c0] = stops[k - 1];
+  const [p1, c1] = stops[k];
+  const f = Math.min(1, Math.max(0, (p - p0) / (p1 - p0)));
+  const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const [a, b] = [rgb(c0), rgb(c1)];
+  return "#" + a.map((v, n) => Math.round(v + f * (b[n] - v)).toString(16).padStart(2, "0")).join("");
 }
 
-// Marching squares: return list of [[x1,y1],[x2,y2]] segment pairs
+// Marching squares: line segments [[x1, y1], [x2, y2]] where the field crosses `level`
 function contourSegments(level) {
-    const segs = [];
-    for (let i = 0; i < N - 1; i++) {
-        for (let j = 0; j < N - 1; j++) {
-            const a = grid[i][j],     b = grid[i + 1][j];
-            const c = grid[i + 1][j + 1], d = grid[i][j + 1];
-            const code = (a >= level ? 1 : 0) | (b >= level ? 2 : 0) |
-                         (c >= level ? 4 : 0) | (d >= level ? 8 : 0);
-            if (code === 0 || code === 15) continue;
-
-            function ep(x1, y1, v1, x2, y2, v2) {
-                const s = (level - v1) / (v2 - v1);
-                return [x1 + s * (x2 - x1), y1 + s * (y2 - y1)];
-            }
-
-            const eAB = ep(xs[i], ys[j], a, xs[i + 1], ys[j], b);
-            const eBC = ep(xs[i + 1], ys[j], b, xs[i + 1], ys[j + 1], c);
-            const eCD = ep(xs[i + 1], ys[j + 1], c, xs[i], ys[j + 1], d);
-            const eDA = ep(xs[i], ys[j + 1], d, xs[i], ys[j], a);
-
-            const lookup = {
-                1: [[eDA, eAB]], 14: [[eDA, eAB]],
-                2: [[eAB, eBC]], 13: [[eAB, eBC]],
-                3: [[eDA, eBC]], 12: [[eDA, eBC]],
-                4: [[eBC, eCD]], 11: [[eBC, eCD]],
-                6: [[eAB, eCD]],  9: [[eAB, eCD]],
-                7: [[eDA, eCD]],  8: [[eDA, eCD]],
-                5: [[eDA, eAB], [eBC, eCD]],
-                10: [[eDA, eCD], [eAB, eBC]],
-            }[code];
-
-            if (lookup) segs.push(...lookup);
-        }
+  const segs = [];
+  const cross = (x1, y1, v1, x2, y2, v2) => {
+    const s = (level - v1) / (v2 - v1);
+    return [x1 + s * (x2 - x1), y1 + s * (y2 - y1)];
+  };
+  for (let i = 0; i < xs.length - 1; i++) {
+    for (let j = 0; j < ys.length - 1; j++) {
+      const a = grid[i][j], b = grid[i + 1][j], c = grid[i + 1][j + 1], d = grid[i][j + 1];
+      const code = (a >= level ? 1 : 0) | (b >= level ? 2 : 0) | (c >= level ? 4 : 0) | (d >= level ? 8 : 0);
+      if (code === 0 || code === 15) continue;
+      const eAB = cross(xs[i], ys[j], a, xs[i + 1], ys[j], b);
+      const eBC = cross(xs[i + 1], ys[j], b, xs[i + 1], ys[j + 1], c);
+      const eCD = cross(xs[i + 1], ys[j + 1], c, xs[i], ys[j + 1], d);
+      const eDA = cross(xs[i], ys[j + 1], d, xs[i], ys[j], a);
+      const pairs = {
+        1: [[eDA, eAB]], 14: [[eDA, eAB]],
+        2: [[eAB, eBC]], 13: [[eAB, eBC]],
+        3: [[eDA, eBC]], 12: [[eDA, eBC]],
+        4: [[eBC, eCD]], 11: [[eBC, eCD]],
+        6: [[eAB, eCD]], 9: [[eAB, eCD]],
+        7: [[eDA, eCD]], 8: [[eDA, eCD]],
+        5: [[eDA, eAB], [eBC, eCD]],
+        10: [[eDA, eCD], [eAB, eBC]],
+      }[code];
+      segs.push(...pairs);
     }
-    return segs;
+  }
+  return segs;
 }
 
-// Dummy series for legend
-const legendSeries = levels.map((level, k) => ({
-    type: 'line',
-    name: Math.round(level) + ' m',
-    color: lerpColor(t.seq[0], t.seq[1], k / (NUM_LEVELS - 1)),
-    data: [],
+// Spread the labels of every other level over different parts of the plot
+const labelZones = [[-3.0, 2.5], [0.0, -2.0], [3.0, 0.5], [-2.5, -1.0], [2.0, 2.0]];
+
+const series = levels.map((level, k) => {
+  const color = rampColor(k / (NUM_LEVELS - 1));
+  const segs = contourSegments(level);
+  const [zx, zy] = labelZones[(k / 2) % labelZones.length | 0];
+  const labelled = k % 2 === 0 && segs.length > 0;
+  let best = 0;
+  if (labelled) {
+    const dist = ([p, q]) => ((p[0] + q[0]) / 2 - zx) ** 2 + ((p[1] + q[1]) / 2 - zy) ** 2;
+    best = segs.reduce((m, s, n) => (dist(s) < dist(segs[m]) ? n : m), 0);
+  }
+  const points = [];
+  segs.forEach(([p, q], n) => {
+    points.push({ x: p[0], y: p[1] });
+    // The label sits on the midpoint of its segment, which lies on the line itself
+    points.push(
+      n === best && labelled
+        ? { x: (p[0] + q[0]) / 2, y: (p[1] + q[1]) / 2, dataLabels: { enabled: true } }
+        : { x: (p[0] + q[0]) / 2, y: (p[1] + q[1]) / 2 }
+    );
+    points.push({ x: q[0], y: q[1] });
+    points.push(null);
+  });
+  return {
+    type: "line",
+    name: String(Math.round(level)),
+    color,
+    data: points,
     lineWidth: 2,
+    linecap: "round",
+    cropThreshold: Infinity,
     marker: { enabled: false },
-    showInLegend: true,
     enableMouseTracking: false,
-}));
-
-// --- Chart ------------------------------------------------------------------
-const chart = Highcharts.chart('container', {
-    chart: {
-        backgroundColor: 'transparent',
-        animation: false,
-        style: { fontFamily: 'inherit' },
+    dataLabels: {
+      enabled: false,
+      format: Math.round(level) + " m",
+      allowOverlap: true,
+      crop: false,
+      overflow: "allow",
+      backgroundColor: t.pageBg,
+      borderRadius: 3,
+      padding: 3,
+      style: { color, fontSize: "13px", fontWeight: "700", textOutline: "none" },
     },
-    credits: { enabled: false },
-    title: {
-        text: 'contour-basic · javascript · highcharts · anyplot.ai',
-        style: { color: t.ink, fontSize: '22px', fontWeight: '600' },
-    },
-    xAxis: {
-        min: xMin,
-        max: xMax,
-        title: { text: 'X (km)', style: { color: t.inkSoft, fontSize: '16px' } },
-        lineWidth: 0,
-        tickWidth: 0,
-        gridLineColor: t.grid,
-        gridLineWidth: 1,
-        labels: { style: { color: t.inkSoft, fontSize: '14px' } },
-    },
-    yAxis: {
-        min: yMin,
-        max: yMax,
-        title: { text: 'Y (km)', style: { color: t.inkSoft, fontSize: '16px' } },
-        lineWidth: 0,
-        tickWidth: 0,
-        gridLineColor: t.grid,
-        gridLineWidth: 1,
-        labels: { style: { color: t.inkSoft, fontSize: '14px' } },
-    },
-    legend: {
-        title: { text: 'Elevation', style: { color: t.inkSoft, fontSize: '14px' } },
-        itemStyle: { color: t.inkSoft, fontSize: '14px' },
-        itemHoverStyle: { color: t.ink },
-        layout: 'vertical',
-        align: 'right',
-        verticalAlign: 'middle',
-    },
-    tooltip: { enabled: false },
-    plotOptions: {
-        series: { animation: false },
-    },
-    series: legendSeries,
+  };
 });
 
-// --- Draw contour lines via SVG renderer ------------------------------------
-const clipRect = chart.renderer.clipRect(
-    chart.plotLeft, chart.plotTop, chart.plotWidth, chart.plotHeight
-);
-const contourGroup = chart.renderer.g('contour-lines').clip(clipRect).add();
-
-// Pre-compute all segments
-const allSegs = levels.map(level => contourSegments(level));
-
-// Draw lines
-allSegs.forEach((segs, k) => {
-    const color = lerpColor(t.seq[0], t.seq[1], k / (NUM_LEVELS - 1));
-    segs.forEach(([p1, p2]) => {
-        const px1 = chart.xAxis[0].toPixels(p1[0]);
-        const py1 = chart.yAxis[0].toPixels(p1[1]);
-        const px2 = chart.xAxis[0].toPixels(p2[0]);
-        const py2 = chart.yAxis[0].toPixels(p2[1]);
-        chart.renderer.path(['M', px1, py1, 'L', px2, py2])
-            .attr({ stroke: color, 'stroke-width': 1.5, zIndex: 5 })
-            .add(contourGroup);
-    });
-});
-
-// --- Add elevation labels on every other contour line ----------------------
-// Spread label target zones across the plot to avoid collisions
-const labelZones = [
-    { tx: -3.0, ty:  2.5 },
-    { tx:  0.0, ty: -2.0 },
-    { tx:  3.0, ty:  0.5 },
-    { tx: -2.5, ty: -1.0 },
-    { tx:  2.0, ty:  2.0 },
-];
-
-const labelGroup = chart.renderer.g('contour-labels').clip(clipRect).add();
-
-allSegs.forEach((segs, k) => {
-    if (k % 2 !== 0 || !segs.length) return;
-
-    const zone = labelZones[(k / 2) % labelZones.length];
-    let best = segs[0], bestDist = Infinity;
-    segs.forEach(([p1, p2]) => {
-        const mx = (p1[0] + p2[0]) / 2;
-        const my = (p1[1] + p2[1]) / 2;
-        const dist = (mx - zone.tx) ** 2 + (my - zone.ty) ** 2;
-        if (dist < bestDist) { bestDist = dist; best = [p1, p2]; }
-    });
-
-    const mx = (best[0][0] + best[1][0]) / 2;
-    const my = (best[0][1] + best[1][1]) / 2;
-    const px = chart.xAxis[0].toPixels(mx);
-    const py = chart.yAxis[0].toPixels(my);
-
-    const color = lerpColor(t.seq[0], t.seq[1], k / (NUM_LEVELS - 1));
-    const labelText = Math.round(levels[k]) + 'm';
-
-    // Pill background for readability
-    chart.renderer.rect(px - 23, py - 12, 46, 15, 3)
-        .attr({ fill: t.pageBg, opacity: 0.88, zIndex: 9 })
-        .add(labelGroup);
-
-    chart.renderer.text(labelText, px, py)
-        .attr({ align: 'center', zIndex: 10 })
-        .css({ color, fontSize: '11px', fontWeight: '700' })
-        .add(labelGroup);
+Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
+  chart: { backgroundColor: "transparent", animation: false, style: { fontFamily: "inherit" } },
+  credits: { enabled: false },
+  title: {
+    text: "contour-basic · javascript · highcharts · anyplot.ai",
+    style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
+  },
+  xAxis: {
+    min: xs[0],
+    max: xs[xs.length - 1],
+    title: { text: X, style: { color: t.inkSoft, fontSize: "16px" } },
+    lineWidth: 0,
+    tickWidth: 0,
+    gridLineColor: t.grid,
+    gridLineWidth: 1,
+    labels: { style: { color: t.inkSoft, fontSize: "14px" } },
+  },
+  yAxis: {
+    min: ys[0],
+    max: ys[ys.length - 1],
+    title: { text: Y, style: { color: t.inkSoft, fontSize: "16px" } },
+    lineWidth: 0,
+    gridLineColor: t.grid,
+    gridLineWidth: 1,
+    startOnTick: false,
+    endOnTick: false,
+    labels: { style: { color: t.inkSoft, fontSize: "14px" } },
+  },
+  legend: {
+    title: { text: Z, style: { color: t.inkSoft, fontSize: "14px" } },
+    itemStyle: { color: t.inkSoft, fontSize: "14px" },
+    itemHoverStyle: { color: t.ink },
+    layout: "vertical",
+    align: "right",
+    verticalAlign: "middle",
+  },
+  tooltip: { enabled: false },
+  plotOptions: { series: { animation: false } },
+  series,
 });
