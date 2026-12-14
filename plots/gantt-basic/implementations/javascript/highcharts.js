@@ -1,7 +1,7 @@
 // anyplot.ai
 // gantt-basic: Basic Gantt Chart
 // Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 91/100 | Created: 2026-09-05
+// Quality: 82/100 | Created: 2026-09-05
 
 const t = window.ANYPLOT_TOKENS;
 

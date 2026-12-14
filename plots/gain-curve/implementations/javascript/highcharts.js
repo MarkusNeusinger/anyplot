@@ -1,14 +1,15 @@
 // anyplot.ai
 // gain-curve: Cumulative Gains Chart
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 90/100 | Created: 2026-09-05
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 88/100 | Updated: 2026-12-14
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ---------------------------------------
-const N_TRANSACTIONS = 2000;
-const FRAUD_RATE = 0.05;
+// Columns: set these to your data's column names
+const Y_TRUE = "Fraudulent (0/1)"; // role: y_true
+const Y_SCORE = "Model risk score"; // role: y_score
 
+// Data: replace this block with your own records, one object per row
 function mulberry32(seed) {
   return function () {
     seed = (seed + 0x6d2b79f5) | 0;
@@ -28,23 +29,23 @@ function randNormal() {
 
 // A fraud-detection risk score: fraudulent transactions skew higher, but
 // overlap with legitimate ones, mimicking a realistic (imperfect) model.
-const transactions = [];
-for (let i = 0; i < N_TRANSACTIONS; i++) {
-  const isFraud = rand() < FRAUD_RATE ? 1 : 0;
-  const riskScore = isFraud ? 0.62 + 0.22 * randNormal() : 0.22 + 0.18 * randNormal();
-  transactions.push({ isFraud, riskScore });
-}
-transactions.sort((a, b) => b.riskScore - a.riskScore);
+const data = Array.from({ length: 2000 }, () => {
+  const isFraud = rand() < 0.05 ? 1 : 0;
+  return {
+    [Y_TRUE]: isFraud,
+    [Y_SCORE]: isFraud ? 0.62 + 0.22 * randNormal() : 0.22 + 0.18 * randNormal(),
+  };
+});
 
-const totalFraud = transactions.reduce((sum, tx) => sum + tx.isFraud, 0);
+// Plot: rank by score, then accumulate the captured positives
+const ranked = data.filter((d) => d[Y_TRUE] != null && d[Y_SCORE] != null).sort((a, b) => b[Y_SCORE] - a[Y_SCORE]);
+const totalFraud = ranked.reduce((sum, d) => sum + d[Y_TRUE], 0);
 
 const modelGains = [[0, 0]];
 let capturedFraud = 0;
-transactions.forEach((tx, i) => {
-  capturedFraud += tx.isFraud;
-  const targetedPct = ((i + 1) / N_TRANSACTIONS) * 100;
-  const capturedPct = (capturedFraud / totalFraud) * 100;
-  modelGains.push([targetedPct, capturedPct]);
+ranked.forEach((d, i) => {
+  capturedFraud += d[Y_TRUE];
+  modelGains.push([((i + 1) / ranked.length) * 100, (capturedFraud / totalFraud) * 100]);
 });
 
 const baselineGains = [
@@ -52,15 +53,16 @@ const baselineGains = [
   [100, 100],
 ];
 
-// Highlight the point where the model first captures 95% of fraud cases —
+// Highlight the point where the model first captures at least 95% of fraud cases —
 // the "diminishing returns" transition called out via a plotLine dropline.
 const PLATEAU_CAPTURE_PCT = 95;
 const [plateauTargetedPct, plateauCapturedPct] =
-  modelGains.find(([, capturedPct]) => capturedPct >= PLATEAU_CAPTURE_PCT) ??
-  modelGains[modelGains.length - 1];
+  modelGains.find(([, capturedPct]) => capturedPct >= PLATEAU_CAPTURE_PCT - 1e-9) ?? modelGains[modelGains.length - 1];
 
 // --- Chart -------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
+  colors: t.palette,
   chart: {
     type: "line",
     backgroundColor: "transparent",
@@ -96,7 +98,7 @@ Highcharts.chart("container", {
         dashStyle: "ShortDot",
         zIndex: 4,
         label: {
-          text: `${PLATEAU_CAPTURE_PCT}% captured at ${plateauTargetedPct.toFixed(0)}% targeted`,
+          text: `${plateauCapturedPct.toFixed(0)}% captured at ${plateauTargetedPct.toFixed(0)}% targeted`,
           style: { color: t.inkSoft, fontSize: "12px" },
           rotation: 0,
           align: "left",
