@@ -2,9 +2,9 @@ library: echarts
 language: javascript
 specification_id: probability-weibull
 created: '2026-06-07T23:26:46Z'
-updated: '2026-12-14T16:31:39Z'
+updated: '2026-12-14T16:39:29Z'
 generated_by: claude-sonnet
-workflow_run: 49334149928
+workflow_run: 49336156863
 issue: 4668
 language_version: 22.23.5
 library_version: 6.1.0
@@ -12,60 +12,44 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/probabili
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/probability-weibull/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/probability-weibull/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/probability-weibull/javascript/echarts/plot-dark.html
-quality_score: 79
+quality_score: 85
 review:
   strengths:
-  - 'Correct Weibull paper: ECharts log-type time axis and a linearized ln(−ln(1−F))
-    axis whose formatter converts back to cumulative probability, so the fit is a
-    straight line'
-  - 'Failures at their exact median-rank positions (i−0.3)/(n+0.4); censored suspensions
-    drawn as hollow ink-soft circles against filled #009E73 failures, readable in
-    both themes'
-  - 'Full theme threading: every chrome element uses ANYPLOT_TOKENS, backgrounds correct,
-    data colors identical across renders'
-  - Log-decade minorSplitLine with dashed major x-grid gives a probability-paper feel
-    without clutter
+  - 'Correct Weibull probability paper: ECharts log-type time axis and a linearized
+    ln(−ln(1−F)) value axis whose labels convert back to cumulative probability, so
+    the fit is a straight line'
+  - Probability axis ticks, tick marks and split lines placed at round probabilities
+    (1–99 % plus 63.2 %) via ECharts customValues at ln(−ln(1−p)), so standard probabilities
+    and the characteristic-life level can be read off
+  - β = 1.39 and η = 4,881 h computed from an ln(time) regression on the median ranks
+    (i−0.3)/(n+0.4) and agreeing with the drawn line, which crosses the 63.2 % reference
+    at about 4.9k h
+  - 'Censored suspensions drawn as hollow ink-soft circles against filled #009E73
+    failures, distinct in both themes; legend glyphs now match each series (roundRect
+    swatches in the fit and reference line colors)'
+  - 'Full theme threading through ANYPLOT_TOKENS: correct backgrounds, readable chrome
+    in both renders, identical data colors across themes'
   weaknesses:
-  - 'DQ-03 (both): the annotation reads β (shape) = 3.20, but that is the fit''s slope
-    per log10 decade; the Weibull shape is the slope against ln(time), 1.39 for these
-    14 failures (the line rises about 3.2 Weibull units per decade on the plot, i.e.
-    1.39 per e-fold), so the annotated β disagrees with the drawn line → β = 1.39
-    (−1.81); η = 4,881 h is correct. Likely cause: the regression uses Math.log10(time)
-    and reports its slope as beta (lines 57–67) instead of Math.log(time) or multiplying
-    by Math.LN10⁻¹.'
-  - 'VQ-03 (both): the legend glyphs of the two line series do not match their marks
-    — ''Weibull Fit'' shows a green dot on the blue line sample and ''63.2% Reference''
-    a purple dot on the ochre dashed sample, colors that appear nowhere on those lines
-    → glyphs in the line''s own color only. Likely cause: the line series set lineStyle.color
-    but no itemStyle.color, so the legend symbol takes the default palette color by
-    series index; set itemStyle.color to the line color (or a line-only legend icon).'
-  - 'SC-03 (both): the probability axis is labelled 3 %, 8 %, 20 %, 45 %, 81 %, 99
-    % — off-round values that fall at whole-unit steps from the computed yMin — and
-    the 63.2 % level carries no tick, so standard probabilities (1, 5, 10, 50, 90
-    %) cannot be read off → ticks at round probabilities placed at ln(−ln(1−p)). Likely
-    cause: yAxis interval: 1 on the Weibull scale starting at a non-integer min; use
-    axisLabel/axisTick customValues computed from a list of round probabilities.'
-  - 'Suggestion: the censored markers are placed on the fitted line at their suspension
-    time, which makes the fit look tighter than the failures alone show; a rug of
-    hollow marks along the time axis, or the adjusted-rank (Johnson) positions, would
+  - 'Suggestion: the censored markers sit on the fitted line at their suspension time;
+    a rug of hollow marks along the time axis or Johnson adjusted-rank positions would
     show suspensions without borrowing the line''s y.'
-  - 'Suggestion: a direct label where the 63.2 % reference crosses the fit would tie
-    η to the line (the spec asks for the annotation, not this placement).'
+  - 'Suggestion: the empty band above 99 % (the axis runs to about 99.99 %) could
+    be trimmed so the data uses a little more of the height.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title 'probability-weibull · javascript · echarts · anyplot.ai' bold dark ink, centered; legend row below (Failure, Censored (suspended), Weibull Fit, 63.2% Reference); y-axis title 'Cumulative Failure Probability' with ticks 3%, 8%, 20%, 45%, 81%, 99%; log x-axis 'Time to Failure (hours)' with ticks 350, 1k, 10k, 22k and minor decade lines. All readable.
-      Data: 14 filled #009E73 failure circles rising from ~3% at 620 h to ~93% at 11k h; 6 hollow ink-soft circles on the blue (#4467A3) fit line; ochre dashed 63.2% line crossing the fit near 4.9k h; parameter box upper right 'β (shape) = 3.20', 'η (char. life) = 4,881 h'. Legend glyphs: green dot on the fit sample and purple dot on the reference sample, not matching the lines.
+      Chrome: bold dark title 'probability-weibull · javascript · echarts · anyplot.ai' centered; legend row (Failure, Censored (suspended), Weibull Fit, 63.2% Reference) with glyphs matching each series; y-axis title 'Cumulative Failure Probability' with round ticks 2%, 5%, 10%, 20%, 30%, 50%, 63.2%, 80%, 90%, 95%, 99%; log x-axis 'Time to Failure (hours)' ticks 350, 1k, 10k, 22k with dashed decade lines and minor subdivisions. All readable.
+      Data: 14 filled #009E73 failure circles rising from ~3% at 620 h to ~92% at 11k h; 6 hollow ink-soft circles on the blue fit line; ochre dashed 63.2% line crossing the fit near 4.9k h; parameter box upper center 'β (shape) = 1.39', 'η (char. life) = 4,881 h', clear of all marks.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, legend, axis titles and ticks in light ink; parameter box on the elevated dark surface with light text; grid subtle. No dark-on-dark.
-      Data: identical colors and positions to the light render; hollow censored circles in light ink-soft remain clearly distinct from the filled green failures.
+      Data: identical colors and positions to the light render; hollow censored circles in light ink-soft clearly distinct from the filled green failures.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -74,7 +58,7 @@ review:
         max: 8
         passed: true
         comment: Explicit sizes (title 22, axis names 16, ticks 13, legend 14, annotation
-          15 bold); all text readable in both themes, no dark-on-dark.
+          15 bold); all text readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -84,18 +68,18 @@ review:
           the fit line.
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Markers at 16 px suit 20 points; legend glyphs of the fit and reference
-          lines carry dots in colors not on the lines (defect line).
+        passed: true
+        comment: 16 px markers suit 20 points; legend glyphs match the series (roundRect
+          swatches in the line colors).
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Failures vs censored distinguished by fill vs hollow, not color alone;
-          blue fit vs ochre dashed reference distinct under CVD.
+        comment: Failures vs censored by filled vs hollow, not color alone; blue fit
+          vs ochre dashed reference distinct.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -115,8 +99,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Failures #009E73, fit palette[2], reference palette[3]; backgrounds
-          #FAF8F1 / #1A1A17; data colors identical across themes.'
+        comment: 'Failures #009E73, fit and reference from Imprint positions; backgrounds
+          #FAF8F1 / #1A1A17; identical data colors across themes.'
     design_excellence:
       score: 9
       max: 20
@@ -134,7 +118,7 @@ review:
         max: 6
         passed: false
         comment: 'Beyond baseline: log-decade minor split lines plus dashed x-grid
-          vs solid y-grid chosen for probability paper.'
+          vs solid y-grid at round probabilities, chosen for probability paper.'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -143,7 +127,7 @@ review:
         comment: Displays the data; the β/η annotation and 63.2 % line are what the
           Notes prescribe.
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -158,24 +142,24 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Log x, Weibull y, fit annotated with β and η, median ranks (i−0.3)/(n+0.4),
-          hollow censored vs filled failures, 63.2 % reference line (C1–C5 present;
-          β's value routed to DQ-03).
+        comment: Log x, Weibull y, fit annotated with β and η, median ranks, hollow
+          censored vs filled failures, 63.2 % reference line (C1–C5 present).
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Failures at their time and median rank; probability ticks at off-round
-          values and no tick at 63.2 % (defect line).
+        passed: true
+        comment: Failures at their time and median rank; probability ticks at round
+          values including 63.2 %.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend keys failures, censored, fit and reference.
+        comment: Title format correct; legend keys failures, censored, fit and reference
+          with matching glyphs.
     data_quality:
-      score: 12
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -193,12 +177,12 @@ review:
         comment: Hydraulic pump service-life study, 620–13,500 h, neutral and plausible.
       - id: DQ-03
         name: Appropriate Scale
-        score: 1
+        score: 4
         max: 4
-        passed: false
-        comment: 'Checked: η = 4,881 h (fit crosses y = 0 near 4.9k on the axis, and
-          by recomputation); β recomputed against ln(time) is 1.39, annotation says
-          3.20 (defect line). Median ranks checked against (i−0.3)/(n+0.4).'
+        passed: true
+        comment: 'Checked: β = 1.39 is the ln(time) slope and agrees with the line;
+          η = 4,881 h where the fit crosses the 63.2 % line (~4.9k on the axis); median
+          ranks (i−0.3)/(n+0.4) in code.'
     code_quality:
       score: 10
       max: 10
@@ -209,7 +193,7 @@ review:
         max: 3
         passed: true
         comment: 'Top to bottom: column constants → Data → rank/fit computation →
-          init → setOption; only arrow callbacks.'
+          init → setOption; only short arrow helpers.'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -237,36 +221,39 @@ review:
         comment: 'echarts.init on #container, animation: false, current API; harness
           saves plot-{theme}.png/.html.'
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: false
-        comment: Log-type axis, scatter + line series, axis-label formatter converting
-          Weibull y back to %; correct but standard.
+        comment: Log-type axis with minorSplitLine, scatter + line series, axis formatter
+          mapping Weibull y back to %, legend icons set per item.
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: ECharts log axis with minorSplitLine for decade subdivisions beyond
-          the baseline.
+        comment: ECharts customValues on axisLabel, axisTick and splitLine to place
+          probability-paper ticks at transformed positions.
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-14T16:27:34Z'
+  rendered_at: '2026-12-14T16:36:19Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - layer-composition
+  - custom-legend
   - manual-ticks
+  - layer-composition
+  - html-export
   patterns:
-  - explicit-figure
+  - data-generation
   dataprep:
   - regression
   styling:
+  - publication-ready
   - grid-styling
