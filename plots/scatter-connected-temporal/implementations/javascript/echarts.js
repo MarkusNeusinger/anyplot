@@ -1,7 +1,7 @@
 // anyplot.ai
 // scatter-connected-temporal: Connected Scatter Plot with Temporal Path
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 87/100 | Updated: 2026-12-14
+// Quality: pending | Updated: 2026-12-14
 
 const t = window.ANYPLOT_TOKENS;
 
