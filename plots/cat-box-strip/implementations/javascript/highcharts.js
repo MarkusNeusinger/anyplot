@@ -152,6 +152,7 @@ const stripSeries = samples.map((values, i) => {
 
 // --- Chart --------------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "scatter",
     backgroundColor: "transparent",
