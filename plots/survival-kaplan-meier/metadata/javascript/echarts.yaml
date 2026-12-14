@@ -2,65 +2,53 @@ library: echarts
 language: javascript
 specification_id: survival-kaplan-meier
 created: '2026-09-09T19:47:37Z'
-updated: '2026-09-09T20:05:04Z'
+updated: '2026-12-14T18:38:53Z'
 generated_by: claude-sonnet
-workflow_run: 34396413063
+workflow_run: 49361405209
 issue: 2441
-language_version: 22.23.2
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/survival-kaplan-meier/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/survival-kaplan-meier/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/survival-kaplan-meier/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/survival-kaplan-meier/javascript/echarts/plot-dark.html
-quality_score: 95
+quality_score: 89
 review:
   strengths:
-  - 'All five weaknesses from Review 1 are directly addressed: an ECharts second-grid
-    at-risk table now sits below the main chart with row labels colored per arm, CI
-    band opacity dropped so the light green/purple overlap is no longer muddled, the
-    title now spans ~58% of canvas width instead of ~40%, direct end-of-line labels
-    (''New Therapy'' / ''Standard Therapy'') now sit at each curve''s terminus, and
-    a markPoint diamond now marks each arm''s median-survival crossing'
-  - Statistically correct Kaplan-Meier estimator with Greenwood's log-log-transformed
-    95% CI, properly handling censoring and tied event times
-  - 'Genuine step function (step: "end") rendered via an ECharts line series, not
-    a smoothed curve'
-  - Confidence-interval bands built with an idiomatic ECharts stacked invisible-line
-    trick (lower + width series), now at a lighter opacity (0.12) so the two arms'
-    bands stay visually distinct even where they overlap
-  - Censored observations marked with distinct rect tick symbols on each curve
-  - 'Median survival annotated three ways for both arms: numerically in the subtitle,
-    a markPoint diamond on the curve, and a dashed drop-line to the 50% reference
-    line'
-  - Log-rank chi-square test implemented from scratch (erf approximation) with its
-    p-value surfaced in the subtitle
-  - 'First series uses Imprint brand green #009E73, second uses canonical position-2
-    lavender #C475FD; identical across light/dark renders with fully theme-correct
-    chrome in both'
-  - Deterministic, seeded data generation (LCG) with a realistic two-arm oncology
-    trial context and independent per-arm censoring/dropout
-  - The multi-grid at-risk table sharing the same time axis as the main chart is a
-    genuinely ECharts-distinctive technique, on top of the stacked-CI trick and markPoint
-    usage
+  - 'Correct Kaplan-Meier estimator with Greenwood''s log-log 95% CI and tied event
+    times handled, drawn as genuine step functions (step: ''end'') that start at 100%
+    and only drop vertically'
+  - 95% CI bands built from ECharts' stacked line series (lower bound + band width)
+    with a low-opacity areaStyle, so the overlapping green and lavender bands stay
+    distinguishable in both themes
+  - Censored observations drawn as thin rect tick symbols at their censoring time
+    on the curve, small enough not to read as steps
+  - At-risk table in a second ECharts grid sharing the time scale, rows colored per
+    arm and aligned under the time ticks
+  - Median survival marked by markPoint diamonds at the 50% crossing with dashed drop-lines;
+    median OS and the log-rank p-value set in the subtitle clear of the curves
+  - Direct endLabel labels at each curve's terminus alongside a legend that carries
+    each arm's n and keys the censoring ticks and median diamonds
+  - 'Imprint palette in canonical order (#009E73 first, #C475FD second), identical
+    in both renders, with theme-correct chrome on #FAF8F1 and #1A1A17'
   weaknesses:
-  - End-of-line labels ('New Therapy', 'Standard Therapy') duplicate information already
-    in the legend — consider dropping the legend now that direct labeling exists,
-    to reduce redundant chrome and further sharpen the visual hierarchy.
-  - No visualMap or dataZoom usage — the implementation leans on the same two ECharts-specific
-    idioms (stacked-CI trick, markPoint, multi-grid at-risk table) rather than adding
-    a further distinctive touch; a minor ceiling on Library Mastery.
+  - 'Suggestion: the ''Median survival'' legend key is a neutral gray diamond while
+    the diamonds on the curves are arm-colored; a short note or arm-colored keys could
+    tie them together more directly.'
+  - 'Suggestion: the gap between the subtitle and the legend (about 60 px) could be
+    tightened to give the survival grid more height.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Title "Overall Survival by Treatment Arm · survival-kaplan-meier · javascript · echarts · anyplot.ai" in dark ink at a larger fontsize than the previous attempt (now spanning ~58% of canvas width, up from ~40%), subtitle with median OS and log-rank p in softer gray, legend ("New Therapy (n=75)" / "Standard Therapy (n=75)") centered above the plot, y-axis tick labels formatted as percentages, x-axis labeled "Time (months)", y-axis labeled "Survival Probability". New in this attempt: an ECharts second-grid "No. at Risk" table below the main chart, sharing the same time axis, with per-arm row labels colored to match each curve and count values at each time interval. Direct end-of-line labels "New Therapy" and "Standard Therapy" now sit beside each curve's terminus at the right edge — checked at full resolution (crop of x=2900-3200) and confirmed fully within the canvas with margin to spare, no clipping. All chrome text is clearly dark-on-light and fully readable.
-      Data: Two step-function survival curves — green (#009E73, New Therapy) staying consistently above purple/lavender (#C475FD, Standard Therapy). Each curve has a shaded 95% CI band in its own color, now at a lower opacity than the previous attempt so the overlapping region (~months 8-25) reads as two distinguishable tinted bands rather than a muddled wash. Small rect tick marks mark censored observations along each curve, a diamond markPoint sits at each curve's 50%-survival crossing, and a dashed vertical drop-line runs from each crossing down to a horizontal dashed 50% reference line.
-      Legibility verdict: PASS — all text readable, no overlap, no clipping at canvas edges (verified via pixel crops of the title band and right/left edges).
+      Background: Warm off-white consistent with #FAF8F1, not pure white.
+      Chrome: Title "Overall Survival by Treatment Arm · survival-kaplan-meier · javascript · echarts · anyplot.ai" in dark ink, centered (~58% of the width); subtitle "Kaplan-Meier estimate with 95% CI · median OS 25.1 mo vs 17.4 mo · log-rank p = 0.0029" in soft gray; centered legend with "New Therapy (n=75)", "Standard Therapy (n=75)", "New Therapy censored", "Standard Therapy censored" (tick icons) and "Median survival" (diamond); y axis "Survival Probability" with 0%-100% ticks and subtle horizontal grid; a dashed gray 50% line labelled "50% survival"; below, a "No. at Risk" table (75/61/51/41/33/25/21 and 75/52/34/27/18/12/7, colored per arm) over the time axis 0-36 titled "Time (months)". All text dark on light and readable.
+      Data: Two step curves, New Therapy #009E73 and Standard Therapy #C475FD, each with a translucent stepped 95% CI band (overlap reads as a gray-blue blend); thin vertical censoring ticks on the curves, bunched late for New Therapy; diamonds at the 50% crossings (17.4 and 25.1 mo) with dashed colored drop-lines; both curves end at 36 months with end labels "New Therapy" / "Standard Therapy".
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Same title/subtitle/legend/axis-label/at-risk-table/end-label layout as the light render, rendered in light ink (near-white title, lighter gray subtitle/ticks) against the dark background. Y-axis percentage ticks, "Time (months)" / "Survival Probability" axis names, and the at-risk table row labels and counts are all clearly legible; no dark-on-dark text anywhere, confirmed via a pixel crop of the right-edge end labels ("New Therapy" green, "Standard Therapy" lavender — both crisply visible against the near-black background).
-      Data: Data colors are pixel-identical to the light render — same #009E73 green and #C475FD lavender curves, same CI band shapes at the same lowered opacity, same censoring tick positions, markPoint diamonds, and median drop-lines. Only the chrome (background, text, grid) flipped to the dark theme.
-      Legibility verdict: PASS — all text readable against the dark background, no dark-on-dark failures observed.
+      Background: Warm near-black consistent with #1A1A17, not pure black.
+      Chrome: Same layout; title, legend text and axis names in near-white, ticks, subtitle, "50% survival" and "No. at Risk" in light gray, grid subtle dark gray. No dark-on-dark text anywhere; at-risk counts and end labels in green and lavender read clearly.
+      Data: Curve, band, tick, diamond and drop-line colors identical to the light render (#009E73, #C475FD); only chrome flipped. Bands remain distinguishable from each other and from the curves.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -71,77 +59,76 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicit; title now spans ~58% of canvas width (up
-          from ~40% in attempt 1), well inside the 50-70% target range for a descriptive-prefixed
-          title; readable in both themes
+        comment: All text at or above the 14 px tick reference and readable in both
+          themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text or data collisions; new end-of-line labels and at-risk table
-          sit cleanly without overlapping other chrome
+        comment: No text collisions; end labels, legend, '50% survival' label and
+          at-risk table clear of each other and of the curves
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Line weight, censoring ticks, and new markPoint diamonds all well-sized
-          for n=75 per arm
+        comment: 3 px step curves, visible censoring ticks, 12 px median diamonds;
+          CI bands translucent and visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs. lavender is CVD-safe and high contrast; not relying on
-          red-green
+        comment: Green vs lavender is CVD-safe; arms also told apart by end labels
+          and colored at-risk rows
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Main grid plus new at-risk table use the canvas well; balanced margins;
-          nothing cut off (verified via edge crops)
+        comment: Survival grid and at-risk table fill the canvas with balanced margins;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis names with units (months, percentage ticks)
+        comment: '''Survival Probability'' with % ticks and ''Time (months)'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, second #C475FD (canonical order); backgrounds
-          and chrome theme-correct in both renders'
+        comment: 'Imprint #009E73 first, #C475FD second, identical in both renders;
+          backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 17
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: 'Reads like a real clinical-trial KM plot: CI bands, censoring ticks,
-          at-risk table, median markers, and end labels combine into a coherent, above-default
-          design'
+        passed: false
+        comment: 'Beyond baseline: title/subtitle hierarchy that carries median OS
+          and the log-rank p, arm-colored at-risk rows and row labels, weighted end
+          labels'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 4
         max: 6
-        passed: true
-        comment: Spines removed, single-axis subtle gridlines, lowered CI band opacity
-          resolves the prior overlap muddiness; at-risk table integrates cleanly
+        passed: false
+        comment: 'Beyond baseline: direct end labels, band opacity tuned so the overlap
+          reads as a distinct blend, y-only grid, at-risk table aligned under the
+          time ticks'
       - id: DE-03
         name: Data Storytelling
-        score: 6
+        score: 3
         max: 6
-        passed: true
-        comment: End-of-line labels + median markPoints + drop-lines + at-risk table
-          + subtitle stats all reinforce the same comparison; viewer immediately sees
-          which arm wins and by how much
+        passed: false
+        comment: 'Self-chosen emphasis: n per arm in the legend and colored at-risk
+          counts make the widening gap between arms the focal point'
     spec_compliance:
       score: 15
       max: 15
@@ -151,27 +138,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct KM step-function survival plot
+        comment: Kaplan-Meier step-function survival plot
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: CI bands, censoring marks, group comparison, median annotation, log-rank
-          p-value, and now the at-risk table all present
+        comment: Step curves (C1), stepped 95% CI bands (C2), censor ticks on the
+          curve (C3), colors + legend (C4), median annotation, at-risk table and log-rank
+          p in their usual places (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=time, Y=survival probability, full data range shown
+        comment: Curves and bands end at each arm's last observed time (36 mo); axis
+          fitted to the follow-up 0-36
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format with descriptive prefix; legend labels
-          match arm names and n
+        comment: Title format correct with descriptive prefix; legend keys both arms
+          (with n), the censoring ticks and the median diamonds; the 50% line carries
+          a direct label
     data_quality:
       score: 15
       max: 15
@@ -181,21 +171,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: CI bands, censoring, two distinct survival profiles, and the at-risk
-          table now cover every KM feature the spec calls out
+        comment: Two separated arms, censoring early and late, both medians reached,
+          curves ending above zero
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible two-arm oncology trial scenario
+        comment: Neutral two-arm oncology trial on overall survival
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Median OS values, censoring pattern, and dropout modeling are realistic
-          for the domain
+        comment: 'Checked: median diamonds sit at 17.4 and 25.1 mo, matching the subtitle;
+          at-risk counts fall monotonically and agree with the curve levels; Greenwood
+          log-log bounds stay in [0, 1] (lines 53-60); the spec has no Check values'
     code_quality:
       score: 10
       max: 10
@@ -205,62 +196,70 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Helper functions are a computational necessity for KM/log-rank estimation,
-          not over-abstraction
+        comment: Data block, then pure math helpers (KM, erf, log-rank) above first
+          use, series built at top level via .map/.flatMap arrows
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seeded LCG (seed=42), fully deterministic
+        comment: Seeded LCG (42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the echarts global
+        comment: No imports; echarts global only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, well-sectioned, no fake functionality
+        comment: KM, Greenwood and log-rank have no ECharts equivalent; written out
+          compactly
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Follows mount-node contract, animation disabled, current API
+        comment: 'Mount-node contract, animation: false, ECharts 6 API'
     library_mastery:
-      score: 8
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Idiomatic use of line/scatter series, markLine, markPoint, and multi-grid
-          layout
+        passed: false
+        comment: 'Library draws the data: step: ''end'' line series, stacked series
+          for the band, markPoint/markLine, encode on the at-risk scatter, grid/axis
+          indices'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 3
         max: 5
-        passed: true
-        comment: Stacked invisible-line CI-band trick, markPoint median markers, and
-          a second grid sharing the time axis for the at-risk table are all genuinely
-          ECharts-specific touches
+        passed: false
+        comment: Multi-grid layout sharing a time scale for the at-risk table, endLabel
+          direct labels, stacked-area CI band
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-14T18:35:32Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - subplots
+  - custom-legend
+  - layer-composition
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
-  - kaplan-meier-estimation
-  - log-rank-test
+  - cumulative-sum
   styling:
   - alpha-blending
+  - minimal-chrome

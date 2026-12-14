@@ -2,139 +2,131 @@ library: echarts
 language: javascript
 specification_id: ternary-basic
 created: '2026-08-04T15:24:39Z'
-updated: '2026-08-04T15:44:58Z'
+updated: '2026-12-14T18:34:02Z'
 generated_by: claude-sonnet
-workflow_run: 30923091806
+workflow_run: 49360394507
 issue: 1001
-language_version: 22.23.1
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ternary-basic/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ternary-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/ternary-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/ternary-basic/javascript/echarts/plot-dark.html
-quality_score: 88
+quality_score: 81
 review:
   strengths:
-  - Composition centers now match a real bronze alloy (88% Cu / 2% Zn / 10% Sn, statuary-bronze
-    family) — the prior 45/35/20 realism issue from attempt 1 is fully resolved
-  - 'New labeled reference marker (diamond glyph + dashed leader line, ''Reference:
-    Bell Bronze (78/22)'') gives the plot a real point of comparison and a focal point
-    beyond the raw sample cloud, directly addressing the prior data-storytelling weakness'
-  - Distance-from-mean alpha cue (points near the batch mean are more transparent,
-    outliers more opaque) is a genuine, correctly-implemented density mitigation,
-    paired with a subtle page-background stroke on every marker so overlapping circles
-    stay individually countable
-  - Correct, accurate ternary geometry (barycentric-to-Cartesian conversion) with
-    properly labeled vertices, 20% grid lines, and edge tick marks — a professional
-    ternary diagram despite ECharts having no native ternary coordinate system
-  - Real interactive tooltip via a genuine `custom` series (not faked) — shows exact
-    Copper/Zinc/Tin percentages on hover
-  - 'Both light and dark renders are fully theme-correct: identical brand-green data
-    color, correct #FAF8F1/#1A1A17 backgrounds, legible theme-adaptive chrome throughout,
-    and the reference marker/label also flips color correctly'
-  - Clean, deterministic, seeded data generation (hand-rolled LCG + Box-Muller gaussian)
-    — fully reproducible
+  - 'Exact barycentric→pixel conversion: every sample sits at its true ternary position
+    near the Copper vertex'
+  - Data drawn by a genuine ECharts custom series (coordinateSystem 'none', renderItem)
+    with a working tooltip formatter showing all three wt % values in the HTML
+  - Vertex labels name each component with its unit (wt %) in bold ink, clearly tied
+    to their vertices
+  - 'Both themes correct: identical #009E73 points with a page-colored outline, token
+    chrome, readable text on #FAF8F1 and #1A1A17'
+  - Realistic bronze composition (≈88/2/10 Cu/Zn/Sn), seeded and fully reproducible
   weaknesses:
-  - The realistic, narrow-tolerance bronze composition packs ~70 points into a small
-    corner of the triangle, so the dense cluster core still has meaningful marker-to-marker
-    overlap despite the alpha/stroke mitigation — a slightly smaller marker radius
-    (e.g. 5-5.5px instead of 6.5px) would ease this further without hurting sparse-outlier
-    visibility
-  - Data Feature Coverage is still a single alloy family plus one reference point
-    — a second small comparison cluster (e.g. a leaded gunmetal or a wider historical
-    scatter) would use more of the ternary space and reinforce the storytelling
-  - Aesthetic Sophistication reads as a well-executed, above-default build (hand-built
-    ternary chrome, density cue, reference annotation) but stops short of top-tier
-    publication polish — e.g. no secondary encoding (size/hue) distinguishing outliers
-    from the reference beyond position
+  - 'VQ-01 (both): the 20/40/60/80 edge tick labels are 13 px, below the ECharts prompt''s
+    14 px axis-label size, and read small next to the 22 px vertex labels → 14–16
+    px (+1 to +3 px). Likely cause: fontSize: 13 in the three tick text elements.'
+  - 'SC-02 (both): the edge ticks stand perpendicular to each edge, so every tick
+    label (e.g. ''80'' on the left edge) sits where a Copper and a Tin grid line meet
+    and its scale cannot be matched to one component (C4) → angle each tick along
+    the grid line of the component it measures (or name the component on each edge).
+    Likely cause: outward() uses the edge normal for tick direction and label offset.'
+  - 'Suggestion: the tick labels could carry a % sign so the edge scales read as percentages
+    without the vertex labels.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Title "Bronze Alloy Composition · ternary-basic · javascript · echarts · anyplot.ai" is dark, centered, comfortably sized (~55% width), and fully legible. Equilateral triangle with a dark ink-soft 2.5px border, bold vertex labels ("Tin (C)" top, "Copper (A)" bottom-left, "Zinc (B)" bottom-right), subtle 20%-interval internal grid lines, and numeric tick marks (20/40/60/80) along all three edges. All chrome text is dark-on-light and readable.
-      Data: ~70 brand-green (#009E73) circular markers with a thin light-stroke edge form a tight cluster in the lower-left (Copper-dominant) region of the triangle, consistent with realistic bronze compositions (~88% Cu / 2% Zn / 10% Sn). A hollow diamond reference marker sits just outside the cluster on the Copper-Tin edge, connected by a dashed leader line to the label "Reference: Bell Bronze (78/22)" — a real point of comparison. Points closer to the cluster mean are rendered more transparent, points further out (outliers) more opaque, which combined with the marker stroke keeps individual points distinguishable despite the density.
-      Legibility verdict: PASS — all title, vertex labels, tick labels, and the reference annotation are clearly readable against the light background; no light-on-light text.
+      Background: warm off-white #FAF8F1, square 2400x2400.
+      Chrome: title 'Bronze Alloy Composition · ternary-basic · javascript · echarts · anyplot.ai' centered in dark ink (~52 % width); equilateral apex-up triangle with a 2.5 px dark-gray frame; bold vertex labels 'Tin (wt %)' top, 'Copper (wt %)' bottom-left, 'Zinc (wt %)' bottom-right; light gray 20 % grid for all three components; short perpendicular tick marks with 20/40/60/80 labels on each edge (small, 13 px, but legible). All text dark on light.
+      Data: ~70 #009E73 circles with a thin page-colored outline, clustered in the lower-left near the Copper vertex (Cu≈85-95, Sn≈5-15, Zn≈1-4); some overlap in the core, points still distinguishable. No callouts or extra layers.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Same title, triangle border, grid lines, vertex labels, and tick labels, all flipped to light-toned strokes/text (ink/inkSoft tokens) and fully legible against the dark background. No dark-on-dark issues on any chrome element.
-      Data: Identical brand-green (#009E73) markers in the same cluster position, shape, and opacity gradient as the light render — confirming only chrome flipped, not data color. The reference diamond and its dashed leader/label also flip correctly to light ink and remain legible.
-      Legibility verdict: PASS — all text and data markers are clearly readable against the dark background; no dark-on-dark failures found.
+      Background: warm near-black #1A1A17.
+      Chrome: same layout; title, vertex labels and tick labels in light ink, frame light gray, grid dim gray but visible. No dark-on-dark text.
+      Data: identical #009E73 circles at identical positions with a dark outline; categorical color unchanged from the light render.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
         score: 7
         max: 8
-        passed: true
-        comment: All text readable in both themes; title auto-scales for length
+        passed: false
+        comment: Title, vertex labels readable in both themes; the 20/40/60/80 edge
+          tick labels are set at 13 px, below the ECharts prompt's 14 px axis-label
+          reference, and read small on the 2400 px canvas (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text-to-text or text-to-data collisions; reference label sits
-          clear of the cluster
+        comment: No text collides with other text or with the points; overlap inside
+          the cluster is permitted by the spec
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Dense cluster core still overlaps meaningfully, but alpha-by-distance
-          + page-bg stroke keeps points individually countable — improved from attempt
-          1
+        comment: 70 points at r≈5.5–6.5 px with a page-colored outline stay visible
+          in both themes; cluster overlap is permitted (C6)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Good contrast, single-hue data with shape/position redundancy
+        comment: Single brand-green series, good contrast on both backgrounds
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Correct 2400x2400 square canvas, balanced margins, nothing clipped
+        comment: Square 2400×2400 canvas, the triangle fills it with balanced margins;
+          nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive vertex labels with component letters
+        comment: 'Vertex labels name components with units: ''Copper (wt %)'', ''Zinc
+          (wt %)'', ''Tin (wt %)'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73, correct theme backgrounds in both renders'
+        comment: 'Points #009E73 in both renders, chrome from theme tokens, backgrounds
+          #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 14
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: 'Above-default: hand-built ternary chrome, density cue, reference
-          annotation, but stops short of top-tier polish'
+        comment: 'Style-guide baseline: token chrome, bold vertex labels; nothing
+          decided beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Subtle grid, clean border, generous whitespace
+        passed: false
+        comment: Thin grid lighter than the points and a 2.5 px frame meet the baseline;
+          no refinement beyond it
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Reference marker + density gradient now give the plot a real focal
-          point and comparison, up from a single undifferentiated blob
+        passed: false
+        comment: Data displayed, no hierarchy chosen beyond the spec
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -142,113 +134,122 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct ternary composition plot
+        comment: Correct ternary scatter; single set of points in one color, no unasked
+          layers
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Grid lines, vertex labels, edge tick marks all present
+        passed: false
+        comment: Grid at 20 % for all three components and vertex labels present;
+          the edge ticks are perpendicular to the edges, so each tick label sits on
+          the corner of two grid lines and cannot be matched to one component without
+          inference (C4, defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: A/B/C correctly mapped to vertices, sums to 100%
+        comment: Barycentric conversion is exact; Cu-rich points sit near the Copper
+          vertex, no displacement
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format with descriptive prefix
+        comment: Title in mandated format with descriptive prefix; single series,
+          legend N/A
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Single realistic alloy family plus one labeled reference point; a
-          second comparison cluster would use more of the space
+        comment: Shows the ternary layout, grid and a composition cloud; a confined
+          cloud is permitted (C6)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Copper-dominant statuary-bronze composition and Bell Bronze reference
-          are both real-world plausible and neutral
+        comment: Cu-Zn-Sn bronze samples, real-world plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Fixed from attempt 1 — composition now matches real bronze (~88%
-          Cu)
+        comment: 'Checked in the data code and render: centers 88 % Cu / 2 % Zn /
+          10 % Sn, normalised to 100, cluster sits at Cu≈85–95, Sn≈5–15 on the axes'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Helper functions are justified by the lack of native ternary support
+        comment: Reads top to bottom; ternaryToPixel/outward and the seeded generator
+          are short helpers above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seeded LCG, fully deterministic
+        comment: Seeded LCG (seed 42), deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports
+        comment: No imports; uses only harness globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI, genuine custom series + graphic layer
+        comment: Geometry is as short as a hand-built ternary needs in ECharts (no
+          native ternary coordinate system); no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Uses harness mount-node contract correctly, animation disabled
+        comment: 'Mount-node contract, animation: false, current echarts 6 API'
     library_mastery:
-      score: 8
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: 'Correct escape hatch (graphic + coordinateSystem: none custom series)
-          given ECharts has no native ternary support'
+        comment: 'Default: echarts.init + setOption with a custom series and graphic
+          chrome, the standard route for an unsupported coordinate system'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: Custom renderItem, graphic polygon/leader-line annotation, genuine
-          tooltip interactivity
+        passed: false
+        comment: 'custom series with renderItem drawing the data plus a real tooltip
+          formatter: a distinctive ECharts mechanism beyond the mandated option set'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-14T18:30:27Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
+  - custom-visual
   - hover-tooltips
-  - manual-ticks
-  - patches
   patterns:
   - data-generation
-  dataprep: []
+  dataprep:
+  - normalization
   styling:
   - alpha-blending
   - edge-highlighting
