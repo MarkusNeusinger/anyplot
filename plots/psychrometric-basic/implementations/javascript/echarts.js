@@ -1,7 +1,7 @@
 // anyplot.ai
 // psychrometric-basic: Psychrometric Chart for HVAC
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 81/100 | Updated: 2026-12-14
+// Quality: 85/100 | Updated: 2026-12-14
 //# anyplot-orientation: landscape
 
 // Constants
@@ -99,11 +99,10 @@ const t = window.ANYPLOT_TOKENS;
 const series = [];
 
 // Constant relative-humidity curves: saturation (100 %) is the brand-green
-// boundary; the rest are blue. Label every other curve directly on its top end.
+// boundary; the rest are blue. Every curve is labelled directly on its top end.
 const rhMax = Math.max(...data.rh.map((d) => d.rh));
 data.rh.forEach(({ rh, points }, i) => {
   const saturation = rh === rhMax;
-  const labelled = rh % 20 === 0;
   series.push({
     name: saturation ? `Saturation (${rhMax}% RH)` : i === 0 ? "Relative humidity" : undefined,
     type: "line",
@@ -119,10 +118,10 @@ data.rh.forEach(({ rh, points }, i) => {
       opacity: saturation ? 1 : 0.85,
     },
     endLabel: {
-      show: labelled,
+      show: true,
       formatter: `${rh}%`,
       color: saturation ? t.palette[0] : t.palette[2],
-      fontSize: 14,
+      fontSize: 13,
       fontWeight: saturation ? "bold" : "normal",
       distance: 4,
     },
@@ -225,11 +224,19 @@ series.push({
 series.push({
   name: "Process path",
   type: "line",
-  data: data.process,
+  data: data.process.map((pt, i) => ({ value: pt, label: { position: i === 0 ? "right" : "left", distance: 16 } })),
   z: 7,
-  symbol: ["circle", "arrow"],
-  symbolSize: [12, 16],
+  symbol: "circle",
+  symbolSize: 12,
   silent: true,
+  markLine: {
+    silent: true,
+    symbol: ["none", "arrow"],
+    symbolSize: 16,
+    label: { show: false },
+    lineStyle: { color: t.palette[4], width: 4, type: "solid" },
+    data: [[{ coord: data.process[0] }, { coord: data.process[1] }]],
+  },
   lineStyle: { color: t.palette[4], width: 4 },
   itemStyle: { color: t.palette[4] },
   label: {
@@ -239,7 +246,6 @@ series.push({
     fontWeight: "bold",
     formatter: (p) =>
       p.dataIndex === 0 ? `A · ${STATE_A.t}°C / ${STATE_A.rh * 100}%` : `B · ${STATE_B.t}°C / ${STATE_B.rh * 100}%`,
-    position: (p) => (p.dataIndex === 0 ? "right" : "left"),
   },
 });
 
@@ -268,7 +274,11 @@ chart.setOption({
       "Enthalpy (kJ/kg)",
       "Wet-bulb (°C)",
       "Specific volume (m³/kg)",
-      "Comfort zone",
+      {
+        name: "Comfort zone",
+        icon: "roundRect",
+        itemStyle: { color: t.palette[0], opacity: 0.25, borderColor: t.palette[0], borderWidth: 1.5 },
+      },
       "Process path",
     ],
   },
@@ -299,7 +309,7 @@ chart.setOption({
     max: W_MAX,
     interval: 5,
     axisLabel: { color: t.inkSoft, fontSize: 14 },
-    axisLine: { show: true, lineStyle: { color: t.inkSoft } },
+    axisLine: { show: true, onZero: false, lineStyle: { color: t.inkSoft } },
     axisTick: { show: false },
     splitLine: { lineStyle: { color: t.grid } },
   },
