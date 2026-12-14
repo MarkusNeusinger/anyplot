@@ -1,7 +1,7 @@
 // anyplot.ai
 // ternary-basic: Basic Ternary Plot
-// Library: echarts 6.1.0 | JavaScript 22.23.1
-// Quality: 88/100 | Created: 2026-08-04
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 84/100 | Updated: 2026-12-14
 
 //# anyplot-orientation: square
 
@@ -14,7 +14,12 @@
 const t = window.ANYPLOT_TOKENS;
 const size = window.ANYPLOT_SIZE;
 
-// --- Data: bronze alloy samples (Copper / Zinc / Tin, % by mass) -----------
+// Columns: set these to your data's column names
+const COPPER = "Copper (wt %)"; // role: component_a
+const ZINC = "Zinc (wt %)"; // role: component_b
+const TIN = "Tin (wt %)"; // role: component_c
+
+// Data: bronze alloy samples, replace this block with your own records
 function makeRng(seed) {
   let s = seed >>> 0;
   return function () {
@@ -28,27 +33,21 @@ function gaussian() {
   const u2 = rng();
   return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
 }
-
-// Realistic 88/2/10 Cu-Zn-Sn bronze (copper-dominant, trace zinc, tin secondary)
-const centerCopper = 88;
-const centerZinc = 2;
-const centerTin = 10;
-const samples = [];
-for (let i = 0; i < 70; i++) {
-  let copper = Math.max(centerCopper + gaussian() * 3, 70);
-  let zinc = Math.max(centerZinc + gaussian() * 1, 0.2);
-  let tin = Math.max(centerTin + gaussian() * 2.5, 0.5);
+const data = Array.from({ length: 70 }, () => {
+  const copper = Math.max(88 + gaussian() * 3, 70);
+  const zinc = Math.max(2 + gaussian() * 1, 0.2);
+  const tin = Math.max(10 + gaussian() * 2.5, 0.5);
   const total = copper + zinc + tin;
-  samples.push([(copper / total) * 100, (zinc / total) * 100, (tin / total) * 100]);
-}
+  return { [COPPER]: (copper / total) * 100, [ZINC]: (zinc / total) * 100, [TIN]: (tin / total) * 100 };
+});
 
-// Density cue: points near the batch mean get lower opacity (reduces overlap
-// in the dense core), points further out read more opaque (highlights outliers).
-const meanA = samples.reduce((s, p) => s + p[0], 0) / samples.length;
-const meanB = samples.reduce((s, p) => s + p[1], 0) / samples.length;
-const meanC = samples.reduce((s, p) => s + p[2], 0) / samples.length;
-const sampleDists = samples.map((p) => Math.hypot(p[0] - meanA, p[1] - meanB, p[2] - meanC));
-const maxDist = Math.max(...sampleDists) || 1;
+// Plot: shares re-normalised to 100 so any table of three components works
+const samples = data
+  .filter((d) => [COPPER, ZINC, TIN].every((k) => Number.isFinite(d[k])))
+  .map((d) => {
+    const total = d[COPPER] + d[ZINC] + d[TIN] || 1;
+    return [(d[COPPER] / total) * 100, (d[ZINC] / total) * 100, (d[TIN] / total) * 100];
+  });
 
 // --- Triangle geometry (pixel space, apex-up) -------------------------------
 const marginTop = 170;
@@ -76,23 +75,27 @@ function ternaryToPixel(a, b, c) {
   };
 }
 
-function outward(point, edgeP1, edgeP2, dist) {
-  let nx = -(edgeP2.y - edgeP1.y);
-  let ny = edgeP2.x - edgeP1.x;
-  const len = Math.hypot(nx, ny) || 1;
-  nx /= len;
-  ny /= len;
-  if (nx * (centroid.x - point.x) + ny * (centroid.y - point.y) > 0) {
-    nx = -nx;
-    ny = -ny;
-  }
-  return { x: point.x + nx * dist, y: point.y + ny * dist };
+// Point `dist` px beyond `to`, continuing the line that runs from `from` to `to`
+function extend(from, to, dist) {
+  const len = Math.hypot(to.x - from.x, to.y - from.y) || 1;
+  return { x: to.x + ((to.x - from.x) / len) * dist, y: to.y + ((to.y - from.y) / len) * dist };
 }
 
-// --- Grid lines at 20% intervals + edge tick marks/labels -------------------
+// --- Grid lines at 20% intervals + edge ticks continuing each grid line -----
+// Each tick is the outward continuation of the grid line of the component it
+// measures, so its label reads against that component only.
 const levels = [20, 40, 60, 80];
 const gridLineShapes = [];
 const tickElements = [];
+
+function addTick(from, to, align, verticalAlign, text) {
+  const tickEnd = extend(from, to, 12);
+  const labelPos = extend(from, to, 30);
+  tickElements.push(
+    { type: "line", shape: { x1: to.x, y1: to.y, x2: tickEnd.x, y2: tickEnd.y }, style: { stroke: t.inkSoft, lineWidth: 1.5 } },
+    { type: "text", style: { text, x: labelPos.x, y: labelPos.y, fill: t.inkSoft, fontSize: 16, align, verticalAlign } },
+  );
+}
 
 levels.forEach((L) => {
   const constA = [ternaryToPixel(L, 100 - L, 0), ternaryToPixel(L, 0, 100 - L)];
@@ -100,36 +103,17 @@ levels.forEach((L) => {
   const constC = [ternaryToPixel(100 - L, 0, L), ternaryToPixel(0, 100 - L, L)];
   gridLineShapes.push(constA, constB, constC);
 
-  // Left edge: component_a ticks
-  const aPoint = ternaryToPixel(L, 0, 100 - L);
-  const aLabelPos = outward(aPoint, APEX, BL, 26);
-  tickElements.push(
-    { type: "line", shape: { x1: aPoint.x, y1: aPoint.y, x2: outward(aPoint, APEX, BL, 10).x, y2: outward(aPoint, APEX, BL, 10).y }, style: { stroke: t.inkSoft, lineWidth: 1.5 } },
-    { type: "text", style: { text: String(L), x: aLabelPos.x, y: aLabelPos.y, fill: t.inkSoft, fontSize: 13, align: "right", verticalAlign: "middle" } },
-  );
-
-  // Bottom edge: component_b ticks
-  const bPoint = ternaryToPixel(100 - L, L, 0);
-  const bLabelPos = outward(bPoint, BL, BR, 26);
-  tickElements.push(
-    { type: "line", shape: { x1: bPoint.x, y1: bPoint.y, x2: outward(bPoint, BL, BR, 10).x, y2: outward(bPoint, BL, BR, 10).y }, style: { stroke: t.inkSoft, lineWidth: 1.5 } },
-    { type: "text", style: { text: String(L), x: bLabelPos.x, y: bLabelPos.y, fill: t.inkSoft, fontSize: 13, align: "center", verticalAlign: "top" } },
-  );
-
-  // Right edge: component_c ticks
-  const cPoint = ternaryToPixel(0, 100 - L, L);
-  const cLabelPos = outward(cPoint, BR, APEX, 26);
-  tickElements.push(
-    { type: "line", shape: { x1: cPoint.x, y1: cPoint.y, x2: outward(cPoint, BR, APEX, 10).x, y2: outward(cPoint, BR, APEX, 10).y }, style: { stroke: t.inkSoft, lineWidth: 1.5 } },
-    { type: "text", style: { text: String(L), x: cLabelPos.x, y: cLabelPos.y, fill: t.inkSoft, fontSize: 13, align: "left", verticalAlign: "middle" } },
-  );
+  // Copper ticks on the left edge, Zinc on the bottom edge, Tin on the right edge
+  addTick(constA[0], constA[1], "right", "middle", String(L));
+  addTick(constB[1], constB[0], "center", "top", String(L));
+  addTick(constC[0], constC[1], "left", "middle", String(L));
 });
 
 // --- Vertex labels ------------------------------------------------------
 const vertexLabels = [
-  { point: APEX, edgeA: BR, edgeB: BL, text: "Tin (C)" },
-  { point: BL, edgeA: APEX, edgeB: BR, text: "Copper (A)" },
-  { point: BR, edgeA: BL, edgeB: APEX, text: "Zinc (B)" },
+  { point: APEX, edgeA: BR, edgeB: BL, text: TIN },
+  { point: BL, edgeA: APEX, edgeB: BR, text: COPPER },
+  { point: BR, edgeA: BL, edgeB: APEX, text: ZINC },
 ].map(({ point, text }) => {
   const dir = { x: point.x - centroid.x, y: point.y - centroid.y };
   const len = Math.hypot(dir.x, dir.y) || 1;
@@ -139,53 +123,6 @@ const vertexLabels = [
     style: { text, x: pos.x, y: pos.y, fill: t.ink, fontSize: 22, fontWeight: 600, align: "center", verticalAlign: "middle" },
   };
 });
-
-// --- Reference marker: bell-bronze target composition (higher-tin family, -----
-// well clear of the statuary-bronze sample cluster) for a real point of comparison
-const target = { a: 78, b: 0, c: 22 }; // Cu 78% / Sn 22% — classic bell bronze
-const targetPx = ternaryToPixel(target.a, target.b, target.c);
-const towardCentroid = { x: centroid.x - targetPx.x, y: centroid.y - targetPx.y };
-const towardLen = Math.hypot(towardCentroid.x, towardCentroid.y) || 1;
-const targetLeaderEnd = {
-  x: targetPx.x + (towardCentroid.x / towardLen) * 90,
-  y: targetPx.y + (towardCentroid.y / towardLen) * 90,
-};
-const targetLabelPos = {
-  x: targetPx.x + (towardCentroid.x / towardLen) * 130,
-  y: targetPx.y + (towardCentroid.y / towardLen) * 130,
-};
-const referenceMarker = [
-  {
-    type: "polygon",
-    shape: {
-      points: [
-        [targetPx.x, targetPx.y - 9],
-        [targetPx.x + 9, targetPx.y],
-        [targetPx.x, targetPx.y + 9],
-        [targetPx.x - 9, targetPx.y],
-      ],
-    },
-    style: { stroke: t.ink, lineWidth: 2, fill: "transparent" },
-  },
-  {
-    type: "line",
-    shape: { x1: targetPx.x, y1: targetPx.y, x2: targetLeaderEnd.x, y2: targetLeaderEnd.y },
-    style: { stroke: t.ink, lineWidth: 1, lineDash: [3, 3] },
-  },
-  {
-    type: "text",
-    style: {
-      text: "Reference: Bell Bronze (78/22)",
-      x: targetLabelPos.x,
-      y: targetLabelPos.y,
-      fill: t.ink,
-      fontSize: 14,
-      fontWeight: 600,
-      align: "center",
-      verticalAlign: "middle",
-    },
-  },
-];
 
 // --- Title (fontsize scales down for titles longer than the 67-char baseline)
 const title = "Bronze Alloy Composition · ternary-basic · javascript · echarts · anyplot.ai";
@@ -206,7 +143,7 @@ chart.setOption({
   tooltip: {
     formatter: (params) => {
       const [copper, zinc, tin] = params.data;
-      return `Copper ${copper.toFixed(1)}%<br/>Zinc ${zinc.toFixed(1)}%<br/>Tin ${tin.toFixed(1)}%`;
+      return `${COPPER}: ${copper.toFixed(1)}<br/>${ZINC}: ${zinc.toFixed(1)}<br/>${TIN}: ${tin.toFixed(1)}`;
     },
   },
   graphic: {
@@ -225,7 +162,6 @@ chart.setOption({
       })),
       ...tickElements.map((el) => ({ ...el, z: 1 })),
       ...vertexLabels.map((el) => ({ ...el, z: 1 })),
-      ...referenceMarker.map((el) => ({ ...el, z: 3 })),
     ],
   },
   series: [
@@ -236,11 +172,10 @@ chart.setOption({
       data: samples,
       renderItem: (params, api) => {
         const p = ternaryToPixel(api.value(0), api.value(1), api.value(2));
-        const opacity = 0.5 + 0.35 * (sampleDists[params.dataIndex] / maxDist);
         return {
           type: "circle",
-          shape: { cx: p.x, cy: p.y, r: 6.5 },
-          style: { fill: t.palette[0], stroke: t.pageBg, lineWidth: 1, opacity },
+          shape: { cx: p.x, cy: p.y, r: 5.5 },
+          style: { fill: t.palette[0], stroke: t.pageBg, lineWidth: 1, opacity: 0.8 },
         };
       },
     },

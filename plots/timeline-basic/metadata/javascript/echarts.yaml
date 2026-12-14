@@ -2,11 +2,11 @@ library: echarts
 language: javascript
 specification_id: timeline-basic
 created: '2026-09-09T20:03:22Z'
-updated: '2026-09-09T20:15:40Z'
+updated: '2026-12-14T18:43:29Z'
 generated_by: claude-sonnet
-workflow_run: 34398076075
+workflow_run: 49362572979
 issue: 2443
-language_version: 22.23.2
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/timeline-basic/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/timeline-basic/javascript/echarts/plot-dark.png
@@ -15,102 +15,91 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/timeline-
 quality_score: 85
 review:
   strengths:
-  - 'Correct Imprint palette: Planning (first category) renders as brand green #009E73,
-    and all four category colors are pixel-identical between light and dark renders
-    — only chrome flips.'
-  - 'Both themes are cleanly readable: warm off-white/near-black backgrounds, dark/light
-    text with strong contrast, and a subtle inkSoft baseline/stems that don''t compete
-    with the data.'
-  - Alternating above/below label placement (per the spec's explicit guidance) cleanly
-    avoids overlap across all 10 events.
-  - 'Themed tooltip now configured (trigger: ''item'', elevatedBg background, name
-    + date formatter) — addresses the prior review''s LM-02 gap and gives the HTML
-    output real hover value.'
-  - Deterministic, dependency-free in-memory data; idiomatic ECharts composition (silent
-    line series for baseline/stems + per-category scatter series) with rich-text label
-    formatting for two-line name+date labels.
-  - Title exactly matches the mandated format; legend swatches faithfully mirror marker
-    colors.
+  - 'Imprint palette in canonical order with Planning on #009E73; categorical colors
+    identical across light and dark, only chrome flips'
+  - Alternating above/below labels on stems keep all 10 event labels clear of each
+    other while markers stay at their true dates
+  - Two-tier ECharts rich-text labels (bold event name, soft date) give each event
+    a clear reading hierarchy
+  - True ECharts time axis with UTC handling and month-year tick formatting suited
+    to a one-year span
+  - Themed item tooltip (elevatedBg, name + phase + date) adds detail in the HTML
+    output
   weaknesses:
-  - Title spans only ~40-50% of canvas width despite being ~77 chars (with descriptive
-    prefix) — longer than the 67-char baseline the auto-scale formula targets. The
-    current formula (Math.min(1, 67/len)) only ever shrinks, never grows past the
-    22px cap, so the title reads smaller than the style guide's 50-70% target. Consider
-    raising the base fontsize slightly or removing the upper cap for near-67-char
-    titles.
-  - Visual design is clean but conservative — no single focal point beyond the chronological
-    sequence; a subtle size/opacity differentiation (e.g. emphasizing the most recent
-    or upcoming milestone) could sharpen the storytelling hierarchy.
-  - Tooltip is a good first step but the interactive HTML output still doesn't use
-    any other ECharts-distinctive interactivity (e.g. dataZoom for panning long timelines,
-    or a toolbox) that would strengthen LM-02 further.
+  - 'Suggestion: placing the month ticks closer to the baseline would make dates easier
+    to read off for each stem.'
+  - 'Suggestion: the auto-scaled title (22 × 67/77 ≈ 19 px) could stay at the 22 px
+    reference since the long title still fits.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — not pure white, matches spec.
-      Chrome: Title "Product Launch Roadmap · timeline-basic · javascript · echarts · anyplot.ai" in dark ink, clearly legible. Legend (Planning/Development/Testing/Launch) in dark text with colored swatches, centered below the title. Month/year axis labels along the bottom in soft gray, all readable.
-      Data: A soft dark-gray horizontal baseline runs across the middle; ten vertical stems alternate above/below it, each ending in a colored circular marker (green/lavender/blue/ochre matching the legend and Imprint canonical order) with a bold event-name label and a lighter gray date label placed clear of every other label. First category (Planning) is brand green #009E73.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'Product Launch Roadmap · timeline-basic · javascript · echarts · anyplot.ai' in dark ink centered at top; legend (Planning, Development, Testing, Launch) with round swatches below it; month-year tick labels (Jan 2025 ... Jan 2026) in soft gray along the bottom; all readable.
+      Data: dark-gray horizontal baseline across the middle, ten vertical stems alternating up and down, each ending in an 18 px circle with a page-colored ring; colors green #009E73 (Planning), lavender (Development), blue (Testing), ochre (Launch). Bold event names with smaller gray dates sit beyond each marker; no collisions. The drawing spans the canvas height: upper labels start ~120 px below the legend, date ticks sit ~100 px (of 1125 displayed) above the bottom edge.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — not pure black, matches spec.
-      Chrome: Title, legend text, event-name labels, and axis month/year labels all render in light gray/white with strong contrast against the dark background — no dark-on-dark failures anywhere.
-      Data: The four category marker colors (green, lavender, blue, ochre) are visually identical to the light render — confirms only chrome (background/text) flips between themes, not data colors. Baseline and stems render in a lighter soft-gray tone appropriate for the dark surface.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, legend text, event names and tick labels in light ink/soft gray; no dark-on-dark text anywhere.
+      Data: same four categorical colors as the light render; baseline and stems flip to a light gray. Layout identical to light.
       Legibility verdict: PASS
-
-    Both renders pass the theme-readability check. No AR-08 (fake interactivity) or AR-09 (edge clipping) issues observed in either render.
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes; explicit font sizes throughout
+        comment: All text explicitly sized (title ~19 px auto-scaled for the 77-char
+          title, legend 16, ticks 14, event names 14 bold, dates 12) and readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Alternating above/below label placement cleanly avoids collisions
-          across all 10 events
+        comment: 'Alternating above/below labels: no text collides with other text
+          or marks across all 10 events'
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Markers well-sized (18px) with border for 10-event density; stems
-          clearly visible
+        comment: 18 px markers with a page-colored ring, clear stems and baseline
+          for 10 sparse events; legend swatches match the markers in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette is CVD-safe; category encoded redundantly via legend
-          + position
+        comment: Imprint categorical colors are CVD-safe; category is also named in
+          the legend
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Good proportions, generous margins, nothing clipped
+        comment: 'Drawing fills the canvas height: stems and labels reach from below
+          the legend to just above the date ticks; nothing cut off'
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive title, clear month/year axis formatting
+        comment: No value axis by design (spec permission C6); time axis ticks formatted
+          as month + year; descriptive title prefix
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, canonical Imprint order, identical across
-          themes, correct backgrounds'
+        comment: 'Planning = #009E73, then #C475FD, #4467A3, #BD8233 in canonical
+          order, identical in both renders; backgrounds #FAF8F1 / #1A1A17, chrome
+          theme-correct'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -118,21 +107,22 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Clean, intentional composition (rich-text labels, bordered markers)
-          but overall look stays fairly minimal
+        comment: Two-tier rich-text labels (bold ink event name over smaller inkSoft
+          date) set a typographic hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: No axis clutter, subtle baseline/stems, generous whitespace
+        comment: Page-colored ring around each marker separates it from its stem;
+          axis ticks and split lines removed to keep the time axis quiet
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
         passed: false
-        comment: Chronological hierarchy reads clearly via stems/color, but no single
-          focal point beyond the sequence
+        comment: Data displayed chronologically; no hierarchy chosen beyond the Notes
+          (default)
     spec_compliance:
       score: 15
       max: 15
@@ -142,50 +132,54 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct event timeline with stems and markers
+        comment: 'Correct event timeline: markers on a single horizontal time axis,
+          no unasked layers (C5)'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Alternating labels, category color-coding, clear date formatting
-          all present
+        comment: Alternating labels (C2), stems as connectors, month/year date format
+          (C3), category colors with legend (C4) all present
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Time axis correctly maps event dates; all 10 events shown
+        comment: Markers sit at their dates on a true time axis; spacing is the time
+          between events (C1); full range shown
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format with descriptive prefix; legend labels
-          match category names
+        comment: Title 'Product Launch Roadmap · timeline-basic · javascript · echarts
+          · anyplot.ai' matches the format; legend names each phase
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Covers dates, event names, categories; within spec's 5-50 event range
-          (10 events)
+        comment: Shows dates, event names, categories and uneven spacing across a
+          year
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral product-launch roadmap data
+        comment: Plausible, neutral product-launch roadmap with specific milestone
+          names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Sensible 1-year timeline with realistic spacing between milestones
+        comment: 10 events over 2025, inside the 5-50 range; checked Jan 15, Jun 9
+          and Dec 10 labels against marker positions on the axis
     code_quality:
       score: 10
       max: 10
@@ -195,7 +189,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no unnecessary functions/classes
+        comment: 'Reads top to bottom: column constants, Data block, Plot, setOption;
+          no entry-point functions'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -207,45 +202,53 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the echarts global, as required
+        comment: No imports beyond the echarts global and the theme tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean stem/label construction, no fake UI
+        comment: Stem construction with null breaks is compact; no fake UI, nothing
+          a named call replaces
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Correct mount-node contract, animation: false, current ECharts API'
+        comment: 'Mount-node contract, animation: false, current ECharts 6 API'
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Silent line series for baseline/stems layered with scatter series
-          is a clean idiomatic ECharts pattern
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: false
-        comment: Themed tooltip now added (fixes prior attempt's gap), but still no
-          dataZoom/toolbox or other hallmark ECharts interactivity
+        comment: Correct ECharts composition (time axis with useUTC, silent line series
+          for baseline and stems, per-category scatter series); default
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Per-datum rich-text label formatter ({name|…}{date|…} styles) is
+          an ECharts-specific feature
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-14T18:40:38Z'
 impl_tags:
   dependencies: []
   techniques:
+  - annotations
+  - layer-composition
   - hover-tooltips
+  - html-export
   patterns:
-  - data-generation
   - iteration-over-groups
   dataprep:
   - time-series
-  styling: []
+  styling:
+  - minimal-chrome
+  - edge-highlighting

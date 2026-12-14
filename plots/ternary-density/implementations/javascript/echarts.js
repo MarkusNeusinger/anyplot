@@ -1,28 +1,13 @@
 // anyplot.ai
 // ternary-density: Ternary Density Plot
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 89/100 | Created: 2026-09-02
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 80/100 | Updated: 2026-12-14
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Small fixed-seed PRNG (LCG) + Box-Muller gaussian ----------------------
-function makeRng(seed) {
-  let s = seed >>> 0;
-  return function () {
-    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
-    return s / 4294967296;
-  };
-}
-const rng = makeRng(42);
-function gaussian() {
-  const u1 = Math.max(rng(), 1e-12);
-  const u2 = rng();
-  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-}
-
-// --- Barycentric <-> Cartesian projection (equilateral triangle) -----------
-// Vertices: A (component_a, top), B (component_b, bottom-left), C (component_c, bottom-right)
+// Constants: the geometry of an equilateral ternary triangle
+// Vertices: A (top), B (bottom-left), C (bottom-right)
 const H = Math.sqrt(3) / 2;
 function baryToCart(a, b, c) {
   return [0.5 * a + c, a * H];
@@ -30,50 +15,72 @@ function baryToCart(a, b, c) {
 function cartToBary(x, y) {
   const a = y / H;
   const c = x - 0.5 * a;
-  const b = 1 - a - c;
-  return [a, b, c];
-}
-function clipToSimplex(a, b, c) {
-  a = Math.max(a, 0);
-  b = Math.max(b, 0);
-  c = Math.max(c, 0);
-  const s = a + b + c || 1;
-  return [a / s, b / s, c / s];
+  return [a, 1 - a - c, c];
 }
 
-// --- Data: soil texture composition (sand / silt / clay), 3 sample clusters -
-// component_a = sand, component_b = silt, component_c = clay (fractions of 1)
-const clusters = [
-  { a: 0.62, b: 0.3, c: 0.08, n: 300, sigma: 0.055 }, // sandy loam
-  { a: 0.12, b: 0.55, c: 0.33, n: 250, sigma: 0.045 }, // silty clay loam
-  { a: 0.2, b: 0.15, c: 0.65, n: 150, sigma: 0.05 }, // clay-rich
-];
-const samplesByCluster = clusters.map((cl) => {
-  const [cx, cy] = baryToCart(cl.a, cl.b, cl.c);
-  const pts = [];
-  for (let i = 0; i < cl.n; i++) {
-    const x = cx + gaussian() * cl.sigma;
-    const y = cy + gaussian() * cl.sigma;
-    const [a, b, c] = clipToSimplex(...cartToBary(x, y));
-    pts.push(baryToCart(a, b, c));
-  }
-  return pts;
-});
+// Columns: set these to your data's column names
+const SAND = "Sand"; // role: component_a
+const SILT = "Silt"; // role: component_b
+const CLAY = "Clay"; // role: component_c
+const SOIL_CLASS = "Soil class"; // role: extra
 
-// --- Kernel density estimate on a fine grid, clipped to the triangle -------
-// Density is estimated per cluster and each field is normalized to its own
-// peak before combining (max across clusters), so all three modes read with
-// comparable visual weight regardless of their sample count — the plot's
-// purpose is revealing every mode, not weighting shade by how many points
-// happened to be drawn from it.
+// Data: replace this block with your own records, one object per row (percent of each component)
+const data = (() => {
+  // Small fixed-seed PRNG (LCG) + Box-Muller gaussian
+  let s = 42;
+  const rng = () => {
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+  const gaussian = () => Math.sqrt(-2 * Math.log(Math.max(rng(), 1e-12))) * Math.cos(2 * Math.PI * rng());
+  // Soil texture: three sample clusters, centres as fractions of 1
+  const clusters = [
+    { name: "Sandy loam", a: 0.62, b: 0.3, c: 0.08, n: 300, sigma: 0.055 },
+    { name: "Silty clay loam", a: 0.12, b: 0.55, c: 0.33, n: 250, sigma: 0.045 },
+    { name: "Clay-rich", a: 0.2, b: 0.15, c: 0.65, n: 150, sigma: 0.05 },
+  ];
+  const rows = [];
+  clusters.forEach((cl) => {
+    const [cx, cy] = baryToCart(cl.a, cl.b, cl.c);
+    for (let i = 0; i < cl.n; i++) {
+      const [a, b, c] = cartToBary(cx + gaussian() * cl.sigma, cy + gaussian() * cl.sigma).map((v) => Math.max(v, 0));
+      const total = a + b + c;
+      rows.push({
+        [SAND]: (100 * a) / total,
+        [SILT]: (100 * b) / total,
+        [CLAY]: (100 * c) / total,
+        [SOIL_CLASS]: cl.name,
+      });
+    }
+  });
+  return rows;
+})();
+
+// Plot: reads only data and the constants above
+const TITLE = "Soil Texture Composition · ternary-density · javascript · echarts · anyplot.ai";
+const titleFontSize = Math.max(15, Math.round(22 * Math.min(1, 67 / TITLE.length)));
+
+// Samples as Cartesian points, grouped; each row is rescaled to its own total
+const groupNames = [...new Set(data.map((d) => d[SOIL_CLASS] ?? ""))];
+const samplesByGroup = groupNames.map((g) =>
+  data
+    .filter((d) => (d[SOIL_CLASS] ?? "") === g)
+    .map((d) => {
+      const total = d[SAND] + d[SILT] + d[CLAY];
+      return baryToCart(d[SAND] / total, d[SILT] / total, d[CLAY] / total);
+    }),
+);
+
+// Kernel density estimate on a fine grid, clipped to the triangle.
+// Each group's field is normalized to its own peak before combining (max across
+// groups), so every mode reads with comparable weight whatever its sample count.
 const nx = 68;
 const dx = 1 / nx;
 const dy = dx;
 const ny = Math.ceil(H / dy);
 const bandwidth = 0.05;
 const twoH2 = 2 * bandwidth * bandwidth;
-const cells = [];
-const clusterPeaks = samplesByCluster.map(() => 0);
+const groupPeaks = samplesByGroup.map(() => 0);
 const cellRows = [];
 for (let iy = 0; iy < ny; iy++) {
   const cy = (iy + 0.5) * dy;
@@ -81,7 +88,7 @@ for (let iy = 0; iy < ny; iy++) {
     const cx = (ix + 0.5) * dx;
     const [a, b, c] = cartToBary(cx, cy);
     if (a < -1e-6 || b < -1e-6 || c < -1e-6) continue;
-    const clusterDensities = samplesByCluster.map((pts, ci) => {
+    const groupDensities = samplesByGroup.map((pts, gi) => {
       let density = 0;
       for (let k = 0; k < pts.length; k++) {
         const ddx = cx - pts[k][0];
@@ -89,40 +96,40 @@ for (let iy = 0; iy < ny; iy++) {
         density += Math.exp(-(ddx * ddx + ddy * ddy) / twoH2);
       }
       density /= pts.length;
-      if (density > clusterPeaks[ci]) clusterPeaks[ci] = density;
+      if (density > groupPeaks[gi]) groupPeaks[gi] = density;
       return density;
     });
-    cellRows.push([cx, cy, clusterDensities]);
+    cellRows.push([cx, cy, groupDensities]);
   }
 }
-let maxDensity = 0;
-cellRows.forEach(([cx, cy, clusterDensities]) => {
-  let density = 0;
-  clusterDensities.forEach((d, ci) => {
-    const norm = d / clusterPeaks[ci];
-    if (norm > density) density = norm;
-  });
-  if (density > maxDensity) maxDensity = density;
-  cells.push([cx, cy, density]);
-});
+const cells = cellRows.map(([cx, cy, groupDensities]) => [
+  cx,
+  cy,
+  Math.max(...groupDensities.map((d, gi) => d / groupPeaks[gi])),
+]);
+const maxDensity = Math.max(...cells.map((c) => c[2]));
 
-// --- Ternary grid lines (20% intervals), drawn beneath the density layer ---
-const gridFractions = [0.2, 0.4, 0.6, 0.8];
+// Ternary grid lines (20% intervals), drawn beneath the density layer
 const gridSegments = [];
-gridFractions.forEach((k) => {
+[0.2, 0.4, 0.6, 0.8].forEach((k) => {
   gridSegments.push([baryToCart(k, 1 - k, 0), baryToCart(k, 0, 1 - k)]); // constant sand
   gridSegments.push([baryToCart(1 - k, k, 0), baryToCart(0, k, 1 - k)]); // constant silt
   gridSegments.push([baryToCart(1 - k, 0, k), baryToCart(0, 1 - k, k)]); // constant clay
 });
 
-// --- Title (fontsize scales with title length, see default-style-guide.md) -
-const TITLE = "Soil Texture Composition · ternary-density · javascript · echarts · anyplot.ai";
-const titleFontSize = Math.max(15, Math.round(22 * Math.min(1, 67 / TITLE.length)));
+// Imprint sequential ramp (fields stops: colored cells fill the plot), sampled at 256 even steps
+const rampAt = (stops, v) => {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
+const seqRamp = Array.from({ length: 256 }, (_, k) => rampAt(t.seqFields, k / 255));
 
-// --- Init ---------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option ---------------------------------------------------------------
 chart.setOption({
   animation: false,
   backgroundColor: "transparent",
@@ -132,7 +139,8 @@ chart.setOption({
     top: 34,
     textStyle: { color: t.ink, fontSize: titleFontSize, fontWeight: 600 },
   },
-  grid: { left: 130, right: 190, top: 210, bottom: 160 },
+  // width : height = x span : y span, so the triangle stays equilateral
+  grid: { left: 100, top: 190, width: 940, height: 886 },
   xAxis: { type: "value", min: -0.0545, max: 1.0545, show: false },
   yAxis: { type: "value", min: -0.09, max: 0.956, show: false },
   visualMap: {
@@ -150,11 +158,11 @@ chart.setOption({
     text: ["High", "Low"],
     textGap: 14,
     textStyle: { color: t.inkSoft, fontSize: 14 },
-    inRange: { color: t.seq },
+    inRange: { color: seqRamp },
   },
   series: [
     {
-      // Ternary grid lines at 20% intervals, semi-transparent, beneath the density fill
+      // Ternary grid lines, semi-transparent, beneath the density fill
       type: "custom",
       data: gridSegments.map(() => 0),
       renderItem: (params, api) => {
@@ -173,18 +181,21 @@ chart.setOption({
       type: "custom",
       data: cells,
       renderItem: (params, api) => {
-        const x = api.value(0);
-        const y = api.value(1);
-        const pt = api.coord([x, y]);
+        const pt = api.coord([api.value(0), api.value(1)]);
         const size = api.size([dx, dy]);
         const norm = api.value(2) / maxDensity;
+        // Integer edges: neighbouring translucent cells neither overlap nor leave seams
+        const x0 = Math.round(pt[0] - size[0] / 2);
+        const y0 = Math.round(pt[1] - size[1] / 2);
+        const x1 = Math.round(pt[0] + size[0] / 2);
+        const y1 = Math.round(pt[1] + size[1] / 2);
         return {
           type: "rect",
-          shape: {
-            x: pt[0] - size[0] / 2,
-            y: pt[1] - size[1] / 2,
-            width: Math.ceil(size[0]) + 1,
-            height: Math.ceil(size[1]) + 1,
+          shape: { x: x0, y: y0, width: x1 - x0, height: y1 - y0 },
+          // Keep the density inside the triangle's edges
+          clipPath: {
+            type: "polygon",
+            shape: { points: [baryToCart(1, 0, 0), baryToCart(0, 1, 0), baryToCart(0, 0, 1)].map((p) => api.coord(p)) },
           },
           style: { fill: api.visual("color"), opacity: 0.06 + 0.88 * Math.pow(norm, 1.3) },
         };
@@ -207,12 +218,12 @@ chart.setOption({
       z: 3,
     },
     {
-      // Vertex labels
+      // Vertex labels, named after the component columns
       type: "custom",
       data: [baryToCart(1, 0, 0), baryToCart(0, 1, 0), baryToCart(0, 0, 1)],
       renderItem: (params, api) => {
         const idx = params.dataIndex;
-        const labels = ["Sand", "Silt", "Clay"];
+        const labels = [SAND, SILT, CLAY];
         const offsets = [
           [0, -34],
           [-46, 26],

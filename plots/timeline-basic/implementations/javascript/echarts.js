@@ -1,34 +1,41 @@
 // anyplot.ai
 // timeline-basic: Event Timeline
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 85/100 | Created: 2026-09-09
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-14
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ---------------------------------------
-// Product launch roadmap: milestones grouped by project phase.
-const categories = ["Planning", "Development", "Testing", "Launch"];
-const events = [
-  { date: "2025-01-15", name: "Market Research Complete", category: "Planning" },
-  { date: "2025-02-20", name: "Requirements Finalized", category: "Planning" },
-  { date: "2025-03-24", name: "Design Sprint Wraps", category: "Planning" },
-  { date: "2025-04-28", name: "Core API Built", category: "Development" },
-  { date: "2025-06-09", name: "Beta Feature Freeze", category: "Development" },
-  { date: "2025-07-14", name: "Internal Alpha Test", category: "Testing" },
-  { date: "2025-08-25", name: "Public Beta Launch", category: "Testing" },
-  { date: "2025-09-29", name: "Security Audit Passed", category: "Testing" },
-  { date: "2025-11-03", name: "Marketing Campaign Starts", category: "Launch" },
-  { date: "2025-12-10", name: "General Availability", category: "Launch" },
+// Columns: set these to your data's column names
+const DATE = "Date";  // role: date
+const EVENT = "Event";  // role: event
+const CATEGORY = "Phase";  // role: category
+
+// Data: replace this block with your own records, one object per row
+const data = [
+  { [DATE]: "2025-01-15", [EVENT]: "Market Research Complete", [CATEGORY]: "Planning" },
+  { [DATE]: "2025-02-20", [EVENT]: "Requirements Finalized", [CATEGORY]: "Planning" },
+  { [DATE]: "2025-03-24", [EVENT]: "Design Sprint Wraps", [CATEGORY]: "Planning" },
+  { [DATE]: "2025-04-28", [EVENT]: "Core API Built", [CATEGORY]: "Development" },
+  { [DATE]: "2025-06-09", [EVENT]: "Beta Feature Freeze", [CATEGORY]: "Development" },
+  { [DATE]: "2025-07-14", [EVENT]: "Internal Alpha Test", [CATEGORY]: "Testing" },
+  { [DATE]: "2025-08-25", [EVENT]: "Public Beta Launch", [CATEGORY]: "Testing" },
+  { [DATE]: "2025-09-29", [EVENT]: "Security Audit Passed", [CATEGORY]: "Testing" },
+  { [DATE]: "2025-11-03", [EVENT]: "Marketing Campaign Starts", [CATEGORY]: "Launch" },
+  { [DATE]: "2025-12-10", [EVENT]: "General Availability", [CATEGORY]: "Launch" },
 ];
 
-const DATE_LABEL = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" });
-const points = events.map((e, i) => ({
-  timestamp: new Date(`${e.date}T00:00:00Z`).getTime(),
-  name: e.name,
-  category: e.category,
-  dateLabel: DATE_LABEL.format(new Date(`${e.date}T00:00:00Z`)),
-  side: i % 2 === 0 ? 1 : -1,
-}));
+// Plot: reads only data and the constants above
+const categories = [...new Set(data.map((d) => d[CATEGORY]))];
+const DATE_LABEL = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+const points = data
+  .filter((d) => d[DATE] != null)
+  .map((d, i) => ({
+    timestamp: new Date(d[DATE]).getTime(),
+    name: d[EVENT],
+    category: d[CATEGORY],
+    dateLabel: DATE_LABEL.format(new Date(d[DATE])),
+    side: i % 2 === 0 ? 1 : -1,
+  }));
 
 const dayMs = 24 * 60 * 60 * 1000;
 const minTime = Math.min(...points.map((p) => p.timestamp)) - 25 * dayMs;
@@ -80,6 +87,7 @@ const categorySeries = categories.map((cat, i) => ({
 
 chart.setOption({
   animation: false,
+  useUTC: true,
   backgroundColor: "transparent",
   title: {
     text: titleText,
@@ -102,7 +110,7 @@ chart.setOption({
     formatter: (params) =>
       `<b>${params.data.name}</b><br/>${params.seriesName} &middot; ${params.data.dateLabel}`,
   },
-  grid: { left: 80, right: 80, top: 190, bottom: 190 },
+  grid: { left: 80, right: 80, top: 150, bottom: 100 },
   xAxis: {
     type: "time",
     min: minTime,
