@@ -2,9 +2,9 @@ library: highcharts
 language: javascript
 specification_id: column-stratigraphic
 created: '2026-06-17T01:05:03Z'
-updated: '2026-12-14T21:00:19Z'
+updated: '2026-12-14T21:07:45Z'
 generated_by: claude-sonnet
-workflow_run: 49390279507
+workflow_run: 49391840346
 issue: 4573
 language_version: 22.23.5
 library_version: 13.1.1
@@ -12,36 +12,32 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/column-st
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/column-stratigraphic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/column-stratigraphic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/column-stratigraphic/javascript/highcharts/plot-dark.html
-quality_score: 90
+quality_score: 89
 review:
   strengths:
   - Stacked column series on a reversed depth axis with reversedStacks:false keeps
     every layer exactly between its top and bottom depth
   - SVG lithology patterns (stipple, dashes, brick, random dashes, pebbles, fine lines)
     injected into the chart defs through chart.renderer and used as url(#...) fills,
-    identical in both themes
-  - Formation and age shown in translucent boxes within each layer; period brackets
-    on the left placed with yAxis.toPixels
-  - 'Imprint palette in canonical order with sandstone #009E73; chrome threaded through
-    tokens, readable in both themes'
+    the same lithology patterned alike wherever it recurs
+  - Formation and age in translucent boxes within each layer; period brackets on the
+    left placed with yAxis.toPixels
+  - 'Imprint palette by first appearance with shale #009E73 first; chrome threaded
+    through tokens, readable in both themes'
   weaknesses:
-  - 'DQ-03 (both): Carmel Fm (170 Ma) is placed below Navajo Fm (190 Ma), so the deeper
-    layer is younger and superposition is inverted → ages that increase with depth
-    (e.g. swap the order or relabel Carmel older than Navajo). Likely cause: the first
-    two rows of the data block.'
-  - 'Suggestion: the wide empty band between the column and the legend could hold
-    the legend closer to the column.'
+  - 'Suggestion: the Mississippian–Cambrian contact spans a large time gap; a wavy
+    unconformity line there (which the Notes allow) would mark it.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 (transparent chart over the page).
-      Chrome: title and subtitle centred in dark ink, left axis 'Depth below surface (m)' with ticks 0 m-400 m, bold period labels Jurassic-Cambrian with brackets on the left, 'Lithology' legend card at right; all readable.
-      Data: one stacked column of 9 layers, depth downward; tinted Imprint fills (sandstone #009E73 first) with dark textures: stipple, dashes, bricks, random dashes, pebbles, fine lines; solid dark boundaries; formation (15px bold) and age (12px) in translucent light boxes inside each layer.
+      Background: warm off-white #FAF8F1.
+      Chrome: title and subtitle centred in dark ink; left axis 'Depth below surface (m)' with ticks 0 m-400 m; bold period labels Jurassic, Permian, Pennsylvanian, Mississippian, Cambrian with brackets on the left; 'Lithology' legend card at right; all readable.
+      Data: one stacked column of 9 layers, depth downward; Carmel Fm shale on top in #009E73 with horizontal dashes, then Navajo sandstone (stipple, purple), Kaibab limestone (bricks, blue), Toroweap siltstone (random dashes, ochre), Coconino sandstone, Hermit shale, Supai conglomerate (pebbles, red), Redwall limestone, Bright Angel mudstone (fine lines, cyan); solid dark boundaries; formation and age in translucent light boxes inside each layer.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: same title, axis, brackets and legend in light ink; legend card dark elevated; no dark-on-dark text.
-      Data: same tints, patterns and order as light (textures in light ink, translucent tints read darker over the dark page); boundaries light; label boxes dark with light text.
+      Data: same tints, patterns and order as light (textures in light ink; translucent tints read darker over the dark page); boundaries light; label boxes dark with light text.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -53,22 +49,22 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22px, axes 16/14px, formation names 15px, period labels 17px;
-          age lines at 12px are bold secondary text and read clearly in both themes
+        comment: Title 22px, axis title 16px, ticks 14px, formation names 15px, period
+          labels 17px, age lines 12px secondary; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Formation/age boxes sit inside their layers, period brackets and
-          legend stay clear; no collisions
+        comment: Formation/age boxes sit inside their layers; period brackets and
+          legend clear of the column; no collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Six textures and solid boundaries visible in both themes; legend
-          swatches show the pattern fills
+        comment: Six textures and solid layer boundaries visible in both themes; legend
+          swatches carry the pattern fills
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -80,8 +76,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; column, brackets and legend fill the height,
-          a narrow column is permitted by the spec (C6)
+        comment: Canvas gate passed; column, brackets and legend span the height;
+          narrow column permitted by the spec
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -93,32 +89,32 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Sandstone #009E73 first, Imprint order by first appearance, correct
-          backgrounds in both themes'
+        comment: 'First lithology #009E73, Imprint order by first appearance, identical
+          tints in both themes, correct backgrounds'
     design_excellence:
-      score: 14
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: false
-        comment: Hand-tuned FGDC-like textures over Imprint tints, boxed two-level
-          formation/age labels, elevated legend card
+        comment: Hand-tuned FGDC-like textures over translucent Imprint tints, two-level
+          boxed formation/age labels, elevated legend card
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: false
-        comment: Translucent label boxes keep the pattern visible around them, brackets
-          aligned to layer depths, deliberate spacing
+        comment: Translucent label boxes keep the texture visible around them; brackets
+          aligned exactly to period depths; deliberate spacing
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: false
-        comment: Period brackets group the layers into geologic periods, giving a
+        comment: Period brackets group consecutive layers into geologic periods, a
           time hierarchy beside the lithology
     spec_compliance:
       score: 15
@@ -142,15 +138,15 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Each layer spans top to bottom on a 0-400 m axis
+        comment: Each layer spans top to bottom on a 0-400 m reversed axis
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend 'Lithology' with one entry per lithology
+        comment: Mandated title; 'Lithology' legend with one entry per lithology
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -165,15 +161,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Colorado Plateau formations, neutral
+        comment: Colorado Plateau formations on a labelled synthetic borehole, neutral
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Depths 0-398 m plausible; checked age order against depth: Carmel
-          Fm (170 Ma) lies below the older Navajo Fm (190 Ma), inverting superposition
-          (defect line)'
+        passed: true
+        comment: 'Depths 0-398 m plausible; checked age order against depth: 170,
+          190, 270, 275, 280, 285, 310, 340, 510 Ma increase monotonically downward
+          (superposition holds)'
     code_quality:
       score: 10
       max: 10
@@ -183,8 +179,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; short SVG helpers; the load event holds the pattern
-          injection Highcharts needs
+        comment: Top to bottom; short SVG helpers; the load event holds the renderer
+          work Highcharts requires
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -208,7 +204,7 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Harness-owned output, colorScheme pinned to the theme
+        comment: 'Harness-owned output, #container mount, animation disabled'
     library_mastery:
       score: 7
       max: 10
@@ -218,31 +214,29 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Stacked column series with reversed axis and reversedStacks:false,
-          useHTML dataLabels formatter, top-level colors
+        comment: Stacked column series with reversed y-axis and reversedStacks:false,
+          useHTML dataLabels formatter, per-series showInLegend
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: false
-        comment: SVG <pattern> defs injected through chart.renderer in the load event
-          and referenced as url(#...) fills; yAxis.toPixels for the period brackets
+        comment: SVG <pattern> defs injected via chart.renderer in the load event
+          and used as url(#...) fills; yAxis.toPixels for period brackets
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  rendered_at: '2026-12-14T20:57:03Z'
+  rendered_at: '2026-12-14T21:04:51Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - patches
-  - layer-composition
   - html-export
   patterns:
+  - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
-  - publication-ready
-  - alpha-blending
   - edge-highlighting
-  - grid-styling
+  - alpha-blending
+  - publication-ready
