@@ -1,13 +1,21 @@
 // anyplot.ai
 // indicator-bollinger: Bollinger Bands Indicator Chart
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 93/100 | Created: 2026-09-02
+// Library: Highcharts | Node
+// License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
+// Quality: pending | Created: 2026-09-02
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Tiny LCG so the random walk is reproducible without a browser RNG.
+// Columns: set these to your data's column names
+const DATE = "Date"; // role: date
+const CLOSE = "Close (USD)"; // role: close
+const SMA = "SMA (20)"; // role: sma
+const UPPER = "Upper band (+2σ)"; // role: upper_band
+const LOWER = "Lower band (-2σ)"; // role: lower_band
+
+// Data: replace this block with your own records, one object per row
+// A seeded random walk, so the render is reproducible without a browser RNG.
 let seed = 42;
 function lcg() {
   seed = (seed * 16807) % 2147483647;
@@ -21,53 +29,58 @@ function randNormal() {
 
 const period = 20;
 const rawDays = 139; // trimmed to 120 trading days once the SMA window fills
-
 const closes = [180];
-for (let i = 1; i < rawDays; i++) {
-  closes.push(closes[i - 1] + randNormal() * 1.5);
-}
+for (let i = 1; i < rawDays; i++) closes.push(closes[i - 1] + randNormal() * 1.5);
 
-const timestamps = [];
+const days = [];
 let cursor = Date.UTC(2024, 0, 2);
 for (let i = 0; i < rawDays; i++) {
-  const day = new Date(cursor).getUTCDay();
-  if (day === 6) cursor += 2 * 86400000;
-  else if (day === 0) cursor += 86400000;
-  timestamps.push(cursor);
+  const weekday = new Date(cursor).getUTCDay();
+  if (weekday === 6) cursor += 2 * 86400000;
+  else if (weekday === 0) cursor += 86400000;
+  days.push(new Date(cursor).toISOString().slice(0, 10));
   cursor += 86400000;
 }
 
-const closeData = [];
-const smaData = [];
-const upperData = [];
-const lowerData = [];
-for (let i = period - 1; i < rawDays; i++) {
+const round2 = (v) => Math.round(v * 100) / 100;
+const stats = (i) => {
   const window_ = closes.slice(i - period + 1, i + 1);
   const mean = window_.reduce((a, b) => a + b, 0) / period;
-  const variance = window_.reduce((a, b) => a + (b - mean) ** 2, 0) / period;
-  const std = Math.sqrt(variance);
-  const x = timestamps[i];
-  closeData.push([x, Math.round(closes[i] * 100) / 100]);
-  smaData.push([x, Math.round(mean * 100) / 100]);
-  upperData.push([x, Math.round((mean + 2 * std) * 100) / 100]);
-  lowerData.push([x, Math.round((mean - 2 * std) * 100) / 100]);
-}
+  const std = Math.sqrt(window_.reduce((a, b) => a + (b - mean) ** 2, 0) / period);
+  return { mean, std };
+};
+const data = Array.from({ length: rawDays - period + 1 }, (_, k) => {
+  const i = k + period - 1;
+  const { mean, std } = stats(i);
+  return {
+    [DATE]: days[i],
+    [CLOSE]: round2(closes[i]),
+    [SMA]: round2(mean),
+    [UPPER]: round2(mean + 2 * std),
+    [LOWER]: round2(mean - 2 * std),
+  };
+});
 
-// Area series default to a zero threshold, which would force the y-axis down
-// to $0 and waste most of the canvas on empty space. Pin explicit bounds from
-// the actual data range instead — standard practice for price charts.
-const yMin = Math.min(...lowerData.map((d) => d[1]));
-const yMax = Math.max(...upperData.map((d) => d[1]));
+// Plot: reads only data and the constants above
+const rows = data.filter((d) => d[DATE] != null);
+const series = (col) => rows.map((d) => [new Date(d[DATE]).getTime(), d[col]]);
+const closeData = series(CLOSE);
+const upperData = series(UPPER);
+const lowerData = series(LOWER);
+
+// Area series default to a zero threshold, which would pull the y-axis down to
+// $0; pin bounds from the data range instead.
+const yMin = Math.min(...rows.map((d) => d[LOWER]).filter((v) => v != null));
+const yMax = Math.max(...rows.map((d) => d[UPPER]).filter((v) => v != null));
 const yPad = (yMax - yMin) * 0.1;
 
-// Find the single most extreme band touch (closest approach of price to
-// either envelope edge) to call out as an overbought/oversold focal point.
+// The closest approach of the price to either band edge is the focal point.
 let touchIdx = 0;
 let touchType = "upper";
 let minGap = Infinity;
-for (let i = 0; i < closeData.length; i++) {
-  const gapUpper = upperData[i][1] - closeData[i][1];
-  const gapLower = closeData[i][1] - lowerData[i][1];
+rows.forEach((d, i) => {
+  const gapUpper = d[UPPER] - d[CLOSE];
+  const gapLower = d[CLOSE] - d[LOWER];
   if (gapUpper < minGap) {
     minGap = gapUpper;
     touchIdx = i;
@@ -78,16 +91,14 @@ for (let i = 0; i < closeData.length; i++) {
     touchIdx = i;
     touchType = "lower";
   }
-}
-const touchPoint = closeData[touchIdx];
+});
 const touchLabel = touchType === "upper" ? "Overbought touch" : "Oversold touch";
 
-// --- Chart -------------------------------------------------------------------
-// Bollinger fill without the arearange module: an upper "area" (tinted, fills
-// toward the axis floor) drawn under a lower "area" filled in the page
-// background color, which masks everything below the lower band — leaving
-// only the band between the two lines visibly tinted.
+// Bollinger fill without the arearange module: the upper "area" is tinted down
+// to the axis floor, the lower "area" is filled in the page color and masks
+// everything below the lower band, so only the band between the lines is tinted.
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "line",
     backgroundColor: "transparent",
@@ -109,7 +120,7 @@ Highcharts.chart("container", {
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     gridLineColor: t.grid,
-    labels: { style: { color: t.inkSoft, fontSize: "14px" } },
+    labels: { format: "{value:%d %b}", style: { color: t.inkSoft, fontSize: "14px" } },
   },
   yAxis: {
     title: { text: "Price (USD)", style: { color: t.inkSoft, fontSize: "16px" } },
@@ -146,9 +157,9 @@ Highcharts.chart("container", {
       showInLegend: false,
     },
     {
-      name: "SMA (20)",
+      name: SMA,
       type: "line",
-      data: smaData,
+      data: series(SMA),
       color: t.ink,
       dashStyle: "ShortDash",
       lineWidth: 2,
@@ -163,7 +174,7 @@ Highcharts.chart("container", {
     {
       name: touchLabel,
       type: "scatter",
-      data: [touchPoint],
+      data: [closeData[touchIdx]],
       color: t.amber,
       marker: {
         enabled: true,
