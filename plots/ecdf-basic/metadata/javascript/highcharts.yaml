@@ -2,9 +2,9 @@ library: highcharts
 language: javascript
 specification_id: ecdf-basic
 created: '2026-06-25T09:41:34Z'
-updated: '2026-12-14T21:51:52Z'
+updated: '2026-12-14T21:58:24Z'
 generated_by: claude-sonnet
-workflow_run: 49400627269
+workflow_run: 49402124648
 issue: 976
 language_version: 22.23.5
 library_version: 13.1.1
@@ -12,36 +12,32 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ecdf-basi
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ecdf-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/ecdf-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/ecdf-basic/javascript/highcharts/plot-dark.html
-quality_score: 80
+quality_score: 82
 review:
   strengths:
-  - Single right-continuous ECDF line from a native line series with the step option
-    and markers off, exactly the basic variant
-  - Y axis pinned 0-1 with 0.25 ticks and two-decimal labels, axis titled Cumulative
-    Proportion
-  - Theme threaded through tokens including palette.colorScheme, so both renders and
-    HTML are theme-correct
-  - Seeded LCG and Box-Muller data in one replaceable data block with a role constant
+  - 'Native Highcharts line series with step: ''left'' draws a right-continuous ECDF:
+    each rise sits at its own observation, leaving 0 at the smallest value (~6.96
+    cm) and reaching 1.00 at the largest (~21.02 cm)'
+  - Y axis pinned 0-1 with 0.25 ticks and two-decimal labels, titled Cumulative Proportion;
+    x axis titled with unit
+  - 'Theme threaded through tokens including palette.colorScheme, so both renders
+    are theme-correct with #009E73 line'
+  - Seeded LCG and Box-Muller data in one replaceable data block with a role constant;
+    animation disabled
   weaknesses:
-  - 'SC-02, SC-03 (both): every step rises one observation early: the curve jumps
-    to 0.01 at the padded start x≈6.40 instead of the smallest observation 6.96, and
-    reaches 1.00 at the second-largest value 20.66 instead of the largest 21.02 →
-    each rise at its own observation (C2). Likely cause: step: "right" in Highcharts
-    draws the vertical at the previous point''s x; step: "left" puts it at each point''s
-    own x.'
   - 'Suggestion: keep the tooltip on (drop tooltip.enabled: false and enableMouseTracking:
     false) so the HTML view reads exact proportions.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title 'Plant Heights · ecdf-basic · javascript · highcharts · anyplot.ai' bold dark, ~40% width; axis titles 'Plant Height (cm)' and 'Cumulative Proportion' and tick labels (7-21; 0.00-1.00 by 0.25) in soft dark gray; subtle gray grid on both axes. All readable.
-      Data: one #009E73 step line, 3px, no markers, rising from 0 to 1 over 6.4-21 cm, steep between 13 and 16 cm, long flat tails.
+      Chrome: title 'Plant Heights · ecdf-basic · javascript · highcharts · anyplot.ai' bold dark, about 40% of the width; axis titles 'Plant Height (cm)' and 'Cumulative Proportion' and tick labels (7-21; 0.00-1.00 by 0.25) in soft dark gray; subtle gray grid on both axes. All readable.
+      Data: one #009E73 step line, 3px, no markers; flat at 0 from the padded start to the smallest observation (~6.96), first rise there, steep between 13 and 16 cm, long flat tails, last rise to 1.00 at the largest observation (~21.02). Rises sit at each observation's own x.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title in light cream, axis titles and ticks in light gray, subtle grid; no dark-on-dark text.
-      Data: identical #009E73 step line, same geometry as the light render.
+      Data: identical #009E73 step line with the same geometry as the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -115,7 +111,7 @@ review:
         passed: false
         comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -126,20 +122,17 @@ review:
         comment: Single ECDF step line, no excluded layers
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'C2 missed: the steps are offset one observation left (step:''right''
-          draws each rise at the previous point''s x), so the curve leaves 0 at the
-          padded start, not at the smallest observation, and reaches 1 at the second-largest
-          value (defect line); y 0-1, grid, distinct line style met'
+        passed: true
+        comment: 'C2 met: rises at each observation''s own x (step ''left''), 0 until
+          ~6.96, 1.00 at ~21.02; y 0-1, grid, distinct line style met'
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Every rise sits at the previous observation's x, not its own value
-          (defect line)
+        passed: true
+        comment: Every rise sits at its observation's value; axes fitted, y 0-1
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -168,8 +161,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Heights 7-21 cm from mean 15, sd 3; n=100 within 50-500; no Check
-          values in spec
+        comment: Heights about 7-21 cm from mean 15, sd 3; n=100 within 50-500; no
+          Check values in spec
     code_quality:
       score: 10
       max: 10
@@ -197,7 +190,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 56 lines, no dead code
+        comment: 55 lines, no dead code
       - id: CQ-05
         name: Output & API
         score: 1
@@ -223,7 +216,7 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  rendered_at: '2026-12-14T21:48:02Z'
+  rendered_at: '2026-12-14T21:55:40Z'
 impl_tags:
   dependencies: []
   techniques: []

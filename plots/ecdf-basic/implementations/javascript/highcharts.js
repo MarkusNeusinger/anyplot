@@ -1,7 +1,7 @@
 // anyplot.ai
 // ecdf-basic: Basic ECDF Plot
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 80/100 | Updated: 2026-12-14
+// Quality: 82/100 | Updated: 2026-12-14
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
@@ -49,7 +49,7 @@ Highcharts.chart("container", {
                        formatter() { return this.value.toFixed(2); } } },
     legend: { enabled: false },
     tooltip: { enabled: false },
-    plotOptions: { series: { animation: false, step: "right", marker: { enabled: false },
+    plotOptions: { series: { animation: false, step: "left", marker: { enabled: false },
                              enableMouseTracking: false } },
     series: [{ name: "ECDF", data: ecdf, color: t.palette[0], lineWidth: 3 }],
 });

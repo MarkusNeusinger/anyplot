@@ -1,11 +1,15 @@
 // anyplot.ai
 // violin-box: Violin Plot with Embedded Box Plot
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 90/100 | Created: 2026-09-09
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-14
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
+// Columns: set these to your data's column names
+const MODE = "Transport Mode"; // role: group
+const MINUTES = "Commute Time (minutes)"; // role: value
+
+// Data
 // Commute time (minutes) by transport mode. Public Transit is generated as a
 // mix of a direct-route trip and a slower transfer-route trip, producing a
 // bimodal distribution the violin's KDE reveals but the box plot alone hides.
@@ -23,16 +27,18 @@ function randNormal(mean, std) {
   const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
   return mean + z * std;
 }
-
-const GROUPS = ["Car", "Bike", "Public Transit"];
-const N = 200;
-
-const carTimes = Array.from({ length: N }, () => Math.max(2, randNormal(28, 7)));
-const bikeTimes = Array.from({ length: N }, () => Math.max(2, randNormal(22, 5)));
-const transitTimes = Array.from({ length: N }, () =>
-  Math.max(2, rand() < 0.6 ? randNormal(28, 4) : randNormal(48, 6))
+const draw = {
+  Car: () => Math.max(2, randNormal(28, 7)),
+  Bike: () => Math.max(2, randNormal(22, 5)),
+  "Public Transit": () => Math.max(2, rand() < 0.6 ? randNormal(28, 4) : randNormal(48, 6)),
+};
+const data = Object.entries(draw).flatMap(([mode, next]) =>
+  Array.from({ length: 200 }, () => ({ [MODE]: mode, [MINUTES]: next() }))
 );
-const dataByGroup = [carTimes, bikeTimes, transitTimes];
+
+// Plot
+const GROUPS = [...new Set(data.map((d) => d[MODE]))];
+const dataByGroup = GROUPS.map((g) => data.filter((d) => d[MODE] === g && d[MINUTES] != null).map((d) => d[MINUTES]));
 
 // --- Stats helpers ------------------------------------------------------------
 function quantile(sorted, p) {
@@ -171,7 +177,7 @@ chart.setOption({
     text: title,
     left: "center",
     top: 30,
-    textStyle: { color: t.ink, fontSize: 19, fontWeight: 500 },
+    textStyle: { color: t.ink, fontSize: 24, fontWeight: 500 },
   },
   grid: { left: 110, right: 80, top: 130, bottom: 90 },
   xAxis: {
@@ -184,7 +190,7 @@ chart.setOption({
   },
   yAxis: {
     type: "value",
-    name: "Commute Time (minutes)",
+    name: MINUTES,
     nameLocation: "middle",
     nameGap: 60,
     nameTextStyle: { color: t.ink, fontSize: 16 },
@@ -217,7 +223,7 @@ chart.setOption({
       type: "scatter",
       name: "Outliers",
       data: outlierData,
-      symbolSize: 8,
+      symbolSize: 11,
       itemStyle: { color: t.ink, opacity: 0.75 },
       z: 4,
     },
