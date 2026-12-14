@@ -2,138 +2,140 @@ library: echarts
 language: javascript
 specification_id: wireframe-3d-basic
 created: '2026-08-04T18:57:09Z'
-updated: '2026-08-04T19:13:26Z'
+updated: '2026-12-14T19:16:33Z'
 generated_by: claude-sonnet
-workflow_run: 30939345133
+workflow_run: 49368944529
 issue: 1015
-language_version: 22.23.1
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/wireframe-3d-basic/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/wireframe-3d-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/wireframe-3d-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/wireframe-3d-basic/javascript/echarts/plot-dark.html
-quality_score: 89
+quality_score: 79
 review:
   strengths:
-  - 'Both attempt-1 weaknesses are fixed: the ripple function now uses sinc (sin(r)/r)
-    so the surface peak is a smooth, coherent dome instead of a chaotic starburst,
-    and the Z-axis midpoint tick correctly reads ''0.4'' with no ''-0.0'' artifact.'
-  - Custom 3D-to-2D projection engine (elevation 30°, azimuth 45°) built entirely
-    on ECharts' graphic.elements API, with back-to-front depth-sorted polylines and
-    a depth-based opacity fade (0.4-0.9) giving a convincing pseudo-3D see-through
-    cue.
-  - Careful axis-corner placement keeps X/Y tick labels and axis titles clear of the
-    mesh, and places the Z axis on the corner where the azimuth cancels the mesh's
-    screen-column, keeping it clear of the peak in both themes.
-  - 'Theme-adaptive chrome is fully correct: identical brand-green (#009E73) mesh
-    in both renders, correct #FAF8F1/#1A1A17 backgrounds, and legible ink/inkSoft
-    text in both themes.'
-  - Title format, axis labeling, grid density (24x24, within the spec's 20-50 range),
-    and camera angle (elevation 30, azimuth 45) all match the specification precisely.
+  - The mesh runs in both the x and the y direction as 24 row and 24 column polylines
+    meeting at the grid points, every vertex at its sinc(r) value, with open cells
+    across the surface (C1, C4)
+  - One consistent brand-green line color (#009E73) identical in both renders, with
+    a depth-sorted back-to-front draw order and an opacity fade (0.4 to 0.9) that
+    gives a see-through near/far cue without hidden-line removal
+  - The fit is computed from the projected mesh points and the label anchors, so the
+    surface and its three axes fill the 3200x1800 canvas well below the title in both
+    themes
+  - 'Axis placement is deliberate: X and Y sit on the front-bottom corner of the box
+    and Z on the (+R, -R) corner whose column stays on the far-left screen edge, so
+    tick labels stay clear of the mesh'
+  - 'Theme-adaptive chrome is correct: ink for the title and the axis titles, inkSoft
+    for tick labels and axis lines, on #FAF8F1 and #1A1A17'
+  - The data block is marked and the column constants X, Y, Z sit above it, so the
+    plot code reads only `data` and adapts to other grids (the adaptability check
+    passes)
   weaknesses:
-  - 'The rendered mesh+axes only fill ~42% of canvas width and ~48% of canvas height
-    (measured on plot-light.png: content bbox x=910-2251px, y=631-1492px of the 3200x1800
-    canvas), leaving unusually large uniform empty margins on all sides. Root cause:
-    the fitting box in echarts.js is built from the 8 corners of x,y in {-RANGE,RANGE}
-    times z in {zMin,zMax} (see the `corners` loop before TOP_MARGIN/SIDE_MARGIN/PAD),
-    which assumes the z-extreme co-occurs with the x/y-extreme corners. For a domed/peaked
-    surface (sinc ripple), zMax actually occurs at the center (x=0,y=0), not at any
-    x/y corner, so this box overestimates the true projected extent and the resulting
-    scale under-fills the mount. Fix: compute boxW/boxH/boxCx/boxCy from the min/max
-    of the actual projected mesh grid points (or the mesh + axis tick/label positions)
-    instead of the 8 synthetic box corners, then re-fit.'
-  - Because of the underfill above, the plot reads small and sparse relative to the
-    3200x1800 canvas rather than intentionally spacious — DE-02's 'generous whitespace'
-    tips into wasted canvas space.
+  - 'LM-01 (code): the file draws the data itself. Lines 107-131 project every grid
+    point by hand and hand the mesh to ECharts as `graphic.elements` polylines (line
+    205), and no series holds data. ECharts has no 3D series without echarts-gl, which
+    is not available, so there is no call that would take the grid as data. Likely
+    cause: the spec needs 3D, and the pinned echarts global has no 3D coordinate system.'
+  - 'VQ-02 (both): the bold Y axis title sits on the end of the Y axis''s 0 tick mark,
+    crowding the 0 tick label beside it (around 700,835 in the 2000-px view) → clear
+    it of the tick mark by at least 8 px. Likely cause: the Y title is anchored at
+    y=0, the same position as the 0 tick (line 183, offset [36, 0]); anchor it between
+    two ticks or give it a larger outward offset.'
+  - 'Suggestion: round the Z ticks to nice values (for example -0.2, 0.2, 0.6, 1.0)
+    instead of labelling zMin and the midpoint with rounded text.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1, not pure white.
-      Chrome: Title "wireframe-3d-basic · javascript · echarts · anyplot.ai" is dark, centered at top, clearly legible. Bold dark X/Y/Z axis titles and soft-gray numeric tick labels (-4..4 on X/Y, -0.2/0.4/1.0 on Z) are all legible. Three partial axis edges (X and Y at the base, Z on the left) are drawn in soft gray. No "-0.0" artifact — the Z midpoint tick correctly reads "0.4".
-      Data: Single brand-green (#009E73) wireframe mesh running in both x and y directions with a depth-based opacity fade (dimmer far side, brighter near side), forming a smooth, clean dome/ripple shape — the sinc-based surface removes the chaotic crisscross that the previous attempt had at the center.
-      Layout: The mesh + axis frame occupy only roughly the middle-left ~42% of canvas width and ~48% of canvas height, leaving unusually large empty margins on all four sides (measured content bbox: x=910-2251px, y=631-1492px of 3200x1800). This reads as underfilled/sparse rather than intentionally spacious.
-      Legibility verdict: PASS (all text readable), but layout/canvas-fill verdict: FAIL (see weaknesses).
+      Background: warm off-white, consistent with #FAF8F1.
+      Chrome: centered dark title "wireframe-3d-basic · javascript · echarts · anyplot.ai"; bold dark X, Y, Z axis titles; soft-gray tick labels (-4..4 on X and Y, -0.2/0.4/1.0 on Z) and axis edges. All readable. The Y title sits right on the end of the Y axis's 0 tick mark.
+      Data: one brand-green (#009E73) wireframe of the sinc ripple, 24 lines each way, seen from elevation 30 / azimuth 45. Far lines are lighter and near lines stronger. The central dome, surrounding trough and outer rise read clearly, with open cells. Mesh and axes fill about 65% of the width and 72% of the height under the title.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17, not pure black.
-      Chrome: Title and axis titles are white/light and clearly legible. Tick labels are light gray, legible against the dark background — no dark-on-dark failure anywhere.
-      Data: Data color is identical brand green (#009E73) to the light render — only chrome (background, text, axis-line color) flips, as required. Same smooth dome shape as the light render.
-      Layout: Same underfill issue as the light render — mesh confined to the same small central-left region of the canvas, large empty margins on all sides.
-      Legibility verdict: PASS (all text readable), but layout/canvas-fill verdict: FAIL (see weaknesses).
+      Background: warm near-black, consistent with #1A1A17.
+      Chrome: title and axis titles in light ink, tick labels and axis edges in light gray, all readable; no dark-on-dark text.
+      Data: the identical #009E73 mesh with the same geometry and depth fade; only the chrome flips. The faded far lines stay visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 25
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes, no dark-on-dark or light-on-light
-          issues
+        comment: Title 22px, axis titles 20px bold, ticks 15px (reference 14px); readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 5
         max: 6
-        passed: true
-        comment: No text/data collisions in either render
+        passed: false
+        comment: The Y axis title crowds the end of the 0 tick mark and the 0 tick
+          label (defect line); otherwise no text collisions
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Mesh lines clearly visible against both backgrounds
+        comment: 1.6 px mesh lines with a depth opacity fade, clearly visible on both
+          backgrounds; no legend needed
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single brand-green series, no red-green reliance
+        comment: Single green series, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: Mesh+axes fill only ~42% width / ~48% height of the 3200x1800 canvas
-          due to a box-corner fitting bug (zMax doesn't co-occur with x/y corners
-          for a domed surface)
+        passed: true
+        comment: Mesh and axes fill the canvas well below the title (about 65% width,
+          72% height), nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: X/Y/Z labeled with ticks; the attempt-1 '-0.0' artifact is fixed
+        comment: X, Y, Z name the spec's abstract function variables; a unitless mathematical
+          surface
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Brand green #009E73 identical in both renders; correct theme backgrounds'
+        comment: 'Mesh is #009E73 in both renders; backgrounds #FAF8F1 / #1A1A17;
+          chrome uses ink/inkSoft'
     design_excellence:
-      score: 15
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Genuinely sophisticated custom 3D projection engine on a library
-          with no native 3D wireframe support
+        comment: 'Beyond baseline: bold ink axis titles over inkSoft ticks give a
+          clear text hierarchy, and the depth-faded single-hue mesh is a considered
+          look'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Minimal 3-edge axis frame and no floor grid are good, but the canvas
-          underfill makes it read sparse rather than intentionally spacious
+        comment: 'Beyond baseline: back-to-front ordering with an opacity fade, and
+          a minimal three-edge axis frame with no floor grid chosen for this chart'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Depth fade plus the now-smooth dome (sinc fix) gives a clear focal
-          point and near/far hierarchy
+        passed: false
+        comment: 'Default: the surface is displayed, with no focal hierarchy chosen
+          beyond the Notes'
     spec_compliance:
       score: 15
       max: 15
@@ -143,26 +145,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct wireframe mesh in x and y directions
+        comment: Correct wireframe mesh, single surface, no extra layers (C6)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Grid lines both directions, 3D perspective at elevation 30/azimuth
-          45, all axes labeled
+        comment: Grid lines in x and y, elevation 30 / azimuth 45 view, all three
+          axes labeled and ticked (C1-C4 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x/y/z mapped correctly, full data range shown
+        comment: Every vertex at its z value; full grid shown; axes span the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format exactly; no legend needed (single series)
+        comment: Title in the exact mandated format; single series needs no legend
+          (N/A)
     data_quality:
       score: 15
       max: 15
@@ -172,21 +175,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full mesh structure shown with a clean, coherent dome apex after
-          the sinc fix
+        comment: Peak, ring and trough of the sinc ripple are all visible, showing
+          the see-through mesh structure
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Ripple/sinc function is a plausible, neutral example surface per
-          the spec
+        comment: The spec's own example ripple function; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 24x24 grid within the spec's recommended 20x20-50x50 range
+        comment: 24x24 grid within the recommended 20-50; z from about -0.22 to 1.0
+          as sinc(r) gives
     code_quality:
       score: 10
       max: 10
@@ -196,59 +199,66 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Helper functions are justified by the custom projection math, no
-          unnecessary abstraction
+        comment: 'Reads top to bottom: column constants, Data block, Plot; projectRaw/toPixel/line3d/label3d
+          are short helpers above their first use'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic in-memory data generation
+        comment: Deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the echarts global
+        comment: Only the echarts global and harness tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake interactivity; well-commented projection math
+        comment: No fake UI; the projection is needed because echarts-gl is unavailable
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: animation:false set, mount-node contract respected, no explicit size/devicePixelRatio
+        comment: 'Mount-node contract respected, animation: false, ready flag on finished'
     library_mastery:
-      score: 9
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 0
         max: 5
-        passed: true
-        comment: graphic.elements is the correct idiomatic escape hatch given ECharts
-          has no native 3D wireframe support
+        passed: false
+        comment: 'The file draws the data: graphic polylines, no series holds data
+          (defect line); route forces 0'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 0
         max: 5
-        passed: true
-        comment: Depth-sorted rendering, opacity fade, corner-aware axis engineering
-  verdict: REJECTED
+        passed: false
+        comment: The file draws the data; route forces 0
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-14T19:13:02Z'
+  drawn_by_file: no_data
 impl_tags:
   dependencies: []
   techniques:
   - 3d-projection
   - manual-ticks
+  - annotations
+  - html-export
   patterns:
   - data-generation
   - matrix-construction
-  dataprep: []
+  dataprep:
+  - normalization
   styling:
   - alpha-blending
   - minimal-chrome
