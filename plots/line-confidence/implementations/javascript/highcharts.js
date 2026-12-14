@@ -1,46 +1,43 @@
 // anyplot.ai
 // line-confidence: Line Plot with Confidence Interval
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 91/100 | Created: 2026-09-05
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-14
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Regression fit of crop yield against fertilizer application rate. The 95%
-// confidence band follows the classic prediction-interval shape: narrowest
-// near the mean of x (most data support) and widening toward both extremes,
-// unlike a forecast band that only widens in one direction over time.
+// Columns: set these to your data's column names
+const RATE = "Fertilizer Application Rate (kg/ha)"; // role: x
+const YIELD = "Predicted Crop Yield (t/ha)"; // role: y
+const LOWER = "Lower 95% bound (t/ha)"; // role: y_lower
+const UPPER = "Upper 95% bound (t/ha)"; // role: y_upper
+
+// Data: regression fit of crop yield against fertilizer rate. The 95% band
+// follows the classic prediction-interval shape: narrowest near the mean of x
+// and widening toward both extremes, unlike a forecast band.
 let seed = 7;
 function nextRandom() {
   seed = (seed * 1103515245 + 12345) % 2147483648;
   return seed / 2147483648;
 }
-
-const rateStep = 5; // kg/ha
-const rateMean = 100; // kg/ha, center of the sampled range
-const lowerBase = []; // invisible stack base = y_lower
-const bandHeight = []; // stacked on top of lowerBase to reach y_upper
-const centerLine = []; // fitted trend
-
-for (let rate = 0; rate <= 200; rate += rateStep) {
+const data = Array.from({ length: 41 }, (_, i) => {
+  const rate = i * 5;
   const fit = 2.8 + 6.2 * (1 - Math.exp(-rate / 70)); // diminishing-returns fit
-  const wobble = (nextRandom() - 0.5) * 0.15; // small residual scatter
-  const center = fit + wobble;
-  const se = 0.15 + 0.00003 * (rate - rateMean) ** 2; // bowtie-shaped std. error
-  const halfWidth = 1.96 * se; // 95% prediction interval
+  const center = fit + (nextRandom() - 0.5) * 0.15; // small residual scatter
+  const halfWidth = 1.96 * (0.15 + 0.00003 * (rate - 100) ** 2); // bowtie std. error
+  return {
+    [RATE]: rate,
+    [YIELD]: Math.round(center * 100) / 100,
+    [LOWER]: Math.round((center - halfWidth) * 100) / 100,
+    [UPPER]: Math.round((center + halfWidth) * 100) / 100,
+  };
+});
 
-  lowerBase.push(Math.round((center - halfWidth) * 100) / 100);
-  bandHeight.push(Math.round(halfWidth * 2 * 100) / 100);
-  centerLine.push(Math.round(center * 100) / 100);
-}
-
-const rates = [];
-for (let rate = 0; rate <= 200; rate += rateStep) rates.push(rate);
-
+// Plot: reads only data and the constants above
 const bandFill = Highcharts.color(t.palette[0]).setOpacity(0.22).get();
+const yMin = Math.min(...data.map((d) => d[LOWER]));
 
-// --- Chart -------------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     backgroundColor: "transparent",
     animation: false,
@@ -58,7 +55,7 @@ Highcharts.chart("container", {
   },
   xAxis: {
     title: {
-      text: "Fertilizer Application Rate (kg/ha)",
+      text: RATE,
       style: { color: t.inkSoft, fontSize: "16px" },
     },
     lineWidth: 0,
@@ -88,14 +85,15 @@ Highcharts.chart("container", {
   },
   yAxis: {
     title: {
-      text: "Predicted Crop Yield (t/ha)",
+      text: YIELD,
       style: { color: t.inkSoft, fontSize: "16px" },
     },
     // The stacking trick anchors an invisible spacer series at 0, which would
-    // otherwise force the axis to start at 0 and waste most of the canvas
-    // below the ~2-9 t/ha data range. Cropping the visible min is safe: the
-    // spacer stays fully transparent, so the stacking math is unaffected.
-    min: 1.5,
+    // force the axis to start at 0; crop to the data's lower bound instead
+    // (the spacer is transparent, so the stacking math is unaffected).
+    min: yMin - 0.3,
+    startOnTick: false,
+    reversedStacks: true,
     lineWidth: 0,
     tickWidth: 0,
     gridLineColor: t.grid,
@@ -119,7 +117,7 @@ Highcharts.chart("container", {
     {
       name: "95% confidence interval",
       type: "area",
-      data: rates.map((rate, i) => [rate, bandHeight[i]]),
+      data: data.map((d) => [d[RATE], Math.round((d[UPPER] - d[LOWER]) * 100) / 100]),
       stacking: "normal",
       color: bandFill,
       lineWidth: 0,
@@ -129,7 +127,7 @@ Highcharts.chart("container", {
     {
       name: "Lower bound",
       type: "area",
-      data: rates.map((rate, i) => [rate, lowerBase[i]]),
+      data: data.map((d) => [d[RATE], d[LOWER]]),
       stacking: "normal",
       color: "transparent",
       fillOpacity: 0,
@@ -140,7 +138,7 @@ Highcharts.chart("container", {
     {
       name: "Predicted yield",
       type: "spline",
-      data: rates.map((rate, i) => [rate, centerLine[i]]),
+      data: data.map((d) => [d[RATE], d[YIELD]]),
       color: t.palette[0],
       lineWidth: 3.5,
       marker: {
