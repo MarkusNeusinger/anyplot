@@ -1,7 +1,7 @@
 // anyplot.ai
 // burndown-sprint: Agile Sprint Burndown Chart
 // Library: highcharts 12.6.0 | JavaScript 22.22.3
-// Quality: 91/100 | Created: 2026-06-14
+// Quality: pending | Created: 2026-06-14
 //# anyplot-orientation: landscape
 
 const THEME = window.ANYPLOT_THEME || "light";
