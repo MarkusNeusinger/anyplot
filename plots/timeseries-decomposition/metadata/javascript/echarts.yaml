@@ -2,46 +2,45 @@ library: echarts
 language: javascript
 specification_id: timeseries-decomposition
 created: '2026-09-09T20:33:19Z'
-updated: '2026-09-09T20:46:41Z'
+updated: '2026-12-14T18:39:24Z'
 generated_by: claude-sonnet
-workflow_run: 34401070274
+workflow_run: 49361427028
 issue: 2992
-language_version: 22.23.2
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/timeseries-decomposition/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/timeseries-decomposition/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/timeseries-decomposition/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/timeseries-decomposition/javascript/echarts/plot-dark.html
-quality_score: 91
+quality_score: 88
 review:
   strengths:
-  - 'Both attempt-1 weaknesses fully resolved: explicit unit-labeled y-axis titles
-    on every panel, and two storytelling annotations ("Peak season", "Largest outlier")
-    giving clear visual focal points'
-  - Correct classical additive decomposition (centered 12-month moving average trend,
-    seasonal-index averaging, residual) implemented from scratch and deterministically
-    via a fixed-seed LCG
-  - Multi-grid ECharts layout with linked axisPointer produces a synced crosshair/tooltip
-    across all four stacked panels - a genuinely distinctive ECharts capability
-  - Correct Imprint palette in canonical order (green/lavender/blue/ochre), identical
-    across light/dark, with theme-correct chrome in both renders
+  - Classical additive decomposition (centered 2x12 moving average, seasonal index,
+    residual) computed deterministically from a fixed-seed LCG series, with the trend
+    and residual correctly left blank where the window does not reach
+  - 'Idiomatic ECharts multi-grid layout: four grids with their own scale:true y axes
+    over one shared category time axis, so every date lines up vertically across panels'
+  - Linked axisPointer across all four grids gives a synced crosshair and tooltip
+    in the HTML view
+  - Imprint palette in canonical order (#009E73 first) with theme-token chrome; both
+    renders fully legible
   weaknesses:
-  - Aesthetic sophistication is solid/professional but not yet visually distinctive
-    beyond currency formatting and per-panel color coding
-  - Still relies on several small helper functions (makeXAxis, makeYAxis, makePanelLabel,
-    dollarFormatter) rather than a fully flat script, though reasonably justified
-    by 4-panel DRY reuse
+  - 'Suggestion: the markPoint callouts use the default pin symbol, so their dot sits
+    a few pixels above the seasonal peak and the residual spike; symbol: ''circle''
+    would put it on the value.'
+  - 'Suggestion: an x-axis interval of 12 (one vertical grid line per year) would
+    thin the vertical grid that now falls every six months in all four panels.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 - PASS
-      Chrome: Title centered at top in dark ink; four panel labels (Original, Trend, Seasonal, Residual) bold dark text top-left of each panel; explicit y-axis titles with units (Revenue (USD), Deviation (USD), Residual (USD)); dollar-formatted y-axis ticks; year ticks (2014-2023) only under bottom panel; "Peak season" and "Largest outlier" annotation labels in dark ink - all clearly readable
-      Data: Original = brand green #009E73, Trend = lavender, Seasonal = blue, Residual = ochre - matches Imprint canonical order, first series is #009E73
+      Background: warm off-white, #FAF8F1 - PASS
+      Chrome: centered dark title 'timeseries-decomposition · javascript · echarts · anyplot.ai'; bold panel names Original, Trend, Seasonal, Residual at the top-left of each panel; rotated y-axis titles Revenue (USD) / Revenue (USD) / Deviation (USD) / Residual (USD); dollar-formatted ticks; years 2014-2023 only under the bottom panel; subtle grid; 'Peak season' and 'Largest outlier' callouts in dark ink - all readable
+      Data: Original green #009E73 rising $24k-$66k with yearly December peaks; Trend lavender smooth line $30k-$60k from mid-2014 to mid-2023; Seasonal blue sawtooth repeating every 12 months between about -$3.9k and +$3.8k; Residual thinner ochre line around a dashed zero line, spike near end of 2014
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 - PASS
-      Chrome: Title, panel labels, axis titles, tick labels, and both annotation callouts render in light/white text, fully legible against the dark background - no dark-on-dark issues found
-      Data: Colors identical to light render (green/lavender/blue/ochre) - confirms only chrome flips between themes
+      Background: warm near-black, #1A1A17 - PASS
+      Chrome: title, panel names, axis titles, ticks and callout labels in light ink, grid subtle; the residual zero line flips to light dashed - no dark-on-dark text
+      Data: green, lavender, blue and ochre identical to the light render; only chrome flipped
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -53,46 +52,52 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes at appropriate sizes
+        comment: Title 22, panel labels 16, ticks 14 and axis titles 13 (CSS px at
+          2x) all readable in both themes; no dark-on-dark text
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between text, annotations, or data
+        comment: No text collisions; the callout labels sit above their panels' top
+          edge clear of the panel names
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Line widths appropriate for 120-point monthly series
+        comment: Line widths 3/3/3/2 suit the 120-point monthly series; every component
+          clearly visible on both surfaces
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Distinguishable hues, no red-green sole signal
+        comment: Green, lavender, blue and ochre are separated by hue and lightness;
+          each panel holds one series, so color is never the sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed, proportions clean, nothing cut off
+        comment: Four equal panels fill the 3200x1800 canvas with balanced margins;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Explicit y-axis titles with units now present on every panel (fixed
-          from attempt 1)
+        comment: Y-axis titles with units on every panel (Revenue (USD), Deviation
+          (USD), Residual (USD)); years on the shared time axis
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Canonical Imprint order, first series #009E73, theme-correct backgrounds'
+        comment: 'Imprint canonical order with #009E73 first; #FAF8F1 / #1A1A17 backgrounds;
+          data colors identical across themes'
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -100,22 +105,26 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Solid and professional but not visually distinctive beyond currency
-          formatting and color coding
+        comment: 'Beyond baseline: dollar-formatted ticks, bold panel names aligned
+          with the grid''s left edge, a thinner residual line that ranks it below
+          the structural components'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: false
-        comment: Minimal chrome (axis line only on shared bottom axis), subtle grid,
-          generous whitespace
+        comment: X axis line and year labels only under the bottom panel, consistent
+          204 px panel rhythm, panel labels aligned to the plot edge; the vertical
+          grid at every six months is denser than needed, so only one point above
+          default
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Peak season and largest outlier markPoint annotations create clear
-          focal points (fixed from attempt 1)
+        passed: false
+        comment: Peak-season and largest-outlier markPoints give the seasonal and
+          residual panels a focal point the Notes do not prescribe; plain labels,
+          modest effect
     spec_compliance:
       score: 15
       max: 15
@@ -125,27 +134,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Four vertically stacked subplots as specified
+        comment: Four stacked decomposition panels, the correct chart type
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Original, Trend, Seasonal, Residual all present with shared time
-          axis and grid lines
+        comment: 'All Notes bullets and C1-C5 met: Original/Trend/Seasonal/Residual
+          order with names, shared time axis, own fitted y scale per panel, slow trend
+          and repeating 12-month season, light grid in every panel'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X/Y correctly mapped, all data shown
+        comment: Category time axis identical in all four grids; scale:true fits each
+          y axis to its component; marks at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; panel labels substitute for legend (single
-          series per panel)
+        comment: Title in the mandated format; single series per panel, named by the
+          panel label, so no legend is needed (N/A)
     data_quality:
       score: 15
       max: 15
@@ -155,30 +166,34 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 120 monthly points, 10 full seasonal cycles
+        comment: 120 monthly points, 10 full cycles; trend and residual stop six months
+          short of each end as the centered moving average leaves them (permitted
+          by C6)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral e-commerce revenue growth with holiday seasonality
+        comment: Neutral, plausible e-commerce revenue with holiday-season peak
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Revenue values ($24k-$66k) sensible for the domain
+        comment: 'Revenue $24k-$66k, seasonal amplitude about +/-$4k, residual within
+          +/-$2.5k: sensible for a mid-size online shop; no Check values in the spec'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Several small helper functions instead of a flat script, though justified
-          by 4-panel DRY reuse
+        passed: true
+        comment: 'Reads top to bottom: constants, one Data block, decomposition, option;
+          the panels.map callbacks are lambdas passed to an iterator and dollarFormatter/markLabel
+          are short helpers'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -190,49 +205,55 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No unused imports
+        comment: No imports; only the harness globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake functionality, appropriate complexity
+        comment: Appropriate complexity; the classical decomposition is written out
+          because ECharts has no decomposition call
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Mount-node contract respected, animation: false set'
+        comment: 'Mount-node contract respected (echarts.init on #container, animation:false);
+          current ECharts 6 API'
     library_mastery:
-      score: 9
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Idiomatic multi-grid layout for stacked panels
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
-        passed: true
-        comment: Linked axisPointer, markLine, and markPoint annotations are genuinely
-          ECharts-distinctive
+        passed: false
+        comment: Idiomatic multi-grid layout with gridIndex / xAxisIndex / yAxisIndex,
+          category axis label formatter, scale:true axes
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: false
+        comment: Linked axisPointer across all four grids for a synced crosshair and
+          tooltip, plus native markPoint and markLine
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-14T18:36:00Z'
 impl_tags:
   dependencies: []
   techniques:
   - subplots
   - annotations
-  - manual-ticks
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
-  - time-series
+  - iteration-over-groups
   dataprep:
   - time-series
   - rolling-window
   styling:
-  - minimal-chrome
-  - publication-ready
+  - grid-styling
