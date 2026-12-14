@@ -5,38 +5,44 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Projected global mean sea level rise since a 1900 baseline, moderate-emissions
-// scenario. The 95% prediction interval widens with the forecast horizon, as is
-// typical for cumulative climate projections.
-let seed = 42;
-function nextRandom() {
-  seed = (seed * 1103515245 + 12345) % 2147483648;
-  return seed / 2147483648;
+// Columns: set these to your data's column names
+const YEAR = "Year"; // role: x
+const LOWER = "Lower bound (mm)"; // role: y_lower
+const UPPER = "Upper bound (mm)"; // role: y_upper
+const CENTER = "Projected mean (mm)"; // role: y_center
+
+// Deterministic LCG: the browser has no seeded RNG
+function makeLcg(seed) {
+  let state = seed;
+  return () => {
+    state = (state * 1103515245 + 12345) % 2147483648;
+    return state / 2147483648;
+  };
 }
+const nextRandom = makeLcg(42);
 
-const years = [];
-const lowerBase = []; // invisible stack base = y_lower
-const bandHeight = []; // stacked on top of lowerBase to reach y_upper
-const centerLine = []; // y_center trend
+// Data: projected global mean sea level rise since a 1900 baseline,
+// moderate-emissions scenario, with a 95% prediction interval that widens
+// with the forecast horizon.
+const data = Array.from({ length: 51 }, (_, step) => {
+  const trend = 228 + 4.4 * step + 0.03 * step * step;
+  const center = trend + (nextRandom() - 0.5) * 6;
+  const halfWidth = 8 + 0.5 * step;
+  return {
+    [YEAR]: 2025 + step,
+    [LOWER]: Math.round((center - halfWidth) * 10) / 10,
+    [UPPER]: Math.round((center + halfWidth) * 10) / 10,
+    [CENTER]: Math.round(center * 10) / 10,
+  };
+});
 
-for (let t_yr = 0; t_yr <= 50; t_yr += 1) {
-  const year = 2025 + t_yr;
-  const trend = 228 + 4.4 * t_yr + 0.03 * t_yr * t_yr; // mm since 1900
-  const wobble = (nextRandom() - 0.5) * 6; // year-to-year natural variability
-  const center = trend + wobble;
-  const halfWidth = 8 + 0.5 * t_yr; // widening 95% prediction interval
-
-  years.push(year);
-  lowerBase.push(Math.round((center - halfWidth) * 10) / 10);
-  bandHeight.push(Math.round(halfWidth * 2 * 10) / 10);
-  centerLine.push(Math.round(center * 10) / 10);
-}
-
+// Plot: reads only data and the constants above
 const bandFill = Highcharts.color(t.palette[0]).setOpacity(0.25).get();
+// Crop the empty space below the band; the transparent stack base starts at 0.
+const axisMin = Math.floor(Math.min(...data.map((d) => d[LOWER])) / 50) * 50;
 
-// --- Chart -------------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     backgroundColor: "transparent",
     animation: false,
@@ -53,7 +59,7 @@ Highcharts.chart("container", {
     style: { color: t.inkSoft, fontSize: "14px" },
   },
   xAxis: {
-    title: { text: "Year", style: { color: t.inkSoft, fontSize: "16px" } },
+    title: { text: YEAR, style: { color: t.inkSoft, fontSize: "16px" } },
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     gridLineColor: t.grid,
@@ -65,12 +71,9 @@ Highcharts.chart("container", {
       text: "Sea Level Rise Since 1900 (mm)",
       style: { color: t.inkSoft, fontSize: "16px" },
     },
-    // The stacking trick anchors the invisible spacer series at 0, which would
-    // otherwise force the axis to start at 0 and waste ~40% of the canvas below
-    // the data (~220-550mm). Cropping to a tighter min is safe: the spacer stays
-    // fully transparent, so the stacking math is unaffected — only the visible
-    // viewport tightens.
-    min: 150,
+    min: axisMin,
+    // The transparent base series sits under the band, not above it.
+    reversedStacks: false,
     gridLineColor: t.grid,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
   },
@@ -83,24 +86,12 @@ Highcharts.chart("container", {
     series: { animation: false, marker: { enabled: false } },
   },
   series: [
-    // Stacking order matters: Highcharts stacks the FIRST series in this array
-    // as the cumulative top of the stack, and the LAST as the base at 0. So the
-    // visible band goes first (rendering from y_lower to y_upper) and the
-    // invisible spacer goes second (rendering from 0 to y_lower, hidden).
-    {
-      name: "95% prediction interval",
-      type: "areaspline",
-      data: years.map((year, i) => [year, bandHeight[i]]),
-      stacking: "normal",
-      color: bandFill,
-      lineWidth: 0,
-      enableMouseTracking: false,
-      showInLegend: true,
-    },
+    // Core Highcharts has no arearange: a transparent base up to y_lower with
+    // the band height stacked on top fills exactly y_lower..y_upper.
     {
       name: "Lower bound",
-      type: "areaspline",
-      data: years.map((year, i) => [year, lowerBase[i]]),
+      type: "area",
+      data: data.map((d) => [d[YEAR], d[LOWER]]),
       stacking: "normal",
       color: "transparent",
       fillOpacity: 0,
@@ -109,35 +100,20 @@ Highcharts.chart("container", {
       showInLegend: false,
     },
     {
+      name: "95% prediction interval",
+      type: "area",
+      data: data.map((d) => [d[YEAR], d[UPPER] - d[LOWER]]),
+      stacking: "normal",
+      color: bandFill,
+      lineWidth: 0,
+      enableMouseTracking: false,
+    },
+    {
       name: "Projected mean",
-      type: "spline",
-      data: years.map((year, i) => {
-        const point = [year, centerLine[i]];
-        if (i !== years.length - 1) return point;
-        // Callout on the final projected value gives the trend line a clear
-        // focal point instead of just trailing off at the plot edge.
-        return {
-          x: year,
-          y: centerLine[i],
-          dataLabels: {
-            enabled: true,
-            format: `${centerLine[i]} mm by ${year}`,
-            align: "right",
-            x: -8,
-            y: -12,
-            style: {
-              color: t.ink,
-              fontSize: "14px",
-              fontWeight: "600",
-              textOutline: "none",
-            },
-          },
-          marker: { enabled: true, radius: 5, fillColor: t.palette[0] },
-        };
-      }),
+      type: "line",
+      data: data.map((d) => [d[YEAR], d[CENTER]]),
       color: t.palette[0],
       lineWidth: 3,
-      showInLegend: true,
     },
   ],
 });
