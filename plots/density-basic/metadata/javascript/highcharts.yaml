@@ -2,60 +2,47 @@ library: highcharts
 language: javascript
 specification_id: density-basic
 created: '2026-08-24T20:33:07Z'
-updated: '2026-08-24T20:45:25Z'
+updated: '2026-12-14T21:36:18Z'
 generated_by: claude-sonnet
-workflow_run: 32774068041
+workflow_run: 49397517061
 issue: 912
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/density-basic/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/density-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/density-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/density-basic/javascript/highcharts/plot-dark.html
-quality_score: 94
+quality_score: 86
 review:
   strengths:
-  - 'All four Attempt 1 weaknesses are addressed: axis lines fully removed (xAxis/yAxis
-    lineWidth:0), a linearGradient fill fades opacity toward the tails instead of
-    a flat single-tone fill, a dashed plotLines peak marker with a rotated label now
-    anchors the story at the mode (~310ms), and that plotLines usage is a genuine
-    Highcharts-distinctive feature beyond generic charting APIs'
-  - 'Full spec compliance retained: smooth Gaussian KDE curve (manual Silverman-bandwidth
-    implementation), transparent gradient fill, and an optional rug plot of all 400
-    raw observations'
-  - 'Correct Imprint palette and theme-adaptive chrome in both renders: #009E73 identical
-    between light/dark, backgrounds match #FAF8F1/#1A1A17, ink tokens correctly threaded
-    through title/axis/tick/peak-label styles'
-  - Deterministic, realistic data generation (seeded LCG, sum-of-exponentials reaction-time
-    model) producing a plausible right-skewed distribution that clearly demonstrates
-    skewness and modality
-  - Clean, KISS-structured code with no fake interactivity, explicit font sizing throughout,
-    and animation disabled on both chart and series
+  - A Gaussian KDE with Silverman bandwidth on 200 grid points, drawn as a native
+    areaspline series, gives a smooth right-skewed curve without spline overshoot
+  - A horizontal Highcharts.color() gradient fillColor fades toward the tails and
+    stays translucent enough that gridlines show through in both themes
+  - The rug of all 400 observations sits in a band reserved below a drawn zero baseline,
+    and the axis label formatter hides the negative tick labels so the density axis
+    reads from 0
+  - 'Theme tokens are threaded through every chrome element (palette.colorScheme,
+    ink and inkSoft, grid); #009E73 is identical in both renders'
+  - 'Basic variant kept clean: one curve with the fill and rug the Notes allow, no
+    reference lines or callouts'
   weaknesses:
-  - Still a single-hue green composition overall; the gradient fill and peak marker
-    add polish but there is no secondary visual accent (e.g. a subtle mean/median
-    reference or shaded interquartile band) to further lift it past a well-executed
-    default look
-  - Only one library-distinctive feature (plotLines) is used; a plotBand marking a
-    range of interest, or dataLabels on the rug, would further showcase Highcharts-specific
-    capability
-  - Rug-plot dots cluster into a near-continuous smear under the peak region (expected
-    given 400 close-together points) — a slightly lower marker opacity in the densest
-    region could preserve more individual-point legibility there
+  - 'Suggestion: end the KDE grid about one bandwidth past the data (instead of three)
+    so the flat tails at about 125-170 ms and 770-830 ms take less width.'
+  - 'Suggestion: a thin page-colored marker outline on the rug dots would keep individual
+    observations apart where they merge into a solid strip at 220-450 ms.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1), not pure white — correct Imprint light surface.
-      Chrome: Title "density-basic · javascript · highcharts · anyplot.ai" in dark ink, bold, centered near the top. Axis titles "Reaction Time (ms)" (x) and "Probability Density" (y) in medium-gray ink. Tick labels in the same tone, all clearly legible. X/Y axis spines are removed (lineWidth:0); only subtle horizontal gridlines remain. A dashed vertical plotLine at x≈310ms carries a rotated "Peak ≈ 310 ms" label in dark ink, positioned clear of the title and the curve.
-      Data: Single smooth, right-skewed areaspline KDE curve in Imprint green (#009E73) with a horizontal linearGradient fill that is transparent at the left/right tails and most opaque (~35%) under the peak — a deliberate refinement over a flat-opacity fill. Below the x-axis (y pushed slightly negative to make room), a dense strip of small semi-transparent green rug-plot dots represents the 400 raw observations, thinning out visibly in the long right tail.
-      Legibility verdict: PASS — all text is clearly readable against the light background, no light-on-light issues.
+      Background: warm off-white #FAF8F1, correct.
+      Chrome: bold dark title 'density-basic · javascript · highcharts · anyplot.ai' centered at top; axis titles 'Reaction Time (ms)' and 'Probability Density' and tick labels (150-800, 0-0.0045) in inkSoft, all readable; no axis spines, subtle horizontal gridlines, a thin dark baseline at density 0; no negative tick label.
+      Data: one smooth right-skewed #009E73 density curve (3px) peaking near 310 ms at about 0.0042, with a horizontal gradient fill (transparent at the tails, about 35% opacity in the middle); a strip of 400 green rug dots below the zero baseline, dense at 210-480 ms and sparse out to about 745 ms. Curve falls to zero at both ends (about 125 and 830 ms).
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17), not pure black — correct Imprint dark surface.
-      Chrome: Title, axis titles, and tick labels render in light/off-white tones, clearly legible against the dark background. The dashed peak plotLine and its rotated "Peak ≈ 310 ms" label render in light gray/white — no dark-on-dark failure. Axis spines remain removed; gridlines are subtly visible.
-      Data: The KDE curve, gradient fill, and rug dots use the identical Imprint green (#009E73) as the light render — same shape, peak position (~310ms), and tail behavior — confirming only chrome flipped between themes, not data color.
-      Legibility verdict: PASS — all text clearly readable, no dark-on-dark issues detected.
-
-    Both renders pass the theme-readability checklist with no clipping (AR-09 not triggered) and no overlap between the peak label, title, and curve.
+      Background: warm near-black #1A1A17, correct.
+      Chrome: title, axis titles and tick labels in light ink, all readable; gridlines subtle but visible; zero baseline in light ink. No dark-on-dark text.
+      Data: the same #009E73 curve, gradient fill and rug dots as the light render; the fill reads as a dark green on the dark surface with the curve outline distinct.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -66,71 +53,74 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes (22/16/14/13px), well-proportioned, readable
-          in both themes including the rotated peak label.
+        comment: Explicit sizes from the library prompt (title 22px, axis titles 16px,
+          ticks 14px); all text readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Peak label sits clear of title and curve; no collisions.
+        comment: No text collides with text or data; the rug sits in its own band
+          below the zero baseline.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Line width, gradient fill, and rug marker size all well-adapted to
-          400 points.
+        comment: 3px curve line, translucent fill and 3px rug dots suit 400 observations;
+          all visible in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: High contrast single hue, no red-green reliance, CVD-safe.
+        comment: Single hue with high contrast against both surfaces; no red-green
+          signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas gate passed; balanced margins; nothing cut off.
+        comment: Plot fills the 3200x1800 canvas with balanced margins; nothing cut
+          off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Reaction Time (ms) has units; Probability Density is descriptive.
+        comment: '''Reaction Time (ms)'' with unit and ''Probability Density''.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: '#009E73 identical across themes; correct #FAF8F1/#1A1A17 backgrounds;
-          chrome tokens correct.'
+        comment: '#009E73 identical in both renders; #FAF8F1 / #1A1A17 surfaces; chrome
+          from theme tokens.'
     design_excellence:
-      score: 16
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Gradient fill fading toward tails plus peak annotation lifts it beyond
-          a flat single-tone default, though still single-hue overall.
+        comment: 'Raised one: a horizontal gradient fill that fades toward the tails
+          and concentrates opacity on the bulk of the distribution, a choice beyond
+          the style-guide baseline.'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Axis spines fully removed (lineWidth:0), grid subtle, whitespace
-          generous.
+        comment: 'Raised one: a reserved rug band below a drawn zero baseline, kept
+          apart from the density area.'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
         passed: true
-        comment: Peak plotLine + label now gives the viewer a clear focal point at
-          the distribution's mode; rug plot reinforces the shape.
+        comment: 'Default: the density is shown, no hierarchy chosen beyond the Notes.'
     spec_compliance:
       score: 15
       max: 15
@@ -140,28 +130,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct KDE/density plot via smoothed areaspline over a computed
-          density curve.
+        comment: Correct KDE density plot with only the fill and rug the Notes allow.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Smooth curve, transparent fill, and optional rug plot all present;
-          Silverman bandwidth.
+        comment: Smooth curve, translucent fill, optional rug and Silverman bandwidth;
+          C1-C4 all hold in the render.
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = reaction time, Y = probability density; full range shown.
+        comment: x = reaction time, y = density; the density axis reads from 0, negative
+          tick labels hidden; 200 grid points so the spline does not overshoot.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly matches mandated format; legend correctly omitted for
-          single distribution.
+        comment: Title matches the mandated format; legend correctly omitted for a
+          single series (N/A).
     data_quality:
       score: 15
       max: 15
@@ -171,19 +161,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Skewness, mode, and individual observations (rug) all visible.
+        comment: Right skew, a single mode, a long thin tail and the individual observations
+          are all visible.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Cognitive-test reaction times, neutral and plausible domain.
+        comment: 'Cognitive-test reaction times: neutral and plausible.'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 180-800ms range realistic for a reaction-time task with a long tail.
+        comment: 'Checked on the axis: mode about 310 ms, observations about 210-745
+          ms, peak density about 0.0042 per ms (consistent with an area of 1 over
+          that range). No Check values in the Notes.'
     code_quality:
       score: 10
       max: 10
@@ -193,35 +186,36 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear data-generation -> KDE calc -> chart structure, no unnecessary
-          abstraction.
+        comment: 'Reads top to bottom: data, KDE, chart; the mean/std/gaussianPdf
+          helpers are short and above their first use.'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seeded LCG (seed=42), fully deterministic.
+        comment: Seeded LCG (seed = 42), deterministic.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; only browser/Highcharts globals used.
+        comment: No imports; only the harness globals.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Real KDE math, no fake UI or simulated interactivity.
+        comment: 'Hand-written KDE is allowed: Highcharts core has no density helper
+          (library prompt, Computation).'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'animation:false on chart and series; renders via Highcharts.chart
-          into #container per mount-node contract.'
+        comment: 'Renders into #container, animation disabled on the chart and the
+          series; the harness saves plot-{theme}.png/.html.'
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -229,20 +223,25 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: areaspline with gradient fillColor and plotLines is idiomatic, high-level
-          Highcharts usage.
+        comment: 'Raised one: areaspline series with a Highcharts.color()-built gradient
+          fillColor, palette.colorScheme and an axis label formatter that defers to
+          defaultLabelFormatter.'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
         passed: true
-        comment: plotLines with a styled label is now a genuine Highcharts-distinctive
-          feature, addressing the prior attempt's gap.
+        comment: 'Raised one: the Highcharts.color().setOpacity() gradient stops on
+          fillColor are a Highcharts-specific technique.'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-14T21:32:51Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
+  - layer-composition
+  - html-export
   patterns:
   - data-generation
   dataprep:
@@ -250,4 +249,3 @@ impl_tags:
   styling:
   - gradient-fill
   - alpha-blending
-  - minimal-chrome
