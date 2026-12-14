@@ -1,95 +1,102 @@
 // anyplot.ai
 // scatter-embedding: t-SNE and UMAP Embedding Visualization
-// Library: echarts 6.1.0 | JavaScript 22.23.1
-// Quality: 92/100 | Created: 2026-08-11
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-14
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Deterministic PRNG (LCG) + Box-Muller for gaussian jitter --------------
-let seed = 20260811;
-function rnd() {
-  seed = (seed * 1103515245 + 12345) & 0x7fffffff;
-  return seed / 0x7fffffff;
-}
-function gauss() {
-  const u1 = Math.max(rnd(), 1e-9);
-  const u2 = rnd();
-  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-}
+// Columns: set these to your data's column names
+const DIM1 = "UMAP dimension 1";  // role: x
+const DIM2 = "UMAP dimension 2";  // role: y
+const CELL_TYPE = "Cell type";  // role: label
 
-// --- Synthetic single-cell RNA-seq UMAP embedding ---------------------------
-// 8 cell-type clusters, each with its own center, elongation and rotation —
-// mimics a real UMAP projection where cluster shape/density varies by type,
-// rather than uniform circular blobs.
-const CLUSTERS = [
-  { label: "T cells", cx: -6.5, cy: 3.0, sx: 1.3, sy: 1.0, rot: 0.4, n: 95 },
-  { label: "B cells", cx: -3.0, cy: 6.0, sx: 1.0, sy: 0.9, rot: -0.3, n: 70 },
-  { label: "NK cells", cx: -8.0, cy: -1.0, sx: 0.9, sy: 1.1, rot: 0.8, n: 55 },
-  { label: "Monocytes", cx: 4.0, cy: 4.5, sx: 1.6, sy: 1.3, rot: 0.2, n: 90 },
-  { label: "Dendritic cells", cx: 6.5, cy: 1.0, sx: 0.8, sy: 0.8, rot: 0.0, n: 40 },
-  { label: "Neutrophils", cx: 2.0, cy: -4.5, sx: 1.4, sy: 1.0, rot: -0.5, n: 65 },
-  { label: "Erythrocytes", cx: -1.5, cy: -7.0, sx: 1.1, sy: 1.4, rot: 0.6, n: 80 },
-  { label: "Platelets", cx: 7.5, cy: -6.0, sx: 0.7, sy: 0.7, rot: 0.0, n: 35 },
-];
-const nMin = Math.min(...CLUSTERS.map((c) => c.n));
-const nMax = Math.max(...CLUSTERS.map((c) => c.n));
-
-// Denser clusters get slightly lower opacity so overplotting stays legible;
-// sparser clusters render a touch bolder — a deliberate, density-aware
-// marker treatment rather than one flat alpha for every series.
-function densityOpacity(n) {
-  const frac = (n - nMin) / (nMax - nMin);
-  return 0.78 - frac * 0.24;
-}
-
-const clusterSeries = CLUSTERS.map((c, idx) => {
-  const points = [];
-  for (let i = 0; i < c.n; i++) {
-    const gx = gauss() * c.sx;
-    const gy = gauss() * c.sy;
-    const rx = gx * Math.cos(c.rot) - gy * Math.sin(c.rot);
-    const ry = gx * Math.sin(c.rot) + gy * Math.cos(c.rot);
-    points.push([c.cx + rx, c.cy + ry]);
-  }
-  return {
-    name: c.label,
-    type: "scatter",
-    data: points,
-    symbolSize: 11,
-    // Color pinned to the canonical Imprint index (not render order) so the
-    // legend/z-order reshuffle below never changes which hue a cell type gets.
-    itemStyle: {
-      color: t.palette[idx],
-      opacity: densityOpacity(c.n),
-      borderColor: t.pageBg,
-      borderWidth: 0.5,
-    },
-    emphasis: { itemStyle: { opacity: 1, borderWidth: 1.5 } },
-    n: c.n,
+// Data: replace this block with your own records, one object per row;
+// a row without a label (null) is an unassigned point drawn in gray
+const data = (() => {
+  const rows = [];
+  // Deterministic PRNG (LCG) + Box-Muller for gaussian jitter
+  let seed = 20260811;
+  const rnd = () => {
+    seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+    return seed / 0x7fffffff;
   };
-})
-  // Deliberate z-ordering: draw the densest clusters first (bottom layer) so
-  // smaller, sparser clusters always render on top and stay fully visible
-  // instead of being buried under a larger neighbor.
+  const gauss = () => {
+    const u1 = Math.max(rnd(), 1e-9);
+    const u2 = rnd();
+    return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+  };
+  // Synthetic single-cell RNA-seq UMAP embedding: 8 cell-type clusters, each
+  // with its own center, elongation, rotation and size.
+  const clusters = [
+    { label: "T cells", cx: -6.5, cy: 3.0, sx: 1.3, sy: 1.0, rot: 0.4, n: 95 },
+    { label: "B cells", cx: -3.0, cy: 6.0, sx: 1.0, sy: 0.9, rot: -0.3, n: 70 },
+    { label: "NK cells", cx: -8.0, cy: -1.0, sx: 0.9, sy: 1.1, rot: 0.8, n: 55 },
+    { label: "Monocytes", cx: 4.0, cy: 4.5, sx: 1.6, sy: 1.3, rot: 0.2, n: 90 },
+    { label: "Dendritic cells", cx: 6.5, cy: 1.0, sx: 0.8, sy: 0.8, rot: 0.0, n: 40 },
+    { label: "Neutrophils", cx: 2.0, cy: -4.5, sx: 1.4, sy: 1.0, rot: -0.5, n: 65 },
+    { label: "Erythrocytes", cx: -1.5, cy: -7.0, sx: 1.1, sy: 1.4, rot: 0.6, n: 80 },
+    { label: "Platelets", cx: 7.5, cy: -6.0, sx: 0.7, sy: 0.7, rot: 0.0, n: 35 },
+  ];
+  for (const c of clusters) {
+    for (let i = 0; i < c.n; i++) {
+      const gx = gauss() * c.sx;
+      const gy = gauss() * c.sy;
+      const rx = gx * Math.cos(c.rot) - gy * Math.sin(c.rot);
+      const ry = gx * Math.sin(c.rot) + gy * Math.cos(c.rot);
+      rows.push({ [DIM1]: c.cx + rx, [DIM2]: c.cy + ry, [CELL_TYPE]: c.label });
+    }
+  }
+  // A thin scatter of unassigned cells between clusters
+  for (let i = 0; i < 26; i++) {
+    const a = clusters[Math.floor(rnd() * clusters.length)];
+    const b = clusters[Math.floor(rnd() * clusters.length)];
+    const frac = 0.25 + rnd() * 0.5;
+    const jx = gauss() * 0.5;
+    const jy = gauss() * 0.5;
+    rows.push({
+      [DIM1]: a.cx + (b.cx - a.cx) * frac + jx,
+      [DIM2]: a.cy + (b.cy - a.cy) * frac + jy,
+      [CELL_TYPE]: null,
+    });
+  }
+  return rows;
+})();
+
+// Plot: reads only data and the constants above
+const labels = [...new Set(data.map((d) => d[CELL_TYPE]).filter((v) => v != null))];
+const groups = labels.map((label, idx) => {
+  const rows = data.filter((d) => d[CELL_TYPE] === label);
+  const xs = rows.map((d) => d[DIM1]);
+  const ys = rows.map((d) => d[DIM2]);
+  const mean = (v) => v.reduce((s, x) => s + x, 0) / v.length;
+  const sd = (v) => Math.sqrt(mean(v.map((x) => (x - mean(v)) ** 2)));
+  return { label, idx, n: rows.length, points: rows.map((d) => [d[DIM1], d[DIM2]]), cx: mean(xs), cy: mean(ys), sy: sd(ys) };
+});
+const nMin = Math.min(...groups.map((g) => g.n));
+const nMax = Math.max(...groups.map((g) => g.n));
+
+// Denser clusters get slightly lower opacity so overplotting stays legible
+const densityOpacity = (n) => 0.78 - (nMax > nMin ? (n - nMin) / (nMax - nMin) : 0) * 0.24;
+
+const clusterSeries = groups
+  .map((g) => ({
+    name: g.label,
+    type: "scatter",
+    data: g.points,
+    symbolSize: 11,
+    // Color pinned to the order of appearance, not render order
+    itemStyle: { color: t.palette[g.idx % t.palette.length], opacity: densityOpacity(g.n), borderColor: t.pageBg, borderWidth: 0.5 },
+    emphasis: { itemStyle: { opacity: 1, borderWidth: 1.5 } },
+    n: g.n,
+  }))
+  // Densest clusters first (bottom layer) so sparser ones stay visible on top
   .sort((a, b) => b.n - a.n);
 
-// A thin scatter of unassigned/background cells between clusters — real
-// UMAP/t-SNE projections rarely produce perfectly clean, noise-free blobs.
-const NOISE_N = 26;
-const noisePoints = [];
-for (let i = 0; i < NOISE_N; i++) {
-  const a = CLUSTERS[Math.floor(rnd() * CLUSTERS.length)];
-  const b = CLUSTERS[Math.floor(rnd() * CLUSTERS.length)];
-  const frac = 0.25 + rnd() * 0.5;
-  const jx = gauss() * 0.5;
-  const jy = gauss() * 0.5;
-  noisePoints.push([a.cx + (b.cx - a.cx) * frac + jx, a.cy + (b.cy - a.cy) * frac + jy]);
-}
 const noiseSeries = {
-  name: "noise",
+  name: "unassigned",
   type: "scatter",
   silent: true,
-  data: noisePoints,
+  data: data.filter((d) => d[CELL_TYPE] == null).map((d) => [d[DIM1], d[DIM2]]),
   symbolSize: 7,
   itemStyle: { color: t.inkSoft, opacity: 0.28 },
 };
@@ -99,9 +106,8 @@ const centroidLabels = {
   type: "scatter",
   silent: true,
   symbolSize: 0,
-  // Nudge the label above each cluster's centroid rather than dead center,
-  // so it sits over sparser edge points instead of the densest core.
-  data: CLUSTERS.map((c) => ({ value: [c.cx, c.cy + c.sy * 0.95], name: c.label })),
+  // Nudged above each centroid so the label sits over sparser edge points
+  data: groups.map((g) => ({ value: [g.cx, g.cy + g.sy * 0.95], name: g.label })),
   label: {
     show: true,
     formatter: "{b}",
@@ -114,7 +120,6 @@ const centroidLabels = {
   },
 };
 
-// --- Render -------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 
 chart.setOption({
@@ -129,7 +134,7 @@ chart.setOption({
     subtextStyle: { color: t.inkSoft, fontSize: 15 },
   },
   legend: {
-    data: CLUSTERS.map((c) => c.label),
+    data: labels,
     icon: "circle",
     orient: "vertical",
     right: 24,
@@ -150,7 +155,7 @@ chart.setOption({
   // ticks and a full box border reads as unnecessary chartjunk here.
   xAxis: {
     type: "value",
-    name: "UMAP dimension 1",
+    name: DIM1,
     nameLocation: "middle",
     nameGap: 28,
     nameTextStyle: { color: t.inkSoft, fontSize: 14 },
@@ -161,7 +166,7 @@ chart.setOption({
   },
   yAxis: {
     type: "value",
-    name: "UMAP dimension 2",
+    name: DIM2,
     nameLocation: "middle",
     nameGap: 40,
     nameTextStyle: { color: t.inkSoft, fontSize: 14 },
