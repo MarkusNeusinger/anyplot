@@ -6,85 +6,88 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: hydraulic pump service-life study (hours, n=20) ---
+// Columns: set these to your data's column names
+const TIME = "Time to Failure (hours)";  // role: time_to_failure
+const CENSORED = "Censored";  // role: is_censored
+
+// Data: hydraulic pump service-life study (hours, n=20), sorted ascending by time
 // 14 failures, 6 right-censored (still running at inspection end)
-// Already sorted ascending by time — required for rank assignment
-const observations = [
-  { time: 620,   fail: true  },
-  { time: 890,   fail: true  },
-  { time: 1100,  fail: false },
-  { time: 1340,  fail: true  },
-  { time: 1580,  fail: true  },
-  { time: 1920,  fail: false },
-  { time: 2200,  fail: true  },
-  { time: 2550,  fail: true  },
-  { time: 2900,  fail: false },
-  { time: 3300,  fail: true  },
-  { time: 3750,  fail: true  },
-  { time: 4100,  fail: true  },
-  { time: 4600,  fail: false },
-  { time: 5200,  fail: true  },
-  { time: 5900,  fail: true  },
-  { time: 6700,  fail: true  },
-  { time: 7800,  fail: false },
-  { time: 9200,  fail: true  },
-  { time: 11000, fail: true  },
-  { time: 13500, fail: false },
+const data = [
+  { [TIME]: 620, [CENSORED]: false },
+  { [TIME]: 890, [CENSORED]: false },
+  { [TIME]: 1100, [CENSORED]: true },
+  { [TIME]: 1340, [CENSORED]: false },
+  { [TIME]: 1580, [CENSORED]: false },
+  { [TIME]: 1920, [CENSORED]: true },
+  { [TIME]: 2200, [CENSORED]: false },
+  { [TIME]: 2550, [CENSORED]: false },
+  { [TIME]: 2900, [CENSORED]: true },
+  { [TIME]: 3300, [CENSORED]: false },
+  { [TIME]: 3750, [CENSORED]: false },
+  { [TIME]: 4100, [CENSORED]: false },
+  { [TIME]: 4600, [CENSORED]: true },
+  { [TIME]: 5200, [CENSORED]: false },
+  { [TIME]: 5900, [CENSORED]: false },
+  { [TIME]: 6700, [CENSORED]: false },
+  { [TIME]: 7800, [CENSORED]: true },
+  { [TIME]: 9200, [CENSORED]: false },
+  { [TIME]: 11000, [CENSORED]: false },
+  { [TIME]: 13500, [CENSORED]: true },
 ];
 
-const n = observations.length;
+// Plot: reads only data and the constants above
+const rows = data
+  .filter((d) => d[TIME] != null)
+  .sort((a, b) => a[TIME] - b[TIME]);
+const n = rows.length;
 
-// Median rank (i - 0.3) / (n + 0.4) where i = 1-based rank among ALL observations
+// Median rank (i - 0.3) / (n + 0.4), i = 1-based rank among ALL observations
 const failurePoints = [];
 const censoredTimes = [];
-
-observations.forEach((obs, idx) => {
-  const i = idx + 1;
-  if (obs.fail) {
-    const F  = (i - 0.3) / (n + 0.4);
-    const yW = Math.log(-Math.log(1 - F));
-    failurePoints.push({ time: obs.time, F, yW });
+rows.forEach((d, idx) => {
+  if (d[CENSORED]) {
+    censoredTimes.push(d[TIME]);
   } else {
-    censoredTimes.push(obs.time);
+    const F = (idx + 1 - 0.3) / (n + 0.4);
+    failurePoints.push({ time: d[TIME], yW: Math.log(-Math.log(1 - F)) });
   }
 });
 
-// Linear regression: log10(time) vs Weibull y  →  estimates beta (shape) and eta (scale)
-const logT  = failurePoints.map(p => Math.log10(p.time));
-const yVals = failurePoints.map(p => p.yW);
-const nF    = failurePoints.length;
+// Linear regression: log10(time) vs Weibull y gives beta (shape) and eta (scale)
+const logT = failurePoints.map((p) => Math.log10(p.time));
+const yVals = failurePoints.map((p) => p.yW);
+const nF = failurePoints.length;
 const mLogT = logT.reduce((a, b) => a + b, 0) / nF;
-const mY    = yVals.reduce((a, b) => a + b, 0) / nF;
+const mY = yVals.reduce((a, b) => a + b, 0) / nF;
 let ssXX = 0, ssXY = 0;
 for (let i = 0; i < nF; i++) {
   ssXX += (logT[i] - mLogT) ** 2;
   ssXY += (logT[i] - mLogT) * (yVals[i] - mY);
 }
-const beta      = ssXY / ssXX;                        // shape parameter β
+const beta = ssXY / ssXX;
 const intercept = mY - beta * mLogT;
-const eta       = Math.pow(10, -intercept / beta);    // characteristic life η (hours)
+const eta = Math.pow(10, -intercept / beta);
 
-// Fitted line spanning the full x range
-const tMin = 350, tMax = 22000;
+// Axis limits from the data
+const times = rows.map((d) => d[TIME]);
+const tMin = Math.round(Math.min(...times) * 0.565);
+const tMax = Math.round(Math.max(...times) * 1.63);
+const yMin = Math.min(...yVals) - 1.15;
+const yMax = Math.max(...yVals) + 1.09;
+
 const fitData = [
   [tMin, beta * Math.log10(tMin) + intercept],
   [tMax, beta * Math.log10(tMax) + intercept],
 ];
 
-// Censored markers: project each suspended time onto the fitted line for y-position
-const censoredData = censoredTimes.map(time => [
-  time,
-  beta * Math.log10(time) + intercept,
-]);
+// Censored markers sit on the fitted line at their suspension time
+const censoredData = censoredTimes.map((time) => [time, beta * Math.log10(time) + intercept]);
 
-// Parameter labels
 const betaStr = beta.toFixed(2);
-const etaStr  = Math.round(eta).toLocaleString();
+const etaStr = Math.round(eta).toLocaleString("en-US");
 
-// --- Init ---
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option ---
 chart.setOption({
   animation: false,
   color: t.palette,
@@ -114,7 +117,7 @@ chart.setOption({
 
   xAxis: {
     type: "log",
-    name: "Time to Failure (hours)",
+    name: TIME,
     nameLocation: "middle",
     nameGap: 52,
     nameTextStyle: { color: t.inkSoft, fontSize: 16 },
@@ -123,11 +126,7 @@ chart.setOption({
     axisLabel: {
       color: t.inkSoft,
       fontSize: 13,
-      formatter: val => {
-        if (val >= 10000) return (val / 1000).toFixed(0) + "k";
-        if (val >= 1000)  return (val / 1000).toFixed(0) + "k";
-        return String(val);
-      },
+      formatter: (val) => (val >= 1000 ? (val / 1000).toFixed(0) + "k" : String(val)),
     },
     axisLine: { lineStyle: { color: t.inkSoft } },
     splitLine: { lineStyle: { color: t.grid, type: "dashed" } },
@@ -140,17 +139,16 @@ chart.setOption({
     nameLocation: "middle",
     nameGap: 88,
     nameTextStyle: { color: t.inkSoft, fontSize: 16 },
-    min: -4.5,
-    max: 2.0,
+    min: yMin,
+    max: yMax,
     interval: 1,
     axisLabel: {
       color: t.inkSoft,
       fontSize: 13,
-      // Convert Weibull y-value back to a readable probability percentage
-      formatter: val => {
-        if (val < -4.3 || val > 1.85) return "";
-        const F   = 1 - Math.exp(-Math.exp(val));
-        const pct = F * 100;
+      // Convert the Weibull y-value back to a probability percentage
+      formatter: (val) => {
+        if (val < yMin + 0.2 || val > yMax - 0.15) return "";
+        const pct = (1 - Math.exp(-Math.exp(val))) * 100;
         return pct < 1 ? pct.toFixed(1) + "%" : Math.round(pct) + "%";
       },
     },
@@ -159,7 +157,6 @@ chart.setOption({
   },
 
   series: [
-    // Weibull fitted line
     {
       name: "Weibull Fit",
       type: "line",
@@ -177,30 +174,20 @@ chart.setOption({
       lineStyle: { color: t.palette[3], width: 2, type: "dashed" },
       z: 1,
     },
-    // Failure observations — filled circles
     {
       name: "Failure",
       type: "scatter",
-      data: failurePoints.map(p => [p.time, p.yW]),
+      data: failurePoints.map((p) => [p.time, p.yW]),
       symbolSize: 16,
-      itemStyle: {
-        color: t.palette[0],
-        borderColor: t.pageBg,
-        borderWidth: 1.5,
-      },
+      itemStyle: { color: t.palette[0], borderColor: t.pageBg, borderWidth: 1.5 },
       z: 3,
     },
-    // Censored (suspended) observations — hollow circles at projected y position
     {
       name: "Censored (suspended)",
       type: "scatter",
       data: censoredData,
       symbolSize: 16,
-      itemStyle: {
-        color: "transparent",
-        borderColor: t.inkSoft,
-        borderWidth: 2,
-      },
+      itemStyle: { color: "transparent", borderColor: t.inkSoft, borderWidth: 2 },
       z: 3,
     },
   ],
@@ -219,25 +206,11 @@ chart.setOption({
         },
         {
           type: "text",
-          style: {
-            text: `β (shape)  =  ${betaStr}`,
-            fill: t.ink,
-            fontSize: 15,
-            fontWeight: "bold",
-            x: 14,
-            y: 14,
-          },
+          style: { text: `β (shape)  =  ${betaStr}`, fill: t.ink, fontSize: 15, fontWeight: "bold", x: 14, y: 14 },
         },
         {
           type: "text",
-          style: {
-            text: `η (char. life)  =  ${etaStr} h`,
-            fill: t.ink,
-            fontSize: 15,
-            fontWeight: "bold",
-            x: 14,
-            y: 38,
-          },
+          style: { text: `η (char. life)  =  ${etaStr} h`, fill: t.ink, fontSize: 15, fontWeight: "bold", x: 14, y: 38 },
         },
       ],
     },
