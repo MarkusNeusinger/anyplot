@@ -1,12 +1,28 @@
 // anyplot.ai
 // timeseries-forecast-uncertainty: Time Series Forecast with Uncertainty Band
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 93/100 | Created: 2026-09-02
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-14
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic monthly SaaS revenue forecast) ---------
-// Tiny LCG so the "random" noise is reproducible without a browser RNG.
+// Constants
+const Y_TITLE = "Revenue ($k)";
+const HIST_MONTHS = 42; // 3.5 years of history
+const FCST_MONTHS = 12; // 1 year forecast
+
+const round1 = (v) => Math.round(v * 10) / 10;
+
+// Columns: set these to your data's column names
+const DATE = "Month"; // role: date
+const ACTUAL = "Actual"; // role: actual
+const FORECAST = "Forecast"; // role: forecast
+const LOWER_80 = "Lower 80%"; // role: lower_80
+const UPPER_80 = "Upper 80%"; // role: upper_80
+const LOWER_95 = "Lower 95%"; // role: lower_95
+const UPPER_95 = "Upper 95%"; // role: upper_95
+
+// Data: replace this block with your own records, one object per row
+// (deterministic monthly SaaS revenue: linear growth + yearly seasonality)
 let seed = 42;
 const lcg = () => {
   seed = (seed * 1103515245 + 12345) % 2147483648;
@@ -17,62 +33,51 @@ const gaussian = (std) => {
   const u2 = lcg();
   return std * Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
 };
-
-const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
-                      "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const HIST_MONTHS = 42;   // 3.5 years of history
-const FCST_MONTHS = 12;   // 1 year forecast
-const TOTAL_MONTHS = HIST_MONTHS + FCST_MONTHS;
-const START_YEAR = 2022;
-const START_MONTH = 0; // January
-
-const categories = [];
-for (let i = 0; i < TOTAL_MONTHS; i++) {
-  const monthIndex = (START_MONTH + i) % 12;
-  const year = START_YEAR + Math.floor((START_MONTH + i) / 12);
-  categories.push(`${MONTH_NAMES[monthIndex]} ${year}`);
-}
-
-// Underlying model: linear growth + yearly seasonality
 const trendAt = (i) => 120 + i * 1.15;
 const seasonalityAt = (i) => 14 * Math.sin((2 * Math.PI * i) / 12 - Math.PI / 2);
+const monthStart = (i) => new Date(Date.UTC(2022, i, 1)).toISOString().slice(0, 10);
 
-const actual = new Array(TOTAL_MONTHS).fill(null);
-const forecast = new Array(TOTAL_MONTHS).fill(null);
-const lower80 = new Array(TOTAL_MONTHS).fill(null);
-const upper80 = new Array(TOTAL_MONTHS).fill(null);
-const lower95 = new Array(TOTAL_MONTHS).fill(null);
-const upper95 = new Array(TOTAL_MONTHS).fill(null);
-
-let lastHistoricalValue = 0;
-for (let i = 0; i < HIST_MONTHS; i++) {
-  const value = trendAt(i) + seasonalityAt(i) + gaussian(3.5);
-  actual[i] = Math.round(value * 10) / 10;
-  lastHistoricalValue = actual[i];
+const data = (() => {
+const rows = [];
+let lastHistorical = 0;
+for (let i = 0; i < HIST_MONTHS + FCST_MONTHS; i++) {
+  const row = {
+    [DATE]: monthStart(i), [ACTUAL]: null, [FORECAST]: null,
+    [LOWER_80]: null, [UPPER_80]: null, [LOWER_95]: null, [UPPER_95]: null,
+  };
+  if (i < HIST_MONTHS) {
+    row[ACTUAL] = round1(trendAt(i) + seasonalityAt(i) + gaussian(3.5));
+    lastHistorical = row[ACTUAL];
+  }
+  if (i === HIST_MONTHS - 1) {
+    // the forecast picks up where the history ends, with no uncertainty yet
+    Object.assign(row, {
+      [FORECAST]: lastHistorical, [LOWER_80]: lastHistorical, [UPPER_80]: lastHistorical,
+      [LOWER_95]: lastHistorical, [UPPER_95]: lastHistorical,
+    });
+  } else if (i >= HIST_MONTHS) {
+    const h = i - HIST_MONTHS + 1;
+    const median = trendAt(i) + seasonalityAt(i);
+    const sigma = 4 + 2.1 * Math.sqrt(h);
+    Object.assign(row, {
+      [FORECAST]: round1(median),
+      [LOWER_80]: round1(median - 1.28 * sigma), [UPPER_80]: round1(median + 1.28 * sigma),
+      [LOWER_95]: round1(median - 1.96 * sigma), [UPPER_95]: round1(median + 1.96 * sigma),
+    });
+  }
+  rows.push(row);
 }
+return rows;
+})();
 
-// Forecast continues the model; uncertainty widens with the horizon.
-forecast[HIST_MONTHS - 1] = lastHistoricalValue; // connect the two lines
-lower80[HIST_MONTHS - 1] = lastHistoricalValue;
-upper80[HIST_MONTHS - 1] = lastHistoricalValue;
-lower95[HIST_MONTHS - 1] = lastHistoricalValue;
-upper95[HIST_MONTHS - 1] = lastHistoricalValue;
-
-for (let h = 1; h <= FCST_MONTHS; h++) {
-  const i = HIST_MONTHS - 1 + h;
-  const median = trendAt(i) + seasonalityAt(i);
-  const sigma = 4 + 2.1 * Math.sqrt(h);
-  forecast[i] = Math.round(median * 10) / 10;
-  lower80[i] = Math.round((median - 1.28 * sigma) * 10) / 10;
-  upper80[i] = Math.round((median + 1.28 * sigma) * 10) / 10;
-  lower95[i] = Math.round((median - 1.96 * sigma) * 10) / 10;
-  upper95[i] = Math.round((median + 1.96 * sigma) * 10) / 10;
-}
-
+// Plot: reads only data and the constants above
+const categories = data.map((d) =>
+  new Date(d[DATE]).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" }));
+const col = (name) => data.map((d) => d[name]);
 // Stacked-area technique: an invisible "floor" series plus a visible "span"
 // series on top of it renders as a band between lower and upper bounds.
-const band95 = upper95.map((u, i) => (u === null ? null : Math.round((u - lower95[i]) * 10) / 10));
-const band80 = upper80.map((u, i) => (u === null ? null : Math.round((u - lower80[i]) * 10) / 10));
+const span = (lo, hi) => data.map((d) => (d[lo] == null || d[hi] == null ? null : round1(d[hi] - d[lo])));
+const lastActual = data.reduce((k, d, i) => (d[ACTUAL] != null ? i : k), 0);
 
 const hexToRgba = (hex, alpha) => {
   const r = parseInt(hex.slice(1, 3), 16);
@@ -81,18 +86,15 @@ const hexToRgba = (hex, alpha) => {
   return `rgba(${r},${g},${b},${alpha})`;
 };
 
-// Tighten the y-axis to the actual data range instead of a fixed 0-250 span,
-// which left the ~100-215 band compressed into a narrow vertical strip.
-const spannedValues = [...actual, ...lower95, ...upper95].filter((v) => v !== null);
-const dataMin = Math.min(...spannedValues);
-const dataMax = Math.max(...spannedValues);
-const yAxisMin = Math.floor((dataMin - 10) / 10) * 10;
-const yAxisMax = Math.ceil((dataMax + 10) / 10) * 10;
+// Tighten the y-axis to the data range
+const spanned = data
+  .flatMap((d) => [d[ACTUAL], d[LOWER_95], d[UPPER_95]])
+  .filter((v) => v != null);
+const yAxisMin = Math.floor((Math.min(...spanned) - 10) / 10) * 10;
+const yAxisMax = Math.ceil((Math.max(...spanned) + 10) / 10) * 10;
 
-// --- Init --------------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option --------------------------------------------------------------------
 chart.setOption({
   animation: false,
   backgroundColor: "transparent",
@@ -104,7 +106,7 @@ chart.setOption({
     textStyle: { color: t.ink, fontSize: 22, fontWeight: 600 },
   },
   legend: {
-    data: ["Actual", "Forecast", "80% CI", "95% CI"],
+    data: [ACTUAL, FORECAST, "80% CI", "95% CI"],
     top: 72,
     left: "center",
     itemWidth: 22,
@@ -123,7 +125,7 @@ chart.setOption({
   },
   yAxis: {
     type: "value",
-    name: "Revenue ($k)",
+    name: Y_TITLE,
     nameTextStyle: { color: t.inkSoft, fontSize: 14 },
     min: yAxisMin,
     max: yAxisMax,
@@ -136,7 +138,7 @@ chart.setOption({
     {
       name: "__lower95",
       type: "line",
-      data: lower95,
+      data: col(LOWER_95),
       stack: "ci95",
       symbol: "none",
       silent: true,
@@ -146,7 +148,7 @@ chart.setOption({
     {
       name: "95% CI",
       type: "line",
-      data: band95,
+      data: span(LOWER_95, UPPER_95),
       stack: "ci95",
       symbol: "none",
       lineStyle: { opacity: 0 },
@@ -159,7 +161,7 @@ chart.setOption({
     {
       name: "__lower80",
       type: "line",
-      data: lower80,
+      data: col(LOWER_80),
       stack: "ci80",
       symbol: "none",
       silent: true,
@@ -169,7 +171,7 @@ chart.setOption({
     {
       name: "80% CI",
       type: "line",
-      data: band80,
+      data: span(LOWER_80, UPPER_80),
       stack: "ci80",
       symbol: "none",
       lineStyle: { opacity: 0 },
@@ -178,9 +180,9 @@ chart.setOption({
     },
     // Historical + forecast lines on top
     {
-      name: "Actual",
+      name: ACTUAL,
       type: "line",
-      data: actual,
+      data: col(ACTUAL),
       symbol: "none",
       lineStyle: { color: t.palette[0], width: 3.5 },
       itemStyle: { color: t.palette[0] },
@@ -194,13 +196,13 @@ chart.setOption({
           fontSize: 13,
           position: "insideEndTop",
         },
-        data: [{ xAxis: HIST_MONTHS - 1.5 }],
+        data: [{ xAxis: lastActual - 0.5 }],
       },
     },
     {
-      name: "Forecast",
+      name: FORECAST,
       type: "line",
-      data: forecast,
+      data: col(FORECAST),
       symbol: "none",
       lineStyle: { color: t.palette[1], width: 3, type: "dashed" },
       itemStyle: { color: t.palette[1] },

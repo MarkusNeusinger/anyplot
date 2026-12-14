@@ -2,112 +2,125 @@ library: echarts
 language: javascript
 specification_id: ternary-density
 created: '2026-09-02T07:33:55Z'
-updated: '2026-09-02T07:48:14Z'
+updated: '2026-12-14T18:38:59Z'
 generated_by: claude-sonnet
-workflow_run: 33603243162
+workflow_run: 49360749691
 issue: 3696
-language_version: 22.23.2
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ternary-density/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ternary-density/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/ternary-density/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/ternary-density/javascript/echarts/plot-dark.html
-quality_score: 89
+quality_score: 80
 review:
   strengths:
-  - Correctly implements a genuine ternary-density plot via ECharts custom series
-    with an accurate barycentric-to-Cartesian projection — ECharts has no native ternary
-    chart type, and the custom `renderItem` + `api.coord`/`api.size` usage is a legitimate,
-    non-workaround solution.
-  - 'Successfully addressed the attempt-1 review weakness: density is now normalized
-    per cluster to its own peak before combining (max across clusters), so all three
-    modes (Sand-adjacent, Silt-adjacent, Clay-adjacent) read with comparable visual
-    weight in both renders instead of the smallest cluster nearly disappearing.'
-  - Correct Imprint sequential colormap (`t.seq`) driving the KDE heatmap via `visualMap`;
-    theme-adaptive chrome (title, vertex labels, grid lines, colorbar text) verified
-    correct in both light (#FAF8F1) and dark (#1A1A17) renders with no dark-on-dark
-    or light-on-light issues.
-  - Clean, deterministic, dependency-free implementation — fixed-seed LCG + Box-Muller
-    for reproducibility, no imports, idiomatic mount-node contract with `chart.on('finished')`
-    driving `window.__anyplotReady` for precise screenshot timing.
+  - Density is clipped to the triangle with a clipPath on every custom-series rect,
+    so no colour spills past the edges
+  - Uses the Imprint sequential ramp with the theme's field stops (t.seqFields) via
+    a 256-step visualMap, correct in both themes
+  - 'Idiomatic ECharts custom series: renderItem with api.coord / api.size and api.visual
+    reading the visualMap colour'
+  - 'Clear chrome hierarchy: heavy ink triangle border over thin translucent grid,
+    bold vertex labels outside the corners, theme tokens throughout'
+  - Adaptable data block with role constants and records keyed by Sand / Silt / Clay,
+    deterministic fixed-seed LCG
   weaknesses:
-  - Vertical whitespace is unbalanced on the square canvas — the gap below the triangle
-    (baseline to canvas bottom) is noticeably larger than the gap above it (title
-    to triangle apex); tightening `grid.bottom` or growing the triangle would use
-    the canvas more evenly.
-  - Only a plain color-intensity heatmap is used for the density layer — the spec
-    suggests 'consider showing contour lines at key density levels for easier interpretation';
-    contour lines at 2-3 density thresholds would add a clearer visual read of mode
-    boundaries (optional per spec wording, not a hard requirement).
-  - Colorbar 'High'/'Low' labels are set at 14px — comfortably legible on the full-size
-    render but worth double-checking at the ~400px mobile thumbnail scale.
+  - 'SC-02 (both): the density surface is visibly tiled into ~35 px square blocks,
+    and along the Sand-Silt edge near the sandy-loam peak whole cells are missing
+    so the page shows through as a staircase of notches inside the triangle (black
+    notches in the dark render) → a smooth surface filling the triangle to its edges
+    (C2). Likely cause: nx = 68 cells with no interpolation, and cells whose centre
+    falls outside the triangle are skipped (`if (a < -1e-6 || ...) continue`) instead
+    of being drawn and clipped by the clipPath.'
+  - 'SC-02 (both): the 20 % grid lines disappear under the peak cores (e.g. the 20
+    % Sand line through the clay-rich peak) → grid still visible where density is
+    high (C4). Likely cause: grid series at z 1 under cells whose opacity reaches
+    0.94; draw the grid above the density at low alpha.'
+  - 'SC-03 (both): each group''s density is normalised to its own peak before combining,
+    so the 150-sample clay-rich cluster is drawn exactly as dense as the 300-sample
+    sandy-loam cluster → one KDE over all samples so colour reflects where compositions
+    actually concentrate. Likely cause: `d / groupPeaks[gi]` and `Math.max` across
+    groups.'
+  - 'SC-03 (both): the ternary grid carries no percentage labels, so no composition
+    can be read off the triangle → 20/40/60/80 % tick labels along each edge. Likely
+    cause: grid segments drawn without any text.'
+  - 'SC-04 (both): the colour bar''s low end is a solid mint (light) / olive (dark)
+    that no cell shows, because the cells fade to 0.06 opacity at low density → a
+    colour bar that matches the drawn cells (solid ramp colours, no opacity encoding).
+    Likely cause: `opacity: 0.06 + 0.88 * Math.pow(norm, 1.3)` in the density renderItem.'
+  - 'VQ-05 (both): about 330 px between the title and the Sand label and about 270
+    px below the Silt/Clay labels stay empty while the triangle spans ~70 % of the
+    width → a triangle about 10-15 % larger. Likely cause: grid top 190 / height 886
+    with a y range starting at -0.09.'
+  - 'Suggestion: contour lines at two or three density levels, as the Notes suggest,
+    would give the mode boundaries a crisp read.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1-range), not pure white, not dark — matches the light-theme surface spec.
-      Chrome: Title "Soil Texture Composition · ternary-density · javascript · echarts · anyplot.ai" renders in bold dark ink, centered, fully readable, not clipped. Vertex labels "Sand" (top), "Silt" (bottom-left), "Clay" (bottom-right) are bold dark text, clearly legible and well-positioned outside the triangle corners. Thin ternary grid lines at 20% intervals are faintly visible beneath the density fill. Colorbar "High"/"Low" text on the right is dark and legible against the light page background.
-      Data: Density heatmap uses the Imprint sequential colormap (green -> blue) with opacity scaling by density. Three distinct clusters are visible: near the Sand vertex, near the Silt vertex, and near the Clay vertex — all three reach comparably deep blue at their peaks (the attempt-1 "faint third cluster" issue is resolved). Low-density regions show a faint uniform green wash across the rest of the triangle, which is expected KDE behavior, not a defect.
-      Legibility verdict: PASS (all text readable, no light-on-light issues, grid lines visible beneath the density layer).
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'Soil Texture Composition · ternary-density · javascript · echarts · anyplot.ai' in dark bold ink centred at top, about 57 % of the width; bold dark vertex labels Sand (top), Silt (bottom left), Clay (bottom right); dark grey triangle border; thin translucent 20 % grid lines; small vertical colour bar on the right labelled High / Low in soft ink. All readable.
+      Data: KDE density as square cells on imprint_seq field stops (mint -> green -> teal -> blue -> deep purple), opacity rising with density; three peaks at sandy loam (upper left), silty clay loam (bottom centre-left) and clay-rich (lower right), all reaching deep purple; low-density area a faint green wash. Density clipped to the triangle, but cells read as visible blocks and a staircase of missing cells leaves notches along the Sand-Silt edge. Grid hidden under the peak cores.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17-range), not pure black, not light — matches the dark-theme surface spec.
-      Chrome: Title and vertex labels render in white/light text, clearly legible against the dark background — no dark-on-dark issues found anywhere (title, vertex labels, colorbar text all confirmed readable). Triangle border and grid lines use a light stroke, faintly visible beneath the density fill, same 20% grid pattern as the light render.
-      Data: Same Imprint sequential color stops as the light render — data colors are identical, only chrome (background, text, grid) flipped, as required. All three density clusters (Sand-, Silt-, and Clay-adjacent) are comparably visible, matching the light render's improved per-cluster normalization.
-      Legibility verdict: PASS (no dark-on-dark failures; brand palette reads well on the dark surface).
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, vertex labels in light ink, border light grey, grid faint grey, colour-bar labels soft light ink. No dark-on-dark text.
+      Data: same layout and density with the dark field stops of the ramp (olive -> green -> teal -> pale lavender at the peaks); colour bar matches the dark stops. Same blocky cells and dark notches along the Sand-Silt edge near the upper peak.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text (title, vertex labels, colorbar) readable in both themes;
-          explicit font sizes throughout.
+        comment: Title, bold 24 px vertex labels and colour-bar labels set explicitly
+          and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between text, data, or legend.
+        comment: No text collides with text or data
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Per-cluster peak normalization fixed the attempt-1 issue — all three
-          density modes are comparably visible now.
+        comment: Density peaks, triangle border and grid lines all visible in both
+          themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint sequential colormap (CVD-safe by design), no red-green sole
-          signal.
+        comment: Imprint sequential ramp, lightness-monotonic, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 3
         max: 4
         passed: true
-        comment: Nothing cut off; bottom whitespace is noticeably larger than top
-          whitespace on the square canvas.
+        comment: Triangle leaves a wide empty band between title and apex and below
+          the base (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Vertex labels descriptive (Sand/Silt/Clay), title follows required
-          format.
+        comment: Vertex labels Sand / Silt / Clay name the components; descriptive
+          title
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq used for continuous density data; backgrounds correct
-          theme colors in both renders.
+        comment: 'imprint_seq with the theme''s field stops (t.seqFields), light and
+          dark stops differ correctly; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 13
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -115,25 +128,25 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Custom ternary construction with thoughtful vertex-label offsets
-          and semi-transparent grid, but no contour lines or additional polish beyond
-          the base heatmap.
+        comment: 'Clear hierarchy: heavy ink triangle border over thin translucent
+          grid, bold vertex labels set off the corners, density opacity rising with
+          the value'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: No spines, subtle grid, generally clean, but vertical whitespace
-          balance could be tighter.
+        comment: Density clipped to the triangle with a clipPath and integer cell
+          edges so no seams show; grid kept beneath the fill
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Three clusters create clear visual hierarchy and modes, but no explicit
-          annotation or callout for the key insight.
+        passed: false
+        comment: Data displayed; the per-group normalisation makes the three modes
+          read alike, no hierarchy chosen
     spec_compliance:
-      score: 15
+      score: 10
       max: 15
       items:
       - id: SC-01
@@ -141,27 +154,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Genuine ternary density plot, not a workaround.
+        comment: Ternary diagram with a KDE density surface, no individual points
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 2
         max: 4
         passed: true
-        comment: Vertex labels, grid lines beneath density, perceptually-appropriate
-          colormap all present; contour lines were only a 'consider' suggestion.
+        comment: 'C2: density visibly tiled in ~35 px blocks with background notches
+          along the Sand-Silt edge; C4: grid hidden under the opaque peak cores (defect
+          lines). Vertex labels, colormap, colour bar present'
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 1
         max: 3
-        passed: true
-        comment: Correct barycentric-to-Cartesian mapping; all three components represented.
+        passed: false
+        comment: Per-group peak normalisation misstates density (150-sample cluster
+          drawn as dense as 300-sample one); no percentage labels on the ternary grid
+          to read a composition off (defect lines)
       - id: SC-04
         name: Title & Legend
-        score: 3
+        score: 2
         max: 3
         passed: true
-        comment: Title matches required format with descriptive prefix; colorbar labeled
-          High/Low.
+        comment: Title format correct; colour bar's low end shows a solid mint/olive
+          that the opacity-faded cells never show (defect line)
     data_quality:
       score: 15
       max: 15
@@ -171,21 +187,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All three modes/clusters clearly shown after the normalization fix.
+        comment: Three separate modes, low-density regions, density cut at edges
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Soil texture (sand/silt/clay) domain is realistic, plausible, and
-          neutral.
+        comment: Soil texture sand/silt/clay with named texture classes, neutral and
+          plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Cluster proportions plausible for named soil texture classes (sandy
-          loam, silty clay loam, clay-rich).
+        comment: Cluster centres (62/30/8, 12/55/33, 20/15/65 %) plausible for sandy
+          loam, silty clay loam and clay soils; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -195,35 +211,35 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Helper functions are necessary for the barycentric math and KDE,
-          not gratuitous OOP.
+        comment: Reads top to bottom; geometry helpers and the IIFE Data block are
+          allowed; renderItem callbacks are what ECharts asks for
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG + Box-Muller.
+        comment: Fixed-seed LCG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; echarts global used directly.
+        comment: No imports; uses the echarts global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for a from-scratch ternary KDE; no fake UI.
+        comment: KDE written out is allowed (no KDE in ECharts); rampAt is the library
+          prompt's own sampler
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation:false, chart.on('finished')
-          -> __anyplotReady.
+        comment: Mount-node contract, animation false, finished -> __anyplotReady
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -231,16 +247,19 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Idiomatic use of custom series + visualMap for a chart type ECharts
-          doesn't natively support.
+        comment: Custom series with renderItem, api.coord/api.size/api.visual and
+          a visualMap driving the custom series colour
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: Distinctive barycentric-projection technique and per-cluster density
-          normalization via api.coord/api.size.
+        passed: false
+        comment: Per-element clipPath on custom-series rects and visualMap colour
+          mapping into renderItem via api.visual
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-14T18:34:28Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -249,9 +268,8 @@ impl_tags:
   patterns:
   - data-generation
   - iteration-over-groups
-  - matrix-construction
   dataprep:
   - kde
   styling:
-  - custom-colormap
   - alpha-blending
+  - publication-ready

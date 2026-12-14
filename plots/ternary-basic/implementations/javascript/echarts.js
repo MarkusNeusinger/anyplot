@@ -1,7 +1,7 @@
 // anyplot.ai
 // ternary-basic: Basic Ternary Plot
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 81/100 | Updated: 2026-12-14
+// Quality: 84/100 | Updated: 2026-12-14
 
 //# anyplot-orientation: square
 
@@ -75,23 +75,27 @@ function ternaryToPixel(a, b, c) {
   };
 }
 
-function outward(point, edgeP1, edgeP2, dist) {
-  let nx = -(edgeP2.y - edgeP1.y);
-  let ny = edgeP2.x - edgeP1.x;
-  const len = Math.hypot(nx, ny) || 1;
-  nx /= len;
-  ny /= len;
-  if (nx * (centroid.x - point.x) + ny * (centroid.y - point.y) > 0) {
-    nx = -nx;
-    ny = -ny;
-  }
-  return { x: point.x + nx * dist, y: point.y + ny * dist };
+// Point `dist` px beyond `to`, continuing the line that runs from `from` to `to`
+function extend(from, to, dist) {
+  const len = Math.hypot(to.x - from.x, to.y - from.y) || 1;
+  return { x: to.x + ((to.x - from.x) / len) * dist, y: to.y + ((to.y - from.y) / len) * dist };
 }
 
-// --- Grid lines at 20% intervals + edge tick marks/labels -------------------
+// --- Grid lines at 20% intervals + edge ticks continuing each grid line -----
+// Each tick is the outward continuation of the grid line of the component it
+// measures, so its label reads against that component only.
 const levels = [20, 40, 60, 80];
 const gridLineShapes = [];
 const tickElements = [];
+
+function addTick(from, to, align, verticalAlign, text) {
+  const tickEnd = extend(from, to, 12);
+  const labelPos = extend(from, to, 30);
+  tickElements.push(
+    { type: "line", shape: { x1: to.x, y1: to.y, x2: tickEnd.x, y2: tickEnd.y }, style: { stroke: t.inkSoft, lineWidth: 1.5 } },
+    { type: "text", style: { text, x: labelPos.x, y: labelPos.y, fill: t.inkSoft, fontSize: 16, align, verticalAlign } },
+  );
+}
 
 levels.forEach((L) => {
   const constA = [ternaryToPixel(L, 100 - L, 0), ternaryToPixel(L, 0, 100 - L)];
@@ -99,29 +103,10 @@ levels.forEach((L) => {
   const constC = [ternaryToPixel(100 - L, 0, L), ternaryToPixel(0, 100 - L, L)];
   gridLineShapes.push(constA, constB, constC);
 
-  // Left edge: component_a ticks
-  const aPoint = ternaryToPixel(L, 0, 100 - L);
-  const aLabelPos = outward(aPoint, APEX, BL, 26);
-  tickElements.push(
-    { type: "line", shape: { x1: aPoint.x, y1: aPoint.y, x2: outward(aPoint, APEX, BL, 10).x, y2: outward(aPoint, APEX, BL, 10).y }, style: { stroke: t.inkSoft, lineWidth: 1.5 } },
-    { type: "text", style: { text: String(L), x: aLabelPos.x, y: aLabelPos.y, fill: t.inkSoft, fontSize: 13, align: "right", verticalAlign: "middle" } },
-  );
-
-  // Bottom edge: component_b ticks
-  const bPoint = ternaryToPixel(100 - L, L, 0);
-  const bLabelPos = outward(bPoint, BL, BR, 26);
-  tickElements.push(
-    { type: "line", shape: { x1: bPoint.x, y1: bPoint.y, x2: outward(bPoint, BL, BR, 10).x, y2: outward(bPoint, BL, BR, 10).y }, style: { stroke: t.inkSoft, lineWidth: 1.5 } },
-    { type: "text", style: { text: String(L), x: bLabelPos.x, y: bLabelPos.y, fill: t.inkSoft, fontSize: 13, align: "center", verticalAlign: "top" } },
-  );
-
-  // Right edge: component_c ticks
-  const cPoint = ternaryToPixel(0, 100 - L, L);
-  const cLabelPos = outward(cPoint, BR, APEX, 26);
-  tickElements.push(
-    { type: "line", shape: { x1: cPoint.x, y1: cPoint.y, x2: outward(cPoint, BR, APEX, 10).x, y2: outward(cPoint, BR, APEX, 10).y }, style: { stroke: t.inkSoft, lineWidth: 1.5 } },
-    { type: "text", style: { text: String(L), x: cLabelPos.x, y: cLabelPos.y, fill: t.inkSoft, fontSize: 13, align: "left", verticalAlign: "middle" } },
-  );
+  // Copper ticks on the left edge, Zinc on the bottom edge, Tin on the right edge
+  addTick(constA[0], constA[1], "right", "middle", String(L));
+  addTick(constB[1], constB[0], "center", "top", String(L));
+  addTick(constC[0], constC[1], "left", "middle", String(L));
 });
 
 // --- Vertex labels ------------------------------------------------------
