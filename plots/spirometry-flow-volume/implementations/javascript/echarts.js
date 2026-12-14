@@ -11,62 +11,92 @@ const theme = window.ANYPLOT_THEME;
 const BRAND = t.palette[0]; // #009E73 — measured loop (first series)
 const MUTED = theme === "dark" ? "#A8A79F" : "#6B6A63"; // predicted reference (muted anchor)
 
-// --- Data: pulmonary function test, healthy adult ---------------------------
-// Flow-volume loop = airflow (L/s) vs exhaled lung volume (L). The expiratory
-// limb rises sharply to Peak Expiratory Flow (PEF) then declines; the
-// inspiratory limb is a symmetric U below the zero-flow line. A tiny fixed-seed
-// LCG adds breath-to-breath jitter so the measured trace reads as real data.
-let seed = 20260617;
-const rand = () => {
-  seed = (seed * 1103515245 + 12345) & 0x7fffffff;
-  return seed / 0x7fffffff - 0.5;
-};
+// Constants
+const FEV1_SECONDS = 1; // FEV1 is the volume exhaled in the first second
 
-const N = 140;
-const X_PEF = 0.5; // exhaled volume (L) at which PEF occurs
+// Columns: set these to your data's column names
+const VOLUME = "Volume (L)"; // role: volume
+const FLOW_EXP = "Expiratory flow (L/s)"; // role: flow_expiratory
+const FLOW_INSP = "Inspiratory flow (L/s)"; // role: flow_inspiratory
+const VOLUME_PRED = "Predicted volume (L)"; // role: volume_predicted
+const FLOW_PRED_EXP = "Predicted expiratory flow (L/s)"; // role: flow_predicted_expiratory
+const FLOW_PRED_INSP = "Predicted inspiratory flow (L/s)"; // role: flow_predicted_inspiratory
 
-// Expiratory airflow as a function of exhaled volume (rise then linear-ish fall)
-const expFlow = (x, fvc, pef) =>
-  x <= X_PEF
-    ? pef * Math.sin((Math.PI / 2) * (x / X_PEF))
-    : pef * Math.pow(Math.max((fvc - x) / (fvc - X_PEF), 0), 1.15);
+// Data: replace this block with your own records, one object per row
+// Pulmonary function test, healthy adult. The expiratory limb rises sharply to
+// Peak Expiratory Flow (PEF) then declines; the inspiratory limb is a
+// symmetric U below the zero-flow line. A tiny fixed-seed LCG adds
+// breath-to-breath jitter so the measured trace reads as real data.
+const data = (() => {
+  let seed = 20260617;
+  const rand = () => {
+    seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+    return seed / 0x7fffffff - 0.5;
+  };
+  const N = 140;
+  const xPef = 0.5; // exhaled volume (L) at which PEF occurs
+  const expFlow = (x, fvc, pef) =>
+    x <= xPef
+      ? pef * Math.sin((Math.PI / 2) * (x / xPef))
+      : pef * Math.pow(Math.max((fvc - x) / (fvc - xPef), 0), 1.15);
+  const inspFlow = (x, fvc, pif) => -pif * Math.sin(Math.PI * (x / fvc));
+  const fvc = 4.8, pef = 9.6, pif = 5.4; // measured
+  const fvcP = 5.1, pefP = 10.2, pifP = 5.9; // predicted normal, slightly larger
+  const rows = [];
+  for (let i = 0; i <= N; i++) {
+    const x = (fvc * i) / N;
+    const xp = (fvcP * i) / N;
+    rows.push({
+      [VOLUME]: x,
+      [FLOW_EXP]: expFlow(x, fvc, pef) + rand() * 0.18,
+      [FLOW_INSP]: inspFlow(x, fvc, pif) + rand() * 0.15,
+      [VOLUME_PRED]: xp,
+      [FLOW_PRED_EXP]: expFlow(xp, fvcP, pefP),
+      [FLOW_PRED_INSP]: inspFlow(xp, fvcP, pifP),
+    });
+  }
+  return rows;
+})();
 
-// Inspiratory airflow (negative, symmetric U) as a function of exhaled volume
-const inspFlow = (x, fvc, pif) => -pif * Math.sin(Math.PI * (x / fvc));
+// Plot: reads only data and the constants above
+// Closed loops: expiratory limb 0 → FVC, then inspiratory limb FVC → 0
+const loop = (volCol, expCol, inspCol) => [
+  ...data.map((d) => [d[volCol], d[expCol]]),
+  ...data.map((d) => [d[volCol], d[inspCol]]).reverse(),
+];
+const measured = loop(VOLUME, FLOW_EXP, FLOW_INSP);
+const predicted = loop(VOLUME_PRED, FLOW_PRED_EXP, FLOW_PRED_INSP);
 
-// Measured (solid) — closed loop: expiratory 0→FVC, then inspiratory FVC→0
-const FVC = 4.8,
-  PEF = 9.6,
-  PIF = 5.4,
-  FEV1 = 3.95;
-const measured = [];
-for (let i = 0; i <= N; i++) {
-  const x = (FVC * i) / N;
-  measured.push([x, expFlow(x, FVC, PEF) + rand() * 0.18]);
+// Clinical values computed from the measured loop
+const fvc = Math.max(...data.map((d) => d[VOLUME]));
+const peak = data.reduce((best, d) => (d[FLOW_EXP] > best[FLOW_EXP] ? d : best));
+const pef = peak[FLOW_EXP];
+// FEV1: integrate time (dV / flow) along the expiratory limb until 1 s has passed.
+// The flow is floored at 0.5 L/s so the start of the rise (flow ≈ 0) stays finite.
+let elapsed = 0;
+let fev1 = fvc;
+for (let i = 1; i < data.length; i++) {
+  const dv = data[i][VOLUME] - data[i - 1][VOLUME];
+  const flow = Math.max((data[i][FLOW_EXP] + data[i - 1][FLOW_EXP]) / 2, 0.5);
+  const dt = dv / flow;
+  if (elapsed + dt >= FEV1_SECONDS) {
+    fev1 = data[i - 1][VOLUME] + dv * ((FEV1_SECONDS - elapsed) / dt);
+    break;
+  }
+  elapsed += dt;
 }
-for (let i = N; i >= 0; i--) {
-  const x = (FVC * i) / N;
-  measured.push([x, inspFlow(x, FVC, PIF) + rand() * 0.15]);
-}
 
-// Predicted normal (dashed) — smooth reference loop, slightly larger
-const FVC_P = 5.1,
-  PEF_P = 10.2,
-  PIF_P = 5.9;
-const predicted = [];
-for (let i = 0; i <= N; i++) {
-  const x = (FVC_P * i) / N;
-  predicted.push([x, expFlow(x, FVC_P, PEF_P)]);
-}
-for (let i = N; i >= 0; i--) {
-  const x = (FVC_P * i) / N;
-  predicted.push([x, inspFlow(x, FVC_P, PIF_P)]);
-}
+// Axis limits from the data, with a little room around the loops
+const allX = [...measured, ...predicted].map((p) => p[0]);
+const allY = [...measured, ...predicted].map((p) => p[1]);
+// (snapped outward to whole ticks so the axis ends on a round label)
+const Y_STEP = 2;
+const xMax = Math.ceil(Math.max(...allX) * 1.03);
+const yMax = Math.ceil((Math.max(...allY) * 1.1) / Y_STEP) * Y_STEP;
+const yMin = Math.floor((Math.min(...allY) * 1.1) / Y_STEP) * Y_STEP;
 
-// --- Init -------------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option -----------------------------------------------------------------
 chart.setOption({
   animation: false,
   backgroundColor: "transparent",
@@ -88,12 +118,12 @@ chart.setOption({
   grid: { left: 92, right: 64, top: 104, bottom: 78 },
   xAxis: {
     type: "value",
-    name: "Volume (L)",
+    name: VOLUME,
     nameLocation: "center",
     nameGap: 42,
     nameTextStyle: { color: t.ink, fontSize: 18 },
     min: 0,
-    max: 5.4,
+    max: xMax,
     axisLabel: { color: t.inkSoft, fontSize: 14 },
     axisLine: { lineStyle: { color: t.inkSoft } },
     splitLine: { lineStyle: { color: t.grid } },
@@ -104,8 +134,9 @@ chart.setOption({
     nameLocation: "center",
     nameGap: 56,
     nameTextStyle: { color: t.ink, fontSize: 18 },
-    min: -8,
-    max: 12,
+    min: yMin,
+    max: yMax,
+    interval: Y_STEP,
     axisLabel: { color: t.inkSoft, fontSize: 14 },
     axisLine: { lineStyle: { color: t.inkSoft } },
     splitLine: { lineStyle: { color: t.grid } },
@@ -117,6 +148,7 @@ chart.setOption({
       data: measured,
       showSymbol: false,
       smooth: 0.2,
+      itemStyle: { color: BRAND },
       lineStyle: { color: BRAND, width: 3.5 },
       // Zero-flow divider between expiratory (up) and inspiratory (down) limbs
       markLine: {
@@ -126,19 +158,19 @@ chart.setOption({
         label: { show: false },
         data: [{ yAxis: 0 }],
       },
-      // Peak Expiratory Flow marker
+      // Peak Expiratory Flow marker on the highest measured point
       markPoint: {
         symbol: "circle",
         symbolSize: 13,
-        data: [{ coord: [X_PEF, PEF], name: "PEF" }],
+        data: [{ coord: [peak[VOLUME], pef], name: "PEF" }],
         itemStyle: { color: BRAND, borderColor: t.pageBg, borderWidth: 2 },
         label: {
           formatter: "PEF",
           color: t.ink,
           fontSize: 14,
           fontWeight: 600,
-          position: "top",
-          distance: 8,
+          position: "left",
+          distance: 10,
         },
       },
     },
@@ -148,6 +180,7 @@ chart.setOption({
       data: predicted,
       showSymbol: false,
       smooth: 0.2,
+      itemStyle: { color: MUTED },
       lineStyle: { color: MUTED, width: 2.5, type: "dashed" },
     },
   ],
@@ -157,9 +190,9 @@ chart.setOption({
     right: 70,
     top: 128,
     style: {
-      text: `FVC   = ${FVC.toFixed(2)} L\nFEV1  = ${FEV1.toFixed(2)} L\nFEV1/FVC = ${(FEV1 / FVC).toFixed(2)}\nPEF   = ${PEF.toFixed(1)} L/s`,
+      text: `FVC   = ${fvc.toFixed(2)} L\nFEV1  = ${fev1.toFixed(2)} L\nFEV1/FVC = ${(fev1 / fvc).toFixed(2)}\nPEF   = ${pef.toFixed(1)} L/s`,
       fill: t.ink,
-      font: '500 16px sans-serif',
+      font: "500 16px sans-serif",
       lineHeight: 25,
       backgroundColor: t.elevatedBg,
       borderColor: t.grid,
