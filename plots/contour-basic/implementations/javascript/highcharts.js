@@ -35,6 +35,17 @@ const zMin = Math.min(...zVals);
 const zMax = Math.max(...zVals);
 const levels = Array.from({ length: NUM_LEVELS }, (_, k) => zMin + ((k + 0.5) * (zMax - zMin)) / NUM_LEVELS);
 
+// "#rrggbb" -> [r, g, b]
+function hexToRgb(h) {
+  return [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+}
+
+// Point where the field crosses `level` between two grid corners
+function cross(level, x1, y1, v1, x2, y2, v2) {
+  const s = (level - v1) / (v2 - v1);
+  return [x1 + s * (x2 - x1), y1 + s * (y2 - y1)];
+}
+
 // Color of a level: the Imprint sequential ramp (marks stops), interpolated at position p
 function rampColor(p) {
   const stops = t.seqMarks;
@@ -42,27 +53,22 @@ function rampColor(p) {
   const [p0, c0] = stops[k - 1];
   const [p1, c1] = stops[k];
   const f = Math.min(1, Math.max(0, (p - p0) / (p1 - p0)));
-  const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-  const [a, b] = [rgb(c0), rgb(c1)];
+  const [a, b] = [hexToRgb(c0), hexToRgb(c1)];
   return "#" + a.map((v, n) => Math.round(v + f * (b[n] - v)).toString(16).padStart(2, "0")).join("");
 }
 
 // Marching squares: line segments [[x1, y1], [x2, y2]] where the field crosses `level`
 function contourSegments(level) {
   const segs = [];
-  const cross = (x1, y1, v1, x2, y2, v2) => {
-    const s = (level - v1) / (v2 - v1);
-    return [x1 + s * (x2 - x1), y1 + s * (y2 - y1)];
-  };
   for (let i = 0; i < xs.length - 1; i++) {
     for (let j = 0; j < ys.length - 1; j++) {
       const a = grid[i][j], b = grid[i + 1][j], c = grid[i + 1][j + 1], d = grid[i][j + 1];
       const code = (a >= level ? 1 : 0) | (b >= level ? 2 : 0) | (c >= level ? 4 : 0) | (d >= level ? 8 : 0);
       if (code === 0 || code === 15) continue;
-      const eAB = cross(xs[i], ys[j], a, xs[i + 1], ys[j], b);
-      const eBC = cross(xs[i + 1], ys[j], b, xs[i + 1], ys[j + 1], c);
-      const eCD = cross(xs[i + 1], ys[j + 1], c, xs[i], ys[j + 1], d);
-      const eDA = cross(xs[i], ys[j + 1], d, xs[i], ys[j], a);
+      const eAB = cross(level, xs[i], ys[j], a, xs[i + 1], ys[j], b);
+      const eBC = cross(level, xs[i + 1], ys[j], b, xs[i + 1], ys[j + 1], c);
+      const eCD = cross(level, xs[i + 1], ys[j + 1], c, xs[i], ys[j + 1], d);
+      const eDA = cross(level, xs[i], ys[j + 1], d, xs[i], ys[j], a);
       const pairs = {
         1: [[eDA, eAB]], 14: [[eDA, eAB]],
         2: [[eAB, eBC]], 13: [[eAB, eBC]],
