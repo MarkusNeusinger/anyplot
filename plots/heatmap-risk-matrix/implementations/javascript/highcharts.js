@@ -6,203 +6,178 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// Risk zone colors — Imprint semantic palette (green=safe, amber=caution, ochre=warning, red=critical)
-function riskColor(score) {
-  if (score <= 4)  return "#009E73"; // Low      — Imprint brand green
-  if (score <= 9)  return "#DDCC77"; // Medium   — Imprint amber (warning anchor)
-  if (score <= 16) return "#BD8233"; // High     — Imprint ochre
-  return "#AE3030";                  // Critical — Imprint matte red
-}
+// Columns: set these to your data's column names
+const RISK = "Risk";  // role: risk_name
+const LIKELIHOOD = "Likelihood";  // role: likelihood
+const IMPACT = "Impact";  // role: impact
 
-// IT security risk register — 12 risks spanning all four risk zones
-const risks = [
-  { name: "Data Breach",    likelihood: 3, impact: 5 },
-  { name: "Cyber Attack",   likelihood: 3, impact: 5 },
-  { name: "Server Outage",  likelihood: 4, impact: 4 },
-  { name: "Compliance Gap", likelihood: 2, impact: 5 },
-  { name: "Key Staff Loss", likelihood: 2, impact: 4 },
-  { name: "Budget Overrun", likelihood: 4, impact: 3 },
-  { name: "Tech Debt",      likelihood: 5, impact: 3 },
-  { name: "Vendor Default", likelihood: 2, impact: 3 },
-  { name: "API Failure",    likelihood: 3, impact: 3 },
-  { name: "Scope Creep",    likelihood: 5, impact: 2 },
-  { name: "Supply Delay",   likelihood: 4, impact: 2 },
-  { name: "Talent Gap",     likelihood: 3, impact: 2 },
+// Constants: rating scales and risk zones (score = likelihood x impact)
+const LIKELIHOOD_LEVELS = ["Rare", "Unlikely", "Possible", "Likely", "Almost Certain"];
+const IMPACT_LEVELS = ["Negligible", "Minor", "Moderate", "Major", "Catastrophic"];
+// Imprint semantic colors: green = safe, amber = caution, ochre = warning, red = critical
+const ZONES = [
+  { name: "Low", max: 4, color: "#009E73", text: "#1A1A17" },
+  { name: "Medium", max: 9, color: "#DDCC77", text: "#1A1A17" },
+  { name: "High", max: 16, color: "#BD8233", text: "#FAF8F1" },
+  { name: "Critical", max: 25, color: "#AE3030", text: "#FAF8F1" },
 ];
 
-// Deterministic jitter so overlapping risks in the same cell don't stack
-const JX = [0,  0.18, -0.18,  0.09, -0.09];
-const JY = [0,  0.20, -0.20,  0.18, -0.18];
-const cellIdx = {};
-const scatterData = risks.map(function (r) {
-  var key = r.likelihood + "," + r.impact;
-  var i   = cellIdx[key] = (cellIdx[key] !== undefined ? cellIdx[key] : 0);
-  cellIdx[key]++;
-  return { x: r.likelihood + (JX[i] || 0), y: r.impact + (JY[i] || 0), name: r.name };
+// Data: replace this block with your own records, one object per row
+const data = [
+  { [RISK]: "Data Breach", [LIKELIHOOD]: 3, [IMPACT]: 5 },
+  { [RISK]: "Cyber Attack", [LIKELIHOOD]: 3, [IMPACT]: 5 },
+  { [RISK]: "Server Outage", [LIKELIHOOD]: 4, [IMPACT]: 4 },
+  { [RISK]: "Compliance Gap", [LIKELIHOOD]: 2, [IMPACT]: 5 },
+  { [RISK]: "Key Staff Loss", [LIKELIHOOD]: 2, [IMPACT]: 4 },
+  { [RISK]: "Budget Overrun", [LIKELIHOOD]: 4, [IMPACT]: 3 },
+  { [RISK]: "Tech Debt", [LIKELIHOOD]: 5, [IMPACT]: 3 },
+  { [RISK]: "Vendor Default", [LIKELIHOOD]: 2, [IMPACT]: 3 },
+  { [RISK]: "API Failure", [LIKELIHOOD]: 3, [IMPACT]: 3 },
+  { [RISK]: "Scope Creep", [LIKELIHOOD]: 5, [IMPACT]: 2 },
+  { [RISK]: "Supply Delay", [LIKELIHOOD]: 4, [IMPACT]: 2 },
+  { [RISK]: "Talent Gap", [LIKELIHOOD]: 3, [IMPACT]: 2 },
+];
+
+// Plot: reads only data and the constants above
+const zoneOf = (score) => ZONES.find((z) => score <= z.max) || ZONES[ZONES.length - 1];
+const nL = LIKELIHOOD_LEVELS.length;
+const nI = IMPACT_LEVELS.length;
+
+// Markers sharing a cell take fixed offsets inside it (deterministic jitter, never leaving the cell)
+const OFFSETS = [[0, 0], [0.2, 0.17], [-0.2, -0.17], [0.2, -0.17], [-0.2, 0.17]];
+const seen = {};
+const markers = data.map((d) => {
+  const key = d[LIKELIHOOD] + "," + d[IMPACT];
+  const i = (seen[key] = (seen[key] ?? -1) + 1);
+  const [dx, dy] = OFFSETS[i % OFFSETS.length];
+  return { x: d[LIKELIHOOD] - 1 + dx, y: d[IMPACT] - 0.5 + dy, name: d[RISK], score: d[LIKELIHOOD] * d[IMPACT] };
 });
+// A tight cell (two or more markers) puts its labels on opposite sides of the markers
+const labelBelow = (p) => p.y < Math.floor(p.y) + 0.5;
 
-// Draw colored background cells and score labels via SVG renderer
-function drawCells(chart) {
-  if (chart._riskGroup) chart._riskGroup.destroy();
-  var group = chart.renderer.g("risk-cells").attr({ zIndex: 1 }).add();
-  chart._riskGroup = group;
-
-  var xa = chart.xAxis[0];
-  var ya = chart.yAxis[0];
-
-  for (var lk = 1; lk <= 5; lk++) {
-    for (var im = 1; im <= 5; im++) {
-      var score = lk * im;
-      var px1   = xa.toPixels(lk - 0.5);
-      var px2   = xa.toPixels(lk + 0.5);
-      var py1   = ya.toPixels(im - 0.5);
-      var py2   = ya.toPixels(im + 0.5);
-      var rx    = Math.min(px1, px2);
-      var ry    = Math.min(py1, py2);
-      var rw    = Math.abs(px2 - px1);
-      var rh    = Math.abs(py2 - py1);
-
-      chart.renderer.rect(rx, ry, rw, rh)
-        .attr({
-          fill: riskColor(score),
-          stroke: t.inkSoft,
-          "stroke-width": 1.5,
-          zIndex: 1,
-        })
-        .add(group);
-
-      // Score label in bottom-right corner of cell
-      chart.renderer.text(String(score), rx + rw - 12, ry + rh - 12)
-        .attr({ align: "right", zIndex: 2 })
-        .css({ color: t.ink, fontSize: "12px", opacity: "0.5" })
-        .add(group);
-    }
-  }
-}
-
-var TITLE = "heatmap-risk-matrix · javascript · highcharts · anyplot.ai";
+// One stacked column series per impact level; each segment is one cell of the grid
+const cellSeries = IMPACT_LEVELS.map((level, iy) => ({
+  type: "column",
+  name: level,
+  enableMouseTracking: false,
+  data: LIKELIHOOD_LEVELS.map((_, ix) => {
+    const score = (ix + 1) * (iy + 1);
+    const zone = zoneOf(score);
+    return { y: 1, color: zone.color, custom: { score }, dataLabels: { style: { color: zone.text } } };
+  }),
+}));
 
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
-    type: "scatter",
     backgroundColor: "transparent",
     animation: false,
     style: { fontFamily: "inherit" },
-    marginTop: 90,
+    marginTop: 85,
     marginBottom: 95,
-    marginLeft: 145,
-    marginRight: 50,
-    events: {
-      render: function () { drawCells(this); },
-    },
+    marginLeft: 140,
+    marginRight: 40,
   },
   credits: { enabled: false },
   colors: t.palette,
 
   title: {
-    text: TITLE,
+    text: "heatmap-risk-matrix · javascript · highcharts · anyplot.ai",
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
   subtitle: {
     useHTML: true,
-    text:
-      "<span style=\"color:#009E73;font-weight:600\">■ Low (1–4)</span>" +
-      "&ensp;&ensp;" +
-      "<span style=\"color:#DDCC77;font-weight:600\">■ Medium (5–9)</span>" +
-      "&ensp;&ensp;" +
-      "<span style=\"color:#BD8233;font-weight:600\">■ High (10–16)</span>" +
-      "&ensp;&ensp;" +
-      "<span style=\"color:#AE3030;font-weight:600\">■ Critical (20–25)</span>",
-    style: { fontSize: "14px" },
+    text: ZONES.map((z, i) => {
+      const range = (i === 0 ? 1 : ZONES[i - 1].max + 1) + "–" + z.max;
+      return `<span style="color:${t.ink};font-weight:600"><span style="color:${z.color}">■</span> ${z.name} (${range})</span>`;
+    }).join("&ensp;&ensp;&ensp;"),
+    style: { fontSize: "15px" },
   },
 
   xAxis: {
-    min: 0.5,
-    max: 5.5,
-    tickInterval: 1,
+    categories: LIKELIHOOD_LEVELS,
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
-    gridLineWidth: 0,
-    labels: {
-      rotation: -30,
-      style: { color: t.inkSoft, fontSize: "13px" },
-      formatter: function () {
-        var map = { 1: "Rare", 2: "Unlikely", 3: "Possible", 4: "Likely", 5: "Almost Certain" };
-        return map[this.value] || "";
-      },
-    },
-    title: {
-      text: "Likelihood",
-      style: { color: t.ink, fontSize: "16px", fontWeight: "600" },
-      margin: 20,
-    },
+    labels: { style: { color: t.inkSoft, fontSize: "14px" } },
+    title: { text: LIKELIHOOD, style: { color: t.ink, fontSize: "17px", fontWeight: "600" }, margin: 14 },
   },
 
   yAxis: {
-    min: 0.5,
-    max: 5.5,
-    tickInterval: 1,
+    min: 0,
+    max: nI,
+    tickPositions: IMPACT_LEVELS.map((_, i) => i + 0.5),
+    startOnTick: false,
+    endOnTick: false,
+    reversedStacks: false,
+    gridLineWidth: 0,
+    lineWidth: 1,
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
-    gridLineWidth: 0,
     labels: {
-      style: { color: t.inkSoft, fontSize: "13px" },
-      formatter: function () {
-        var map = { 1: "Negligible", 2: "Minor", 3: "Moderate", 4: "Major", 5: "Catastrophic" };
-        return map[this.value] || "";
-      },
+      style: { color: t.inkSoft, fontSize: "14px" },
+      formatter: function () { return IMPACT_LEVELS[Math.floor(this.value)]; },
     },
-    title: {
-      text: "Impact",
-      style: { color: t.ink, fontSize: "16px", fontWeight: "600" },
-      margin: 20,
-    },
+    title: { text: IMPACT, style: { color: t.ink, fontSize: "17px", fontWeight: "600" }, margin: 14 },
   },
 
   legend: { enabled: false },
 
   tooltip: {
-    formatter: function () {
-      var lk = Math.round(this.x);
-      var im = Math.round(this.y);
-      return "<b>" + this.point.name + "</b><br/>Score: " + (lk * im);
-    },
     backgroundColor: t.elevatedBg,
     borderColor: t.grid,
     style: { color: t.ink, fontSize: "13px" },
+    pointFormatter: function () { return "<b>" + this.name + "</b><br/>Score: " + this.score; },
+    headerFormat: "",
   },
 
   plotOptions: {
     series: { animation: false },
-    scatter: {
-      zIndex: 5,
-      marker: {
-        symbol: "circle",
-        radius: 10,
-        fillColor: t.ink,
-        lineColor: t.pageBg,
-        lineWidth: 2,
+    column: {
+      stacking: "normal",
+      pointPadding: 0,
+      groupPadding: 0,
+      borderWidth: 2,
+      borderColor: t.pageBg,
+      dataLabels: {
+        enabled: true,
+        inside: true,
+        align: "right",
+        verticalAlign: "bottom",
+        x: -8,
+        y: -6,
+        allowOverlap: true,
+        formatter: function () { return this.point.custom.score; },
+        style: { fontSize: "13px", fontWeight: "500", textOutline: "none" },
       },
+    },
+    scatter: {
+      marker: { symbol: "circle", radius: 9, fillColor: t.ink, lineColor: t.pageBg, lineWidth: 2 },
       dataLabels: {
         enabled: true,
         allowOverlap: true,
-        formatter: function () { return this.point.name; },
-        style: {
-          color: t.ink,
-          fontSize: "11px",
-          fontWeight: "500",
-          textOutline: "2px " + t.pageBg,
-        },
-        verticalAlign: "top",
-        y: -18,
+        crop: false,
+        overflow: "allow",
         align: "center",
+        distance: 8,
+        formatter: function () { return this.point.name; },
+        style: { color: t.ink, fontSize: "12px", fontWeight: "600", textOutline: "2.5px " + t.pageBg },
       },
     },
   },
 
-  series: [{
-    name: "Risks",
-    data: scatterData,
-    zIndex: 5,
-  }],
+  series: [
+    ...cellSeries,
+    {
+      type: "scatter",
+      name: "Risks",
+      data: markers.map((p) => ({
+        x: p.x,
+        y: p.y,
+        name: p.name,
+        score: p.score,
+        dataLabels: { verticalAlign: labelBelow(p) ? "top" : "bottom" },
+      })),
+      zIndex: 5,
+    },
+  ],
 });
