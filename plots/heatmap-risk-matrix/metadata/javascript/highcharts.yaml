@@ -2,135 +2,105 @@ library: highcharts
 language: javascript
 specification_id: heatmap-risk-matrix
 created: '2026-06-20T06:05:37Z'
-updated: '2026-06-20T06:27:19Z'
+updated: '2026-12-14T22:49:06Z'
 generated_by: claude-sonnet
-workflow_run: 27861993343
+workflow_run: 49411369124
 issue: 4567
-language_version: 22.22.3
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-risk-matrix/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-risk-matrix/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-risk-matrix/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-risk-matrix/javascript/highcharts/plot-dark.html
-quality_score: 84
+quality_score: 87
 review:
   strengths:
-  - Clever use of Highcharts SVG renderer (chart.renderer.g/rect/text + events.render
-    callback) to build a fully custom 5×5 risk grid without the unavailable heatmap
-    module
-  - Semantic Imprint color mapping for risk zones (green=#009E73 Low, amber=#DDCC77
-    Medium, ochre=#BD8233 High, red=#AE3030 Critical) is on-palette and instantly
-    readable
-  - Deterministic jitter array (JX/JY offsets keyed by cell) prevents overlapping
-    risk markers without any RNG
-  - Color-coded HTML subtitle serves as a compact, well-styled legend; avoids a separate
-    legend box that would clutter the square canvas
-  - Risk score labels in each cell bottom-right corner add useful reference density
-    without competing with the markers
-  - Data labels on scatter markers use textOutline with t.pageBg — ensures readability
-    on all four cell colors in both themes
-  - 'Full spec compliance: 5×5 grid, descriptive axis tick labels (Rare→Almost Certain,
-    Negligible→Catastrophic), labeled jitter markers, and zone legend all present'
-  - Realistic IT-security risk register with 12 risks spanning all four zones provides
-    good feature coverage
-  - Square orientation correctly chosen for symmetric grid; canvas gate passed (2400×2400)
+  - Builds the 5x5 grid as a native stacked column series (pointPadding/groupPadding
+    0, per-point zone colors) instead of drawing cells by hand, so the library owns
+    every cell
+  - Per-point dataLabels place each cell's risk score in its corner, with dark ink
+    on green/amber and light ink on ochre/red cells
+  - Zone legend in the subtitle uses colored swatches with ink text, readable in both
+    themes, and names each range
+  - Risk labels sit clear above their markers with a page-colored text outline, readable
+    on every zone fill in both themes
+  - Deterministic jitter keeps markers that share a cell inside that cell
+  - Native tooltip with name and score in the HTML output
   weaknesses:
-  - 'X-axis title ''Likelihood'' is not clearly visible in either render — with rotation:
-    -30 on tick labels and marginBottom: 95, the axis title may be pushed to the very
-    edge of or outside the visible canvas area; increase marginBottom to 120 or add
-    explicit offset to bring the label into view'
-  - Data Breach and Cyber Attack share cell (3,5) with only 0.18-unit jitter — their
-    name labels ('Cyber Attack' above, 'Data Breach' below) are very close together
-    and appear to touch or lightly overlap at 13px font; consider reducing data label
-    font to 10px for crowded cells or increasing vertical jitter spacing
-  - 'Large empty gap (~90px CSS) between subtitle legend row and top of the colored
-    grid — the subtitle ends around 60px from the top but marginTop: 90 pushes the
-    plot area further down; reduce marginTop to 65 to tighten the composition on the
-    square canvas'
-  - 'Scatter marker fillColor uses t.ink (theme-adaptive: dark in light theme, white
-    in dark theme) — the markers change appearance between themes; for a single-series
-    data indicator consider using a fixed palette color like t.palette[0] (#009E73)
-    or a semi-transparent t.inkSoft to keep the data layer visually stable across
-    themes'
+  - 'Suggestion: write the Critical range in the legend as 20–25, the way the spec''s
+    Notes list it; 17–19 cannot occur as a product, so 17–25 is correct but reads
+    unlike the usual zone table.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct, not pure white. PASS.
-      Chrome: Bold title "heatmap-risk-matrix · javascript · highcharts · anyplot.ai" in dark ink, clearly readable. Subtitle row shows color-coded zone labels (Low/Medium/High/Critical) in Imprint colors, readable. Y-axis title "Impact" visible in dark bold text. Y-axis tick labels (Catastrophic, Major, Moderate, Minor, Negligible) readable. X-axis tick labels (Rare, Unlikely, Possible, Likely, Almost Certain) rotated -30° and readable. X-axis title "Likelihood" is NOT clearly visible in the render — the bottom canvas margin appears to push it out of or to the very edge of the viewable area. Score labels in cell corners are semi-transparent dark text, readable.
-      Data: 5×5 grid cells colored by risk zone — #009E73 green (Low ≤4), #DDCC77 amber (Medium 5–9), #BD8233 ochre (High 10–16), #AE3030 red (Critical 20–25). 12 risk markers as solid dark circles with white ring outline, placed with deterministic jitter; risk name data labels in dark ink with cream text-outline are readable on all cell backgrounds. Data Breach and Cyber Attack in cell (3,5) are close but marginally distinguishable.
-      Legibility verdict: PASS (with caveat: "Likelihood" x-axis title not clearly visible)
+      Background: warm off-white #FAF8F1 around the grid. PASS.
+      Chrome: title 'heatmap-risk-matrix · javascript · highcharts · anyplot.ai' in dark bold ink; subtitle legend row with colored squares and ink text 'Low (1–4)  Medium (5–9)  High (10–16)  Critical (17–25)'; y-axis title 'Impact' with Negligible…Catastrophic bottom to top; x-axis title 'Likelihood' with Rare…Almost Certain left to right. All readable.
+      Data: 5x5 grid of cells separated by 2px page-colored gaps, colored #009E73 (Low), #DDCC77 (Medium), #BD8233 (High), #AE3030 (Critical) along the product diagonal; score number in each cell's bottom-right (dark on green/amber, light on ochre/red). 12 near-black circular markers with light rings, bold name labels above them; Data Breach and Cyber Attack share Possible/Catastrophic with offset markers.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct, not pure black. PASS.
-      Chrome: Title in light ink (#F0EFE8) clearly readable against dark background. Subtitle zone labels retain their Imprint colors and are readable. Y-axis title "Impact" visible in light bold text. Tick labels (both axes) in light inkSoft color, readable against dark background — NO dark-on-dark failures detected. Cell score labels appear as faded light text in corner, readable. Same "Likelihood" x-axis title visibility issue as light render.
-      Data: Cell colors are IDENTICAL to light render — same green/amber/ochre/red zones confirm Imprint palette consistency. Risk markers flip to white circles with dark outlines (t.ink = #F0EFE8 in dark theme), visible against all cell backgrounds. Data labels use light ink with dark page-background text outline — readable on colored cells.
-      Legibility verdict: PASS (with same caveat: "Likelihood" x-axis title not clearly visible; no dark-on-dark failures)
+      Background: warm near-black #1A1A17. PASS.
+      Chrome: title, legend text, axis titles and tick labels in light ink; no dark-on-dark text.
+      Data: cell colors identical to the light render; cell gaps now dark (page color). Markers flip to light ink fill with dark ring; labels in light ink with a dark outline, readable on all fills.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 25
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
         passed: true
-        comment: Title, subtitle, Y-axis labels all clearly readable in both themes.
-          X-axis title 'Likelihood' not clearly visible (may be cut off at bottom
-          margin). Risk name data labels readable on colored cell backgrounds with
-          text outline. Minor crowding of Data Breach/Cyber Attack labels in cell
-          (3,5).
+        comment: Title 22px, axis titles 17px, ticks 14px, marker labels 12px bold
+          with a page-colored outline; cell score numbers switch between dark and
+          light ink per zone. Everything readable in both themes.
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Deterministic jitter prevents most overlap. Data Breach and Cyber
-          Attack in same cell (3,5) have very close labels that touch/lightly overlap.
-          All other markers well-separated.
+        comment: Marker labels sit above their markers without covering them; the
+          two markers sharing the Possible/Catastrophic cell have separate, non-touching
+          labels.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All 12 risk markers clearly visible as solid circles. Background
-          cell colors (green/amber/ochre/red) clearly distinguishable. Score labels
-          visible in cell corners.
+        comment: 12 sparse markers at radius 9 with a page-colored ring stand out
+          on all four zone fills in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Risk zone colors from Imprint palette are distinct under major CVD
-          types. Zone names in legend provide redundant encoding beyond color alone.
+        comment: Zone is carried by color plus the numeric score in every cell and
+          the named legend; no color-only signal.
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 'Square canvas correct for symmetric grid. Canvas gate passed (2400x2400).
-          Notable gap (~90px CSS) between subtitle and top of colored grid due to
-          marginTop: 90. Bottom margin may be insufficient for axis title. Otherwise
-          proportions good.'
+        comment: The 5x5 grid fills the square canvas below a compact title and legend
+          row; nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Y-axis title 'Impact' clearly visible with descriptive tick labels.
-          X-axis title 'Likelihood' not clearly visible in either render — appears
-          to be positioned outside or at the very edge of the visible canvas area.
+        passed: true
+        comment: '''Likelihood'' and ''Impact'' with the descriptive ordinal tick
+          terms; ratings have no unit.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Background transparent (shows t.pageBg = #FAF8F1 light / #1A1A17
-          dark). colors: t.palette set. Risk zone colors are all Imprint palette members:
-          #009E73 (brand green), #DDCC77 (amber anchor), #BD8233 (ochre), #AE3030
-          (matte red). Semantic color mapping appropriate for risk levels. Both themes
-          correct.'
+        comment: 'Semantic exception applied: brand green #009E73 Low, amber anchor
+          #DDCC77 Medium, ochre #BD8233 High, matte red #AE3030 Critical; backgrounds
+          #FAF8F1 / #1A1A17; cell colors identical in both themes.'
     design_excellence:
-      score: 12
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -138,28 +108,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Creative use of SVG renderer for custom risk matrix overlay is above
-          default. Semantic color mapping is intentional. Subtitle legend with colored
-          squares is elegant. Markers are plain dark/white circles — no size variation
-          or additional encoding beyond labels. Default=4, raised to 5 for SVG renderer
-          creativity and semantic palette.
+        comment: 'Beyond baseline: per-zone score-label ink (dark on green/amber,
+          light on ochre/red) and a swatch legend in the subtitle that keeps text
+          in ink while the swatch carries the color.'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: 'No external grid lines (gridLineWidth: 0) — cell borders create
-          clean structure. Animation disabled. Clean chart without unnecessary chrome.
-          Default=2, raised to 3.'
+        comment: Page-colored 2px cell borders act as the grid, flipping with the
+          theme; score numbers tucked into each cell's bottom-right corner, clear
+          of the markers.
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Green-to-red color gradient clearly communicates escalating risk
-          from bottom-left to top-right. Risk name labels on markers enable immediate
-          identification. Score numbers in cells provide quantitative reference. Subtitle
-          legend decodes zone boundaries. Default=2, raised to 4.
+        comment: The per-cell risk score gives every cell a readable value, so the
+          diagonal escalation reads as numbers as well as color.
     spec_compliance:
       score: 15
       max: 15
@@ -169,32 +135,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct risk assessment matrix implementation: 5x5 heatmap grid
-          with scatter overlay for individual risk items.'
+        comment: 'Risk matrix: 5x5 score-colored grid with labeled risk markers.'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All required features present: 5x5 grid colored by risk score, descriptive
-          axis labels (Rare/Unlikely/Possible/Likely/Almost Certain; Negligible/Minor/Moderate/Major/Catastrophic),
-          labeled jitter markers, risk scores in cells, zone legend (Low/Medium/High/Critical
-          with score ranges).'
+        comment: 'All Notes met: green-yellow-orange-red by score, descriptive axis
+          terms in order, labeled markers jittered inside their cell, zone legend,
+          delineated cells.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=Likelihood (1-5), Y=Impact (1-5), cell background colored by likelihood
-          x impact product. All 12 risk items plotted at correct positions.
+        comment: Likelihood on x, impact on y, every marker in its own cell; the shared-cell
+          offset is the jitter the Notes ask for.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title is 'heatmap-risk-matrix · javascript · highcharts · anyplot.ai'
-          — correct format. Zone legend provided via color-coded HTML subtitle with
-          Low/Medium/High/Critical labels and score ranges.
+        comment: Title in the mandated format; the zone legend names Low/Medium/High/Critical
+          with ranges matching the cell colors.
     data_quality:
       score: 15
       max: 15
@@ -204,65 +167,59 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 12 risks span all four zones (Low, Medium, High, Critical). Multiple
-          risks share cells to demonstrate jitter. Full 5x5 grid with all cells colored.
+        comment: 12 risks across all four zones, one shared cell demonstrating jitter,
+          empty cells present.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: IT security risk register is a canonical real-world use case. Risk
-          names (Data Breach, Cyber Attack, Server Outage, Compliance Gap, etc.) are
-          authentic and neutral.
+        comment: Plausible IT/project risk register (Data Breach, Vendor Default,
+          Scope Creep).
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Standard 1-5 likelihood and impact scales with named levels match
-          ISO 31000 / enterprise risk management conventions.
+        comment: Ratings 1-5; checked cell scores equal likelihood x impact (e.g.
+          4x4=16 High, 5x4=20 Critical, 1x5=5 Medium).
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Two helper functions (riskColor, drawCells) justified by SVG renderer
-          approach for custom cells. Code is otherwise flat and readable. Minor deduction
-          for functions in an otherwise flat-script context.
+        comment: Top-to-bottom script; zoneOf and labelBelow are short helpers above
+          first use.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: All data hard-coded. Jitter offsets are deterministic arrays. No
-          RNG.
+        comment: Hard-coded data, fixed offsets, no RNG.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only Highcharts global and window.ANYPLOT_TOKENS used. No unnecessary
-          imports.
+        comment: Only the Highcharts global and the tokens.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for the task. SVG renderer pattern is clean.
-          No fake interactivity (tooltip is real Highcharts tooltip for HTML export).
+        comment: Appropriate complexity; no fake UI.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Harness handles plot-{THEME}.png + plot-{THEME}.html output. Correct
-          animation: false set. credits disabled.'
+        comment: 'Renders into #container, animation disabled, harness writes plot-{theme}.png/html.'
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -270,27 +227,33 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: SVG renderer API (chart.renderer.g, rect, text, css, add) used correctly.
-          events.render callback for cell redraws is the idiomatic Highcharts pattern.
-          Tooltip formatter, dataLabels, and plotOptions all properly configured.
+        comment: Grid built as a native stacked column series with zero padding and
+          per-point colors and dataLabel styles, scatter overlay for risks, palette.colorScheme
+          pinned.
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: Clever workaround using scatter + SVG renderer instead of the unavailable
-          heatmap module — correctly noted in library rules. Uses chart._riskGroup.destroy()
-          pattern for clean re-render. Demonstrates deep Highcharts renderer knowledge.
+        passed: false
+        comment: Stacked columns as heatmap cells (heatmap module unavailable) with
+          per-point dataLabels; native tooltip with pointFormatter in the HTML.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-14T22:45:05Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - custom-legend
+  - manual-ticks
+  - layer-composition
+  - hover-tooltips
   - html-export
   patterns:
   - data-generation
   - matrix-construction
-  - iteration-over-groups
   dataprep: []
   styling:
-  - publication-ready
+  - grid-styling
+  - minimal-chrome
