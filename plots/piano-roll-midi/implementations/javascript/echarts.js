@@ -1,43 +1,56 @@
 // anyplot.ai
 // piano-roll-midi: MIDI Piano Roll Visualization
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 87/100 | Updated: 2026-12-12
+// Quality: 86/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: C major composition — melody + triads, 4 measures (16 beats) ---
-// [start_beat, duration_beats, midi_pitch, velocity]
-const notes = [
+// Constants
+const BEATS_PER_MEASURE = 4; // 4/4 time: one measure line every four beats
+const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+const BLACK_KEYS = [1, 3, 6, 8, 10]; // pitch classes of the black keys
+
+// Columns: set these to your data's column names
+const START = 'Measure'; // role: start
+const DURATION = 'Duration (beats)'; // role: duration
+const PITCH = 'Pitch'; // role: pitch
+const VELOCITY = 'Velocity'; // role: velocity
+
+// Data: C major composition — melody + triads, 4 measures (16 beats); replace with your own notes, one object per row
+const data = [
   // Melody (measures 1–2): ascending scale then descent
-  [0.0, 0.5, 72, 88],  [0.5, 0.5, 74, 78],
-  [1.0, 0.5, 76, 96],  [1.5, 0.5, 74, 74],
+  [0.0, 0.5, 72, 88], [0.5, 0.5, 74, 78],
+  [1.0, 0.5, 76, 96], [1.5, 0.5, 74, 74],
   [2.0, 1.0, 72, 102], [3.0, 0.5, 71, 68],
   [3.5, 0.5, 69, 62],
-  [4.0, 0.5, 67, 84],  [4.5, 0.5, 69, 78],
-  [5.0, 0.5, 71, 91],  [5.5, 0.5, 72, 97],
+  [4.0, 0.5, 67, 84], [4.5, 0.5, 69, 78],
+  [5.0, 0.5, 71, 91], [5.5, 0.5, 72, 97],
   [6.0, 1.0, 74, 104], [7.0, 1.0, 72, 85],
   // Block chords (measure 3): C major then D minor
-  [8.0, 2.0,  60, 78],  [8.0, 2.0,  64, 73],  [8.0, 2.0,  67, 68],
-  [10.0, 2.0, 62, 80],  [10.0, 2.0, 65, 75],  [10.0, 2.0, 69, 70],
+  [8.0, 2.0, 60, 78], [8.0, 2.0, 64, 73], [8.0, 2.0, 67, 68],
+  [10.0, 2.0, 62, 80], [10.0, 2.0, 65, 75], [10.0, 2.0, 69, 70],
   // Final cadence (measure 4)
   [12.0, 0.5, 72, 112], [12.5, 0.5, 71, 94],
-  [13.0, 0.5, 69, 84],  [13.5, 0.5, 67, 72],
+  [13.0, 0.5, 69, 84], [13.5, 0.5, 67, 72],
   [14.0, 2.0, 60, 104],
-];
+].map(([start, duration, pitch, velocity]) => ({
+  [START]: start,
+  [DURATION]: duration,
+  [PITCH]: pitch,
+  [VELOCITY]: velocity,
+}));
 
-const TOTAL_BEATS = 16;
-const allPitches = notes.map(n => n[2]);
-const minPitch = Math.min(...allPitches) - 1;  // 59 = B3
-const maxPitch = Math.max(...allPitches) + 1;  // 77 = F5
-
-const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+// Plot: reads only data and the constants above
+const totalBeats = Math.ceil(Math.max(...data.map((d) => d[START] + d[DURATION])) / BEATS_PER_MEASURE) * BEATS_PER_MEASURE;
+const minPitch = Math.min(...data.map((d) => d[PITCH])) - 1; // one semitone margin
+const maxPitch = Math.max(...data.map((d) => d[PITCH])) + 1;
 
 function noteName(midi) {
   return NOTE_NAMES[midi % 12] + (Math.floor(midi / 12) - 1);
 }
 
 function isBlackKey(midi) {
-  return [1, 3, 6, 8, 10].includes(midi % 12);
+  return BLACK_KEYS.includes(midi % 12);
 }
 
 // Imprint marks ramp (t.seqMarks stops), sampled at a normalised value 0..1
@@ -52,7 +65,7 @@ function rampAt(v) {
 }
 
 // Velocity spans the data's own range so the whole ramp is used
-const velocities = notes.map(n => n[3]);
+const velocities = data.map((d) => d[VELOCITY]);
 const minVel = Math.min(...velocities);
 const maxVel = Math.max(...velocities);
 const velColor = vel => rampAt((vel - minVel) / (maxVel - minVel));
@@ -71,7 +84,7 @@ for (let p = minPitch; p <= maxPitch; p++) {
 function renderBgItem(params, api) {
   const pitch = api.value(0);
   const tl = api.coord([0, pitch + 0.5]);
-  const br = api.coord([TOTAL_BEATS, pitch - 0.5]);
+  const br = api.coord([totalBeats, pitch - 0.5]);
   return {
     type: 'rect',
     shape: { x: tl[0], y: tl[1], width: br[0] - tl[0], height: br[1] - tl[1] },
@@ -106,10 +119,8 @@ function renderNoteItem(params, api) {
   };
 }
 
-// --- Init -------------------------------------------------------------------
 const chart = echarts.init(document.getElementById('container'));
 
-// --- Option -----------------------------------------------------------------
 chart.setOption({
   animation: false,
   color: t.palette,
@@ -127,10 +138,10 @@ chart.setOption({
   xAxis: {
     type: 'value',
     min: 0,
-    max: TOTAL_BEATS,
-    interval: 4,
-    minorTick: { show: true, splitNumber: 4 },
-    name: 'Measure',
+    max: totalBeats,
+    interval: BEATS_PER_MEASURE,
+    minorTick: { show: true, splitNumber: BEATS_PER_MEASURE },
+    name: START,
     nameLocation: 'middle',
     nameGap: 52,
     nameTextStyle: { color: t.ink, fontSize: 20 },
@@ -138,7 +149,7 @@ chart.setOption({
       color: t.inkSoft,
       fontSize: 16,
       // Label each measure start: M1 … M5
-      formatter: val => val <= TOTAL_BEATS ? `M${val / 4 + 1}` : '',
+      formatter: val => val <= totalBeats ? `M${val / BEATS_PER_MEASURE + 1}` : '',
     },
     axisLine: { lineStyle: { color: t.inkSoft } },
     // Strong lines at measure boundaries
@@ -158,7 +169,7 @@ chart.setOption({
     min: minPitch,
     max: maxPitch,
     interval: 1,
-    name: 'Pitch',
+    name: PITCH,
     nameLocation: 'middle',
     nameGap: 76,
     nameTextStyle: { color: t.ink, fontSize: 20 },
@@ -183,7 +194,7 @@ chart.setOption({
     {
       type: 'text',
       right: 22, top: 86,
-      style: { text: 'Velocity', fill: t.ink, fontSize: 16, fontWeight: 'bold' },
+      style: { text: VELOCITY, fill: t.ink, fontSize: 16, fontWeight: 'bold' },
     },
     {
       type: 'text',
@@ -223,7 +234,7 @@ chart.setOption({
     {
       type: 'custom',
       renderItem: renderNoteItem,
-      data: notes,
+      data: data.map((d) => [d[START], d[DURATION], d[PITCH], d[VELOCITY]]),
       encode: { x: [0], y: 2 },
       z: 2,
     },

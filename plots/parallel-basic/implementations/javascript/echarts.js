@@ -1,18 +1,13 @@
 // anyplot.ai
 // parallel-basic: Basic Parallel Coordinates Plot
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 82/100 | Updated: 2026-12-13
+// Quality: 83/100 | Updated: 2026-12-13
 
 const t = window.ANYPLOT_TOKENS;
 
 // Columns: set these to your data's column names
 const OPTIMIZER = "Optimizer"; // role: category
-const LEARNING_RATE = "Learning Rate"; // role: dimension_
-const BATCH_SIZE = "Batch Size"; // role: dimension_
-const DROPOUT = "Dropout Rate"; // role: dimension_
-const HIDDEN = "Hidden Units"; // role: dimension_
-const ACCURACY = "Val Accuracy (%)"; // role: dimension_
-const DIMENSIONS = [LEARNING_RATE, BATCH_SIZE, DROPOUT, HIDDEN, ACCURACY];
+const DIMENSIONS = ["Learning Rate", "Batch Size", "Dropout Rate", "Hidden Units", "Val Accuracy (%)"]; // role: dimension_
 
 // Tiny fixed-seed LCG — the browser has no seeded RNG.
 function lcg(seed) {
@@ -25,6 +20,7 @@ function lcg(seed) {
 
 // Data: ML hyperparameter search runs, grouped by optimizer
 const rand = lcg(42);
+const [LEARNING_RATE, BATCH_SIZE, DROPOUT, HIDDEN, ACCURACY] = DIMENSIONS;
 const data = [["Adam", 4.5], ["RMSprop", 2], ["SGD", 0]].flatMap(([optimizer, bonus]) =>
   Array.from({ length: 16 }, () => {
     const learningRate = Math.pow(10, -4 + rand() * 3);
@@ -52,14 +48,27 @@ const data = [["Adam", 4.5], ["RMSprop", 2], ["SGD", 0]].flatMap(([optimizer, bo
 // Plot: reads only data and the constants above
 const optimizers = [...new Set(data.map((d) => d[OPTIMIZER]))];
 const column = (name) => data.map((d) => d[name]).filter((v) => v != null);
-const lrLo = Math.pow(10, Math.floor(Math.log10(Math.min(...column(LEARNING_RATE)))));
-const lrHi = Math.pow(10, Math.ceil(Math.log10(Math.max(...column(LEARNING_RATE)))));
-
-// --- Chart -------------------------------------------------------------------
-const axisNameStyle = { color: t.ink, fontSize: 15 };
-const axisLabelStyle = { color: t.inkSoft, fontSize: 13 };
+const axisNameStyle = { color: t.ink, fontSize: 16 };
+const axisLabelStyle = { color: t.inkSoft, fontSize: 14 };
 const axisLineStyle = { lineStyle: { color: t.inkSoft } };
 
+// A dimension spanning two or more decades gets a log axis; the others fit their own data
+const axisFor = (name) => {
+  const values = column(name);
+  const lo = Math.min(...values);
+  const hi = Math.max(...values);
+  if (lo > 0 && hi / lo >= 100) {
+    return {
+      type: "log",
+      min: Math.pow(10, Math.floor(Math.log10(lo))),
+      max: Math.pow(10, Math.ceil(Math.log10(hi))),
+      axisLabel: { ...axisLabelStyle, formatter: (v) => v.toExponential(0) },
+    };
+  }
+  return { scale: true, axisLabel: axisLabelStyle };
+};
+
+// --- Chart -------------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 chart.setOption({
   animation: false,
@@ -83,11 +92,8 @@ chart.setOption({
     dim,
     name,
     nameTextStyle: axisNameStyle,
-    axisLabel: { ...axisLabelStyle, ...(name === LEARNING_RATE && { formatter: (v) => v.toExponential(0) }) },
     axisLine: axisLineStyle,
-    ...(name === LEARNING_RATE && { type: "log", min: lrLo, max: lrHi }),
-    ...(name === ACCURACY && { min: Math.floor(Math.min(...column(ACCURACY)) / 10) * 10, max: Math.ceil(Math.max(...column(ACCURACY)) / 10) * 10 }),
-    ...(name === HIDDEN && { min: 0, max: Math.ceil(Math.max(...column(HIDDEN)) / 100) * 100 }),
+    ...axisFor(name),
   })),
   parallel: {
     left: 110,
