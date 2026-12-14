@@ -12,54 +12,61 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/subplot-g
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/subplot-grid/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/subplot-grid/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/subplot-grid/javascript/echarts/plot-dark.html
-quality_score: 82
+quality_score: 81
 review:
   strengths:
-  - Clean 2x2 subplot-grid layout with four genuinely different chart types (line,
-    bar, histogram, scatter) sharing a coherent financial-dashboard narrative
-  - Top row (price/volume) shares x-axis date domain and column width for direct visual
-    comparison, while the bottom row correctly uses independent axes for unrelated
-    domains (return bins vs. volume) per the spec's shared/independent axes requirement
-  - 'Correct Imprint palette usage: brand green first, theme-correct chrome in both
-    renders, identical data colors across light/dark'
-  - Thoughtful, well-justified semantic color exception (finance profit/loss green/red)
-    that is redundant with x-axis position rather than being the sole signal
-  - Deterministic Mulberry32-seeded data generation, formatted axis labels ($, M,
-    %), and clean KISS script structure with no dead imports
+  - Four distinct plot types (line, bar, histogram, scatter) in one 2x2 grid that
+    read as related views of one trading window
+  - All four coordinate systems live in one ECharts instance through the grid array
+    and gridIndex/xAxisIndex/yAxisIndex binding, with cell titles as a positioned
+    title array
+  - Top row shares the date domain and column width so price and volume line up day
+    for day; the bottom row keeps independent axes for unrelated domains
+  - Histogram bins colored by sign with the finance gain/loss convention, redundant
+    with position so it never is the sole signal
+  - 'Theme tokens threaded through every text and axis element: all text readable
+    in both renders, identical data colors across themes'
+  - Seeded mulberry32 generator gives deterministic data
   weaknesses:
-  - 'The ''Period high'' markPoint on the price line and the ''Peak volume'' markPoint
-    on the volume bars never render — verified by pixel-sampling both PNGs (no white
-    label pixels anywhere near the price peak at ~1/2 or the 2.6M volume spikes in
-    either theme). The code and comments describe these as intentional highlight features
-    but they are 100% invisible; investigate whether `animation: false` combined with
-    markPoint''s default enter-animation is suppressing them entirely, or fix/remove
-    the dead config.'
-  - The intended 'guide the viewer to the peak' storytelling device is absent because
-    of the broken markPoints, leaving the four panels informative but without the
-    emphasis the code clearly intended to add.
-  - Main title occupies only ~28% of canvas width, noticeably smaller than the other
-    panel titles suggest is available — consider a modest size bump for better top-of-canvas
-    balance (soft/cosmetic, not a hard violation).
-  - '''Shared axes'' between the top-row price and volume charts is only implicit
-    (same date categories, same column width) — no visual cue (e.g. aligned gridlines,
-    shared crosshair) makes that relationship explicit to a casual viewer.'
+  - 'VQ-01 (both): tick labels at 13 px and axis titles at 14 px sit below the ECharts
+    references (ticks 14 px, axis titles 16 px) → 14 px ticks (+1 px) and 16 px axis
+    titles (+2 px). Likely cause: axisLabel fontSize: 13 and nameTextStyle fontSize:
+    14 on every axis.'
+  - 'VQ-05, SC-02 (both): the plot areas do not line up along the columns (C2): the
+    bottom-left plot area starts about 30 px (source) left of the top-left one, and
+    the scatter''s x-axis sits about 25 px lower than the histogram''s → plot areas
+    aligned along rows and columns (0 px offset). Likely cause: containLabel: true
+    on each grid sizes every plot area by its own tick-label width and axis-name height;
+    fixed left/bottom offsets without containLabel would align them.'
+  - 'VQ-06, SC-02 (both): axes lack axis titles (C4): the histogram''s y-axis (count
+    of days), the scatter''s y-axis (daily return) and the top-row date x-axes have
+    none, so those cells cannot be read alone → a name on each of these axes. Likely
+    cause: the yAxis entries and the first two xAxis entries set no name.'
+  - 'SC-03 (both): the histogram''s category ticks print each bin''s rounded left
+    edge (e.g. "0.0", "-0.4") centred under its bar, while the bin edges are not round
+    (width = data range / 10), so a bar reads as centred on the value it starts at
+    → tick values that match the bar positions (bin ranges or centres, or a value
+    axis with bars spanning their edges). Likely cause: binLabels = (minReturn + i
+    * binWidth).toFixed(1) on a category axis.'
+  - 'CQ-04 (code): the ''Period high'' and ''Peak volume'' markPoint blocks (lines
+    191-209) render nothing in either theme, so about 20 lines of configuration have
+    no effect → remove them, or make them render. Likely cause: symbolOffset [22,
+    "-45%"] and the max-type markPoint config not producing a visible pin.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (~#FAF8F1), consistent across the full 3200x1800 canvas including behind all four subplot cells.
-      Chrome: Main title "subplot-grid · javascript · echarts · anyplot.ai" in dark ink, centered top. Each of the 4 cells has its own left-aligned dark-ink subtitle ("Closing Price ($)", "Daily Volume", "Daily Returns Distribution", "Volume vs. Return"). Axis tick labels are medium-gray, gridlines are faint gray horizontal lines. All text is clearly readable against the light background — no light-on-light issues found.
-      Data: Top-left is a green (#009E73) line with a light green area fill tracing a stock's closing price over ~60 trading days ($135-$153 range). Top-right is a blue/indigo bar chart of daily trading volume (0-3.0M). Bottom-left is a 10-bin histogram of daily returns, colored red for negative bins and green for positive bins (finance semantic convention, redundant with x-axis position). Bottom-right is a cyan scatter of volume vs. return. First series color is confirmed #009E73 green.
-      Verified defect: pixel-sampled the region around the price-line peak (~1/2, ~$152.7) and the two >2.5M volume bars for pure-white (255,255,255) pixels, which the code's markPoint label color (`#fff`) would produce — zero found in either region. The "Period high" and "Peak volume" markPoint annotations configured in the code do not render at all.
-      Legibility verdict: PASS (all chrome text legible; the missing markPoints are a content/feature bug, not a legibility issue)
+      Background: warm off-white, matching #FAF8F1, across the whole 3200x1800 canvas.
+      Chrome: centred title "subplot-grid · javascript · echarts · anyplot.ai" in dark ink; four left-aligned cell titles ("Closing Price ($)", "Daily Volume", "Daily Returns Distribution", "Volume vs. Return"); gray tick labels ($135-$153, 0.0M-3.0M, 0-10, -2 %-2 %, date ticks 1/2..2/21, rotated bin labels); bottom-row axis titles "Daily return (%)" and "Volume (M)". Subtle gray grid. All readable.
+      Data: top-left #009E73 price line with a faint green area fill; top-right blue volume bars; bottom-left 10-bin histogram, red bins below zero and green bins from 0.0 up; bottom-right cyan scatter of 60 points, volume against return, with a zero line.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (~#1A1A17), consistent across the canvas.
-      Chrome: Same title and subtitle text now rendered in light ink (near-white/off-white), clearly legible against the dark background — no dark-on-dark failures found anywhere (title, subtitles, tick labels, axis names all readable). Gridlines are faint light-gray, correctly inverted from the light theme.
-      Data: Identical colors to the light render — green price line/area, blue volume bars, red/green histogram bins, cyan scatter dots — confirming data colors are theme-invariant as required. Brand green #009E73 remains clearly visible against the dark surface.
-      Verified defect: same pixel-sampling method applied to the dark render's price-peak and volume-peak regions — zero pure-white pixels found, confirming the markPoint labels are absent in this theme too (consistent failure, not theme-specific).
-      Legibility verdict: PASS (all rendered chrome/text readable; markPoint absence is a rendering bug affecting both themes equally, not a dark-mode-specific legibility problem)
+      Background: warm near-black, matching #1A1A17.
+      Chrome: title, cell titles, ticks and axis titles in light ink, all readable; no dark-on-dark text. Grid lines subtle light gray.
+      Data: same colors as the light render (green line, blue bars, red/green bins, cyan dots); brand green clearly visible. No pin or peak marker appears on either top cell.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 27
       max: 30
       items:
       - id: VQ-01
@@ -67,50 +74,52 @@ review:
         score: 7
         max: 8
         passed: true
-        comment: All titles/axis/tick labels readable in both themes at explicit font
-          sizes; no dark-on-dark or light-on-light issues
+        comment: All text readable in both themes; tick labels at 13 px and axis titles
+          at 14 px sit below the ECharts references of 14 and 16 px (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text or element collisions across any of the 4 cells
+        comment: No text collides with text or data in any of the four cells
       - id: VQ-03
         name: Element Visibility
-        score: 3
+        score: 6
         max: 6
-        passed: false
-        comment: Line/bar/scatter marks are well-sized, but the 'Period high' and
-          'Peak volume' markPoint annotations are completely invisible in both renders
-          (pixel-verified)
+        passed: true
+        comment: 3 px line, 10 px bars, 34 px histogram bars and 12 px scatter dots
+          at 0.8 opacity suit their densities
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red/green histogram bins are redundant with x-axis sign position,
-          not the sole signal; good contrast throughout
+        comment: Red/green histogram bins are redundant with their position left or
+          right of zero
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Correct 3200x1800 canvas, no cutoff, well-balanced 2x2 grid spacing
+        comment: Plot areas do not line up along the columns and the bottom row's
+          x-axes sit at different heights (defect line, C2)
       - id: VQ-06
         name: Axis Labels & Title
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Units included ($, M, %), descriptive axis names on bottom row
+        passed: false
+        comment: Bottom-row x-axes titled with units; histogram y (count), scatter
+          y (daily return) and the top-row date axes carry no axis title (defect line,
+          C4)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Brand green first series, correct theme-adaptive backgrounds, identical
-          data colors across themes
+        comment: 'First series #009E73, Imprint positions for the other cells, finance
+          gain/loss semantic exception, theme-correct backgrounds'
     design_excellence:
-      score: 12
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -118,23 +127,26 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Formatted currency/volume/percent axes, area fill, coherent dashboard
-          concept beyond generic defaults
+        comment: Left-aligned 17 px cell titles under a 22 px figure title form a
+          clear hierarchy; $, M and % tick formatters
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Minimal chrome, subtle gridlines, no legend clutter, generous whitespace
+        comment: 'Grid density chosen per cell: horizontal lines only for the time
+          series and bars, a full grid for the scatter; soft area fill under the price
+          line'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Coherent price->volume->distribution->correlation narrative, undercut
-          by the non-rendering peak-highlight annotations
+        comment: Histogram bins split into loss (red) and gain (green), so the return
+          distribution reads at a glance; the four cells tell one price-volume-return
+          story
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -142,50 +154,53 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 2x2 subplot grid with 4 distinct chart types
+        comment: 2x2 subplot grid with line, bar, histogram and scatter cells
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Configurable grid, mixed shared/independent axes, distinct type per
-          cell, per-cell titles, consistent spacing
+        comment: Grid, mixed plot types, shared top-row date domain, per-cell titles
+          present; C4 (axis titles on independent axes) and C2 (plot areas aligned)
+          only partly met (defect lines)
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
         passed: true
-        comment: Correct x/y mapping in every cell, full data range shown
+        comment: Histogram ticks show each bin's rounded left edge centred under its
+          bar (defect line); other cells map correctly
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format; no legend needed given single-series-per-cell
-          design
+        comment: Mandated title format; one series per cell, no legend needed (N/A)
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Covers mixed plot types and axis sharing, though the shared-axis
-          relationship is only implicit
+        comment: Four plot types, a shared date axis pair and independent axes in
+          the bottom row
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral synthetic stock dataset
+        comment: 'Neutral financial dashboard: price, volume and daily returns over
+          60 days'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Sensible price/volume/return ranges for the domain
+        comment: 'Checked: price $136-153, volume 0.6-2.6M, returns within +/-2 %,
+          histogram counts sum to 60; no check values in the spec'
     code_quality:
       score: 9
       max: 10
@@ -195,32 +210,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions/classes
+        comment: Flat Columns -> Data -> Plot script; mulberry32 is the allowed seeded
+          generator
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seeded Mulberry32 PRNG
+        comment: mulberry32(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports; echarts global only
+        comment: Uses only the echarts global
       - id: CQ-04
         name: Code Elegance
         score: 1
         max: 2
         passed: false
-        comment: Ships a markPoint block that never visually manifests — dead-in-practice
-          feature code
+        comment: 'The ''Period high'' and ''Peak volume'' markPoint blocks (lines
+          191-209) draw nothing in either render: dead configuration (defect line)'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation:false, no explicit size/devicePixelRatio
+        comment: Mount-node contract, animation:false, no explicit size or devicePixelRatio
     library_mastery:
       score: 6
       max: 10
@@ -230,15 +246,23 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Proper multi-grid/multi-axis indexing, containLabel, formatter functions
+        comment: Multiple grid entries with gridIndex/xAxisIndex/yAxisIndex binding,
+          containLabel, formatter strings and functions, per-item itemStyle
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: Attempted markPoint highlight is a distinctive touch but never renders,
-          undermining the credit
+        passed: true
+        comment: Four coordinate systems hosted in one ECharts instance through the
+          grid array, with title as an array of positioned cell titles
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  last_kept:
+    pr: 21227
+    code: no_visible_improvement
+    note: '#21227 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques:
