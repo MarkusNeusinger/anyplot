@@ -2,61 +2,69 @@ library: echarts
 language: javascript
 specification_id: stereonet-equal-area
 created: '2026-06-16T21:39:15Z'
-updated: '2026-06-16T21:43:35Z'
-generated_by: claude-opus
-workflow_run: 27649476267
+updated: '2026-12-14T18:11:15Z'
+generated_by: claude-sonnet
+workflow_run: 49355681029
 issue: 4576
-language_version: 22.22.3
-library_version: 5.5.1
+language_version: 22.23.5
+library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/stereonet-equal-area/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/stereonet-equal-area/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/stereonet-equal-area/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/stereonet-equal-area/javascript/echarts/plot-dark.html
-quality_score: 90
+quality_score: 80
 review:
   strengths:
-  - Builds a complete Schmidt lower-hemisphere equal-area stereonet from scratch on
-    a hidden cartesian2d grid using ECharts custom-series renderItem — equal-area
-    net (meridians + small circles every 10 deg), primitive circle, perimeter ticks,
-    cardinal N/E/S/W labels and a North arrow, all idiomatic ECharts.
-  - 'Covers every spec feature: poles to planes as scatter colored by feature_type
-    with a legend, mean great circles per feature, and Kamb-style Gaussian KDE density
-    contours rendered via marching squares.'
-  - 'Correct palette discipline: Bedding=#009E73 (brand green first), Joint sets use
-    canonical lavender/blue, Fault uses the semantic matte-red anchor (#AE3030) for
-    a hazard role, and density contours use imprint_seq (green->blue) — no disallowed
-    colormaps.'
-  - 'Theme chrome is correct in both renders: warm off-white #FAF8F1 (light) and warm
-    near-black #1A1A17 (dark); data colors identical across themes, only chrome flips.
-    All text (title, subtitle, legend, cardinals) is readable in both.'
-  - Deterministic LCG+Box-Muller data generation with realistic structural-geology
-    context (bedding, two joint sets, fault) and plausible strike/dip distributions;
-    correct square 2400x2400 canvas.
+  - Builds the Schmidt lower-hemisphere equal-area projection on a hidden cartesian2d
+    grid with ECharts custom-series renderItem and api.coord, layered by z under scatter
+    pole series
+  - Poles land at their true projected positions (checked for Bedding and Joint set
+    1), steep-plane poles near the rim and gentle ones near the center
+  - Bold N with a north arrow, 10-degree perimeter ticks graded by length, and a subtle
+    net grid behind the data
+  - Feature types in Imprint order with the Fault on the semantic red anchor; one
+    scatter series per type drives the legend
+  - Theme chrome correct in both renders; seeded, realistic structural-geology data
   weaknesses:
-  - The imprint_seq density-contour colors (green->blue) partially collide perceptually
-    with the categorical Bedding green and Joint-set-2 blue, and with the green/blue
-    mean great circles — in dense regions a reader could momentarily confuse a contour
-    ring with a series element. Consider rendering the contours in a single muted
-    neutral, or reducing their opacity, to keep poles vs density vs great-circles
-    cleanly separated.
-  - The legend only identifies the four feature_type point series; it does not explain
-    the concentric density contours or the colored mean great-circle arcs. The subtitle
-    mentions them, but a small annotation or secondary legend entry would make the
-    encoding fully self-explanatory.
-  - Several geometry/math helper functions are defined (vecToXY, poleVec, greatCircleArc,
-    etc.); these are genuinely needed for a from-scratch projection so it is justified,
-    but it is a mild departure from the KISS no-functions guideline.
+  - 'SC-03, SC-02 (both): every mean great circle stops at its dip line inside the
+    net (e.g. the Fault arc ends near the center, the Joint set 1 arc starts near
+    the center) instead of running to the other end of its strike on the primitive
+    → draw the full lower-hemisphere half-circle. Likely cause: greatCircleArc() sweeps
+    phi over [-pi/2, pi/2] and drops D<0, leaving a quarter circle; sweep phi over
+    [0, pi] (with v pointing down) instead.'
+  - 'SC-02 (both): the equal-area net is lopsided — meridians fan from N only on the
+    east side and from S only on the west side, so the net grid is half drawn (C1)
+    → full meridians from N to S on both sides. Likely cause: the same quarter-circle
+    greatCircleArc() used for netLines.'
+  - 'SC-02 (both): only one mean great circle per feature type is drawn, not a great
+    circle for each plane as the Notes and C2 ask → draw each plane''s arc thin and
+    translucent in its feature color. Likely cause: meanCircles built from s.mean
+    only.'
+  - 'SC-02 (light): the lowest density contour is #009E73, the Bedding series color,
+    so contours are not distinguishable from the feature-type colors (C5) → start
+    the contour levels further along the ramp. Likely cause: rampAt(t.seqMarks, 0)
+    for the first level.'
+  - 'SC-04 (both): the density contour colors/levels carry no key or level labels,
+    so a reader cannot read the density they encode → label the levels or add a contour
+    key. Likely cause: the contour custom series has no legend entry or labels.'
+  - 'VQ-05 (both): the net spans only about 65% of the canvas width with a wide empty
+    band below S and the legend stranded far top-left → enlarge the net (about +10%
+    diameter). Likely cause: axis range ±1.18 plus grid margins top 160 / bottom 120.'
+  - 'CQ-04 (code): polylineChildren() (lines 233-244) is never called → delete it.
+    Likely cause: a renderer helper that was replaced by the inline renderItems.'
+  - 'Suggestion: switch the Gaussian KDE in the projection plane to a true Kamb count
+    on the sphere with significance levels.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white (~#FAF8F1), correct light surface, not pure white.
-      Chrome: bold dark title "stereonet-equal-area · javascript · echarts · anyplot.ai" with a gray subtitle; top-left vertical legend (Bedding=green, Joint set 1=lavender, Joint set 2=blue, Fault=red) all readable; cardinal N/E/S/W labels (N bold with a north arrow) and subtle gray equal-area net grid with 10-deg perimeter ticks. All text clearly readable against the light background.
-      Data: scatter poles colored by feature type (Bedding #009E73 green, Joint set 1 lavender, Joint set 2 blue, Fault matte-red), concentric Kamb density contours in green->blue (imprint_seq) over each cluster, and colored mean great-circle arcs. First series is #009E73.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'stereonet-equal-area · javascript · echarts · anyplot.ai' with gray subtitle; vertical legend top-left (Bedding, Joint set 1, Joint set 2, Fault); bold N with a black north arrow, E/S/W in ink-soft; dark primitive circle with 10-degree ticks; light-gray net grid. All text readable.
+      Data: Bedding #009E73 poles NW of center, Joint set 1 lavender near the NNE rim, Joint set 2 blue in the SE, Fault red in the SW; density contours on the light marks ramp (green -> navy -> dark purple, thicker toward the cores); four colored mean great-circle arcs that each stop inside the net. Net meridians only fan on one side of N and S. First series is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black (~#1A1A17), correct dark surface, not pure black.
-      Chrome: light title/subtitle, same legend with light text, N/E/S/W and north arrow visible, subtle net grid. No dark-on-dark issues — all text legible.
-      Data: identical data colors to the light render (only chrome flipped). Density contours, poles, and great circles in the same Imprint hues.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: light title/subtitle, legend and cardinal labels, light north arrow and primitive circle, dim gray net. No dark-on-dark text.
+      Data: categorical pole and arc colors identical to the light render; contours switch to the dark marks stops (olive -> green -> pale lavender-blue). Same truncated arcs and lopsided net.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -65,72 +73,78 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title 22px, legend 17px, cardinals 20-26px; readable both themes.
+        comment: Title 22px bold, legend 17px, cardinals 20-26px; all readable in
+          both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text or element collisions.
+        comment: No text collisions; arcs crossing clusters are permitted by the spec
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: symbolSize 14 prominent for sparse (~111) points; contours visible.
+        comment: Poles at symbolSize 14 with a page-colored outline suit ~111 points;
+          contours and arcs visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: CVD-safe Imprint palette; red used semantically for fault.
+        comment: Imprint categorical hues, red used semantically for faults, not the
+          only signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Square 2400x2400, centered net, nothing clipped.
+        passed: false
+        comment: Net fills only about 65% of the canvas width, with a wide empty band
+          below and a legend stranded in the corner (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No traditional axes (hidden); descriptive title+subtitle, cardinal
-          orientation labels.
+        comment: N/E/S/W labels and a descriptive subtitle; no cartesian axes needed
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73; imprint_seq for density; correct theme backgrounds.'
+        comment: 'First series #009E73, Fault on the semantic red; contours use t.seqMarks
+          with the theme''s marks stops; correct backgrounds'
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Layered z-order, north arrow, subtitle, semantic color — polished.
+        passed: false
+        comment: Bold N with a north arrow above lighter E/S/W, and a subtitle hierarchy,
+          go beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Axes hidden, subtle net grid, generous whitespace.
+        passed: false
+        comment: Perimeter ticks graded by length (10/30/90 degrees) and a z-ordered
+          net-contour-circle-pole stack
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: Density clusters give focal points; encoding of contours/circles
-          not fully self-explanatory.
+        passed: false
+        comment: Contour stroke width grows with density level, so the cluster cores
+          read as focal points
     spec_compliance:
-      score: 15
+      score: 10
       max: 15
       items:
       - id: SC-01
@@ -138,25 +152,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Schmidt equal-area stereonet.
+        comment: Lower-hemisphere Schmidt equal-area stereonet
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 2
         max: 4
-        passed: true
-        comment: Poles, great circles, density contours, net, ticks, N arrow, legend.
+        passed: false
+        comment: 'C1: net meridians drawn only on one half of each, so the net is
+          lopsided; C2: only one mean great circle per set, not one per plane; C5:
+          the lowest contour level reuses the Bedding green (defect lines)'
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 1
         max: 3
-        passed: true
-        comment: strike/dip correctly projected to equal-area coords.
+        passed: false
+        comment: Poles sit at their true projected positions (checked), but every
+          great circle stops at its dip line inside the net instead of reaching the
+          far end of its strike (defect line)
       - id: SC-04
         name: Title & Legend
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Title format exact; legend labels match feature types.
+        passed: false
+        comment: Title format exact; legend lists the feature types, but the density
+          contour levels have no key or labels (defect line)
     data_quality:
       score: 15
       max: 15
@@ -166,85 +185,90 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows all stereonet aspects.
+        comment: Four clusters of steep, moderate and gentle planes show poles, density
+          and great circles
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Bedding/joints/fault with plausible orientations; neutral.
+        comment: Bedding, two joint sets and a fault with plausible strike/dip scatter;
+          neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Sensible strike/dip ranges; projection in [-1,1].
+        comment: 'Checked: Bedding 42/24 pole at r~0.32 NW (expected 0.29 at 312 deg);
+          Joint set 1 118/78 pole at r~0.88, 25 deg (expected 0.89 at 28 deg)'
     code_quality:
       score: 9
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Several geometry helpers — justified but departs from no-functions
-          ideal.
+        comment: Top-to-bottom; math helpers and named renderItem are allowed
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG + Box-Muller.
+        comment: Seeded LCG + Box-Muller
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: echarts global only, no extra imports.
+        comment: Only the echarts global
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Complexity warranted; no fake UI.
+        passed: false
+        comment: Unused polylineChildren helper (lines 233-244) is dead code (defect
+          line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: animation:false, init without size, square directive.
-    library_features:
-      score: 8
+        comment: Mount-node contract, animation:false, finished handler
+    library_mastery:
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Idiomatic custom-series renderItem + scatter + legend on cartesian2d.
+        passed: false
+        comment: Scatter series per feature type feeds the legend; custom series with
+          api.coord for net, contours and circles
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: Heavy use of ECharts custom rendering, z-layers, api.coord, group
-          shapes.
+        passed: false
+        comment: ECharts custom-series renderItem groups with z-layering
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-14T18:07:46Z'
 impl_tags:
   dependencies: []
   techniques:
+  - custom-renderer
+  - layer-composition
   - annotations
-  - custom-legend
   patterns:
   - data-generation
   - iteration-over-groups
-  - matrix-construction
   dataprep:
   - kde
-  - contouring
+  - coordinate-transform
   styling:
-  - minimal-chrome
-  - alpha-blending
-  - edge-highlighting
+  - publication-ready
+  - theme-adaptive
