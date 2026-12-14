@@ -1,31 +1,39 @@
 // anyplot.ai
 // bar-stacked: Stacked Bar Chart
 // Library: highcharts 12.6.0 | JavaScript 22.23.2
+// License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
 // Quality: 84/100 | Created: 2026-09-02
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// National electricity generation mix by source, 2019-2024 (TWh)
-const years = ["2019", "2020", "2021", "2022", "2023", "2024"];
-const sources = [
-  { name: "Solar", data: [18, 24, 33, 46, 62, 81] },
-  { name: "Wind", data: [61, 68, 74, 79, 86, 93] },
-  { name: "Hydro", data: [92, 90, 88, 91, 89, 87] },
-  { name: "Natural Gas", data: [145, 138, 130, 118, 104, 92] },
-  { name: "Coal", data: [96, 78, 62, 47, 33, 21] },
-];
+// Columns: set these to your data's column names
+const YEAR = "Year"; // role: category
+const SOURCE = "Source"; // role: component
+const GENERATION = "Generation (TWh)"; // role: value
 
-const series = sources.map((s, i) => ({
-  name: s.name,
-  data: s.data,
-  color: t.palette[i],
-}));
+// Data: national electricity generation mix by source, 2019-2024 (TWh)
+const mix = {
+  Solar: [18, 24, 33, 46, 62, 81],
+  Wind: [61, 68, 74, 79, 86, 93],
+  Hydro: [92, 90, 88, 91, 89, 87],
+  "Natural Gas": [145, 138, 130, 118, 104, 92],
+  Coal: [96, 78, 62, 47, 33, 21],
+};
+const data = Object.entries(mix).flatMap(([source, values]) =>
+  values.map((value, i) => ({
+    [YEAR]: String(2019 + i),
+    [SOURCE]: source,
+    [GENERATION]: value,
+  })),
+);
 
-// --- Chart -------------------------------------------------------------------
+// Plot: reads only data and the constants above
+const years = [...new Set(data.map((d) => d[YEAR]))];
+const sources = [...new Set(data.map((d) => d[SOURCE]))];
 const title = "bar-stacked · javascript · highcharts · anyplot.ai";
 
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "column",
     backgroundColor: "transparent",
@@ -47,12 +55,12 @@ Highcharts.chart("container", {
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
-    title: { text: "Year", style: { color: t.inkSoft, fontSize: "16px" } },
+    title: { text: YEAR, style: { color: t.inkSoft, fontSize: "16px" } },
   },
   yAxis: {
     min: 0,
     title: {
-      text: "Generation (TWh)",
+      text: GENERATION,
       style: { color: t.inkSoft, fontSize: "16px" },
     },
     gridLineColor: t.grid,
@@ -81,5 +89,13 @@ Highcharts.chart("container", {
       borderRadius: 2,
     },
   },
-  series,
+  series: sources.map((source) => ({
+    name: source,
+    data: years.map(
+      (year) =>
+        data.find((d) => d[YEAR] === year && d[SOURCE] === source)?.[
+          GENERATION
+        ] ?? null,
+    ),
+  })),
 });
