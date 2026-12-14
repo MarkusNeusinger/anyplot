@@ -1,20 +1,22 @@
 // anyplot.ai
 // contour-3d: 3D Contour Plot
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 81/100 | Updated: 2026-12-14
+// Quality: 85/100 | Updated: 2026-12-14
 
 const t = window.ANYPLOT_TOKENS;
 
 // Columns: set these to your data's column names
-const X = "X"; // role: x
-const Y = "Y"; // role: y
+const X = "Easting (km)"; // role: x
+const Y = "Northing (km)"; // role: y
 const Z = "Elevation (m)"; // role: z
 
 // Data: replace this block with your own records, one object per grid point
-// "peaks" response surface z = f(x, y) on a 33x33 grid, read as terrain
-// elevation relative to sea level (z = 0)
+// "peaks" response surface z = f(x, y) on a 33x33 grid of 9 km x 9 km,
+// read as terrain elevation in metres relative to sea level (z = 0)
 const GRID_N = 33;
 const RANGE = 3;
+const KM_PER_UNIT = 1.5;
+const M_PER_UNIT = 50;
 const peaks = (x, y) =>
   3 * (1 - x) ** 2 * Math.exp(-(x ** 2) - (y + 1) ** 2) -
   10 * (x / 5 - x ** 3 - y ** 5) * Math.exp(-(x ** 2) - y ** 2) -
@@ -23,7 +25,7 @@ const gridAt = (k) => -RANGE + (2 * RANGE * k) / (GRID_N - 1);
 const data = Array.from({ length: GRID_N * GRID_N }, (_, n) => {
   const x = gridAt(n % GRID_N);
   const y = gridAt(Math.floor(n / GRID_N));
-  return { [X]: x, [Y]: y, [Z]: peaks(x, y) };
+  return { [X]: x * KM_PER_UNIT, [Y]: y * KM_PER_UNIT, [Z]: peaks(x, y) * M_PER_UNIT };
 });
 
 // Plot: reads only data and the constants above
@@ -45,10 +47,7 @@ const yMid = (yLo + yHi) / 2;
 const M = Math.max(Math.abs(zMin), Math.abs(zMax));
 const floorZ = zMin - (zMax - zMin) * 0.3;
 const topZ = zMax + (zMax - zMin) * 0.15;
-const fmt = (v) => {
-  const s = v.toFixed(1);
-  return s === "-0.0" ? "0.0" : s;
-};
+const fmt = (v) => String(Math.round(v) || 0);
 const fmtTick = (v) => String(+v.toFixed(1) || 0);
 
 // --- 3D -> 2D orthographic projection, parameterized so the whole scene can
@@ -58,6 +57,9 @@ const fmtTick = (v) => String(+v.toFixed(1) || 0);
 // its isolines, and the legend are all projected/drawn by hand as ordinary
 // `line`/`scatter` series — the same math a native 3D engine applies before
 // rasterizing, just computed here instead of in an unavailable add-on.
+// Elevation (m) and the horizontal axes (km) differ in unit, so z is scaled to
+// stand 2.4x as tall as the grid is wide, the same relief as the unscaled grid.
+const Z_SCALE = (2.4 * (xHi - xLo)) / (zMax - zMin);
 const makeProjector = (azimDeg, elevDeg) => {
   const azim = (azimDeg * Math.PI) / 180;
   const elev = (elevDeg * Math.PI) / 180;
@@ -68,7 +70,7 @@ const makeProjector = (azimDeg, elevDeg) => {
   return (x, y, z) => {
     const xr = x * cosAz + y * sinAz;
     const yr = -x * sinAz + y * cosAz;
-    const zScreen = yr * sinEl + z * cosEl;
+    const zScreen = yr * sinEl + z * Z_SCALE * cosEl;
     return [xr, zScreen];
   };
 };
@@ -176,95 +178,58 @@ const tickPointsDef = [];
 
 const titlePointsDef = [
   { p: [xLo + (xHi - xLo) * 1.1, yLo, floorZ], name: X },
-  { p: [xLo, yLo + (yHi - yLo) * 1.1, floorZ], name: Y },
+  { p: [xLo, yLo + (yHi - yLo) * 1.1, floorZ], name: Y, dataLabels: { x: 0, y: -30 } },
   { p: [xLo, yLo, topZ * 1.12], name: Z },
 ];
 
-// --- Frame builder: reprojects every series + refits the axes/legend for a --
-// given (azimuth, elevation) pair. Called once for the initial static pose
-// and again on every pointer-drag frame (see "Rotation" below).
-const buildFrame = (azimDeg, elevDeg) => {
-  const proj = makeProjector(azimDeg, elevDeg);
-  const reproj = (pts3D) => pts3D.map((p) => (p === null ? [null, null] : proj(...p)));
-
-  const meshRowsData = meshRows3D.map(reproj);
-  const meshColsData = meshCols3D.map(reproj);
-  const isolineSurfaceData = surfaceSegments3D.map(reproj);
-  const isolineBaseData = baseSegments3D.map(reproj);
-
-  const corner = proj(xLo, yLo, floorZ);
-  const xEnd = proj(xHi, yLo, floorZ);
-  const yEnd = proj(xLo, yHi, floorZ);
-  const zEnd = proj(xLo, yLo, topZ);
-  const axisFrameData = [
-    [corner, xEnd],
-    [corner, yEnd],
-    [corner, zEnd],
-  ];
-
-  const tickData = tickPointsDef.map(({ p, name, dataLabels }) => {
+// --- Projection helpers: used for the initial pose and on every drag frame --
+const projectPath = (proj, pts3D) => pts3D.map((p) => (p === null ? [null, null] : proj(...p)));
+const projectLabels = (proj, defs) =>
+  defs.map(({ p, ...rest }) => {
     const [sx, sy] = proj(...p);
-    return { x: sx, y: sy, name, dataLabels };
-  });
-  const titleData = titlePointsDef.map(({ p, name }) => {
-    const [sx, sy] = proj(...p);
-    return { x: sx, y: sy, name };
+    return { x: sx, y: sy, ...rest };
   });
 
-  // --- Preliminary bounds (everything except the manual colorbar legend) ---
-  const prelimPts = [];
-  meshRowsData.forEach((s) => s.forEach((p) => p[1] !== null && prelimPts.push(p)));
-  meshColsData.forEach((s) => s.forEach((p) => p[1] !== null && prelimPts.push(p)));
-  isolineSurfaceData.forEach((s) => s.forEach((p) => p[1] !== null && prelimPts.push(p)));
-  [corner, xEnd, yEnd, zEnd].forEach((p) => prelimPts.push(p));
-  [...tickData, ...titleData].forEach((p) => prelimPts.push([p.x, p.y]));
-  const prelimX = prelimPts.map((p) => p[0]);
-  const prelimY = prelimPts.map((p) => p[1]);
-  const pMinX = Math.min(...prelimX);
-  const pMaxX = Math.max(...prelimX);
-  const pMinY = Math.min(...prelimY);
-  const pMaxY = Math.max(...prelimY);
+// Every line series in drawing order, kept in 3D so a drag can reproject it.
+const axisFrame3D = [
+  [[xLo, yLo, floorZ], [xHi, yLo, floorZ]],
+  [[xLo, yLo, floorZ], [xLo, yHi, floorZ]],
+  [[xLo, yLo, floorZ], [xLo, yLo, topZ]],
+];
+const linePaths3D = [...meshRows3D, ...meshCols3D, ...baseSegments3D, ...surfaceSegments3D, ...axisFrame3D];
 
-  // --- Manual colorbar: one swatch + value label per isoline level ---------
-  // Highcharts core has no ColorAxis (map/heatmap-only), so the level legend
-  // is built from ordinary labeled scatter points — the same technique used
-  // for the axis ticks above.
-  const legendX = pMaxX + (pMaxX - pMinX) * 0.12;
-  const legendTop = pMaxY - (pMaxY - pMinY) * 0.08;
-  const legendStep = (pMaxY - pMinY) * 0.12;
-  const swatchLevels = [...levels].sort((a, b) => b - a);
-  const legendSwatchData = swatchLevels.map((level, k) => ({
-    x: legendX,
-    y: legendTop - (k + 1) * legendStep,
-    name: fmt(level),
-    color: colorAt(level),
-  }));
-  const legendHeaderData = [{ x: legendX, y: legendTop, name: "Elevation levels" }];
+// --- Initial pose: the scene bounds and the level legend are fixed here ----
+const proj0 = makeProjector(AZIM0, ELEV0);
+const linePaths0 = linePaths3D.map((path) => projectPath(proj0, path));
+const tickData0 = projectLabels(proj0, tickPointsDef);
+const titleData0 = projectLabels(proj0, titlePointsDef);
 
-  // --- Final bounds: everything, with extra right-side room for the legend -
-  const allX = [...prelimX, ...legendSwatchData.map((p) => p.x + (pMaxX - pMinX) * 0.12)];
-  const allY = [...prelimY, legendTop + legendStep, ...legendSwatchData.map((p) => p.y)];
-  const padX = (Math.max(...allX) - Math.min(...allX)) * 0.06;
-  const padY = (Math.max(...allY) - Math.min(...allY)) * 0.08;
+const scenePts = [...linePaths0.flat().filter((p) => p[1] !== null), ...[...tickData0, ...titleData0].map((p) => [p.x, p.y])];
+const pMinX = Math.min(...scenePts.map((p) => p[0]));
+const pMaxX = Math.max(...scenePts.map((p) => p[0]));
+const pMinY = Math.min(...scenePts.map((p) => p[1]));
+const pMaxY = Math.max(...scenePts.map((p) => p[1]));
 
-  return {
-    meshRowsData,
-    meshColsData,
-    isolineSurfaceData,
-    isolineBaseData,
-    axisFrameData,
-    tickData,
-    titleData,
-    legendSwatchData,
-    legendHeaderData,
-    xMin: Math.min(...allX) - padX,
-    xMax: Math.max(...allX) + padX,
-    yMin: Math.min(...allY) - padY,
-    yMax: Math.max(...allY) + padY,
-  };
+// Manual colorbar: Highcharts core has no ColorAxis (map/heatmap-only), so the
+// level legend is built from labeled scatter points, like the axis ticks.
+const legendX = pMaxX + (pMaxX - pMinX) * 0.12;
+const legendTop = pMaxY - (pMaxY - pMinY) * 0.08;
+const legendStep = (pMaxY - pMinY) * 0.12;
+const legendSwatchData = [...levels]
+  .sort((a, b) => b - a)
+  .map((level, k) => ({ x: legendX, y: legendTop - (k + 1) * legendStep, name: fmt(level), color: colorAt(level) }));
+const legendHeaderData = [{ x: legendX, y: legendTop, name: "Elevation levels" }];
+
+const allX = [pMinX, pMaxX, legendX + (pMaxX - pMinX) * 0.12];
+const allY = [pMinY, pMaxY, legendTop + legendStep, legendSwatchData[legendSwatchData.length - 1].y];
+const padX = (Math.max(...allX) - Math.min(...allX)) * 0.06;
+const padY = (Math.max(...allY) - Math.min(...allY)) * 0.08;
+const sceneBounds = {
+  xMin: Math.min(...allX) - padX,
+  xMax: Math.max(...allX) + padX,
+  yMin: Math.min(...allY) - padY,
+  yMax: Math.max(...allY) + padY,
 };
-
-const frame0 = buildFrame(AZIM0, ELEV0);
 
 // Paths are null-separated and unsorted in x, so cropping must stay off.
 const lineSeries = (data, color, lineWidth, extra = {}) => ({
@@ -278,16 +243,17 @@ const lineSeries = (data, color, lineWidth, extra = {}) => ({
   showInLegend: false,
   ...extra,
 });
-const meshRowSeries = frame0.meshRowsData.map((d) => lineSeries(d, meshColor, 1));
-const meshColSeries = frame0.meshColsData.map((d) => lineSeries(d, meshColor, 1));
-const isolineBaseSeries = levels.map((level, li) =>
-  lineSeries(frame0.isolineBaseData[li], colorAt(level, 0.55), 1.4, { dashStyle: "ShortDot" })
-);
-const isolineSurfaceSeries = levels.map((level, li) => lineSeries(frame0.isolineSurfaceData[li], colorAt(level), 3.2));
-const axisFrameSeries = frame0.axisFrameData.map((d) => lineSeries(d, t.inkSoft, 2));
+const nMesh = meshRows3D.length + meshCols3D.length;
+const lineSeriesList = linePaths0.map((d, i) => {
+  if (i < nMesh) return lineSeries(d, meshColor, 1);
+  const k = i - nMesh;
+  if (k < N_LEVELS) return lineSeries(d, colorAt(levels[k], 0.55), 1.4, { dashStyle: "ShortDot" });
+  if (k < 2 * N_LEVELS) return lineSeries(d, colorAt(levels[k - N_LEVELS]), 3.2);
+  return lineSeries(d, t.inkSoft, 2);
+});
 const tickSeries = {
   type: "scatter",
-  data: frame0.tickData,
+  data: tickData0,
   marker: { enabled: false },
   enableMouseTracking: false,
   showInLegend: false,
@@ -295,12 +261,12 @@ const tickSeries = {
     enabled: true,
     format: "{point.name}",
     allowOverlap: true,
-    style: { color: t.inkSoft, fontSize: "13px", textOutline: "none" },
+    style: { color: t.inkSoft, fontSize: "14px", textOutline: "none" },
   },
 };
 const titleSeries = {
   type: "scatter",
-  data: frame0.titleData,
+  data: titleData0,
   marker: { enabled: false },
   enableMouseTracking: false,
   showInLegend: false,
@@ -313,7 +279,7 @@ const titleSeries = {
 };
 const legendSwatchSeries = {
   type: "scatter",
-  data: frame0.legendSwatchData,
+  data: legendSwatchData,
   marker: { symbol: "square", radius: 9, lineWidth: 0 },
   enableMouseTracking: false,
   showInLegend: false,
@@ -323,12 +289,12 @@ const legendSwatchSeries = {
     align: "left",
     x: 18,
     allowOverlap: true,
-    style: { color: t.inkSoft, fontSize: "13px", textOutline: "none" },
+    style: { color: t.inkSoft, fontSize: "14px", textOutline: "none" },
   },
 };
 const legendHeaderSeries = {
   type: "scatter",
-  data: frame0.legendHeaderData,
+  data: legendHeaderData,
   marker: { enabled: false },
   enableMouseTracking: false,
   showInLegend: false,
@@ -363,15 +329,15 @@ const chart = Highcharts.chart("container", {
   },
   xAxis: {
     visible: false,
-    min: frame0.xMin,
-    max: frame0.xMax,
+    min: sceneBounds.xMin,
+    max: sceneBounds.xMax,
     startOnTick: false,
     endOnTick: false,
   },
   yAxis: {
     visible: false,
-    min: frame0.yMin,
-    max: frame0.yMax,
+    min: sceneBounds.yMin,
+    max: sceneBounds.yMax,
     startOnTick: false,
     endOnTick: false,
     title: { text: null },
@@ -380,11 +346,7 @@ const chart = Highcharts.chart("container", {
   tooltip: { enabled: false },
   plotOptions: { series: { animation: false } },
   series: [
-    ...meshRowSeries,
-    ...meshColSeries,
-    ...isolineBaseSeries,
-    ...isolineSurfaceSeries,
-    ...axisFrameSeries,
+    ...lineSeriesList,
     tickSeries,
     titleSeries,
     legendSwatchSeries,
@@ -397,19 +359,12 @@ const chart = Highcharts.chart("container", {
 // explored interactively even though Highcharts core has no native 3D/orbit
 // controls. The static PNG screenshot never fires a pointer event, so the
 // initial AZIM0/ELEV0 pose above is exactly what gets captured.
-const applyFrame = (frame) => {
-  let idx = 0;
-  frame.meshRowsData.forEach((d) => chart.series[idx++].setData(d, false));
-  frame.meshColsData.forEach((d) => chart.series[idx++].setData(d, false));
-  frame.isolineBaseData.forEach((d) => chart.series[idx++].setData(d, false));
-  frame.isolineSurfaceData.forEach((d) => chart.series[idx++].setData(d, false));
-  frame.axisFrameData.forEach((d) => chart.series[idx++].setData(d, false));
-  chart.series[idx++].setData(frame.tickData, false);
-  chart.series[idx++].setData(frame.titleData, false);
-  chart.series[idx++].setData(frame.legendSwatchData, false);
-  chart.series[idx++].setData(frame.legendHeaderData, false);
-  chart.xAxis[0].setExtremes(frame.xMin, frame.xMax, false);
-  chart.yAxis[0].setExtremes(frame.yMin, frame.yMax, false);
+// The scene bounds and the level legend stay at their initial-pose values.
+const applyPose = (azimDeg, elevDeg) => {
+  const proj = makeProjector(azimDeg, elevDeg);
+  linePaths3D.forEach((path, i) => chart.series[i].setData(projectPath(proj, path), false));
+  chart.series[linePaths3D.length].setData(projectLabels(proj, tickPointsDef), false);
+  chart.series[linePaths3D.length + 1].setData(projectLabels(proj, titlePointsDef), false);
   chart.redraw();
 };
 
@@ -437,7 +392,7 @@ window.addEventListener("pointermove", (evt) => {
   lastY = evt.clientY;
   azimDeg -= dx * ROTATE_SENSITIVITY;
   elevDeg = Math.min(ELEV_MAX, Math.max(ELEV_MIN, elevDeg + dy * ROTATE_SENSITIVITY));
-  applyFrame(buildFrame(azimDeg, elevDeg));
+  applyPose(azimDeg, elevDeg);
 });
 window.addEventListener("pointerup", () => {
   dragging = false;
