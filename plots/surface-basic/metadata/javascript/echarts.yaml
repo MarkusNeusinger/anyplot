@@ -2,9 +2,9 @@ library: echarts
 language: javascript
 specification_id: surface-basic
 created: '2026-09-10T01:08:25Z'
-updated: '2026-12-14T18:27:32Z'
+updated: '2026-12-14T18:35:07Z'
 generated_by: claude-sonnet
-workflow_run: 49358898706
+workflow_run: 49360617635
 issue: 1013
 language_version: 22.23.5
 library_version: 6.1.0
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/surface-b
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/surface-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/surface-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/surface-basic/javascript/echarts/plot-dark.html
-quality_score: 84
+quality_score: 86
 review:
   strengths:
   - Custom series with renderItem polygons plus a painter's-algorithm depth sort builds
@@ -26,28 +26,24 @@ review:
   - Neutral response-surface scenario with a clear single optimum and fully deterministic
     data
   weaknesses:
-  - 'SC-02 (both): no z axis is drawn - height can only be read from the color bar,
-    while the spec asks for all three axes drawn and the surface read against a z
-    axis with ticks (C1, C3) → draw a vertical yield axis guide from the origin to
-    yieldTipP with value ticks (e.g. min/mid/max yield). Likely cause: yieldTipP is
-    computed for the frame but no line series or ticks use it.'
-  - 'SC-03 (both): the color bar shows only ''High'' / ''Low'', so no yield value
-    can be read off the color scale → label it with values (visualMap type ''continuous''
-    with calculable text or min/max numbers such as 34 and 92). Likely cause: visualMap.text
-    set to words instead of values.'
-  - 'Suggestion: interactive rotation (spec Notes) would need echarts-gl; the fixed
-    isometric view stays a static preview.'
+  - 'SC-03 (both): the yield axis ticks read 33.8 / 62.9 / 91.9, raw min/mid/max values
+    that are hard to read a value off and disagree with the color bar''s rounded 34
+    / 92 → round ticks such as 40 / 60 / 80, placed at their own heights. Likely cause:
+    yieldTicks takes zMin + f * (zMax - zMin) at f = 0, 0.5, 1 instead of nice round
+    values.'
+  - 'Suggestion: the yield axis title and the color bar title both read Yield (%);
+    one of them could carry the quantity alone.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title 'Yield Response Surface · surface-basic · javascript · echarts · anyplot.ai' dark, centered, ~30 % width; axis titles 'Pressure (bar)' and 'Temperature (°C)' in dark ink at the guide tips; ticks 1/3/5 and 150/200/250 in gray; color bar titled 'Yield (%)' with 'High'/'Low' labels. All readable.
-      Data: 34x34 isometric dome surface colored by the Imprint sequential fields ramp, light mint (low) through #009E73 green and blue to dark plum at the peak; thin page-colored facet seams; two open ground axis guides. No z axis line.
+      Chrome: title 'Yield Response Surface · surface-basic · javascript · echarts · anyplot.ai' dark, centered, ~30 % width; axis titles 'Pressure (bar)', 'Temperature (°C)' and 'Yield (%)' in dark ink at the guide tips; ticks 1/3/5, 150/200/250 and 33.8/62.9/91.9 in gray; vertical yield axis at the near-right corner; color bar titled 'Yield (%)' with 92 / 34. All readable.
+      Data: 34x34 isometric dome surface colored by the Imprint sequential fields ramp, light mint (low) through #009E73 green and blue to dark plum at the peak; thin page-colored facet seams; three open axis guides.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles and ticks in light ink, color bar labels light gray; no dark-on-dark text.
-      Data: same surface with the dark-theme fields stops: olive (low) through #009E73 green to pale lavender at the peak, as the continuous ramp should flip; facet seams now dark; axis guides light gray.
+      Chrome: title, axis titles and ticks in light ink/inkSoft; axis guides light gray; color bar values light gray; no dark-on-dark text.
+      Data: same surface with the dark-theme fields stops: olive (low) through #009E73 green to pale lavender at the peak, as the continuous ramp should flip; facet seams dark.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -59,8 +55,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title, axis titles (18 px ink) and ticks (14 px inkSoft) readable
-          in both themes
+        comment: Title (~20 px, scaled for the prefixed title), 18 px axis titles
+          and 14 px ticks match the library prompt's sizes; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -73,14 +69,14 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 34x34 facets read clearly; the page-colored facet stroke is thin
-          enough to keep the color visible
+        comment: 34x34 facets read clearly; thin page-colored seams keep the color
+          visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Sequential single-hue-family ramp, no red-green signal
+        comment: Sequential ramp with a monotone lightness change; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -100,8 +96,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Continuous height uses imprint_seq with the theme's fields stops
-          (t.seqFields via rampAt); backgrounds correct
+        comment: 'Continuous height uses imprint_seq with the theme''s fields stops
+          (t.seqFields via rampAt); backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 10
       max: 20
@@ -111,24 +107,24 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Isometric axonometric view with open axis guides and a restrained
-          type hierarchy (ink titles, inkSoft ticks) beyond the baseline
+        comment: Isometric axonometric view with a restrained type hierarchy (ink
+          titles, inkSoft ticks), beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
         comment: Axis guides run 15 % past the data as open axes instead of a box;
-          facet stroke uses the page color so the mesh reads as fine seams
+          page-colored facet seams read as fine mesh
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed; the dome's peak is visible but no hierarchy beyond
+        comment: Data displayed; the dome's optimum is visible but no hierarchy beyond
           the spec is chosen
     spec_compliance:
-      score: 13
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -136,22 +132,24 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Genuine 3D surface via projected quad facets, single surface, no
+        comment: Genuine 3D surface via projected quad facets; single surface, no
           unasked layers
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Surface, smooth colormap, x/y axes labeled, color bar; but no z axis
-          is drawn (C1, C3) - defect line
+        passed: true
+        comment: Surface, smooth colormap, color bar, all three axes drawn and labeled
+          (yield axis with ticks); rotation not possible without echarts-gl, which
+          is not installed
       - id: SC-03
         name: Data Mapping
         score: 2
         max: 3
         passed: false
-        comment: Temperature/pressure/yield mapped correctly; the color bar shows
-          only words, no values to read the height off - defect line
+        comment: Temperature/pressure/yield mapped correctly; the yield axis ticks
+          read 33.8 / 62.9 / 91.9, non-round values that disagree with the color bar's
+          34 / 92 (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -181,8 +179,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Yield from about 34 % to 92 %, optimum at 200 °C / 3 bar as the formula
-          places it; checked in the data code and the render
+        comment: 'Checked in the data code: yield 92 % at 200 °C / 3 bar, 33.8 % at
+          the corners (150/5 and 250/1); the render''s range matches'
     code_quality:
       score: 10
       max: 10
@@ -193,7 +191,7 @@ review:
         max: 3
         passed: true
         comment: Reads top to bottom; short helpers (project, rampAt, toPixel) above
-          their first use; renderItem is what the library asks for
+          first use; renderItem is what the library asks for
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -205,21 +203,22 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Uses only the provided echarts global and tokens
+        comment: Only the provided echarts global and tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Complexity proportionate to a manual 3D projection; no fake UI
+        comment: Complexity proportionate to a manual 3D projection (echarts-gl is
+          not available); no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Mount-node contract, animation: false, no explicit size'
+        comment: 'Mount-node contract, animation: false, no explicit size or devicePixelRatio'
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -227,11 +226,12 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Custom series with renderItem returning polygon shapes, api.coord
-          / api.visual, visualMap bound to the series dimension
+        comment: Custom series with renderItem returning polygons via api.coord /
+          api.visual, visualMap bound to the series dimension, convertToPixel for
+          anchoring labels
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: false
         comment: visualMap driving api.visual('color') inside a custom renderItem
@@ -239,19 +239,22 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-14T18:23:44Z'
+  rendered_at: '2026-12-14T18:31:59Z'
 impl_tags:
   dependencies: []
   techniques:
-  - colorbar
   - 3d-projection
+  - colorbar
+  - annotations
   - manual-ticks
+  - patches
+  - html-export
   patterns:
   - data-generation
   - matrix-construction
   dataprep:
-  - long-to-wide
   - normalization
   styling:
   - custom-colormap
   - minimal-chrome
+  - edge-highlighting
