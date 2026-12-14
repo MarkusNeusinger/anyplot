@@ -1,7 +1,7 @@
 // anyplot.ai
 // box-basic: Basic Box Plot
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 94/100 | Created: 2026-08-24
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 84/100 | Updated: 2026-12-14
 
 // The core bundle (no highcharts-more) has no "boxplot" series type, so the box
 // is built from two stacked "column" series (an invisible floor up to Q1, then
@@ -13,17 +13,13 @@
 // on top, which is what a median mark sitting inside the box needs.
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic LCG) ------------------------------------
-let seed = 42;
-function lcg() {
-  seed = (seed * 1103515245 + 12345) & 0x7fffffff;
-  return seed / 0x7fffffff;
-}
-function randNormal(mean, std) {
-  const u1 = Math.max(lcg(), 1e-9);
-  const u2 = lcg();
-  const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-  return mean + z * std;
+// Seeded generator (the browser has no seeded RNG), so every render matches
+function makeLcg(seed) {
+  let state = seed;
+  return () => {
+    state = (state * 1103515245 + 12345) & 0x7fffffff;
+    return state / 0x7fffffff;
+  };
 }
 function quartile(sorted, q) {
   const pos = (sorted.length - 1) * q;
@@ -52,40 +48,49 @@ function boxStats(values) {
   };
 }
 
-const classes = [
+// Columns: set these to your data's column names
+const CLASS = "Class"; // role: category
+const SCORE = "Final Exam Score (%)"; // role: value
+
+// Data: replace this block with your own records, one object per row
+const rand = makeLcg(42);
+const randNormal = (mean, std) => {
+  const u1 = Math.max(rand(), 1e-9);
+  const u2 = rand();
+  return mean + Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2) * std;
+};
+const data = [
   { name: "Algebra I", mean: 78, std: 9, n: 65 },
   { name: "Geometry", mean: 74, std: 11, n: 72 },
   { name: "Algebra II", mean: 81, std: 7, n: 58 },
   { name: "Precalculus", mean: 71, std: 13, n: 80 },
   { name: "Calculus", mean: 85, std: 8, n: 54 },
-];
-const categories = classes.map((c) => c.name);
+].flatMap((c) =>
+  Array.from({ length: c.n }, () => ({
+    [CLASS]: c.name,
+    [SCORE]: Math.min(100, Math.max(0, randNormal(c.mean, c.std))),
+  }))
+);
+
+// Plot: reads only data and the constants above
+const categories = [...new Set(data.map((d) => d[CLASS]))];
 const stats = {};
-classes.forEach((c) => {
-  const scores = Array.from({ length: c.n }, () =>
-    Math.min(100, Math.max(0, randNormal(c.mean, c.std)))
+categories.forEach((c) => {
+  stats[c] = boxStats(
+    data.filter((d) => d[CLASS] === c && d[SCORE] != null).map((d) => d[SCORE])
   );
-  stats[c.name] = boxStats(scores);
 });
 
 // Zoom the axis to the data's actual spread instead of forcing a 0 baseline —
 // the stacked-column technique below still stacks from a true 0 threshold
 // internally, so this only crops the (invisible) empty space beneath it.
-const allBounds = classes.flatMap((c) => [
-  stats[c.name].whiskerLow,
-  stats[c.name].whiskerHigh,
-  ...stats[c.name].outliers,
+const allBounds = categories.flatMap((c) => [
+  stats[c].whiskerLow,
+  stats[c].whiskerHigh,
+  ...stats[c].outliers,
 ]);
-const yMin = Math.max(0, Math.floor((Math.min(...allBounds) - 5) / 5) * 5);
-const yMax = Math.min(100, Math.ceil((Math.max(...allBounds) + 5) / 5) * 5);
-
-// Storytelling: call out the widest- and tightest-spread classes via
-// core-Highcharts xAxis.plotBands + label (no annotations module needed) —
-// computed from the data, not hardcoded, so the highlight stays correct if
-// the class parameters above change.
-const spreads = categories.map((c) => stats[c].whiskerHigh - stats[c].whiskerLow);
-const widestIdx = spreads.indexOf(Math.max(...spreads));
-const tightestIdx = spreads.indexOf(Math.min(...spreads));
+const yMin = Math.floor((Math.min(...allBounds) - 5) / 5) * 5;
+const yMax = Math.ceil((Math.max(...allBounds) + 5) / 5) * 5;
 
 // Whiskers (box edge → fence) and caps, one null-separated "line" series for
 // every category so a single series draws all the disconnected segments.
@@ -114,6 +119,7 @@ const medianData = categories.flatMap((c, i) => [
 
 // --- Chart -------------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "column",
     backgroundColor: "transparent",
@@ -131,39 +137,13 @@ Highcharts.chart("container", {
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
-    title: { text: "Class", style: { color: t.inkSoft, fontSize: "16px" } },
-    plotBands: [
-      {
-        from: widestIdx - 0.5,
-        to: widestIdx + 0.5,
-        color: `${t.inkSoft}14`,
-        label: {
-          text: "Widest spread",
-          align: "center",
-          verticalAlign: "top",
-          y: 12,
-          style: { color: t.inkSoft, fontSize: "12px", fontStyle: "italic" },
-        },
-      },
-      {
-        from: tightestIdx - 0.5,
-        to: tightestIdx + 0.5,
-        color: `${t.inkSoft}14`,
-        label: {
-          text: "Most consistent",
-          align: "center",
-          verticalAlign: "top",
-          y: 12,
-          style: { color: t.inkSoft, fontSize: "12px", fontStyle: "italic" },
-        },
-      },
-    ],
+    title: { text: CLASS, style: { color: t.inkSoft, fontSize: "16px" } },
   },
   yAxis: {
     min: yMin,
     max: yMax,
     reversedStacks: false, // keep series[0] (invisible floor) at the bottom of the stack
-    title: { text: "Final Exam Score (%)", style: { color: t.inkSoft, fontSize: "16px" } },
+    title: { text: SCORE, style: { color: t.inkSoft, fontSize: "16px" } },
     gridLineColor: t.grid,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
   },
@@ -232,8 +212,8 @@ Highcharts.chart("container", {
     {
       type: "scatter",
       name: "Outliers",
-      data: classes.flatMap((c, i) =>
-        stats[c.name].outliers.map((value) => ({
+      data: categories.flatMap((c, i) =>
+        stats[c].outliers.map((value) => ({
           x: i,
           y: +value.toFixed(1),
           color: t.palette[i % t.palette.length],
