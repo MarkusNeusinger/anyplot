@@ -2,50 +2,46 @@ library: highcharts
 language: javascript
 specification_id: audiogram-clinical
 created: '2026-06-14T23:58:20Z'
-updated: '2026-06-15T00:19:26Z'
+updated: '2026-12-14T19:39:47Z'
 generated_by: claude-sonnet
-workflow_run: 27515997318
+workflow_run: 49373618342
 issue: 8655
-language_version: 22.22.3
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/audiogram-clinical/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/audiogram-clinical/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/audiogram-clinical/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/audiogram-clinical/javascript/highcharts/plot-dark.html
-quality_score: 92
+quality_score: 88
 review:
   strengths:
-  - Custom xcross SVG symbol registration via Highcharts.SVGRenderer.prototype.symbols
-    correctly implements the clinical X marker convention — a deep Highcharts API
-    feature requiring specialized knowledge
-  - 'Semantic color exception cleanly justified and correctly executed: #AE3030 (Imprint
-    slot 5) and #4467A3 (slot 3) match clinical audiogram conventions mandated by
-    the spec'
-  - Triple redundant encoding (hue + marker shape + line style) achieves excellent
-    CVD accessibility without sacrificing visual clarity
-  - Theme-adaptive band alpha (0.07 dark vs 0.09 light) prevents severity bands from
-    overwhelming the near-black background
-  - Medically accurate NIHL pattern with both ears reaching different severity zones
-    provides a complete, informative clinical example
+  - Custom X marker registered through Highcharts.SVGRenderer.prototype.symbols, so
+    the clinical O/X convention is drawn by the series' own markers
+  - Native logarithmic xAxis with tickPositions in log10 space puts the seven octave
+    ticks (125 to 8k) evenly spaced with kHz shorthand and vertical gridlines
+  - yAxis.plotBands carry the six severity zones with their own italic labels; fill
+    intensity grows with severity in Imprint hues
+  - Redundant ear encoding (red/blue, circle/cross, solid/dashed) stays readable for
+    color-vision deficiency
+  - Theme-tuned band alpha keeps the bands distinguishable on both surfaces without
+    hiding the open markers
   weaknesses:
-  - 'Design Excellence ceiling: aesthetic is correct but could reach publication polish
-    with slightly more intentional typography hierarchy and a refined legend layout
-    — fine-tune spacing between severity band labels and right margin'
-  - 'LM-02 opportunity: xcross symbol and plotBands are good; adding plotLines at
-    the normal-hearing boundary (25 dB HL) or a responsive.rules block would push
-    into distinctively-Highcharts territory'
+  - 'Suggestion: the ''8k'' tick label is nudged left of its tick to stay inside the
+    canvas; a few px more right spacing would let it center under the tick'
+  - 'Suggestion: band labels at 13px italic could sit a touch larger to match the
+    14px tick labels'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct light surface
-      Chrome: Title "audiogram-clinical · javascript · highcharts · anyplot.ai" in dark bold text, clearly readable. Y-axis labels (-10 to 120 dB HL) in #4A4A44, readable. X-axis tick labels (125, 250, 500, 1k, 2k, 4k, 8k) at 14px CSS, readable. Axis titles "Frequency (Hz)" and "Hearing Level (dB HL)" at 16px, readable. Severity band labels (Normal, Mild, Moderate, Mod. Severe, Severe, Profound) in italic 13px on the right side, readable. Legend at bottom shows Right Ear (O) and Left Ear (X).
-      Data: Right ear solid red (#AE3030) line with open circle markers; left ear dashed blue (#4467A3) line with X-shaped markers. Six severity bands from Normal (light green) to Profound (deep red). High-frequency sensorineural notch pattern descending sharply at 4-8 kHz. First series is #AE3030 (semantic exception valid: clinical standard mandates red for right ear).
-      Legibility verdict: PASS — all text readable against the warm off-white background
+      Background: warm off-white #FAF8F1, square 2400x2400 canvas.
+      Chrome: bold dark title "audiogram-clinical · javascript · highcharts · anyplot.ai" centered at the top; y axis "Hearing Level (dB HL)" inverted from -10 at top to 120 at bottom in steps of 10; x axis "Frequency (Hz)" logarithmic with evenly spaced ticks 125, 250, 500, 1k, 2k, 4k, 8k and vertical gridlines; legend at the bottom "Right Ear (O)" and "Left Ear (X)". Italic band labels Normal, Mild, Moderate, Mod. Severe, Severe, Profound right-aligned. All readable.
+      Data: right ear dark red #AE3030 open circles joined by a solid line; left ear blue #4467A3 crosses joined by a dashed line; both start near 5-10 dB and slope steeply past 2k, right ending at 75 dB and left at 95 dB at 8k. O and X coincide at 250 and 500 Hz. Bands shaded pale green (normal), pale yellow (mild), two ochre steps, then two deepening reds. Imprint semantic exception (red/blue) rather than #009E73 first, justified by the clinical convention.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct dark surface
-      Chrome: Title, axis labels, tick labels, band labels, and legend all flip to light text (#F0EFE8 / #B8B7B0). All readable against dark background. No dark-on-dark failures observed. Severity band labels on right side remain readable.
-      Data: Data colors are identical to the light render — Right Ear in #AE3030 (matte red), Left Ear in #4467A3 (blue). The custom xcross markers and open circles remain fully visible. Severity bands use lower alpha (0.07 vs 0.09 in light) making them more subtle on the dark surface while still distinguishable (Normal = dark teal, Mild/Moderate = dark ochre, Severe/Profound = dark red).
-      Legibility verdict: PASS — all text readable against the near-black background; no dark-on-dark failures
+      Background: warm near-black #1A1A17.
+      Chrome: title in light ink, tick labels, axis titles, band labels and legend in light gray; gridlines subtle but visible; no dark-on-dark text.
+      Data: identical red and blue series colors and symbols as the light render; band fills flip to dark-tinted green, olive, brown and dark red steps, still distinguishable, markers and lines clearly visible over them.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -56,78 +52,77 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 22px, axis titles 16px, tick/legend
-          labels 14px, band labels 13px); well-proportioned square layout; both renders
-          fully readable
+        comment: Explicit sizes at the library prompt's references (title 22px, axis
+          titles 16px, ticks and legend 14px, band labels 13px italic); every label
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlap; co-located data points at same thresholds disambiguated
-          by redundant marker encoding
+        comment: No text collisions; O and X overlap at 250 and 500 Hz where both
+          ears share a threshold, which the spec permits
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Radius-8 open-circle and xcross markers well-sized for 7-point sparse
-          series; lineWidth 2.5 marker outline clearly visible in both themes
+        comment: Radius-8 open circles and crosses with 2.5px strokes are prominent
+          for 7 points per ear; legend glyphs match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red/blue with triple redundant encoding (hue + marker shape circle
-          vs X + line style solid vs dashed); CVD-safe
+        comment: 'Red/blue plus circle/cross plus solid/dashed: no ear relies on hue
+          alone'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square format correctly specified; plot fills canvas well with good
-          margins; band labels on right fit within chart bounds
+        comment: Square 2400x2400 canvas, plot area fills it with balanced margins;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Frequency (Hz) and Hearing Level (dB HL) with correct units
+        comment: Frequency (Hz) and Hearing Level (dB HL), as the Notes prescribe
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Semantic exception valid: #AE3030 (Imprint slot 5) for right ear,
-          #4467A3 (Imprint slot 3) for left ear; severity band fills derived from
-          Imprint colors; #FAF8F1/#1A1A17 backgrounds; all chrome theme-adaptive'
+        comment: 'Semantic exception (clinical red right / blue left) taken from Imprint
+          #AE3030 and #4467A3; band fills derived from Imprint hues; theme-correct
+          backgrounds and chrome'
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: 'Above defaults: custom xcross symbol, open-circle markers, semantic
-          band colors from Imprint palette, italic band labels; not yet at publication-ready
-          polish'
+        passed: true
+        comment: Italic, right-aligned band labels in a quieter register than the
+          axis text form a deliberate secondary typographic layer
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: false
-        comment: 'Good: plotBorderWidth:0, theme-adaptive band alpha, transparent
-          marker fills; could improve legend styling and band label spacing'
+        passed: true
+        comment: Band alpha tuned per theme (0.07 dark / 0.09 light) so the bands
+          stay distinguishable without dominating the near-black surface; open markers
+          keep the bands readable through them
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: false
-        comment: Severity bands contextualize hearing loss; NIHL ski-slope pattern
-          tells clear clinical story; left ear entering Profound at 8 kHz adds narrative
-          weight
+        passed: true
+        comment: Band fill intensity grows with severity (green to deepening red),
+          so the eye reads the ski-slope descent into the severe and profound zones
     spec_compliance:
       score: 15
       max: 15
@@ -137,28 +132,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct clinical audiogram format with all defining conventions
+        comment: Clinical audiogram with inverted y, log x, O/X symbols, severity
+          bands
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Inverted y-axis, log x-axis, O/X markers, severity bands with labels,
-          legend, correct axis titles — all present
+        comment: 'All Notes and C1-C5 met: inverted axis -10..120 with 10 dB grid,
+          octave ticks 125..8k evenly spaced, O red solid / X blue dashed, per-ear
+          lines, six labeled bands, legend, square plot with clear grid'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Frequency on log x-axis (125-8000 Hz), hearing level on inverted
-          y-axis; all 7 standard audiometric frequencies correctly plotted
+        comment: Every threshold at its frequency and dB level; no smoothing; axes
+          show all data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title audiogram-clinical · javascript · highcharts · anyplot.ai correct;
-          legend Right Ear (O) and Left Ear (X) with correct colors
+        comment: Title in the mandated format; legend maps Right Ear (O) and Left
+          Ear (X)
     data_quality:
       score: 15
       max: 15
@@ -168,23 +165,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Both ears with distinct patterns; progression across all six severity
-          bands; left ear reaches Profound (95 dB HL at 8 kHz) while right ear reaches
-          Severe (75 dB HL)
+        comment: Both ears, shared and differing thresholds, a high-frequency slope
+          crossing normal through profound
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Medically realistic NIHL pattern; classic high-frequency sensorineural
-          notch for occupational noise-induced hearing loss
+        comment: Plausible noise-induced sensorineural loss pattern; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Standard audiometric frequencies; clinically accurate dB HL values;
-          severity band boundaries match WHO/ASHA clinical standards
+        comment: Standard octave frequencies 125-8000 Hz and thresholds 5-95 dB HL;
+          band limits 25/40/55/70/90 match the Notes (no Check values in the spec)
     code_quality:
       score: 10
       max: 10
@@ -194,55 +189,55 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Clean linear flow: constants → SVG symbol registration → data arrays
-          → single chart call'
+        comment: Constants -> columns -> Data -> Plot, one chart call; earSeries is
+          a short helper above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: All data hard-coded as literal arrays; fully deterministic
+        comment: Literal data, deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; global Highcharts used correctly per harness contract
+        comment: No imports; Highcharts global per harness
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriately concise; SVG symbol registration is idiomatic Highcharts;
-          no over-engineering
+        comment: Bands from a constant table, series from one helper; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Harness handles plot-{theme}.png and plot-{theme}.html; Highcharts
-          12.6.0 API; anyplot-orientation: square directive in place'
+        comment: 'Renders into #container, animation off, palette pinned to t.theme,
+          log10 tickPositions per Highcharts 13'
     library_mastery:
-      score: 9
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: 'Expertly follows harness contract: animation:false both places,
-          transparent bg, disabled credits, colors:t.palette, logarithmic axis, reversed
-          y-axis, plotBands with styled labels'
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: Custom Highcharts.SVGRenderer.prototype.symbols.xcross and plotBands
-          with italic labels are distinctively Highcharts; room for more (plotLines,
-          responsive config)
+        comment: Native logarithmic axis, reversed yAxis, yAxis.plotBands with their
+          own labels, line series with marker config
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: Registers a custom marker shape through Highcharts.SVGRenderer.prototype.symbols
+          for the clinical X
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-14T19:35:45Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -253,3 +248,5 @@ impl_tags:
   dataprep: []
   styling:
   - alpha-blending
+  - edge-highlighting
+  - grid-styling

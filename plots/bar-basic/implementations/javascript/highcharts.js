@@ -1,31 +1,34 @@
 // anyplot.ai
 // bar-basic: Basic Bar Chart
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 88/100 | Created: 2026-08-20
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 87/100 | Updated: 2026-12-14
+//# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-const departments = [
-  "Engineering",
-  "Sales",
-  "Support",
-  "Marketing",
-  "Operations",
-  "Finance",
-];
-const headcount = [186, 142, 97, 68, 54, 31];
+// Columns: set these to your data's column names
+const DEPARTMENT = "Department"; // role: category
+const HEADCOUNT = "Headcount"; // role: value
 
-// Emphasize the top-ranked department with a brightened shade of the brand
-// green — a deliberate hierarchy device beyond plain bar order, derived
-// deterministically so it stays identical across both themes.
-const leadColor = Highcharts.color(t.palette[0]).brighten(0.25).get();
-const data = headcount.map((value, i) => ({
-  y: value,
-  color: i === 0 ? leadColor : t.palette[0],
+// Data: replace this block with your own records, one object per row
+const data = [
+  { [DEPARTMENT]: "Engineering", [HEADCOUNT]: 186 },
+  { [DEPARTMENT]: "Sales", [HEADCOUNT]: 142 },
+  { [DEPARTMENT]: "Support", [HEADCOUNT]: 97 },
+  { [DEPARTMENT]: "Marketing", [HEADCOUNT]: 68 },
+  { [DEPARTMENT]: "Operations", [HEADCOUNT]: 54 },
+  { [DEPARTMENT]: "Finance", [HEADCOUNT]: 31 },
+];
+
+// Plot: reads only data and the constants above
+// Accent on the largest bar: a brightened shade of the brand green, identical in both themes
+const maxValue = Math.max(...data.map((d) => d[HEADCOUNT]).filter((v) => v != null));
+const accent = Highcharts.color(t.palette[0]).brighten(0.25).get();
+const points = data.map((d) => ({
+  y: d[HEADCOUNT],
+  color: d[HEADCOUNT] === maxValue ? accent : t.palette[0],
 }));
 
-// --- Chart -------------------------------------------------------------------
 Highcharts.chart("container", {
   chart: {
     type: "column",
@@ -34,13 +37,13 @@ Highcharts.chart("container", {
     style: { fontFamily: "inherit" },
   },
   credits: { enabled: false },
-  colors: [t.palette[0]],
+  colors: t.palette,
   title: {
     text: "bar-basic · javascript · highcharts · anyplot.ai",
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
   xAxis: {
-    categories: departments,
+    categories: data.map((d) => d[DEPARTMENT]),
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
@@ -49,7 +52,7 @@ Highcharts.chart("container", {
   },
   yAxis: {
     title: {
-      text: "Headcount",
+      text: HEADCOUNT,
       style: { color: t.inkSoft, fontSize: "16px" },
     },
     gridLineColor: t.grid,
@@ -85,5 +88,5 @@ Highcharts.chart("container", {
       },
     },
   },
-  series: [{ name: "Headcount", data }],
+  series: [{ name: HEADCOUNT, data: points }],
 });
