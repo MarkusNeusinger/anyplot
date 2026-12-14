@@ -5,54 +5,54 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: 10 years of monthly e-commerce revenue (in-memory, deterministic) ---
-const START_YEAR = 2014;
-const NUM_MONTHS = 120; // 10 years, monthly cadence -> 10 full seasonal cycles
+// Constants
+const PERIOD = 12; // seasonal cycle length in observations (monthly data)
 
-const dateLabels = [];
-for (let idx = 0; idx < NUM_MONTHS; idx++) {
-  const year = START_YEAR + Math.floor(idx / 12);
-  const month = String((idx % 12) + 1).padStart(2, "0");
-  dateLabels.push(`${year}-${month}`);
-}
+// Columns: set these to your data's column names
+const DATE = "Month"; // role: date
+const VALUE = "Revenue (USD)"; // role: value
 
-// Holiday-season lift baked into the synthetic series (Jan..Dec deviation, $)
-const SEASONAL_TRUE = [-4000, -3500, -1500, -500, 500, 1000, 500, -500, 0, 1500, 3500, 4500];
+// Data: replace this block with your own records, one object per row
+// (dates as ISO strings, regular spacing, at least two full seasonal cycles)
+const data = (() => {
+  // 10 years of monthly e-commerce revenue: linear growth + holiday seasonality + noise
+  const seasonalTrue = [-4000, -3500, -1500, -500, 500, 1000, 500, -500, 0, 1500, 3500, 4500];
+  let lcgSeed = 42;
+  const nextRandom = () => {
+    lcgSeed = (lcgSeed * 1103515245 + 12345) & 0x7fffffff;
+    return lcgSeed / 0x7fffffff;
+  };
+  return Array.from({ length: 120 }, (_, idx) => {
+    const month = String((idx % 12) + 1).padStart(2, "0");
+    const noise = (nextRandom() - 0.5) * 3000;
+    return {
+      [DATE]: `${2014 + Math.floor(idx / 12)}-${month}-01`,
+      [VALUE]: Math.round(28000 + 280 * idx + seasonalTrue[idx % 12] + noise),
+    };
+  });
+})();
 
-let lcgSeed = 42;
-const nextRandom = () => {
-  lcgSeed = (lcgSeed * 1103515245 + 12345) & 0x7fffffff;
-  return lcgSeed / 0x7fffffff;
-};
+// Plot: reads only data and the constants above
+const n = data.length;
+const half = PERIOD / 2;
+const dateLabels = data.map((d) => d[DATE].slice(0, 7));
+const revenue = data.map((d) => d[VALUE]);
 
-const revenue = [];
-for (let idx = 0; idx < NUM_MONTHS; idx++) {
-  const trendTrue = 28000 + 280 * idx;
-  const seasonTrue = SEASONAL_TRUE[idx % 12];
-  const noise = (nextRandom() - 0.5) * 3000;
-  revenue.push(Math.round(trendTrue + seasonTrue + noise));
-}
-
-// --- Classical additive decomposition (period = 12) --------------------------
-const PERIOD = 12;
-const HALF = PERIOD / 2;
-
-const trendRaw = new Array(NUM_MONTHS).fill(null);
-for (let idx = HALF; idx < NUM_MONTHS - HALF; idx++) {
-  let sum = 0.5 * revenue[idx - HALF] + 0.5 * revenue[idx + HALF];
-  for (let k = idx - HALF + 1; k <= idx + HALF - 1; k++) sum += revenue[k];
+// Classical additive decomposition: centered moving average, seasonal index, residual
+const trendRaw = new Array(n).fill(null);
+for (let idx = half; idx < n - half; idx++) {
+  let sum = 0.5 * revenue[idx - half] + 0.5 * revenue[idx + half];
+  for (let k = idx - half + 1; k <= idx + half - 1; k++) sum += revenue[k];
   trendRaw[idx] = sum / PERIOD;
 }
-
 const seasonalSums = new Array(PERIOD).fill(0);
 const seasonalCounts = new Array(PERIOD).fill(0);
-for (let idx = 0; idx < NUM_MONTHS; idx++) {
-  if (trendRaw[idx] !== null) {
-    const m = idx % PERIOD;
-    seasonalSums[m] += revenue[idx] - trendRaw[idx];
-    seasonalCounts[m] += 1;
+trendRaw.forEach((tr, idx) => {
+  if (tr !== null) {
+    seasonalSums[idx % PERIOD] += revenue[idx] - tr;
+    seasonalCounts[idx % PERIOD] += 1;
   }
-}
+});
 const seasonalRaw = seasonalSums.map((s, m) => s / seasonalCounts[m]);
 const seasonalMean = seasonalRaw.reduce((a, b) => a + b, 0) / PERIOD;
 const seasonalIndex = seasonalRaw.map((s) => s - seasonalMean);
@@ -63,7 +63,7 @@ const residualData = revenue.map((v, idx) =>
   trendRaw[idx] === null ? null : Math.round(v - trendRaw[idx] - seasonalIndex[idx % PERIOD])
 );
 
-// --- Storytelling annotations: peak season + largest residual outlier --------
+// Callout targets: strongest seasonal month, largest absolute residual
 const seasonalPeakIdx = seasonalData.indexOf(Math.max(...seasonalData));
 let residualPeakIdx = 0;
 let residualPeakAbs = -Infinity;
@@ -74,51 +74,27 @@ residualData.forEach((v, idx) => {
   }
 });
 
-// --- Init ---------------------------------------------------------------------
-const chart = echarts.init(document.getElementById("container"));
-
-// --- Shared axis/grid styling --------------------------------------------------
 const dollarFormatter = (v) => (v < 0 ? "-$" : "$") + Math.abs(v).toLocaleString("en-US");
-
-const makeXAxis = (gridIndex, showLabels) => ({
-  type: "category",
-  gridIndex,
-  data: dateLabels,
-  boundaryGap: false,
-  axisLine: { show: showLabels, lineStyle: { color: t.inkSoft } },
-  axisTick: { show: false },
-  axisLabel: {
-    show: showLabels,
-    color: t.inkSoft,
-    fontSize: 14,
-    formatter: (value) => (value.endsWith("-01") ? value.slice(0, 4) : ""),
-  },
-  splitLine: { show: true, lineStyle: { color: t.grid } },
+const markLabel = (text) => ({
+  show: true,
+  position: "top",
+  color: t.ink,
+  fontSize: 12,
+  fontWeight: 600,
+  formatter: text,
 });
 
-const makeYAxis = (gridIndex, name) => ({
-  type: "value",
-  gridIndex,
-  scale: true,
-  name,
-  nameLocation: "middle",
-  nameGap: 46,
-  nameRotate: 90,
-  nameTextStyle: { color: t.inkSoft, fontSize: 13 },
-  axisLine: { show: true, lineStyle: { color: t.inkSoft } },
-  axisTick: { show: false },
-  axisLabel: { color: t.inkSoft, fontSize: 14, formatter: dollarFormatter },
-  splitLine: { show: true, lineStyle: { color: t.grid } },
-});
+const panels = [
+  { name: "Original", yName: VALUE, values: revenue, width: 3 },
+  { name: "Trend", yName: VALUE, values: trendData, width: 3 },
+  { name: "Seasonal", yName: "Deviation (USD)", values: seasonalData, width: 3 },
+  { name: "Residual", yName: "Residual (USD)", values: residualData, width: 2 },
+];
+const PANEL_TOP = 94;
+const PANEL_STEP = 204;
+const PANEL_HEIGHT = 160;
 
-const makePanelLabel = (top, text) => ({
-  text,
-  left: 116,
-  top,
-  textStyle: { color: t.ink, fontSize: 16, fontWeight: 600 },
-});
-
-// --- Option ---------------------------------------------------------------------
+const chart = echarts.init(document.getElementById("container"));
 chart.setOption({
   animation: false,
   color: t.palette,
@@ -132,92 +108,76 @@ chart.setOption({
       top: 20,
       textStyle: { color: t.ink, fontSize: 22 },
     },
-    makePanelLabel(70, "Original"),
-    makePanelLabel(274, "Trend"),
-    makePanelLabel(478, "Seasonal"),
-    makePanelLabel(682, "Residual"),
+    ...panels.map((p, i) => ({
+      text: p.name,
+      left: 116,
+      top: PANEL_TOP - 24 + i * PANEL_STEP,
+      textStyle: { color: t.ink, fontSize: 16, fontWeight: 600 },
+    })),
   ],
-  grid: [
-    { left: 116, right: 50, top: 94, height: 160 },
-    { left: 116, right: 50, top: 298, height: 160 },
-    { left: 116, right: 50, top: 502, height: 160 },
-    { left: 116, right: 50, top: 706, height: 160 },
-  ],
-  xAxis: [makeXAxis(0, false), makeXAxis(1, false), makeXAxis(2, false), makeXAxis(3, true)],
-  yAxis: [
-    makeYAxis(0, "Revenue (USD)"),
-    makeYAxis(1, "Revenue (USD)"),
-    makeYAxis(2, "Deviation (USD)"),
-    makeYAxis(3, "Residual (USD)"),
-  ],
-  series: [
-    {
-      name: "Original",
-      type: "line",
-      xAxisIndex: 0,
-      yAxisIndex: 0,
-      data: revenue,
-      symbol: "none",
-      lineStyle: { width: 3, color: t.palette[0] },
-      itemStyle: { color: t.palette[0] },
-    },
-    {
-      name: "Trend",
-      type: "line",
-      xAxisIndex: 1,
-      yAxisIndex: 1,
-      data: trendData,
-      connectNulls: false,
-      symbol: "none",
-      lineStyle: { width: 3, color: t.palette[1] },
-      itemStyle: { color: t.palette[1] },
-    },
-    {
-      name: "Seasonal",
-      type: "line",
-      xAxisIndex: 2,
-      yAxisIndex: 2,
-      data: seasonalData,
-      symbol: "none",
-      lineStyle: { width: 3, color: t.palette[2] },
-      itemStyle: { color: t.palette[2] },
-      markPoint: {
-        symbolSize: 10,
-        itemStyle: { color: t.palette[2], borderColor: t.pageBg, borderWidth: 2 },
-        label: { show: true, position: "top", color: t.ink, fontSize: 12, fontWeight: 600, formatter: "Peak season" },
-        data: [{ coord: [dateLabels[seasonalPeakIdx], seasonalData[seasonalPeakIdx]] }],
+  grid: panels.map((_, i) => ({ left: 116, right: 50, top: PANEL_TOP + i * PANEL_STEP, height: PANEL_HEIGHT })),
+  xAxis: panels.map((_, i) => {
+    const bottom = i === panels.length - 1;
+    return {
+      type: "category",
+      gridIndex: i,
+      data: dateLabels,
+      boundaryGap: false,
+      axisLine: { show: bottom, lineStyle: { color: t.inkSoft } },
+      axisTick: { show: false },
+      axisLabel: {
+        show: bottom,
+        color: t.inkSoft,
+        fontSize: 14,
+        formatter: (value) => (value.endsWith("-01") ? value.slice(0, 4) : ""),
       },
-    },
-    {
-      name: "Residual",
+      splitLine: { show: true, lineStyle: { color: t.grid } },
+    };
+  }),
+  yAxis: panels.map((p, i) => ({
+    type: "value",
+    gridIndex: i,
+    scale: true,
+    name: p.yName,
+    nameLocation: "middle",
+    nameGap: 46,
+    nameRotate: 90,
+    nameTextStyle: { color: t.inkSoft, fontSize: 13 },
+    axisLine: { show: true, lineStyle: { color: t.inkSoft } },
+    axisTick: { show: false },
+    axisLabel: { color: t.inkSoft, fontSize: 14, formatter: dollarFormatter },
+    splitLine: { show: true, lineStyle: { color: t.grid } },
+  })),
+  series: panels.map((p, i) => {
+    const series = {
+      name: p.name,
       type: "line",
-      xAxisIndex: 3,
-      yAxisIndex: 3,
-      data: residualData,
+      xAxisIndex: i,
+      yAxisIndex: i,
+      data: p.values,
       connectNulls: false,
       symbol: "none",
-      lineStyle: { width: 2, color: t.palette[3] },
-      itemStyle: { color: t.palette[3] },
-      markLine: {
+      lineStyle: { width: p.width, color: t.palette[i] },
+      itemStyle: { color: t.palette[i] },
+    };
+    const target = p.name === "Seasonal" ? seasonalPeakIdx : p.name === "Residual" ? residualPeakIdx : null;
+    if (target !== null) {
+      series.markPoint = {
+        symbolSize: 10,
+        itemStyle: { color: t.palette[i], borderColor: t.pageBg, borderWidth: 2 },
+        label: markLabel(p.name === "Seasonal" ? "Peak season" : "Largest outlier"),
+        data: [{ coord: [dateLabels[target], p.values[target]] }],
+      };
+    }
+    if (p.name === "Residual") {
+      series.markLine = {
         symbol: "none",
         silent: true,
         label: { show: false },
         lineStyle: { color: t.ink, type: "dashed", width: 1 },
         data: [{ yAxis: 0 }],
-      },
-      markPoint: {
-        symbolSize: 10,
-        itemStyle: { color: t.palette[3], borderColor: t.pageBg, borderWidth: 2 },
-        label: {
-          show: true,
-          position: "top",
-          color: t.ink,
-          fontSize: 12,
-          fontWeight: 600,
-          formatter: "Largest outlier",
-        },
-        data: [{ coord: [dateLabels[residualPeakIdx], residualData[residualPeakIdx]] }],
-      },
-    },
-  ],
+      };
+    }
+    return series;
+  }),
 });
