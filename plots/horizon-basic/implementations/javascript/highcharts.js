@@ -1,7 +1,7 @@
 // anyplot.ai
 // horizon-basic: Horizon Chart
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-14
+// Quality: 85/100 | Updated: 2026-12-14
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
@@ -147,7 +147,7 @@ Highcharts.chart("container", {
     layout: "horizontal",
     align: "center",
     verticalAlign: "top",
-    y: 46,
+    y: 0,
     itemDistance: 14,
     symbolWidth: 12,
     symbolHeight: 12,
