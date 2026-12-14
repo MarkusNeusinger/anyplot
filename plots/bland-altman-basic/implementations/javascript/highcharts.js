@@ -1,7 +1,7 @@
 // anyplot.ai
 // bland-altman-basic: Bland-Altman Agreement Plot
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-14
+// Quality: 86/100 | Updated: 2026-12-14
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -137,7 +137,7 @@ Highcharts.chart("container", {
     scatter: {
       marker: {
         radius: 5,
-        fillOpacity: 0.55,
+        fillColor: Highcharts.color(t.palette[0]).setOpacity(0.55).get(),
         lineWidth: 1,
         lineColor: t.pageBg,
       },
