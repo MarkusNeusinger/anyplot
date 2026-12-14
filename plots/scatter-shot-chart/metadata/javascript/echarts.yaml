@@ -2,136 +2,143 @@ library: echarts
 language: javascript
 specification_id: scatter-shot-chart
 created: '2026-06-21T08:19:39Z'
-updated: '2026-06-21T08:26:22Z'
+updated: '2026-12-14T17:34:27Z'
 generated_by: claude-sonnet
-workflow_run: 27898209920
+workflow_run: 49347931043
 issue: 4416
-language_version: 22.22.3
-library_version: 5.5.1
+language_version: 22.23.5
+library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-shot-chart/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-shot-chart/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-shot-chart/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-shot-chart/javascript/echarts/plot-dark.html
-quality_score: 93
+quality_score: 81
 review:
   strengths:
-  - Accurate NBA half-court geometry with all required elements (three-point arc,
-    free-throw line, paint/key, restricted area arc, backboard, basket)
-  - 'Semantic color exception correctly applied: green (#009E73) for Made, matte red
-    (#AE3030) for Missed — matching spec requirement and Imprint palette guidelines'
-  - Redundant shape encoding (circle vs inverted-triangle) ensures CVD safety beyond
-    color alone
-  - Deterministic seeded LCG RNG for reproducibility
-  - Square orientation correctly chosen to preserve 1:1 court aspect ratio
-  - Proper z-ordering (z:1 court lines, z:10 scatter) keeps court geometry behind
-    shot markers
-  - 'silent: true on court series prevents tooltip interference with shot data'
-  - 'Theme-adaptive chrome: all text and court lines use ANYPLOT_TOKENS (ink, inkSoft,
-    pageBg)'
+  - 'All required court elements drawn as silent ECharts line series in neutral inkSoft:
+    three-point arc with 22 ft corner segments, paint, free-throw circle (dashed lower
+    half), restricted area arc, hoop and backboard'
+  - Square canvas with equal 50 ft x and y ranges keeps the hoop and arcs circular
+    (1:1)
+  - Made in brand green and Missed in matte red with redundant circle/inverted-triangle
+    shapes keep the outcome readable for CVD viewers
+  - Custom tooltip formatter gives outcome and court coordinates per shot in the HTML
+    view
+  - Seeded LCG makes the shot distribution reproducible
   weaknesses:
-  - shot_type (2-pointer / 3-pointer / free-throw) is not visually differentiated
-    — the spec lists it as data and says legend for shot type is optional, but including
-    marker-size or shape variation per shot type would improve feature coverage
-  - Legend text (fontSize=14) is quite small relative to the 2400×2400 canvas — at
-    mobile widths (~400px) it may be marginally readable
+  - 'SC-02 (both): the backboard is drawn 4.1 ft behind the basket (y=-4.1, 0.9 ft
+    off the baseline) and the free-throw line sits 15.9 ft from the baseline; NBA
+    geometry puts the basket 5.25 ft from the baseline, the backboard 1.25 ft behind
+    it and the free-throw line 19 ft from the baseline → backboard at y=-1.25 (+2.85
+    ft), baseline at y=-5.25, free-throw line at y=13.75 (+2.85 ft). Likely cause:
+    BL=-5, backboard at -4.1 and FT_Y=10.9 measured from a misplaced backboard.'
+  - 'VQ-03 (both): the legend shows the Missed glyph as an upright triangle while
+    every missed shot is drawn as an inverted triangle (symbolRotate 180) → the legend
+    icon must match the marks. Likely cause: legend data icon ''triangle'' without
+    the rotation; use a rotated path icon such as ''path://M0,0L10,0L5,10Z''.'
+  - 'VQ-05 (both): the court is off-centre (left margin about 3x the right) and an
+    empty band of about 12 % of the height lies between title and half-court line,
+    so the court does not fill the canvas evenly → symmetric left/right grid margins
+    and y max at the half-court line (42, -3 ft) with the grid height reduced to keep
+    1:1. Likely cause: grid left ''8%'' vs right ''3%'' and yAxis max 45 above CT=42.'
+  - 'DQ-02 (both): about half of the close-range shots are generated behind the basket
+    (y<0, down to y=-4.5 next to the baseline), where real attempts are rare → restrict
+    zone 1 to the front half (y > -1). Likely cause: zone 1 samples a full circle
+    with th in [0, 2π].'
+  - 'Suggestion: encode shot_type (the data already carries it) by marker size or
+    a second legend group, and add free throws stacked at the line.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct surface, no pure white.
-      Chrome: Title "scatter-shot-chart · javascript · echarts · anyplot.ai" at fontSize=22, dark ink text, centered — clearly readable. Legend at bottom shows "Made" (green circle) and "Missed" (red triangle) at fontSize=14, readable though compact. Court lines rendered in inkSoft (#4A4A44 light), subtly neutral against the warm background.
-      Data: Green circles (#009E73) for made shots, muted-red inverted triangles (#AE3030) for missed shots. Alpha 0.80 / 0.72 applied. White borders on markers give definition. Court has all required elements: boundary rectangle, backboard, paint/key box, free-throw circle (solid upper, dashed lower half), restricted area arc, three-point arc (corner segments + arc), and basket hoop circle.
-      Legibility verdict: PASS — all text readable against light background; no light-on-light issues.
+      Background: warm off-white #FAF8F1, no pure white.
+      Chrome: bold dark-ink title 'scatter-shot-chart · javascript · echarts · anyplot.ai' centered at the top (~44 % width); legend 'Made' (green circle) / 'Missed' (red upright triangle) centered at the bottom in inkSoft; no axes. Court lines in dark gray inkSoft: boundary, paint, free-throw circle (solid upper, dashed lower), restricted arc, three-point arc with corner segments, hoop, backboard. The court sits right of centre and a wide empty band lies under the title.
+      Data: ~450 shots; green #009E73 circles with page-colored halos for made, matte red #AE3030 inverted triangles for missed; dense pile at the basket, a band along the arc, corner threes, sparse mid-range.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct dark surface, not pure black.
-      Chrome: Title in light ink (#F0EFE8) — clearly readable. Legend text in inkSoft (#B8B7B0) — readable. Court lines in inkSoft (#B8B7B0 dark) — visible as light lines on dark background, appropriate contrast.
-      Data: Data colors identical to light render — green (#009E73) circles for made, matte red (#AE3030) triangles for missed. The brand green is clearly visible. No dark-on-dark issues detected.
-      Legibility verdict: PASS — all text clearly readable against dark background; no dark-on-dark failures.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title in light ink, legend text and court lines in light gray inkSoft, all clearly readable; no dark-on-dark text.
+      Data: identical green and red marks and positions to the light render; only the halos and chrome flip. Brand green clearly visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title and court lines readable in both themes; legend text at fontSize=14
-          is compact but functional; small deduction for legend being quite small
-          at the 2400px canvas scale
+        comment: Title 22px, legend 14px (inside the 14-16px JS range); ink/inkSoft
+          tokens readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text/data collisions; marker overlap in the paint area is inherent
-          to shot-chart type and handled with alpha
+        comment: No text collisions; shot pile-up at the basket is permitted by the
+          spec (C6)
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
         passed: true
-        comment: Made (circle) and Missed (triangle) markers clearly visible; court
-          lines visible in both themes; alpha and white borders aid definition
+        comment: Markers well sized for ~450 shots, but the legend's Missed glyph
+          is an upright triangle while the marks are inverted triangles (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: CVD safety via redundant shape encoding (circle vs inverted-triangle)
-          — green/red distinction is confirmed by marker shape
+        comment: Green/red carried redundantly by circle vs triangle shape, so not
+          color-only
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Square canvas correctly chosen; grid margins yield ~1:1 plot area
-          (1068x1073 CSS px for 50x50 ft range); canvas gate passed; no clipping
+        comment: Court sits off-centre (left margin ~3x the right) and a ~150px empty
+          band separates title and half-court line (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Correct title format; axes hidden per spec ('axis ticks and labels
-          are optional since court geometry provides spatial reference')
+        comment: 'N/A: axes omitted as the spec permits; court geometry is the reference'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Made = palette[0] #009E73 (brand green, semantic success); Missed
-          = palette[4] #AE3030 (matte red, semantic fail) — correct semantic exception;
-          backgrounds use pageBg token; data colors identical across themes'
+        comment: 'Made #009E73, Missed #AE3030 (semantic exception), backgrounds #FAF8F1/#1A1A17,
+          court in inkSoft'
     design_excellence:
-      score: 16
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Above default (4): semantic Imprint color assignment, redundant
-          shape encoding, styled tooltip with theme tokens, z-ordering for correct
-          layering, solid vs dashed line styles for court markings'
+        comment: Page-colored halos on markers and circle/inverted-triangle pairing
+          give a clean, deliberate mark design beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: 'Above default (2): axes fully hidden (appropriate for court), no
-          grid, white borders on markers for definition, legend placement non-intrusive,
-          court lines use inkSoft for subtle neutral look'
+        comment: All axis chrome removed so the court lines are the only frame; dashed
+          lower free-throw half-circle as on a real court
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: 'Above default (2): court geometry provides immediate spatial context,
-          dense paint clustering vs sparse 3pt shots tells a clear story of shot selection,
-          made/missed encoding guides the eye to shooting efficiency by zone'
+        passed: false
+        comment: Data displayed by outcome; no focal point chosen beyond what the
+          spec asks
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -139,58 +146,52 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct basketball shot chart with half-court diagram overlay
+        comment: Half-court shot chart with shots as points
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: 'All required elements: three-point arc (23.75 ft radius, corner
-          segments at 22 ft), free-throw line (15 ft), paint/key (16 ft wide), restricted
-          area arc (4 ft), backboard, basket hoop; 1:1 aspect ratio; legend; shot
-          points colored by outcome'
+        comment: All court elements present, but backboard and free-throw line are
+          out of place (C1, defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X/Y correctly map to court feet; made/missed correctly mapped to
-          color and shape; all court zones covered (paint, mid-range, 3pt arc, corner)
+        comment: Shots at their coordinates, no jitter; equal 50 ft ranges on a square
+          grid keep 1:1
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly 'scatter-shot-chart · javascript · echarts · anyplot.ai';
-          legend labels 'Made' and 'Missed' with matching icons
+        comment: Title exact; Made/Missed legend labels match the series
     data_quality:
       score: 14
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Covers paint/close-range, mid-range, three-point arc, and corner
-          three zones; made/missed differentiation; shot type (2-pointer/3-pointer/free-throw)
-          not visually differentiated — optional per spec but reduces feature coverage
-          slightly
+        comment: Paint cluster, mid-range, arc threes and corner threes all represented
+          with outcome split
       - id: DQ-02
         name: Realistic Context
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: 'NBA-realistic shot distribution: paint ~62% FG, mid-range ~40%,
-          3pt ~36% — matches real-world percentages; realistic spatial clustering
-          patterns'
+        comment: Plausible zone FG% (62/40/36/38 %), but many close shots sit behind
+          the basket down to the baseline (defect line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: NBA half-court 50ft x 47ft; ~450-500 shots total (within spec 200-500
-          range); realistic zone shot counts
+        comment: 'Checked: 3pt radius 23.75 ft, corner 22 ft, paint 16 ft, FT circle
+          6 ft, restricted 4 ft, half court 47 ft deep; ~450 shots within 200-500'
     code_quality:
       score: 10
       max: 10
@@ -200,65 +201,64 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Minimal helper functions (arc(), cline(), rnd(), randn()) are small
-          and necessary; no unnecessary abstractions
+        comment: Top to bottom; short rnd/randn/arc/cline helpers above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic LCG RNG seeded at 42; no Math.random()
+        comment: Seeded LCG (seed 42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports — echarts is a global; only window.ANYPLOT_TOKENS used
+        comment: No imports; echarts global only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Readable variable names, clear zone-based data generation, proper
-          silent/tooltip config on court series
+        comment: Appropriate complexity; no hand-rolled algorithm an ECharts call
+          would replace
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: animation:false set; echarts.init called without explicit size/devicePixelRatio;
-          square orientation directive present; harness handles file output
+        comment: Mount-node contract, animation:false, no explicit size or devicePixelRatio
     library_mastery:
-      score: 9
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 3
         max: 5
         passed: true
-        comment: Proper echarts.init pattern; animation:false; color array from tokens;
-          tooltip/legend/axis config all idiomatic ECharts; z and silent on court
-          series
+        comment: Standard echarts.init/setOption with scatter series and token-driven
+          chrome
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: Creative use of ECharts line series to draw court geometry (mixed
-          series types); z-index management for layering; solid vs dashed lineStyle
-          on separate series; silent:true + tooltip:{show:false} for non-interactive
-          court lines
+        passed: false
+        comment: Custom tooltip formatter for the HTML view, silent line series for
+          non-interactive court geometry, symbolRotate for the inverted miss glyph
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-14T17:30:52Z'
 impl_tags:
   dependencies: []
   techniques:
+  - layer-composition
+  - hover-tooltips
   - html-export
   patterns:
   - data-generation
-  - iteration-over-groups
   dataprep: []
   styling:
+  - minimal-chrome
   - alpha-blending
   - edge-highlighting
-  - minimal-chrome
