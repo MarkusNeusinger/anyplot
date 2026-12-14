@@ -1,7 +1,7 @@
 // anyplot.ai
 // funnel-basic: Basic Funnel Chart
 // Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 92/100 | Created: 2026-09-05
+// Quality: pending | Created: 2026-09-05
 
 //# anyplot-orientation: square
 
