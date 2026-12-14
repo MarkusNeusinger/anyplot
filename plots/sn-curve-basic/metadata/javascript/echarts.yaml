@@ -2,151 +2,128 @@ library: echarts
 language: javascript
 specification_id: sn-curve-basic
 created: '2026-09-02T06:11:23Z'
-updated: '2026-09-02T06:35:08Z'
+updated: '2026-12-14T17:49:11Z'
 generated_by: claude-sonnet
-workflow_run: 33597234539
+workflow_run: 49351109939
 issue: 3826
-language_version: 22.23.2
+language_version: 22.23.5
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sn-curve-basic/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sn-curve-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/sn-curve-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/sn-curve-basic/javascript/echarts/plot-dark.html
-quality_score: 89
+quality_score: 87
 review:
   strengths:
-  - 'All three prior review weaknesses are fixed: the yield/ultimate ratio is now
-    650/745 ≈ 0.87 (realistic for Q&T 4340 steel), a shaded ''Infinite life region''
-    markArea now reinforces the endurance-limit storytelling the spec notes call for,
-    and deterministic per-specimen x-jitter keeps same-stress-level clusters visually
-    distinct instead of overlapping into one blob'
-  - Correct log-log S-N curve with clearly labeled Ultimate/Yield/Endurance reference
-    lines using distinct dash styles (solid/dashed/dotted) for quick visual differentiation
-  - Custom decade-tick formatter renders proper 10^n superscript labels instead of
-    raw scientific notation — a nice idiomatic touch for log axes
-  - Deterministic LCG-seeded data generation with a realistic Basquin power-law fit
-    and per-stress-level specimen scatter (44 points across 11 stress levels)
-  - Theme-adaptive chrome is fully correct in both renders; Imprint palette used in
-    canonical order (green scatter, lavender fit line), identical data colors across
-    themes
-  - Clean, KISS code structure with a single setOption call, correct mount-node contract,
-    animation disabled
+  - Log-log S-N chart with the three reference lines drawn as series markLines, each
+    labelled by name and value at the line end and told apart by solid, dashed and
+    dotted styles
+  - Stress axis labelled at round values 200-900 through axisLabel.customValues, and
+    decade ticks typeset as 10³…10⁷ with superscripts
+  - Basquin fit computed from the plotted specimens by log-log least squares and drawn
+    to the endurance limit, running through the middle of the scatter
+  - Axis limits derived from the data and the reference values, with a clean column-constant
+    data block
+  - Theme-adaptive chrome correct in both renders; Imprint green points and lavender
+    fit identical across themes
+  - Native tooltip with rounded values adds inspection in the HTML view
   weaknesses:
-  - The y-axis (log, min:200, max:900) only ever labels its two endpoints — there
-    are no intermediate tick labels or horizontal split lines, so the plot reads as
-    a boxed frame with no internal y-grid. The three labeled threshold lines (745/650/260
-    MPa) partly compensate, but a reader can't estimate an arbitrary data point's
-    stress value with any precision. Add explicit yAxis.axisLabel formatter/interval
-    (or minorSplitLine) so values like 300/400/500/700 MPa are labeled and gridded.
-  - 'Because the y min/max coincide exactly with the axis frame, the chart reads as
-    a closed box rather than the L-shaped frame the style guide favors — consider
-    a small headroom margin above Ultimate Strength (e.g. max: 950-1000) so the top
-    boundary doesn''t double as a data-adjacent gridline, and/or drop the right-side
-    axisLine so it doesn''t look enclosed.'
-  - Spec notes call out three distinct fatigue regions (low-cycle plastic, high-cycle
-    elastic, infinite life) but only the infinite-life region is visually delineated
-    — labeling the low-cycle/high-cycle transition would round out the data storytelling.
-  - Title occupies only ~35% of the plot width at the current fontsize — not a violation,
-    but a slightly larger fontsize would better match the visual weight of the rest
-    of the chrome and other catalog entries.
+  - 'Suggestion: faint horizontal split lines at the labelled stress ticks (the customValues
+    splitLine barely shows) would ease reading values in the middle of the plot.'
+  - 'Suggestion: plain labels for the low-cycle and high-cycle regions, which the
+    spec allows, would complete the three-region reading.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Title "sn-curve-basic · javascript · echarts · anyplot.ai" centered top in bold dark ink, clearly readable. Legend ("Test specimens", "Basquin fit") below title, readable dark text with matching green-dot and lavender-line swatches. X-axis "Cycles to Failure (N)" with 10³..10⁷ decade ticks (superscript formatted); Y-axis "Stress Amplitude (MPa)" log-scaled 200-900, but only the 200/900 endpoints carry numeric labels — no intermediate tick values. Three horizontal reference lines (solid = Ultimate Strength 745 MPa, dashed = Yield Strength 650 MPa, dotted = Endurance Limit 260 MPa) with dark-ink labels, all fully visible with no clipping at either canvas edge. A light gray "Infinite life region" markArea shades the zone below the endurance limit, with an italic label at its top-left. Subtle vertical gridlines at each x-decade; no visible internal horizontal gridlines.
-      Data: Green (#009E73) scatter markers for 44 test specimens spread (via deterministic jitter) across 11 stress levels — clusters are now individually distinguishable rather than overlapping into blobs. Lavender (#C475FD) Basquin fit line runs cleanly through the cloud from high-stress/low-cycle down to the endurance limit.
-      Legibility verdict: PASS — all text is dark-on-light and clearly readable, no clipping, no light-on-light.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: semibold title "sn-curve-basic · javascript · echarts · anyplot.ai" centered at top; legend "Test specimens" (green dot) and "Basquin fit" (lavender line) below it; x-axis "Cycles to Failure (N)" with decade ticks 10³…10⁷ in superscript and vertical grid lines; y-axis "Stress Amplitude (MPa)" on a log scale labelled 200, 300, … 900. Three reference lines in dark ink: solid Ultimate Strength · 745 MPa, dashed Yield Strength · 650 MPa, dotted Endurance Limit · 260 MPa, labels at the right end; a faint shaded band below the endurance limit labelled "Infinite life region" in italics. All text dark on light and readable; nothing clipped.
+      Data: 44 #009E73 points at 11 stress levels (620 down to 265 MPa) from ~1.5×10³ to ~7×10⁶ cycles; #C475FD Basquin fit line from the left edge down to the endurance limit, through the middle of the scatter.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Same title/legend/axis layout, now rendered in light ink/off-white text — clearly readable against the dark background. Reference-line labels are light-colored and legible; no dark-on-dark text anywhere. The markArea shading and gridlines are subtle light-on-dark, still readable.
-      Data: Scatter and fit-line colors are pixel-identical to the light render (#009E73 green, #C475FD lavender) — only the chrome (background, text, grid, markArea tint) flipped, as required. Brand green remains clearly visible against the dark surface.
-      Legibility verdict: PASS — all text is light-on-dark and clearly readable, no dark-on-dark failures observed.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: same layout with light ink text for title, legend, axis names, ticks and reference-line labels; reference lines light; grid and infinite-life band subtle light-on-dark. No dark-on-dark text.
+      Data: point green and fit lavender identical to the light render; brand green clearly visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 24, legend 16, axis name 16,
-          ticks 14); readable in both themes, no overflow/clipping — but the y-axis's
-          two-value-only labeling reduces precise value reading
+        comment: Font sizes set explicitly (title 24, legend 16, axis names 16, ticks
+          14, reference labels 14); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text/element collisions in either render; infinite-life-region
-          label and endurance-limit label sit on opposite sides with no clash
+        comment: No text collisions; the 'Infinite life region' and 'Endurance Limit'
+          labels sit at opposite ends of the band
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Scatter markers (symbolSize 13, opacity 0.85) and fit line (width
-          3) are clearly visible; the new deterministic x-jitter resolved the prior
-          same-stress-level overlap
+        comment: 44 sparse points at symbolSize 13 and a 3 px fit line are clearly
+          visible; legend glyphs match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs lavender with redundant dash-style encoding on the reference
-          lines; no red-green-only signal
+        comment: Green points vs lavender fit, reference lines told apart by solid/dashed/dotted
+          style; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Plot area fills a large share of the canvas with balanced left/right
-          margins, but the y min/max coinciding with the axis frame gives a boxed,
-          slightly enclosed look and leaves the region above Ultimate Strength (745-900)
-          as unused headroom
+        comment: Plot area fills the landscape canvas with balanced margins; nothing
+          cut off or overflowing
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Descriptive axis names with units: ''Cycles to Failure (N)'', ''Stress
-          Amplitude (MPa)'''
+        comment: '''Cycles to Failure (N)'' and ''Stress Amplitude (MPa)'' are descriptive,
+          with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73 (Imprint), second series palette[1] #C475FD,
-          correct canonical order; theme-correct chrome in both renders'
+        comment: 'Points #009E73 (first Imprint position), fit line #C475FD (second);
+          backgrounds #FAF8F1 / #1A1A17; data colors identical across themes'
     design_excellence:
-      score: 15
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Custom superscript decade-tick formatter, per-line dash-style differentiation,
-          and the new shaded infinite-life band show clear design intent, above a
-          plain configured default
+        passed: false
+        comment: 'Beyond baseline: superscript decade tick labels (10³…10⁷) and a
+          semibold title for a clear hierarchy'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Subtle theme-adaptive grid and generous margins, but the boxed frame
-          effect from the coincident y min/max and lack of internal y-gridlines hold
-          this back from maximal refinement
+        passed: false
+        comment: 'Beyond baseline: reference labels placed at the line ends (insideEndTop,
+          endurance label below its line so it clears the data), solid/dashed/dotted
+          differentiation, a faint ink-tinted infinite-life band'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Labeled Ultimate/Yield/Endurance threshold lines plus the new shaded
-          infinite-life region create a clear visual hierarchy and narrative around
-          where the fit curve sits relative to material properties
+        passed: false
+        comment: The light shading below the endurance limit gives the infinite-life
+          region a focal identity the eye reads at once
     spec_compliance:
       score: 15
       max: 15
@@ -156,53 +133,58 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct log-log S-N curve (scatter + fit line)
+        comment: Correct log-log S-N scatter with fit line; the shading of the infinite-life
+          region is one of the plain region labels/light shading the spec offers (C5)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Both axes log-scaled, three horizontal reference lines present, Basquin
-          fit overlaid, multi-specimen scatter present
+        comment: Both axes log; ultimate, yield and endurance reference lines labelled
+          by name and value; Basquin fit overlaid; multiple specimens per stress level
+          (C1-C5 all met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = cycles, Y = stress, correctly assigned per spec
+        comment: X = cycles, Y = stress; log stress axis now labelled at 200…900 via
+          axisLabel.customValues, so values can be read off; limits derived from the
+          data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format exactly; legend labels ('Test specimens',
-          'Basquin fit') match series names
+        comment: Title in mandated format; legend 'Test specimens' / 'Basquin fit'
+          matches the series; reference lines labelled directly
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 44 points across 11 stress levels with realistic per-specimen scatter,
-          full log-decade range, fit curve to endurance limit, plus a shaded infinite-life
-          region; low-cycle/high-cycle regions aren't separately labeled
+        comment: 44 specimens over 11 stress levels falling from 620 MPa at ~10³ cycles
+          toward the endurance limit at ~7×10⁶, with per-level scatter along the cycle
+          axis
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Neutral, plausible engineering scenario: quenched-and-tempered 4340
-          steel fatigue testing'
+        comment: 'Neutral engineering scenario: fatigue tests of a quenched-and-tempered
+          4340 steel'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Yield/ultimate ratio now 0.87 (fixed from 0.63), endurance/ultimate
-          ratio 0.35 — all realistic for this steel grade
+        comment: 'Checked: Basquin exponent fitted from the data (about -0.11, typical
+          -0.05 to -0.12), yield/ultimate 650/745 ≈ 0.87, endurance 260 MPa below
+          every tested level; fit computed by least squares, not typed in'
     code_quality:
       score: 10
       max: 10
@@ -212,61 +194,67 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear imports/data/init/option flow; the two small helpers (lcg,
-          formatDecadeTick) are necessary callbacks, not over-structuring
+        comment: Reads top to bottom (constants, data, fit, axis limits, setOption);
+          lcg and formatDecadeTick are short helpers above their use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seeded LCG(42), fully deterministic
+        comment: Seeded LCG(42), deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the provided echarts global
+        comment: No imports; uses the provided echarts global only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI/interactivity
+        comment: Appropriate complexity; closed-form log-log least squares is short
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation:false, current setOption API
+        comment: 'Mount-node contract kept: echarts.init on #container without size/DPR,
+          animation:false, current ECharts 6 API'
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Single setOption call, log axes, markLine/markArea, high-level scatter/line
-          series — idiomatic ECharts, though doesn't stretch into the library's more
-          advanced patterns
+        passed: false
+        comment: 'Idiomatic: log axes, a scatter and a line series, markLine/markArea
+          attached to the series instead of extra series'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: false
-        comment: markArea + markLine with per-line dash-style differentiation and
-          a custom label formatter are ECharts-specific touches, though replicable
-          with effort in other libraries
+        comment: 'Series-level markLine with per-item lineStyle and label position,
+          and a markArea band: ECharts'' own reference-mark system'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  rendered_at: '2026-12-14T17:45:50Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - manual-ticks
+  - layer-composition
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
-  - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - regression
   styling:
   - alpha-blending
+  - grid-styling
