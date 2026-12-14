@@ -82,10 +82,10 @@ function weightFill(w) {
 const TITLE_TEXT = 'Co-authorship Network by Lab · heatmap-adjacency · javascript · highcharts · anyplot.ai';
 const TITLE_FS = Math.max(Math.round(22 * Math.min(1, 67 / TITLE_TEXT.length)), 14);
 
-// The plot area is exactly the square matrix; margins hold titles, labels and the colorbar
+// The plot area is exactly the square matrix; margins hold titles, labels and the colorbar row
 const size = window.ANYPLOT_SIZE;
-const MARGIN = { top: 110, right: 180, left: 190 };
-const gridSpan = size.width - MARGIN.left - MARGIN.right;
+const MARGIN = { top: 150, bottom: 100, left: 190 };
+const gridSpan = Math.min(size.width - MARGIN.left - 30, size.height - MARGIN.top - MARGIN.bottom);
 const CELL = gridSpan / N;
 
 const cells = [];
@@ -102,70 +102,41 @@ for (let row = 0; row < N; row++) {
     });
   }
 }
+const selfPairs = nodes.map((name, i) => ({ x: i, y: i, from: name, to: name, papers: 0 }));
 
-// Decorations drawn once the chart exists: hatch, dividers, lab labels, colorbar, legend
-function decorate() {
+// Lab names sit at the block centers (per-node labels would crowd 40 rows)
+const labAt = new Map(blocks.map((b) => [b.start + (b.size - 1) / 2, b.lab]));
+const labAxis = {
+  min: -0.5,
+  max: N - 0.5,
+  startOnTick: false,
+  endOnTick: false,
+  tickPositions: [...labAt.keys()],
+  tickLength: 6,
+  tickColor: t.inkSoft,
+  lineWidth: 0,
+  gridLineWidth: 0,
+  title: { text: 'Researcher (grouped by lab)', style: { color: t.inkSoft, fontSize: '16px' } },
+  labels: { formatter: function () { return labAt.get(this.value); }, style: { color: t.inkSoft, fontSize: '16px', fontWeight: '500' } },
+  plotLines: blocks.slice(1).map((b) => ({ value: b.start - 0.5, color: t.inkSoft, width: 1.5, zIndex: 4 })),
+};
+
+// Colorbar for the weight scale, drawn once the chart exists: a gradient over the ramp stops
+function drawColorbar() {
   const r = this.renderer;
-  const gridLeft = this.plotLeft;
-  const gridTop = this.plotTop;
-  const text = (str, x, y, attrs, css) => r.text(str, x, y).attr({ zIndex: 5, ...attrs }).css({ color: t.inkSoft, ...css }).add();
-  const line = (x1, y1, x2, y2, color, width, opacity = 1) =>
-    r.path(['M', x1, y1, 'L', x2, y2]).attr({ stroke: color, 'stroke-width': width, opacity, zIndex: 4 }).add();
-  const hatch = (x, y, s, pad) => {
-    line(x + pad, y + pad, x + s - pad, y + s - pad, t.inkSoft, 1, 0.4);
-    line(x + s - pad, y + pad, x + pad, y + s - pad, t.inkSoft, 1, 0.4);
-  };
-
-  // Self-pairs on the diagonal are not applicable: hatch them
-  for (let i = 0; i < N; i++) hatch(gridLeft + i * CELL, gridTop + i * CELL, CELL, CELL * 0.15);
-
-  // Block dividers and frame
-  blocks.slice(1).forEach((b) => {
-    line(gridLeft + b.start * CELL, gridTop, gridLeft + b.start * CELL, gridTop + gridSpan, t.inkSoft, 1.5);
-    line(gridLeft, gridTop + b.start * CELL, gridLeft + gridSpan, gridTop + b.start * CELL, t.inkSoft, 1.5);
-  });
-  r.rect(gridLeft, gridTop, gridSpan, gridSpan).attr({ fill: 'none', stroke: t.inkSoft, 'stroke-width': 1.5, zIndex: 4 }).add();
-
-  // Lab names at the block centers (per-node labels would crowd 40 rows)
-  blocks.forEach((b) => {
-    const center = (b.start + b.size / 2) * CELL;
-    line(gridLeft + center, gridTop + gridSpan, gridLeft + center, gridTop + gridSpan + 6, t.inkSoft, 1);
-    line(gridLeft - 6, gridTop + center, gridLeft, gridTop + center, t.inkSoft, 1);
-    text(b.lab, gridLeft + center, gridTop + gridSpan + 30, { align: 'center' }, { fontSize: '16px', fontWeight: '500' });
-    text(b.lab, gridLeft - 14, gridTop + center + 5, { align: 'right' }, { fontSize: '16px', fontWeight: '500' });
-  });
-
-  // Axis titles
-  text('Researcher (grouped by lab)', gridLeft + gridSpan / 2, gridTop + gridSpan + 62, { align: 'center' }, { fontSize: '16px' });
-  const yTitleX = 22;
-  const yTitleY = gridTop + gridSpan / 2;
-  text('Researcher (grouped by lab)', yTitleX, yTitleY, { align: 'center', rotation: -90, rotationOriginX: yTitleX, rotationOriginY: yTitleY }, { fontSize: '16px' });
-
-  // Vertical colorbar to the right of the matrix
-  const barLeft = gridLeft + gridSpan + 30;
-  const barWidth = 22;
-  const segments = 60;
-  const segH = gridSpan / segments;
-  for (let i = 0; i < segments; i++) {
-    const w = maxWeight - ((maxWeight - minWeight) * i) / (segments - 1);
-    r.rect(barLeft, gridTop + i * segH, barWidth, segH + 0.5).attr({ fill: weightFill(w), zIndex: 3 }).add();
-  }
-  r.rect(barLeft, gridTop, barWidth, gridSpan).attr({ fill: 'none', stroke: t.inkSoft, 'stroke-width': 1, zIndex: 4 }).add();
+  const barW = 300;
+  const barH = 16;
+  const barTop = 82;
+  const ink = { color: t.inkSoft, fontSize: '14px' };
+  r.text(WEIGHT, this.plotLeft, barTop - 10).css({ ...ink, fontWeight: '500' }).add();
+  r.rect(this.plotLeft, barTop, barW, barH)
+    .attr({ fill: { linearGradient: { x1: 0, y1: 0, x2: 1, y2: 0 }, stops: t.seqFields }, stroke: t.inkSoft, 'stroke-width': 1 })
+    .add();
   [minWeight, Math.round((minWeight + maxWeight) / 2), maxWeight].forEach((w) => {
-    const y = gridTop + ((maxWeight - w) / (maxWeight - minWeight)) * gridSpan;
-    line(barLeft + barWidth, y, barLeft + barWidth + 5, y, t.inkSoft, 1);
-    text(String(w), barLeft + barWidth + 9, y + 5, { align: 'left' }, { fontSize: '14px' });
+    const x = this.plotLeft + ((w - minWeight) / (maxWeight - minWeight)) * barW;
+    r.path(['M', x, barTop + barH, 'L', x, barTop + barH + 5]).attr({ stroke: t.inkSoft, 'stroke-width': 1 }).add();
+    r.text(String(w), x, barTop + barH + 21).attr({ align: 'center' }).css(ink).add();
   });
-  text(WEIGHT, barLeft, gridTop - 16, { align: 'left' }, { fontSize: '15px', fontWeight: '500' });
-
-  // Legend swatches for the two non-weighted states
-  const swatch = (top, label, hatched) => {
-    r.rect(barLeft, top, barWidth, barWidth).attr({ fill: t.elevatedBg, stroke: t.inkSoft, 'stroke-width': 1, zIndex: 3 }).add();
-    if (hatched) hatch(barLeft, top, barWidth, barWidth * 0.15);
-    text(label, barLeft + barWidth + 9, top + barWidth / 2 + 5, { align: 'left' }, { fontSize: '14px' });
-  };
-  swatch(gridTop + gridSpan + 20, 'No papers', false);
-  swatch(gridTop + gridSpan + 20 + barWidth + 12, 'Self-pair (n/a)', true);
 }
 
 Highcharts.chart('container', {
@@ -174,8 +145,10 @@ Highcharts.chart('container', {
     backgroundColor: 'transparent',
     animation: false,
     style: { fontFamily: 'inherit' },
-    margin: [MARGIN.top, MARGIN.right, size.height - MARGIN.top - gridSpan, MARGIN.left],
-    events: { load: decorate },
+    margin: [MARGIN.top, size.width - MARGIN.left - gridSpan, size.height - MARGIN.top - gridSpan, MARGIN.left],
+    plotBorderColor: t.inkSoft,
+    plotBorderWidth: 1.5,
+    events: { load: drawColorbar },
   },
   credits: { enabled: false },
   colors: t.palette,
@@ -187,9 +160,18 @@ Highcharts.chart('container', {
     text: `${N} researchers across ${blocks.length} labs, ordered by lab to expose block-diagonal collaboration clusters`,
     style: { color: t.inkSoft, fontSize: '14px' },
   },
-  xAxis: { visible: false, min: -0.5, max: N - 0.5 },
-  yAxis: { visible: false, gridLineWidth: 0, min: -0.5, max: N - 0.5, reversed: true, startOnTick: false, endOnTick: false },
-  legend: { enabled: false },
+  xAxis: labAxis,
+  yAxis: { ...labAxis, reversed: true },
+  legend: {
+    floating: true,
+    align: 'right',
+    verticalAlign: 'top',
+    x: 0,
+    y: 78,
+    symbolRadius: 0,
+    itemStyle: { color: t.inkSoft, fontSize: '14px', fontWeight: '400' },
+    itemHoverStyle: { color: t.ink },
+  },
   tooltip: {
     backgroundColor: t.elevatedBg,
     borderColor: t.inkSoft,
@@ -204,12 +186,30 @@ Highcharts.chart('container', {
     },
   },
   plotOptions: {
-    series: { animation: false },
-    scatter: {
-      turboThreshold: 0,
-      stickyTracking: false,
-      marker: { enabled: true, symbol: 'square', radius: CELL / 2 - 0.5, lineWidth: 0, states: { hover: { enabled: false } } },
-    },
+    series: { animation: false, stickyTracking: false, states: { hover: { enabled: false } } },
+    scatter: { turboThreshold: 0 },
   },
-  series: [{ type: 'scatter', name: 'Collaboration', data: cells }],
+  series: [
+    {
+      type: 'scatter',
+      name: 'Collaboration',
+      showInLegend: false,
+      data: cells,
+      marker: { enabled: true, symbol: 'square', radius: CELL / 2 - 0.5, lineWidth: 0 },
+    },
+    {
+      type: 'scatter',
+      name: 'No papers',
+      data: [],
+      marker: { enabled: true, symbol: 'square', radius: 7, fillColor: t.elevatedBg, lineColor: t.inkSoft, lineWidth: 1 },
+    },
+    {
+      type: 'scatter',
+      name: 'Self-pair (n/a)',
+      data: selfPairs,
+      color: t.inkSoft,
+      opacity: 0.55,
+      marker: { enabled: true, symbol: 'cross', radius: CELL * 0.3, lineWidth: 1.2, lineColor: t.inkSoft, fillColor: 'transparent' },
+    },
+  ],
 });
