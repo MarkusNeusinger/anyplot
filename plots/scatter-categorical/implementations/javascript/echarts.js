@@ -1,11 +1,19 @@
 // anyplot.ai
 // scatter-categorical: Categorical Scatter Plot
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 88/100 | Created: 2026-09-05
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-14
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
+// Constants
+const OVERLAP_ZONE = [5.5, 6.5]; // leaf-length band where Marsh and Alpine overlap
+
+// Columns: set these to your data's column names
+const LEAF_LENGTH = "Leaf Length (cm)"; // role: x
+const LEAF_WIDTH = "Leaf Width (cm)"; // role: y
+const SPECIES = "Species"; // role: category
+
+// Data: replace this block with your own records, one object per row
 // Tiny fixed-seed LCG so both theme renders draw identical points.
 let seed = 42;
 function rand() {
@@ -18,41 +26,42 @@ function gaussian(mean, std) {
   const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
   return mean + z * std;
 }
-
-const species = [
+const profiles = [
   { name: "Sepal Iris", leafLength: 4.4, leafWidth: 1.2, n: 45 },
   { name: "Marsh Iris", leafLength: 5.6, leafWidth: 2.0, n: 45 },
   { name: "Alpine Iris", leafLength: 6.3, leafWidth: 2.4, n: 45 },
 ];
+const data = profiles.flatMap((sp) =>
+  Array.from({ length: sp.n }, () => ({
+    [LEAF_LENGTH]: Number(gaussian(sp.leafLength, 0.55).toFixed(2)),
+    [LEAF_WIDTH]: Number(gaussian(sp.leafWidth, 0.28).toFixed(2)),
+    [SPECIES]: sp.name,
+  })),
+);
 
-const series = species.map((sp, i) => ({
-  name: sp.name,
+// Plot: reads only data and the constants above
+const groups = [...new Set(data.map((d) => d[SPECIES]))];
+const overlapIndex = Math.floor(groups.length / 2);
+const series = groups.map((name, i) => ({
+  name,
   type: "scatter",
   symbolSize: 18,
-  data: Array.from({ length: sp.n }, () => [
-    Number(gaussian(sp.leafLength, 0.55).toFixed(2)),
-    Number(gaussian(sp.leafWidth, 0.28).toFixed(2)),
-  ]),
-  // Theme-adaptive edge separates overlapping markers in the Marsh/Alpine
-  // overlap band (5.5-6.5 cm); page-bg stroke reads as a halo, not chartjunk.
+  data: data.filter((d) => d[SPECIES] === name).map((d) => [d[LEAF_LENGTH], d[LEAF_WIDTH]]),
+  // Theme-adaptive edge separates overlapping markers in the overlap band;
+  // page-bg stroke reads as a halo, not chartjunk.
   itemStyle: { opacity: 0.72, borderColor: t.pageBg, borderWidth: 1 },
   emphasis: {
     focus: "series",
     itemStyle: { opacity: 1, borderColor: t.ink, borderWidth: 1.5 },
   },
-  // Overlap-zone callout lives on the middle (Marsh Iris) series only.
+  // Overlap-zone callout lives on the middle series only.
   markArea:
-    i === 1
+    i === overlapIndex
       ? {
           silent: true,
           itemStyle: { color: t.inkSoft, opacity: 0.06 },
           label: { color: t.inkSoft, fontSize: 12, position: "insideBottom" },
-          data: [
-            [
-              { xAxis: 5.5, name: "Overlap zone" },
-              { xAxis: 6.5 },
-            ],
-          ],
+          data: [[{ xAxis: OVERLAP_ZONE[0], name: "Overlap zone" }, { xAxis: OVERLAP_ZONE[1] }]],
         }
       : undefined,
 }));
@@ -79,12 +88,13 @@ chart.setOption({
   tooltip: {
     trigger: "item",
     formatter: (p) =>
-      `${p.seriesName}<br/>Leaf Length: ${p.data[0]} cm<br/>Leaf Width: ${p.data[1]} cm`,
+      `${p.seriesName}<br/>${LEAF_LENGTH}: ${p.data[0]}<br/>${LEAF_WIDTH}: ${p.data[1]}`,
   },
   grid: { left: 90, right: 60, top: 130, bottom: 90 },
   xAxis: {
     type: "value",
-    name: "Leaf Length (cm)",
+    scale: true,
+    name: LEAF_LENGTH,
     nameLocation: "middle",
     nameGap: 40,
     nameTextStyle: { color: t.ink, fontSize: 16 },
@@ -94,7 +104,8 @@ chart.setOption({
   },
   yAxis: {
     type: "value",
-    name: "Leaf Width (cm)",
+    scale: true,
+    name: LEAF_WIDTH,
     nameLocation: "middle",
     nameGap: 55,
     nameTextStyle: { color: t.ink, fontSize: 16 },
