@@ -78,12 +78,11 @@ function cross(a, b) {
 function greatCircleArc(n) {
   n = norm(n);
   const u = norm(cross(n, [0, 0, 1])); // horizontal in-plane direction
-  const v = cross(n, u);               // completes the in-plane basis
+  let v = cross(n, u);                 // completes the in-plane basis
+  if (v[2] < 0) v = v.map((c) => -c);  // point v down so phi in [0, pi] is the lower half
   const pts = [];
   for (let k = 0; k <= 180; k++) {
-    const phi = (-Math.PI / 2) + (k / 180) * Math.PI; // half-circle, contiguous
-    const D = Math.sin(phi) * v[2];
-    if (D < -1e-9) continue;
+    const phi = (k / 180) * Math.PI; // full lower-hemisphere half-circle, end to end
     pts.push(vecToXY([
       Math.cos(phi) * u[0] + Math.sin(phi) * v[0],
       Math.cos(phi) * u[1] + Math.sin(phi) * v[1],
@@ -160,6 +159,7 @@ const allPoles = []; // projected [x,y] for density
 const poleSeries = featureTypes.map((name) => {
   const color = SEMANTIC[name] ?? freeColors[nextFree++ % freeColors.length];
   const pts = [];
+  const arcs = [];
   let mean = [0, 0, 0];
   for (const d of data) {
     if (d[FEATURE_TYPE] !== name || d[STRIKE] == null || d[DIP] == null) continue;
@@ -167,9 +167,10 @@ const poleSeries = featureTypes.map((name) => {
     mean = [mean[0] + pv[0], mean[1] + pv[1], mean[2] + Math.abs(pv[2])];
     const xy = vecToXY(pv);
     pts.push(xy);
+    arcs.push(greatCircleArc(pv));
     allPoles.push(xy);
   }
-  return { name, color, data: pts, mean: norm(mean) };
+  return { name, color, data: pts, arcs, mean: norm(mean) };
 });
 
 // --- Kamb-style density (Gaussian KDE in the projection plane) -------------
@@ -197,10 +198,12 @@ for (let j = 0; j <= N; j++) {
 }
 // Marching squares -> contour segments coloured along imprint_seq marks (low->high).
 const LEVF = [0.12, 0.25, 0.4, 0.55, 0.7, 0.85];
+// start well along the ramp so no contour reuses the Bedding green
+const LEVEL_COLOR = (li) => 0.45 + 0.55 * (li / (LEVF.length - 1));
 const contours = [];
 for (let li = 0; li < LEVF.length; li++) {
   const L = LEVF[li] * maxD;
-  const col = rampAt(t.seqMarks, li / (LEVF.length - 1));
+  const col = rampAt(t.seqMarks, LEVEL_COLOR(li));
   const lw = 1.4 + 1.4 * (li / (LEVF.length - 1));
   for (let j = 0; j < N; j++) {
     for (let i = 0; i < N; i++) {
@@ -222,26 +225,13 @@ for (let li = 0; li < LEVF.length; li++) {
 
 // --- Mean great circle per feature type (planar orientation) ---------------
 const meanCircles = poleSeries.map((s) => ({ points: greatCircleArc(s.mean), color: s.color }));
+const planeCircles = poleSeries.flatMap((s) => s.arcs.map((points) => ({ points, color: s.color })));
 
 // --- Init & render ----------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 chart.on("finished", () => { window.__anyplotReady = true; });
 
-const AX = { type: "value", min: -1.18, max: 1.18, show: false };
-
-// custom-series renderers (silent background layers)
-function polylineChildren(lines, styleFn) {
-  return (params, api) => ({
-    type: "group",
-    silent: true,
-    children: lines.map((ln, idx) => ({
-      type: "polyline",
-      shape: { points: ln.points.map((p) => api.coord(p)) },
-      style: { stroke: ln.color, lineWidth: ln.lw, fill: "none", lineCap: "round" },
-      ...(styleFn ? styleFn(idx) : {}),
-    })),
-  });
-}
+const AX = { type: "value", min: -1.16, max: 1.16, show: false };
 
 const netRender = (params, api) => {
   const children = [];
@@ -290,14 +280,25 @@ const option = {
   },
   legend: {
     data: featureTypes,
-    orient: "vertical", left: 36, top: 120,
+    orient: "vertical", left: 36, top: 110,
     itemWidth: 20, itemHeight: 14, itemGap: 14,
     icon: "circle",
     textStyle: { color: ink, fontSize: 17 },
   },
-  grid: { left: 140, right: 140, top: 160, bottom: 120 },
+  // equal left/right and top/bottom spans keep the net round
+  grid: { left: 85, right: 85, top: 120, bottom: 50 },
   xAxis: AX,
   yAxis: AX,
+  graphic: [
+    { type: "text", left: 36, top: 1000, style: { text: "Pole density (share of peak)", fill: ink, font: "bold 16px sans-serif" } },
+    ...LEVF.flatMap((lv, li) => [
+      { type: "line", left: 36, top: 1040 + li * 26,
+        shape: { x1: 0, y1: 0, x2: 44, y2: 0 },
+        style: { stroke: rampAt(t.seqMarks, LEVEL_COLOR(li)), lineWidth: 1.4 + 1.4 * (li / (LEVF.length - 1)) } },
+      { type: "text", left: 90, top: 1031 + li * 26,
+        style: { text: Math.round(lv * 100) + " %", fill: inkSoft, font: "15px sans-serif" } },
+    ]),
+  ],
   series: [
     // 1. equal-area net (background)
     { type: "custom", coordinateSystem: "cartesian2d", silent: true, z: 1,
@@ -314,7 +315,18 @@ const option = {
             style: { stroke: c.col, lineWidth: c.lw, opacity: 0.85 } };
         }),
       }) },
-    // 3. mean great circles per feature type
+    // 3a. one thin translucent great circle per measured plane
+    { type: "custom", coordinateSystem: "cartesian2d", silent: true, z: 2.5,
+      data: [0],
+      renderItem: (params, api) => ({
+        type: "group", silent: true,
+        children: planeCircles.map((pc) => ({
+          type: "polyline",
+          shape: { points: pc.points.map((p) => api.coord(p)) },
+          style: { stroke: pc.color, lineWidth: 1.2, fill: "none", opacity: 0.3 },
+        })),
+      }) },
+    // 3b. mean great circle per feature type
     { type: "custom", coordinateSystem: "cartesian2d", silent: true, z: 3,
       data: [0],
       renderItem: (params, api) => ({
