@@ -1,304 +1,231 @@
 // anyplot.ai
 // curve-dose-response: Pharmacological Dose-Response Curve
 // Library: highcharts 12.6.0 | JavaScript 22.22.3
+// License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
 // Quality: 87/100 | Created: 2026-06-24
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data --------------------------------------------------------------------
+// Columns: set these to your data's column names
+const COMPOUND = "Compound"; // role: compound
+const CONCENTRATION = "Concentration (M)"; // role: concentration
+const RESPONSE = "Response (%)"; // role: response
+const SEM = "SEM (%)"; // role: response_sem
+const BOTTOM = "Bottom (%)"; // fit parameter (lower plateau of the compound's 4PL fit)
+const TOP = "Top (%)"; // fit parameter (upper plateau)
+const EC50 = "EC50 (M)"; // fit parameter (half-maximal concentration)
+const HILL = "Hill slope"; // fit parameter (steepness)
 
-// 4-parameter logistic (4PL) sigmoid model
+// Data: replace this block with your own records, one object per row
+const data = [
+  { [COMPOUND]: "Compound A", [CONCENTRATION]: 1e-9, [RESPONSE]: 2.93, [SEM]: 4.62, [BOTTOM]: 2, [TOP]: 98, [EC50]: 1e-7, [HILL]: 1.5 },
+  { [COMPOUND]: "Compound A", [CONCENTRATION]: 3e-9, [RESPONSE]: 6.76, [SEM]: 4.57, [BOTTOM]: 2, [TOP]: 98, [EC50]: 1e-7, [HILL]: 1.5 },
+  { [COMPOUND]: "Compound A", [CONCENTRATION]: 1e-8, [RESPONSE]: 3.1, [SEM]: 3.28, [BOTTOM]: 2, [TOP]: 98, [EC50]: 1e-7, [HILL]: 1.5 },
+  { [COMPOUND]: "Compound A", [CONCENTRATION]: 3e-8, [RESPONSE]: 18.47, [SEM]: 3.41, [BOTTOM]: 2, [TOP]: 98, [EC50]: 1e-7, [HILL]: 1.5 },
+  { [COMPOUND]: "Compound A", [CONCENTRATION]: 1e-7, [RESPONSE]: 51.62, [SEM]: 5.33, [BOTTOM]: 2, [TOP]: 98, [EC50]: 1e-7, [HILL]: 1.5 },
+  { [COMPOUND]: "Compound A", [CONCENTRATION]: 3e-7, [RESPONSE]: 82.31, [SEM]: 3.19, [BOTTOM]: 2, [TOP]: 98, [EC50]: 1e-7, [HILL]: 1.5 },
+  { [COMPOUND]: "Compound A", [CONCENTRATION]: 1e-6, [RESPONSE]: 97.57, [SEM]: 2.72, [BOTTOM]: 2, [TOP]: 98, [EC50]: 1e-7, [HILL]: 1.5 },
+  { [COMPOUND]: "Compound A", [CONCENTRATION]: 3e-6, [RESPONSE]: 86.11, [SEM]: 4.22, [BOTTOM]: 2, [TOP]: 98, [EC50]: 1e-7, [HILL]: 1.5 },
+  { [COMPOUND]: "Compound A", [CONCENTRATION]: 1e-5, [RESPONSE]: 95.97, [SEM]: 3.02, [BOTTOM]: 2, [TOP]: 98, [EC50]: 1e-7, [HILL]: 1.5 },
+  { [COMPOUND]: "Compound A", [CONCENTRATION]: 1e-4, [RESPONSE]: 97.51, [SEM]: 3.01, [BOTTOM]: 2, [TOP]: 98, [EC50]: 1e-7, [HILL]: 1.5 },
+  { [COMPOUND]: "Compound B", [CONCENTRATION]: 1e-9, [RESPONSE]: 5.34, [SEM]: 3.16, [BOTTOM]: 5, [TOP]: 85, [EC50]: 5e-7, [HILL]: 0.8 },
+  { [COMPOUND]: "Compound B", [CONCENTRATION]: 3e-9, [RESPONSE]: 9.2, [SEM]: 3.71, [BOTTOM]: 5, [TOP]: 85, [EC50]: 5e-7, [HILL]: 0.8 },
+  { [COMPOUND]: "Compound B", [CONCENTRATION]: 1e-8, [RESPONSE]: 6.95, [SEM]: 5.06, [BOTTOM]: 5, [TOP]: 85, [EC50]: 5e-7, [HILL]: 0.8 },
+  { [COMPOUND]: "Compound B", [CONCENTRATION]: 3e-8, [RESPONSE]: 9.49, [SEM]: 2.91, [BOTTOM]: 5, [TOP]: 85, [EC50]: 5e-7, [HILL]: 0.8 },
+  { [COMPOUND]: "Compound B", [CONCENTRATION]: 1e-7, [RESPONSE]: 26, [SEM]: 3.52, [BOTTOM]: 5, [TOP]: 85, [EC50]: 5e-7, [HILL]: 0.8 },
+  { [COMPOUND]: "Compound B", [CONCENTRATION]: 3e-7, [RESPONSE]: 43.32, [SEM]: 4.08, [BOTTOM]: 5, [TOP]: 85, [EC50]: 5e-7, [HILL]: 0.8 },
+  { [COMPOUND]: "Compound B", [CONCENTRATION]: 1e-6, [RESPONSE]: 53.6, [SEM]: 3.38, [BOTTOM]: 5, [TOP]: 85, [EC50]: 5e-7, [HILL]: 0.8 },
+  { [COMPOUND]: "Compound B", [CONCENTRATION]: 3e-6, [RESPONSE]: 69.33, [SEM]: 3.06, [BOTTOM]: 5, [TOP]: 85, [EC50]: 5e-7, [HILL]: 0.8 },
+  { [COMPOUND]: "Compound B", [CONCENTRATION]: 1e-5, [RESPONSE]: 84.08, [SEM]: 4.59, [BOTTOM]: 5, [TOP]: 85, [EC50]: 5e-7, [HILL]: 0.8 },
+  { [COMPOUND]: "Compound B", [CONCENTRATION]: 1e-4, [RESPONSE]: 79.91, [SEM]: 2.6, [BOTTOM]: 5, [TOP]: 85, [EC50]: 5e-7, [HILL]: 0.8 },
+];
+
+// Plot: reads only data and the constants above
+
+// 4-parameter logistic (4PL) sigmoid
 function fourPL(c, bottom, top, ec50, hill) {
-    return bottom + (top - bottom) / (1 + Math.pow(ec50 / c, hill));
+  return bottom + (top - bottom) / (1 + Math.pow(ec50 / c, hill));
 }
 
-// Generate smooth fitted curve across 200 log-spaced points (1e-9 to 1e-4 M)
-function smoothCurve(p) {
-    const pts = [];
-    for (let i = 0; i <= 200; i++) {
-        const logC = -9 + 5 * i / 200;
-        const c = Math.pow(10, logC);
-        pts.push([c, fourPL(c, p.bottom, p.top, p.ec50, p.hill)]);
-    }
-    return pts;
-}
+const compounds = [...new Set(data.map((d) => d[COMPOUND]))];
+const rowsOf = (name) => data.filter((d) => d[COMPOUND] === name);
+const fits = compounds.map((name) => {
+  const first = rowsOf(name)[0];
+  return { name, bottom: first[BOTTOM], top: first[TOP], ec50: first[EC50], hill: first[HILL] };
+});
 
-// Deterministic LCG pseudo-random generator (reproducible, no seed API in browser)
-function makeLCG(seed) {
-    let s = seed >>> 0;
-    return function () {
-        s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
-        return s / 4294967296;
-    };
-}
-function boxMuller(rng) {
-    const u1 = rng() + 1e-10, u2 = rng();
-    return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-}
+// Fitted curves: 201 log-spaced points across the measured concentration range
+const concs = data.map((d) => d[CONCENTRATION]);
+const logMin = Math.log10(Math.min(...concs));
+const logMax = Math.log10(Math.max(...concs));
+const curves = fits.map((f) =>
+  Array.from({ length: 201 }, (_, i) => {
+    const c = Math.pow(10, logMin + ((logMax - logMin) * i) / 200);
+    return [c, fourPL(c, f.bottom, f.top, f.ec50, f.hill)];
+  })
+);
 
-// Compound parameters — pharmacology drug-potency scenario
-const compA = { name: 'Compound A', bottom: 2, top: 98, ec50: 1e-7, hill: 1.5 };
-const compB = { name: 'Compound B', bottom: 5, top: 85, ec50: 5e-7, hill: 0.8 };
-
-// Measurement concentrations: 10 log-spaced points from 1 nM to 100 µM
-const measConc = [1e-9, 3e-9, 1e-8, 3e-8, 1e-7, 3e-7, 1e-6, 3e-6, 1e-5, 1e-4];
-
-function genMeasured(p, seedVal) {
-    const rng = makeLCG(seedVal);
-    return measConc.map(c => {
-        const ideal = fourPL(c, p.bottom, p.top, p.ec50, p.hill);
-        const sem = 2.5 + Math.abs(boxMuller(rng)) * 1.5;
-        const noise = boxMuller(rng) * sem;
-        return { x: c, y: Math.max(0, Math.min(100, ideal + noise)), sem };
-    });
-}
-
-const dataA = genMeasured(compA, 42);
-const dataB = genMeasured(compB, 137);
-
-const curveA = smoothCurve(compA);
-const curveB = smoothCurve(compB);
-
-// 95% CI band for Compound A: ±8 response units around fitted curve
+// 95% CI band for the first compound: ±8 response units around the fit,
+// drawn as a transparent base area plus a stacked band of the CI width
 const CI_W = 8;
-const ciUpperA = curveA.map(([x, y]) => [x, Math.min(100, y + CI_W)]);
+const ciLower = curves[0].map(([x, y]) => [x, Math.max(0, y - CI_W)]);
+const ciWidth = curves[0].map(([x, y]) => [x, Math.min(100, y + CI_W) - Math.max(0, y - CI_W)]);
 
-// Half-maximal response thresholds for EC50 reference lines
-const halfA = (compA.bottom + compA.top) / 2;  // 50 %
-const halfB = (compB.bottom + compB.top) / 2;  // 45 %
+const yTop = Math.max(...fits.map((f) => f.top));
+const half = (f) => (f.bottom + f.top) / 2;
 
-// RGBA for CI band: #009E73 = rgb(0,158,115) at 15% opacity
-const ciColorA = 'rgba(0,158,115,0.15)';
-
-// --- Chart -------------------------------------------------------------------
-
-Highcharts.chart('container', {
-    chart: {
-        backgroundColor: 'transparent',
-        animation: false,
-        style: { fontFamily: 'inherit' },
-        marginTop: 90,
-        marginRight: 50,
-        marginBottom: 90,
-        marginLeft: 80,
-        events: {
-            // Draw error bars via SVG renderer after each render
-            render: function () {
-                const c = this;
-                if (c._errorBars) c._errorBars.forEach(el => el.destroy());
-                c._errorBars = [];
-
-                // Series indices 3 (Compound A data) and 4 (Compound B data)
-                [[3, t.palette[0]], [4, t.palette[1]]].forEach(([si, color]) => {
-                    const s = c.series[si];
-                    if (!s || !s.points) return;
-                    s.points.forEach(pt => {
-                        if (pt.plotX === undefined || pt.plotY === undefined) return;
-                        const sem = (pt.options && pt.options.sem) || 3;
-                        const px = pt.plotX + c.plotLeft;
-                        const topY = c.yAxis[0].toPixels(pt.y + sem, false);
-                        const botY = c.yAxis[0].toPixels(pt.y - sem, false);
-                        const cap = 5;
-                        const path = c.renderer.path([
-                            'M', px, topY, 'L', px, botY,
-                            'M', px - cap, topY, 'L', px + cap, topY,
-                            'M', px - cap, botY, 'L', px + cap, botY
-                        ]).attr({
-                            stroke: color,
-                            'stroke-width': 2,
-                            zIndex: 10,
-                            'stroke-linecap': 'round'
-                        }).add();
-                        c._errorBars.push(path);
-                    });
-                });
-            }
-        }
+Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
+  chart: {
+    backgroundColor: "transparent",
+    animation: false,
+    style: { fontFamily: "inherit" },
+    marginTop: 90,
+    marginRight: 50,
+    marginBottom: 90,
+    marginLeft: 80,
+    events: {
+      // Error bars (SEM) with caps, drawn through the SVG renderer on every render
+      render: function () {
+        const c = this;
+        if (c._errorBars) c._errorBars.forEach((el) => el.destroy());
+        c._errorBars = [];
+        c.series
+          .filter((s) => s.options.custom && s.options.custom.errorBars)
+          .forEach((s) => {
+            s.points.forEach((pt) => {
+              if (pt.plotX === undefined || pt.plotY === undefined) return;
+              const px = pt.plotX + c.plotLeft;
+              const topY = c.yAxis[0].toPixels(pt.y + pt.options.sem, false);
+              const botY = c.yAxis[0].toPixels(pt.y - pt.options.sem, false);
+              const cap = 5;
+              const path = c.renderer
+                .path(["M", px, topY, "L", px, botY, "M", px - cap, topY, "L", px + cap, topY, "M", px - cap, botY, "L", px + cap, botY])
+                .attr({ stroke: s.color, "stroke-width": 2, zIndex: 10, "stroke-linecap": "round" })
+                .add();
+              c._errorBars.push(path);
+            });
+          });
+      },
     },
-    credits: { enabled: false },
-    colors: t.palette,
+  },
+  credits: { enabled: false },
+  colors: t.palette,
 
-    title: {
-        text: 'curve-dose-response · javascript · highcharts · anyplot.ai',
-        style: { color: t.ink, fontSize: '22px', fontWeight: '600' }
-    },
-    subtitle: {
-        text: 'Shaded band: 95% CI for Compound A  |  Dashed lines: EC₅₀ and asymptote references',
-        style: { color: t.inkSoft, fontSize: '13px' }
-    },
+  title: {
+    text: "curve-dose-response · javascript · highcharts · anyplot.ai",
+    style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
+  },
+  subtitle: {
+    text: "Shaded band: 95% CI for " + compounds[0] + "  |  Dashed lines: EC₅₀ and asymptote references",
+    style: { color: t.inkSoft, fontSize: "14px" },
+  },
 
-    xAxis: {
-        type: 'logarithmic',
-        title: {
-            text: 'Concentration (M)',
-            style: { color: t.inkSoft, fontSize: '16px' }
-        },
-        lineColor: t.inkSoft,
-        tickColor: t.inkSoft,
-        gridLineColor: t.grid,
-        gridLineWidth: 0,
-        labels: {
-            style: { color: t.inkSoft, fontSize: '14px' },
-            formatter: function () {
-                const exp = Math.round(Math.log10(this.value));
-                return '10<sup>' + exp + '</sup>';
-            },
-            useHTML: true
-        },
-        plotLines: [
-            {
-                value: compA.ec50,
-                color: t.palette[0],
-                dashStyle: 'ShortDash',
-                width: 1.5,
-                zIndex: 5,
-                label: {
-                    text: 'EC₅₀ A',
-                    style: { color: t.palette[0], fontSize: '12px' },
-                    align: 'right',
-                    y: -6
-                }
-            },
-            {
-                value: compB.ec50,
-                color: t.palette[1],
-                dashStyle: 'ShortDash',
-                width: 1.5,
-                zIndex: 5,
-                label: {
-                    text: 'EC₅₀ B',
-                    style: { color: t.palette[1], fontSize: '12px' },
-                    align: 'right',
-                    y: -6
-                }
-            }
-        ]
+  xAxis: {
+    type: "logarithmic",
+    title: { text: CONCENTRATION, style: { color: t.inkSoft, fontSize: "16px" } },
+    lineColor: t.inkSoft,
+    tickColor: t.inkSoft,
+    gridLineWidth: 0,
+    tickInterval: 1,
+    labels: {
+      style: { color: t.inkSoft, fontSize: "14px" },
+      useHTML: true,
+      formatter: function () {
+        return "10<sup>" + Math.round(Math.log10(this.value)) + "</sup>";
+      },
     },
+    plotLines: fits.map((f, i) => ({
+      value: f.ec50,
+      color: t.palette[i],
+      dashStyle: "ShortDash",
+      width: 1.5,
+      zIndex: 5,
+      label: {
+        text: "EC₅₀ " + String(f.name).split(" ").pop(),
+        style: { color: t.palette[i], fontSize: "13px", fontWeight: "600" },
+        align: i === 0 ? "right" : "left",
+        x: i === 0 ? -6 : 6,
+        y: 16,
+        rotation: 0,
+      },
+    })),
+  },
 
-    yAxis: {
-        title: {
-            text: 'Response (%)',
-            style: { color: t.inkSoft, fontSize: '16px' }
-        },
-        lineColor: t.inkSoft,
-        tickColor: t.inkSoft,
-        gridLineColor: t.grid,
-        gridLineWidth: 1,
-        labels: {
-            style: { color: t.inkSoft, fontSize: '14px' },
-            format: '{value}%'
-        },
-        min: -5,
-        max: 110,
-        plotLines: [
-            // EC50 half-max horizontal reference lines
-            { value: halfA, color: t.palette[0], dashStyle: 'ShortDash', width: 1.5, zIndex: 5 },
-            { value: halfB, color: t.palette[1], dashStyle: 'ShortDash', width: 1.5, zIndex: 5 },
-            // Top asymptotes
-            { value: compA.top, color: t.palette[0], dashStyle: 'LongDash', width: 1, zIndex: 4 },
-            { value: compB.top, color: t.palette[1], dashStyle: 'LongDash', width: 1, zIndex: 4 },
-            // Bottom asymptote (shared)
-            { value: 3, color: t.inkSoft, dashStyle: 'LongDash', width: 1.5, zIndex: 4 }
-        ]
-    },
+  yAxis: {
+    title: { text: RESPONSE, style: { color: t.inkSoft, fontSize: "16px" } },
+    lineColor: t.inkSoft,
+    tickColor: t.inkSoft,
+    gridLineColor: t.grid,
+    gridLineWidth: 1,
+    labels: { style: { color: t.inkSoft, fontSize: "14px" }, format: "{value}%" },
+    min: -yTop * 0.05,
+    max: yTop * 1.12,
+    startOnTick: false,
+    endOnTick: false,
+    tickInterval: 10,
+    reversedStacks: false,
+    plotLines: fits.flatMap((f, i) => [
+      // EC50 half-maximal response, meeting the vertical EC50 line on the curve
+      { value: half(f), color: t.palette[i], dashStyle: "ShortDash", width: 1.5, zIndex: 5 },
+      // Top and bottom asymptotes of this compound's fit
+      { value: f.top, color: t.palette[i], dashStyle: "LongDash", width: 1, zIndex: 4 },
+      { value: f.bottom, color: t.palette[i], dashStyle: "LongDash", width: 1, zIndex: 4 },
+    ]),
+  },
 
-    legend: {
-        enabled: true,
-        align: 'right',
-        verticalAlign: 'middle',
-        layout: 'vertical',
-        itemStyle: { color: t.inkSoft, fontSize: '14px' },
-        itemHoverStyle: { color: t.ink },
-        backgroundColor: t.elevatedBg,
-        borderColor: t.grid,
-        borderWidth: 1,
-        borderRadius: 4,
-        padding: 12,
-        symbolWidth: 24
-    },
+  legend: {
+    enabled: true,
+    align: "right",
+    verticalAlign: "middle",
+    layout: "vertical",
+    itemStyle: { color: t.inkSoft, fontSize: "14px" },
+    itemHoverStyle: { color: t.ink },
+    backgroundColor: t.elevatedBg,
+    borderColor: t.grid,
+    borderWidth: 1,
+    borderRadius: 4,
+    padding: 12,
+    symbolWidth: 24,
+  },
 
-    plotOptions: {
-        series: { animation: false },
-        spline: {
-            lineWidth: 3,
-            marker: { enabled: false }
-        },
-        scatter: {
-            marker: { radius: 6 }
-        }
-    },
+  plotOptions: {
+    series: { animation: false },
+    spline: { lineWidth: 3, marker: { enabled: false } },
+    area: { stacking: "normal", lineWidth: 0, marker: { enabled: false }, enableMouseTracking: false },
+  },
 
-    series: [
-        // Compound A fitted curve (show first so it appears first in legend)
-        {
-            type: 'spline',
-            id: 'curveA',
-            name: 'Compound A (fit)',
-            data: curveA,
-            color: t.palette[0],
-            lineWidth: 3,
-            zIndex: 5,
-            showInLegend: true
-        },
-        // Compound A 95% CI band — upper envelope fill
-        {
-            type: 'area',
-            name: 'Compound A 95% CI',
-            data: ciUpperA,
-            color: t.palette[0],
-            fillColor: ciColorA,
-            lineWidth: 0,
-            threshold: null,
-            showInLegend: true,
-            enableMouseTracking: false,
-            marker: { enabled: false },
-            zIndex: 1
-        },
-        // Compound B fitted curve
-        {
-            type: 'spline',
-            id: 'curveB',
-            name: 'Compound B (fit)',
-            data: curveB,
-            color: t.palette[1],
-            lineWidth: 3,
-            zIndex: 5,
-            showInLegend: true
-        },
-        // Compound A measured data points (linked to curveA for legend toggling)
-        {
-            type: 'scatter',
-            name: 'Compound A (data)',
-            data: dataA.map(d => ({ x: d.x, y: d.y, sem: d.sem })),
-            color: t.palette[0],
-            marker: {
-                radius: 6,
-                symbol: 'circle',
-                lineWidth: 1.5,
-                lineColor: t.pageBg
-            },
-            zIndex: 8,
-            linkedTo: 'curveA',
-            showInLegend: false,
-            enableMouseTracking: false
-        },
-        // Compound B measured data points (linked to curveB for legend toggling)
-        {
-            type: 'scatter',
-            name: 'Compound B (data)',
-            data: dataB.map(d => ({ x: d.x, y: d.y, sem: d.sem })),
-            color: t.palette[1],
-            marker: {
-                radius: 6,
-                symbol: 'square',
-                lineWidth: 1.5,
-                lineColor: t.pageBg
-            },
-            zIndex: 8,
-            linkedTo: 'curveB',
-            showInLegend: false,
-            enableMouseTracking: false
-        }
-    ]
+  series: [
+    ...fits.flatMap((f, i) => {
+      const fitSeries = {
+        type: "spline",
+        id: "fit" + i,
+        name: f.name + " (fit)",
+        data: curves[i],
+        color: t.palette[i],
+        zIndex: 5,
+      };
+      const points = {
+        type: "scatter",
+        name: f.name + " (data)",
+        data: rowsOf(f.name).map((d) => ({ x: d[CONCENTRATION], y: d[RESPONSE], sem: d[SEM] })),
+        color: t.palette[i],
+        marker: { radius: 6, symbol: i % 2 === 0 ? "circle" : "square", lineWidth: 1.5, lineColor: t.pageBg },
+        custom: { errorBars: true },
+        zIndex: 8,
+        linkedTo: "fit" + i,
+        enableMouseTracking: false,
+      };
+      const band =
+        i === 0
+          ? [
+              // Transparent base up to the lower bound, then the band of CI width on top of it
+              { type: "area", name: f.name + " lower bound", data: ciLower, color: "transparent", fillColor: "transparent", showInLegend: false, zIndex: 1 },
+              { type: "area", name: f.name + " 95% CI", data: ciWidth, color: t.palette[0], fillColor: "rgba(0,158,115,0.18)", zIndex: 1 },
+            ]
+          : [];
+      return [fitSeries, ...band, points];
+    }),
+  ],
 });
