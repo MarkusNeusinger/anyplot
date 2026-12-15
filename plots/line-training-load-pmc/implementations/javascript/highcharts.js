@@ -1,235 +1,219 @@
 // anyplot.ai
 // line-training-load-pmc: Training Load Performance Management Chart
 // Library: highcharts 12.6.0 | JavaScript 22.22.3
+// License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
 // Quality: 91/100 | Created: 2026-06-13
 
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
-const isDark = window.ANYPLOT_THEME === "dark";
+const isDark = t.theme === "dark";
 
-// Seeded LCG for deterministic data (no seeded RNG in the browser)
-function makeLcg(seed) {
-  let s = seed >>> 0;
-  return function () {
+// Columns: set these to your data's column names
+const DATE = "Date"; // role: date
+const TSS = "Daily TSS"; // role: tss
+const CTL = "Fitness (CTL)"; // role: ctl
+const ATL = "Fatigue (ATL)"; // role: atl
+const TSB = "Form (TSB)"; // role: tsb
+
+// Constants
+const LOAD_AXIS = "Training Load (TSS units)";
+const ATL_DAYS = 7; // acute time constant
+const CTL_DAYS = 42; // chronic time constant
+
+// Data: replace this block with your own records, one object per day
+const data = (() => {
+  // No seeded RNG in the browser: a small LCG keeps the sample reproducible
+  let s = 42;
+  const rng = () => {
     s = (s * 1664525 + 1013904223) >>> 0;
     return s / 0x100000000;
   };
-}
-const rng = makeLcg(42);
-
-// 182-day (26-week) training block — build1 → build2 → peak → taper
-const DAYS = 182;
-const START_MS = Date.UTC(2025, 0, 1);
-const MS_PER_DAY = 86400000;
-
-function phaseBase(weekIdx) {
-  if (weekIdx < 8)  return 65;
-  if (weekIdx < 16) return 90;
-  if (weekIdx < 22) return 115;
-  return 45; // taper
-}
-
-const rawTss = [];
-for (let i = 0; i < DAYS; i++) {
-  const week = Math.floor(i / 7);
-  const dow  = i % 7;
-  const base = phaseBase(week);
-  const r    = rng();
-
-  let tss;
-  if (dow === 0) {
-    tss = 0;                                          // rest day
-  } else if (dow === 3) {
-    tss = Math.max(0, base * 0.45 + (r - 0.5) * 20); // easy
-  } else if (dow === 6) {
-    tss = Math.max(0, base * 1.9  + (r - 0.5) * 35); // long/hard
-  } else {
-    tss = Math.max(0, base        + (r - 0.5) * 30); // normal
+  const days = 182; // 26-week block: build 1, build 2, peak, taper
+  const start = Date.UTC(2025, 0, 1);
+  const rows = [];
+  let atl = 30;
+  let ctl = 30;
+  for (let i = 0; i < days; i++) {
+    const week = Math.floor(i / 7);
+    const dow = i % 7;
+    const base = week < 8 ? 65 : week < 16 ? 90 : week < 22 ? 115 : 45;
+    const r = rng();
+    let tss;
+    if (dow === 0) tss = 0; // rest day
+    else if (dow === 3) tss = Math.max(0, base * 0.45 + (r - 0.5) * 20); // easy day
+    else if (dow === 6) tss = Math.max(0, base * 1.9 + (r - 0.5) * 35); // long, hard day
+    else tss = Math.max(0, base + (r - 0.5) * 30);
+    tss = Math.round(tss);
+    const tsb = ctl - atl; // form: previous-day CTL minus previous-day ATL
+    atl += (tss - atl) / ATL_DAYS;
+    ctl += (tss - ctl) / CTL_DAYS;
+    rows.push({
+      [DATE]: new Date(start + i * 86400000).toISOString().slice(0, 10),
+      [TSS]: tss,
+      [CTL]: Math.round(ctl * 10) / 10,
+      [ATL]: Math.round(atl * 10) / 10,
+      [TSB]: Math.round(tsb * 10) / 10,
+    });
   }
-  rawTss.push(Math.round(tss));
-}
+  return rows;
+})();
 
-// EWMA: ATL 7-day, CTL 42-day; TSB = previous-day CTL − ATL
-const tssPoints = [], atlPoints = [], ctlPoints = [], tsbPoints = [];
-let prevAtl = 30, prevCtl = 30;
+// Plot: reads only data and the constants above
+const rows = data.filter((d) => d[DATE] != null);
+const points = (col) => rows.map((d) => [new Date(d[DATE]).getTime(), d[col]]);
 
-for (let i = 0; i < DAYS; i++) {
-  const ts  = START_MS + i * MS_PER_DAY;
-  const tss = rawTss[i];
+const first = new Date(rows[0][DATE]).getTime();
+const last = new Date(rows[rows.length - 1][DATE]).getTime() + 86400000;
+const span = last - first;
+const tsbValues = rows.map((d) => d[TSB]).filter((v) => v != null);
+const tsbHigh = Math.max(...tsbValues);
+const tsbLow = Math.min(...tsbValues);
 
-  tsbPoints.push([ts, Math.round((prevCtl - prevAtl) * 10) / 10]);
-  tssPoints.push([ts, tss]);
-
-  const newAtl = prevAtl + (tss - prevAtl) / 7;
-  const newCtl = prevCtl + (tss - prevCtl) / 42;
-
-  atlPoints.push([ts, Math.round(newAtl * 10) / 10]);
-  ctlPoints.push([ts, Math.round(newCtl * 10) / 10]);
-
-  prevAtl = newAtl;
-  prevCtl = newCtl;
-}
-
-// Title font scaled for length > 67 chars
 const TITLE = "Training Load PMC · line-training-load-pmc · javascript · highcharts · anyplot.ai";
-const titleSize = Math.max(14, Math.round(22 * 67 / TITLE.length));
+const titleSize = Math.max(14, Math.round((22 * 67) / TITLE.length));
 
-// Dark bg absorbs semi-transparent color more; boost negative fill alpha on dark
-const negFillAlpha = isDark ? 0.35 : 0.22;
+// The red fill needs more opacity on the dark page to stay visible
+const negFillAlpha = isDark ? 0.55 : 0.28;
+const posFillAlpha = isDark ? 0.4 : 0.25;
+const bandAlpha = isDark ? 0.08 : 0.05;
 
-// Phase date boundaries for x-axis plotBands
-const phase1End = START_MS + 8  * 7 * MS_PER_DAY;
-const phase2End = START_MS + 16 * 7 * MS_PER_DAY;
-const phase3End = START_MS + 22 * 7 * MS_PER_DAY;
-const END_MS    = START_MS + DAYS * MS_PER_DAY;
-
-const bandAlpha = isDark ? 0.07 : 0.05;
-const phaseLabel = { style: { color: t.inkSoft, fontSize: "11px", fontStyle: "italic" }, y: 18, align: "center" };
+// Training phases as fractions of the block: build 1, build 2, peak, taper
+const phaseEdges = [0, 8 / 26, 16 / 26, 22 / 26, 1].map((f) => first + f * span);
+const phases = [
+  { text: "Build 1", rgb: "68,103,163", k: 1 },
+  { text: "Build 2", rgb: "68,103,163", k: 1.5 },
+  { text: "Peak", rgb: "174,48,48", k: 1 },
+  { text: "Taper", rgb: "0,158,115", k: 1 },
+];
+const phaseLabelStyle = { color: t.inkSoft, fontSize: "13px", fontStyle: "italic" };
 
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     backgroundColor: "transparent",
     animation: false,
     style: { fontFamily: "inherit" },
-    marginRight: 90
+    marginRight: 100,
   },
   credits: { enabled: false },
   colors: t.palette,
-  title: {
-    text: TITLE,
-    style: { color: t.ink, fontSize: titleSize + "px", fontWeight: "600" }
-  },
+  title: { text: TITLE, style: { color: t.ink, fontSize: titleSize + "px", fontWeight: "600" } },
   xAxis: {
     type: "datetime",
-    lineColor: t.inkSoft,
+    lineWidth: 0,
     tickColor: t.inkSoft,
     gridLineColor: t.grid,
-    labels: { style: { color: t.inkSoft, fontSize: "14px" } },
-    // Phase bands guide unfamiliar viewers through the training periodization narrative
-    plotBands: [
-      { from: START_MS, to: phase1End, color: `rgba(68,103,163,${bandAlpha})`,  label: { ...phaseLabel, text: "Build 1" } },
-      { from: phase1End, to: phase2End, color: `rgba(68,103,163,${bandAlpha * 1.5})`, label: { ...phaseLabel, text: "Build 2" } },
-      { from: phase2End, to: phase3End, color: `rgba(174,48,48,${bandAlpha})`,  label: { ...phaseLabel, text: "Peak" } },
-      { from: phase3End, to: END_MS,    color: `rgba(0,158,115,${bandAlpha})`,  label: { ...phaseLabel, text: "Taper" } }
-    ]
+    labels: { format: "{value:%b %d}", style: { color: t.inkSoft, fontSize: "14px" } },
+    // Phase bands guide the reader through the periodization
+    plotBands: phases.map((p, i) => ({
+      from: phaseEdges[i],
+      to: phaseEdges[i + 1],
+      color: `rgba(${p.rgb},${bandAlpha * p.k})`,
+      label: { text: p.text, style: phaseLabelStyle, y: 20, align: "center" },
+    })),
   },
   yAxis: [
     {
-      // Left — CTL, ATL, and TSS share TSS-unit scale
-      title: {
-        text: "Training Load (TSS units)",
-        style: { color: t.inkSoft, fontSize: "16px" }
-      },
+      // Left: TSS, CTL and ATL share the load scale
+      title: { text: LOAD_AXIS, style: { color: t.inkSoft, fontSize: "16px" } },
       min: 0,
+      lineWidth: 0,
       gridLineColor: t.grid,
-      labels: { style: { color: t.inkSoft, fontSize: "14px" } }
+      labels: { style: { color: t.inkSoft, fontSize: "14px" } },
     },
     {
-      // Right — TSB form oscillates around zero
-      title: {
-        text: "Form / TSB",
-        style: { color: t.inkSoft, fontSize: "16px" }
-      },
+      // Right: TSB oscillates around zero on its own scale
+      title: { text: TSB, style: { color: t.inkSoft, fontSize: "16px" } },
       opposite: true,
+      lineWidth: 0,
       gridLineColor: "transparent",
       labels: { style: { color: t.inkSoft, fontSize: "14px" } },
       plotLines: [
+        { value: 0, color: t.inkSoft, width: 1.5, dashStyle: "ShortDash", zIndex: 3 },
+        // Text cues next to the green/red split
         {
-          value: 0,
-          color: t.inkSoft,
-          width: 1,
-          dashStyle: "ShortDash",
-          zIndex: 3
-        },
-        // CVD-redundant positional labels: provide text cues in addition to color
-        {
-          value: 20,
+          value: tsbHigh * 0.5,
           color: "transparent",
           width: 0,
           label: {
             text: "Fresh ↑",
-            style: { color: t.palette[0], fontSize: "11px", fontStyle: "italic" },
+            style: { color: t.palette[0], fontSize: "13px", fontStyle: "italic" },
             align: "right",
-            x: -4
-          }
+            x: -4,
+          },
         },
         {
-          value: -22,
+          value: tsbLow * 0.92,
           color: "transparent",
           width: 0,
           label: {
             text: "Fatigued ↓",
-            style: { color: t.palette[4], fontSize: "11px", fontStyle: "italic" },
+            style: { color: t.palette[4], fontSize: "13px", fontStyle: "italic" },
             align: "right",
-            x: -4
-          }
-        }
-      ]
-    }
+            x: -4,
+          },
+        },
+      ],
+    },
   ],
   legend: {
     enabled: true,
     align: "center",
     verticalAlign: "bottom",
     itemStyle: { color: t.inkSoft, fontSize: "14px", fontWeight: "normal" },
-    itemHoverStyle: { color: t.ink }
+    itemHoverStyle: { color: t.ink },
   },
   plotOptions: {
     series: { animation: false },
-    column: {
-      borderWidth: 0,
-      pointPadding: 0,
-      groupPadding: 0,
-      maxPointWidth: 4
-    },
+    column: { borderWidth: 0, pointPadding: 0, groupPadding: 0, maxPointWidth: 4 },
     area: { marker: { enabled: false } },
-    spline: { marker: { enabled: false } }
+    spline: { marker: { enabled: false } },
   },
   series: [
     {
-      // Raw daily training stress — subdued ochre bars, read as background input
-      name: "Daily TSS",
+      // Raw daily load: subdued bars that read as input
+      name: TSS,
       type: "column",
-      data: tssPoints,
+      data: points(TSS),
       yAxis: 0,
-      color: t.palette[3],  // ochre #BD8233
+      color: t.palette[3],
       opacity: 0.45,
-      zIndex: 1
+      zIndex: 1,
     },
     {
-      // TSB form area — green above zero (fresh), red below (fatigued)
-      name: "Form (TSB)",
+      // Form: green above zero (fresh), red below (fatigued)
+      name: TSB,
       type: "area",
-      data: tsbPoints,
+      data: points(TSB),
       yAxis: 1,
       threshold: 0,
-      color: t.palette[0],                                        // green #009E73 — positive/fresh
-      fillColor: "rgba(0,158,115,0.22)",
-      negativeColor: t.palette[4],                               // red #AE3030 — negative/fatigued
-      negativeFillColor: `rgba(174,48,48,${negFillAlpha})`,      // boosted alpha on dark bg
+      color: t.palette[0],
+      fillColor: `rgba(0,158,115,${posFillAlpha})`,
+      negativeColor: t.palette[4],
+      negativeFillColor: `rgba(174,48,48,${negFillAlpha})`,
       lineWidth: 1.5,
-      zIndex: 2
+      zIndex: 2,
     },
     {
-      // CTL fitness — smoothest, slowest-reacting line
-      name: "Fitness (CTL)",
+      // Fitness: slow, smooth
+      name: CTL,
       type: "spline",
-      data: ctlPoints,
+      data: points(CTL),
       yAxis: 0,
-      color: t.palette[2],  // blue #4467A3
+      color: t.palette[2],
       lineWidth: 3,
-      zIndex: 4
+      zIndex: 4,
     },
     {
-      // ATL fatigue — spikier, faster-reacting line
-      name: "Fatigue (ATL)",
+      // Fatigue: fast, spiky
+      name: ATL,
       type: "spline",
-      data: atlPoints,
+      data: points(ATL),
       yAxis: 0,
-      color: t.palette[1],  // lavender #C475FD
+      color: t.palette[1],
       lineWidth: 2.5,
-      zIndex: 3
-    }
-  ]
+      zIndex: 3,
+    },
+  ],
 });
