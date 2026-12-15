@@ -6,7 +6,13 @@
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 
-// Data: replace this block with your own grid, one record per cell (row, col, isBlocked, number)
+// Columns: the fields of each cell record
+const ROW = "row";  // role: grid
+const COL = "col";  // role: grid
+const BLOCKED = "isBlocked";  // role: grid
+const NUMBER = "number";  // role: numbers
+
+// Data: replace this block with your own grid, one record per cell
 // Standard 15x15 grid with 180-degree rotational symmetry: only the "primary"
 // half is listed below, and each entry's rotational partner
 // (SIZE-1-row, SIZE-1-col) is added automatically. Row 0 is the top row.
@@ -45,40 +51,33 @@ for (let r = 0; r < SIZE; r++) {
   }
 }
 
-const cells = [];
+const data = [];
 for (let r = 0; r < SIZE; r++) {
   for (let c = 0; c < SIZE; c++) {
-    cells.push({
-      x: c,
-      y: SIZE - 1 - r, // row 0 at the top of the chart
-      row: r,
-      col: c,
-      isBlocked: isBlocked(r, c),
-      number: numbering.get(`${r},${c}`) ?? null,
+    data.push({
+      [ROW]: r,
+      [COL]: c,
+      [BLOCKED]: isBlocked(r, c),
+      [NUMBER]: numbering.get(`${r},${c}`) ?? null,
     });
   }
 }
-const data = cells;
 
 // Plot: reads only data and the tokens above
-const gridSize = Math.round(Math.sqrt(data.length));
-const numberedCells = data.filter((cell) => cell.number !== null);
+const gridSize = Math.max(...data.map((d) => d[ROW])) + 1;
+// y runs upward in Chart.js, so row 0 maps to the top of the chart
+const cells = data.map((d) => ({ x: d[COL], y: gridSize - 1 - d[ROW], ...d }));
 
-// Monochrome design (spec: "optimized for printing") — the board itself
-// renders as printed paper, so cell fills and grid lines stay fixed
-// regardless of viewer theme (a physical newspaper page doesn't invert for
-// dark mode). Only the title/chrome (below) adapts to theme. Values reuse
-// the canonical light-theme page-bg / ink tokens rather than inventing new
-// hexes.
+// Monochrome board: entry cells in the light page tone, blocking cells in the
+// dark page tone, so the board reads as printed paper in both themes. The
+// ink-colored outer frame keeps the board edge visible on the dark page,
+// where the blocking cells share the page color.
 const PAPER_ENTRY = "#FAF8F1";
 const PAPER_BLOCK = "#1A1A17";
-const PAPER_GRID = "rgba(26, 26, 23, 0.18)";
+const PAPER_GRID = "rgba(26, 26, 23, 0.22)";
 
-// --- Square-aspect layout + grid-drawing plugin -----------------------------
-// The title block eats vertical space the axis area doesn't eat horizontally,
-// so the raw chart area isn't square. Shrink it to the largest centered
-// square before the scatter points are laid out, then draw uniform grid
-// lines between every cell, the clue numbers, and a crisp outer frame.
+// Chart area is made a true square; the plugin only adds the clue numbers and
+// the frame. Cells are the dataset's own rect points.
 const crosswordGrid = {
   id: "crosswordGrid",
   afterLayout(chart) {
@@ -95,75 +94,40 @@ const crosswordGrid = {
     chart.chartArea.right = x.right;
     chart.chartArea.top = y.top;
     chart.chartArea.bottom = y.bottom;
-    // LinearScale caches _startPixel/_length in configure() during layout —
-    // it must re-run for the shrunk box to affect pixel conversion.
+    // LinearScale caches _startPixel/_length in configure() during layout
     x.configure();
     y.configure();
   },
   afterDatasetsDraw(chart) {
     const { ctx, chartArea: area, scales } = chart;
     const { x, y } = scales;
-    if (!x || !y) return;
-
-    // Cell fills — drawn here directly (not left to Chart.js's own point
-    // renderer) so every element in this plugin — fills, grid lines, and
-    // numbers — shares one pixel mapping computed in the same pass. Letting
-    // Chart.js draw the points separately risked them reading a stale scale
-    // state from before the afterLayout square-crop above, which desynced
-    // the fills from the grid lines drawn here.
-    ctx.save();
-    data.forEach((cell) => {
-      const left = x.getPixelForValue(cell.x - 0.5);
-      const right = x.getPixelForValue(cell.x + 0.5);
-      const top = y.getPixelForValue(cell.y + 0.5);
-      const bottom = y.getPixelForValue(cell.y - 0.5);
-      ctx.fillStyle = cell.isBlocked ? PAPER_BLOCK : PAPER_ENTRY;
-      ctx.fillRect(left, top, right - left, bottom - top);
-    });
-    ctx.restore();
-
-    // Uniform grid lines separating every cell (spec: "Clean, uniform grid
-    // lines separating all cells").
-    ctx.save();
-    ctx.strokeStyle = PAPER_GRID;
-    ctx.lineWidth = 1.5;
-    for (let i = 0; i <= gridSize; i++) {
-      const gx = x.getPixelForValue(i - 0.5);
-      ctx.beginPath();
-      ctx.moveTo(gx, area.top);
-      ctx.lineTo(gx, area.bottom);
-      ctx.stroke();
-
-      const gy = y.getPixelForValue(i - 0.5);
-      ctx.beginPath();
-      ctx.moveTo(area.left, gy);
-      ctx.lineTo(area.right, gy);
-      ctx.stroke();
-    }
-    ctx.restore();
-
-    // Clue numbers, top-left corner of each starting cell.
     const cellSize = x.getPixelForValue(0.5) - x.getPixelForValue(-0.5);
+
     ctx.save();
     ctx.fillStyle = PAPER_BLOCK;
     ctx.font = `600 ${Math.round(cellSize * 0.24)}px sans-serif`;
     ctx.textAlign = "left";
     ctx.textBaseline = "top";
     const pad = cellSize * 0.08;
-    numberedCells.forEach(({ x: col, y: dataY, number }) => {
-      const cellLeft = x.getPixelForValue(col - 0.5);
-      const cellTop = y.getPixelForValue(dataY + 0.5);
-      ctx.fillText(String(number), cellLeft + pad, cellTop + pad);
+    cells.forEach((cell) => {
+      if (cell[NUMBER] === null) return;
+      ctx.fillText(String(cell[NUMBER]), x.getPixelForValue(cell.x - 0.5) + pad, y.getPixelForValue(cell.y + 0.5) + pad);
     });
     ctx.restore();
 
-    // Outer frame so the board reads as one solid block.
     ctx.save();
-    ctx.strokeStyle = PAPER_BLOCK;
-    ctx.lineWidth = 3;
+    ctx.strokeStyle = t.ink;
+    ctx.lineWidth = 4;
     ctx.strokeRect(area.left, area.top, area.right - area.left, area.bottom - area.top);
     ctx.restore();
   },
+};
+
+const cellRadius = (c) => {
+  const { x, y } = c.chart.scales;
+  if (!x || !y) return 8;
+  const px = Math.min(Math.abs(x.getPixelForValue(1) - x.getPixelForValue(0)), Math.abs(y.getPixelForValue(1) - y.getPixelForValue(0)));
+  return px / Math.SQRT2; // a rect point of radius r is a square of side r*sqrt(2)
 };
 
 // --- Mount -------------------------------------------------------------------
@@ -177,24 +141,18 @@ new Chart(canvas, {
   data: {
     datasets: [
       {
-        data,
+        data: cells,
         showLine: false,
         pointStyle: "rect",
-        // Invisible — the crosswordGrid plugin draws the actual cell fills
-        // (see afterDatasetsDraw) so fills and grid lines share one pixel
-        // mapping. These points exist only to give the tooltip a hit target.
-        backgroundColor: "transparent",
-        pointBorderWidth: 0,
-        pointRadius: (ctx) => {
-          const { x, y } = ctx.chart.scales;
-          if (!x || !y) return 8;
-          const pxPerCol = Math.abs(x.getPixelForValue(1) - x.getPixelForValue(0));
-          const pxPerRow = Math.abs(y.getPixelForValue(1) - y.getPixelForValue(0));
-          return Math.min(pxPerCol, pxPerRow) / 2;
-        },
-        pointHoverBackgroundColor: "transparent",
+        // A rect point of radius r is a square of side r*sqrt(2): size it to one cell
+        pointRadius: cellRadius,
+        pointHoverRadius: cellRadius,
+        backgroundColor: cells.map((d) => (d[BLOCKED] ? PAPER_BLOCK : PAPER_ENTRY)),
+        pointHoverBackgroundColor: cells.map((d) => (d[BLOCKED] ? PAPER_BLOCK : PAPER_ENTRY)),
+        borderColor: PAPER_GRID,
+        borderWidth: 1.5,
         pointHoverBorderColor: t.palette[0],
-        pointHoverBorderWidth: 2,
+        pointHoverBorderWidth: 3,
       },
     ],
   },
@@ -214,10 +172,10 @@ new Chart(canvas, {
       legend: { display: false },
       tooltip: {
         callbacks: {
-          title: (items) => `Row ${items[0].raw.row + 1}, Col ${items[0].raw.col + 1}`,
+          title: (items) => `Row ${items[0].raw[ROW] + 1}, Col ${items[0].raw[COL] + 1}`,
           label: (item) => {
-            if (item.raw.isBlocked) return "Blocked cell";
-            return item.raw.number ? `Entry cell · clue ${item.raw.number}` : "Entry cell";
+            if (item.raw[BLOCKED]) return "Blocked cell";
+            return item.raw[NUMBER] ? `Entry cell · clue ${item.raw[NUMBER]}` : "Entry cell";
           },
         },
       },
