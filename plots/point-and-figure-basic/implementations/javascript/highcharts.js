@@ -2,7 +2,7 @@
 // point-and-figure-basic: Point and Figure Chart
 // Library: highcharts 12.6.0 | JavaScript 22.23.2
 // License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
-// Quality: 95/100 | Created: 2026-09-02
+// Quality: pending | Created: 2026-09-02
 
 const t = window.ANYPLOT_TOKENS;
 
