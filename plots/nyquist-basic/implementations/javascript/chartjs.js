@@ -1,7 +1,7 @@
 // anyplot.ai
 // nyquist-basic: Nyquist Plot for Control Systems
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-15
+// Quality: 86/100 | Updated: 2026-12-15
 
 //# anyplot-orientation: square
 
@@ -53,7 +53,7 @@ const nearest = (target) =>
 const crossover = data.find((d) => d[IMAGINARY] >= 0) ?? data[data.length - 1];
 const annotPts = [
   ...[0.5, 1, 2].map((w) => ({ d: nearest(w), label: `ω = ${w}`, dx: -10, dy: w === 0.5 ? -18 : 18 })),
-  { d: crossover, label: `ω ≈ ${crossover[FREQUENCY].toFixed(1)} (φ×)`, dx: -10, dy: -2 },
+  { d: crossover, label: `ω ≈ ${crossover[FREQUENCY].toFixed(1)} (φ×)`, dx: -18, dy: -4 },
 ].map(({ d, label, dx, dy }) => ({ x: d[REAL], y: d[IMAGINARY], label, dx, dy }));
 
 // Indices along the positive-frequency curve where direction arrows are drawn
@@ -71,6 +71,22 @@ const bgPlugin = {
     ctx.fillStyle = t.pageBg;
     ctx.fillRect(0, 0, chart.width, chart.height);
     ctx.restore();
+  },
+};
+
+// --- Equal-aspect plugin: pad the wider side of the plot area so one unit spans the same pixels on both axes ---
+let squarePasses = 0;
+let sidePad = 0;
+const squarePlugin = {
+  id: "square",
+  afterLayout(chart) {
+    const { left, right, top, bottom } = chart.chartArea;
+    const diff = right - left - (bottom - top);
+    if (squarePasses >= 3 || Math.abs(diff) < 1) return;
+    squarePasses += 1;
+    sidePad = Math.max(0, sidePad + diff / 2);
+    chart.options.layout = { padding: { left: sidePad, right: sidePad } };
+    chart.update();
   },
 };
 
@@ -218,5 +234,5 @@ new Chart(canvas, {
       },
     },
   },
-  plugins: [bgPlugin, nyquistPlugin],
+  plugins: [bgPlugin, squarePlugin, nyquistPlugin],
 });
