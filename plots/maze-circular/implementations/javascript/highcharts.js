@@ -1,6 +1,7 @@
 // anyplot.ai
 // maze-circular: Circular Maze Puzzle
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
+// License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
 // Quality: 78/100 | Updated: 2026-12-15
 
 //# anyplot-orientation: square
@@ -10,9 +11,12 @@ const size = window.ANYPLOT_SIZE;
 // Constants
 const NUM_RINGS = 7; // concentric rings, hub included
 const SEED = 42; // reproducible maze
-const TITLE_CLEARANCE = 90; // px reserved for the title above the maze
+const TITLE_CLEARANCE = 80; // px reserved for the title above the maze
+const SIDE_MARGIN = 20; // px kept free at the bottom of the canvas
 const WALL_WIDTH = 3.5; // interior wall thickness; the outer perimeter is heavier
 const HUB_RADIUS = 16; // goal marker radius in px
+const ARC_STEPS = 10; // line segments per sampled arc
+const EXTENT = 1.14; // half-width of the hidden axes in units of the outer radius
 
 // Data: a perfect maze on concentric rings; replace this block with your own
 // ring layout (counts per ring) and the open passages between cells.
@@ -68,18 +72,64 @@ const data = (() => {
   return { counts, ringOpen, sideOpen, entryIndex: 0 };
 })();
 
-// Plot: reads only data, the constants and the theme tokens
+// Plot: reads only data, the constants and the theme tokens.
+// Walls become polylines in unit coordinates (outer radius = 1) on hidden axes;
+// a null point breaks the line between wall pieces.
 const outerRow = data.counts.length - 1;
-const cx = size.width / 2;
-const cy = TITLE_CLEARANCE + (size.height - TITLE_CLEARANCE) / 2;
-const maxRadius = Math.min(size.width, size.height - TITLE_CLEARANCE) / 2 - 60;
+const entryCount = data.counts[outerRow];
+const BREAK = [0, null]; // a null y leaves a gap in the line
+const interiorWalls = [];
+const perimeterWalls = [];
 
 // Angle of the boundary before cell i of a ring with `count` cells (top = start).
 const angleAt = (i, count) => (i / count) * 2 * Math.PI - Math.PI / 2;
 
-function point(radius, angle) {
-  return [cx + radius * Math.cos(angle), cy + radius * Math.sin(angle)];
+// Ring boundaries: one arc per cell, skipped where a passage crosses.
+for (let r = 1; r < NUM_RINGS; r++) {
+  const radius = r / NUM_RINGS;
+  const count = data.counts[r];
+  for (let i = 0; i < count; i++) {
+    if (data.ringOpen.has(r + '-' + i)) continue;
+    for (let s = 0; s <= ARC_STEPS; s++) {
+      const a = angleAt(i + s / ARC_STEPS, count);
+      interiorWalls.push([radius * Math.cos(a), radius * Math.sin(a)]);
+    }
+    interiorWalls.push(BREAK);
+  }
 }
+
+// Radial walls between a cell and its clockwise neighbor, skipped where a passage crosses.
+for (let r = 1; r < NUM_RINGS; r++) {
+  const count = data.counts[r];
+  for (let i = 0; i < count; i++) {
+    if (data.sideOpen.has(r + '-' + i)) continue;
+    const a = angleAt(i + 1, count);
+    interiorWalls.push([(r / NUM_RINGS) * Math.cos(a), (r / NUM_RINGS) * Math.sin(a)]);
+    interiorWalls.push([((r + 1) / NUM_RINGS) * Math.cos(a), ((r + 1) / NUM_RINGS) * Math.sin(a)]);
+    interiorWalls.push(BREAK);
+  }
+}
+
+// Outer perimeter, drawn heavier, with one gap at the entry cell.
+for (let i = 0; i < entryCount; i++) {
+  if (i === data.entryIndex) continue;
+  for (let s = 0; s <= ARC_STEPS; s++) {
+    const a = angleAt(i + s / ARC_STEPS, entryCount);
+    perimeterWalls.push([Math.cos(a), Math.sin(a)]);
+  }
+  perimeterWalls.push(BREAK);
+}
+
+// Entry tick just outside the perimeter gap, centered on the entry cell.
+const entryAngle = angleAt(data.entryIndex + 0.5, entryCount);
+const entryTick = [
+  [0.99 * Math.cos(entryAngle), 0.99 * Math.sin(entryAngle)],
+  { x: 1.05 * Math.cos(entryAngle), y: 1.05 * Math.sin(entryAngle), dataLabels: { enabled: true, format: 'START', y: -14, style: { color: t.palette[0], fontSize: '15px', fontWeight: '600', textOutline: 'none' } } },
+];
+
+// Plot area is forced square so one unit is the same length on both axes.
+const side = size.height - TITLE_CLEARANCE - SIDE_MARGIN;
+const hiddenAxis = { min: -EXTENT, max: EXTENT, visible: false, startOnTick: false, endOnTick: false };
 
 Highcharts.chart('container', {
   palette: { colorScheme: t.theme },
@@ -87,94 +137,46 @@ Highcharts.chart('container', {
     backgroundColor: 'transparent',
     animation: false,
     style: { fontFamily: 'inherit' },
-    events: {
-      load: function () {
-        const renderer = this.renderer;
-        const wallStyle = { stroke: t.ink, 'stroke-width': WALL_WIDTH, fill: 'none', 'stroke-linecap': 'round' };
-        const perimeterStyle = { ...wallStyle, 'stroke-width': WALL_WIDTH + 1.5 };
-        const entryCount = data.counts[outerRow];
-        const entryA0 = angleAt(data.entryIndex, entryCount);
-        const entryA1 = angleAt(data.entryIndex + 1, entryCount);
-
-        // Soft "first step" highlight: a faint tint over the entry cell.
-        const innerRadius = ((outerRow) / NUM_RINGS) * maxRadius;
-        const [ix1, iy1] = point(innerRadius, entryA0);
-        const [ox1, oy1] = point(maxRadius, entryA0);
-        const [ox2, oy2] = point(maxRadius, entryA1);
-        const [ix2, iy2] = point(innerRadius, entryA1);
-        renderer
-          .path(['M', ix1, iy1, 'L', ox1, oy1, 'A', maxRadius, maxRadius, 0, 0, 1, ox2, oy2, 'L', ix2, iy2, 'A', innerRadius, innerRadius, 0, 0, 0, ix1, iy1, 'Z'])
-          .attr({ fill: t.palette[0], 'fill-opacity': 0.1, stroke: 'none' })
-          .add();
-
-        // Ring boundaries: one arc per cell, skipped where a passage crosses.
-        for (let r = 1; r < NUM_RINGS; r++) {
-          const radius = (r / NUM_RINGS) * maxRadius;
-          const count = data.counts[r];
-          for (let i = 0; i < count; i++) {
-            if (data.ringOpen.has(r + '-' + i)) continue;
-            const [x1, y1] = point(radius, angleAt(i, count));
-            const [x2, y2] = point(radius, angleAt(i + 1, count));
-            renderer.path(['M', x1, y1, 'A', radius, radius, 0, 0, 1, x2, y2]).attr(wallStyle).add();
-          }
-        }
-
-        // Outer perimeter, heavier than the interior walls, with one gap for the entry.
-        for (let i = 0; i < entryCount; i++) {
-          if (i === data.entryIndex) continue;
-          const [x1, y1] = point(maxRadius, angleAt(i, entryCount));
-          const [x2, y2] = point(maxRadius, angleAt(i + 1, entryCount));
-          renderer.path(['M', x1, y1, 'A', maxRadius, maxRadius, 0, 0, 1, x2, y2]).attr(perimeterStyle).add();
-        }
-
-        // Radial walls between a cell and its clockwise neighbor, skipped where a passage crosses.
-        for (let r = 1; r < NUM_RINGS; r++) {
-          const count = data.counts[r];
-          for (let i = 0; i < count; i++) {
-            if (data.sideOpen.has(r + '-' + i)) continue;
-            const angle = angleAt(i + 1, count);
-            const [x1, y1] = point((r / NUM_RINGS) * maxRadius, angle);
-            const [x2, y2] = point(((r + 1) / NUM_RINGS) * maxRadius, angle);
-            renderer.path(['M', x1, y1, 'L', x2, y2]).attr(wallStyle).add();
-          }
-        }
-
-        // Goal marker at the center hub with a subtle radial gradient for depth.
-        const goalFill = {
-          radialGradient: { cx: 0.35, cy: 0.35, r: 0.75 },
-          stops: [
-            [0, Highcharts.color(t.palette[1]).brighten(0.35).get()],
-            [1, t.palette[1]],
-          ],
-        };
-        renderer.circle(cx, cy, HUB_RADIUS).attr({ fill: goalFill, stroke: t.pageBg, 'stroke-width': 3 }).add();
-        renderer
-          .text('GOAL', cx, cy - 28)
-          .attr({ align: 'center', zIndex: 5 })
-          .css({ color: t.ink, fontSize: '15px', fontWeight: '600' })
-          .add();
-
-        // Entry marker just outside the perimeter gap.
-        const entryAngle = (entryA0 + entryA1) / 2;
-        const [ex1, ey1] = point(maxRadius - 4, entryAngle);
-        const [ex2, ey2] = point(maxRadius + 34, entryAngle);
-        renderer
-          .path(['M', ex1, ey1, 'L', ex2, ey2])
-          .attr({ stroke: t.palette[0], 'stroke-width': 5, 'stroke-linecap': 'round' })
-          .add();
-        renderer
-          .text('START', ex2, ey2 - 12)
-          .attr({ align: 'center', zIndex: 5 })
-          .css({ color: t.palette[0], fontSize: '15px', fontWeight: '600' })
-          .add();
-      },
-    },
+    marginTop: TITLE_CLEARANCE,
+    marginBottom: SIDE_MARGIN,
+    marginLeft: (size.width - side) / 2,
+    marginRight: (size.width - side) / 2,
   },
   title: {
     text: 'maze-circular · javascript · highcharts · anyplot.ai',
     style: { color: t.ink, fontSize: '27px', fontWeight: '600' },
   },
   credits: { enabled: false },
-  plotOptions: { series: { animation: false } },
-  series: [],
+  legend: { enabled: false },
+  tooltip: { enabled: false },
+  xAxis: hiddenAxis,
+  yAxis: { ...hiddenAxis, reversed: true },
+  plotOptions: {
+    series: { animation: false, enableMouseTracking: false, states: { inactive: { enabled: false } }, cropThreshold: Infinity },
+    line: { marker: { enabled: false }, linecap: 'round' },
+  },
+  series: [
+    { type: 'line', name: 'Interior walls', data: interiorWalls, color: t.ink, lineWidth: WALL_WIDTH },
+    { type: 'line', name: 'Outer perimeter', data: perimeterWalls, color: t.ink, lineWidth: WALL_WIDTH + 1.5 },
+    { type: 'line', name: 'Entry', data: entryTick, color: t.palette[0], lineWidth: 5 },
+    {
+      type: 'scatter',
+      name: 'Goal',
+      data: [{ x: 0, y: 0, dataLabels: { enabled: true, format: 'GOAL', y: -30, style: { color: t.ink, fontSize: '15px', fontWeight: '600', textOutline: 'none' } } }],
+      color: t.palette[1],
+      marker: {
+        symbol: 'circle',
+        radius: HUB_RADIUS,
+        fillColor: {
+          radialGradient: { cx: 0.35, cy: 0.35, r: 0.75 },
+          stops: [
+            [0, Highcharts.color(t.palette[1]).brighten(0.35).get()],
+            [1, t.palette[1]],
+          ],
+        },
+        lineColor: t.pageBg,
+        lineWidth: 3,
+      },
+    },
+  ],
 });
