@@ -2,136 +2,148 @@ library: chartjs
 language: javascript
 specification_id: genome-track-multi
 created: '2026-08-25T00:25:38Z'
-updated: '2026-08-25T00:30:33Z'
+updated: '2026-12-15T07:36:00Z'
 generated_by: claude-sonnet
-workflow_run: 32792930385
+workflow_run: 49488188844
 issue: 4422
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/genome-track-multi/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/genome-track-multi/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/genome-track-multi/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/genome-track-multi/javascript/chartjs/plot-dark.html
-quality_score: 92
+quality_score: 79
 review:
   strengths:
-  - Faithful custom genome-track geometry (exon boxes, intron backbone, strand chevrons)
-    implemented via Chart.js beforeDraw/afterDatasetsDraw plugin hooks, since Chart.js
-    ships no native genome-track chart type
-  - 'Correct Imprint palette application: first series (Exon) is #009E73, remaining
-    tracks use canonical palette positions, intentionally skipping the semantic-red
-    anchor since no error/bad category is present'
-  - Excellent theme-adaptive chrome — the gene backbone lines and strand chevrons
-    use the neutral ink token and flip from black to white correctly between light
-    and dark renders
-  - Clear alternating band shading separates adjacent tracks (Genes/Coverage shaded,
-    Regulatory/Variants plain) with subtle divider rules, matching the spec's 'subtle
-    background shading' request
-  - 'Realistic, internally consistent data: coverage depth is enriched exactly over
-    exon spans, promoters/enhancers sit near gene starts, variant quality scores span
-    a plausible range, and lollipop stem height/marker size directly encode that quality
-    per the subtitle'
-  - Legend cleanly maps all six categories (Exon, Promoter, Enhancer, Coverage depth,
-    SNP, Indel) to their track colors via color-only proxy datasets
+  - 'Faithful genome-browser structure: exon boxes joined by thin intron lines with
+    strand chevrons, filled coverage from its own baseline, lollipops from the track
+    baseline, colored regulatory boxes, all aligned on one shared axis'
+  - 'Theme-aware chrome throughout: the gene backbone and chevrons use the ink token
+    and flip between light and dark, lollipop heads are outlined in the page color'
+  - 'Coherent data story: coverage is enriched over exons and promoters sit at gene
+    starts, so the tracks read together'
+  - 'Data-driven layout: tracks, row labels, legend entries and colors all follow
+    from the records, so the file adapts to another locus'
+  - Chart.js-native title, subtitle and bottom legend with explicit font sizes; animation
+    disabled per the harness contract
   weaknesses:
-  - Coverage and Variants tracks encode magnitude (read depth, quality score) purely
-    through height with no numeric scale reference (e.g. a '0-70x' or '0-100' range
-    annotation) — a minor genome-browser convention gap, not a hard requirement
-  - Y-axis has no formal axis title beyond the track name ticks (Genes/Regulatory/Coverage/Variants)
-    — acceptable for this genome-browser layout but a small 'Track' label would add
-    polish
+  - 'SC-03 (both): the position axis labels its unround limits 140.7184 and 140.8816
+    Mb as ''140.72'' and ''140.88'', and its ticks are unevenly spaced (0.03, 0.05,
+    0.05, 0.03 Mb) with the grid lines drawn halfway between the labels instead of
+    at them → round, evenly spaced ticks (e.g. every 0.02 Mb) with each grid line
+    at its label. Likely cause: type ''bar'' turns on offset/grid.offset for the linear
+    x scale, and x.min/x.max at regionStart/End ∓ 1 % are added as ticks; set x.offset:false
+    and grid.offset:false and give ticks.stepSize or bounds that are round.'
+  - 'SC-03 (both): the x axis runs roughly a tenth of the plot width past the data
+    on each side (data spans about px 510–2830 of an axis from px 190–3150) → limits
+    a little outside the region. Likely cause: the bar-chart category offset on the
+    linear x scale (offset:true by default for type ''bar'').'
+  - 'LM-01 (code): the file draws the data — all datasets (lines 277–282) are empty
+    legend proxies and the genomeTracks plugin paints exons, regulatory boxes, coverage
+    and lollipops with canvas calls (lines 163–262) → hand the values to Chart.js:
+    e.g. a line dataset with fill:''origin''-style fill on its own track for coverage,
+    floating bar datasets ([start,end] data, indexAxis ''y'') for exons and regulatory
+    elements, and a bar + scatter pair for the lollipops. Likely cause: drawing every
+    track in a plugin.'
+  - 'Suggestion: a small depth range (e.g. ''0–80×'') on the coverage track and a
+    quality range on the variant track would let a reader read magnitudes; the spec
+    permits a separate scale per track.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white.
-      Chrome: Bold dark title "genome-track-multi · javascript · chartjs · anyplot.ai" and italic dark-gray subtitle both clearly legible; four dark bold track labels (Genes, Regulatory, Coverage, Variants) on the left are readable; x-axis title "Genomic Position — chr7 (Mb)" and Mb tick labels are dark and readable; bottom legend text is readable dark-gray.
-      Data: First series (Exon) renders in #009E73 brand green as required. Regulatory boxes use lavender (promoter) and blue (enhancer); coverage area fill is ochre; variant lollipops use cyan (SNP) and rose/purple (indel). Gene backbone lines and strand chevrons render in dark ink (NEUTRAL token).
+      Background: warm off-white #FAF8F1, with faint alternating band shading on the Genes and Coverage tracks.
+      Chrome: bold dark title 'genome-track-multi · javascript · chartjs · anyplot.ai', italic gray subtitle, bold track labels Genes/Regulatory/Coverage/Variants on the left, x tick labels '140.72 Mb' … '140.88 Mb', x title 'Genomic Position — chr7 (Mb)', bottom legend (Exon, Promoter, Enhancer, Coverage depth, SNP, Indel) — all readable. The x grid lines sit between the tick labels, not at them.
+      Data: green #009E73 exon boxes on black intron backbones with black strand chevrons (MYCT2 +, PALB3 -), lavender promoters and blue enhancers, ochre coverage area with darker outline rising from the track baseline, cyan SNP and rose indel lollipops whose height encodes quality.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black.
-      Chrome: Title and subtitle render in white/light-gray and are clearly legible; track labels, x-axis title, tick labels and legend all switch to light-gray/white text with no dark-on-dark elements found.
-      Data: Colors are identical to the light render — #009E73 exons, lavender/blue regulatory boxes, ochre coverage fill, cyan/rose variant lollipops — confirming only chrome flipped. Gene backbone lines and strand chevrons correctly flip from black to white via the NEUTRAL token.
+      Background: warm near-black #1A1A17 with subtle lighter bands on Genes and Coverage.
+      Chrome: title, subtitle, track labels, tick labels, axis title and legend all in light ink; no dark-on-dark text.
+      Data: categorical colors identical to the light render; intron backbones and chevrons flip to light ink; coverage fill reads darker through its alpha on the dark page but stays clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 22px, subtitle 13px, ticks 14-15px);
-          well-proportioned and readable in both themes
+        comment: Title 22, track labels 15 bold, ticks and legend 14, subtitle 13
+          italic, all set explicitly; every text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text or element collisions in either render
+        comment: No text collides with text or data; gene labels sit clear above their
+          exon boxes
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Exon boxes, lollipop markers and coverage fill are prominently sized
-          for this sparse feature count (10-100 features)
+        comment: Exon boxes, regulatory boxes, the coverage area and 7.5 px lollipop
+          heads with 3 px stems are prominent for this sparse data; legend swatches
+          visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Good contrast, CVD-safe categories distinguishable without relying
-          on hue alone (shape differences between tracks)
+        comment: Six well separated Imprint hues, track position separates them further;
+          no red-green sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Balanced margins, legend sits directly under the plot, good canvas
-          utilization across all four tracks
+        comment: Plot fills the canvas, legend directly under the axis title, balanced
+          margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: X-axis descriptive with units (Mb); track-name y-ticks serve as row
-          labels appropriate to genome-browser convention
+        comment: '''Genomic Position — chr7 (Mb)'' is descriptive with units; track
+          names as row labels'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, remaining tracks from Imprint palette, both
-          renders theme-correct chrome'
+        comment: 'Exon #009E73 first, then Imprint lavender, blue, ochre, cyan, rose
+          (red anchor left unused for variants); backgrounds #FAF8F1/#1A1A17; neutral
+          backbone and chevrons flip with the theme'
     design_excellence:
-      score: 15
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Strong, intentional design well above library defaults given Chart.js
-          has no native genome-track support
+        comment: 'Clear typographic hierarchy beyond the baseline: bold track labels,
+          italic explanatory subtitle, gene labels carrying their strand sign'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Subtle alternating band shading, thin divider rules, no chart spines,
-          generous whitespace
+        comment: Thin separator rules between tracks and page-colored outlines on
+          the lollipop heads; x grid lines fall between the tick labels (Chart.js
+          bar offset), which keeps it from rising further
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Visual hierarchy from genes down to variants, subtitle calls out
-          the quality-encoding convention, but no explicit numeric scale for magnitude
+        comment: Coverage enriched over exons and promoters placed at gene starts
+          tie the tracks into one locus story; the subtitle states the quality encoding
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -139,27 +151,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct multi-track genome browser layout with shared x-axis
+        comment: Correct multi-track genome browser with one shared position axis
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Gene exon/intron/strand chevrons, coverage area, variant lollipops,
-          and optional regulatory track all present
+        comment: 'All Notes and A-good-version bullets met: left track labels, exons
+          + intron lines + strand chevrons, filled coverage from its own baseline,
+          lollipops from the track baseline, colored regulatory boxes named in the
+          legend, alternating band shading'
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 1
         max: 3
-        passed: true
-        comment: X = genomic position, Y = track rows, all data visible within bounds
+        passed: false
+        comment: 'Position axis: end ticks are the unround scale limits 140.7184/140.8816
+          labelled ''140.72''/''140.88'', the ticks are unevenly spaced (0.03, 0.05,
+          0.05, 0.03 Mb) with grid lines between rather than at them, and the bar-type
+          offset leaves roughly a tenth of the width empty on each side (defect lines)'
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format matches spec exactly; legend labels match the six rendered
-          categories
+        comment: Title format exact; legend names all six categories
     data_quality:
       score: 15
       max: 15
@@ -169,22 +185,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Two genes on opposite strands, promoters and enhancers, both SNP
-          and indel variants, coverage enrichment over exons
+        comment: Two genes on opposite strands, promoters and enhancers, SNPs and
+          indels, coverage peaks over exons
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral scientific genomics scenario with plausible chr7 coordinates
-          and naming conventions
+        comment: Neutral genomics locus on chr7 with plausible fictional gene names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 160kb locus span, realistic exon sizes, sensible coverage depth and
-          Phred-like quality ranges
+        comment: 160 kb locus, kb-scale exons, depth 5-80x and Phred-like quality
+          22-100 are plausible; no Check values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -194,62 +209,68 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear data-gen -> plugin -> chart structure; the plugin object is
-          required by Chart.js's extension API, not extraneous abstraction
+        comment: Top to bottom; only short helpers (uniq, cap, rowsOf) and the Chart.js
+          plugin object, which CQ-01 does not score
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic fixed-seed LCG (seed 42)
+        comment: Fixed-seed LCG (seed 42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the provided Chart.js global
+        comment: No imports; Chart global only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for a custom genome-track geometry; no fake
-          UI
+        comment: Appropriate complexity; no fake UI, no hand-rolled algorithm an available
+          call computes
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mounts canvas correctly, animation:false, current Chart.js API
+        comment: 'Canvas appended to #container, responsive, animation:false, current
+          Chart.js 4 API'
     library_mastery:
-      score: 8
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 0
         max: 5
-        passed: true
-        comment: Uses Chart.js's officially recommended plugin extension model (beforeDraw/afterDatasetsDraw)
-          plus scales.getPixelForValue
+        passed: false
+        comment: 'The file draws the data: every dataset is an empty legend proxy
+          and the plugin paints all marks (route rule, defect line)'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 0
         max: 5
-        passed: true
-        comment: Custom plugin-driven canvas geometry mapped onto Chart.js's coordinate
-          scales is a Chart.js-specific technique, not trivially replicated elsewhere
+        passed: false
+        comment: The file draws the data, so no Library Mastery points
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T07:31:47Z'
+  drawn_by_file: file
 impl_tags:
   dependencies: []
   techniques:
   - manual-ticks
+  - annotations
   - custom-legend
-  - patches
+  - layer-composition
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
   - alpha-blending
-  - publication-ready
+  - edge-highlighting
