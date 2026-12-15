@@ -2,58 +2,51 @@ library: chartjs
 language: javascript
 specification_id: line-yield-curve
 created: '2026-06-10T00:54:25Z'
-updated: '2026-06-10T01:00:06Z'
+updated: '2026-12-15T09:34:48Z'
 generated_by: claude-sonnet
-workflow_run: 27245424809
+workflow_run: 49507939561
 issue: 4664
-language_version: 22.22.3
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-yield-curve/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-yield-curve/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-yield-curve/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-yield-curve/javascript/chartjs/plot-dark.html
-quality_score: 86
+quality_score: 88
 review:
   strengths:
   - Logarithmic x-axis with afterBuildTicks pins one tick at each maturity_years value,
-    so spacing reflects time and every tick carries its maturity label
-  - Inline Chart.js plugin (beforeDraw + scales.x.getPixelForValue) paints the 3M-10Y
-    inversion band beneath the datasets, with a theme-specific alpha so it stays subtle
-    on both surfaces
-  - Semantic matte red for the inverted Nov 2022 curve, with legend labels naming
-    each curve's date and shape
-  - Built-in subtitle plugin explains the shaded band in inkSoft italic under the
-    title
-  - Page-colored point halos (pointBorderColor = t.pageBg) separate markers from the
-    band and the grid in both themes
-  - Real U.S. Treasury snapshots covering normal, flattening and inverted shapes
+    so spacing reflects time and each tick carries its maturity label through the
+    index of the tick callback
+  - 'cubicInterpolationMode: ''monotone'' keeps every curve smooth without swinging
+    past its points (the lavender 7Y-10Y and green 20Y-30Y segments stay between their
+    neighbours)'
+  - The inversion band is derived from the data (largest peak-to-trough drop of any
+    curve) and the subtitle names the band and its curve from the same computation,
+    so the 3M-10Y label is never typed
+  - Inverted Nov 2022 curve in matte red with a slightly heavier line, and legend
+    labels naming each curve's date and shape
+  - Page-colored point halos (pointBorderColor = t.pageBg) separate the markers from
+    the band in both themes; y-only grid as the style guide asks for line charts
+  - 'Adaptable layout: role constants, one // Data block of records, plot code that
+    reads only the constants and data'
   weaknesses:
-  - 'DE-02 (both): vertical gridlines at all 11 maturities on a line chart, drawn
-    across the inversion band → y-axis grid only, as the style guide asks for line
-    charts (remove the 11 vertical lines). Likely cause: scales.x.grid.color: t.grid
-    instead of grid.display: false.'
-  - 'SC-03 (both): tension 0.3 Bezier splines swing past the data between neighbouring
-    points (lavender dips below 1.88% between 7Y and 10Y, red bulges just above 4.59%
-    around 1Y, green rises above 1.83% between 20Y and 30Y) → curves that never leave
-    the range of the two points they connect (0 overshoot). Likely cause: tension:
-    0.3 without cubicInterpolationMode: ''monotone''.'
-  - 'CQ-04 (code): matLabel (lines 25-32) runs a nearest-neighbour search over maturityYears
-    for every tick, although afterBuildTicks already sets the ticks in maturity order
-    → ticks.callback: (v, i) => maturities[i] (about −8 lines). Likely cause: a guard
-    against floating-point drift that the fixed tick list makes unnecessary.'
-  - 'Suggestion: a direct label at the 1Y peak of the Nov 2022 curve could name the
-    2Y–10Y spread.'
+  - 'Suggestion: tie the matte red to the detected inverted curve (inv.c) rather than
+    to the third palette slot, so a user table whose inverted curve comes first still
+    gets the semantic color.'
+  - 'Suggestion: one-decimal y tick labels ("4.5%") would read lighter than the two-decimal
+    "4.50%".'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole canvas.
-      Chrome: title 'line-yield-curve · javascript · chartjs · anyplot.ai' in dark ink, italic inkSoft subtitle explaining the 3M–10Y shaded band, centered legend with three point-style ovals, y-axis 'Yield (%)' with 0.00%–5.00% ticks, x-axis 'Maturity' with 11 log-spaced ticks 1M–30Y. Subtle gridlines on both axes: horizontal at every 0.5% and vertical at each of the 11 maturities, crossing the shaded band. All text readable.
-      Data: brand green #009E73 (Jan 2021 — Normal), lavender #C475FD (Jan 2022 — Flattening), matte red #AE3030 (Nov 2022 — Inverted); 11 haloed points each on smoothed lines; faint red band from 3M to 10Y behind the curves.
+      Background: warm off-white #FAF8F1 across the whole 3200x1800 canvas.
+      Chrome: title 'line-yield-curve · javascript · chartjs · anyplot.ai' in dark ink, italic inkSoft subtitle 'U.S. Treasury yields — shaded band marks the 3M–10Y inversion zone (Nov 2022)', centered legend with three filled point-style ovals, y-axis 'Yield (%)' with 0.00%–5.00% ticks every 0.5%, x-axis 'Maturity' with 11 log-spaced ticks 1M–30Y. Horizontal gridlines only, subtle. All text readable.
+      Data: brand green #009E73 (Jan 2021 — Normal), lavender #C475FD (Jan 2022 — Flattening), matte red #AE3030 (Nov 2022 — Inverted, slightly thicker); 11 page-haloed points per curve on monotone-smoothed lines that do not overshoot; faint red band from 3M to 10Y behind the curves.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, subtitle, legend, axis titles and ticks all light ink on dark; grid subtle on both axes, vertical lines at every maturity crossing the maroon band; no dark-on-dark text.
-      Data: identical colors to the light render; point halos switch to the dark page color; the inversion band uses a stronger alpha and reads as a dark maroon panel, curves stay clearly visible.
+      Chrome: title, subtitle, legend, axis titles and ticks all light ink on dark; horizontal grid subtle; no dark-on-dark text.
+      Data: identical categorical colors to the light render; point halos switch to the dark page color; the inversion band uses a stronger alpha and reads as a dark maroon panel, the curves stay clearly visible on it.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -65,54 +58,53 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes set explicitly (title 22, subtitle 14 italic, legend
-          16, axis titles 16, ticks 14 CSS px at 2x); every label readable in both
-          themes and at thumbnail size
+        comment: All font sizes set (title 22, subtitle 14 italic, legend 16, axis
+          titles 16, ticks 14 CSS px at 2x); readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the 1M-3M near-coincidence of the green and lavender
-          curves is data, and both stay visible
+        comment: No text collisions; the green and lavender curves meeting near 1M-3M
+          is the data and both stay visible
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 11 points per curve drawn at radius 6 with a page-colored halo and
-          3-3.5 px lines; legend point-style ovals match the line colors in both themes
+        comment: 33 points at radius 6 with page halos, 3-3.5 px lines; legend ovals
+          match the curve colors in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green, lavender and matte red differ in hue and lightness; legend
-          labels name each curve, so color is not the sole signal
+        comment: Green, lavender and red differ in hue and lightness; curves sit at
+          different levels and the legend names each
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Landscape 3200x1800; title about 29% of width, nothing overflows,
-          plot area fills the canvas
+        comment: 3200x1800; plot area fills the canvas, x-range padded so end points
+          clear the frame, nothing overflows
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Yield (%)'' carries its unit; ''Maturity'' is labeled by the maturity
-          ticks themselves'
+        comment: '''Yield (%)'' with unit, ''Maturity'' with maturity labels on the
+          ticks'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, second #C475FD; Nov 2022 ''Inverted'' uses
-          matte red #AE3030 as the semantic recession/bad anchor; backgrounds #FAF8F1
-          / #1A1A17, chrome theme-correct'
+        comment: 'First series #009E73, second #C475FD, the ''Inverted'' recession-signal
+          curve on the matte red anchor #AE3030 (semantic exception); backgrounds
+          #FAF8F1 / #1A1A17, chrome theme-correct'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -120,26 +112,25 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond baseline: a medium-weight title over an italic inkSoft subtitle
-          that explains the shaded band, a deliberate three-level type hierarchy'
+        comment: 'Medium-weight title over an italic inkSoft subtitle that explains
+          the band: a deliberate three-level type hierarchy beyond the baseline'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: true
-        comment: Page-colored point halos are a refinement, but vertical gridlines
-          at all 11 maturities on a line chart break the style guide's y-only grid
-          rule and cross the inversion band (defect line)
+        comment: 'Beyond baseline: page-colored point halos and a theme-tuned band
+          alpha; x-range padded around the end maturities'
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: 'Chose its own focal hierarchy beyond the Notes: semantic red for
-          the inverted curve, legend labels that name each shape (Normal / Flattening
-          / Inverted), and a subtitle that ties the band to the Nov 2022 curve'
+        comment: 'Own focal hierarchy: inverted curve in red with a heavier line,
+          legend labels naming each shape, subtitle tying the band to the Nov 2022
+          curve'
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -153,24 +144,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and ''A good version shows'' bullets met: points at maturity_years
-          on a log axis (C1), maturity tick labels at their positions (C2), three
-          dated curves with legend (C3), shaded 3M-10Y inversion band behind the curves
-          (C4), percent yield axis spanning all curves (C5)'
+        comment: C1 points at maturity_years on a log axis, monotone smoothing; C2
+          maturity tick labels at their positions; C3 three dated curves with legend;
+          C4 shaded 3M-10Y band behind the curves; C5 percent axis spanning all curves
+          with y-only grid
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Points at their maturity_years and yields, but tension 0.3 splines
-          swing slightly past the data between neighbours (defect line)
+        passed: true
+        comment: Every point at its maturity and yield; monotone interpolation never
+          leaves the range of the two points it connects; y-axis 0-5% spans all curves
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'line-yield-curve · javascript · chartjs · anyplot.ai' exact;
-          legend labels give each curve's date
+        comment: Title exact; legend labels give each curve's date
     data_quality:
       score: 15
       max: 15
@@ -180,25 +170,25 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Normal, flattening and inverted curves all present, 11 maturities
-          each
+        comment: Normal, flattening and inverted curves, 11 maturities each, inversion
+          region shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real U.S. Treasury yield snapshots (Jan 2021, Jan 2022, Nov 2022)
-          - neutral financial context
+        comment: U.S. Treasury snapshots Jan 2021, Jan 2022, Nov 2022 - neutral financial
+          context
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: Jan 2021 near-zero front end with 30Y about 1.8%, Nov 2022
-          3M 4.38% > 10Y 3.86% inversion - plausible for the dates; no Check values
-          in the spec'
+        comment: 'Checked: Jan 2021 near-zero front end with 10Y 1.09%, Nov 2022 3M
+          4.38% above 10Y 3.86% - plausible for those dates; the spec has no Check
+          values'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -206,14 +196,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear script: data, two small callbacks Chart.js needs, plugin,
-          chart'
+        comment: Constants -> Data -> Plot top to bottom; short rows/colorOf helpers
+          and a Chart.js plugin object
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hard-coded data, deterministic
+        comment: Hard-coded records, deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -222,19 +212,19 @@ review:
         comment: No imports; Chart is a global
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: matLabel nearest-neighbour search (lines 25-32) replaced by the tick
-          callback's index argument (defect line)
+        passed: true
+        comment: Band derived in a short peak-to-trough search Chart.js has no call
+          for; tick labels by the callback index
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Mount-node contract followed, animation: false, harness writes PNG+HTML'
+        comment: 'Mount-node contract, animation: false, Chart.js 4 API'
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -242,26 +232,30 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Idiomatic Chart.js: logarithmic scale with afterBuildTicks, {x,y}
-          point data, built-in subtitle plugin, legend usePointStyle, inline plugins
-          array'
+        comment: Logarithmic scale with afterBuildTicks, {x,y} point data, cubicInterpolationMode
+          monotone, datasets mapped from records
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: true
-        comment: Inline beforeDraw plugin using scales.x.getPixelForValue to paint
-          a theme-aware band under the datasets - Chart.js plugin API
+        comment: Built-in subtitle plugin and legend usePointStyle/pointStyleWidth;
+          the inline band plugin is a small extra beside library marks and earns nothing
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-c9b8f090a9.aqr-19d1d793cc.sg-7006008fc6.lib-8c87d59eab
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T09:31:11Z'
 impl_tags:
   dependencies: []
   techniques:
   - manual-ticks
-  - annotations
+  - layer-composition
+  - hover-tooltips
+  - html-export
   patterns:
-  - data-generation
+  - iteration-over-groups
   dataprep: []
   styling:
   - alpha-blending
+  - edge-highlighting
+  - grid-styling

@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-timeseries-rolling: Time Series with Rolling Average Overlay
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-15
+// Quality: 87/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -72,15 +72,7 @@ new Chart(canvas, {
         pointBorderWidth: 2,
         tension: 0.25,
         spanGaps: false,
-        fill: true,
-        backgroundColor: (context) => {
-          const { chartArea, ctx } = context.chart;
-          if (!chartArea) return hexToRgba(t.palette[0], 0.18);
-          const gradient = ctx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
-          gradient.addColorStop(0, hexToRgba(t.palette[0], 0.32));
-          gradient.addColorStop(1, hexToRgba(t.palette[0], 0));
-          return gradient;
-        },
+        fill: false,
       },
     ],
   },

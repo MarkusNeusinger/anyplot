@@ -2,59 +2,59 @@ library: chartjs
 language: javascript
 specification_id: line-training-load-pmc
 created: '2026-06-13T20:58:39Z'
-updated: '2026-06-13T21:21:56Z'
+updated: '2026-12-15T09:30:14Z'
 generated_by: claude-sonnet
-workflow_run: 27478675969
+workflow_run: 49507310496
 issue: 8646
-language_version: 22.22.3
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-training-load-pmc/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-training-load-pmc/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-training-load-pmc/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-training-load-pmc/javascript/chartjs/plot-dark.html
-quality_score: 86
+quality_score: 83
 review:
   strengths:
-  - Perfect spec compliance — all PMC elements (CTL, ATL, TSB, daily TSS) correctly
-    implemented with dual Y-axes
-  - Two-toned TSB fill (positive=blue, negative=red) using semantic Imprint palette
-    exceptions appropriately (red = fatigue/overload)
-  - Elegant legend filtering via filter callback hiding underscore-prefixed helper
-    datasets cleanly
-  - Deterministic LCG with fixed seed provides reproducible synthetic training data
-    with realistic 4-week periodization cycles and taper
-  - Sophisticated Chart.js mixed chart (bar + multiple line types) with per-dataset
-    yAxisID and secondary grid suppression — expert-level library usage
-  - 'Perfect Imprint palette compliance throughout: CTL first series = #009E73, ATL
-    = #C475FD, TSS bars = #4467A3, theme-adaptive chrome via tokens'
+  - Mixed Chart.js chart with per-dataset type (bar + lines) and yAxisID dual axes
+    keeps TSB readable against the larger load scale
+  - 'Two-toned TSB area via fill: ''origin'' on split positive/negative series, with
+    a visible dashed zero line in both themes'
+  - 'Clear line hierarchy: thick solid CTL (#009E73) over dashed lavender ATL, CTL
+    visibly smoother and lagging'
+  - Correct EWMA data (42/7-day) with TSB from previous-day values; realistic build/recovery/taper
+    periodization
+  - Theme-adaptive chrome through ANYPLOT_TOKENS; both renders fully legible
   weaknesses:
-  - The daily TSS bars reach 80–160 units while CTL only grows to 40–50 after 180
-    days, making the bars visually dominate and partially obscure the CTL/ATL smoothed
-    lines — the spec says TSS bars should be light background elements, not dominant
-    foreground elements. Consider capping bar height via a secondary axis or reducing
-    to TSS/3 for display.
-  - The ATL (fatigue) dashed purple line is sometimes hard to track through the dense
-    TSS bar region in the lower chart area — the 7-day EWMA should spike above the
-    bars occasionally but reads as noise through the bar forest
-  - No clear visual focal point or storytelling emphasis — no annotation for the taper
-    phase start or a notable recovery peak, meaning the viewer must read the data
-    without visual guidance
+  - 'VQ-01 (both): tick labels at 12 px and legend labels at 14 px are below the chartjs
+    prompt reference (ticks 14 px, legend 16 px) and read small on the 3200x1800 canvas
+    → ticks 14 px (+2), legend 16 px (+2). Likely cause: scales.*.ticks.font.size
+    = 12 and legend.labels.font.size = 14.'
+  - 'SC-02 (both): daily TSS bars reach 151 on the 0–160 load axis and span the full
+    plot height instead of sitting near the bottom as light raw input (C3) → scale
+    the left axis or place TSS so bars occupy roughly the lower third. Likely cause:
+    TSS bars share the ''y'' axis with CTL/ATL whose max is set by TSS (no y.max /
+    separate TSS axis).'
+  - 'SC-04 (both): the red/blue TSB fills have no key and the ''Daily TSS'' legend
+    swatch uses the same palette[2] blue as the positive-form fill, so a reader cannot
+    tell fresh form from TSS by colour → give the TSS bars a colour distinct from
+    the positive TSB fill. Likely cause: backgroundColor t.palette[2] on both the
+    TSS bar dataset and _tsbPos.'
+  - 'Suggestion: a slightly larger title size would balance the 3200 px canvas.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct, not pure white.
-      Chrome: Title "Training Load PMC · line-training-load-pmc · javascript · chartjs · anyplot.ai" visible and correctly scaled (titleSize=19px from length-based formula). Left Y-axis "CTL / ATL / TSS" and right Y-axis "TSB (Form)" labels readable. X-axis "Date" label present. All tick labels on both axes readable.
-      Data: Fitness (CTL) rendered as thick green (#009E73) line — first Imprint series, correctly first categorical slot. Fatigue (ATL) is a dashed lavender line (#C475FD) — second Imprint slot. Daily TSS bars in blue (#4467A3, ~40% opacity) fill the lower portion. TSB positive fill is blue (palette[2]+opacity), TSB negative fill is red (#AE3030+opacity, semantic anchor for fatigue/overloaded state). TSB=0 reference line is dashed inkSoft. Legend at top-right shows: Daily TSS, Form (TSB), Fatigue (ATL), Fitness (CTL).
-      Visual observation: The TSS bars (reaching 80-160 on left axis) are visually dominant relative to CTL/ATL lines (running at 20-50). A large red negative-TSB fill covers most of the upper area of the chart, reflecting realistic sustained negative form during heavy training. The CTL green line and ATL purple dashed line are visible but somewhat compressed into the lower area.
-      Legibility verdict: PASS — all text elements readable against warm off-white background. No light-on-light issues.
+      Background: warm off-white #FAF8F1.
+      Chrome: bold title 'Training Load PMC · line-training-load-pmc · javascript · chartjs · anyplot.ai' centred; left axis 'Load (CTL / ATL / TSS)' 0–160, right axis 'TSB (Form)' -35 to 15, x 'Date' with ISO ticks 2025-12-14 … 2026-05-31; legend top right: Daily TSS, Form (TSB), Fatigue (ATL), Fitness (CTL). All dark text readable.
+      Data: thick green #009E73 CTL rising 20→50 then easing; dashed lavender ATL spiking to ~73; translucent blue TSS bars up to ~151 spanning the full height; TSB dark-grey outline with red negative fill (mostly Dec–Mar) and blue positive fill (from March, taper), dashed zero line.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct, not pure black.
-      Chrome: Title visible in light ink. Axis labels, tick labels all rendered in light-colored text (t.ink and t.inkSoft adaptive tokens). Grid lines subtle. Canvas background filled via beforeDraw plugin using t.pageBg.
-      Data: All data colors identical to light render — CTL green (#009E73), ATL lavender (#C475FD), TSS bars blue, TSB fills (blue positive / red negative) unchanged as expected for Imprint palette. Only chrome flips between themes.
-      Legibility verdict: PASS — no dark-on-dark issues. Title and axis labels clearly visible against near-black background. All tick text is light-colored.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles, ticks and legend in light ink; grid subtle; no dark-on-dark.
+      Data: same categorical colours as light (green CTL, lavender ATL, blue bars/positive fill, red negative fill); TSB outline flips to light grey; TSS bars dimmer but visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 25
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -62,92 +62,78 @@ review:
         score: 7
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set (title: computed from length formula,
-          axis labels: 14px, ticks: 12px, legend: 14px). Readable in both themes.
-          Minor deduction for the dense visual layering slightly affecting readability
-          of individual elements in the crowded lower area.'
+        comment: All text readable in both themes, but tick labels at 12 px and legend
+          at 14 px sit below the chartjs prompt reference (14 / 16 px) and read small
+          on the 3200x1800 canvas (defect line)
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: No text-on-text or legend-on-data overlap. Minor deduction for visual
-          crowding in lower area where TSS bars, CTL line, and ATL dashed line coexist
-          densely — though semi-transparency mitigates this.
+        comment: No text collisions; lines, bars and fills overlap but every series
+          stays traceable
       - id: VQ-03
         name: Element Visibility
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: All series visible. CTL (green) and ATL (purple dashed) run in lower
-          ~30% of left axis since CTL only reaches 40-50 while TSS bars reach 80-160,
-          making the analytical lines somewhat compressed behind the bar forest.
+        comment: CTL thick solid, ATL dashed, TSB outline and translucent bars all
+          visible in both themes; legend glyphs match
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette is CVD-safe. TSB two-tone uses blue vs red (not green-red),
-          and the main series are green/purple/blue which are well-distinguished under
-          CVD simulations.
+        comment: Blue/red TSB fills and green/lavender lines are CVD-distinguishable;
+          no red-green-only signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800). Layout fills canvas well. Dual Y-axes
-          correctly positioned. Minor deduction for visual density making the chart
-          feel slightly cramped in the data area.
+        comment: Plot fills the canvas, dual axes balanced, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title with descriptive prefix, X-axis 'Date', left Y 'CTL / ATL /
-          TSS', right Y 'TSB (Form)'. All descriptive and contextual.
+        comment: 'X ''Date'' with ISO date ticks (2025-12-14), left ''Load (CTL /
+          ATL / TSS)'', right ''TSB (Form)'': each axis names what it carries'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'CTL first series = #009E73 (palette[0]). ATL = #C475FD (palette[1]).
-          TSS bars = #4467A3 (palette[2]). TSB negative fill = #AE3030 (palette[4],
-          matte red — semantic exception for fatigue/overloaded state, appropriate).
-          Background via t.pageBg token in both themes. All chrome via t.ink/t.inkSoft/t.grid
-          tokens.'
+        comment: 'CTL = #009E73 first series, ATL = palette[1], TSS/positive form
+          palette[2], negative form palette[4] red as semantic fatigue anchor; #FAF8F1
+          / #1A1A17 backgrounds via t.pageBg'
     design_excellence:
-      score: 12
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: 'Above average: two-toned TSB fill, mixed chart types, semantic color
-          exceptions, dynamic title sizing. Well above generic defaults but not publication-ready
-          polish — the dense multi-layer appearance lacks the breathing room of exceptional
-          design.'
+        comment: 'Style-guide baseline: tokens, explicit sizes, Imprint colours; nothing
+          typographic beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Secondary Y-axis grid suppressed (drawOnChartArea: false), font
-          sizes explicit, legend styled with usePointStyle and custom padding, canvas
-          background plugin ensures proper theme bg. Solid refinements though chart
-          doesn''t achieve minimal-chrome elegance.'
+        comment: 'Secondary-axis grid suppressed (drawOnChartArea: false) and helper
+          datasets filtered out of the legend; legend top-right with point-style glyphs'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: 'Visual hierarchy present: thick CTL vs dashed ATL, two-toned TSB
-          fill clearly separates fresh/fatigued zones, realistic periodization visible
-          in bar height pattern. Taper visible in data but no visual emphasis. Above
-          default (2) but no focal point or annotation to guide the viewer.'
+        comment: 'Chosen hierarchy: thickest solid CTL drawn last on top, dashed ATL,
+          muted bars behind; no further focal point'
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -155,32 +141,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'PMC chart correctly implemented: CTL smooth line, ATL dashed line,
-          TSB filled area (two-toned), daily TSS as bars. All required chart types
-          present.'
+        comment: 'Correct PMC: CTL/ATL lines, two-toned TSB area on a secondary axis,
+          daily TSS bars'
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: CTL smoother than ATL (42-day vs 7-day EWMA), secondary Y-axis for
-          TSB, TSB=0 reference line, two-toned fill for positive/negative form, legend
-          with all four series named, TSS bars as background element.
+        comment: 'C1, C2, C4, C5 met; C3 missed: TSS bars reach 151 on a 0–160 axis,
+          spanning the full plot height instead of sitting near the bottom (defect
+          line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'X-axis: dates. Left Y: CTL/ATL/TSS. Right Y: TSB. TSB = prev_CTL
-          - prev_ATL. EWMA formulas correctly implemented.'
+        comment: Dates on x, CTL/ATL/TSS on left, TSB on right at their values; axes
+          fitted to data (TSB min -35.0 = axis min)
       - id: SC-04
         name: Title & Legend
-        score: 3
+        score: 2
         max: 3
         passed: true
-        comment: 'Title: ''Training Load PMC · line-training-load-pmc · javascript
-          · chartjs · anyplot.ai'' — correct format with descriptive prefix. Legend:
-          Daily TSS, Form (TSB), Fatigue (ATL), Fitness (CTL).'
+        comment: Title format correct with descriptive prefix; legend names all four,
+          but the red/blue TSB fills have no key and the 'Daily TSS' swatch shares
+          its blue with the positive-form fill (defect line)
     data_quality:
       score: 15
       max: 15
@@ -190,26 +175,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows build weeks, recovery weeks (35% load), taper phase (exponential
-          load reduction after week 24), all four PMC metrics, realistic day-of-week
-          periodization with rest days.
+        comment: Build weeks, recovery weeks, taper, rest days, negative form turning
+          positive — all PMC aspects shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Endurance athlete 6-month training block. Realistic TSS values (0-160),
-          day-of-week patterns (rest Mon/Sun, long Saturday), 4-week macrocycle (3
-          build + 1 recovery). Non-controversial, plausible.
+        comment: Plausible 6-month endurance block with weekly rhythm and taper; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: TSS 0-160 (realistic range for endurance training). CTL 20-50 (realistic
-          for recreational athlete starting a plan). ATL oscillating above CTL during
-          build phases. TSB typically negative during heavy training, positive during
-          recovery.
+        comment: 'Checked in code and render: TSS 0–151, CTL 19.5→50.1 then 42.3 in
+          taper, ATL max 72.8, TSB = previous CTL − previous ATL, range -35.0 to +13.1'
     code_quality:
       score: 10
       max: 10
@@ -219,68 +199,64 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Data generation → mount → chart. Small LCG helper function justified
-          for deterministic pseudorandomness without seeded Math.random. No unnecessary
-          abstractions.
+        comment: Reads top to bottom; seeded LCG helper is a permitted generator
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic LCG with fixed seed (lcgState = 7919). Fully reproducible.
+        comment: Fixed LCG seed 7919
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'JavaScript: relies on window globals (ANYPLOT_TOKENS, Chart). No
-          unused imports/requires.'
+        comment: Only harness globals used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, well-organized. Legend filter callback is elegant. TSB split
-          into pos/neg arrays is clean. Day-base array is readable.
+        comment: Appropriate complexity; pos/neg TSB split is the minimal two-tone
+          approach
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Chart.js 4.4.7 API. animation: false set. responsive: true, maintainAspectRatio:
-          false set. Harness handles PNG output. fill: ''origin'', borderDash all
-          current API.'
+        comment: 'Mount-node contract, animation: false, Chart.js 4 API'
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: 'Expert-level: mixed chart types per-dataset (type: ''bar''/''line''),
-          per-dataset yAxisID, fill: ''origin'' for area, tension for smoothing, borderDash
-          for dashed lines, maxTicksLimit for tick density, canvas background plugin
-          pattern.'
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: 'Uses Chart.js plugin API (canvasBg beforeDraw), legend filter callback,
-          usePointStyle+pointStyleWidth for custom legend icons, dual-axis with drawOnChartArea:
-          false on secondary grid. Multiple distinctively Chart.js features. Slight
-          deduction as some features are available in similar libraries.'
+        comment: 'Mixed chart with per-dataset type bar/line, yAxisID dual axes, fill:
+          ''origin'' areas — idiomatic Chart.js'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: legend.labels.filter to hide helper datasets and usePointStyle/pointStyleWidth
+          glyphs; drawOnChartArea on the secondary grid
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T09:27:07Z'
 impl_tags:
   dependencies: []
   techniques:
   - twin-axes
+  - layer-composition
+  - custom-legend
   - html-export
+  - hover-tooltips
   patterns:
   - data-generation
-  - iteration-over-groups
   dataprep:
   - time-series
   - rolling-window
