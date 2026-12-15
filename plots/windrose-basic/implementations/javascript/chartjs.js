@@ -67,6 +67,17 @@ const cumulativeBySpeedBin = speedBins.map((_, bin) =>
   ),
 );
 
+// The speed bins are ordered, so they take evenly spaced steps of the Imprint
+// sequential marks ramp, calm to strong, instead of categorical colors.
+const rampAt = (stops, v) => {
+  const i = Math.max(1, stops.findIndex(([p]) => p >= v));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (v - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
+const binColors = speedBins.map((_, bin) => rampAt(t.seqMarks, bin / (speedBins.length - 1)));
+
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
@@ -76,7 +87,7 @@ new Chart(canvas, {
     labels: directions,
     datasets: speedBins.map((_, bin) => ({
       data: cumulativeBySpeedBin[bin],
-      backgroundColor: t.palette[bin],
+      backgroundColor: binColors[bin],
       borderColor: t.pageBg,
       borderWidth: 2,
     })),
@@ -111,8 +122,8 @@ new Chart(canvas, {
           generateLabels: (chart) =>
             speedBins.map((label, bin) => ({
               text: label,
-              fillStyle: t.palette[bin],
-              strokeStyle: t.palette[bin],
+              fillStyle: binColors[bin],
+              strokeStyle: binColors[bin],
               fontColor: t.inkSoft,
               index: bin,
               hidden: !chart.isDatasetVisible(bin),
