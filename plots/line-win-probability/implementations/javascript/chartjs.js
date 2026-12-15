@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-win-probability: Win Probability Chart
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 87/100 | Updated: 2026-12-15
+// Quality: 89/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -10,15 +10,15 @@ const MINUTE = "Game Time (minutes)"; // role: game_time
 const WIN_PROB = "Home Team Win Probability (%)"; // role: win_probability
 
 // Constants: annotation content for the sample game
-const HOME_TEAM = "Lakers";
-const AWAY_TEAM = "Celtics";
+const HOME_TEAM = "Harbor Hawks";
+const AWAY_TEAM = "Summit Bears";
 const FINAL_SCORE = [112, 101];
 const BASELINE = 50; // even odds
 const EVENTS = [
-  { minute: 13, label: "Celtics Run", dir: 1, align: "right" },
-  { minute: 21, label: "Celtics +12", dir: 1, align: "center" },
-  { minute: 27, label: "LeBron 3-PTR", dir: 1, align: "left" },
-  { minute: 39, label: "AD Putback", dir: -1, align: "right" },
+  { minute: 13, label: `${AWAY_TEAM} run`, dir: 1, align: "right" },
+  { minute: 21, label: `${AWAY_TEAM} +12`, dir: 1, align: "center" },
+  { minute: 27, label: "Vega 3-PTR", dir: 1, align: "left" },
+  { minute: 39, label: "Okoro putback", dir: -1, align: "right" },
 ];
 
 // Data: replace this block with your own records, one object per row
@@ -159,6 +159,7 @@ new Chart(canvas, {
         label: `${HOME_TEAM} win probability`,
         data: points,
         borderColor: homeColor,
+        backgroundColor: homeColor,
         borderWidth: 2.5,
         pointRadius: 0,
         fill: {
