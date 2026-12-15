@@ -90,10 +90,10 @@ eventTypes.forEach((type, i) => {
       data: rows.map((d) => ({ x: d[X], y: d[Y] })),
       pointStyle: MARKERS[i % MARKERS.length],
       pointRadius: MARKER_R[i % MARKERS.length] - (solid ? 0 : 1),
-      backgroundColor: hexRgba(colorOf(i), solid ? 0.88 : 0.25),
+      backgroundColor: hexRgba(colorOf(i), solid ? 0.88 : 0.4),
       // a star is drawn by its outline alone, so a solid star takes the series colour
-      borderColor: !solid ? hexRgba(colorOf(i), 0.5) : MARKERS[i % MARKERS.length] === 'star' ? colorOf(i) : 'rgba(255,255,255,0.65)',
-      borderWidth: solid ? (MARKERS[i % MARKERS.length] === 'star' ? 2.5 : 1.5) : 1,
+      borderColor: !solid ? hexRgba(colorOf(i), 1) : MARKERS[i % MARKERS.length] === 'star' ? colorOf(i) : 'rgba(255,255,255,0.65)',
+      borderWidth: solid ? (MARKERS[i % MARKERS.length] === 'star' ? 2.5 : 1.5) : 2,
     });
   });
 });
@@ -110,25 +110,31 @@ const arrows = data
 const canvas = document.createElement('canvas');
 document.getElementById('container').appendChild(canvas);
 
-// Layout padding, widened after the first layout so one metre is as long in x as in y
-const pad = { left: 16, right: 16, top: 6, bottom: 6 };
+// Layout padding, widened after each layout so one metre is as long in x as in y
+const BASE_PAD = { left: 16, right: 16, top: 6, bottom: 6 };
+const pad = { ...BASE_PAD };
 const WINDOW_RATIO = (PITCH_L + 2 * PAD_M) / (PITCH_W + 2 * PAD_M);
 
+// The legend may wrap after the padding changes, so the fit repeats until it is stable
 const aspectPlugin = {
   id: 'aspect',
   afterLayout(chart) {
-    if (chart.$aspectDone) return;
     const { width, height } = chart.chartArea;
-    const wanted = height * WINDOW_RATIO;
-    if (width > wanted) {
-      pad.left += (width - wanted) / 2;
-      pad.right += (width - wanted) / 2;
-    } else {
-      pad.top += (height - width / WINDOW_RATIO) / 2;
-      pad.bottom += (height - width / WINDOW_RATIO) / 2;
+    const freeW = width + pad.left + pad.right - BASE_PAD.left - BASE_PAD.right;
+    const freeH = height + pad.top + pad.bottom - BASE_PAD.top - BASE_PAD.bottom;
+    const extraX = Math.max(0, freeW - freeH * WINDOW_RATIO) / 2;
+    const extraY = Math.max(0, freeH - freeW / WINDOW_RATIO) / 2;
+    const next = {
+      left: BASE_PAD.left + extraX, right: BASE_PAD.right + extraX,
+      top: BASE_PAD.top + extraY, bottom: BASE_PAD.bottom + extraY,
+    };
+    chart.$aspectRuns = chart.$aspectRuns || 0;
+    const moved = Object.keys(next).some((k) => Math.abs(next[k] - pad[k]) > 0.25);
+    if (moved && chart.$aspectRuns < 6) {
+      Object.assign(pad, next);
+      chart.$aspectRuns += 1;
+      chart.$aspectRedo = true;
     }
-    chart.$aspectDone = true;
-    chart.$aspectRedo = true;
   },
   afterRender(chart) {
     if (!chart.$aspectRedo) return;
