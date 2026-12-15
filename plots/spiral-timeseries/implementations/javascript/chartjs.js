@@ -1,60 +1,72 @@
 // anyplot.ai
 // spiral-timeseries: Spiral Time Series Chart
-// Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: 90/100 | Created: 2026-09-09
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-15
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
 const size = window.ANYPLOT_SIZE;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Daily average temperature over 3 years — each revolution is one year, so the
-// same calendar day from different years lines up along the same spoke.
-const DAYS_PER_CYCLE = 365;
-const NUM_CYCLES = 3;
-const TOTAL_DAYS = DAYS_PER_CYCLE * NUM_CYCLES;
-const START_YEAR = 2022;
+// Constants
+const PERIOD_DAYS = { year: 365, month: 30, week: 7 }; // days in one revolution per cycle period
 const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const RIM_LABELS = { year: MONTH_NAMES }; // yearly spirals label months and cycle starts by calendar year
+const DAY_MS = 86400000;
 
-// Tiny fixed-seed LCG — the browser has no seeded Math.random().
-let lcgSeed = 20220101;
-function lcgNoise() {
-  lcgSeed = (lcgSeed * 1103515245 + 12345) & 0x7fffffff;
-  return (lcgSeed / 0x7fffffff) * 2 - 1; // [-1, 1]
-}
+// Columns: set these to your data's column names
+const DATE = "Date"; // role: date
+const TEMPERATURE = "Avg. temperature (°C)"; // role: value
+const CYCLE = "Cycle period"; // role: cycle_period
 
-const temperatures = [];
-for (let day = 0; day < TOTAL_DAYS; day++) {
-  const dayOfYear = day % DAYS_PER_CYCLE;
-  const yearIndex = Math.floor(day / DAYS_PER_CYCLE);
-  const seasonal = 12 - 10 * Math.cos((2 * Math.PI * dayOfYear) / DAYS_PER_CYCLE);
-  const warmingTrend = yearIndex * 3;
-  temperatures.push(seasonal + warmingTrend + lcgNoise() * 0.8);
-}
+// Data: replace this block with your own records, one object per row
+// (daily average temperature over 3 years; dates are ISO strings, UTC)
+const data = (() => {
+  // Tiny fixed-seed LCG — the browser has no seeded Math.random().
+  let seed = 20220101;
+  const noise = () => {
+    seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+    return (seed / 0x7fffffff) * 2 - 1; // [-1, 1]
+  };
+  const rows = [];
+  for (let day = 0; day < 365 * 3; day++) {
+    const seasonal = 12 - 10 * Math.cos((2 * Math.PI * (day % 365)) / 365);
+    const warming = Math.floor(day / 365) * 3;
+    rows.push({
+      [DATE]: new Date(Date.UTC(2022, 0, 1) + day * DAY_MS).toISOString().slice(0, 10),
+      [TEMPERATURE]: seasonal + warming + noise() * 0.8,
+      [CYCLE]: "year",
+    });
+  }
+  return rows;
+})();
+
+// Plot: reads only data and the constants above
+const rows = data.filter((d) => d[DATE] != null && d[TEMPERATURE] != null);
+const periodName = rows[0][CYCLE];
+const periodDays = PERIOD_DAYS[periodName] ?? 365;
+const startMs = Date.parse(rows[0][DATE]);
+const startYear = new Date(startMs).getUTCFullYear();
+const elapsed = rows.map((d) => (Date.parse(d[DATE]) - startMs) / DAY_MS / periodDays); // revolutions since the first row
+const numCycles = Math.ceil(Math.max(...elapsed) + 1e-9);
+const temperatures = rows.map((d) => d[TEMPERATURE]);
 const minTemp = Math.min(...temperatures);
 const maxTemp = Math.max(...temperatures);
 
-function dateLabel(dayIndex) {
-  const yearIndex = Math.floor(dayIndex / DAYS_PER_CYCLE);
-  const dayOfYear = dayIndex % DAYS_PER_CYCLE;
-  const monthIdx = Math.min(11, Math.floor(dayOfYear / 30.44));
-  return `${MONTH_NAMES[monthIdx]} ${START_YEAR + yearIndex}`;
-}
+// Subdivisions around one revolution, labeled on the rim: months for a yearly spiral
+const subdivisions = RIM_LABELS[periodName] ?? Array.from({ length: 12 }, (_, i) => String(i + 1));
+const cycleLabel = (k) => (periodName in RIM_LABELS ? String(startYear + k) : `#${k + 1}`);
 
-// --- Archimedean spiral geometry --------------------------------------------
-// r = R0 + RING * theta/(2π), theta = 2π * day/DAYS_PER_CYCLE (continuously
-// increasing across the whole series), rotated so day 1 sits at the top.
+// Archimedean spiral: r = R0 + RING * revolutions, theta = 2π * revolutions.
+// Canvas y grows downward, so the -π/2 offset puts phase 0 (each cycle start)
+// at the bottom of the chart, next to the first subdivision label.
 const R0 = 14;
 const RING = 20;
-const maxR = R0 + RING * NUM_CYCLES;
-
-const spiralPoints = [];
-for (let day = 0; day < TOTAL_DAYS; day++) {
-  const cycleFrac = day / DAYS_PER_CYCLE;
-  const theta = 2 * Math.PI * cycleFrac - Math.PI / 2;
-  const r = R0 + RING * cycleFrac;
-  spiralPoints.push({ x: r * Math.cos(theta), y: r * Math.sin(theta) });
-}
+const maxR = R0 + RING * numCycles;
+const spiralPoints = elapsed.map((e) => {
+  const theta = 2 * Math.PI * e - Math.PI / 2;
+  const r = R0 + RING * e;
+  return { x: r * Math.cos(theta), y: r * Math.sin(theta) };
+});
 
 function circlePoints(r) {
   const pts = [];
@@ -66,9 +78,9 @@ function circlePoints(r) {
   return pts;
 }
 
-// Concentric rings mark each cycle boundary (one per year, plus the start).
+// Concentric rings mark each cycle boundary (one per revolution, plus the start).
 const cycleRingDatasets = [];
-for (let k = 0; k <= NUM_CYCLES; k++) {
+for (let k = 0; k <= numCycles; k++) {
   cycleRingDatasets.push({
     label: `cycle-boundary-${k}`,
     data: circlePoints(R0 + RING * k),
@@ -80,41 +92,35 @@ for (let k = 0; k <= NUM_CYCLES; k++) {
   });
 }
 
-// Month spokes subdivide each cycle radially.
+// Subdivision spokes cut each revolution radially.
 const labelR = maxR * 1.22;
-const monthSpokeDatasets = MONTH_NAMES.map((_, m) => {
-  const angle = (2 * Math.PI * m) / 12 - Math.PI / 2;
-  return {
-    label: `month-spoke-${m}`,
-    data: [
-      { x: 0, y: 0 },
-      { x: maxR * Math.cos(angle), y: maxR * Math.sin(angle) },
-    ],
-    borderColor: t.grid,
-    borderWidth: 1,
-    borderDash: [2, 4],
-    pointRadius: 0,
-    fill: false,
-  };
-});
+const spokeAngle = (m) => (2 * Math.PI * m) / subdivisions.length - Math.PI / 2;
+const spokeDatasets = subdivisions.map((_, m) => ({
+  label: `spoke-${m}`,
+  data: [
+    { x: 0, y: 0 },
+    { x: maxR * Math.cos(spokeAngle(m)), y: maxR * Math.sin(spokeAngle(m)) },
+  ],
+  borderColor: t.grid,
+  borderWidth: 1,
+  borderDash: [2, 4],
+  pointRadius: 0,
+  fill: false,
+}));
 
-// --- Color encodes value magnitude (Imprint sequential ramp) ---------------
-function hexToRgb(hex) {
-  const n = parseInt(hex.slice(1), 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-}
-const [seqR0, seqG0, seqB0] = hexToRgb(t.seq[0]);
-const [seqR1, seqG1, seqB1] = hexToRgb(t.seq[1]);
-function valueColor(v) {
-  const tt = Math.min(1, Math.max(0, (v - minTemp) / (maxTemp - minTemp)));
-  const r = Math.round(seqR0 + (seqR1 - seqR0) * tt);
-  const g = Math.round(seqG0 + (seqG1 - seqG0) * tt);
-  const b = Math.round(seqB0 + (seqB1 - seqB0) * tt);
-  return `rgb(${r}, ${g}, ${b})`;
-}
+// Color encodes value magnitude along the Imprint marks ramp (t.seqMarks stops, low to high)
+const rampAt = (stops, v) => {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
+const valueColor = (v) => rampAt(t.seqMarks, (v - minTemp) / (maxTemp - minTemp));
 
 const spiralDataset = {
-  label: "Daily average temperature",
+  label: TEMPERATURE,
   data: spiralPoints,
   borderWidth: 3,
   pointRadius: 0,
@@ -125,21 +131,18 @@ const spiralDataset = {
   },
 };
 
-// --- Mount -------------------------------------------------------------------
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Axis extents (keep the spiral visually circular on the square canvas) --
-// Cartesian x/y scales have no built-in "equal aspect" option; approximate it
-// from the known CSS mount size minus the title bar the mandated title reserves.
+// Cartesian x/y scales have no "equal aspect" option; approximate it from the
+// known CSS mount size minus the title bar the mandated title reserves.
 const axisMax = labelR * 1.12;
 const titleReservePx = 70;
 const aspectComp = Math.max(0.75, (size.height - titleReservePx) / size.width);
 const yAxisMax = axisMax * aspectComp;
 
-// --- Custom plugin: month/year labels + color-bar legend --------------------
-// Native Chart.js plugin API (inline object passed to `plugins:`), not a
-// chartjs-chart-* community package — draws directly with the canvas 2D API.
+// Custom plugin: rim labels, cycle-start labels and the color-bar legend,
+// drawn with the canvas 2D API in the chart's pixel scale.
 const spiralAnnotationsPlugin = {
   id: "spiralAnnotations",
   afterDraw(chart) {
@@ -148,29 +151,28 @@ const spiralAnnotationsPlugin = {
     const yScale = scales.y;
     ctx.save();
 
-    // Month labels around the outer ring.
+    // Subdivision labels around the outer ring.
     ctx.font = "600 20px sans-serif";
     ctx.fillStyle = t.inkSoft;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    MONTH_NAMES.forEach((name, m) => {
-      const angle = (2 * Math.PI * m) / 12 - Math.PI / 2;
-      const px = xScale.getPixelForValue(labelR * Math.cos(angle));
-      const py = yScale.getPixelForValue(labelR * Math.sin(angle));
+    subdivisions.forEach((name, m) => {
+      const px = xScale.getPixelForValue(labelR * Math.cos(spokeAngle(m)));
+      const py = yScale.getPixelForValue(labelR * Math.sin(spokeAngle(m)));
       ctx.fillText(name, px, py);
     });
 
-    // Cycle-start (year) labels, nudged off the 12-o'clock spoke.
+    // Cycle-start labels, nudged off the cycle-start spoke.
     ctx.font = "600 22px sans-serif";
     ctx.fillStyle = t.ink;
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
-    for (let k = 0; k < NUM_CYCLES; k++) {
+    for (let k = 0; k < numCycles; k++) {
       const r = R0 + RING * k + RING * 0.4;
       const angle = -Math.PI / 2 - 0.4;
       const px = xScale.getPixelForValue(r * Math.cos(angle));
       const py = yScale.getPixelForValue(r * Math.sin(angle));
-      ctx.fillText(String(START_YEAR + k), px + 6, py);
+      ctx.fillText(cycleLabel(k), px + 6, py);
     }
 
     // Color-bar legend in the empty corner outside the circular spiral.
@@ -179,8 +181,7 @@ const spiralAnnotationsPlugin = {
     const barW = 220;
     const barH = 20;
     const gradient = ctx.createLinearGradient(barX, 0, barX + barW, 0);
-    gradient.addColorStop(0, t.seq[0]);
-    gradient.addColorStop(1, t.seq[1]);
+    t.seqMarks.forEach(([p, c]) => gradient.addColorStop(p, c));
     ctx.fillStyle = gradient;
     ctx.fillRect(barX, barY, barW, barH);
     ctx.strokeStyle = t.grid;
@@ -196,17 +197,16 @@ const spiralAnnotationsPlugin = {
     ctx.fillText(`${maxTemp.toFixed(1)}°C`, barX + barW, barY - 6);
     ctx.textAlign = "left";
     ctx.textBaseline = "top";
-    ctx.fillText("Avg. temperature", barX, barY + barH + 8);
+    ctx.fillText(TEMPERATURE.replace(/ \(.*\)$/, ""), barX, barY + barH + 8);
 
     ctx.restore();
   },
 };
 
-// --- Chart -------------------------------------------------------------------
 new Chart(canvas, {
   type: "line",
   data: {
-    datasets: [...cycleRingDatasets, ...monthSpokeDatasets, spiralDataset],
+    datasets: [...cycleRingDatasets, ...spokeDatasets, spiralDataset],
   },
   options: {
     responsive: true,
@@ -223,9 +223,9 @@ new Chart(canvas, {
       },
       legend: { display: false },
       tooltip: {
-        filter: (item) => item.dataset.label === "Daily average temperature",
+        filter: (item) => item.dataset.label === TEMPERATURE,
         callbacks: {
-          title: (items) => dateLabel(items[0].dataIndex),
+          title: (items) => rows[items[0].dataIndex][DATE],
           label: (item) => `${temperatures[item.dataIndex].toFixed(1)}°C`,
         },
       },
