@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: streamgraph-basic
 created: '2026-08-05T11:38:17Z'
-updated: '2026-12-15T12:30:41Z'
+updated: '2026-12-15T12:37:48Z'
 generated_by: claude-sonnet
-workflow_run: 49539208340
+workflow_run: 49540613258
 issue: 856
 language_version: 22.23.5
 library_version: 4.6.1
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/streamgra
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/streamgraph-basic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/streamgraph-basic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/streamgraph-basic/javascript/chartjs/plot-dark.html
-quality_score: 82
+quality_score: 84
 review:
   strengths:
   - 'Correct streamgraph construction: symmetric baseline (-total/2) with fill-to-previous-dataset
@@ -21,40 +21,31 @@ review:
     the monthly values'
   - Uniform 1px theme-ink edge on every band keeps neighboring layers distinct in
     both themes
+  - Value quantity named as a tickless y-axis title, so the reader knows the bands
+    are listening hours while position carries no value
+  - Library-native hover tooltips report each genre's own hours (tooltip filter +
+    label callback), and the legend stays interactive in the HTML
   - Imprint palette in canonical order, identical across themes, with theme-correct
     chrome
-  - 'Clean adaptable structure: role constants, one Data block of records, plot code
-    reading only those'
-  - Library-native hover tooltips and interactive legend in the HTML output
   weaknesses:
-  - 'VQ-06 (both): the value quantity is named nowhere — only ''Month'' is labelled,
-    so the reader cannot tell the bands are listening hours in thousands → show the
-    HOURS constant as the hidden y-axis'' title (y: { display: true, ticks: { display:
-    false }, grid: { display: false }, border: { display: false }, title: { display:
-    true, text: HOURS } }). Likely cause: y: { display: false } drops the axis title
-    together with the ticks.'
-  - 'SC-03 (code): the HTML tooltips report each band''s cumulative top position (e.g.
-    Pop in Jan 24 about -27, negative hours) instead of the genre''s value, and an
-    unlabelled baseline entry → pass the raw series with y.stacked: true and fill:
-    ''-1'' over the baseline dataset, and filter the baseline out of the tooltip.
-    Likely cause: layerTops (lines 49–53) pre-stacks the values by hand.'
-  - 'Suggestion: tension: 0.4 has no effect while cubicInterpolationMode is ''monotone'';
-    it can go.'
+  - 'Suggestion: the outer band edges on the dark render read as thin light hairlines;
+    a slightly softer stroke (inkSoft) could quiet the outline while keeping band
+    separation.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white around #FAF8F1, no white plot panel.
-      Chrome: bold dark title "streamgraph-basic · javascript · chartjs · anyplot.ai" centered at top (~42% of width), legend row below it with five outlined swatches (Pop, Hip-Hop, Electronic, Rock, Jazz) in dark text, 12 month ticks (Jan 24 … Nov 25) in soft grey and the x-axis title "Month"; no y-axis, no grid. All readable.
-      Data: five smooth bands stacked around a symmetric centre line, bottom to top Pop #009E73, Hip-Hop #C475FD, Electronic #4467A3, Rock #BD8233, Jazz #AE3030, each edged by a thin dark ink line; no gaps between layers, both outer outlines wiggle as a mirrored river.
+      Chrome: bold dark title "streamgraph-basic · javascript · chartjs · anyplot.ai" centered at top (~42% of width), legend row below with five outlined swatches (Pop, Hip-Hop, Electronic, Rock, Jazz) in dark text, 12 month ticks (Jan 24 … Nov 25) in soft grey, x-axis title "Month" and rotated y-axis title "Listening hours (thousands)" with no value ticks; no grid. All readable.
+      Data: five smooth bands stacked around a symmetric centre line, bottom to top Pop #009E73, Hip-Hop #C475FD, Electronic #4467A3, Rock #BD8233, Jazz #AE3030, each edged by a thin dark ink line; no gaps between layers, both outer outlines wiggle as a mirrored river. First series is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black around #1A1A17.
-      Chrome: title, legend text, ticks and "Month" in light tones, all readable; no dark-on-dark text.
-      Data: band colors identical to the light render; only the band edge strokes flip to the light ink. Brand green stays clearly visible.
+      Chrome: title, legend text, both axis titles and month ticks in light tones, all readable; no dark-on-dark text.
+      Data: band colors identical to the light render; only the band edge strokes flip to the light ink. Brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -62,48 +53,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 28, legend 20, ticks 17, axis title 20 (CSS px) all set explicitly,
-          above the Chart.js references 22/16/14; every text readable in both themes
+        comment: Title 28, legend 20, ticks 17, axis titles 20 (CSS px), all set explicitly
+          and above the Chart.js references 22/16/14; every text readable in both
+          themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Title, legend, stream and month ticks cleanly separated
+        comment: Title, legend, stream, y-axis title and month ticks cleanly separated
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Five solid bands, legend swatches match the fills and carry the same
-          ink outline in both themes
+        comment: Five solid bands; legend swatches match the fills and carry the same
+          theme-ink outline in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: A 1px theme-ink stroke separates every pair of neighboring bands,
-          so they do not rely on hue alone
+        comment: A 1px theme-ink edge separates every pair of neighboring bands, so
+          they never rely on hue alone
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Stream spans the full width and most of the height; margins hold
-          title, legend and ticks
+        comment: Stream spans the full width and most of the height; title, legend,
+          axis titles and ticks sit in the margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Month axis titled, but the value quantity 'Listening hours (thousands)'
-          appears nowhere in the render (defect line)
+        passed: true
+        comment: '''Month'' on x and the value quantity ''Listening hours (thousands)''
+          as the tickless y-axis title'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint canonical order starting at #009E73, identical in both themes;
+        comment: 'Imprint canonical order from #009E73, identical in both themes;
           backgrounds #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
       score: 9
@@ -122,16 +114,16 @@ review:
         max: 6
         passed: true
         comment: 'Beyond the baseline: a uniform 1px theme-ink edge on every band
-          (black on light, light on dark) chosen to keep band boundaries crisp; grid
-          and y-axis removed'
+          (dark on light, light on dark) keeps band boundaries crisp; grid and value
+          ticks removed'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
+        passed: true
         comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -139,31 +131,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Streamgraph with symmetric silhouette baseline, single stream, no
-          additions
+        comment: Streamgraph with a symmetric silhouette baseline (-total/2), single
+          stream, no additions
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
         comment: Smooth monotone curves, centered baseline, distinct colors, legend;
-          C1–C5 all met (layers stacked without gaps, centered, smooth, distinct colors
-          in legend, no extra layers)
+          C1-C5 all met (gap-free layers, centered stream, smooth edges, one legend-named
+          color per genre, no extra layers)
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Bands correct in the render, but the HTML tooltips report the cumulative
-          boundary positions (negative values) instead of each genre's hours (defect
-          line)
+        passed: true
+        comment: Bands at their values; HTML tooltips report each genre's own hours
+          from the raw series, baseline filtered out
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Exact mandated title; legend names the five genres, baseline dataset
-          filtered out
+        comment: Exact mandated title; legend names the five genres, the unlabelled
+          baseline dataset filtered out
     data_quality:
       score: 15
       max: 15
@@ -173,8 +164,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Five genres with different periods and phases: layers swell, shrink
-          and shift ranks over 24 months'
+        comment: 'Five genres with different periods and phases: layers swell, pinch
+          and shift over 24 months'
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -186,9 +177,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: values 10–56 thousand hours with a floor of 2 (line 34);
-          baseline = -total/2 (line 47) makes the stack symmetric about zero, visible
-          as a mirrored outline'
+        comment: 'Checked: values about 10-56 thousand hours with a floor of 2 (line
+          34); baseline = -total/2 (line 47) makes the outline mirrored about zero,
+          visible in both renders'
     code_quality:
       score: 10
       max: 10
@@ -198,7 +189,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Constants → Data IIFE → Plot, top to bottom; the IIFE sits in the
+        comment: Constants -> Data IIFE -> Plot, top to bottom; the IIFE sits in the
           Data block
       - id: CQ-02
         name: Reproducibility
@@ -217,13 +208,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Short baseline and cumulative computation, no fake UI
+        comment: Short baseline and cumulative computation (Chart.js has no stack
+          offset for a centered baseline), no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract, animation:false, Chart.js 4 API
+        comment: 'Mount-node contract, animation: false, Chart.js 4 API'
     library_mastery:
       score: 5
       max: 10
@@ -233,8 +225,8 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: Line datasets with fill-to-dataset chaining; default, not raised
-          because the values are pre-stacked by hand instead of the stacked scale
+        comment: Line datasets with fill-to-dataset chaining; default, values pre-stacked
+          by hand rather than through the stacked scale
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -245,10 +237,11 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T12:26:53Z'
+  rendered_at: '2026-12-15T12:34:46Z'
 impl_tags:
   dependencies: []
   techniques:
+  - layer-composition
   - hover-tooltips
   - html-export
   patterns:
@@ -258,3 +251,4 @@ impl_tags:
   - cumulative-sum
   styling:
   - edge-highlighting
+  - minimal-chrome
