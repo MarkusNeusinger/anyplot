@@ -289,6 +289,13 @@ new Chart(canvas, {
         font: { size: 22, weight: "normal" },
         padding: { top: 12, bottom: 16 },
       },
+      subtitle: {
+        display: true,
+        text: "Node size = degree (connections) · edge width = coupling strength · color = layer",
+        color: t.inkSoft,
+        font: { size: 16, weight: "normal" },
+        padding: { bottom: 8 },
+      },
       legend: {
         display: true,
         position: "bottom",
