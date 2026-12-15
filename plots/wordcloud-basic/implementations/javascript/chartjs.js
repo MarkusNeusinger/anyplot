@@ -14,51 +14,51 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ---------------------------------------
+// Columns: set these to your data's column names
+const WORD = "Word"; // role: word
+const FREQUENCY = "Frequency"; // role: frequency
+const CATEGORY = "Theme";
+
+// Data: replace this block with your own records, one object per row
 // Term frequencies mined from a customer-feedback corpus, grouped into themes.
-const CATEGORIES = [
-  { key: "performance", label: "Performance" },
-  { key: "usability", label: "Usability" },
-  { key: "support", label: "Support" },
-  { key: "pricing", label: "Pricing & Billing" },
-  { key: "features", label: "Features" },
+const data = [
+  { [WORD]: "performance", [FREQUENCY]: 145, [CATEGORY]: "Performance" },
+  { [WORD]: "usability", [FREQUENCY]: 96, [CATEGORY]: "Usability" },
+  { [WORD]: "support", [FREQUENCY]: 130, [CATEGORY]: "Support" },
+  { [WORD]: "pricing", [FREQUENCY]: 121, [CATEGORY]: "Pricing & Billing" },
+  { [WORD]: "feature", [FREQUENCY]: 109, [CATEGORY]: "Features" },
+  { [WORD]: "speed", [FREQUENCY]: 118, [CATEGORY]: "Performance" },
+  { [WORD]: "interface", [FREQUENCY]: 102, [CATEGORY]: "Usability" },
+  { [WORD]: "security", [FREQUENCY]: 95, [CATEGORY]: "Features" },
+  { [WORD]: "response", [FREQUENCY]: 92, [CATEGORY]: "Support" },
+  { [WORD]: "crash", [FREQUENCY]: 88, [CATEGORY]: "Performance" },
+  { [WORD]: "integration", [FREQUENCY]: 87, [CATEGORY]: "Features" },
+  { [WORD]: "ticket", [FREQUENCY]: 85, [CATEGORY]: "Support" },
+  { [WORD]: "navigation", [FREQUENCY]: 84, [CATEGORY]: "Usability" },
+  { [WORD]: "subscription", [FREQUENCY]: 79, [CATEGORY]: "Pricing & Billing" },
+  { [WORD]: "latency", [FREQUENCY]: 76, [CATEGORY]: "Performance" },
+  { [WORD]: "cost", [FREQUENCY]: 74, [CATEGORY]: "Pricing & Billing" },
+  { [WORD]: "design", [FREQUENCY]: 73, [CATEGORY]: "Usability" },
+  { [WORD]: "reliability", [FREQUENCY]: 71, [CATEGORY]: "Performance" },
+  { [WORD]: "billing", [FREQUENCY]: 68, [CATEGORY]: "Pricing & Billing" },
+  { [WORD]: "workflow", [FREQUENCY]: 67, [CATEGORY]: "Usability" },
+  { [WORD]: "chat", [FREQUENCY]: 66, [CATEGORY]: "Support" },
+  { [WORD]: "analytics", [FREQUENCY]: 65, [CATEGORY]: "Features" },
+  { [WORD]: "mobile", [FREQUENCY]: 63, [CATEGORY]: "Features" },
+  { [WORD]: "documentation", [FREQUENCY]: 61, [CATEGORY]: "Support" },
+  { [WORD]: "onboarding", [FREQUENCY]: 58, [CATEGORY]: "Usability" },
+  { [WORD]: "plan", [FREQUENCY]: 57, [CATEGORY]: "Pricing & Billing" },
+  { [WORD]: "resolution", [FREQUENCY]: 54, [CATEGORY]: "Support" },
+  { [WORD]: "uptime", [FREQUENCY]: 54, [CATEGORY]: "Performance" },
+  { [WORD]: "dashboard", [FREQUENCY]: 52, [CATEGORY]: "Features" },
+  { [WORD]: "search", [FREQUENCY]: 51, [CATEGORY]: "Features" },
+  { [WORD]: "accessibility", [FREQUENCY]: 49, [CATEGORY]: "Usability" },
+  { [WORD]: "helpdesk", [FREQUENCY]: 47, [CATEGORY]: "Support" },
+  { [WORD]: "reporting", [FREQUENCY]: 48, [CATEGORY]: "Features" },
 ];
 
-const WORDS = [
-  { word: "performance", frequency: 145, category: "performance" },
-  { word: "support", frequency: 130, category: "support" },
-  { word: "pricing", frequency: 121, category: "pricing" },
-  { word: "speed", frequency: 118, category: "performance" },
-  { word: "feature", frequency: 109, category: "features" },
-  { word: "interface", frequency: 102, category: "usability" },
-  { word: "usability", frequency: 96, category: "usability" },
-  { word: "security", frequency: 95, category: "features" },
-  { word: "response", frequency: 92, category: "support" },
-  { word: "crash", frequency: 88, category: "performance" },
-  { word: "integration", frequency: 87, category: "features" },
-  { word: "ticket", frequency: 85, category: "support" },
-  { word: "navigation", frequency: 84, category: "usability" },
-  { word: "subscription", frequency: 79, category: "pricing" },
-  { word: "latency", frequency: 76, category: "performance" },
-  { word: "cost", frequency: 74, category: "pricing" },
-  { word: "design", frequency: 73, category: "usability" },
-  { word: "reliability", frequency: 71, category: "performance" },
-  { word: "billing", frequency: 68, category: "pricing" },
-  { word: "workflow", frequency: 67, category: "usability" },
-  { word: "chat", frequency: 66, category: "support" },
-  { word: "analytics", frequency: 65, category: "features" },
-  { word: "mobile", frequency: 63, category: "features" },
-  { word: "documentation", frequency: 61, category: "support" },
-  { word: "onboarding", frequency: 58, category: "usability" },
-  { word: "plan", frequency: 57, category: "pricing" },
-  { word: "resolution", frequency: 54, category: "support" },
-  { word: "uptime", frequency: 54, category: "performance" },
-  { word: "dashboard", frequency: 52, category: "features" },
-  { word: "search", frequency: 51, category: "features" },
-  { word: "accessibility", frequency: 49, category: "usability" },
-  { word: "helpdesk", frequency: 47, category: "support" },
-  { word: "reporting", frequency: 48, category: "features" },
-];
+// Plot: reads only data and the constants above
+const categories = [...new Set(data.map((d) => d[CATEGORY]))];
 
 const FONT_FAMILY = "'Helvetica Neue', Helvetica, Arial, sans-serif";
 const MIN_FONT_PX = 22;
@@ -68,27 +68,26 @@ const MAX_WEIGHT = 800;
 const BOX_PAD = 6;
 const AREA_MARGIN = 20;
 
-const freqs = WORDS.map((w) => w.frequency);
+const words = data.filter((d) => d[WORD] != null && Number.isFinite(d[FREQUENCY]));
+const freqs = words.map((d) => d[FREQUENCY]);
 const minFreq = Math.min(...freqs);
 const maxFreq = Math.max(...freqs);
 
 function scale(freq) {
   // sqrt scale keeps the size spread readable instead of letting the top
   // word dwarf everything else.
-  const u = Math.sqrt((freq - minFreq) / (maxFreq - minFreq));
+  const u = Math.sqrt((freq - minFreq) / (maxFreq - minFreq || 1));
   return {
     fontSize: MIN_FONT_PX + (MAX_FONT_PX - MIN_FONT_PX) * u,
     weight: Math.round(MIN_WEIGHT + (MAX_WEIGHT - MIN_WEIGHT) * u),
   };
 }
 
-const categoryColor = Object.fromEntries(
-  CATEGORIES.map((c, i) => [c.key, t.palette[i % t.palette.length]]),
-);
+const categoryColor = Object.fromEntries(categories.map((c, i) => [c, t.palette[i]]));
 
 // Largest-first placement packs the spiral center with the most important
 // words and lets smaller ones fill the remaining gaps.
-const layoutQueue = WORDS.slice().sort((a, b) => b.frequency - a.frequency);
+const layoutQueue = words.slice().sort((a, b) => b[FREQUENCY] - a[FREQUENCY]);
 
 function layoutWords(ctx, area) {
   const centerX = (area.left + area.right) / 2;
@@ -98,9 +97,9 @@ function layoutWords(ctx, area) {
   const positioned = [];
 
   for (const entry of layoutQueue) {
-    const { fontSize, weight } = scale(entry.frequency);
+    const { fontSize, weight } = scale(entry[FREQUENCY]);
     ctx.font = `${weight} ${fontSize}px ${FONT_FAMILY}`;
-    const metrics = ctx.measureText(entry.word);
+    const metrics = ctx.measureText(entry[WORD]);
     const boxW = metrics.width + BOX_PAD * 2;
     const boxH = fontSize + BOX_PAD * 2;
 
@@ -145,17 +144,17 @@ const wordCloudPlugin = {
     // Category legend: colored swatch + label, one row under the title.
     ctx.font = `600 15px ${FONT_FAMILY}`;
     ctx.textBaseline = "middle";
-    let lx = chartArea.left;
+    let lx = chartArea.left + AREA_MARGIN;
     const ly = chartArea.top + LEGEND_ROW_H / 2;
-    for (const cat of CATEGORIES) {
+    for (const cat of categories) {
       const swatch = 14;
-      ctx.fillStyle = categoryColor[cat.key];
+      ctx.fillStyle = categoryColor[cat];
       ctx.fillRect(lx, ly - swatch / 2, swatch, swatch);
       lx += swatch + 8;
       ctx.fillStyle = t.ink;
       ctx.textAlign = "left";
-      ctx.fillText(cat.label, lx, ly + 1);
-      lx += ctx.measureText(cat.label).width + 26;
+      ctx.fillText(cat, lx, ly + 1);
+      lx += ctx.measureText(cat).width + 26;
     }
 
     // Word cloud fills the region below the legend row, inset by a margin so
@@ -166,14 +165,14 @@ const wordCloudPlugin = {
       top: chartArea.top + LEGEND_ROW_H + AREA_MARGIN,
       bottom: chartArea.bottom - AREA_MARGIN,
     };
-    const words = layoutWords(ctx, area);
+    const placedWords = layoutWords(ctx, area);
 
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    for (const w of words) {
+    for (const w of placedWords) {
       ctx.font = `${w.weight} ${w.fontSize}px ${FONT_FAMILY}`;
-      ctx.fillStyle = categoryColor[w.category];
-      ctx.fillText(w.word, w.x, w.y);
+      ctx.fillStyle = categoryColor[w[CATEGORY]];
+      ctx.fillText(w[WORD], w.x, w.y);
     }
 
     ctx.restore();
