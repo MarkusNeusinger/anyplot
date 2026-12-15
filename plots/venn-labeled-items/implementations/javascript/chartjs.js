@@ -1,7 +1,7 @@
 // anyplot.ai
 // venn-labeled-items: Chartgeist-Style Venn Diagram with Labeled Items
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: pending | Updated: 2026-12-15
+// Quality: 83/100 | Updated: 2026-12-15
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
