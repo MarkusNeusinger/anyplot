@@ -2,9 +2,9 @@ library: highcharts
 language: javascript
 specification_id: root-locus-basic
 created: '2026-06-18T01:12:00Z'
-updated: '2026-12-15T01:57:00Z'
+updated: '2026-12-15T02:03:48Z'
 generated_by: claude-sonnet
-workflow_run: 49441562459
+workflow_run: 49442759155
 issue: 4414
 language_version: 22.23.5
 library_version: 13.1.1
@@ -12,15 +12,14 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/root-locu
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/root-locus-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/root-locus-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/root-locus-basic/javascript/highcharts/plot-dark.html
-quality_score: 84
+quality_score: 87
 review:
   strengths:
-  - Closed-loop roots computed analytically (trigonometric and Cardano forms) with
-    a fixed branch order across all K, so each branch is one continuous line series
+  - Closed-loop roots computed analytically (trigonometric and Cardano forms) in a
+    fixed branch order across all K, so each branch is one continuous line series
   - Equal axis scaling achieved by computing the plot margins from the canvas size
-    and the data-derived limits, giving a square plot area where the ωn arcs look
-    circular
-  - Imaginary-axis crossings are found by interpolating where each branch's real part
+    and the data-derived limits, so the ωn arcs look circular
+  - Imaginary-axis crossings found by interpolating where each branch's real part
     changes sign, not typed in
   - Custom pole glyph registered via Highcharts.SVGRenderer.prototype.symbols, ink-colored
     so it flips with the theme
@@ -29,20 +28,14 @@ review:
   - Theme pinned with palette.colorScheme and every chrome element threaded through
     the tokens; both renders read cleanly
   weaknesses:
-  - 'SC-03 (both): at the breakaway the branches cut the corner, leaving the real
-    axis at about −0.65 (branch 1) and −1.05 (branch 2) instead of meeting at s ≈
-    −0.845, so the real-axis segment between them is not drawn → the branches meet
-    on the real axis at −0.845 (about 0.2 units further along each). Likely cause:
-    uniform gain steps of K_MAX/N_STEPS = 0.225 are too coarse near K ≈ 3.08; add
-    the breakaway gain or denser low-K samples to the gain list.'
   - 'Suggestion: the Cartesian grid at full grid-token strength competes with the
     dashed damping grid; a lighter Cartesian grid would let the ζ/ωn guides read as
     the plane''s reference.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, square 2400x2400 canvas
-      Chrome: title "root-locus-basic · javascript · highcharts · anyplot.ai" in dark ink; axis titles "Real axis (σ)" and "Imaginary axis (jω)" and ticks −7…5 / −6…6 in inkSoft; solid ink lines at σ = 0 and jω = 0; light Cartesian grid plus faint dashed ζ = 0.5/0.7 rays and ωn = 2/4/6 half-circles in the left half-plane; legend at the bottom (Branch 1–3, Open-loop poles, jω crossings (stability boundary)) — all readable
-      Data: Branch 1 green #009E73 from the pole at 0 along the real axis to the breakaway, then up through the jω axis to about (0.4, 3.6); Branch 2 lavender mirrored below; Branch 3 blue along the negative real axis from −4 to about −6.8; filled direction tips at K = 20 and 60 on every branch; black x glyphs at 0, −2, −4; matte-red diamonds at (0, ±2.83); equal scaling, plot area square
+      Background: warm off-white #FAF8F1, square 2400x2400 canvas with a square plot area
+      Chrome: title "root-locus-basic · javascript · highcharts · anyplot.ai" in dark ink; axis titles "Real axis (σ)" and "Imaginary axis (jω)", ticks −7…5 / −6…6 in inkSoft; solid ink lines at σ = 0 and jω = 0; light unit grid plus faint dashed ζ = 0.5/0.7 rays and ωn = 2/4/6 half-circles in the left half-plane; legend at the bottom (Branch 1–3, Open-loop poles, jω crossings (stability boundary)) — all readable
+      Data: Branch 1 green #009E73 from the pole at 0 along the real axis to the breakaway at −0.845, then up through the jω axis to about (0.4, 3.6); Branch 2 lavender from −2 to the same breakaway and mirrored below; Branch 3 blue along the negative real axis from −4 to about −6.8; filled direction tips at K = 20 and 60 on every branch; black x glyphs at 0, −2, −4; matte-red diamonds at (0, ±2.83)
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -73,22 +66,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 2.5px branch lines, 9px x-glyphs, 8px diamonds and filled direction
-          tips all visible in both themes; legend glyphs match the marks
+        comment: 2.5px branch lines, 9px x glyphs, 8px diamonds and filled direction
+          tips visible in both themes; legend glyphs match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint green/lavender/blue branches plus a red diamond of a different
-          shape; no red-green-only signal
+        comment: Green/lavender/blue branches plus a red diamond of a different shape;
+          no red-green-only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas, square plot area; nearly empty right half-plane is
-          permitted by the spec; nothing cut off
+        comment: Square canvas with a square plot area; the nearly empty right half-plane
+          is permitted by the spec; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -101,11 +94,10 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Branch 1 #009E73, then Imprint positions 2 and 3; matte red reserved
-          for the stability boundary; #FAF8F1 / #1A1A17 surfaces, theme pinned with
-          palette.colorScheme'
+        comment: 'Branch 1 #009E73, then Imprint positions 2 and 3; matte red for
+          the labelled stability boundary; #FAF8F1 / #1A1A17 surfaces'
     design_excellence:
-      score: 9
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -113,16 +105,16 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Beyond baseline: a custom registered x glyph for poles with ink-colored
-          strokes that flip per theme, and a matte-red diamond as the semantic stability
-          marker'
+        comment: 'Beyond baseline: a custom registered x glyph for poles in ink that
+          flips per theme, and a matte-red diamond as the semantic stability marker'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Style-guide grid and theme chrome; the damping guides are dashed
-          and faint as the Notes ask, nothing beyond
+        comment: Unit grid chosen to match the equal scaling; damping guides layered
+          (zIndex 1) under the locus, axis plotLines (zIndex 2) and markers (zIndex
+          5)
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -131,7 +123,7 @@ review:
         comment: The required elements are displayed; no hierarchy chosen beyond the
           Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -146,17 +138,16 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: x pole markers (no zeros in this system), continuous branches with
-          gain arrows, real-axis segments, jω crossings, ζ rays and ωn arcs, equal
-          scaling with origin and jω axis in view
+        comment: x pole markers (system has no zeros), continuous branches with gain
+          arrows, real-axis segments, jω crossings, ζ rays and ωn arcs, equal scaling
+          with origin and jω axis in view
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Real on x, imaginary on y with equal scaling; at the breakaway the
-          coarse gain sampling cuts the corner, so the drawn branches leave the real
-          axis at about −0.65 and −1.05 instead of meeting at −0.845 (defect line)
+        passed: true
+        comment: Real on x, imaginary on y with equal scaling; the breakaway gain
+          is sampled so both branches meet on the real axis at −0.845
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -173,7 +164,7 @@ review:
         max: 6
         passed: true
         comment: Three branches, breakaway, complex pair crossing into the RHP, one
-          branch to −∞, open-loop poles
+          branch toward −∞, open-loop poles
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -185,9 +176,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: jω crossing reads at ±2.83 on the axis (2√2, K = 48) and
-          is interpolated from the data, not placed; breakaway region near −0.85;
-          poles at 0, −2, −4'
+        comment: 'Checked: jω crossing reads ±2.83 (2√2, K = 48), interpolated from
+          the data; breakaway at −0.845 (K = 16/(3√3)) computed; poles at 0, −2, −4'
     code_quality:
       score: 10
       max: 10
@@ -226,20 +216,20 @@ review:
         comment: Highcharts.chart('container', …) with animation off; harness writes
           plot-{theme}.png/.html
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
+        passed: true
         comment: 'Beyond the mandated config: axis plotLines for the σ and jω axes,
           axis.toPixels to orient the tips in pixel space, cropThreshold for long
           line series'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: false
         comment: Registers a custom marker symbol through Highcharts.SVGRenderer.prototype.symbols
@@ -247,11 +237,12 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  rendered_at: '2026-12-15T01:53:15Z'
+  rendered_at: '2026-12-15T02:00:31Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
+  - manual-ticks
   - patches
   - html-export
   patterns:
@@ -260,4 +251,6 @@ impl_tags:
   dataprep:
   - interpolation
   styling:
+  - publication-ready
   - grid-styling
+  - edge-highlighting
