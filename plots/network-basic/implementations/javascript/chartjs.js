@@ -1,7 +1,7 @@
 // anyplot.ai
 // network-basic: Basic Network Graph
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 82/100 | Updated: 2026-12-15
+// Quality: 85/100 | Updated: 2026-12-15
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -72,15 +72,8 @@ edges.forEach(([a, b]) => {
 });
 
 // Radius follows degree so hub nodes read as visually larger — shared by the
-// node datasets below and the hub-label plugin so both stay in sync.
+// node datasets below and the label plugin so both stay in sync.
 const nodeRadius = (id) => 9 + degree[id] * 2;
-
-// Highest-degree node per department — labeled directly on the canvas so the
-// static PNG conveys individual identity, not just department color.
-const hubs = GROUP_NAMES.map((_, g) => {
-  const members = nodes.filter((node) => node.group === g);
-  return members.reduce((best, node) => (degree[node.id] > degree[best.id] ? node : best));
-});
 
 // --- Force-directed layout (Fruchterman-Reingold), deterministic via a fixed-seed LCG ---
 function lcg(seed) {
@@ -154,9 +147,7 @@ const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
 // --- Edges: drawn under the node markers via a lightweight inline plugin ---
-// Intra-department ties render heavier and darker (weight-scaled); cross-
-// department bridges render thin and faint so the community structure — not
-// just the connections — is legible at a glance.
+// Every tie is styled by its weight alone: stronger ties are heavier and darker.
 const edgePlugin = {
   id: "networkEdges",
   beforeDatasetsDraw(chart) {
@@ -164,9 +155,8 @@ const edgePlugin = {
     ctx.save();
     ctx.strokeStyle = t.inkSoft;
     edges.forEach(([a, b, weight]) => {
-      const bridge = nodes[a].group !== nodes[b].group;
-      ctx.globalAlpha = bridge ? 0.18 : 0.22 + weight * 0.035;
-      ctx.lineWidth = bridge ? 1 : 1.4 + weight * 0.3;
+      ctx.globalAlpha = 0.22 + weight * 0.035;
+      ctx.lineWidth = 1.4 + weight * 0.3;
       ctx.beginPath();
       ctx.moveTo(scales.x.getPixelForValue(nodes[a].x), scales.y.getPixelForValue(nodes[a].y));
       ctx.lineTo(scales.x.getPixelForValue(nodes[b].x), scales.y.getPixelForValue(nodes[b].y));
@@ -176,17 +166,16 @@ const edgePlugin = {
   },
 };
 
-// --- Hub labels: name tags for the highest-degree node per department,
-// drawn on top of everything so the static PNG identifies key individuals ---
-const hubLabelPlugin = {
-  id: "networkHubLabels",
+// --- Node labels: every node is named, drawn on top of everything ---
+const nodeLabelPlugin = {
+  id: "networkNodeLabels",
   afterDatasetsDraw(chart) {
     const { ctx, scales } = chart;
     ctx.save();
-    ctx.font = "600 18px sans-serif";
+    ctx.font = "600 16px sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "bottom";
-    hubs.forEach((node) => {
+    nodes.forEach((node) => {
       const x = scales.x.getPixelForValue(node.x);
       const y = scales.y.getPixelForValue(node.y) - nodeRadius(node.id) - 6;
       const text = node.name;
@@ -194,7 +183,7 @@ const hubLabelPlugin = {
       const { width } = ctx.measureText(text);
       ctx.fillStyle = t.pageBg;
       ctx.globalAlpha = 0.82;
-      ctx.fillRect(x - width / 2 - padX, y - 18, width + padX * 2, 22);
+      ctx.fillRect(x - width / 2 - padX, y - 16, width + padX * 2, 20);
       ctx.globalAlpha = 1;
       ctx.fillStyle = t.ink;
       ctx.fillText(text, x, y);
@@ -220,7 +209,7 @@ const datasets = groupNodes.map((group, g) => ({
 new Chart(canvas, {
   type: "scatter",
   data: { datasets },
-  plugins: [edgePlugin, hubLabelPlugin],
+  plugins: [edgePlugin, nodeLabelPlugin],
   options: {
     responsive: true,
     maintainAspectRatio: false,
@@ -235,6 +224,13 @@ new Chart(canvas, {
         color: t.ink,
         font: { size: 24, weight: "normal" },
         padding: { top: 12, bottom: 16 },
+      },
+      subtitle: {
+        display: true,
+        text: "Node size = number of connections · edge width = tie strength",
+        color: t.inkSoft,
+        font: { size: 18 },
+        padding: { bottom: 12 },
       },
       legend: {
         display: true,
