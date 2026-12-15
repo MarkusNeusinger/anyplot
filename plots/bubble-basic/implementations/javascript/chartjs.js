@@ -1,10 +1,19 @@
 // anyplot.ai
 // bubble-basic: Basic Bubble Chart
-// Library: chartjs 4.4.7 | JavaScript 22.23.3
-// Quality: 82/100 | Updated: 2026-09-30
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-15
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic LCG) ------------------------------------
+// Constants
+const R_MAX = 42; // radius in px of the bubble with the largest size value
+const RATING_SCALE = [1, 10]; // the rating scale itself, not the sample's range
+
+// Columns: set these to your data's column names
+const PRICE = "Price ($)"; // role: x
+const QUALITY = "Quality Rating (1–10)"; // role: y
+const SALES = "Monthly sales (units)"; // role: size
+
+// Data: replace this block with your own records, one object per row
 function makeLcg(seed) {
   let state = seed >>> 0;
   return function () {
@@ -13,62 +22,47 @@ function makeLcg(seed) {
   };
 }
 const rand = makeLcg(42);
-
-const N = 70;
-const products = [];
-for (let i = 0; i < N; i++) {
+const data = Array.from({ length: 70 }, () => {
   const price = 15 + rand() * 205; // $15 - $220
-  const noise = (rand() - 0.5) * 4;
-  const quality = Math.min(9.8, Math.max(2.0, 2.5 + (price / 220) * 4 + noise));
-  const salesVolume = 10 + rand() * 90; // 10-100 units sold per month
-  products.push({ price, quality, salesVolume });
-}
+  const noise = (rand() - 0.5) * 2.4; // +-1.2 keeps ratings inside 1-10 without a clamp
+  const quality = 2.5 + (price / 220) * 4 + noise;
+  const sales = 10 + rand() * 90; // 10-100 units sold per month
+  return { [PRICE]: price, [QUALITY]: quality, [SALES]: sales };
+});
 
-const sizeValues = products.map((p) => p.salesVolume);
-const sizeMin = Math.min(...sizeValues);
-const sizeMax = Math.max(...sizeValues);
-// Wider radius spread than a smaller range would give, keeping bubbles in the
-// dense $80-140 cluster individuated by size alone.
-const R_MIN = 6;
-const R_MAX = 42;
+// Plot: reads only data and the constants above
+const sizeMax = Math.max(...data.map((d) => d[SALES]).filter((v) => v != null));
+const sizeMin = Math.min(...data.map((d) => d[SALES]).filter((v) => v != null));
 
-function bubbleRadius(size) {
-  // area-proportional (not radius-proportional) to avoid overstating large values
-  const frac = (size - sizeMin) / (sizeMax - sizeMin);
-  const area = R_MIN * R_MIN + frac * (R_MAX * R_MAX - R_MIN * R_MIN);
-  return Math.sqrt(area);
-}
+// Area proportional to the size value: a value twice as large has twice the area
+const bubbleRadius = (size) => R_MAX * Math.sqrt(size / sizeMax);
 
-function hexToRgba(hex, alpha) {
+const hexToRgba = (hex, alpha) => {
   const n = parseInt(hex.slice(1), 16);
-  const r = (n >> 16) & 255;
-  const g = (n >> 8) & 255;
-  const b = n & 255;
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-}
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
+};
 
-// Draw largest bubbles first so smaller ones render on top of them instead of
-// being buried underneath — meaningfully improves individuation in the dense
-// $80-140 cluster where same-size bubbles previously stacked in insert order.
-const orderedProducts = [...products].sort(
-  (a, b) => b.salesVolume - a.salesVolume,
-);
-const bubbleData = orderedProducts.map((p) => ({
-  x: p.price,
-  y: p.quality,
-  r: bubbleRadius(p.salesVolume),
+// One style for data marks and legend reference bubbles alike
+const FILL_ALPHA = 0.55;
+const OUTLINE_WIDTH = 1.5;
+const fillColor = hexToRgba(t.palette[0], FILL_ALPHA);
+const outlineColor = hexToRgba(t.ink, 0.65);
+
+// Largest first, so smaller bubbles draw on top of larger ones
+const ordered = [...data].sort((a, b) => b[SALES] - a[SALES]);
+const bubbleData = ordered.map((d) => ({
+  x: d[PRICE],
+  y: d[QUALITY],
+  r: bubbleRadius(d[SALES]),
 }));
 
-// --- Size legend plugin (static key explaining the bubble-area encoding) ---
-// Drawn as an elevated card (ELEVATED_BG + thin rule) rather than bare text
-// floating over the plot area, matching the style guide's callout-box role.
+// Size legend: a card of reference bubbles drawn like the data marks
 const legendValues = [sizeMin, (sizeMin + sizeMax) / 2, sizeMax];
 const sizeLegend = {
   id: "sizeLegend",
   afterDraw(chart) {
     const { ctx, chartArea } = chart;
-    // Offset clear of the y-axis tick-label gutter so the card never
-    // overlaps the "10"/"9" labels now that the axis is pinned to 1-10.
+    // Offset clear of the y-axis tick-label gutter
     const left = chartArea.left + 56;
     const cx = left + R_MAX + 24;
     const spacing = 2 * R_MAX + 20;
@@ -84,21 +78,18 @@ const sizeLegend = {
     ctx.strokeStyle = t.grid;
     ctx.lineWidth = 1;
     ctx.stroke();
-    // Bold, higher-contrast header outranks the regular-weight value labels —
-    // a clearer typographic hierarchy than a flat single-weight legend.
     ctx.font = "bold 16px sans-serif";
     ctx.fillStyle = t.ink;
     ctx.textAlign = "left";
-    ctx.fillText("Monthly sales (units)", left, chartArea.top + 16);
+    ctx.fillText(SALES, left, chartArea.top + 16);
     legendValues.forEach((val, i) => {
-      const r = bubbleRadius(val);
       const cy = chartArea.top + 36 + R_MAX + i * spacing;
       ctx.beginPath();
-      ctx.arc(cx, cy, r, 0, Math.PI * 2);
-      ctx.fillStyle = hexToRgba(t.palette[0], 0.35);
+      ctx.arc(cx, cy, bubbleRadius(val), 0, Math.PI * 2);
+      ctx.fillStyle = fillColor;
       ctx.fill();
-      ctx.lineWidth = 1;
-      ctx.strokeStyle = t.inkSoft;
+      ctx.lineWidth = OUTLINE_WIDTH;
+      ctx.strokeStyle = outlineColor;
       ctx.stroke();
       ctx.font = "16px sans-serif";
       ctx.fillStyle = t.inkSoft;
@@ -108,11 +99,9 @@ const sizeLegend = {
   },
 };
 
-// --- Mount -------------------------------------------------------------
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Chart ---------------------------------------------------------------
 new Chart(canvas, {
   type: "bubble",
   data: {
@@ -120,12 +109,9 @@ new Chart(canvas, {
       {
         label: "Products",
         data: bubbleData,
-        // A single ink stroke (not page-bg-matched) so overlapping bubbles in
-        // the dense clusters stay separable from each other, not only from
-        // the page; alpha keeps every bubble visible through overlap.
-        backgroundColor: hexToRgba(t.palette[0], 0.55),
-        borderColor: hexToRgba(t.ink, 0.65),
-        borderWidth: 1.5,
+        backgroundColor: fillColor,
+        borderColor: outlineColor,
+        borderWidth: OUTLINE_WIDTH,
       },
     ],
   },
@@ -144,8 +130,8 @@ new Chart(canvas, {
       tooltip: {
         callbacks: {
           label: (ctx) => {
-            const p = orderedProducts[ctx.dataIndex];
-            return `Price $${p.price.toFixed(0)} · Quality ${p.quality.toFixed(1)} · Sales ${Math.round(p.salesVolume)} units`;
+            const d = ordered[ctx.dataIndex];
+            return `Price $${d[PRICE].toFixed(0)} · Quality ${d[QUALITY].toFixed(1)} · Sales ${Math.round(d[SALES])} units`;
           },
         },
       },
@@ -158,24 +144,14 @@ new Chart(canvas, {
           callback: (val) => `$${val}`,
         },
         grid: { color: t.grid },
-        title: {
-          display: true,
-          text: "Price ($)",
-          color: t.ink,
-          font: { size: 16 },
-        },
+        title: { display: true, text: PRICE, color: t.ink, font: { size: 16 } },
       },
       y: {
-        min: 1,
-        max: 10,
+        min: RATING_SCALE[0],
+        max: RATING_SCALE[1],
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { color: t.grid },
-        title: {
-          display: true,
-          text: "Quality Rating (1–10)",
-          color: t.ink,
-          font: { size: 16 },
-        },
+        title: { display: true, text: QUALITY, color: t.ink, font: { size: 16 } },
       },
     },
   },
