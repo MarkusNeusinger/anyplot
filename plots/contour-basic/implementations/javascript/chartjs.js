@@ -1,7 +1,7 @@
 // anyplot.ai
 // contour-basic: Basic Contour Plot
-// Library: chartjs 4.6.1 | JavaScript 22.23.4
-// Quality: pending | Updated: 2026-11-08
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 87/100 | Updated: 2026-12-15
 
 //# anyplot-orientation: square
 
