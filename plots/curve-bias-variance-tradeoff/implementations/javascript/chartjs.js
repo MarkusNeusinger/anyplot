@@ -153,10 +153,10 @@ const curveLabels = {
     };
 
     label(BIAS, 1, valueAt(BIAS, 1), t.palette[0], -14, 22, "right");
-    label(VARIANCE, 17, valueAt(VARIANCE, 17), t.palette[1], 10, -16, "left");
+    label(VARIANCE, 17, valueAt(VARIANCE, 17), t.palette[1], 14, 30, "left");
     label(NOISE, 3, noiseFloor, t.palette[2], 0, -24, "center");
     label(TOTAL, 9.5, valueAt(TOTAL, 9.5), t.ink, 0, 34, "center");
-    label("Optimal", optimalX, yMax, t.amber, 10, 16, "left");
+    label("Optimal", optimalX, yMax, t.ink, 10, 16, "left");
 
     // Zone captions, centered in each zone near the top of the plot
     ctx.save();
