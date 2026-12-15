@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: network-basic
 created: '2026-07-24T04:20:55Z'
-updated: '2026-12-15T09:54:25Z'
+updated: '2026-12-15T10:01:59Z'
 generated_by: claude-sonnet
-workflow_run: 49511542046
+workflow_run: 49512896644
 issue: 989
 language_version: 22.23.5
 library_version: 4.6.1
@@ -12,46 +12,33 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-b
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-basic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/network-basic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/network-basic/javascript/chartjs/plot-dark.html
-quality_score: 82
+quality_score: 85
 review:
   strengths:
-  - Fruchterman-Reingold layout produces four clearly separated department clusters
-    with bridges between them; no axes or grid, as the spec asks
+  - Fruchterman-Reingold layout separates the four department clusters with bridges
+    between them; no axes or grid, as the spec asks
+  - Every node is named on a page-colored pill, so all 20 labels stay readable where
+    edges pass beneath them
   - 'Correct Imprint order (Engineering #009E73 first) with identical node hues across
     themes and theme-correct chrome in both renders'
   - Nodes are scatter datasets per department, so Chart.js draws the nodes and builds
     the group legend natively, with per-point radius arrays for degree
-  - Tooltip callbacks surface each node's name and connection count in the interactive
-    HTML
-  - Edges stay thinner and lighter than the nodes, and every connection can be followed
-    from end to end
-  - The edge list sits in one Data block keyed by role constants, and nodes, groups
-    and the weight scale are derived from it
+  - A native Chart.js subtitle names both size and width encodings, and tooltip callbacks
+    report each node's name and degree in the HTML
   weaknesses:
-  - 'SC-01 (both): a -basic network adds two elements the spec excludes: name labels
-    drawn only on the highest-degree node of each department (Ivy, Theo, Grace, Mia
-    — highlighted nodes) and a derived bridge/intra-department edge style that fixes
-    cross-group edges at 1px and alpha 0.18 regardless of weight → label every node
-    or none, and style every edge by its weight alone. Likely cause: the `hubs` selection
-    (lines 80–83) with `hubLabelPlugin` (lines 181–204), and the `bridge ?` branches
-    in `edgePlugin` (lines 168–169).'
-  - 'SC-04 (both): node size encodes degree and edge width encodes weight, but neither
-    is named in the legend or a caption, which the spec''s good-version bullet requires
-    for each encoding used → name both, e.g. in the legend or a subtitle. Likely cause:
-    only the group datasets feed `plugins.legend`.'
-  - 'Suggestion: labeling every node (20 short first names fit the sparse layout)
-    would let the static PNG identify each person instead of four.'
+  - 'Suggestion: the edge widths span only about 1.7-2.9px CSS, so tie strength reads
+    subtly; a wider width range would make the weight encoding easier to compare.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title "network-basic · javascript · chartjs · anyplot.ai" in dark ink at the top; legend below with Engineering, Design, Product, Marketing swatches in dark text; bold hub labels Ivy, Theo, Grace, Mia (18px CSS) in dark ink on page-colored pills. No axes or grid.
-      Data: 20 nodes colored by department, Engineering in #009E73 then #C475FD, #4467A3, #BD8233; radius by degree; grey edges, thicker for heavier ties, faint for cross-department bridges; four well-separated clusters.
+      Chrome: title "network-basic · javascript · chartjs · anyplot.ai" in dark ink at the top, a soft-ink subtitle "Node size = number of connections · edge width = tie strength" below it, legend at the bottom (Engineering, Design, Product, Marketing) in dark text; all 20 node names in bold dark ink on page-colored pills. No axes or grid. All text readable.
+      Data: 20 nodes colored by department, Engineering #009E73 then #C475FD, #4467A3, #BD8233; radius by degree (Mia, Ivy, Theo largest); grey edges whose width and opacity grow with tie strength; four clusters joined by single bridges.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, legend text and hub labels flip to light ink and read clearly; no dark-on-dark text.
-      Data: node colors identical to the light render; same layout; edges in the dark soft-ink tone remain visible but subordinate to the nodes.
+      Chrome: title, legend text and node names flip to light ink, subtitle to light soft ink; label pills take the dark page color; no dark-on-dark text.
+      Data: node colors identical to the light render; same layout; edges in the dark soft-ink tone visible but subordinate to the nodes.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -63,50 +50,52 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 24px, legend 16px, hub labels 18px CSS (at or above the 14px
-          tick reference), all explicitly set; readable in both themes
+        comment: Title 24px, subtitle 18px, legend 16px, node labels 600-weight 16px
+          CSS (above the 14px tick reference), all set explicitly; readable in both
+          themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; hub labels sit on a page-colored pill that keeps
-          edges from crossing the text
+        comment: No text collides with text or nodes; each name sits on a page-colored
+          pill so crossing edges never run through the letters
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 20 sparse nodes at 11-21px radius with page-colored outlines; edges
-          thinner and lighter than the nodes in both themes
+        comment: 20 sparse nodes at 13-19px CSS radius with page-colored rims; edges
+          1.7-2.9px, lighter than the nodes; legend glyphs match the node fills in
+          both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Four Imprint hues plus size and position; no red-green signal; page-colored
-          node borders separate touching marks
+        comment: Four Imprint hues plus spatial clustering and direct name labels;
+          no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
         comment: Square canvas for an equal-axes layout; the network spans the canvas
-          with balanced margins and a legend directly below
+          with balanced margins, legend directly below
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes (a node-link layout correctly hides them); mandated
-          title present
+        comment: N/A for axes (node-link layout hides them correctly); mandated title
+          present
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Engineering = #009E73, then #C475FD, #4467A3, #BD8233 in canonical
-          order; identical across themes; #FAF8F1 / #1A1A17 backgrounds with theme-correct
+        comment: 'Engineering #009E73, then #C475FD, #4467A3, #BD8233 in canonical
+          order, identical across themes; #FAF8F1 / #1A1A17 backgrounds with theme-correct
           ink'
     design_excellence:
       score: 10
@@ -117,43 +106,42 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above baseline: page-colored node rims and semi-opaque label pills
-          give the marks a deliberate, layered look; typography otherwise baseline'
+        comment: 'Above baseline: page-colored node rims, semi-opaque page-colored
+          label pills and a soft-ink subtitle under the title give a deliberate typographic
+          hierarchy'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: 'Above baseline: axis-free symmetric bounds with padding keep the
-          layout undistorted, edge alpha scaled with weight; no further detail tuning'
+        comment: 'Above baseline: symmetric padded bounds keep the layout undistorted;
+          edge alpha and width both scale with weight; no further detail tuning'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: 'Default: degree sizing is the Notes'' optional encoding; the hub
-          labels and bridge styling are variant additions and earn no storytelling
-          credit'
+        comment: 'Default: department clusters and degree sizing come from the spec''s
+          allowed encodings; no focal point chosen beyond them'
     spec_compliance:
-      score: 12
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 3
+        score: 5
         max: 5
-        passed: false
-        comment: 'Network graph, but two unasked additions on a -basic spec: labels
-          only for the top-degree node per group (highlighted nodes) and a derived
-          bridge/intra-group edge style (defect line)'
+        passed: true
+        comment: 'Basic network: nodes and links only, every node labelled, edges
+          styled by weight alone; no highlighted nodes or edges'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'Force-directed (Fruchterman-Reingold) layout, no axes or grid, sparse
-          traceable edges, legible labels, color by group, size by degree, edge width
-          by weight: all present'
+        comment: Fruchterman-Reingold layout, no axes or grid, sparse traceable edges,
+          readable labels clear of other labels, color by group, size by degree, width
+          by weight
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -163,12 +151,11 @@ review:
           show every node
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title format correct and the group legend matches; node size (degree)
-          and edge width (weight) are used but named in no legend or caption (defect
-          line)
+        passed: true
+        comment: Mandated title; legend names the four departments; subtitle names
+          node size (connections) and edge width (tie strength)
     data_quality:
       score: 15
       max: 15
@@ -178,23 +165,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Four clusters, hubs, single-tie peripheral nodes, weighted ties and
-          cross-group bridges all shown
+        comment: Four clusters, hubs of degree 5, degree-2 peripheral nodes, weighted
+          ties and cross-department bridges
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Company collaboration network across four departments with first-name
-          employees: neutral and comprehensible'
+        comment: 'Company collaboration network of 20 named employees across four
+          departments: neutral and comprehensible'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: 20 nodes and 35 edges inside the 10-50 node range; hub
-          per group matches computed degree (Mia 5, Ivy 5, Theo 5, Grace 4); weights
-          1-5 with low cross-department ties as the comment states'
+        comment: 'Checked: 20 nodes and 35 edges inside the 10-50 range; degrees from
+          the tie list (Mia, Ivy, Theo 5; Grace, Kai 4) match the largest markers;
+          weights 1-5 with low bridges as the comment states'
     code_quality:
       score: 10
       max: 10
@@ -204,14 +191,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; lcg() and the Chart.js plugin objects are what the
-          harness/library asks for; nodeRadius is a one-line helper
+        comment: Top to bottom; lcg() and the two Chart.js plugin objects are what
+          the harness and library ask for; nodeRadius is a one-line helper
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG (42) for initial positions; data hard-coded
+        comment: Fixed-seed LCG (42) for initial positions; hard-coded ties
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -240,19 +227,19 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: 'Default: scatter datasets per group carry the nodes and the legend;
-          edges drawn in a plugin earn no credit'
+        comment: 'Default: scatter datasets per group carry the nodes and drive the
+          native legend; edges and labels are plugin extras that earn no credit'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
         comment: 'Above default: per-point pointRadius / pointHoverRadius arrays and
-          tooltip title/label callbacks that report name and degree in the HTML'
+          tooltip title/label callbacks reporting name and degree in the HTML'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T09:51:00Z'
+  rendered_at: '2026-12-15T09:58:44Z'
 impl_tags:
   dependencies: []
   techniques:

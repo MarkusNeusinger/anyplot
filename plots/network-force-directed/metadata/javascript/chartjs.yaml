@@ -2,139 +2,133 @@ library: chartjs
 language: javascript
 specification_id: network-force-directed
 created: '2026-08-24T14:11:02Z'
-updated: '2026-08-24T14:24:27Z'
+updated: '2026-12-15T10:00:17Z'
 generated_by: claude-sonnet
-workflow_run: 32735893007
+workflow_run: 49512525496
 issue: 990
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-force-directed/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-force-directed/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/network-force-directed/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/network-force-directed/javascript/chartjs/plot-dark.html
-quality_score: 89
+quality_score: 85
 review:
   strengths:
-  - Genuine physics simulation (Fruchterman-Reingold with weighted edge attraction
-    and gentle gravity centering) driven by a deterministic seeded LCG, not a static
-    preset layout
-  - Custom Chart.js plugins (beforeDatasetsDraw/afterDatasetsDraw) draw directional
-    arrowheads and background-boxed hub labels on top of the scatter API — a distinctive
-    use of the plugin lifecycle
-  - 'Both spec-suggested encodings are present and legible: node radius scales with
-    degree, edge thickness and opacity scale with coupling weight'
-  - Correct Imprint palette in canonical order across the 4 architecture layers (green/lavender/blue/ochre),
-    identical data colors between light and dark, theme-adaptive chrome (title, legend,
-    hub-label boxes) throughout
-  - Realistic, neutral software-dependency dataset with a clear layered structure
-    (infrastructure to domain to application to UI) that plausibly explains the topology
+  - Genuine Fruchterman-Reingold layout with weight-scaled attraction and gentle gravity,
+    deterministic via a fixed-seed LCG
+  - Nodes are real Chart.js scatter datasets (one per layer) with per-point radius
+    arrays, so legend and tooltips come from the library
+  - Plugin lifecycle hooks layer the weighted, arrow-tipped edges under the nodes
+    and the boxed hub labels over them
+  - 'Theme tokens threaded through every element: identical Imprint node colors, flipped
+    chrome and label plates in both renders'
+  - 'Data block now follows the adaptable form: role constants, one edge-list table,
+    nodes and layers derived from the records'
   weaknesses:
-  - The central checkout-svc/catalog-svc/domain-layer cluster has dense edge crossing
-    that makes individual low-weight connections hard to trace — a slightly stronger
-    repulsion constant or extra fade on low-weight edges would improve legibility
-    there (VQ-03)
-  - Only 3 of 24 nodes are labeled (the top hubs), which is correct per the spec's
-    'label only key nodes' guidance, but the domain-layer node cluster is still visually
-    crowded enough that a couple of markers nearly touch — a touch more spacing in
-    that region would help
-  - The `lcg` and `nodeRadius` helper functions move slightly away from the pure KISS
-    'imports → data → plot → save' shape (CQ-01) — understandable given the force-directed
-    math, but worth noting
+  - 'SC-02 (both): node size encodes degree and edge width encodes coupling weight,
+    but neither the legend nor a caption says so, missing the spec''s ''A good version
+    shows'' property that a size encoding carries a legend or caption naming it →
+    name both encodings in the chart (e.g. a subtitle ''Node size = degree · edge
+    width = coupling strength''). Likely cause: only the layer legend is configured;
+    no plugins.subtitle.'
+  - 'Suggestion: the tooltip calls the degree ''N dependencies'', though it counts
+    incoming and outgoing edges; ''N connections'' would be accurate.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: title "network-force-directed · javascript · chartjs · anyplot.ai" in dark ink at top, clearly legible; bottom legend (Infrastructure/Domain/Application/UI) in dark text with matching swatches, clearly legible; three hub labels (catalog-svc, checkout-svc, user-svc) rendered in bold dark text on light background boxes that sit cleanly over the edges beneath them.
-      Data: 24 circular nodes colored by layer — green (Infrastructure), lavender (Domain), blue (Application), ochre (UI) — sized by connection degree; gray directed edges with arrowheads point from dependent to dependency, thickness/opacity scaling with coupling weight. First series (Infrastructure) is the brand green #009E73 as required.
-      Legibility verdict: PASS — all text is dark-on-light and fully readable; no light-on-light text found.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'network-force-directed · javascript · chartjs · anyplot.ai' in dark ink centered at top; bottom legend Infrastructure / Domain / Application / UI in dark text with matching circle swatches; bold dark hub labels user-svc, checkout-svc, catalog-svc on light plates. No axes or grid.
+      Data: 24 nodes colored by layer (Infrastructure #009E73 first, Domain lavender, Application blue, UI ochre), sized by degree with a page-colored rim; gray directed edges with arrowheads, width and opacity scaled by weight. Layout sits right of center with Infrastructure nodes lower-left and UI leaves on the periphery (top, right, bottom).
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: title, legend, and all three hub labels flip to light/off-white text, clearly legible against the dark background; hub-label background boxes flip to the dark page background so they still separate the label from the edges beneath.
-      Data: node and edge colors are identical to the light render (same green/lavender/blue/ochre palette, same gray edges) — only the chrome (background, text, label-box fill) flipped, confirming theme-adaptive tokens are threaded correctly.
-      Legibility verdict: PASS — no dark-on-dark text found; all labels and legend entries remain legible.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, legend text and hub labels in light ink on dark plates; no dark-on-dark text.
+      Data: node colors identical to the light render; edges a lighter gray that stays readable; same layout.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Font sizes explicitly set (title 22px, legend 16px, hub labels 15px);
-          readable in both themes; title well within proportion for its 59-char length
+        comment: Font sizes set explicitly (title 22, legend 16, hub labels 15 bold);
+          every text element readable in both themes; the mandated title fills about
+          45% of the width
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Hub labels use background boxes to stay clear of edges; legend and
-          title do not collide with any element
+        comment: No text collides with text; hub labels sit on 85%-opaque page-colored
+          boxes so the edges passing beneath them do not hurt legibility
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Node sizes scale with degree and edge weight scales thickness/opacity
-          well, but the central domain-layer cluster has enough edge crossing to make
-          a few low-weight connections hard to trace
+        comment: 24 nodes sized 9 + 1.9*degree px with a page-colored outline, edges
+          thinner and lighter than the nodes, arrowheads visible in both themes; legend
+          swatches match the node fills
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: White node borders and CVD-safe Imprint hues keep layers distinguishable
-          without relying on hue alone
+        comment: Imprint hues plus node outlines keep the four layers apart; no red-green
+          sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Graph fills a healthy majority of the 2400x2400 canvas with balanced
-          margins and a centered bottom legend
+        comment: The graph spans the square canvas with balanced margins, the legend
+          centered at the bottom; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axes are intentionally hidden — layout coordinates from the force
-          simulation carry no real units, which is correct for a network diagram
+        comment: 'N/A: axes hidden because layout coordinates carry no units, as the
+          spec asks; title in the mandated format'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Canonical Imprint order for the 4 layers, first series is brand
-          green #009E73, identical data colors across themes, theme-correct #FAF8F1/#1A1A17
-          backgrounds'
+        comment: 'Layers in canonical Imprint order starting with #009E73; identical
+          node colors in both renders; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 15
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Custom edge/arrow/hub-label plugins and degree/weight-driven sizing
-          go clearly beyond a default scatter chart
+        comment: 'Beyond the baseline: bold hub tags on page-colored plates, page-colored
+          node rims separating overlapping marks, weight-scaled arrowheads'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: No grid, no axes, generous whitespace, but the dense central cluster
-          keeps this from full marks
+        comment: Edge alpha and width graded by weight so heavy couplings read first;
+          labels lifted above their node by the node radius
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Hub labels and degree-scaled node sizing draw the eye straight to
-          the most central modules; layer coloring reinforces the architecture narrative
+        comment: Arrowheads turn the graph into a dependency flow from UI down to
+          infrastructure, a reading the spec does not prescribe; hubs named
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -142,28 +136,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Genuine force-directed (Fruchterman-Reingold) physics layout
+        comment: Genuine Fruchterman-Reingold force layout
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Degree-based node size, weight-based edge thickness, sufficient iterations
-          (400), labels limited to key hubs
+        comment: 'Force layout, fixed seed, 400 iterations, hub labels and layer legend
+          present; C4 missed: node size encodes degree and edge width encodes weight
+          but no legend or caption says so (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X/Y are the simulated layout coordinates, independently scaled per
-          axis, correctly hidden
+        comment: N/A for axes (layout-positioned type); every edge connects its source
+          and target node
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format exactly; legend labels match the
-          4 architecture layers
+        comment: Title matches the mandated format; legend names the four layers
     data_quality:
       score: 15
       max: 15
@@ -173,85 +167,95 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 24 nodes across 4 layers, weighted directed edges, hub/degree variation
-          all present
+        comment: Hubs, peripheral leaf nodes, layered communities, weighted directed
+          edges all present
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral software-dependency graph, plausible module names and layering
+        comment: Neutral, plausible e-commerce service dependency graph with real-sounding
+          module names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Weight range (1-5) and degree distribution are sensible for a service
-          dependency graph
+        comment: 24 nodes and 48 edges inside the spec's 20-200 node range; weights
+          1-5; no Check values in the spec
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Mostly linear imports/data/plot flow, but two small helper functions
-          (lcg, nodeRadius) are used, justified by the layout algorithm
+        comment: Reads top to bottom; only the lcg generator, a one-line nodeRadius
+          helper and Chart.js plugins, which CQ-01 does not deduct
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG (seed=42) makes the layout fully deterministic
+        comment: Fixed-seed LCG (42) makes the layout deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports; browser globals only
+        comment: No imports; only browser globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for a from-scratch force-directed layout,
-          no fake UI
+        comment: Chart.js has no network layout, so the written-out force simulation
+          is appropriate; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Mounts to #container, animation:false, current Chart.js API'
+        comment: 'Mounts a canvas in #container, responsive, maintainAspectRatio false,
+          animation false, Chart.js 4 API'
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Correct use of Chart.js scatter + plugin lifecycle hooks, though
-          edges are manually drawn rather than via a built-in chart type
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Custom beforeDatasetsDraw/afterDatasetsDraw plugins for edges and
-          hub labels leverage Chart.js's plugin API in a way not trivially portable
-          to another library
+        comment: Nodes are scatter datasets per layer with per-point radius arrays;
+          edges via an inline plugin; default level
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Uses the plugin lifecycle (beforeDatasetsDraw / afterDatasetsDraw)
+          to layer edges under and labels over the datasets, plus tooltip callbacks
+          naming each module in the HTML view
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T09:56:54Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - force-directed-layout
+  - layer-composition
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
-  dataprep: []
+  - iteration-over-groups
+  dataprep:
+  - normalization
   styling:
+  - minimal-chrome
   - alpha-blending
   - edge-highlighting
