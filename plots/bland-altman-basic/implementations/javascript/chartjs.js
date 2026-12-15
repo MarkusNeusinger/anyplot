@@ -5,33 +5,33 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic fixed-seed LCG) -------------------------
+// Columns: set these to your data's column names
+const METHOD1 = "New Device (mmHg)";  // role: method1
+const METHOD2 = "Reference (mmHg)";  // role: method2
+
+// Data: replace this block with your own records, one object per row
+// Paired systolic blood pressure readings from the same subjects, fixed-seed LCG.
 let seed = 42;
-function nextUniform() {
+const nextUniform = () => {
   seed = (seed * 1103515245 + 12345) & 0x7fffffff;
   return seed / 0x7fffffff;
-}
-function nextGaussian() {
+};
+const nextGaussian = () => {
   const u1 = Math.max(nextUniform(), 1e-9);
   const u2 = nextUniform();
   return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-}
-
-// Reference cuff (method2) vs. new oscillometric device (method1) — paired
-// systolic blood pressure readings from the same subjects.
-const N = 80;
-const referenceCuff = [];
-const newDevice = [];
-for (let i = 0; i < N; i++) {
+};
+const data = Array.from({ length: 80 }, () => {
   const reference = 120 + nextGaussian() * 15;
   const bias = 3.2 + nextGaussian() * 5.5;
-  referenceCuff.push(reference);
-  newDevice.push(reference + bias);
-}
+  return { [METHOD1]: reference + bias, [METHOD2]: reference };
+});
 
-const points = referenceCuff.map((reference, i) => ({
-  x: (newDevice[i] + reference) / 2,
-  y: newDevice[i] - reference,
+// Plot: reads only data and the constants above
+const rows = data.filter((d) => d[METHOD1] != null && d[METHOD2] != null);
+const points = rows.map((d) => ({
+  x: (d[METHOD1] + d[METHOD2]) / 2,
+  y: d[METHOD1] - d[METHOD2],
 }));
 
 const diffs = points.map((p) => p.y);
@@ -159,22 +159,24 @@ new Chart(canvas, {
         max: xMax,
         title: {
           display: true,
-          text: "Mean of Two Methods (mmHg)",
+          text: `Mean of ${METHOD1.replace(" (mmHg)", "")} and ${METHOD2.replace(" (mmHg)", "")} (mmHg)`,
           color: t.ink,
           font: { size: 16 },
         },
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { color: t.grid },
+        border: { display: false },
       },
       y: {
         title: {
           display: true,
-          text: "Difference: New Device − Reference (mmHg)",
+          text: `Difference: ${METHOD1.replace(" (mmHg)", "")} − ${METHOD2.replace(" (mmHg)", "")} (mmHg)`,
           color: t.ink,
           font: { size: 16 },
         },
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { color: t.grid },
+        border: { display: false },
       },
     },
   },
