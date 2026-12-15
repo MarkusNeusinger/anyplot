@@ -1,129 +1,107 @@
 // anyplot.ai
 // andrews-curves: Andrews Curves for Multivariate Data
-// Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: 92/100 | Created: 2026-09-02
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 88/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Deterministic PRNG (Box-Muller over a fixed-seed LCG) -----------------
-let seed = 42;
-function uniform() {
-  seed = (seed * 1103515245 + 12345) & 0x7fffffff;
-  return seed / 0x7fffffff;
-}
-function normal(mean, std) {
-  const u1 = uniform() || 1e-9;
-  const u2 = uniform();
-  return mean + std * Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-}
+// Columns: set these to your data's column names
+const REGION = "Region"; // role: category
+const VARIABLES = ["Acidity", "Sugar", "Alcohol", "pH", "Tannin"]; // role: variable_
 
-// --- Data: wines from three regions, five chemistry measurements per wine --
-const REGIONS = [
-  {
-    name: "Bordeaux",
-    acidity: [6.5, 0.5],
-    sugar: [2.2, 0.4],
-    alcohol: [12.8, 0.4],
-    pH: [3.3, 0.08],
-    tannin: [7.4, 0.5],
-  },
-  {
-    name: "Rioja",
-    acidity: [7.8, 0.6],
-    sugar: [3.0, 0.5],
-    alcohol: [13.5, 0.5],
-    pH: [3.5, 0.1],
-    tannin: [5.6, 0.5],
-  },
-  {
-    name: "Chianti",
-    acidity: [7.1, 0.5],
-    sugar: [4.4, 0.7],
-    alcohol: [12.2, 0.35],
-    pH: [3.4, 0.07],
-    tannin: [6.5, 0.45],
-  },
-];
-const WINES_PER_REGION = 20;
+// Data: replace this block with your own records, one object per row
+// (one wine per row: its region and one numeric field per variable)
+const data = (() => {
+  // Deterministic PRNG (Box-Muller over a fixed-seed LCG)
+  let seed = 42;
+  const uniform = () => {
+    seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+    return seed / 0x7fffffff;
+  };
+  const normal = (mean, std) => {
+    const u1 = uniform() || 1e-9;
+    const u2 = uniform();
+    return mean + std * Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+  };
+  // [mean, std] per variable, in the order of VARIABLES
+  const regions = [
+    { name: "Bordeaux", params: [[6.5, 0.5], [2.2, 0.4], [12.8, 0.4], [3.3, 0.08], [7.4, 0.5]] },
+    { name: "Rioja", params: [[7.8, 0.6], [3.0, 0.5], [13.5, 0.5], [3.5, 0.1], [5.6, 0.5]] },
+    { name: "Chianti", params: [[7.1, 0.5], [4.4, 0.7], [12.2, 0.35], [3.4, 0.07], [6.5, 0.45]] },
+  ];
+  const winesPerRegion = 20;
+  const rows = [];
+  regions.forEach((region) => {
+    for (let i = 0; i < winesPerRegion; i++) {
+      const row = { [REGION]: region.name };
+      VARIABLES.forEach((v, k) => {
+        row[v] = normal(...region.params[k]);
+      });
+      rows.push(row);
+    }
+  });
+  return rows;
+})();
 
-const wines = [];
-REGIONS.forEach((region) => {
-  for (let i = 0; i < WINES_PER_REGION; i++) {
-    wines.push({
-      region: region.name,
-      acidity: normal(...region.acidity),
-      sugar: normal(...region.sugar),
-      alcohol: normal(...region.alcohol),
-      pH: normal(...region.pH),
-      tannin: normal(...region.tannin),
-    });
-  }
-});
+// Plot: reads only data and the constants above
+const regionNames = [...new Set(data.map((d) => d[REGION]))];
+const regionColor = Object.fromEntries(regionNames.map((name, i) => [name, t.palette[i]]));
 
 // Standardize each variable (z-score) so no dimension dominates the curve.
-const VARS = ["acidity", "sugar", "alcohol", "pH", "tannin"];
-const stats = {};
-VARS.forEach((v) => {
-  const values = wines.map((w) => w[v]);
+const stats = VARIABLES.map((v) => {
+  const values = data.map((d) => d[v]).filter((x) => x != null);
   const mean = values.reduce((a, b) => a + b, 0) / values.length;
   const variance = values.reduce((a, b) => a + (b - mean) ** 2, 0) / values.length;
-  stats[v] = { mean, std: Math.sqrt(variance) };
+  return { mean, std: Math.sqrt(variance) };
 });
-wines.forEach((w) => {
-  VARS.forEach((v) => {
-    w[`z_${v}`] = (w[v] - stats[v].mean) / stats[v].std;
-  });
-});
+const standardized = data.map((d) => ({
+  region: d[REGION],
+  z: VARIABLES.map((v, k) => (d[v] == null ? null : (d[v] - stats[k].mean) / stats[k].std)),
+}));
 
-// --- Andrews curve: f(t) = x1/√2 + x2·sin(t) + x3·cos(t) + x4·sin(2t) + x5·cos(2t)
+// Andrews curve: f(t) = z1/√2 + z2·sin(t) + z3·cos(t) + z4·sin(2t) + z5·cos(2t) + …
 const N_POINTS = 121;
 const T_MIN = -Math.PI;
 const T_MAX = Math.PI;
-function andrewsCurve(w) {
+const andrewsCurve = (z) => {
   const points = [];
   for (let i = 0; i < N_POINTS; i++) {
     const tt = T_MIN + ((T_MAX - T_MIN) * i) / (N_POINTS - 1);
-    const f =
-      w.z_acidity / Math.SQRT2 +
-      w.z_sugar * Math.sin(tt) +
-      w.z_alcohol * Math.cos(tt) +
-      w.z_pH * Math.sin(2 * tt) +
-      w.z_tannin * Math.cos(2 * tt);
+    let f = 0;
+    z.forEach((c, k) => {
+      if (c == null) return;
+      const harmonic = Math.ceil(k / 2);
+      if (k === 0) f += c / Math.SQRT2;
+      else f += c * (k % 2 === 1 ? Math.sin(harmonic * tt) : Math.cos(harmonic * tt));
+    });
     points.push({ x: tt, y: f });
   }
   return points;
-}
+};
 
-// Per-region average curve (bold overlay) — the mean of each region's
-// standardized variables traces the curve a "typical" wine from that region
-// would produce, making the cluster separation an explicit visual claim
-// instead of something the reader has to infer from 60 overlapping lines.
-const regionMeans = {};
-REGIONS.forEach((region) => {
-  const regionWines = wines.filter((w) => w.region === region.name);
-  const mean = {};
-  VARS.forEach((v) => {
-    mean[`z_${v}`] = regionWines.reduce((a, w) => a + w[`z_${v}`], 0) / regionWines.length;
-  });
-  regionMeans[region.name] = mean;
+// Per-region mean of the standardized variables: the curve of a "typical" wine
+// of that region, so cluster separation is an explicit visual claim.
+const regionMeans = regionNames.map((name) => {
+  const members = standardized.filter((w) => w.region === name);
+  return {
+    name,
+    z: VARIABLES.map((_, k) => {
+      const vals = members.map((w) => w.z[k]).filter((x) => x != null);
+      return vals.reduce((a, b) => a + b, 0) / vals.length;
+    }),
+  };
 });
 
-function withAlpha(hex, alpha) {
+const withAlpha = (hex, alpha) => {
   const r = parseInt(hex.slice(1, 3), 16);
   const g = parseInt(hex.slice(3, 5), 16);
   const b = parseInt(hex.slice(5, 7), 16);
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-}
-
-const regionColor = {
-  Bordeaux: t.palette[0],
-  Rioja: t.palette[1],
-  Chianti: t.palette[2],
 };
 
-const individualDatasets = wines.map((w) => ({
+const individualDatasets = standardized.map((w) => ({
   label: w.region,
-  data: andrewsCurve(w),
+  data: andrewsCurve(w.z),
   borderColor: withAlpha(regionColor[w.region], 0.32),
   borderWidth: 1.1,
   pointRadius: 0,
@@ -135,10 +113,10 @@ const individualDatasets = wines.map((w) => ({
 // Bold, fully-opaque region-mean curves drawn on top (higher `order`) of the
 // translucent individual curves, and placed first so the legend-dedup filter
 // below picks their solid swatch instead of a faint individual one.
-const meanDatasets = REGIONS.map((region) => ({
-  label: region.name,
-  data: andrewsCurve(regionMeans[region.name]),
-  borderColor: regionColor[region.name],
+const meanDatasets = regionMeans.map((m) => ({
+  label: m.name,
+  data: andrewsCurve(m.z),
+  borderColor: regionColor[m.name],
   borderWidth: 3.5,
   pointRadius: 0,
   tension: 0,
@@ -148,11 +126,9 @@ const meanDatasets = REGIONS.map((region) => ({
 
 const datasets = [...meanDatasets, ...individualDatasets];
 
-// --- Mount -------------------------------------------------------------------
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Chart ---------------------------------------------------------------
 new Chart(canvas, {
   type: "line",
   data: { datasets },
@@ -179,8 +155,8 @@ new Chart(canvas, {
           color: t.ink,
           font: { size: 16 },
           usePointStyle: true,
-          filter: (item, data) =>
-            data.datasets.findIndex((d) => d.label === item.text) === item.datasetIndex,
+          filter: (item, chartData) =>
+            chartData.datasets.findIndex((d) => d.label === item.text) === item.datasetIndex,
         },
       },
       tooltip: { enabled: false },

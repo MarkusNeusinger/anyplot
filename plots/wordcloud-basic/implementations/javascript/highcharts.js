@@ -1,7 +1,7 @@
 // anyplot.ai
 // wordcloud-basic: Basic Word Cloud
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-15
+// Quality: 85/100 | Updated: 2026-12-15
 
 // Only the core `highcharts` bundle is loaded — the `wordcloud` series type
 // lives in modules/wordcloud.js, which is not vendored (see prompts/library/
@@ -29,7 +29,7 @@ const data = [
   { [WORD]: "latency", [FREQUENCY]: 128 },
   { [WORD]: "integration", [FREQUENCY]: 119 },
   { [WORD]: "security", [FREQUENCY]: 108 },
-  { [WORD]: "api", [FREQUENCY]: 97 },
+  { [WORD]: "API", [FREQUENCY]: 97 },
   { [WORD]: "documentation", [FREQUENCY]: 89 },
   { [WORD]: "pricing", [FREQUENCY]: 82 },
   { [WORD]: "support", [FREQUENCY]: 76 },
