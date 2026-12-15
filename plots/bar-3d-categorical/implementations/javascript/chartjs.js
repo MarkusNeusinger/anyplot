@@ -158,6 +158,16 @@ for (const sx of [-xExtent, xExtent]) for (const sy of [-yExtent, yExtent]) {
 }
 const [cAtX, cAtY] = axisCorner;
 
+// The value axis stands on the floor corner that projects leftmost: its
+// vertical edge rises through empty page beside the bars, so ticks and title
+// stay readable instead of sitting on a bar face.
+let valueCorner = null, leftMost = Infinity;
+for (const sx of [-xExtent, xExtent]) for (const sy of [-yExtent, yExtent]) {
+  const px = project(sx, sy, 0).x;
+  if (px < leftMost) { leftMost = px; valueCorner = [sx, sy]; }
+}
+const [vAtX, vAtY] = valueCorner;
+
 const axisEdges = [
   {
     from: [-xExtent, cAtY, 0], to: [xExtent, cAtY, 0],
@@ -168,7 +178,7 @@ const axisEdges = [
     fracs: Y_CATS.map((_, j) => (j + 0.5) / NY), labels: Y_CATS, title: REGION,
   },
   {
-    from: [cAtX, cAtY, 0], to: [cAtX, cAtY, vMax],
+    from: [vAtX, vAtY, 0], to: [vAtX, vAtY, vMax], titleAtTo: true,
     fracs: [0, 0.5, 1], labels: [0, vMax / 2, vMax].map((v) => `${Math.round(v)}`), title: SALES,
   },
 ];
@@ -180,7 +190,7 @@ faces.forEach((f) => f.pts.forEach(consider));
 floorLines.forEach(([a, b]) => { consider(a); consider(b); });
 axisEdges.forEach((e) => { consider(project(...e.from)); consider(project(...e.to)); });
 
-const MARGIN = 0.34; // room for tick labels, axis titles, and value labels
+const MARGIN = 0.2; // room for tick labels, axis titles, and value labels
 let halfX = ((maxX - minX) / 2) * (1 + MARGIN);
 let halfY = ((maxY - minY) / 2) * (1 + MARGIN);
 const midX = (minX + maxX) / 2, midY = (minY + maxY) / 2;
@@ -211,10 +221,25 @@ const bar3dPlugin = {
     }
     ctx.restore();
 
-    // Axis box edges + ticks + labels — drawn before the bars so the bars
-    // (opaque, foreground) always paint over any scaffolding line that falls
-    // behind them; the nearest-corner choice already keeps the box clear of
-    // the bars, and this draw order guarantees it never cuts across one anyway.
+    // Bars, back-to-front, each face a filled + lightly outlined quad.
+    ctx.save();
+    ctx.lineJoin = "round";
+    for (const f of faces) {
+      const px = f.pts.map(toPx);
+      ctx.beginPath();
+      px.forEach(([fx, fy], k) => (k === 0 ? ctx.moveTo(fx, fy) : ctx.lineTo(fx, fy)));
+      ctx.closePath();
+      ctx.fillStyle = f.color;
+      ctx.fill();
+      ctx.strokeStyle = t.pageBg;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Axis box edges + ticks + labels — drawn after the bars so the value
+    // axis (at the nearest floor corner, in front of every bar) is never
+    // painted over by a bar face.
     ctx.save();
     ctx.strokeStyle = INK_SOFT;
     ctx.fillStyle = INK_SOFT;
@@ -228,7 +253,7 @@ const bar3dPlugin = {
     // All three edges share the same corner (cAtX, cAtY, 0) as one endpoint —
     // anchor each title at whichever projected endpoint sits farther from that
     // shared corner, so the three titles fan out instead of piling up on it.
-    const cornerPx = toPx(project(cAtX, cAtY, 0));
+    const cornerPx = toPx(project(vAtX, vAtY, 0));
     const distSq = (p, q) => (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2;
 
     for (const edge of axisEdges) {
@@ -265,7 +290,7 @@ const bar3dPlugin = {
       // Title sits beyond whichever endpoint is farther from the shared
       // corner, extended along the edge's own direction — never beside a
       // tick label, and never piled onto a sibling axis's title.
-      const bFarther = distSq([bx, by], cornerPx) >= distSq([ax, ay], cornerPx);
+      const bFarther = edge.titleAtTo ?? distSq([bx, by], cornerPx) >= distSq([ax, ay], cornerPx);
       const [tix, tiy] = bFarther ? [bx, by] : [ax, ay];
       const tiDirX = bFarther ? dirX : -dirX, tiDirY = bFarther ? dirY : -dirY;
       ctx.save();
@@ -273,22 +298,6 @@ const bar3dPlugin = {
       ctx.fillStyle = INK;
       ctx.fillText(edge.title, tix + tiDirX * 46 + perpX * 22, tiy + tiDirY * 46 + perpY * 22);
       ctx.restore();
-    }
-    ctx.restore();
-
-    // Bars, back-to-front, each face a filled + lightly outlined quad.
-    ctx.save();
-    ctx.lineJoin = "round";
-    for (const f of faces) {
-      const px = f.pts.map(toPx);
-      ctx.beginPath();
-      px.forEach(([fx, fy], k) => (k === 0 ? ctx.moveTo(fx, fy) : ctx.lineTo(fx, fy)));
-      ctx.closePath();
-      ctx.fillStyle = f.color;
-      ctx.fill();
-      ctx.strokeStyle = t.pageBg;
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
     }
     ctx.restore();
 
