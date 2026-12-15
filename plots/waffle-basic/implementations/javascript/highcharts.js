@@ -1,7 +1,7 @@
 // anyplot.ai
 // waffle-basic: Basic Waffle Chart
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-15
+// Quality: 86/100 | Updated: 2026-12-15
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 
@@ -37,7 +37,7 @@ const series = data.map((d) => {
         style: {
           color: "#FFFFFF",
           textOutline: "1.5px rgba(0, 0, 0, 0.55)",
-          fontSize: "12px",
+          fontSize: "14px",
           fontWeight: "700",
         },
       };
