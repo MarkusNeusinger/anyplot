@@ -2,132 +2,138 @@ library: highcharts
 language: javascript
 specification_id: scatter-regression-lowess
 created: '2026-09-09T06:54:06Z'
-updated: '2026-09-09T07:06:35Z'
+updated: '2026-12-15T02:31:17Z'
 generated_by: claude-sonnet
-workflow_run: 34320813988
+workflow_run: 49446604809
 issue: 2855
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-lowess/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-lowess/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-lowess/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-lowess/javascript/highcharts/plot-dark.html
-quality_score: 92
+quality_score: 88
 review:
   strengths:
-  - 'Directly and precisely addressed every attempt-1 weakness: removed default axis
-    lines, added a saturation marker + ad-fatigue plot band, color-coded the trend
-    line''s decline segment via zones, and increased marker radius/opacity for better
-    visibility'
-  - 'Correct Imprint palette usage: first series is #009E73, identical between light
-    and dark renders; amber accent consistent across themes'
-  - Theme-adaptive chrome correctly implemented — background, title, subtitle, axis
-    text, grid, and the LOWESS trend line color all flip appropriately with no dark-on-dark
-    or light-on-light failures
-  - LOWESS trend implemented as a genuine tricube-weighted local linear regression
-    evaluated on a dense grid, not a canned smoother, with frac=0.35 in the recommended
-    0.3-0.5 range
-  - Deterministic, reproducible data generation via a seeded LCG + Box-Muller gaussian
-  - Title format matches the mandated pattern exactly; axis labels are descriptive
-    and carry units
-  - Realistic, neutral business scenario with a genuinely non-monotonic saturation-then-fatigue
-    shape that showcases why LOWESS is useful
+  - Genuine tricube-weighted local linear LOWESS at frac 0.35 on a 120-point grid,
+    spanning exactly the data's x range with no extrapolation
+  - The saturation line, ad-fatigue band and curve zone are all driven by the fitted
+    curve's peak, not a hard-coded value
+  - 'Distinctive Highcharts features used for the story: line zones with zoneAxis,
+    xAxis plotBands and plotLines with labels'
+  - 'Theme tokens threaded through every chrome element; the curve flips ink black/white
+    while points stay #009E73 in both renders'
+  - Seeded LCG + Box-Muller data and a Data block with column constants that adapts
+    to user data
   weaknesses:
-  - The legend only labels 'Weekly observations' and 'LOWESS smoothed trend' — it
-    doesn't visually distinguish the amber decline segment, so a viewer relying solely
-    on the legend (not the plot-band label) could miss that the dashed portion means
-    something different
-  - Overall color palette is still limited to green/ink/amber; a touch more restrained
-    typographic hierarchy would push Aesthetic Sophistication further
-  - Confidence band around the LOWESS curve was not added (explicitly optional in
-    the spec, so not a deduction, but would be a nice next-level touch)
+  - 'SC-02 (both): past the ~$71k peak the LOWESS curve turns into a dashed #DDCC77
+    segment, so the spec''s one solid curve in a contrasting color (C1) holds only
+    left of the peak, and the pale amber dash reads weakly on #FAF8F1 → keep the whole
+    curve one solid ink line; the band and saturation line already mark the region.
+    Likely cause: the second entry of the line series'' zones sets color t.amber and
+    dashStyle Dash.'
+  - 'SC-04 (both): the legend shows the curve as a solid ink line, but its dashed
+    amber segment has no key of its own → a key or direct label for every line style
+    shown, e.g. one solid style for the whole curve. Likely cause: zones restyle part
+    of the series that the legend symbol does not reflect.'
+  - 'Suggestion: the optional confidence band around the curve (an arearange series)
+    would show where the fit is uncertain.'
+  - 'Suggestion: the 12px annotation labels could match the 14px tick labels for steadier
+    typography.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1
-      Chrome: Title, subtitle, axis titles, and tick labels are dark and clearly readable. Axis lines/ticks removed (no default spines). Grid lines subtle. Legend centered below plot, readable.
-      Data: ~200 semi-transparent green (#009E73) scatter points; solid black LOWESS curve up to saturation point (~$71k) then dashed amber decline segment; dashed vertical guide line + "Saturation ~$71k" label; shaded "Ad-fatigue region" plot band with italic label.
+      Background: Warm off-white, consistent with #FAF8F1; ad-fatigue band a faint amber tint right of x≈71
+      Chrome: Bold dark title, grey subtitle 'LOWESS trend, bandwidth frac = 0.35', grey axis titles with units and tick labels, subtle grid, no axis lines; legend centered below. All readable.
+      Data: ~200 translucent #009E73 points; solid black LOWESS curve from x≈1 rising to a peak ~76 at x≈71, then a dashed pale-amber segment declining to ~71 at x=100; dashed vertical line labelled 'Saturation ~$71k'; italic 'Ad-fatigue region' label top right.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17
-      Chrome: Title, subtitle, axis titles, and tick labels are white/light-gray and clearly readable against the dark background. No dark-on-dark failures. Grid lines subtle.
-      Data: Same #009E73 green scatter points and amber decline/plot-band color as light render (confirmed identical). LOWESS trend line correctly flips from black to white via the ink token, preserving contrast.
+      Background: Warm near-black, consistent with #1A1A17; band a dark amber tint
+      Chrome: Title, subtitle, axis titles, ticks and legend in light ink, all readable; no dark-on-dark text; grid subtle.
+      Data: Points the same #009E73 as light; curve flips to white ink before the peak; amber dashed segment identical to light and better contrasted here.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes; small annotation labels (12px)
-          near lower bound
+        comment: Title 22px, axis titles 16px, ticks/legend 14px, annotations 12px;
+          all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between text, data, or annotations
+        comment: No text collisions; saturation and band labels sit clear of data
+          and title
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Marker radius 6, opacity 0.7 appropriate for 200 points
+        comment: 200 points at radius 6, opacity 0.7, lineWidth 0; 3px curve clearly
+          visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/ink/amber distinguishable via hue and dash style, not hue alone
+        comment: Green points vs ink/amber curve differ in lightness and dash, not
+          hue alone
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed, no cutoffs, good proportions
+        comment: Canvas gate passed; plot fills the 3200x1800 canvas with balanced
+          margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis labels with units
+        comment: 'Advertising Spend ($1,000s) / Weekly Sales (units): descriptive
+          with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, correct theme backgrounds, data colors identical
-          across themes'
+        comment: 'Points #009E73 in both themes; amber anchor used semantically for
+          the decline; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 16
+      score: 13
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Plot band shading, zoned decline segment, and saturation marker lift
-          this past a generic default
+        passed: false
+        comment: Title/subtitle hierarchy with the subtitle stating frac; italic muted
+          band label separates commentary from data
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Axis lines/ticks removed, subtle grid, generous whitespace
+        passed: false
+        comment: Band and line labels placed in the top margin of the plot area, away
+          from the cloud; otherwise style-guide baseline
       - id: DE-03
         name: Data Storytelling
         score: 5
         max: 6
-        passed: true
-        comment: Saturation point and ad-fatigue region explicitly called out with
-          guide line, label, and shaded band
+        passed: false
+        comment: 'Focal point chosen by the implementation: the peak of the fitted
+          curve drives the saturation line, the ad-fatigue band and the curve''s zone
+          change'
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -135,49 +141,53 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct scatter + LOWESS line
+        comment: Scatter with LOWESS curve overlay
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Distinct trend line, frac=0.35, alpha=0.7, descriptive title/subtitle
-          mentioning LOWESS
+        passed: false
+        comment: Translucent points, frac 0.35, LOWESS in subtitle; but the curve
+          turns dashed amber past the peak, so it is not one solid curve (C1, defect
+          line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X/Y correctly mapped, axes show full data range
+        comment: Points at exact values; curve spans 0.7-99.9 with no extrapolation;
+          axes fitted
       - id: SC-04
         name: Title & Legend
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Title matches mandated format exactly; legend labels descriptive
+        passed: false
+        comment: Title format correct; legend keys the curve as a solid ink line while
+          its dashed amber segment has no key (defect line)
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Shows scatter, trend, and annotated regions; optional confidence
-          band omitted
+        comment: Non-monotonic cloud with bends and uneven scatter shows what LOWESS
+          adapts to; optional band not required
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral ad-spend/sales scenario
+        comment: Neutral ad-spend vs weekly sales scenario with saturation and fatigue
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Sensible value ranges for domain
+        comment: 'Spend 0-100k, sales ~31-91 units: plausible; no Check values in
+          the spec'
     code_quality:
       score: 10
       max: 10
@@ -187,56 +197,65 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat, procedural script with small necessary helper functions
+        comment: Top-down; uniform/gaussian PRNG and tricube/lowess math helpers above
+          first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seeded LCG PRNG
+        comment: Seeded LCG + Box-Muller
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports needed, none unused
+        comment: No imports
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI, appropriate complexity
+        comment: No JS regression available; written-out tricube local linear fit
+          is short and clear
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation disabled
+        comment: Mount-node contract, animation disabled, palette.colorScheme pinned
+          to the theme as the library prompt mandates
     library_mastery:
-      score: 8
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Idiomatic scatter+line series composition
+        passed: false
+        comment: Scatter + line series composition with plotOptions-level marker styling,
+          Highcharts.color() for alpha
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 3
         max: 5
-        passed: true
-        comment: plotBands, plotLines with labels, and zones/zoneAxis are distinctive
-          Highcharts capabilities
+        passed: false
+        comment: zones with zoneAxis on the line, xAxis plotBands and plotLines with
+          labels
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-15T02:28:12Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - layer-composition
   patterns:
   - data-generation
   dataprep:
   - regression
   styling:
   - alpha-blending
+  - minimal-chrome
