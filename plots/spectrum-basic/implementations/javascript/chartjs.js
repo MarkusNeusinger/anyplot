@@ -5,88 +5,68 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: synthetic FFT spectrum of a plucked-string note (A4 = 440 Hz) ---
-// Fixed-seed LCG (browser has no seeded Math.random)
-let lcgState = 42;
+// Columns: set these to your data's column names
+const FREQUENCY = "Frequency (Hz)"; // role: frequency
+const AMPLITUDE = "Amplitude (dB)"; // role: amplitude
+
+// Data: replace this block with your own records, one object per row
+// (synthetic FFT spectrum of a plucked string, A4 = 440 Hz with 7 harmonics)
+let lcgState = 42; // fixed-seed LCG, the browser has no seeded Math.random
 function rand() {
   lcgState = (lcgState * 1664525 + 1013904223) % 4294967296;
   return lcgState / 4294967296;
 }
-
-const F_MIN = 20;
-const F_MAX = 20000;
-const N_BINS = 512;
-const FUNDAMENTAL = 440;
-const HARMONICS = [
-  { multiple: 1, amplitudeDb: 0 },
-  { multiple: 2, amplitudeDb: -8 },
-  { multiple: 3, amplitudeDb: -14 },
-  { multiple: 4, amplitudeDb: -19 },
-  { multiple: 5, amplitudeDb: -24 },
-  { multiple: 6, amplitudeDb: -29 },
-  { multiple: 7, amplitudeDb: -34 },
-].map((h) => ({ frequency: h.multiple * FUNDAMENTAL, amplitudeDb: h.amplitudeDb }));
-
-function noiseFloorDb(frequency) {
-  return -72 - 6 * Math.log10(frequency / 100) + (rand() - 0.5) * 3;
-}
-
-function harmonicPeakDb(frequency, peak, widthOctaves) {
-  const octaves = Math.log2(frequency / peak.frequency);
-  const falloffDb = 55 * (octaves / widthOctaves) ** 2;
-  return peak.amplitudeDb - falloffDb;
-}
-
-const logStep = Math.log10(F_MAX / F_MIN) / (N_BINS - 1);
-const spectrum = Array.from({ length: N_BINS }, (_, i) => {
-  const frequency = F_MIN * 10 ** (i * logStep);
-  const peakContribution = HARMONICS.reduce(
-    (acc, h) => Math.max(acc, harmonicPeakDb(frequency, h, 0.05)),
-    -Infinity,
+const nBins = 512;
+const fundamental = 440;
+const harmonicLevelsDb = [0, -8, -14, -19, -24, -29, -34];
+const peaks = harmonicLevelsDb.map((db, i) => ({ frequency: (i + 1) * fundamental, amplitudeDb: db }));
+const logStep = Math.log10(20000 / 20) / (nBins - 1);
+const data = Array.from({ length: nBins }, (_, i) => {
+  const frequency = 20 * 10 ** (i * logStep);
+  const noiseDb = -72 - 6 * Math.log10(frequency / 100) + (rand() - 0.5) * 3;
+  const peakDb = Math.max(
+    ...peaks.map((p) => p.amplitudeDb - 55 * (Math.log2(frequency / p.frequency) / 0.05) ** 2),
   );
-  const amplitude = Math.max(noiseFloorDb(frequency), peakContribution);
-  return { x: frequency, y: amplitude };
+  return { [FREQUENCY]: frequency, [AMPLITUDE]: Math.max(noiseDb, peakDb) };
 });
 
-// --- Mount -------------------------------------------------------------
+// Plot: reads only data and the constants above
+const spectrum = data.map((d) => ({ x: d[FREQUENCY], y: d[AMPLITUDE] }));
+const freqMin = Math.min(...spectrum.map((p) => p.x));
+const freqMax = Math.max(...spectrum.map((p) => p.x));
+const ampLow = Math.min(...spectrum.map((p) => p.y));
+const ampHigh = Math.max(...spectrum.map((p) => p.y));
+const yFloor = Math.floor(ampLow / 10) * 10;
+const peak = spectrum.reduce((best, p) => (p.y > best.y ? p : best));
+
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Distinctive feature: custom plugin calling out the fundamental ----
-const Y_MIN = -90;
-const annotateFundamental = {
-  id: "annotateFundamental",
+// Custom plugin: names the dominant peak where it sits
+const annotatePeak = {
+  id: "annotatePeak",
   afterDatasetsDraw(chart) {
     const { ctx, scales } = chart;
-    const xPixel = scales.x.getPixelForValue(FUNDAMENTAL);
-    const yPixel = scales.y.getPixelForValue(HARMONICS[0].amplitudeDb);
-    const bottomPixel = scales.y.getPixelForValue(Y_MIN);
-
     ctx.save();
-    ctx.strokeStyle = t.inkSoft;
-    ctx.setLineDash([4, 4]);
-    ctx.beginPath();
-    ctx.moveTo(xPixel, yPixel);
-    ctx.lineTo(xPixel, bottomPixel);
-    ctx.stroke();
-
-    ctx.setLineDash([]);
     ctx.fillStyle = t.ink;
     ctx.font = "14px sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText("440 Hz — A4 fundamental", xPixel, yPixel - 12);
+    ctx.fillText(
+      `${Math.round(peak.x)} Hz · dominant peak`,
+      scales.x.getPixelForValue(peak.x),
+      scales.y.getPixelForValue(peak.y) - 12,
+    );
     ctx.restore();
   },
 };
 
-// --- Chart ---------------------------------------------------------------
 new Chart(canvas, {
   type: "line",
-  plugins: [annotateFundamental],
+  plugins: [annotatePeak],
   data: {
     datasets: [
       {
-        label: "Amplitude",
+        label: AMPLITUDE,
         data: spectrum,
         borderColor: t.palette[0],
         backgroundColor: t.palette[0] + "26",
@@ -114,28 +94,27 @@ new Chart(canvas, {
     scales: {
       x: {
         type: "logarithmic",
-        min: F_MIN,
-        max: F_MAX,
+        min: freqMin,
+        max: freqMax,
         ticks: {
           color: t.inkSoft,
           font: { size: 14 },
+          // label the 1-2-5 steps of each decade only
           callback: (value) => {
-            const digits = Math.log10(value);
-            if (!Number.isInteger(digits) && value !== 20 && value !== 50 && value !== 200 && value !== 500 && value !== 2000 && value !== 5000) {
-              return null;
-            }
+            const mantissa = value / 10 ** Math.floor(Math.log10(value) + 1e-9);
+            if (![1, 2, 5].some((m) => Math.abs(mantissa - m) < 1e-6)) return null;
             return value >= 1000 ? `${value / 1000}k` : `${value}`;
           },
         },
         grid: { display: false },
-        title: { display: true, text: "Frequency (Hz)", color: t.ink, font: { size: 16 } },
+        title: { display: true, text: FREQUENCY, color: t.ink, font: { size: 16 } },
       },
       y: {
-        min: Y_MIN,
-        suggestedMax: 8,
+        min: yFloor,
+        max: Math.ceil(ampHigh / 10) * 10 + 10,
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { color: t.grid },
-        title: { display: true, text: "Amplitude (dB)", color: t.ink, font: { size: 16 } },
+        title: { display: true, text: AMPLITUDE, color: t.ink, font: { size: 16 } },
       },
     },
   },
