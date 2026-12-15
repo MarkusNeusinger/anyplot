@@ -1,63 +1,52 @@
 // anyplot.ai
 // area-stacked: Stacked Area Chart
-// Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: 94/100 | Created: 2026-08-17
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 87/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Monthly website traffic by source, Jan 2023 - Dec 2024 (24 months).
-// Series ordered largest-to-smallest so the biggest source anchors the bottom
-// of the stack (spec note: "order series by size, largest at bottom").
-let seed = 42;
-const lcg = () => {
-  seed = (seed * 1103515245 + 12345) % 2147483648;
-  return seed / 2147483648;
-};
-const noise = (scale) => (lcg() - 0.5) * scale;
+// Columns: set these to your data's column names
+const MONTH = "Month"; // role: x
+const SOURCES = ["Direct", "Organic Search", "Referral", "Social"]; // role: y
+const SOURCE = "Traffic source"; // role: category
+const VISITS = "Website Visits (thousands)"; // axis title for the stacked values
 
-const monthNames = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-];
-const labels = [2023, 2024].flatMap((year) =>
-  monthNames.map((m) => `${m} '${String(year).slice(2)}`),
-);
+// Data: replace this block with your own records, one object per row
+const data = (() => {
+  let seed = 42;
+  const lcg = () => {
+    seed = (seed * 1103515245 + 12345) % 2147483648;
+    return seed / 2147483648;
+  };
+  const noise = (scale) => (lcg() - 0.5) * scale;
+  const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const months = [2023, 2024].flatMap((year) => monthNames.map((m) => `${m} '${String(year).slice(2)}`));
+  const rows = [];
+  months.forEach((month, i) => {
+    const holidayBump = i % 12 >= 10 ? 200 : 0;
+    rows.push({
+      [MONTH]: month,
+      [SOURCES[0]]: Math.round(1300 + i * 8 + holidayBump + noise(60)),
+      [SOURCES[1]]: Math.round(700 + i * 22 + noise(50)),
+      [SOURCES[2]]: Math.round(380 + i * 3 + noise(30)),
+      [SOURCES[3]]: Math.round(180 + i * 6 + noise(25)),
+    });
+  });
+  return rows;
+})();
 
-const direct = [];
-const organicSearch = [];
-const referral = [];
-const social = [];
-labels.forEach((_, i) => {
-  const holidayBump = i % 12 >= 10 ? 200 : 0;
-  direct.push(Math.round(1300 + i * 8 + holidayBump + noise(60)));
-  organicSearch.push(Math.round(700 + i * 22 + noise(50)));
-  referral.push(Math.round(380 + i * 3 + noise(30)));
-  // Kept below referral's growth rate throughout the series so the largest-
-  // at-bottom stacking order never crosses over.
-  social.push(Math.round(180 + i * 6 + noise(25)));
-});
+// Plot: reads only data and the constants above
+const labels = data.map((d) => d[MONTH]);
+// Largest source at the bottom of the stack (spec note), ordered by total.
+const series = SOURCES.map((label) => ({ label, data: data.map((d) => d[label] ?? 0) }))
+  .sort((a, b) => b.data.reduce((x, y) => x + y, 0) - a.data.reduce((x, y) => x + y, 0))
+  .map((s, i) => ({ ...s, color: t.palette[i] }));
 
-const holidayIndex = 10; // Nov '23 — first holiday-season traffic bump
-
-// Organic Search grew fastest of the four sources (steepest slope above);
-// surface that story explicitly instead of leaving it for the viewer to infer.
-const organicGrowthPct = Math.round(
-  ((organicSearch[organicSearch.length - 1] - organicSearch[0]) /
-    organicSearch[0]) *
-    100,
-);
-const organicCalloutIndex = labels.length - 5; // clear of the right-edge padding
+const totals = labels.map((_, i) => series.reduce((sum, s) => sum + s.data[i], 0));
+// Holiday callout: the peak of the first year's stack.
+const holidayIndex = totals.slice(0, 12).indexOf(Math.max(...totals.slice(0, 12)));
+const totalGrowthPct = Math.round(((totals[totals.length - 1] - totals[0]) / totals[0]) * 100);
+const growthCalloutIndex = labels.length - 5; // clear of the right-edge padding
 
 const hexToRgba = (hex, alpha) => {
   const r = parseInt(hex.slice(1, 3), 16);
@@ -65,13 +54,6 @@ const hexToRgba = (hex, alpha) => {
   const b = parseInt(hex.slice(5, 7), 16);
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 };
-
-const series = [
-  { label: "Direct", data: direct, color: t.palette[0] },
-  { label: "Organic Search", data: organicSearch, color: t.palette[1] },
-  { label: "Referral", data: referral, color: t.palette[2] },
-  { label: "Social", data: social, color: t.palette[3] },
-];
 
 // --- Custom plugins ------------------------------------------------------------
 // Elevated card background behind the legend, matching the Imprint
@@ -82,11 +64,18 @@ const elevatedLegendBg = {
   beforeDraw(chart) {
     const { legend, ctx } = chart;
     if (!legend) return;
-    const pad = 10;
-    const x = legend.left - pad;
-    const y = legend.top - pad;
-    const w = legend.right - legend.left + pad * 2;
-    const h = legend.bottom - legend.top + pad * 2;
+    // Hug the legend entries (and title) instead of the full-width legend box.
+    const boxes = legend.legendHitBoxes;
+    if (!boxes.length) return;
+    const pad = 14;
+    const left = Math.min(...boxes.map((b) => b.left));
+    const right = Math.max(...boxes.map((b) => b.left + b.width));
+    const top = Math.min(...boxes.map((b) => b.top));
+    const bottom = Math.max(...boxes.map((b) => b.top + b.height));
+    const x = left - pad;
+    const y = top - pad;
+    const w = right - left + pad * 2;
+    const h = bottom - top + pad * 2;
     const r = 8;
     ctx.save();
     ctx.fillStyle = t.elevatedBg;
@@ -153,12 +142,12 @@ const holidayCallout = makeCallout(
   "Holiday traffic bump",
 );
 
-// Organic Search's two-year growth rate — the fastest-growing source in the
-// stack.
-const organicGrowthCallout = makeCallout(
-  "organicGrowthCallout",
-  organicCalloutIndex,
-  `Organic Search +${organicGrowthPct}% since Jan '23`,
+// Total traffic growth over the two years, anchored on the top edge of the
+// stack, which is the total.
+const growthCallout = makeCallout(
+  "growthCallout",
+  growthCalloutIndex,
+  `Total traffic +${totalGrowthPct}% since Jan '23`,
 );
 
 // --- Mount -------------------------------------------------------------------
@@ -181,7 +170,7 @@ new Chart(canvas, {
       fill: i === 0 ? "origin" : "-1",
     })),
   },
-  plugins: [elevatedLegendBg, holidayCallout, organicGrowthCallout],
+  plugins: [elevatedLegendBg, holidayCallout, growthCallout],
   options: {
     responsive: true,
     maintainAspectRatio: false,
@@ -198,6 +187,7 @@ new Chart(canvas, {
       },
       legend: {
         position: "top",
+        title: { display: true, text: `${SOURCE}:`, color: t.inkSoft, font: { size: 16 }, padding: 0 },
         labels: { color: t.ink, font: { size: 16 }, boxWidth: 24, padding: 20 },
       },
     },
@@ -213,7 +203,7 @@ new Chart(canvas, {
         grid: { display: false },
         title: {
           display: true,
-          text: "Month",
+          text: MONTH,
           color: t.ink,
           font: { size: 16 },
         },
@@ -225,7 +215,7 @@ new Chart(canvas, {
         grid: { color: t.grid },
         title: {
           display: true,
-          text: "Website Visits (thousands)",
+          text: VISITS,
           color: t.ink,
           font: { size: 16 },
         },
