@@ -46,6 +46,22 @@ const modes = modeNames.map((name, i) => {
 });
 
 const dashes = [[3, 3], [10, 4], [14, 4, 2, 4]];
+
+// Legend glyphs: a small canvas per engine order carrying its dash pattern.
+const dashGlyph = (dash) => {
+  const glyph = document.createElement("canvas");
+  glyph.width = 20;
+  glyph.height = 12;
+  const g = glyph.getContext("2d");
+  g.strokeStyle = t.ink;
+  g.lineWidth = 3;
+  g.setLineDash(dash.map((v) => v * 0.45));
+  g.beginPath();
+  g.moveTo(0, 6);
+  g.lineTo(20, 6);
+  g.stroke();
+  return glyph;
+};
 const engineOrders = orderValues.map((order, i) => ({ order, dash: dashes[i % dashes.length] }));
 
 // Critical speeds: exact intersection of an engine-order line
@@ -63,7 +79,6 @@ engineOrders.forEach(({ order }) => {
   });
 });
 criticalSpeeds.sort((p1, p2) => p1.x - p2.x);
-const shownCriticalSpeeds = criticalSpeeds.slice(0, 10);
 
 // --- Mount -------------------------------------------------------------------
 const canvas = document.createElement("canvas");
@@ -96,7 +111,7 @@ const orderDatasets = engineOrders.map(({ order, dash }) => ({
 
 const criticalDataset = {
   label: CRITICAL_SPEEDS,
-  data: shownCriticalSpeeds,
+  data: criticalSpeeds,
   showLine: false,
   pointStyle: "rectRot",
   pointRadius: 9,
@@ -119,11 +134,20 @@ const orderLabelPlugin = {
     ctx.textAlign = "right";
     ctx.textBaseline = "bottom";
     engineOrders.forEach(({ order }) => {
-      const endX = Math.min(SPEED_MAX, (FREQ_MAX * 60) / order);
-      const endY = (order / 60) * endX;
-      const px = Math.min(scales.x.getPixelForValue(endX) - 6, chartArea.right - 4);
-      const py = Math.max(scales.y.getPixelForValue(endY) - 4, chartArea.top + 12);
-      ctx.fillText(`${order}x`, px, py);
+      const exitsTop = (FREQ_MAX * 60) / order < SPEED_MAX;
+      if (exitsTop) {
+        // Sit left of the line, level with the label's own height, so the stroke never crosses the text.
+        const py = chartArea.top + 16;
+        const lineX = scales.x.getPixelForValue((scales.y.getValueForPixel(py) * 60) / order);
+        ctx.textAlign = "right";
+        ctx.textBaseline = "middle";
+        ctx.fillText(`${order}x`, lineX - 10, py);
+      } else {
+        const endY = (order / 60) * SPEED_MAX;
+        ctx.textAlign = "right";
+        ctx.textBaseline = "bottom";
+        ctx.fillText(`${order}x`, chartArea.right - 4, scales.y.getPixelForValue(endY) - 6);
+      }
     });
     ctx.restore();
   },
@@ -154,15 +178,12 @@ new Chart(canvas, {
           boxWidth: 20,
           padding: 16,
           // Default generateLabels renders every series as a circle, so the
-          // three engine-order lines are indistinguishable in the legend
-          // even though they use distinct dash patterns on the plot. Swap
-          // those entries to the "line" point style, which respects the
-          // dataset's borderDash when stroked.
+          // engine-order entries take a glyph that carries their dash pattern.
           generateLabels(chart) {
             const items = Chart.defaults.plugins.legend.labels.generateLabels.call(this, chart);
             items.forEach((item) => {
               const dataset = chart.data.datasets[item.datasetIndex];
-              if (dataset.borderDash) item.pointStyle = "line";
+              if (dataset.borderDash) item.pointStyle = dashGlyph(dataset.borderDash);
             });
             return items;
           },
