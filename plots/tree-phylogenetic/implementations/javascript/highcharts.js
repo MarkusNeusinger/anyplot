@@ -12,8 +12,8 @@ const DISTANCE = "Distance from root (substitutions per site)"; // role: branch_
 const CLADE = "Clade";
 
 // Data: replace this block with your own records, one object per row.
-// Simplified primate phylogeny (mitochondrial DNA), ultrametric so every tip
-// lands at the same evolutionary distance from the root. DISTANCE is the
+// Simplified primate phylogeny (mitochondrial DNA); each lineage has evolved
+// at its own rate, so the tips end at different distances. DISTANCE is the
 // cumulative distance of a node; CLADE names a highlighted clade that starts at
 // that node and covers everything below it. Children keep the order of the rows.
 const data = [
@@ -23,15 +23,15 @@ const data = [
   { [NODE]: "Hominidae", [PARENT]: "Hominoidea", [DISTANCE]: 0.06, [CLADE]: "Hominidae" },
   { [NODE]: "Homininae", [PARENT]: "Hominidae", [DISTANCE]: 0.072, [CLADE]: null },
   { [NODE]: "Hominini", [PARENT]: "Homininae", [DISTANCE]: 0.082, [CLADE]: "Hominini" },
-  { [NODE]: "Human", [PARENT]: "Hominini", [DISTANCE]: 0.1, [CLADE]: null },
+  { [NODE]: "Human", [PARENT]: "Hominini", [DISTANCE]: 0.098, [CLADE]: null },
   { [NODE]: "Pan", [PARENT]: "Hominini", [DISTANCE]: 0.09, [CLADE]: null },
-  { [NODE]: "Chimpanzee", [PARENT]: "Pan", [DISTANCE]: 0.1, [CLADE]: null },
-  { [NODE]: "Bonobo", [PARENT]: "Pan", [DISTANCE]: 0.1, [CLADE]: null },
-  { [NODE]: "Gorilla", [PARENT]: "Homininae", [DISTANCE]: 0.1, [CLADE]: null },
-  { [NODE]: "Orangutan", [PARENT]: "Hominidae", [DISTANCE]: 0.1, [CLADE]: null },
-  { [NODE]: "Gibbon", [PARENT]: "Hominoidea", [DISTANCE]: 0.1, [CLADE]: null },
-  { [NODE]: "Rhesus Macaque", [PARENT]: "Catarrhini", [DISTANCE]: 0.1, [CLADE]: null },
-  { [NODE]: "Marmoset", [PARENT]: "Anthropoidea", [DISTANCE]: 0.1, [CLADE]: null },
+  { [NODE]: "Chimpanzee", [PARENT]: "Pan", [DISTANCE]: 0.101, [CLADE]: null },
+  { [NODE]: "Bonobo", [PARENT]: "Pan", [DISTANCE]: 0.103, [CLADE]: null },
+  { [NODE]: "Gorilla", [PARENT]: "Homininae", [DISTANCE]: 0.108, [CLADE]: null },
+  { [NODE]: "Orangutan", [PARENT]: "Hominidae", [DISTANCE]: 0.113, [CLADE]: null },
+  { [NODE]: "Gibbon", [PARENT]: "Hominoidea", [DISTANCE]: 0.119, [CLADE]: null },
+  { [NODE]: "Rhesus Macaque", [PARENT]: "Catarrhini", [DISTANCE]: 0.122, [CLADE]: null },
+  { [NODE]: "Marmoset", [PARENT]: "Anthropoidea", [DISTANCE]: 0.126, [CLADE]: null },
 ];
 
 // Plot: reads only data and the constants above
@@ -143,7 +143,7 @@ Highcharts.chart("container", {
   },
   xAxis: {
     min: 0,
-    max: Math.max(...leaves.map((leaf) => leaf.x)) * 1.6,
+    max: Math.max(...leaves.map((leaf) => leaf.x)) * 1.25,
     title: {
       text: "Evolutionary distance (substitutions per site)",
       style: { color: t.inkSoft, fontSize: "16px" },
@@ -174,7 +174,7 @@ Highcharts.chart("container", {
         x: 8,
         verticalAlign: "top",
         y: 16,
-        style: { color: t.palette[0], fontSize: "12px", fontWeight: "600" },
+        style: { color: t.palette[0], fontSize: "14px", fontWeight: "600" },
       },
     })),
   },
