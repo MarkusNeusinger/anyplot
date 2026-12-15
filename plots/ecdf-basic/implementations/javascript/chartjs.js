@@ -34,21 +34,8 @@ const ecdf = [{ x: sorted[0] - span * 0.03, y: 0 }, ...sorted.map((x, i) => ({ x
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// Fill the canvas with the theme surface before anything else is drawn
-const bgPlugin = {
-  id: "bg",
-  beforeDraw(chart) {
-    const { ctx } = chart;
-    ctx.save();
-    ctx.fillStyle = t.pageBg;
-    ctx.fillRect(0, 0, chart.width, chart.height);
-    ctx.restore();
-  },
-};
-
 new Chart(canvas, {
   type: "line",
-  plugins: [bgPlugin],
   data: {
     datasets: [
       {
