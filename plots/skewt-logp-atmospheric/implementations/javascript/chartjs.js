@@ -1,7 +1,7 @@
 // anyplot.ai
 // skewt-logp-atmospheric: Skew-T Log-P Atmospheric Diagram
-// Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: 93/100 | Created: 2026-08-26
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 84/100 | Updated: 2026-12-15
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -13,32 +13,56 @@ const withAlpha = (hex, alpha) => {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 };
 
+// Columns: set these to your data's column names
+const PRESSURE = "Pressure (hPa)"; // role: pressure
+const TEMPERATURE = "Temperature (°C)"; // role: temperature
+const DEWPOINT = "Dewpoint (°C)"; // role: dewpoint
+
+// Data: synthetic mid-latitude summer afternoon sounding, one object per level
+const data = [
+  { [PRESSURE]: 1000, [TEMPERATURE]: 28, [DEWPOINT]: 21 },
+  { [PRESSURE]: 950, [TEMPERATURE]: 25.2, [DEWPOINT]: 19 },
+  { [PRESSURE]: 900, [TEMPERATURE]: 22.3, [DEWPOINT]: 16 },
+  { [PRESSURE]: 850, [TEMPERATURE]: 19.2, [DEWPOINT]: 12 },
+  { [PRESSURE]: 800, [TEMPERATURE]: 16, [DEWPOINT]: 8 },
+  { [PRESSURE]: 750, [TEMPERATURE]: 12.7, [DEWPOINT]: 2 },
+  { [PRESSURE]: 700, [TEMPERATURE]: 9.2, [DEWPOINT]: -4 },
+  { [PRESSURE]: 650, [TEMPERATURE]: 5.3, [DEWPOINT]: -10 },
+  { [PRESSURE]: 600, [TEMPERATURE]: 1.4, [DEWPOINT]: -16 },
+  { [PRESSURE]: 550, [TEMPERATURE]: -2.8, [DEWPOINT]: -22 },
+  { [PRESSURE]: 500, [TEMPERATURE]: -7.5, [DEWPOINT]: -28 },
+  { [PRESSURE]: 450, [TEMPERATURE]: -12.4, [DEWPOINT]: -35 },
+  { [PRESSURE]: 400, [TEMPERATURE]: -17.8, [DEWPOINT]: -42 },
+  { [PRESSURE]: 350, [TEMPERATURE]: -24, [DEWPOINT]: -50 },
+  { [PRESSURE]: 300, [TEMPERATURE]: -30.8, [DEWPOINT]: -58 },
+  { [PRESSURE]: 250, [TEMPERATURE]: -38.6, [DEWPOINT]: -64 },
+  { [PRESSURE]: 200, [TEMPERATURE]: -56, [DEWPOINT]: -70 },
+  { [PRESSURE]: 150, [TEMPERATURE]: -55, [DEWPOINT]: -75 },
+  { [PRESSURE]: 100, [TEMPERATURE]: -52, [DEWPOINT]: -80 },
+];
+
+// Plot: reads only data and the constants above
 // --- Skew-T log-P transform --------------------------------------------------
-// y is log-pressure (inverted so 1000 hPa sits at the bottom); x is temperature
-// skewed to the right by an amount proportional to ln(P0/P), so isotherms
-// render as ~45 deg diagonals instead of verticals while the x-axis ticks still
-// read as plain surface-level degrees Celsius (the classic skew-T convention).
-const P0 = 1000;
-const SKEW = 50;
+// y is log-pressure (inverted so the surface sits at the bottom); x is
+// temperature skewed to the right by an amount proportional to ln(P0/P), so
+// isotherms render as 45 deg diagonals instead of verticals while the x-axis
+// ticks still read as plain surface-level degrees Celsius.
+const pressureValues = data.map((d) => d[PRESSURE]);
+const P_BOTTOM = Math.max(...pressureValues);
+const P_TOP = Math.min(...pressureValues);
+const P0 = P_BOTTOM;
+const SKEW = 105;
 const yOf = (pressureHpa) => -Math.log(pressureHpa);
 const skewedX = (tempC, pressureHpa) => tempC + SKEW * Math.log(P0 / pressureHpa);
-
-const P_BOTTOM = 1000;
-const P_TOP = 100;
 const Y_BOTTOM = yOf(P_BOTTOM);
 const Y_TOP = yOf(P_TOP);
-const X_MIN = -95;
-const X_MAX = 160;
-
-// --- Sounding data (synthetic mid-latitude summer afternoon profile) --------
-const pressures = [1000, 950, 900, 850, 800, 750, 700, 650, 600, 550, 500, 450, 400, 350, 300, 250, 200, 150, 100];
-const temperature = [28, 25.2, 22.3, 19.2, 16, 12.7, 9.2, 5.3, 1.4, -2.8, -7.5, -12.4, -17.8, -24, -30.8, -38.6, -56, -55, -52];
-const dewpoint = [21, 19, 16, 12, 8, 2, -4, -10, -16, -22, -28, -35, -42, -50, -58, -64, -70, -75, -80];
+const X_MIN = -50;
+const X_MAX = X_MIN + 248;
 
 // --- Reference lines ---------------------------------------------------------
 // Isotherms: straight diagonals at constant temperature.
 const isothermValues = [];
-for (let temp = -90; temp <= 40; temp += 10) isothermValues.push(temp);
+for (let temp = -90; temp <= 120; temp += 10) isothermValues.push(temp);
 const isothermDatasets = isothermValues.map((temp, i) => ({
   label: i === 0 ? "Isotherm" : "",
   data: [
@@ -57,7 +81,7 @@ const RD_OVER_CPD = 0.2854;
 const dryAdiabatThetas = [253, 273, 293, 313, 333, 353, 373, 393]; // Kelvin
 const dryAdiabatDatasets = dryAdiabatThetas.map((theta, i) => {
   const points = [];
-  for (let p = P_BOTTOM; p >= P_TOP - 1; p -= 50) {
+  for (let p = P_BOTTOM; p >= P_TOP; p -= 50) {
     const temp = theta * Math.pow(p / P0, RD_OVER_CPD) - 273.15;
     points.push({ x: skewedX(temp, p), y: yOf(p) });
   }
@@ -125,7 +149,7 @@ const dewpointFromMixingRatio = (mixingRatioGkg, pressureHpa) => {
 const mixingRatioValues = [1, 2, 4, 7, 10, 16, 24, 32]; // g/kg
 const mixingRatioDatasets = mixingRatioValues.map((ratio, i) => {
   const points = [];
-  for (let p = P_BOTTOM; p >= 400; p -= 50) {
+  for (let p = P_BOTTOM; p >= P_BOTTOM * 0.4; p -= 50) {
     const temp = dewpointFromMixingRatio(ratio, p);
     points.push({ x: skewedX(temp, p), y: yOf(p) });
   }
@@ -143,8 +167,8 @@ const mixingRatioDatasets = mixingRatioValues.map((ratio, i) => {
 
 // --- Observed profile (drawn last so it sits above the reference lines) ----
 const temperatureDataset = {
-  label: "Temperature",
-  data: pressures.map((p, i) => ({ x: skewedX(temperature[i], p), y: yOf(p) })),
+  label: TEMPERATURE.split(" (")[0],
+  data: data.map((d) => ({ x: skewedX(d[TEMPERATURE], d[PRESSURE]), y: yOf(d[PRESSURE]) })),
   showLine: true,
   borderColor: t.palette[0],
   backgroundColor: t.palette[0],
@@ -156,8 +180,8 @@ const temperatureDataset = {
   tension: 0,
 };
 const dewpointDataset = {
-  label: "Dewpoint",
-  data: pressures.map((p, i) => ({ x: skewedX(dewpoint[i], p), y: yOf(p) })),
+  label: DEWPOINT.split(" (")[0],
+  data: data.map((d) => ({ x: skewedX(d[DEWPOINT], d[PRESSURE]), y: yOf(d[PRESSURE]) })),
   showLine: true,
   borderColor: t.palette[2],
   backgroundColor: t.palette[2],
@@ -183,9 +207,9 @@ const datasets = [
 const realTempAt = (skewedXValue, pressureHpa) => skewedXValue - SKEW * Math.log(P0 / pressureHpa);
 
 // --- Axis ticks: pressure labels + surface-referenced temperature labels ---
-const pressureTickValues = [1000, 850, 700, 500, 400, 300, 250, 200, 150, 100];
+const pressureTickValues = [1000, 850, 700, 500, 400, 300, 250, 200, 150, 100].filter((p) => p <= P_BOTTOM && p >= P_TOP);
 const temperatureTickValues = [];
-for (let temp = -90; temp <= 40; temp += 10) temperatureTickValues.push(temp);
+for (let temp = -50; temp <= 50; temp += 10) temperatureTickValues.push(temp);
 
 // --- Mount -------------------------------------------------------------------
 const canvas = document.createElement("canvas");
@@ -247,7 +271,7 @@ new Chart(canvas, {
         type: "linear",
         min: X_MIN,
         max: X_MAX,
-        title: { display: true, text: "Temperature (°C)", color: t.ink, font: { size: 16 } },
+        title: { display: true, text: TEMPERATURE, color: t.ink, font: { size: 16 } },
         grid: { display: false },
         border: { display: true, color: t.inkSoft },
         afterBuildTicks: (axis) => {
@@ -263,7 +287,7 @@ new Chart(canvas, {
         type: "linear",
         min: Y_BOTTOM,
         max: Y_TOP,
-        title: { display: true, text: "Pressure (hPa)", color: t.ink, font: { size: 16 } },
+        title: { display: true, text: PRESSURE, color: t.ink, font: { size: 16 } },
         grid: { display: false },
         border: { display: true, color: t.inkSoft },
         afterBuildTicks: (axis) => {
