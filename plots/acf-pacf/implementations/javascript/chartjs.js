@@ -1,7 +1,7 @@
 // anyplot.ai
 // acf-pacf: Autocorrelation and Partial Autocorrelation (ACF/PACF) Plot
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-15
+// Quality: pending | Updated: 2026-12-15
 
 //# anyplot-orientation: landscape
 
