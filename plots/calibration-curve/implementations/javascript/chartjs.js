@@ -1,7 +1,7 @@
 // anyplot.ai
 // calibration-curve: Calibration Curve
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-15
+// Quality: 87/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -59,6 +59,7 @@ new Chart(canvas, {
           { x: 1, y: 1 },
         ],
         borderColor: t.ink,
+        backgroundColor: "transparent",
         borderDash: [8, 6],
         borderWidth: 2,
         pointRadius: 0,
