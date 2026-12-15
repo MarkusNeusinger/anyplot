@@ -2,56 +2,44 @@ library: highcharts
 language: javascript
 specification_id: survival-kaplan-meier
 created: '2026-09-09T19:56:02Z'
-updated: '2026-09-09T20:01:08Z'
+updated: '2026-12-15T03:36:34Z'
 generated_by: claude-sonnet
-workflow_run: 34396901914
+workflow_run: 49455551693
 issue: 2441
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/survival-kaplan-meier/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/survival-kaplan-meier/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/survival-kaplan-meier/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/survival-kaplan-meier/javascript/highcharts/plot-dark.html
-quality_score: 93
+quality_score: 87
 review:
   strengths:
-  - 'Rigorous statistics implemented from scratch: proper Kaplan-Meier estimator with
-    Greenwood confidence intervals and a Mantel-Cox log-rank test (with its own erf
-    approximation) — no shortcuts or fabricated numbers.'
-  - 'Creative, correct workaround for the missing highcharts-more module: hand-built
-    step-shaped confidence-band polygons via the core SVGRenderer, plus a custom SVGRenderer.prototype.symbols.tick
-    shape for censored observations — idiomatic use of Highcharts'' low-level API
-    rather than faking the feature.'
-  - Full theme-adaptive chrome in both renders; categorical data colors (green/lavender)
-    are pixel-identical between light and dark, and all text remains legible on both
-    backgrounds.
-  - 'Clear data storytelling: two comparably-sized groups with a visible survival
-    gap, per-group median markers, a median reference line, and the log-rank p-value
-    surfaced directly in the subtitle.'
-  - Exact spec-mandated title format and legend labels matching the two bearing groups;
-    step function (not smoothed) correctly represents discrete event times.
+  - Full Kaplan-Meier estimator with Greenwood 95% intervals and a Mantel-Cox log-rank
+    test computed from the records — no placed numbers
+  - Survival curves drawn by core Highcharts line series with step:'left', censored
+    points enabled per point with a custom 'tick' symbol registered in SVGRenderer.prototype.symbols
+  - Censoring ticks take the ink token, so they read clearly in both themes
+  - Theme-adaptive chrome throughout; categorical colors identical between renders
+  - Per-group median verticals in series color plus a labelled 50% reference line
+    make the median comparison immediate; p-value surfaced in the subtitle
   weaknesses:
-  - The two 95% CI bands overlap for roughly months 13-27 and blend into a slightly
-    muddy gray-green patch; a touch less fill opacity or a thin outline stroke on
-    each band would keep group identity crisper through the overlap.
-  - The script leans on several small helper functions (kaplanMeier, logRankTest,
-    bandOutline, survivalAt, medianSurvival) rather than a flatter top-to-bottom script
-    — justified by the underlying statistics, but more structure than the CQ-01 'no
-    functions' ideal.
-  - The spec's optional 'at-risk table below the plot' suggestion is omitted; not
-    required, but would round out a clinical-style KM plot.
+  - 'Suggestion: an at-risk table below the time axis (an extra the Notes allow) would
+    round out the clinical-style layout.'
+  - 'Suggestion: a thin outline on each CI band would keep group identity crisper
+    where the green and purple bands overlap (months ~3–36).'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Title "survival-kaplan-meier · javascript · highcharts · anyplot.ai" in bold dark ink, clearly visible; subtitle with the log-rank χ² and p-value in soft gray; x-axis "Months in Service" and y-axis "Survival Probability" titles and percent-formatted tick labels all in dark/soft-dark ink, fully legible; subtle light gridlines; legend below the plot with "Standard Bearing" / "Reinforced Bearing" swatches, clearly readable.
-      Data: Two step curves — green (Standard Bearing) and lavender/purple (Reinforced Bearing) — first series confirmed as brand green #009E73. Shaded confidence bands in matching translucent colors trail each curve, overlapping into a blended gray-green zone mid-plot. White vertical tick marks along each curve indicate censored observations. A black dashed horizontal "Median" line sits at 50%, with thin dotted vertical lines in each series' color marking that group's median survival time.
-      Legibility verdict: PASS — all text reads clearly against the light background, no light-on-light issues.
+      Background: Warm off-white #FAF8F1, not pure white.
+      Chrome: Bold dark title 'survival-kaplan-meier · javascript · highcharts · anyplot.ai', soft-ink subtitle 'Log-rank test: χ² = 13.72, p < 0.001 (df=1)', axis titles 'Months in Service' / 'Survival Probability', percent y ticks and 0–60 x ticks every 12 months, subtle grid, legend below — all readable.
+      Data: Green #009E73 'Standard Bearing' and purple #C475FD 'Reinforced Bearing' step curves from 100% at t=0, translucent matching CI bands that step with them (overlap blends but stays distinguishable), dark vertical censoring ticks clearly visible on each curve, dashed 50% 'Median' line and dotted per-group median verticals (~22 and ~47 months).
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Same title, subtitle, axis titles, tick labels, and legend now rendered in off-white / light-gray ink; gridlines subtle and still visible against the dark surface.
-      Data: The same green and lavender curves and confidence bands appear with identical hex values to the light render — only the chrome (background, text, grid) flipped. Censoring tick marks are still white and clearly visible against the dark background. The median dashed line and per-group dotted median markers are rendered in light tones and remain legible.
-      Legibility verdict: PASS — no dark-on-dark failures; all text and data elements are clearly distinguishable from the near-black background.
+      Background: Warm near-black #1A1A17, not pure black.
+      Chrome: Title, subtitle, axis titles, ticks and legend in light ink; grid subtle but visible; no dark-on-dark text.
+      Data: Same green and purple curve colors as light; bands darker translucent tints; censoring ticks now light ink and clearly visible; median lines visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -62,73 +50,75 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set from tokens (title 22px, axis titles
-          16px, ticks/legend 14px); readable in both themes, no overflow or clipping
+        comment: Title 22px, axis titles 16px, ticks/legend 14px, subtitle 14px all
+          set explicitly from tokens; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlap; legend, axis labels, and title are all clear of
-          the plot area
+        comment: No text collisions; the Median plot-line label sits clear at the
+          left; censoring ticks cross the line by design
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 3px step lines are prominent; censoring tick markers are small but
-          distinct against the line
+        comment: 3px step lines prominent; censoring ticks drawn in ink (dark in light,
+          light in dark) and clearly visible on both backgrounds
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/lavender pairing is CVD-safe and high-contrast; not reliant
-          on red-green
+        comment: Green/purple pair is CVD-safe; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot area fills a large, balanced portion of the canvas; legend sits
-          close to the plot, nothing cut off
+        comment: Plot area fills the landscape canvas with balanced margins; legend
+          below, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '"Months in Service" and "Survival Probability" (percent-formatted
-          ticks) are descriptive with implicit units'
+        comment: '''Months in Service'' and ''Survival Probability'' with percent
+          ticks — descriptive, units clear'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73 (brand green), second is Imprint position
-          2 (#C475FD); backgrounds and chrome are theme-correct in both renders'
+        comment: 'First series #009E73, second Imprint #C475FD; same colors in both
+          renders; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 15
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        comment: Confidence bands, custom censoring markers, and per-group median
-          lines go clearly beyond a configured default, though short of full publication
-          polish
+        passed: true
+        comment: 'Beyond baseline: a two-level title/subtitle hierarchy (bold 22px
+          title over a soft-ink 14px log-rank line) and per-group median markers in
+          each series'' own color'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        comment: Subtle grid and minimal chrome; some refinement visible (thin lines,
-          generous whitespace) but not maximally polished
+        passed: false
+        comment: CI bands layered at 15% opacity behind the 3px lines (zIndex ordering)
+          and a 12-month tick interval aligned to service years
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
-        comment: The p-value subtitle plus per-group median markers and diverging
-          curves give the viewer a clear, guided comparison
+        passed: false
+        comment: Color-matched dotted median verticals let the eye read the ~22 vs
+          ~47 month median gap directly; the p-value is surfaced in the subtitle
     spec_compliance:
       score: 15
       max: 15
@@ -138,28 +128,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct step-function Kaplan-Meier survival plot
+        comment: Correct Kaplan-Meier step-function plot with two groups
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Step function, CI bands, censoring ticks, group comparison + legend,
-          median annotation, and log-rank p-value are all present
+        comment: Step function, 95% CI bands, censoring ticks, legend, median annotation
+          and log-rank p-value all present (C1–C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = time (months), Y = survival probability; axes cover the full
-          0-60 month / 0-100% range
+        comment: x = time (0–60 months), y = survival probability 0–100%; ticks at
+          their censoring times and the step-held survival height
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the exact mandated format; legend labels match the
-          two group names
+        comment: Exact mandated title; legend entries 'Standard Bearing' / 'Reinforced
+          Bearing' match the groups
     data_quality:
       score: 15
       max: 15
@@ -169,83 +159,93 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows both events and censoring, two visibly different survival trajectories
+        comment: Events and censoring both shown, two clearly separated trajectories,
+          a curve ending above zero with late censoring
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible reliability-engineering scenario (bearing time-to-failure)
+        comment: 'Neutral, plausible reliability scenario: bearing time-to-failure
+          over a 60-month study'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Failure rates and resulting ~22/~47 month medians over a 60-month
-          study are realistic for mechanical components
+        comment: Failure rates 0.035/0.018 per month give medians ~22 and ~47 months;
+          Greenwood CI and Mantel-Cox chi-square computed, not placed
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        comment: Flat top-level script but relies on several small helper functions,
-          needed for the KM/log-rank math
+        passed: true
+        comment: Top to bottom; math/layout helpers (kaplanMeier, logRankTest, erf,
+          bandOutline) hide no drawing; the load callback draws only the bands and
+          median lines
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG RNG, fully deterministic
+        comment: Fixed-seed LCG, deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports; only window globals used
+        comment: No imports; only window globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI or interactivity; complexity is justified by the statistics
+        comment: Statistics hand-written because the core bundle has no stats helpers;
+          complexity justified
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct Highcharts.chart("container", ...) call with animation disabled
+        comment: Highcharts.chart('container', ...) with chart and series animation
+          disabled; harness saves PNG + HTML
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: 'Expert use of the core API: tokens-driven theming, plotOptions,
-          plotLines, and correct animation/credits setup'
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
-        comment: Custom SVGRenderer symbol registration and hand-drawn path overlays
-          are genuinely distinctive to Highcharts' renderer API
+        passed: true
+        comment: Core line series with step:'left', per-point marker enabling for
+          censored points, yAxis plotLines with label and xAxis.addPlotLine
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Registers a custom 'tick' symbol in Highcharts.SVGRenderer.prototype.symbols
+          and uses it as a series marker
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-15T03:33:34Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - patches
+  - layer-composition
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep:
-  - kaplan-meier-estimation
-  - log-rank-test
+  dataprep: []
   styling:
-  - publication-ready
   - alpha-blending
+  - grid-styling
