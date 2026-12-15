@@ -1,7 +1,7 @@
 // anyplot.ai
 // histogram-returns-distribution: Returns Distribution Histogram
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-15
+// Quality: 88/100 | Updated: 2026-12-15
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
@@ -66,7 +66,8 @@ const normalPdf = (x, mu, sigma) => Math.exp(-0.5 * ((x - mu) / sigma) ** 2) / (
 const normalCurve = binCenters.map((c) => normalPdf(c, mean, std));
 
 // Bins beyond +/-2 std get the semantic loss/extreme-event color
-const barColors = binCenters.map((c) => (Math.abs(c - mean) > 2 * std ? t.palette[4] : t.palette[0]));
+const isTail = binCenters.map((c) => Math.abs(c - mean) > 2 * std);
+const barColors = isTail.map((tail) => (tail ? t.palette[4] : t.palette[0]));
 
 // --- Mount -------------------------------------------------------------------
 const canvas = document.createElement("canvas");
@@ -126,7 +127,9 @@ new Chart(canvas, {
         label: "Daily Returns",
         data: density,
         backgroundColor: barColors,
-        borderWidth: 0,
+        // tail bars get an ink outline as a second cue beyond the red/green hue
+        borderColor: t.ink,
+        borderWidth: isTail.map((tail) => (tail ? 2.5 : 0)),
         categoryPercentage: 1.0,
         barPercentage: 0.98,
         order: 2,
