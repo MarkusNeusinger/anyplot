@@ -1,11 +1,10 @@
 // anyplot.ai
 // scatter-regression-linear: Scatter Plot with Linear Regression
-// Library: highcharts 12.6.0 | JavaScript 22.23.1
-// Quality: 89/100 | Created: 2026-08-05
-
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-15
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: advertising spend vs. sales revenue, fixed-seed LCG -------------
+// Seeded generator: the browser has no seedable RNG
 function lcg(seed) {
   let state = seed >>> 0;
   return function () {
@@ -13,92 +12,50 @@ function lcg(seed) {
     return state / 4294967296;
   };
 }
+
+// Columns: set these to your data's column names
+const SPEND = "Advertising Spend ($k)"; // role: x
+const REVENUE = "Sales Revenue ($k)"; // role: y
+
+// Data: replace this block with your own records, one object per row
 const rand = lcg(42);
-function randNormal() {
-  const u1 = Math.max(rand(), 1e-9);
-  const u2 = rand();
-  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-}
+const data = Array.from({ length: 160 }, () => {
+  const spend = 10 + rand() * 90;
+  const noise = Math.sqrt(-2 * Math.log(Math.max(rand(), 1e-9))) * Math.cos(2 * Math.PI * rand());
+  return { [SPEND]: spend, [REVENUE]: 25 + 3.4 * spend + noise * 45 };
+});
 
-const n = 160;
-const points = [];
-for (let i = 0; i < n; i++) {
-  const spend = 10 + rand() * 90; // advertising spend, $k
-  const revenue = 25 + 3.4 * spend + randNormal() * 45; // sales revenue, $k
-  points.push([spend, revenue]);
-}
-
-// --- Ordinary least-squares fit ---------------------------------------------
-const xs = points.map((p) => p[0]);
-const ys = points.map((p) => p[1]);
+// Plot: reads only data and the constants above
+const n = data.length;
+const xs = data.map((d) => d[SPEND]);
+const ys = data.map((d) => d[REVENUE]);
 const xBar = xs.reduce((a, b) => a + b, 0) / n;
 const yBar = ys.reduce((a, b) => a + b, 0) / n;
-let sxx = 0;
-let sxy = 0;
-let syy = 0;
-for (let i = 0; i < n; i++) {
-  const dx = xs[i] - xBar;
-  const dy = ys[i] - yBar;
-  sxx += dx * dx;
-  sxy += dx * dy;
-  syy += dy * dy;
-}
+const sxx = xs.reduce((a, x) => a + (x - xBar) ** 2, 0);
+const syy = ys.reduce((a, y) => a + (y - yBar) ** 2, 0);
+const sxy = xs.reduce((a, x, i) => a + (x - xBar) * (ys[i] - yBar), 0);
 const slope = sxy / sxx;
 const intercept = yBar - slope * xBar;
 const r2 = (sxy * sxy) / (sxx * syy);
-const sse = ys.reduce((acc, y, i) => acc + (y - (slope * xs[i] + intercept)) ** 2, 0);
+const sse = ys.reduce((a, y, i) => a + (y - (slope * xs[i] + intercept)) ** 2, 0);
 const residualStdErr = Math.sqrt(sse / (n - 2));
-const tCrit = 1.975; // ~95% two-tail critical value at df=158
+const df = n - 2;
+const tCrit = 1.96 + (1.96 ** 3 + 1.96) / (4 * df); // 95% two-tail t quantile
 
-// Regression line + 95% CI band, sampled across the observed x-range.
+// Regression line and 95% CI band, sampled across the observed x-range
 const xMin = Math.min(...xs);
 const xMax = Math.max(...xs);
 const steps = 40;
-const lineData = [];
-const ciUpper = [];
-const ciLower = [];
-for (let i = 0; i <= steps; i++) {
-  const x0 = xMin + ((xMax - xMin) * i) / steps;
-  const yHat = slope * x0 + intercept;
-  const se = residualStdErr * Math.sqrt(1 / n + (x0 - xBar) ** 2 / sxx);
-  lineData.push([x0, yHat]);
-  ciUpper.push([x0, yHat + tCrit * se]);
-  ciLower.push([x0, yHat - tCrit * se]);
-}
+const grid = Array.from({ length: steps + 1 }, (_, i) => xMin + ((xMax - xMin) * i) / steps);
+const lineData = grid.map((x) => [x, slope * x + intercept]);
+const halfWidth = grid.map((x) => tCrit * residualStdErr * Math.sqrt(1 / n + (x - xBar) ** 2 / sxx));
+const bandLow = grid.map((x, i) => [x, slope * x + intercept - halfWidth[i]]);
+const bandSpan = grid.map((x, i) => [x, 2 * halfWidth[i]]);
 
-// --- Chart -------------------------------------------------------------------
-// arearange lives in highcharts-more (not vendored), so the CI band is drawn
-// as a plain SVG path in the core renderer, redrawn on every chart render.
-let bandPath;
+const bandColor = Highcharts.color(t.palette[2]).setOpacity(t.theme === "dark" ? 0.32 : 0.18).get();
 Highcharts.chart("container", {
-  chart: {
-    type: "scatter",
-    backgroundColor: "transparent",
-    animation: false,
-    style: { fontFamily: "inherit" },
-    events: {
-      render: function () {
-        const xAxis = this.xAxis[0];
-        const yAxis = this.yAxis[0];
-        const upper = ciUpper.map(
-          (p, i) => `${i === 0 ? "M" : "L"} ${xAxis.toPixels(p[0], false)} ${yAxis.toPixels(p[1], false)}`,
-        );
-        const lower = ciLower
-          .slice()
-          .reverse()
-          .map((p) => `L ${xAxis.toPixels(p[0], false)} ${yAxis.toPixels(p[1], false)}`);
-        const d = `${upper.join(" ")} ${lower.join(" ")} Z`;
-        if (bandPath) {
-          bandPath.attr({ d });
-        } else {
-          bandPath = this.renderer
-            .path()
-            .attr({ d, fill: Highcharts.color(t.palette[2]).setOpacity(0.18).get(), zIndex: 2 })
-            .add();
-        }
-      },
-    },
-  },
+  palette: { colorScheme: t.theme },
+  chart: { type: "scatter", backgroundColor: "transparent", animation: false, style: { fontFamily: "inherit" } },
   credits: { enabled: false },
   colors: t.palette,
   title: {
@@ -110,7 +67,7 @@ Highcharts.chart("container", {
     style: { color: t.inkSoft, fontSize: "15px" },
   },
   xAxis: {
-    title: { text: "Advertising Spend ($k)", style: { color: t.inkSoft, fontSize: "16px" } },
+    title: { text: SPEND, style: { color: t.inkSoft, fontSize: "16px" } },
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     gridLineColor: t.grid,
@@ -119,11 +76,12 @@ Highcharts.chart("container", {
     max: xMax + 2,
   },
   yAxis: {
-    title: { text: "Sales Revenue ($k)", style: { color: t.inkSoft, fontSize: "16px" } },
+    title: { text: REVENUE, style: { color: t.inkSoft, fontSize: "16px" } },
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     gridLineColor: t.grid,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
+    reversedStacks: false,
   },
   legend: {
     align: "left",
@@ -133,19 +91,40 @@ Highcharts.chart("container", {
     itemStyle: { color: t.inkSoft, fontSize: "14px" },
     itemHoverStyle: { color: t.ink },
   },
-  tooltip: {
-    pointFormat: "Spend: {point.x:.1f}k<br/>Revenue: {point.y:.1f}k",
-  },
-  plotOptions: {
-    series: { animation: false },
-  },
+  tooltip: { pointFormat: "Spend: {point.x:.1f}k<br/>Revenue: {point.y:.1f}k" },
+  plotOptions: { series: { animation: false } },
   series: [
+    {
+      type: "area",
+      name: "CI lower bound",
+      data: bandLow,
+      stacking: "normal",
+      fillColor: "transparent",
+      lineWidth: 0,
+      marker: { enabled: false },
+      showInLegend: false,
+      enableMouseTracking: false,
+      zIndex: 1,
+    },
+    {
+      type: "area",
+      name: "95% Confidence Interval",
+      data: bandSpan,
+      stacking: "normal",
+      color: t.palette[2],
+      fillColor: bandColor,
+      lineWidth: 0,
+      marker: { enabled: false },
+      enableMouseTracking: false,
+      zIndex: 2,
+    },
     {
       type: "scatter",
       name: "Observations",
-      data: points,
+      data: data.map((d) => [d[SPEND], d[REVENUE]]),
       zIndex: 5,
       marker: {
+        symbol: "circle",
         radius: 5,
         fillColor: Highcharts.color(t.palette[0]).setOpacity(0.65).get(),
         lineColor: t.pageBg,
@@ -160,15 +139,6 @@ Highcharts.chart("container", {
       lineWidth: 2.5,
       zIndex: 4,
       marker: { enabled: false },
-      enableMouseTracking: false,
-    },
-    {
-      type: "column",
-      name: "95% Confidence Interval",
-      data: [],
-      color: Highcharts.color(t.palette[2]).setOpacity(0.18).get(),
-      legendSymbol: "rectangle",
-      showInLegend: true,
       enableMouseTracking: false,
     },
   ],
