@@ -1,7 +1,7 @@
 # anyplot.ai
 # cartogram-area-distortion: Cartogram with Area Distortion by Data Value
 # Library: makie 0.24.16 | Julia 1.13.5
-# Quality: pending | Updated: 2026-12-15
+# Quality: 84/100 | Updated: 2026-12-15
 
 using CairoMakie
 using Colors
