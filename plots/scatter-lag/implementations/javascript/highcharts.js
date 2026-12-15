@@ -1,143 +1,159 @@
 // anyplot.ai
 // scatter-lag: Lag Plot for Time Series Autocorrelation Diagnosis
 // Library: highcharts 12.6.0 | JavaScript 22.22.3
+// License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
 // Quality: 91/100 | Created: 2026-06-24
 
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
 
-// Deterministic LCG for reproducible synthetic data (seed = 42)
-let _s = 42;
-function rng() {
-  _s = (_s * 1664525 + 1013904223) >>> 0;
-  return _s / 4294967295;
-}
+// Columns: set these to your data's column names
+const ANOMALY = "Temperature anomaly (°C)"; // role: value
 
-// AR(1) time series: y(t) = phi * y(t-1) + epsilon
-const nObs = 200;
-const phi = 0.8;
-const ts = [0.0];
-for (let i = 1; i < nObs; i++) {
-  ts.push(phi * ts[i - 1] + (rng() - 0.5) * 4);
-}
+const LAG_COL = "Lag order k"; // role: lag
 
-// Lag-1 scatter: x = y(t), y = y(t + 1)
-const lag = 1;
-const xVals = ts.slice(0, nObs - lag);
-const yVals = ts.slice(lag);
-const nPairs = xVals.length;
+// Constants
+const TIME = "Observation index"; // legend title: the row order is the time index
 
-// Pearson lag-1 autocorrelation coefficient r
-const mx  = xVals.reduce((a, b) => a + b, 0) / nPairs;
-const my  = yVals.reduce((a, b) => a + b, 0) / nPairs;
-const num = xVals.reduce((s, x, i) => s + (x - mx) * (yVals[i] - my), 0);
-const dx  = Math.sqrt(xVals.reduce((s, x) => s + (x - mx) ** 2, 0));
-const dy  = Math.sqrt(yVals.reduce((s, y) => s + (y - my) ** 2, 0));
-const r   = (num / (dx * dy)).toFixed(3);
+// Data: replace this block with your own records, one row per observation in time order
+// Synthetic AR(1) series (phi = 0.8) from a fixed-seed LCG, so the render is reproducible
+let seed = 42;
+const rng = () => {
+  seed = (seed * 1664525 + 1013904223) >>> 0;
+  return seed / 4294967295;
+};
+let level = 0;
+const data = Array.from({ length: 200 }, (_, i) => {
+  level = 0.8 * level + (rng() - 0.5) * 4;
+  return { [ANOMALY]: +level.toFixed(3), [LAG_COL]: 1 };
+});
 
-// Diagonal reference line extent
-const vMin = Math.floor(Math.min(...xVals, ...yVals));
-const vMax = Math.ceil(Math.max(...xVals, ...yVals));
-
-// Interpolate between two #RRGGBB hex colors by fraction 0..1
-function hexToRgb(hex) {
-  return [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
-}
-function lerpColor(c1, c2, frac) {
-  const [r1, g1, b1] = hexToRgb(c1);
-  const [r2, g2, b2] = hexToRgb(c2);
-  return `rgb(${Math.round(r1 + (r2 - r1) * frac)},${Math.round(g1 + (g2 - g1) * frac)},${Math.round(b1 + (b2 - b1) * frac)})`;
-}
-
-// Color each lag pair by temporal position using imprint_seq: early (seq[0]) → late (seq[1])
-const scatterPts = xVals.map((x, i) => ({
-  x: +x.toFixed(3),
-  y: +yVals[i].toFixed(3),
-  color: lerpColor(t.seq[0], t.seq[1], i / (nPairs - 1))
+// Plot: reads only data and the constants above
+const LAG = data[0][LAG_COL]; // plot y(t) against y(t + k)
+const values = data.map((d) => d[ANOMALY]);
+const pairs = values.slice(0, values.length - LAG).map((v, i) => ({
+  x: v,
+  y: values[i + LAG],
+  value: i,
 }));
 
+// Pearson correlation between y(t) and y(t + k)
+const mean = (a) => a.reduce((s, v) => s + v, 0) / a.length;
+const mx = mean(pairs.map((p) => p.x));
+const my = mean(pairs.map((p) => p.y));
+const r =
+  pairs.reduce((s, p) => s + (p.x - mx) * (p.y - my), 0) /
+  Math.sqrt(
+    pairs.reduce((s, p) => s + (p.x - mx) ** 2, 0) * pairs.reduce((s, p) => s + (p.y - my) ** 2, 0)
+  );
+
+// One shared range on both axes, so y = x runs along the diagonal
+const lo = Math.floor(Math.min(...values));
+const hi = Math.ceil(Math.max(...values));
+
+// Sequential ramp: interpolate the theme's marks stops at fraction f
+const seqColor = (f) => {
+  const hex = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+  const k = t.seqMarks.findIndex(([pos]) => pos >= f);
+  const [p1, c1] = t.seqMarks[Math.max(k, 1) - 1];
+  const [p2, c2] = t.seqMarks[Math.max(k, 1)];
+  const w = (f - p1) / (p2 - p1);
+  const [a, b] = [hex(c1), hex(c2)];
+  return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * w)).join(",")})`;
+};
+
+// Five equal bins of the time index; each is one legend entry
+const nBins = 5;
+const step = Math.ceil(data.length / nBins);
+const bins = Array.from({ length: nBins }, (_, k) => ({ from: k * step, to: Math.min((k + 1) * step, data.length) - 1 }));
+
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     backgroundColor: "transparent",
     animation: false,
     style: { fontFamily: "inherit" },
-    plotBorderWidth: 0
+    plotBorderWidth: 0,
   },
   credits: { enabled: false },
   colors: t.palette,
 
   title: {
     text: "scatter-lag · javascript · highcharts · anyplot.ai",
-    style: { color: t.ink, fontSize: "22px", fontWeight: "600" }
+    style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
   subtitle: {
-    text: "Temperature Anomaly — AR(1), φ = " + phi + " · Lag k = " + lag + " · r = " + r + " · Color: temporal order (early → late)",
-    style: { color: t.inkSoft, fontSize: "14px" }
+    text: `AR(1) series · lag k = ${LAG} · r = ${r.toFixed(3)}`,
+    style: { color: t.inkSoft, fontSize: "14px" },
   },
 
   xAxis: {
-    title: {
-      text: "y(t) — anomaly at time t (°C)",
-      style: { color: t.inkSoft, fontSize: "16px" }
-    },
+    title: { text: `y(t) — ${ANOMALY}`, style: { color: t.inkSoft, fontSize: "16px" } },
+    min: lo,
+    max: hi,
+    tickInterval: 2,
+    startOnTick: false,
+    endOnTick: false,
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     gridLineColor: t.grid,
     gridLineWidth: 1,
-    labels: { style: { color: t.inkSoft, fontSize: "14px" } }
+    labels: { style: { color: t.inkSoft, fontSize: "14px" } },
   },
   yAxis: {
-    title: {
-      text: "y(t + 1) — anomaly at next step (°C)",
-      style: { color: t.inkSoft, fontSize: "16px" }
-    },
+    title: { text: `y(t + ${LAG}) — ${ANOMALY}`, style: { color: t.inkSoft, fontSize: "16px" } },
+    min: lo,
+    max: hi,
+    tickInterval: 2,
+    startOnTick: false,
+    endOnTick: false,
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     gridLineColor: t.grid,
     gridLineWidth: 1,
-    labels: { style: { color: t.inkSoft, fontSize: "14px" } }
+    labels: { style: { color: t.inkSoft, fontSize: "14px" } },
   },
 
   legend: {
     enabled: true,
+    title: { text: TIME + " (early → late)", style: { color: t.inkSoft, fontSize: "14px", fontWeight: "normal" } },
+    layout: "horizontal",
+    align: "center",
+    verticalAlign: "bottom",
     itemStyle: { color: t.inkSoft, fontSize: "14px" },
-    itemHoverStyle: { color: t.ink }
+    itemHoverStyle: { color: t.ink },
   },
 
   plotOptions: {
     series: { animation: false },
     scatter: {
-      marker: {
-        radius: 5,
-        symbol: "circle",
-        lineWidth: 1,
-        lineColor: t.pageBg
-      },
-      opacity: 0.62
+      marker: { radius: 5, symbol: "circle", lineWidth: 1, lineColor: t.pageBg },
+      opacity: 0.7,
     },
-    line: {
-      marker: { enabled: false },
-      enableMouseTracking: false
-    }
+    line: { marker: { enabled: false }, enableMouseTracking: false },
   },
 
   series: [
-    {
-      name: "Lag-1 observations",
+    ...bins.map((b, k) => ({
+      name: `${b.from}–${b.to}`,
       type: "scatter",
-      data: scatterPts,
-      color: t.palette[0],  // legend marker; individual points use imprint_seq gradient
-      zIndex: 2
-    },
+      data: pairs.filter((p) => p.value >= b.from && p.value <= b.to),
+      color: seqColor((k + 0.5) / bins.length),
+      zIndex: 2,
+    })),
     {
-      name: "y = x (reference)",
+      name: "y = x",
       type: "line",
-      data: [[vMin, vMin], [vMax, vMax]],
+      data: [
+        [lo, lo],
+        [hi, hi],
+      ],
       color: t.inkSoft,
       dashStyle: "ShortDash",
       lineWidth: 2,
-      zIndex: 1
-    }
-  ]
+      showInLegend: false,
+      zIndex: 1,
+    },
+  ],
 });
