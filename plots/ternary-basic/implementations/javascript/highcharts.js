@@ -1,14 +1,18 @@
 // anyplot.ai
 // ternary-basic: Basic Ternary Plot
-// Library: highcharts 12.6.0 | JavaScript 22.23.1
-// Quality: 90/100 | Created: 2026-08-04
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 80/100 | Updated: 2026-12-15
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Soil texture samples (USDA-style sand / silt / clay proportions, in %).
-// Tiny LCG so the jittered clusters are reproducible without a network RNG.
+// Columns: set these to your data's column names
+const SAND = "Sand (%)"; // role: component_a
+const SILT = "Silt (%)"; // role: component_b
+const CLAY = "Clay (%)"; // role: component_c
+
+// Data: soil texture samples, three proportions per row that sum to 100
+// Tiny LCG so the scatter is reproducible without a network RNG.
 function makeLcg(seed) {
   let state = seed;
   return () => {
@@ -17,34 +21,27 @@ function makeLcg(seed) {
   };
 }
 const random = makeLcg(42);
+const centers = [
+  [72, 18, 10],
+  [38, 38, 24],
+  [16, 24, 60],
+];
+const data = Array.from({ length: 48 }, (_, i) => {
+  const [sand, silt, clay] = centers[i % centers.length].map((m) => Math.max(2, m + (random() - 0.5) * 24));
+  const total = sand + silt + clay;
+  return { [SAND]: (sand / total) * 100, [SILT]: (silt / total) * 100, [CLAY]: (clay / total) * 100 };
+});
 
-function soilCluster(meanSand, meanSilt, meanClay, count, spread) {
-  const samples = [];
-  for (let i = 0; i < count; i++) {
-    const sand = Math.max(2, meanSand + (random() - 0.5) * spread);
-    const silt = Math.max(2, meanSilt + (random() - 0.5) * spread);
-    const clay = Math.max(2, meanClay + (random() - 0.5) * spread);
-    const total = sand + silt + clay;
-    samples.push({ sand: (sand / total) * 100, silt: (silt / total) * 100, clay: (clay / total) * 100 });
-  }
-  return samples;
-}
-
-const sandySoils = soilCluster(72, 18, 10, 16, 24);
-const loamySoils = soilCluster(38, 38, 24, 16, 20);
-const clayeySoils = soilCluster(16, 24, 60, 16, 24);
-
-// --- Barycentric -> Cartesian transform --------------------------------------
-// Equilateral triangle: Sand at the apex, Silt at bottom-left, Clay at bottom-right.
-// x = 0.5 * sand_frac + clay_frac, y = sand_frac * TRI_H  (weighted average of the vertices)
+// Plot
+// Barycentric -> Cartesian: Sand at the apex, Silt bottom-left, Clay bottom-right.
+// x = 0.5 * sand_frac + clay_frac, y = sand_frac * TRI_H
 const TRI_H = Math.sqrt(3) / 2;
-
-// --- Chart -------------------------------------------------------------------
 const PLOT_MARGIN_LR = 100;
 const PLOT_MARGIN_TOP = 100;
 const PLOT_MARGIN_BOTTOM = 100; // marginTop + marginBottom == 2 * marginLR -> square plot area
 
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "scatter",
     backgroundColor: "transparent",
@@ -90,9 +87,9 @@ Highcharts.chart("container", {
 
         // Vertex labels
         [
-          { text: "Sand", x: 0.5, y: TRI_H, nx: 0, ny: -0.09, anchor: "middle" },
-          { text: "Silt", x: 0, y: 0, nx: -0.07, ny: 0.06, anchor: "end" },
-          { text: "Clay", x: 1, y: 0, nx: 0.07, ny: 0.06, anchor: "start" },
+          { text: SAND.split(" ")[0], x: 0.5, y: TRI_H, nx: 0, ny: 0.06, anchor: "middle" },
+          { text: SILT.split(" ")[0], x: 0, y: 0, nx: -0.07, ny: 0.06, anchor: "end" },
+          { text: CLAY.split(" ")[0], x: 1, y: 0, nx: 0.07, ny: 0.06, anchor: "start" },
         ].forEach((v) => {
           const [px, py] = toPx(v.x + v.nx, v.y + v.ny);
           chart.renderer
@@ -161,8 +158,8 @@ Highcharts.chart("container", {
   yAxis: {
     // Same 1.2 total span as xAxis (keeps the triangle undistorted), but shifted
     // down so the apex sits close to the top instead of leaving a blank band.
-    min: -0.25,
-    max: 0.95,
+    min: -0.15,
+    max: 1.05,
     startOnTick: false,
     endOnTick: false,
     gridLineWidth: 0,
@@ -171,13 +168,7 @@ Highcharts.chart("container", {
     labels: { enabled: false },
     title: { text: null },
   },
-  legend: {
-    align: "center",
-    verticalAlign: "bottom",
-    layout: "horizontal",
-    itemStyle: { color: t.inkSoft, fontSize: "14px" },
-    itemHoverStyle: { color: t.ink },
-  },
+  legend: { enabled: false },
   tooltip: {
     backgroundColor: t.elevatedBg,
     borderColor: t.grid,
@@ -198,22 +189,14 @@ Highcharts.chart("container", {
       states: { hover: { enabled: true } },
     },
   },
-  // x = 0.5 * sand_frac + clay_frac, y = sand_frac * TRI_H (barycentric -> Cartesian)
   series: [
     {
-      name: "Sandy soils",
+      name: "Soil samples",
       color: t.palette[0],
-      data: sandySoils.map((s) => ({ x: 0.5 * (s.sand / 100) + s.clay / 100, y: (s.sand / 100) * TRI_H, ...s })),
-    },
-    {
-      name: "Loamy soils",
-      color: t.palette[1],
-      data: loamySoils.map((s) => ({ x: 0.5 * (s.sand / 100) + s.clay / 100, y: (s.sand / 100) * TRI_H, ...s })),
-    },
-    {
-      name: "Clayey soils",
-      color: t.palette[2],
-      data: clayeySoils.map((s) => ({ x: 0.5 * (s.sand / 100) + s.clay / 100, y: (s.sand / 100) * TRI_H, ...s })),
+      data: data.map((d) => {
+        const total = d[SAND] + d[SILT] + d[CLAY];
+        return { x: 0.5 * (d[SAND] / total) + d[CLAY] / total, y: (d[SAND] / total) * TRI_H, sand: d[SAND], silt: d[SILT], clay: d[CLAY] };
+      }),
     },
   ],
 });
