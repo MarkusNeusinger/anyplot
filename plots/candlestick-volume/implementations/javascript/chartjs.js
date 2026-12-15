@@ -1,58 +1,70 @@
 // anyplot.ai
 // candlestick-volume: Stock Candlestick Chart with Volume
-// Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: 91/100 | Created: 2026-09-02
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 84/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 const upColor = t.palette[0]; // #009E73 brand green — bullish (close >= open)
 const downColor = t.palette[4]; // #AE3030 matte red — bearish (close < open), finance semantic exception
 
-// --- Data: 60 trading days of a synthetic ticker, deterministic LCG walk ---
-function lcg(seed) {
-  let state = seed;
-  return () => {
+// Columns: set these to your data's column names
+const DATE = "Trading Date"; // role: date
+const OPEN = "Open (USD)"; // role: open
+const HIGH = "High (USD)"; // role: high
+const LOW = "Low (USD)"; // role: low
+const CLOSE = "Close (USD)"; // role: close
+const VOLUME = "Volume (shares)"; // role: volume
+
+// Data: replace this block with your own records, one object per trading day
+// (dates as ISO strings, absent values as null)
+const data = (() => {
+  // deterministic LCG walk, seed 42
+  let state = 42;
+  const rand = () => {
     state = (state * 1664525 + 1013904223) % 4294967296;
     return state / 4294967296;
   };
-}
-const rand = lcg(42);
+  const records = [];
+  const cursor = new Date(Date.UTC(2025, 0, 2));
+  let prevClose = 182.5;
+  while (records.length < 60) {
+    const weekday = cursor.getUTCDay();
+    if (weekday !== 0 && weekday !== 6) {
+      const open = prevClose + (rand() - 0.5) * 1.6;
+      const drift = (rand() - 0.47) * 4.2;
+      const close = open + drift;
+      const high = Math.max(open, close) + rand() * 1.9;
+      const low = Math.min(open, close) - rand() * 1.9;
+      records.push({
+        [DATE]: cursor.toISOString().slice(0, 10),
+        [OPEN]: Math.round(open * 100) / 100,
+        [HIGH]: Math.round(high * 100) / 100,
+        [LOW]: Math.round(low * 100) / 100,
+        [CLOSE]: Math.round(close * 100) / 100,
+        [VOLUME]: Math.round(1.1e6 + Math.abs(drift) * 3.6e5 + rand() * 5.5e5),
+      });
+      prevClose = close;
+    }
+    cursor.setUTCDate(cursor.getUTCDate() + 1);
+  }
+  return records;
+})();
 
+// Plot: reads only data and the constants above
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const NUM_DAYS = 60;
-const dates = [];
-const cursor = new Date(Date.UTC(2025, 0, 2));
-while (dates.length < NUM_DAYS) {
-  const weekday = cursor.getUTCDay();
-  if (weekday !== 0 && weekday !== 6) dates.push(new Date(cursor));
-  cursor.setUTCDate(cursor.getUTCDate() + 1);
-}
-const dateLabels = dates.map((d) => `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}`);
-
-const rows = [];
-let prevClose = 182.5;
-for (let i = 0; i < NUM_DAYS; i++) {
-  const open = prevClose + (rand() - 0.5) * 1.6;
-  const drift = (rand() - 0.47) * 4.2;
-  const close = open + drift;
-  const high = Math.max(open, close) + rand() * 1.9;
-  const low = Math.min(open, close) - rand() * 1.9;
-  const volume = Math.round(1.1e6 + Math.abs(drift) * 3.6e5 + rand() * 5.5e5);
-  rows.push({
-    open: Math.round(open * 100) / 100,
-    high: Math.round(high * 100) / 100,
-    low: Math.round(low * 100) / 100,
-    close: Math.round(close * 100) / 100,
-    volume,
-  });
-  prevClose = close;
-}
-const barColors = rows.map((r) => (r.close >= r.open ? upColor : downColor));
+const dateLabels = data.map((d) => {
+  const day = new Date(d[DATE]);
+  return `${MONTHS[day.getUTCMonth()]} ${day.getUTCDate()}`;
+});
+const barColors = data.map((d) => (d[CLOSE] >= d[OPEN] ? upColor : downColor));
 
 // Zoom the price axis to the data range instead of $0 — standard OHLC
 // convention, and it keeps the candle bodies/wicks legible on a 60-day span.
-const pricePad = (Math.max(...rows.map((r) => r.high)) - Math.min(...rows.map((r) => r.low))) * 0.12;
-const priceMin = Math.floor(Math.min(...rows.map((r) => r.low)) - pricePad);
-const priceMax = Math.ceil(Math.max(...rows.map((r) => r.high)) + pricePad);
+const dataHigh = Math.max(...data.map((d) => d[HIGH]).filter((v) => v != null));
+const dataLow = Math.min(...data.map((d) => d[LOW]).filter((v) => v != null));
+const pricePad = (dataHigh - dataLow) * 0.12;
+const priceMin = Math.floor(dataLow - pricePad);
+const priceMax = Math.ceil(dataHigh + pricePad);
 
 // Both panes share the same category count but only every Nth label is
 // shown — pruning identical tick indices on both x-scales keeps gridlines
@@ -140,14 +152,14 @@ priceChart = new Chart(priceCanvas, {
     datasets: [
       {
         label: "High-Low",
-        data: rows.map((r) => [r.low, r.high]),
+        data: data.map((d) => [d[LOW], d[HIGH]]),
         backgroundColor: barColors,
         barThickness: 2,
         order: 1,
       },
       {
         label: "Open-Close",
-        data: rows.map((r) => [Math.min(r.open, r.close), Math.max(r.open, r.close)]),
+        data: data.map((d) => [Math.min(d[OPEN], d[CLOSE]), Math.max(d[OPEN], d[CLOSE])]),
         backgroundColor: barColors,
         barThickness: 13,
         order: 2,
@@ -171,8 +183,8 @@ priceChart = new Chart(priceCanvas, {
           font: { size: 14 },
           boxWidth: 14,
           generateLabels: () => [
-            { text: "Bullish (close ≥ open)", fillStyle: upColor, strokeStyle: upColor },
-            { text: "Bearish (close < open)", fillStyle: downColor, strokeStyle: downColor },
+            { text: "Bullish (close ≥ open)", fillStyle: upColor, strokeStyle: upColor, fontColor: t.inkSoft },
+            { text: "Bearish (close < open)", fillStyle: downColor, strokeStyle: downColor, fontColor: t.inkSoft },
           ],
         },
       },
@@ -185,8 +197,8 @@ priceChart = new Chart(priceCanvas, {
         callbacks: {
           title: (items) => dateLabels[items[0].dataIndex],
           label: (item) => {
-            const r = rows[item.dataIndex];
-            return [`Open ${r.open.toFixed(2)}  High ${r.high.toFixed(2)}`, `Low ${r.low.toFixed(2)}  Close ${r.close.toFixed(2)}`];
+            const d = data[item.dataIndex];
+            return [`Open ${d[OPEN].toFixed(2)}  High ${d[HIGH].toFixed(2)}`, `Low ${d[LOW].toFixed(2)}  Close ${d[CLOSE].toFixed(2)}`];
           },
         },
       },
@@ -220,8 +232,8 @@ volumeChart = new Chart(volumeCanvas, {
     labels: dateLabels,
     datasets: [
       {
-        label: "Volume",
-        data: rows.map((r) => r.volume),
+        label: VOLUME,
+        data: data.map((d) => d[VOLUME]),
         backgroundColor: barColors,
         barPercentage: 0.7,
         categoryPercentage: 0.85,
@@ -252,13 +264,13 @@ volumeChart = new Chart(volumeCanvas, {
         grouped: false,
         ticks: { color: t.inkSoft, font: { size: 13 }, maxRotation: 0 },
         grid: { color: t.grid },
-        title: { display: true, text: "Trading Date", color: t.ink, font: { size: 16 } },
+        title: { display: true, text: DATE, color: t.ink, font: { size: 16 } },
         afterBuildTicks: pruneTicks,
       },
       y: {
         ticks: { color: t.inkSoft, font: { size: 13 }, callback: (v) => `${(v / 1e6).toFixed(1)}M`, maxTicksLimit: 4 },
         grid: { color: t.grid },
-        title: { display: true, text: "Volume", color: t.ink, font: { size: 14 } },
+        title: { display: true, text: VOLUME, color: t.ink, font: { size: 14 } },
         afterFit: (scale) => {
           scale.width = 76;
         },
