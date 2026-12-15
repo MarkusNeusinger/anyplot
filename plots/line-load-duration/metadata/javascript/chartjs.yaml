@@ -2,58 +2,64 @@ library: chartjs
 language: javascript
 specification_id: line-load-duration
 created: '2026-06-10T04:59:30Z'
-updated: '2026-06-10T05:18:14Z'
+updated: '2026-12-15T09:04:29Z'
 generated_by: claude-sonnet
-workflow_run: 27253934387
+workflow_run: 49502442037
 issue: 4586
-language_version: 22.22.3
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-load-duration/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-load-duration/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-load-duration/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-load-duration/javascript/chartjs/plot-dark.html
-quality_score: 91
+quality_score: 82
 review:
   strengths:
-  - 'Perfect spec compliance: all four required features (region fills, capacity dashed
-    lines, region labels, energy annotation) fully implemented'
-  - Custom afterDraw plugin with coordinate mapping, clipping, and rounded pill annotations
-    — well above basic Chart.js usage
-  - 'Intelligent legend filtering: hides fill-only datasets, exposes only the three
-    meaningful legend items'
-  - Semantic color assignment with documented rationale (green=base/stable, blue=intermediate,
-    red=peak/critical)
-  - Fully deterministic data generation producing a realistic, engineering-plausible
-    load duration curve
-  - All chrome (text, grid, annotation backgrounds) correctly uses theme tokens, giving
-    correct adaptation in both renders
+  - 'All four Notes features present: three shaded regions, two dashed capacity tiers
+    labeled with their MW values, direct region labels, and a computed total-energy
+    annotation (5,643 GWh) consistent with the area'
+  - Region label pills sit at each region's midpoint inside the fill, clear of the
+    curve and of both capacity lines, in both themes
+  - 'Region fills built idiomatically as null-gapped Chart.js datasets with fill:
+    ''origin''; legend labels.filter hides the fill-only datasets'
+  - Region boundaries, capacity values, y-limit and energy total are derived from
+    the data instead of typed constants
+  - Theme tokens threaded through every chrome element; both renders read cleanly,
+    peak region keeps the semantic matte red
   weaknesses:
-  - 'Chart area box border not removed — Chart.js default rectangular frame around
-    the plot area is visible in both renders; setting borderColor: ''transparent''
-    on the scales or chart border config would align with the style guide''s ''remove
-    top/right spines'' principle'
-  - Energy annotation text (13px) and tick labels (13px) are on the small end for
-    mobile-scaled views; bumping to 14px for both would improve readability at 400px
-    width
-  - Region fill datasets (Base Load, Intermediate Load, Peak Load) are correctly omitted
-    from the legend but their colors are never formally explained in the legend —
-    relying entirely on the pill labels; adding a brief legend entry or keeping the
-    fills with a unified label could improve standalone readability
+  - 'VQ-03 (both): legend glyphs for the two dashed capacity lines and the load curve
+    are grey-filled ellipses that do not match the line marks they explain → line
+    samples in the series'' color and dash. Likely cause: legend labels usePointStyle:
+    true with the default circle pointStyle (use pointStyle: ''line'' or drop usePointStyle).'
+  - 'VQ-07 (both): the intermediate region takes palette[2] blue #4467A3, skipping
+    lavender at position 2 with no semantic reason → follow canonical order for the
+    non-semantic region (palette[1]). Likely cause: backgroundColor rgba(t.palette[2],
+    …) and the INTERMEDIATE pill color.'
+  - 'VQ-01 (both): legend labels at 14px, below the library prompt''s 16px legend
+    reference → 16px (+2px). Likely cause: legend.labels.font.size = 14.'
+  - 'DQ-02 (both): the load curve is three straight segments with kinks exactly at
+    the region boundaries (876 points of 10 h) → generate 8,760 hourly loads and sort
+    them so the curve bends smoothly. Likely cause: the piecewise-linear formula in
+    the Data block.'
+  - 'Suggestion: a linear x scale would give round duration ticks (0, 2,000, 4,000
+    h) instead of the category-scale steps of 880 h.'
+  - 'Suggestion: label the capacity lines directly at their right end instead of only
+    in the legend.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white (#FAF8F1) — correct
-      Chrome: title "line-load-duration · javascript · chartjs · anyplot.ai" in dark ink, readable; axis labels "Duration (hours)" and "Electrical Load (MW)" with units, readable; tick labels (h-suffixed hours, MW-suffixed loads) clearly visible; legend text readable; region pill labels (PEAK, INTERMEDIATE, BASE LOAD) readable; energy annotation box "Total Annual Energy: 5,643 GWh" readable
-      Data: Three fill regions — green (#009E73/palette[0]) for base load, muted blue (#4467A3/palette[2]) for intermediate, light red (#AE3030/palette[4]) for peak; main load curve in near-black (t.ink=#1A1A17); two horizontal dashed capacity lines in green (520 MW) and red (900 MW)
+      Background: warm off-white #FAF8F1 — correct.
+      Chrome: title "line-load-duration · javascript · chartjs · anyplot.ai" in dark ink; axis titles "Duration (hours)" / "Electrical Load (MW)"; tick labels 0h…7,920h and 0–1350 MW in inkSoft; legend (Base Capacity 520 MW, Intermediate Capacity 900 MW, Hourly Load); boxed "Total Annual Energy: 5,643 GWh" upper right — all readable.
+      Data: curve in near-black falling 1200→900 (0–880h), 900→520 (to ~5,260h), 520→400 MW; fills red (peak), blue (intermediate), green #009E73 (base) at alpha 0.28; dashed red line at 900 MW and green line at 520 MW; PEAK / INTERMEDIATE / BASE LOAD pills inside fills below the curve.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black (#1A1A17) — correct
-      Chrome: title and all labels flip to light off-white (t.ink=#F0EFE8); tick labels use t.inkSoft (#B8B7B0) — all clearly readable against dark background; no dark-on-dark failures observed; annotation box text in t.ink (light) on elevated-dark (#242420) background — readable; region pill labels retain Imprint palette colors on elevated-dark pill backgrounds — readable
-      Data: colors identical to light render — green base, blue intermediate, red/crimson peak fills; main load curve is now near-white (t.ink in dark mode), providing strong contrast against dark background
+      Background: warm near-black #1A1A17 — correct.
+      Chrome: title, axis titles in light ink; ticks and legend in light inkSoft; energy box on elevated dark chip with light text; no dark-on-dark text.
+      Data: same red/blue/green fill hues and dashed-line colors as the light render; curve flips to near-white; pills on dark chips with region-colored text, readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 27
       max: 30
       items:
       - id: VQ-01
@@ -61,53 +67,54 @@ review:
         score: 7
         max: 8
         passed: true
-        comment: 'Title 22px, axis labels 16px, ticks 13px, pills 15px bold — all
-          readable in both themes. Minor: 13px annotation text slightly small for
-          mobile scaling.'
+        comment: 'Title 22px, axis titles 16px, ticks 14px, region pills 15px bold,
+          energy annotation 14px: all readable in both themes. Legend labels at 14px
+          sit below the library prompt''s 16px legend reference (defect line).'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlaps with data or other text elements. Region pills well-positioned.
+        comment: Region pills sit inside their fills below the curve, clear of the
+          curve and of both dashed capacity lines; energy box in the empty upper right.
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
         passed: true
-        comment: Dense 876-point dataset correctly uses pointRadius=0. Fill alpha=0.28
-          allows curve visibility. Lines at 1.5–2.5px are clearly visible.
+        comment: Curve (2.5px) and dashed lines (1.5px) clearly visible, pointRadius
+          0 for 876 points. Legend glyphs for the dashed capacity lines and the curve
+          are grey-filled ellipses that do not match the line marks (defect line).
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette used. Green/blue/red are CVD-distinguishable across
-          different hue families.
+        comment: Green/blue/red fills are separated by direct labels and position;
+          red-green never the sole signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed. Good proportions, right padding (40px) accommodates
-          energy annotation. No clipping.
+        comment: Canvas gate passed (3200x1800). Plot fills the canvas, balanced axis
+          titles, nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X: ''Duration (hours)'', Y: ''Electrical Load (MW)'' with units.
-          Title format correct.'
+        comment: '''Duration (hours)'' and ''Electrical Load (MW)'' with units.'
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'First dataset palette[0] (#009E73). Semantic exception: red for
-          peak (critical), blue for intermediate documented in code. Backgrounds #FAF8F1/#1A1A17
-          correct.'
+        passed: false
+        comment: 'Base = #009E73 first, peak = matte red (semantic: critical). Intermediate
+          takes palette[2] blue, skipping lavender at position 2 without a semantic
+          reason (defect line). Backgrounds correct in both themes.'
     design_excellence:
-      score: 13
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -115,25 +122,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above default (4): custom pill annotations with roundRect+clip,
-          intelligent legend filter, semantic colors with documentation, energy annotation
-          box with border. Chart area border not removed reduces polish.'
+        comment: 'Region pills in bold uppercase type colored to match their fill
+          on elevated-background chips: a typographic hierarchy beyond the style-guide
+          baseline.'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: false
-        comment: 'Good: subtle t.grid grid lines, font weight 500 for labels, 32px
-          legend point style. Missing: chart area box border not removed (Chart.js
-          default rectangular frame still visible).'
+        passed: true
+        comment: Pills placed at each region's midpoint, a fixed offset below the
+          curve so they stay inside the fill; axis borders removed. Thin seams remain
+          at the region boundaries.
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: 'Strong engineering narrative: three region fills guide eye through
-          load classification, capacity tier lines provide planning reference, total
-          energy annotation provides summary metric.'
+        passed: false
+        comment: Regions, capacity lines and energy total are what the Notes prescribe;
+          no focal point chosen beyond them.
     spec_compliance:
       score: 15
       max: 15
@@ -143,31 +149,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct load duration curve — monotonically decreasing line with
-          area fills.
+        comment: 'Load duration curve: sorted descending load against ranked hours.'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All four required features present: region fills, dashed capacity
-          lines, region labels, total energy annotation.'
+        comment: 'Notes: monotonic curve, three shaded regions, dashed capacity tiers
+          with labels (legend, with MW values), direct region labels, energy annotation.
+          C1-C5 all present.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'X: duration hours 0–8750, Y: load MW 0–1350. Peak ~1200 MW, base
-          ~400 MW as specified.'
+        comment: Load axis from 0 MW, duration axis over the whole year; marks at
+          their values.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'line-load-duration · javascript · chartjs · anyplot.ai' correct.
-          Legend shows capacity tier names with MW values.
+        comment: Title 'line-load-duration · javascript · chartjs · anyplot.ai'; fills
+          are labeled directly, lines keyed in the legend.
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -175,22 +181,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Demonstrates all aspects: sorted-descending load, three load regions,
-          capacity thresholds, total energy.'
+        comment: Peak, intermediate and base regions, capacity tiers and the energy
+          total all shown.
       - id: DQ-02
         name: Realistic Context
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: Mid-sized utility (peak 1200 MW, base 400 MW) is realistic. 5,643
-          GWh total is consistent. Neutral engineering context.
+        comment: Mid-sized utility, neutral. The curve is three straight segments
+          with kinks exactly at the region boundaries, which reads as constructed
+          rather than a sorted hourly profile (defect line).
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Y-axis max 1350 MW has 12% headroom above peak. X-axis covers full
-          year. Load values plausible for mid-sized utility.
+        comment: 'Checked: peak 1,200 MW and base 400 MW as the spec example; total
+          5,643 GWh matches the area (avg ~644 MW x 8,760 h ~ 5,641 GWh) and is computed
+          from the loads, not typed.'
     code_quality:
       score: 10
       max: 10
@@ -200,62 +208,67 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes. rgba() helper is a legitimate one-liner. Custom
-          plugin is the appropriate Chart.js pattern.
+        comment: Columns -> Data -> Plot -> Mount; short rgba helper and an inline
+          Chart.js plugin, both allowed.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: 'Fully deterministic: piecewise mathematical formula, no RNG.'
+        comment: Deterministic formula, no randomness.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports needed; Chart and tokens are globals.
+        comment: No imports; uses harness globals.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity. Clean null-value fill gap pattern, proper
-          plugin lifecycle usage. No fake UI.
+        comment: Appropriate complexity; region boundaries and capacity values derived
+          from the data.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: No filesystem calls. Harness handles output. Chart.js 4.x API used
-          correctly.
+        comment: 'Mount-node contract, animation: false, Chart.js 4 API; harness writes
+          PNG + HTML.'
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: 'Excellent: fill:origin, spanGaps:false, borderDash, pointRadius:0,
-          maintainAspectRatio:false, animation:false, legend filter function — all
-          idiomatic Chart.js 4.x.'
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: afterDraw plugin with getPixelForValue(), ctx.roundRect(), ctx.clip(),
-          usePointStyle+pointStyleWidth, mixed dataset types (fills+dashes+solid line).
+        comment: 'Region fills as null-gapped datasets with fill: ''origin'', borderDash
+          tiers, legend labels.filter to hide fill-only datasets.'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: Inline plugin afterDraw hook using scale.getPixelForValue to anchor
+          labels to data coordinates.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T09:00:16Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - layer-composition
   - custom-legend
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
-  - iteration-over-groups
   dataprep: []
   styling:
   - alpha-blending
+  - grid-styling
