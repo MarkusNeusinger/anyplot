@@ -2,66 +2,53 @@ library: chartjs
 language: javascript
 specification_id: calibration-curve
 created: '2026-09-02T14:13:12Z'
-updated: '2026-09-02T14:26:31Z'
+updated: '2026-12-15T05:50:09Z'
 generated_by: claude-sonnet
-workflow_run: 33640115163
+workflow_run: 49473449176
 issue: 2331
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/calibration-curve/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/calibration-curve/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/calibration-curve/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/calibration-curve/javascript/chartjs/plot-dark.html
-quality_score: 90
+quality_score: 85
 review:
   strengths:
-  - 'Repair directly addressed Attempt 1 feedback: a low-alpha fill (`fill: "-1"`,
-    `${t.palette[0]}33`) now shades the region between the model curve and the perfect-calibration
-    diagonal, making the miscalibration gap immediately visible on both renders'
-  - 'Grid tightened to Y-axis only (`grid: { display: false }` on X) for extra visual
-    polish, addressing the prior ''default two-axis grid'' weakness'
-  - 'Uses a genuine Chart.js-specific capability (relative dataset fill via `fill:
-    "-1"`) rather than a generic two-line chart, improving Library Mastery over Attempt
-    1'
-  - Brier score is computed correctly and surfaced directly in the legend label, satisfying
-    the spec's summary-metric requirement without cluttering the canvas
-  - Data is a realistic, verifiably-correct overconfident-classifier scenario (loan
-    default risk); the extremized predicted-probability transform produces a calibration
-    curve properly less steep than the diagonal
-  - Theme-adaptive chrome is fully correct in both renders — identical brand-green
-    (#009E73) data color, readable text, subtle theme-correct grid, warm off-white/near-black
-    backgrounds
-  - 'All font sizes explicitly set; no overlap or edge clipping in either render;
-    markers sized appropriately (pointRadius: 7) for the 10-point aggregated series'
+  - 'Theme tokens threaded through every chrome element: ink title and axis titles,
+    inkSoft ticks, grid token, readable in both renders'
+  - Chart.js dataset-relative fill shades the gap between the model curve and the
+    perfect-calibration diagonal, making miscalibration readable at a glance
+  - Brier score computed from the data and placed in the model's legend entry, so
+    it is clear which model it belongs to
+  - Straight segments (tension 0) through each bin's computed pair, with 7 px markers
+    outlined in the page color so every bin reads as a point
+  - Column-role constants and a records-based Data block; the plot reads only the
+    data, so several Y_PROB columns become several colored curves
   weaknesses:
-  - The shaded gap fill uses the same green tone regardless of direction, so it shows
-    'a miscalibration gap exists' but doesn't visually distinguish over-confidence
-    regions (curve below diagonal) from under-confidence regions (curve above diagonal)
-    — a two-tone fill or annotation would sharpen the storytelling further
-  - Design Excellence is now 'good, clearly above default' rather than fully publication-ready
-    — the legend box and layout are still fairly standard; a custom legend treatment
-    or subtle annotation of the largest-gap bin would push this further
-  - Only one distinctive Chart.js technique is used (relative fill); pairing it with
-    a second library-specific touch (e.g. per-point styling scaled by bin sample count)
-    would further raise Library Mastery
-  - Optional spec feature (histogram of predicted-probability distribution as a secondary
-    subplot) is not included — acceptable since it's explicitly optional in the spec,
-    but would round out Feature Coverage if added
+  - 'VQ-03 (both): the ''Perfect calibration'' legend glyph is a filled box (grey
+    fill in light, dark fill in dark) with a dashed border, which does not match the
+    unfilled dashed diagonal it explains → a line sample (or an unfilled box) matching
+    the dashed ink line. Likely cause: the diagonal dataset has no backgroundColor,
+    so Chart.js uses its default grey fill for the legend box; set backgroundColor
+    ''transparent'' or legend labels usePointStyle with pointStyle ''line''.'
+  - 'Suggestion: the optional histogram of predicted probabilities, as a smaller secondary
+    panel sharing the x axis, would show where predictions bunch.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (~#FAF8F1), not pure white — matches the Imprint light surface spec.
-      Chrome: Title "calibration-curve · javascript · chartjs · anyplot.ai" and both axis titles ("Mean Predicted Probability", "Fraction of Positives") render in dark ink; tick labels in a softer dark gray; subtle light horizontal gridlines on the Y-axis only (X-axis grid is disabled). Legend at bottom lists "Perfect calibration" (dashed black reference line) and "Loan default model (Brier score: 0.174)" (solid brand-green line). All text is clearly readable against the light background — no light-on-light issues.
-      Data: A dashed black diagonal (0,0)→(1,1) marks perfect calibration. A solid brand-green (#009E73) line with 7px circular markers connects 10 binned calibration points, running above the diagonal at low predicted probabilities (under-confident there) and generally below/crossing it in the mid-upper range (overconfident) — the textbook signature of an overconfident classifier. NEW in this attempt: the area between the model line and the diagonal is now filled with a low-alpha brand-green tint (`fill: "-1"`), visually quantifying the calibration gap at every bin.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'calibration-curve · javascript · chartjs · anyplot.ai' in dark ink at top center; axis titles 'Mean Predicted Probability' and 'Fraction of Positives' in ink; ticks 0-1.0 in steps of 0.2 in soft dark grey; subtle horizontal grid only; legend at bottom center. All readable.
+      Data: black dashed diagonal (0,0)-(1,1); brand-green #009E73 line with ten 7 px markers (white outline) through the bin points, above the diagonal below ~0.5 and below it above ~0.5; low-alpha green fill between curve and diagonal. Legend: 'Perfect calibration' (dashed box with grey fill) and 'Loan default model (Brier score: 0.174)'.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (~#1A1A17), not pure black — matches the Imprint dark surface spec.
-      Chrome: Same title and axis titles now render in light/off-white tones; tick labels in a lighter soft gray; the Y-axis gridlines remain subtly visible; the diagonal reference-line dash flips to white while the model line and its fill stay the identical brand green (#009E73) — confirming only chrome flipped between themes. Legend and all chrome text are clearly readable — no dark-on-dark failures.
-      Data: Same 10-point brand-green calibration curve and shaded gap-fill as the light render, confirming identical data colors across themes; the brand green remains highly visible against the dark surface.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles and legend text in light ink, ticks in light grey, grid subtle dark grey. No dark-on-dark text.
+      Data: identical #009E73 curve and markers (dark outline), dark-tinted green gap fill, diagonal flips to a white dashed line. Categorical color identical to the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -69,73 +56,76 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 22, axis titles 16, ticks 14,
-          legend 16); readable in both themes at full and mobile scale
+        comment: Fonts set explicitly (title 22, axis titles/legend 16, ticks 14 CSS
+          px at 2x); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between text, legend, or data elements
+        comment: No text collisions; legend sits clear below the x-axis title
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
         passed: true
-        comment: pointRadius 7 and borderWidth 3 well suited to a sparse 10-point
-          aggregated series
+        comment: Ten bin markers at radius 7 with a 3 px line suit the sparse curve;
+          the 'Perfect calibration' legend glyph is a filled box (grey in light) that
+          does not match the unfilled dashed line it explains (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Good contrast, CVD-safe; diagonal reference uses ink/neutral, not
-          a second hue
+        comment: 'Green curve vs neutral ink dashed diagonal: told apart by hue, lightness
+          and dash'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Balanced margins, plot area well proportioned, legend anchored near
-          plot
+        comment: Plot area fills the 3200x1800 canvas; balanced margins, nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles (probabilities are inherently unitless)
+        comment: '''Mean Predicted Probability'' / ''Fraction of Positives'' — descriptive,
+          unitless by nature'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, identical across themes; chrome fully theme-correct
-          in both renders'
+        comment: 'Model curve #009E73 in both renders; diagonal uses the ink token;
+          backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 14
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Added shaded fill between model curve and diagonal to visualize the
-          miscalibration gap; thoughtful but not yet publication-level
+        comment: Clean typography hierarchy at the style-guide baseline; nothing beyond
+          it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Grid reduced to Y-axis only; legend/layout still fairly standard
+        comment: X grid dropped and only the y grid kept, page-colored marker outlines
+          separate the points from the line and fill
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Fill communicates that a gap exists and its magnitude, but uses the
-          same tone above and below the diagonal so it doesn't visually distinguish
-          over- vs under-confidence direction
+        comment: Low-alpha fill between the curve and the diagonal (fill to dataset
+          0) makes the calibration gap the focal element; shows under-confidence at
+          low and over-confidence at high probabilities
     spec_compliance:
       score: 15
       max: 15
@@ -145,52 +135,52 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct calibration curve / reliability diagram
+        comment: 'Reliability diagram: binned points joined by straight segments'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Diagonal reference line, 10 equal-width bins, Brier score summary
-          metric all present
+        comment: Diagonal reference, 10 equal-width bins, Brier score in the model's
+          legend entry (C1-C3 met; C4 histogram not drawn, optional; C5 single model)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = mean predicted probability, Y = fraction of positives, correctly
-          mapped
+        comment: x = mean predicted probability per bin, y = fraction of positives;
+          both axes 0-1 on one scale; tension 0, no smoothing
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend labels match data including Brier score
+        comment: Title 'calibration-curve · javascript · chartjs · anyplot.ai'; legend
+          names the diagonal and the model with its Brier score
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Shows the overconfidence pattern clearly across the full probability
-          range; optional histogram subplot / multi-model comparison omitted
+        comment: Curve departs from the diagonal on both sides (under-confident low,
+          over-confident high), showing the plot type's reading
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Loan default risk scoring is a realistic, neutral, comprehensible
-          scenario
+        comment: Loan default risk model — neutral, plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Brier score (0.174) and bin values are consistent with a moderately
-          overconfident classifier
+        comment: 3000 samples in the spec's 500-10000 range; Brier 0.174 computed
+          from the data, plausible for this noise level; no Check values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -200,34 +190,36 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear imports -> data -> chart, no functions/classes
+        comment: 'Top to bottom: columns, Data block, binning, chart; only the LCG
+          and iterator arrows'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG (seed = 42) for deterministic pseudo-randomness
+        comment: Fixed-seed LCG (seed 42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports; only the global Chart is used
+        comment: No imports; only the Chart global and tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriately concise, no fake UI or over-engineering
+        comment: Short written-out binning and Brier score, appropriate as Chart.js
+          has no statistics helpers
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Mounts canvas into #container, animation: false, current Chart.js
-          4 API'
+        comment: 'Canvas into #container, responsive, maintainAspectRatio false, animation
+          false; Chart.js 4 API'
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -235,23 +227,31 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Correct linear-scale line chart usage with proper scale/title/legend
-          config
+        comment: Datasets carry the data on linear x/y scales; per-dataset point styling,
+          borderDash and legend/title plugins configured idiomatically
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: 'Uses Chart.js''s relative dataset fill (`fill: "-1"`) to shade between
-          two series — a real library-specific technique, though the only one used'
+        passed: false
+        comment: Chart.js dataset-relative fill (fill to dataset 0) shades the gap
+          between curve and diagonal
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T05:47:19Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
+  - iteration-over-groups
   dataprep:
   - binning
   styling:
   - alpha-blending
+  - edge-highlighting
+  - grid-styling
