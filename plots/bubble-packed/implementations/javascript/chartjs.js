@@ -1,7 +1,7 @@
 // anyplot.ai
 // bubble-packed: Basic Packed Bubble Chart
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: pending | Updated: 2026-12-15
+// Quality: 86/100 | Updated: 2026-12-15
 
 //# anyplot-orientation: square
 
