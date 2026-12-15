@@ -1,49 +1,55 @@
 // anyplot.ai
 // line-stepwise: Step Line Plot
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 89/100 | Created: 2026-09-05
-
+// Library: Highcharts | Node
+// License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
+// Quality: pending | Created: 2026-09-05
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ---------------------------------------
-// Active instance count of an autoscaling web-server cluster, sampled every
-// 20 minutes. The group only resizes on the hour, so within an hour the
+// Columns: set these to your data's column names
+const HOUR = "Hour of Day";  // role: x
+const INSTANCES = "Active Server Instances";  // role: y
+
+// Data: active instance count of an autoscaling web-server cluster, sampled
+// every 20 minutes. The group only resizes on the hour, so within an hour the
 // three samples repeat the same count until the next scaling decision.
 const hourlyInstances = [
   3, 3, 2, 2, 2, 2, 3, 4, 6, 8, 10, 12,
   13, 14, 14, 13, 12, 10, 8, 6, 5, 4, 4, 3,
 ];
 const samplesPerHour = 3;
-const peakValue = Math.max(...hourlyInstances);
-const peakHour = hourlyInstances.indexOf(peakValue);
+const data = hourlyInstances.flatMap((value, hour) =>
+  Array.from({ length: samplesPerHour }, (_, sample) => ({
+    [HOUR]: hour + sample / samplesPerHour,
+    [INSTANCES]: value,
+  })),
+);
 
-const data = [];
-let previousValue = null;
-for (let hour = 0; hour < hourlyInstances.length; hour += 1) {
-  const value = hourlyInstances[hour];
-  const isStepChange = value !== previousValue;
-  for (let sample = 0; sample < samplesPerHour; sample += 1) {
-    const point = { x: hour + sample / samplesPerHour, y: value };
-    // Mark the instant the autoscaler actually resizes the group, so the
-    // discrete step change (not a smooth ramp) reads at a glance.
-    if (isStepChange && sample === 0) {
-      point.marker = { enabled: true, radius: 4, fillColor: t.palette[0] };
-    }
-    if (hour === peakHour && sample === 0) {
-      point.dataLabels = {
-        enabled: true,
-        format: "Peak: {y} instances",
-        style: { color: t.ink, fontSize: "14px", fontWeight: "600", textOutline: "none" },
-        y: -16,
-      };
-    }
-    data.push(point);
+// Plot: reads only data and the constants above
+const xs = data.map((d) => d[HOUR]);
+const ys = data.map((d) => d[INSTANCES]);
+const peakValue = Math.max(...ys);
+const peakX = xs[ys.indexOf(peakValue)];
+
+const points = data.map((d, i) => {
+  const point = { x: d[HOUR], y: d[INSTANCES] };
+  // Mark the instant the value changes, so the discrete step change (not a
+  // smooth ramp) reads at a glance.
+  if (i === 0 || d[INSTANCES] !== ys[i - 1]) {
+    point.marker = { enabled: true, radius: 4, fillColor: t.palette[0] };
   }
-  previousValue = value;
-}
+  if (d[HOUR] === peakX) {
+    point.dataLabels = {
+      enabled: true,
+      format: "Peak: {y} instances",
+      style: { color: t.ink, fontSize: "14px", fontWeight: "600", textOutline: "none" },
+      y: -16,
+    };
+  }
+  return point;
+});
 
-// --- Chart -----------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "area",
     backgroundColor: "transparent",
@@ -57,30 +63,27 @@ Highcharts.chart("container", {
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
   xAxis: {
-    title: { text: "Hour of Day", style: { color: t.inkSoft, fontSize: "16px" } },
+    title: { text: HOUR, style: { color: t.inkSoft, fontSize: "16px" } },
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     gridLineColor: t.grid,
-    min: 0,
-    max: 24,
+    min: Math.min(...xs),
+    max: Math.ceil(Math.max(...xs)) + 1,
     tickInterval: 4,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
   },
   yAxis: {
-    title: { text: "Active Server Instances", style: { color: t.inkSoft, fontSize: "16px" } },
+    title: { text: INSTANCES, style: { color: t.inkSoft, fontSize: "16px" } },
     gridLineColor: t.grid,
     min: 0,
-    max: 18,
+    max: Math.ceil((peakValue * 1.25) / 2) * 2,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
   },
   legend: { enabled: false },
   plotOptions: {
     series: { animation: false },
-    // Highcharts' post-alignment step: the new count takes effect exactly at
-    // the hour it starts, matching the autoscaler's actual resize instant.
-    // A low-opacity fill under the step line adds visual hierarchy beyond a
-    // bare line, and per-point markers/dataLabels above call out the
-    // discrete change points and the peak instance count.
+    // Post-alignment step: the new count takes effect exactly at the hour it
+    // starts, matching the autoscaler's actual resize instant.
     area: {
       step: "right",
       lineWidth: 2.5,
@@ -89,5 +92,5 @@ Highcharts.chart("container", {
       dataLabels: { enabled: false },
     },
   },
-  series: [{ name: "Active Instances", data, color: t.palette[0] }],
+  series: [{ name: INSTANCES, data: points, color: t.palette[0] }],
 });
