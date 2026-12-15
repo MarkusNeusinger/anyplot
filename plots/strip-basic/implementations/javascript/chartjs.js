@@ -1,7 +1,7 @@
 // anyplot.ai
 // strip-basic: Basic Strip Plot
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-15
+// Quality: 86/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -72,7 +72,7 @@ const meanLineDatasets = categories.map((label, i) => {
   const groupValues = data.filter((d) => d[GROUP] === label).map((d) => d[RESPONSE]);
   const mean = groupValues.reduce((a, b) => a + b, 0) / groupValues.length;
   return {
-    label: `${label} mean`,
+    label: "Group mean",
     type: "line",
     order: 1,
     data: [
@@ -106,7 +106,15 @@ new Chart(canvas, {
         font: { size: 26 },
         padding: { bottom: 24 },
       },
-      legend: { display: false },
+      legend: {
+        position: "top",
+        labels: {
+          color: t.ink,
+          font: { size: 16 },
+          // one key for the dashed mean lines; the strips are already named on the x axis
+          filter: (item) => item.datasetIndex === 0,
+        },
+      },
     },
     scales: {
       x: {
