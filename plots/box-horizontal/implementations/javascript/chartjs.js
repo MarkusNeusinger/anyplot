@@ -6,7 +6,7 @@
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
-// --- Deterministic PRNG (LCG) + Box-Muller normal sampling ------------------
+// Deterministic PRNG (LCG) + Box-Muller normal sampling
 let seed = 7;
 function lcg() {
   seed = (seed * 1664525 + 1013904223) % 4294967296;
@@ -15,20 +15,20 @@ function lcg() {
 function randNormal(mean, sd) {
   const u1 = Math.max(lcg(), 1e-9);
   const u2 = lcg();
-  const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-  return mean + z * sd;
+  return mean + Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2) * sd;
 }
 function quantile(sorted, q) {
   const pos = (sorted.length - 1) * q;
   const base = Math.floor(pos);
-  const rest = pos - base;
-  return sorted[base + 1] !== undefined
-    ? sorted[base] + rest * (sorted[base + 1] - sorted[base])
-    : sorted[base];
+  const next = sorted[base + 1] !== undefined ? sorted[base + 1] : sorted[base];
+  return sorted[base] + (pos - base) * (next - sorted[base]);
 }
 
-// --- Data: API response-time distributions by endpoint (long labels ------
-// benefit from the horizontal orientation, per the spec's rationale) -------
+// Columns: set these to your data's column names
+const ENDPOINT = "Endpoint"; // role: categories
+const RESPONSE = "Response Time (ms)"; // role: values
+
+// Data: API response times by endpoint, one object per request
 const endpointSpecs = [
   { label: "User Authentication API", mean: 45, sd: 8, n: 60 },
   { label: "Notification Dispatch Queue", mean: 60, sd: 12, n: 70 },
@@ -37,45 +37,45 @@ const endpointSpecs = [
   { label: "Image Upload Handler", mean: 210, sd: 40, n: 50 },
   { label: "Legacy Report Generation", mean: 380, sd: 60, n: 45 },
 ];
+const data = endpointSpecs.flatMap((spec) =>
+  Array.from({ length: spec.n }, () => ({
+    [ENDPOINT]: spec.label,
+    [RESPONSE]: Math.max(1, randNormal(spec.mean, spec.sd)),
+  }))
+);
 
-let endpoints = endpointSpecs.map((spec) => {
-  const times = Array.from({ length: spec.n }, () =>
-    Math.max(1, randNormal(spec.mean, spec.sd))
-  ).sort((a, b) => a - b);
+// Plot: box statistics per category, sorted by median (fastest first)
+const endpoints = [...new Set(data.map((d) => d[ENDPOINT]))]
+  .map((label) => {
+    const times = data
+      .filter((d) => d[ENDPOINT] === label && d[RESPONSE] != null)
+      .map((d) => d[RESPONSE])
+      .sort((a, b) => a - b);
+    const q1 = quantile(times, 0.25);
+    const q3 = quantile(times, 0.75);
+    const lowerFence = q1 - 1.5 * (q3 - q1);
+    const upperFence = q3 + 1.5 * (q3 - q1);
+    const inRange = times.filter((v) => v >= lowerFence && v <= upperFence);
+    return {
+      label,
+      q1,
+      median: quantile(times, 0.5),
+      q3,
+      whiskerMin: inRange[0],
+      whiskerMax: inRange[inRange.length - 1],
+      outliers: times.filter((v) => v < lowerFence || v > upperFence),
+    };
+  })
+  .sort((a, b) => a.median - b.median);
 
-  const q1 = quantile(times, 0.25);
-  const median = quantile(times, 0.5);
-  const q3 = quantile(times, 0.75);
-  const iqr = q3 - q1;
-  const lowerFence = q1 - 1.5 * iqr;
-  const upperFence = q3 + 1.5 * iqr;
+const allValues = endpoints.flatMap((e) => [e.whiskerMin, e.whiskerMax, ...e.outliers]);
+const dataMin = Math.min(...allValues);
+const dataMax = Math.max(...allValues);
+const pad = (dataMax - dataMin) * 0.05;
+const xMin = Math.max(0, Math.floor((dataMin - pad) / 20) * 20);
+const xMax = Math.ceil((dataMax + pad) / 20) * 20;
 
-  const inRange = times.filter((v) => v >= lowerFence && v <= upperFence);
-  const outliers = times.filter((v) => v < lowerFence || v > upperFence);
-
-  return {
-    label: spec.label,
-    q1,
-    median,
-    q3,
-    whiskerMin: inRange[0],
-    whiskerMax: inRange[inRange.length - 1],
-    outliers,
-  };
-});
-
-// Sort by median (ascending) so the fastest endpoint reads first, top to bottom.
-endpoints = endpoints.sort((a, b) => a.median - b.median);
-
-const allRangeValues = endpoints.flatMap((e) => [
-  e.whiskerMin,
-  e.whiskerMax,
-  ...e.outliers,
-]);
-const dataMax = Math.max(...allRangeValues);
-const xMax = Math.ceil((dataMax * 1.08) / 20) * 20;
-
-// --- Custom plugin: whiskers, caps, median line, outlier points ------------
+// Whiskers, caps, median line and outlier points drawn over the floating bars
 const boxPlotExtras = {
   id: "boxPlotExtras",
   afterDatasetsDraw(chart) {
@@ -89,32 +89,28 @@ const boxPlotExtras = {
       const bar = meta.data[i];
       if (!bar) return;
       const centerY = bar.y;
-      const capHalf = bar.height * 0.3;
+      const capHalf = bar.height * 0.4;
       const xWhiskerMin = xScale.getPixelForValue(ep.whiskerMin);
       const xWhiskerMax = xScale.getPixelForValue(ep.whiskerMax);
       const xQ1 = xScale.getPixelForValue(ep.q1);
       const xQ3 = xScale.getPixelForValue(ep.q3);
       const xMedian = xScale.getPixelForValue(ep.median);
 
-      // Whiskers
+      // Whiskers and caps
       ctx.strokeStyle = t.ink;
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 2.5;
       ctx.beginPath();
       ctx.moveTo(xWhiskerMin, centerY);
       ctx.lineTo(xQ1, centerY);
       ctx.moveTo(xQ3, centerY);
       ctx.lineTo(xWhiskerMax, centerY);
-      ctx.stroke();
-
-      // Whisker caps
-      ctx.beginPath();
       ctx.moveTo(xWhiskerMin, centerY - capHalf);
       ctx.lineTo(xWhiskerMin, centerY + capHalf);
       ctx.moveTo(xWhiskerMax, centerY - capHalf);
       ctx.lineTo(xWhiskerMax, centerY + capHalf);
       ctx.stroke();
 
-      // Median line — page-bg stroke for contrast against the saturated fill
+      // Median line in the page color for contrast against the saturated fill
       ctx.strokeStyle = t.pageBg;
       ctx.lineWidth = 3;
       ctx.beginPath();
@@ -123,12 +119,10 @@ const boxPlotExtras = {
       ctx.stroke();
 
       // Outliers
-      const color = t.palette[i % t.palette.length];
       ep.outliers.forEach((value) => {
-        const x = xScale.getPixelForValue(value);
         ctx.beginPath();
-        ctx.arc(x, centerY, 6, 0, Math.PI * 2);
-        ctx.fillStyle = color;
+        ctx.arc(xScale.getPixelForValue(value), centerY, 6, 0, Math.PI * 2);
+        ctx.fillStyle = t.palette[i];
         ctx.fill();
         ctx.lineWidth = 1.5;
         ctx.strokeStyle = t.pageBg;
@@ -140,11 +134,10 @@ const boxPlotExtras = {
   },
 };
 
-// --- Mount -------------------------------------------------------------------
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Chart: horizontal floating bars for Q1-Q3, custom plugin for the rest -
+// Horizontal floating bars (Q1 to Q3), the plugin draws the rest
 new Chart(canvas, {
   type: "bar",
   data: {
@@ -153,7 +146,7 @@ new Chart(canvas, {
       {
         label: "Interquartile range",
         data: endpoints.map((e) => [e.q1, e.q3]),
-        backgroundColor: endpoints.map((_, i) => t.palette[i % t.palette.length]),
+        backgroundColor: endpoints.map((_, i) => t.palette[i]),
         borderColor: t.ink,
         borderWidth: 2,
         borderRadius: 4,
@@ -179,19 +172,14 @@ new Chart(canvas, {
     },
     scales: {
       x: {
-        min: 0,
+        min: xMin,
         max: xMax,
-        title: {
-          display: true,
-          text: "Response Time (ms)",
-          color: t.ink,
-          font: { size: 16 },
-        },
+        title: { display: true, text: RESPONSE, color: t.ink, font: { size: 16 } },
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { color: t.grid },
       },
       y: {
-        title: { display: true, text: "Endpoint", color: t.ink, font: { size: 16 } },
+        title: { display: true, text: ENDPOINT, color: t.ink, font: { size: 16 } },
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { display: false },
       },
