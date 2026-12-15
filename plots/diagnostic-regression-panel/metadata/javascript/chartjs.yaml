@@ -12,119 +12,123 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/diagnosti
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/diagnostic-regression-panel/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/diagnostic-regression-panel/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/diagnostic-regression-panel/javascript/chartjs/plot-dark.html
-quality_score: 90
+quality_score: 85
 review:
   strengths:
-  - Correct, from-scratch implementations of Cook's distance, leverage/hat-values,
-    standardized residuals, LOWESS smoothing, and the Q-Q probit transform — real
-    statistical rigor within Chart.js's constraints.
-  - 'Thoughtful semantic color use: amber for Cook''s-distance warning contours, theme-adaptive
-    ink for reference lines, keeping the categorical green reserved for actual data.'
-  - 'The influential-point labeling (#3, #10, #119) ties all four panels into one
-    coherent diagnostic story, exactly matching the spec''s intent.'
-  - Both themes are fully readable with pixel-identical data colors — clean theme-adaptation
-    work.
+  - Statistically correct from-scratch leverage, standardized residuals, Cook's distance,
+    probit Q-Q quantiles and tricube LOWESS, all computed from an OLS fit
+  - 'Idiomatic Chart.js composition: scatter datasets with showLine overlays carry
+    the points, smoothers, reference lines and contours, one Chart per grid cell'
+  - 'Edge-aware afterDatasetsDraw label plugin keeps #10, #3 and #119 labeled in every
+    panel'
+  - Theme tokens threaded through every element; both renders fully readable with
+    identical data colors
   weaknesses:
-  - In the Normal Q-Q panel, the "#119" label overlaps its own data marker (trailing
-    digit partially obscured) in both renders — nudge the label-avoidance logic to
-    also offset when a label's own point sits directly on the placement line, or increase
-    the offset slightly for points near the panel corner.
-  - Visual refinement stays close to Chart.js defaults beyond the theme/color work;
-    could differentiate further (e.g., slightly larger gaps between panels, or subtler
-    gridlines) for extra polish.
+  - 'VQ-02 (both): in Normal Q-Q the "#119" label sits on the neighbouring point at
+    about (2.03, 2.4), whose marker covers the label''s trailing digits → label clear
+    of the marks by at least 4 px. Likely cause: labelPlugin''s fixed (+12, -16) px
+    offset and no halo behind the text.'
+  - 'SC-02 (both): in Residuals vs Leverage the D=1.0 Cook''s contour is not visible
+    — the leverage axis ends at 0.08, before that contour leaves the clip line — yet
+    a "D=1.0" label floats in the top-right corner with no curve → the D=1.0 contour
+    drawn and identifiable by its label (spec: contours identifiable by their level).
+    Likely cause: leverageAxisMax = max leverage × 1.35 ignores where the D=1.0 contour
+    starts.'
+  - 'Suggestion: slightly larger gaps between the panels would separate the four charts
+    more clearly.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Shared title "diagnostic-regression-panel · javascript · chartjs · anyplot.ai" in bold dark ink at top; 4 panel titles ("Residuals vs Fitted", "Normal Q-Q", "Scale-Location", "Residuals vs Leverage") in dark ink; axis titles and tick labels dark/soft-dark, all clearly legible against the cream background; grid lines subtle light gray.
-      Data: Green (#009E73) scatter markers with page-bg-colored borders in all 4 panels; lavender (palette[1]) LOWESS smoother lines in panels 1 and 3; black dashed zero/45-degree reference lines in panels 1 and 2; amber dashed Cook's-distance contours (D=0.5, D=1.0) in panel 4; top-3 influential points (#3, #10, #119) labeled in dark text across every panel.
+      Background: warm off-white #FAF8F1.
+      Chrome: bold dark figure title in the mandated format, four dark panel titles, ink axis titles, soft-ink ticks, subtle grid; all readable.
+      Data: #009E73 points with page-colored outline in all four panels; lavender LOWESS curves in panels 1 and 3; black dashed zero and 45° lines; in Residuals vs Leverage (x 0-0.08) only the dashed amber D=0.5 contour is visible, mirrored above and below zero, with labels D=0.5 and D=1.0 in the top-right corner, the D=1.0 label without any visible curve; #10, #3, #119 labeled in every panel, #3 and #10 close but separate; in Normal Q-Q the #119 label sits on a neighbouring point that covers its trailing digits.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Same title/panel-title/axis-label/tick-label structure, now rendered in light ink (title/labels) and soft-light ink (ticks); grid lines subtle light-on-dark. No dark-on-dark failures observed — all text clearly readable.
-      Data: Colors identical to the light render — green markers, lavender LOWESS lines, amber contour lines, dashed reference lines all match pixel-for-pixel; only chrome (background, text, grid) flipped as required.
+      Background: warm near-black #1A1A17.
+      Chrome: light ink titles and axis titles, soft light ticks, subtle grid; no dark-on-dark text.
+      Data: data colors identical to the light render; reference lines flip to light ink; same orphan D=1.0 label and #119 overlap.
       Legibility verdict: PASS
-
-    Minor note (both renders): the "#119" point label in the Normal Q-Q panel sits close enough to its own marker that the marker overlaps the trailing digit — a small VQ-02 deduction, not a legibility failure of chrome text.
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All fonts explicitly sized, fully readable in both themes; clean
-          hierarchy from 30px main title down to 15px ticks
+        comment: Explicit sizes (30 px figure title, 24 px panel titles, 17 px axis
+          titles, 15 px ticks, 20 px bold point labels); all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 5
         max: 6
         passed: true
-        comment: '"#119" label overlaps its own marker in the Normal Q-Q panel (both
-          renders)'
+        comment: 'In Normal Q-Q the #119 label sits on a neighbouring point at about
+          (2.03, 2.4), which covers its trailing digits (defect line)'
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Marker size appropriate for n=120; some overlap in denser clusters,
-          mitigated by page-bg-colored point borders
+        comment: 120 points at radius 7 with page-colored outline stay distinguishable;
+          smoothers 3.5 px, reference and contour lines clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green data contrasts well on both surfaces; amber used sparingly,
-          not as sole signal
+        comment: Green points, lavender smoothers, amber contours and ink reference
+          lines separate by hue and lightness; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas is the right call for a symmetric 2x2 panel; no clipping
-          or overflow
+        comment: Square canvas suits the 2x2 grid; panels fill it evenly, nothing
+          clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Precise statistical axis labels matching spec vocabulary
+        comment: Precise statistical axis titles (Fitted values, Residuals, Standardized
+          residuals, √|Standardized residuals|, Leverage, Theoretical quantiles)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73; lavender for LOWESS; amber semantic anchor
-          for Cook''s-D contours; ink/neutral for reference lines; both renders theme-correct'
+        comment: 'Points #009E73, smoothers palette[1], contours amber, references
+          ink; #FAF8F1 / #1A1A17 backgrounds; data colors identical across themes'
     design_excellence:
-      score: 15
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Semantically-correct color assignment plus a custom label-avoidance
-          plugin — above generic defaults
+        comment: Clear four-level type hierarchy and semantic role colors (ink references,
+          amber influence contours, lavender smoothers) beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Clean grid and whitespace; stays close to Chart.js defaults otherwise
+        comment: Haloed, edge-aware point labels and dashed vs solid contour weights;
+          tight panel gaps
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Same influential observations traced across all four panels, giving
-          the composite a coherent narrative
+        comment: Amber contours flag the influence zone as a warning layer; otherwise
+          the labeled points are what the Notes prescribe
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -132,26 +136,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct 2x2 regression-diagnostic panel replicating R's plot(lm)
+        comment: Correct 2x2 regression diagnostic panel in the style of R's plot(lm)
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Zero-line + LOWESS, Q-Q 45-degree line, scale-location LOWESS, Cook's-distance
-          contours, top-3 influential labels — all present
+        comment: 'All features present except a visible D=1.0 contour: the x-axis
+          ends at 0.08 before that contour enters the plot, yet its label is drawn
+          (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Correct x/y per panel with sensible headroom
+        comment: Each panel maps the right variables; Q-Q points at computed probit
+          quantiles; marks at their data values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format exactly; legend correctly omitted
+        comment: Title in the mandated format; no legend needed, panels titled and
+          contours labeled directly
     data_quality:
       score: 15
       max: 15
@@ -161,20 +168,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Encodes non-linearity, heteroscedasticity, high-leverage points,
-          high-influence outliers, and near-normal residuals
+        comment: Shows curvature, heteroscedasticity, heavy upper tail, high-leverage
+          points and influential outliers
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Generic, neutral regression-diagnostic scenario
+        comment: Neutral textbook regression-diagnostic scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Sensible axis ranges and magnitudes for a textbook diagnostic
+        comment: Leverage values (~0.01-0.06), std residuals within ±5 and Cook's
+          distance formula D = r²h/((1-h)p) computed, not placed
     code_quality:
       score: 10
       max: 10
@@ -184,33 +192,36 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Helper functions are justified reuse across 4 near-identical panels
+        comment: Top to bottom; probit/LOWESS/contour are math helpers, labelPlugin
+          is a Chart.js plugin object, baseOptions a short shared-chrome helper
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic seeded LCG
+        comment: Seeded LCG (42) with Box-Muller; deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; only browser globals
+        comment: No imports; only harness globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake interactivity
+        comment: 'Written-out LOWESS and probit are fine: Chart.js has no statistics
+          helpers'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation disabled, no filesystem calls
+        comment: Mount-node contract, responsive, maintainAspectRatio false, animation
+          false
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -218,14 +229,25 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Idiomatic scatter+showLine overlay pattern with shared options factory
+        comment: Scatter datasets with showLine overlays for smoothers/references/contours;
+          one Chart per grid cell; per-chart inline plugins
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: Custom afterDatasetsDraw plugin with edge-avoidance label placement
+        passed: false
+        comment: afterDatasetsDraw plugin hook with chartArea-aware label flipping
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  last_kept:
+    pr: 21945
+    code: regression
+    note: '#21945 was kept because the review found it worse than the live version
+      here: "#3" and "#10" point labels now overlap: the #3 halo covers the # of #10
+      (Residuals vs Leverage panel, both renders); "#3" label halo now clips the bottom
+      of the "#10" label (previously separate) (Normal Q-Q panel, upper right, both
+      renders). Keep these as the live version has them.'
 impl_tags:
   dependencies: []
   techniques:
