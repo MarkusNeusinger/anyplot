@@ -10,24 +10,31 @@ const HOUR = "Duration (hours)"; // role: hour
 const LOAD = "Electrical Load (MW)"; // role: load_mw
 
 // Data
-const POINTS = 876; // deterministic synthetic annual load profile: 876 × 10 h = 8,760 h/year
-const data = Array.from({ length: POINTS }, (_, i) => {
-  const r = i / (POINTS - 1); // normalized 0–1
-  let mw;
-  if (r < 0.1) {
-    mw = 1200 - 300 * (r / 0.1); // Peak:         1200 → 900 MW
-  } else if (r < 0.6) {
-    mw = 900 - 380 * ((r - 0.1) / 0.5); // Intermediate:  900 → 520 MW
-  } else {
-    mw = 520 - 120 * ((r - 0.6) / 0.4); // Base:          520 → 400 MW
-  }
-  return { [HOUR]: i * 10, [LOAD]: Math.round(mw) };
+const HOURS_PER_YEAR = 8760;
+let seed = 20240615; // fixed-seed LCG: the profile is the same on every render
+const rand = () => {
+  seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+  return seed / 4294967296;
+};
+// Synthetic hourly load for one year: seasonal + daily cycle + weather noise
+const raw = Array.from({ length: HOURS_PER_YEAR }, (_, h) => {
+  const seasonal = Math.cos((2 * Math.PI * (h / 24 - 15)) / 365); // winter peak
+  const daily = Math.sin((2 * Math.PI * ((h % 24) - 9)) / 24); // evening peak
+  const noise = rand() + rand() + rand() - 1.5;
+  return 0.5 * seasonal + 0.35 * daily + 0.3 * noise;
 });
+const rawMin = Math.min(...raw);
+const rawMax = Math.max(...raw);
+// Rescale to a 400–1,200 MW utility, then rank from the highest load to the lowest
+const ranked = raw
+  .map((v) => Math.round(400 + (800 * (v - rawMin)) / (rawMax - rawMin)))
+  .sort((a, b) => b - a);
+const data = ranked.map((mw, i) => ({ [HOUR]: i, [LOAD]: mw }));
 
 // Plot
 const N = data.length;
 const hours = data.map((d) => d[HOUR]);
-const stepHours = N > 1 ? hours[1] - hours[0] : 10; // hours each point stands for
+const stepHours = N > 1 ? hours[1] - hours[0] : 1; // hours each point stands for
 const loads = data.map((d) => d[LOAD]);
 const peakLoad = Math.max(...loads);
 
@@ -83,7 +90,7 @@ new Chart(canvas, {
       {
         label: "Intermediate Load",
         data: fillInter,
-        backgroundColor: rgba(t.palette[2], 0.28),
+        backgroundColor: rgba(t.palette[1], 0.28),
         borderColor: "transparent",
         borderWidth: 0,
         fill: "origin",
@@ -131,7 +138,7 @@ new Chart(canvas, {
         borderWidth: 2.5,
         pointRadius: 0,
         fill: false,
-        tension: 0.25,
+        tension: 0,
       },
     ],
   },
@@ -151,10 +158,11 @@ new Chart(canvas, {
         display: true,
         labels: {
           color: t.inkSoft,
-          font: { size: 14 },
+          font: { size: 16 },
           // Show only capacity lines + main load curve; hide fill-only datasets
           filter: (item) => item.datasetIndex >= 3,
           usePointStyle: true,
+          pointStyle: "line",
           pointStyleWidth: 32,
           padding: 22,
         },
@@ -173,7 +181,7 @@ new Chart(canvas, {
           color: t.inkSoft,
           font: { size: 14 },
           maxTicksLimit: 10,
-          callback: (val, idx) => `${(hours[idx] ?? val).toLocaleString("en-US")}h`,
+          callback: (val) => `${(hours[val] ?? val).toLocaleString("en-US")}h`,
         },
         grid: { color: t.grid },
         border: { display: false },
@@ -228,7 +236,7 @@ new Chart(canvas, {
         const mid = (a, b) => Math.round((a + b) / 2);
         const regions = [
           { text: "PEAK",         idx: mid(0, PEAK_END),       color: t.palette[4] },
-          { text: "INTERMEDIATE", idx: mid(PEAK_END, INTER_END), color: t.palette[2] },
+          { text: "INTERMEDIATE", idx: mid(PEAK_END, INTER_END), color: t.palette[1] },
           { text: "BASE LOAD",    idx: mid(INTER_END, N - 1),  color: t.palette[0] },
         ];
 
@@ -239,7 +247,7 @@ new Chart(canvas, {
         regions.forEach(({ text, idx, color }) => {
           // Category scale uses indices (0–875), not raw hour values
           const px = xScale.getPixelForValue(idx);
-          const py = yScale.getPixelForValue(loads[idx] - peakLoad * 0.09);
+          const py = yScale.getPixelForValue(loads[idx] - peakLoad * 0.2);
           const m = ctx.measureText(text);
           const padX = 10;
           const bw = m.width + padX * 2;
