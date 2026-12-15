@@ -100,6 +100,10 @@ Highcharts.chart("container", {
   },
   xAxis: {
     categories: groups,
+    title: {
+      text: GROUP,
+      style: { color: t.inkSoft, fontSize: "16px" },
+    },
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
