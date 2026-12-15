@@ -1,27 +1,10 @@
 // anyplot.ai
 // line-stock-comparison: Stock Price Comparison Chart
 // Library: highcharts 12.6.0 | JavaScript 22.23.2
+// License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
 // Quality: 90/100 | Created: 2026-08-26
 
 const t = window.ANYPLOT_TOKENS;
-
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Three clean-energy stocks plus a sector benchmark index, one trading year
-// (2024), rebased to 100 at the first date so relative performance is
-// directly comparable regardless of starting price.
-
-const MS_PER_DAY = 86400000;
-
-function tradingDays(year, count) {
-  const days = [];
-  let cursor = Date.UTC(year, 0, 2);
-  while (days.length < count) {
-    const weekday = new Date(cursor).getUTCDay();
-    if (weekday !== 0 && weekday !== 6) days.push(cursor);
-    cursor += MS_PER_DAY;
-  }
-  return days;
-}
 
 function makeLcg(seed) {
   let state = seed >>> 0;
@@ -31,62 +14,75 @@ function makeLcg(seed) {
   };
 }
 
-function priceWalk(seed, start, drift, volatility, n) {
-  const rng = makeLcg(seed);
-  const prices = [start];
-  for (let i = 1; i < n; i++) {
-    const shock = (rng() - 0.5) * 2 * volatility;
-    prices.push(prices[i - 1] * (1 + drift + shock));
-  }
-  return prices;
-}
+// Constants
+const BASE = 100; // rebased starting level
 
-const dates = tradingDays(2024, 252);
+// Columns: set these to your data's column names
+const DAY = "Trading Date"; // role: date
+const SYMBOL = "Symbol"; // role: symbol
+const PRICE = "Closing Price (USD)"; // role: price
 
+// Data: replace this block with your own records, one object per row.
+// Three clean-energy stocks plus a sector benchmark index, one trading year of
+// deterministic seeded random walks (fictional, 252 trading days from 2024-01-02).
+const tradingDays = Array.from({ length: 252 * 7 / 5 + 7 }, (_, i) => Date.UTC(2024, 0, 2) + i * 86400000)
+  .filter((ms) => ![0, 6].includes(new Date(ms).getUTCDay()))
+  .slice(0, 252)
+  .map((ms) => new Date(ms).toISOString().slice(0, 10));
 const stocks = [
-  { name: "Solaris Power (SOLR)", ticker: "SOLR", seed: 11, start: 42, drift: 0.0009, vol: 0.018 },
-  { name: "Windfield Energy (WNDF)", ticker: "WNDF", seed: 23, start: 58, drift: 0.0004, vol: 0.022 },
-  { name: "HydroGen Corp (HYDR)", ticker: "HYDR", seed: 37, start: 76, drift: -0.0003, vol: 0.02 },
-  { name: "Clean Energy Index (XCEI)", ticker: "XCEI", seed: 51, start: 100, drift: 0.0003, vol: 0.009 },
+  { ticker: "SOLR", seed: 11, start: 42, drift: 0.0009, vol: 0.018 },
+  { ticker: "WNDF", seed: 23, start: 58, drift: 0.0004, vol: 0.022 },
+  { ticker: "HYDR", seed: 37, start: 76, drift: -0.0003, vol: 0.02 },
+  { ticker: "XCEI", seed: 51, start: 100, drift: 0.0003, vol: 0.009 },
 ];
-
-const rebasedPrices = stocks.map((s) => {
-  const prices = priceWalk(s.seed, s.start, s.drift, s.vol, dates.length);
-  const basePrice = prices[0];
-  return prices.map((p) => (p / basePrice) * 100);
+const data = stocks.flatMap((s) => {
+  const rng = makeLcg(s.seed);
+  let price = s.start;
+  return tradingDays.map((day, i) => {
+    if (i > 0) price *= 1 + s.drift + (rng() - 0.5) * 2 * s.vol;
+    return { [DAY]: day, [SYMBOL]: s.ticker, [PRICE]: price };
+  });
 });
 
-// Storytelling: locate the trading day where SOLR and WNDF diverge the most
-// and shade that window via core-Highcharts xAxis.plotBands (no annotations
-// module needed) — computed from the data, not hardcoded, so the highlight
-// stays correct if the walk parameters above change.
+// Plot: rebase each symbol to 100 at its first date
+const symbols = [...new Set(data.map((d) => d[SYMBOL]))];
+const rebased = symbols.map((sym) => {
+  const rows = data.filter((d) => d[SYMBOL] === sym && d[PRICE] != null);
+  const base = rows[0][PRICE];
+  return {
+    symbol: sym,
+        points: rows.map((d) => [new Date(d[DAY]).getTime(), (d[PRICE] / base) * BASE]),
+  };
+});
+
+// Storytelling: shade the window where the first two stocks diverge the most
+// (core xAxis.plotBands), computed from the data rather than hardcoded.
 let peakIdx = 0;
 let peakGap = -Infinity;
-for (let i = 0; i < dates.length; i++) {
-  const gap = Math.abs(rebasedPrices[0][i] - rebasedPrices[1][i]);
+rebased[0].points.forEach((p, i) => {
+  const gap = Math.abs(p[1] - (rebased[1]?.points[i]?.[1] ?? p[1]));
   if (gap > peakGap) {
     peakGap = gap;
     peakIdx = i;
   }
-}
+});
+const lastIdx = rebased[0].points.length - 1;
 const divergenceBand = {
-  from: dates[Math.max(0, peakIdx - 6)],
-  to: dates[Math.min(dates.length - 1, peakIdx + 6)],
+  from: rebased[0].points[Math.max(0, peakIdx - 6)][0],
+  to: rebased[0].points[Math.min(lastIdx, peakIdx + 6)][0],
 };
 
-const series = stocks.map((s, i) => {
-  const values = rebasedPrices[i];
-  const isBenchmark = i === stocks.length - 1;
-  const data = values.map((y, idx) => {
-    if (idx !== values.length - 1) return [dates[idx], y];
-    // Connector-style end label so each line's final ranking reads at a
-    // glance without cross-referencing the legend below the plot.
+const series = rebased.map((r, i) => {
+  const isBenchmark = i === rebased.length - 1 && rebased.length > 1;
+  const points = r.points.map(([x, y], idx) => {
+    if (idx !== r.points.length - 1) return [x, y];
+    // Connector-style end label so each line's final ranking reads at a glance.
     return {
-      x: dates[idx],
+      x,
       y,
       dataLabels: {
         enabled: true,
-        format: s.ticker,
+        format: r.symbol,
         align: "left",
         x: 8,
         verticalAlign: "middle",
@@ -100,18 +96,18 @@ const series = stocks.map((s, i) => {
     };
   });
   return {
-    name: s.name,
-    data,
+    name: r.symbol,
+    data: points,
     lineWidth: isBenchmark ? 2 : 2.75,
     dashStyle: isBenchmark ? "Dash" : "Solid",
-    // Benchmark recedes behind the individual stocks so the dashed line
-    // doesn't compete for attention at small (mobile-preview) sizes.
+    // Benchmark recedes behind the individual stocks.
     zIndex: isBenchmark ? 1 : 2,
   };
 });
 
 // --- Chart -------------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "line",
     backgroundColor: "transparent",
@@ -131,7 +127,7 @@ Highcharts.chart("container", {
     tickColor: t.inkSoft,
     gridLineColor: t.grid,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
-    title: { text: "Trading Date (2024)", style: { color: t.inkSoft, fontSize: "16px" } },
+    title: { text: DAY, style: { color: t.inkSoft, fontSize: "16px" } },
     plotBands: [
       {
         from: divergenceBand.from,
@@ -155,7 +151,7 @@ Highcharts.chart("container", {
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
     plotLines: [
       {
-        value: 100,
+        value: BASE,
         color: t.inkSoft,
         dashStyle: "Dash",
         width: 1.5,
