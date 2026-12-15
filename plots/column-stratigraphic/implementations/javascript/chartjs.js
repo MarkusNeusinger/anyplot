@@ -150,7 +150,7 @@ const datasets = layers.map((l) => ({
   borderWidth: 1.6,
   borderSkipped: false,
   categoryPercentage: 0.92,
-  barPercentage: 0.34,
+  barPercentage: 0.5,
 }));
 
 // --- Plugin: formation / age / thickness labels, unconformity --------------
@@ -244,6 +244,7 @@ new Chart(canvas, {
             LITHOS.map((l) => ({
               text: l.label,
               fillStyle: patterns[l.key],
+              fontColor: INK,
               strokeStyle: INK,
               lineWidth: 1.4,
             })),
