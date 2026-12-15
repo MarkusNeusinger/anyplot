@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: heatmap-periodic-table
 created: '2026-06-15T05:34:22Z'
-updated: '2026-12-15T07:53:26Z'
+updated: '2026-12-15T08:00:44Z'
 generated_by: claude-sonnet
-workflow_run: 49490674724
+workflow_run: 49492244521
 issue: 8659
 language_version: 22.23.5
 library_version: 4.6.1
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-p
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-periodic-table/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-periodic-table/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-periodic-table/javascript/chartjs/plot-dark.html
-quality_score: 85
+quality_score: 88
 review:
   strengths:
   - The scatter dataset with pointStyle 'rect' carries all 118 elements as data, so
@@ -28,27 +28,24 @@ review:
   - Group and period numbers placed through native scale ticks (afterBuildTicks/afterFit)
     instead of hand-drawn text
   weaknesses:
-  - 'VQ-05 (both): the table, f-block and colorbar fill only the middle of the square
-    canvas, leaving empty bands of about 410 px above the title and about 380 px below
-    the colorbar title on the 2400 px canvas → move the title near the top edge and
-    let the table grow, or take the landscape canvas that fits the wide table (about
-    −700 px of empty height). Likely cause: the square orientation with layout.padding
-    top 212 / bottom 297 around a table whose width caps the tile size.'
+  - 'Suggestion: the lanthanide/actinide value range (1.10–1.50) sits in a narrow
+    band of the ramp; a property with wider f-block spread would show more contrast
+    there.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, square 2400x2400 canvas.
-      Chrome: title 'heatmap-periodic-table · javascript · chartjs · anyplot.ai' in dark ink, inkSoft subtitle explaining grey tiles, group numbers 1–18 above and period numbers 1–7 left, Ln/An row labels, colorbar ticks 1.0–3.5 with end labels '0.70 (Fr)' and '3.98 (F)' and title 'Electronegativity (Pauling scale)'. All readable. Large empty bands above the title and below the colorbar.
-      Data: 118 square tiles on the imprint_seq fields ramp, pale mint (alkali metals) → brand green → deep blue (N, O) → dark violet (F); null tiles (noble gases He–Ar, superheavies, Pm/Eu/Tb/Yb, Bk–Lr) in warm grey #D4D1CA; group-3 gaps of periods 6/7 hold * and ** tiles. Text on tiles switches dark on pale tiles, light on deep blue/violet tiles.
+      Background: warm off-white #FAF8F1, landscape 3200x1800 canvas.
+      Chrome: title 'heatmap-periodic-table · javascript · chartjs · anyplot.ai' in dark ink near the top, inkSoft subtitle explaining the grey tiles, group numbers 1–18 above and period numbers 1–7 left, Ln/An row labels, colorbar ticks 1.0–3.5 with end labels '0.70 (Fr)' and '3.98 (F)' and title 'Electronegativity (Pauling scale)'. All readable. Table, f-block and colorbar fill the canvas with even margins.
+      Data: 118 equal square tiles on the imprint_seq fields ramp, pale mint (alkali metals) → brand green → deep blue (N, O) → dark violet (F); null tiles (noble gases He–Ar, superheavies Rf–Og, Pm/Eu/Tb/Yb, Bk–Lr) in warm grey #D4D1CA; group-3 gaps of periods 6/7 hold * and ** tiles. Tile text dark on pale tiles, light on deep blue/violet tiles.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, subtitle, group/period numbers, Ln/An and colorbar labels in light ink tones; no dark-on-dark text.
-      Data: the same layout on the dark fields ramp, dark olive (Fr, Cs) → brand green → pale blue/lavender (F); null tiles in dark grey #2C2C29, clearly apart from the olive low end by hue. Tile text light on olive/green tiles, dark on the pale high end (N, O, F, Cl). Colorbar matches the tiles.
+      Data: same layout on the dark fields ramp, dark olive (Fr, Cs) → brand green → pale blue/lavender (F); null tiles in dark grey #2C2C29, apart from the olive low end by hue. Tile text light on olive/green tiles, dark on the pale high end (N, O, F, Cl). Colorbar matches the tiles.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -57,8 +54,9 @@ review:
         max: 8
         passed: true
         comment: Title 24 px, subtitle 15 px, group/period ticks 14 px, colorbar labels
-          14-16 px (CSS); tile text scales with the tile; all text readable in both
-          themes, tile text switches dark/light with tile luminance
+          14-16 px (CSS); tile text scales with the tile (symbol bold ~31 px, number
+          ~18 px, value ~16 px); all readable in both themes, tile text switches dark/light
+          by contrast
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -71,39 +69,38 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 118 equal square tiles plus two group-3 marker tiles, clearly visible;
-          greyed null tiles distinct in both themes
+        comment: 118 equal square tiles plus the two group-3 marker tiles clearly
+          visible; greyed null tiles distinct in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Ramp varies in lightness and hue; per-tile text picked by WCAG contrast;
-          no red-green signal
+        comment: Ramp varies strongly in lightness as well as hue; per-tile text chosen
+          by WCAG contrast; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 2
+        score: 4
         max: 4
         passed: true
-        comment: Table and colorbar sit in the middle of the square canvas with empty
-          bands of about 410 px above the title and about 380 px below the colorbar
-          title (defect line)
+        comment: 'Landscape canvas fits the wide table: title near the top, table,
+          f-block and colorbar fill the height and width with even margins'
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
         comment: Colorbar titled 'Electronegativity (Pauling scale)'; group and period
-          numbers on the axes
+          numbers on the axes; subtitle explains the scale
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 't.seqFields used for tiles and colorbar: pale mint→green→blue→violet
+        comment: 't.seqFields for tiles and colorbar: pale mint→green→blue→violet
           on light, dark olive→green→pale blue on dark; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -116,7 +113,7 @@ review:
           symbol > value > atomic number'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
         comment: Colorbar spans exactly the table width; Ln/An row labels aligned
@@ -127,7 +124,7 @@ review:
         max: 6
         passed: true
         comment: Colorbar end labels name the extremes (0.70 Fr, 3.98 F) so the trend
-          toward F reads at once
+          toward fluorine reads at once
     spec_compliance:
       score: 15
       max: 15
@@ -143,22 +140,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and A-good-version bullets met: 18×7 layout, detached
-          f-block rows with gap at group 3, square tiles, symbol/number/value, luminance-switched
-          text, sequential map, labeled colorbar, greyed null tiles'
+        comment: 'All Notes and A-good-version bullets met (C1-C5): 18x7 layout, detached
+          f-block rows with group-3 gap, equal square tiles with gaps, symbol/number/value,
+          luminance-switched text, sequential map, labeled colorbar, greyed null tiles'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Every element at its group and period; colorbar ticks every 0.5 readable
+        comment: Every element at its group and period; tile size fixed by the layout;
+          colorbar ticks every 0.5 readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title in the mandated format; single color scale explained by the
-          colorbar; no legend needed
+          colorbar; no legend needed (N/A)
     data_quality:
       score: 15
       max: 15
@@ -175,14 +173,14 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Real Pauling electronegativity values for 118 elements
+        comment: Real Pauling electronegativity values for all 118 elements
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked F 3.98, Fr 0.70, Cs 0.79, O 3.44, Cl 3.16 against Pauling
-          values: correct; colorbar ends read 0.70 and 3.98'
+        comment: 'Checked F 3.98, Fr 0.70, Cs 0.79, O 3.44, Cl 3.16, Au 2.54 against
+          Pauling values: correct; colorbar ends read 0.70 and 3.98'
     code_quality:
       score: 10
       max: 10
@@ -212,7 +210,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; nothing written out that Chart.js computes
+        comment: Appropriate complexity; color interpolation and contrast are short
+          helpers Chart.js does not provide
       - id: CQ-05
         name: Output & API
         score: 1
@@ -228,30 +227,31 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: The scatter dataset with pointStyle 'rect' carries every element
-          as data; native title and subtitle plugins and scale afterBuildTicks/afterFit
-          hooks place group and period labels
+        comment: Scatter dataset with pointStyle 'rect' carries every element as data;
+          native title and subtitle plugins; scale afterBuildTicks/afterFit hooks
+          place group and period labels
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Rect point style sized to the grid step and scale afterFit/afterBuildTicks
-          callbacks are Chart.js idioms used beyond the prompt's template
+        comment: Rect point style sized to the grid step and per-point backgroundColor
+          arrays, an inline plugin hooked at afterDatasetsDraw for tile text, beyond
+          the prompt's template
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T07:49:40Z'
+  rendered_at: '2026-12-15T07:57:32Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - annotations
-  - manual-ticks
   - html-export
   patterns: []
   dataprep:
   - normalization
+  - interpolation
   styling:
-  - custom-colormap
   - minimal-chrome
+  - publication-ready
