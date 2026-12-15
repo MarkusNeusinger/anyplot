@@ -1,7 +1,7 @@
 // anyplot.ai
 // bar-feature-importance: Feature Importance Bar Chart
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 87/100 | Updated: 2026-12-15
+// Quality: 88/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -114,8 +114,8 @@ new Chart(canvas, {
     scales: {
       x: {
         beginAtZero: true,
-        max: maxValue * 1.18,
-        ticks: { color: t.inkSoft, font: { size: 14 } },
+        max: Math.ceil(maxValue / 0.05) * 0.05,
+        ticks: { color: t.inkSoft, font: { size: 14 }, stepSize: 0.05 },
         grid: { color: t.grid },
         title: { display: true, text: IMPORTANCE, color: t.ink, font: { size: 18 } },
         border: { color: t.inkSoft },
