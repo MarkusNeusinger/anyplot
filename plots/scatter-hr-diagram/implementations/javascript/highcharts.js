@@ -1,11 +1,44 @@
 // anyplot.ai
 // scatter-hr-diagram: Hertzsprung-Russell Diagram
 // Library: highcharts 12.6.0 | JavaScript 22.23.2
+// License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
 // Quality: 88/100 | Created: 2026-08-26
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Deterministic PRNG (LCG, fixed seed) -----------------------------------
+// Spectral classes, hot to cool. Imprint has no true "orange"/"white" hue, so
+// only the two strongest conventions (hot O/B = blue, cool M = red) keep their
+// semantic match; the mid-range classes take distinguishable Imprint members.
+// Every class is spelled out in the legend, so the mapping reads as a key.
+const SPECTRAL_COLORS = {
+  O: "#2ABCCD",
+  B: "#4467A3",
+  A: "#C475FD",
+  F: "#BD8233",
+  G: "#009E73",
+  K: "#954477",
+  M: "#AE3030",
+};
+// Lower temperature bound (K) of each class, hot to cool
+const SPECTRAL_MIN = [
+  ["O", 30000],
+  ["B", 10000],
+  ["A", 7500],
+  ["F", 6000],
+  ["G", 5200],
+  ["K", 3700],
+  ["M", 0],
+];
+// Marker shape per region, in order of appearance in the data
+const SHAPES = [
+  { symbol: "circle", radius: 5 },
+  { symbol: "diamond", radius: 7 },
+  { symbol: "triangle", radius: 8 },
+  { symbol: "square", radius: 5 },
+  { symbol: "triangle-down", radius: 8 },
+];
+
+// Deterministic PRNG (LCG, fixed seed) — the browser has no seeded random
 let seed = 42;
 function rand() {
   seed = (seed * 1103515245 + 12345) & 0x7fffffff;
@@ -17,100 +50,126 @@ function gauss(mean, std) {
   return mean + std * Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
 }
 
-// --- Spectral classification (temperature -> letter, boundary in Kelvin) ---
-// Imprint has no true "orange"/"white" hues, so only the two strongest,
-// unambiguous conventions (hot O/B = blue, cool M = red) get their semantic
-// match; the mid-range classes take distinguishable Imprint members instead
-// of an invented custom hex — see prompts/default-style-guide.md "Semantic
-// exception". Every class is spelled out in the legend, so the mapping reads
-// as a key, not a literal color claim.
-const SPECTRAL_BOUNDARIES = [
-  { letter: "O", min: 30000, color: "#2ABCCD" },
-  { letter: "B", min: 10000, color: "#4467A3" },
-  { letter: "A", min: 7500, color: "#C475FD" },
-  { letter: "F", min: 6000, color: "#BD8233" },
-  { letter: "G", min: 5200, color: "#009E73" },
-  { letter: "K", min: 3700, color: "#954477" },
-  { letter: "M", min: 0, color: "#AE3030" },
-];
-function spectralClass(temperature) {
-  return SPECTRAL_BOUNDARIES.find((b) => temperature >= b.min);
+// Columns: set these to your data's column names
+const TEMPERATURE = "Surface Temperature (K)"; // role: temperature
+const LUMINOSITY = "Luminosity (L☉, log scale)"; // role: luminosity
+const SPECTRAL = "Spectral type"; // role: spectral_type
+const STAR = "Star"; // role: star_name
+const REGION = "Region"; // role: region
+const SUN_NAME = "Sun"; // the one star drawn as the reference marker
+const SUN_REGION = "Sun (reference)";
+
+// Data: replace this block with your own records, one object per row
+const data = [];
+function addStar(region, prefix, i, temperature, luminosity) {
+  const spectral = SPECTRAL_MIN.find(([, min]) => temperature >= min)[0];
+  data.push({
+    [TEMPERATURE]: temperature,
+    [LUMINOSITY]: luminosity,
+    [SPECTRAL]: spectral,
+    [STAR]: `${prefix}-${i + 1}`,
+    [REGION]: region,
+  });
 }
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Main sequence: log-spread temperatures, luminosity follows the empirical
-// mass-luminosity relation (L ~ T^5.3, calibrated so the Sun sits on the curve).
-function starPoint(temperature, luminosity, name) {
-  const spectral = spectralClass(temperature);
-  return {
-    x: temperature,
-    y: luminosity,
-    color: spectral.color,
-    spectral_type: spectral.letter,
-    star_name: name,
-  };
-}
-
-const mainSequence = [];
+// Main sequence: luminosity follows the mass-luminosity relation
+// (L ~ T^5.3, calibrated so the Sun sits on the curve); skewed cool.
 for (let i = 0; i < 220; i++) {
-  const logT = gauss(3.72, 0.28); // ~3000-30000 K, skewed cool (M dwarfs dominate)
+  const logT = gauss(3.72, 0.28);
   const temperature = Math.min(33000, Math.max(2800, Math.pow(10, logT)));
-  const baseLum = Math.pow(temperature / 5778, 5.3);
-  const luminosity = baseLum * Math.pow(10, gauss(0, 0.15));
-  mainSequence.push(starPoint(temperature, luminosity, `MS-${i + 1}`));
+  const luminosity = Math.pow(temperature / 5778, 5.3) * Math.pow(10, gauss(0, 0.15));
+  addStar("Main sequence", "MS", i, temperature, luminosity);
 }
-
 // Red giants: cool, but 10-1000x solar luminosity.
-const redGiants = [];
 for (let i = 0; i < 38; i++) {
   const temperature = Math.max(3200, Math.min(5200, gauss(4300, 500)));
-  const luminosity = Math.pow(10, gauss(1.8, 0.35));
-  redGiants.push(starPoint(temperature, luminosity, `RG-${i + 1}`));
+  addStar("Red giants", "RG", i, temperature, Math.pow(10, gauss(1.8, 0.35)));
 }
-
 // Supergiants: wide temperature range, extreme luminosity.
-const supergiants = [];
 for (let i = 0; i < 16; i++) {
   const temperature = Math.max(3000, Math.min(28000, gauss(8000, 5500)));
-  const luminosity = Math.pow(10, gauss(4.7, 0.4));
-  supergiants.push(starPoint(temperature, luminosity, `SG-${i + 1}`));
+  addStar("Supergiants", "SG", i, temperature, Math.pow(10, gauss(4.7, 0.4)));
 }
-
 // White dwarfs: hot but tiny, so faint.
-const whiteDwarfs = [];
 for (let i = 0; i < 26; i++) {
   const temperature = Math.max(6000, Math.min(38000, gauss(15000, 6000)));
-  const luminosity = Math.pow(10, gauss(-2.7, 0.4));
-  whiteDwarfs.push(starPoint(temperature, luminosity, `WD-${i + 1}`));
+  addStar("White dwarfs", "WD", i, temperature, Math.pow(10, gauss(-2.7, 0.4)));
 }
+// The Sun: 5778 K, 1 L☉
+data.push({
+  [TEMPERATURE]: 5778,
+  [LUMINOSITY]: 1.0,
+  [SPECTRAL]: "G",
+  [STAR]: SUN_NAME,
+  [REGION]: SUN_REGION,
+});
 
-const sun = {
-  ...starPoint(5778, 1.0, "Sun"),
-  marker: { symbol: "circle", radius: 9, lineWidth: 2, lineColor: t.ink },
-  dataLabels: {
-    enabled: true,
-    format: "☉ Sun",
-    align: "left",
-    x: 12,
-    y: 4,
-    style: { color: t.ink, fontSize: "14px", fontWeight: "600", textOutline: "none" },
-  },
-};
+// Plot: reads only data and the constants above
+const spectralOrder = SPECTRAL_MIN.map(([letter]) => letter);
+const spectralTypes = [...new Set(data.map((d) => d[SPECTRAL]))].sort(
+  (a, b) => (spectralOrder.indexOf(a) + 1 || 99) - (spectralOrder.indexOf(b) + 1 || 99),
+);
+const spectralColor = (type) =>
+  SPECTRAL_COLORS[type] ?? t.palette[spectralTypes.indexOf(type) % t.palette.length];
 
-// Legend-only entries: one swatch per spectral class so hue (temperature
-// class) reads independently from marker shape (region), which is encoded
-// per-series below.
-const spectralLegend = SPECTRAL_BOUNDARIES.map((s) => ({
-  name: s.letter,
-  color: s.color,
+const toPoint = (d) => ({
+  x: d[TEMPERATURE],
+  y: d[LUMINOSITY],
+  color: spectralColor(d[SPECTRAL]),
+  spectral_type: d[SPECTRAL],
+  star_name: d[STAR],
+});
+
+// A log axis cannot place a missing or non-positive value
+const plottable = data.filter((d) => d[TEMPERATURE] > 0 && d[LUMINOSITY] > 0);
+const stars = plottable.filter((d) => d[STAR] !== SUN_NAME);
+const sunRows = plottable.filter((d) => d[STAR] === SUN_NAME);
+const regions = [...new Set(stars.map((d) => d[REGION]))];
+const temps = plottable.map((d) => d[TEMPERATURE]);
+const lums = plottable.map((d) => d[LUMINOSITY]);
+
+const regionSeries = regions.map((region, i) => ({
+  name: region,
+  color: t.inkSoft,
+  data: stars.filter((d) => d[REGION] === region).map(toPoint),
+  marker: SHAPES[i % SHAPES.length],
+}));
+
+const sunSeries = sunRows.length
+  ? [
+      {
+        name: sunRows[0][REGION],
+        color: t.inkSoft,
+        data: sunRows.map((d) => ({
+          ...toPoint(d),
+          marker: { symbol: "circle", radius: 9, lineWidth: 2, lineColor: t.ink },
+          dataLabels: {
+            enabled: true,
+            format: "☉ Sun",
+            align: "left",
+            x: 12,
+            y: 4,
+            style: { color: t.ink, fontSize: "14px", fontWeight: "600", textOutline: "none" },
+          },
+        })),
+        marker: { symbol: "circle", radius: 9 },
+      },
+    ]
+  : [];
+
+// Legend-only entries: one swatch per spectral class drawn, so hue (class)
+// reads independently from marker shape (region).
+const spectralLegend = spectralTypes.map((type) => ({
+  name: type,
+  color: spectralColor(type),
   data: [],
   marker: { symbol: "circle", radius: 6 },
   enableMouseTracking: false,
   showInLegend: true,
 }));
 
-// --- Chart -------------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "scatter",
     backgroundColor: "transparent",
@@ -127,80 +186,39 @@ Highcharts.chart("container", {
     style: { color: t.inkSoft, fontSize: "14px" },
   },
   xAxis: {
-    title: {
-      text: "Surface Temperature (K)",
-      style: { color: t.inkSoft, fontSize: "16px" },
-    },
+    title: { text: TEMPERATURE, style: { color: t.inkSoft, fontSize: "16px" } },
     type: "logarithmic",
     reversed: true,
-    min: 2800,
-    max: 33000,
+    min: Math.min(...temps),
+    max: Math.max(...temps) * 1.17,
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     gridLineColor: t.grid,
+    gridLineWidth: 1,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
   },
   yAxis: {
-    title: {
-      text: "Luminosity (L☉, log scale)",
-      style: { color: t.inkSoft, fontSize: "16px" },
-    },
+    title: { text: LUMINOSITY, style: { color: t.inkSoft, fontSize: "16px" } },
     type: "logarithmic",
-    min: 0.00005,
-    max: 300000,
+    min: Math.min(...lums) / 2,
+    max: Math.max(...lums) * 2,
     gridLineColor: t.grid,
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
   },
   legend: {
-    title: {
-      text: "Region (shape)      Spectral type (color)",
-      style: { color: t.inkSoft, fontSize: "13px" },
-    },
     itemStyle: { color: t.inkSoft, fontSize: "14px" },
     itemHoverStyle: { color: t.ink },
   },
   tooltip: {
     pointFormat: "{point.star_name} ({point.spectral_type})<br/>T: {point.x:.0f} K<br/>L: {point.y:.4f} L☉",
   },
-  // Region series keep one neutral swatch (chrome, not data) since shape
-  // already encodes region; per-point `color` (set in starPoint) carries the
-  // spectral-type hue instead, so the two channels never compete.
-  colors: [t.inkSoft, t.inkSoft, t.inkSoft, t.inkSoft, t.inkSoft],
   plotOptions: {
     series: {
       animation: false,
       marker: { lineWidth: 0.5, lineColor: t.pageBg },
     },
   },
-  series: [
-    {
-      name: "Main sequence",
-      data: mainSequence,
-      marker: { symbol: "circle", radius: 5 },
-    },
-    {
-      name: "Red giants",
-      data: redGiants,
-      marker: { symbol: "diamond", radius: 7 },
-    },
-    {
-      name: "Supergiants",
-      data: supergiants,
-      marker: { symbol: "triangle", radius: 8 },
-    },
-    {
-      name: "White dwarfs",
-      data: whiteDwarfs,
-      marker: { symbol: "square", radius: 5 },
-    },
-    {
-      name: "Sun (reference)",
-      data: [sun],
-      marker: { symbol: "circle", radius: 9 },
-      showInLegend: true,
-    },
-    ...spectralLegend,
-  ],
+  series: [...regionSeries, ...sunSeries, ...spectralLegend],
 });
