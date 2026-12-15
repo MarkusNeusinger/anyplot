@@ -1,7 +1,7 @@
 // anyplot.ai
 // subplot-grid: Subplot Grid Layout
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-15
+// Quality: 89/100 | Updated: 2026-12-15
 
 //# anyplot-orientation: landscape
 
@@ -60,7 +60,7 @@ const maxReturn = Math.max(...returns);
 const binWidth = (maxReturn - minReturn) / numBins;
 const binCounts = new Array(numBins).fill(0);
 const binLabels = Array.from({ length: numBins }, (_, i) =>
-  (minReturn + i * binWidth).toFixed(1)
+  `${(minReturn + i * binWidth).toFixed(1)} to ${(minReturn + (i + 1) * binWidth).toFixed(1)}`
 );
 returns.forEach((r) => {
   const idx = Math.min(numBins - 1, Math.max(0, Math.floor((r - minReturn) / binWidth)));
@@ -125,11 +125,11 @@ function makeCell() {
 // so the two time-series panels line up for direct comparison.
 const sharedDayTicks = {
   color: t.inkSoft,
-  font: { size: 11 },
+  font: { size: 13 },
   autoSkip: false,
   callback: (_value, index) => (index % 10 === 0 ? dayLabels[index] : null),
 };
-const sharedDayTitle = { display: true, text: DAY, color: t.inkSoft, font: { size: 12 } };
+const sharedDayTitle = { display: true, text: DAY, color: t.inkSoft, font: { size: 14 } };
 
 const commonTitle = (text) => ({
   display: true,
@@ -138,8 +138,8 @@ const commonTitle = (text) => ({
   font: { size: 17, weight: "600" },
   padding: { bottom: 10 },
 });
-const axisTicks = { color: t.inkSoft, font: { size: 11 } };
-const axisTitle = (text) => ({ display: true, text, color: t.inkSoft, font: { size: 12 } });
+const axisTicks = { color: t.inkSoft, font: { size: 13 } };
+const axisTitle = (text) => ({ display: true, text, color: t.inkSoft, font: { size: 14 } });
 
 // Panel 1: closing price (line)
 new Chart(makeCell(), {
@@ -238,9 +238,9 @@ new Chart(makeCell(), {
         onClick: () => {},
         labels: {
           color: t.inkSoft,
-          font: { size: 11 },
-          boxWidth: 10,
-          boxHeight: 10,
+          font: { size: 13 },
+          boxWidth: 12,
+          boxHeight: 12,
           generateLabels: () => [
             { text: "Gain (≥0%)", fillStyle: t.palette[0], strokeStyle: t.palette[0], fontColor: t.inkSoft },
             { text: "Loss (<0%)", fillStyle: t.palette[4], strokeStyle: t.palette[4], fontColor: t.inkSoft },

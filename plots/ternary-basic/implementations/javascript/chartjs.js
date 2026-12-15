@@ -1,47 +1,62 @@
 // anyplot.ai
 // ternary-basic: Basic Ternary Plot
-// Library: chartjs 4.4.7 | JavaScript 22.23.1
-// Quality: 92/100 | Created: 2026-08-04
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-15
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
+// Columns: set these to your data's column names
+const SAND = "Sand";  // role: component_a
+const SILT = "Silt";  // role: component_b
+const CLAY = "Clay";  // role: component_c
+
+// Data: replace this block with your own records, one object per row.
 // Soil texture samples (sand / silt / clay %, each triplet sums to 100) drawn
 // from four notional field sites so the cloud shows realistic clustering
 // rather than a uniform smear across the simplex.
-let seed = 42;
-function rand() {
-  seed = (seed * 1664525 + 1013904223) % 4294967296;
-  return seed / 4294967296;
-}
-function gaussian() {
-  const u1 = Math.max(rand(), 1e-6);
-  const u2 = rand();
-  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-}
+const data = (() => {
+  let seed = 42;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) % 4294967296;
+    return seed / 4294967296;
+  };
+  const gaussian = () => {
+    const u1 = Math.max(rand(), 1e-6);
+    const u2 = rand();
+    return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+  };
+  const sites = [
+    [65, 25, 10],
+    [40, 40, 20],
+    [15, 55, 30],
+    [30, 30, 40],
+  ];
+  const rows = [];
+  sites.forEach(([sand0, silt0, clay0]) => {
+    for (let i = 0; i < 21; i++) {
+      const sand = Math.max(2, sand0 + gaussian() * 7);
+      const silt = Math.max(2, silt0 + gaussian() * 7);
+      const clay = Math.max(2, clay0 + gaussian() * 7);
+      const total = sand + silt + clay;
+      rows.push({
+        [SAND]: (sand / total) * 100,
+        [SILT]: (silt / total) * 100,
+        [CLAY]: (clay / total) * 100,
+      });
+    }
+  });
+  return rows;
+})();
 
-const SITES = [
-  { sand: 65, silt: 25, clay: 10 },
-  { sand: 40, silt: 40, clay: 20 },
-  { sand: 15, silt: 55, clay: 30 },
-  { sand: 30, silt: 30, clay: 40 },
-];
-
-const samples = [];
-SITES.forEach((site) => {
-  for (let i = 0; i < 21; i++) {
-    const sand = Math.max(2, site.sand + gaussian() * 7);
-    const silt = Math.max(2, site.silt + gaussian() * 7);
-    const clay = Math.max(2, site.clay + gaussian() * 7);
-    const total = sand + silt + clay;
-    samples.push({
-      sand: (sand / total) * 100,
-      silt: (silt / total) * 100,
-      clay: (clay / total) * 100,
-    });
-  }
-});
+// Plot
+// Rows with a missing component cannot be placed; shares are renormalised to 1.
+const samples = data
+  .filter((d) => d[SAND] != null && d[SILT] != null && d[CLAY] != null)
+  .map((d) => {
+    const total = d[SAND] + d[SILT] + d[CLAY];
+    return { sand: d[SAND] / total, silt: d[SILT] / total, clay: d[CLAY] / total };
+  });
 
 // --- Ternary <-> Cartesian projection ---------------------------------------
 // Equilateral triangle: sand at (0,0), silt at (1,0), clay at (0.5, sqrt(3)/2).
@@ -119,10 +134,10 @@ const ternaryFramePlugin = {
     ctx.fillStyle = t.ink;
     ctx.textAlign = "center";
     ctx.textBaseline = "top";
-    ctx.fillText("Sand", toPx(VERTEX_SAND), toPy(VERTEX_SAND) + 26);
-    ctx.fillText("Silt", toPx(VERTEX_SILT), toPy(VERTEX_SILT) + 26);
+    ctx.fillText(SAND, toPx(VERTEX_SAND), toPy(VERTEX_SAND) + 26);
+    ctx.fillText(SILT, toPx(VERTEX_SILT), toPy(VERTEX_SILT) + 26);
     ctx.textBaseline = "bottom";
-    ctx.fillText("Clay", toPx(VERTEX_CLAY), toPy(VERTEX_CLAY) - 14);
+    ctx.fillText(CLAY, toPx(VERTEX_CLAY), toPy(VERTEX_CLAY) - 14);
     ctx.restore();
   },
 };
@@ -138,7 +153,7 @@ new Chart(canvas, {
     datasets: [
       {
         label: "Soil sample",
-        data: samples.map((s) => ternaryToXY(s.sand / 100, s.silt / 100, s.clay / 100)),
+        data: samples.map((s) => ternaryToXY(s.sand, s.silt, s.clay)),
         backgroundColor: t.palette[0],
         borderColor: t.pageBg,
         borderWidth: 1.5,
@@ -167,7 +182,7 @@ new Chart(canvas, {
           title: () => "",
           label: (ctx) => {
             const s = samples[ctx.dataIndex];
-            return `Sand ${s.sand.toFixed(1)}% · Silt ${s.silt.toFixed(1)}% · Clay ${s.clay.toFixed(1)}%`;
+            return `${SAND} ${(s.sand * 100).toFixed(1)}% · ${SILT} ${(s.silt * 100).toFixed(1)}% · ${CLAY} ${(s.clay * 100).toFixed(1)}%`;
           },
         },
       },

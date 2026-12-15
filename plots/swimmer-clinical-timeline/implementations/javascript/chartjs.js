@@ -1,168 +1,145 @@
 // anyplot.ai
 // swimmer-clinical-timeline: Swimmer Plot for Clinical Trial Timelines
-// Library: chartjs 4.4.7 | JavaScript 22.22.3
-// Quality: 88/100 | Created: 2026-06-08
-
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-15
+//# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data ---
-const rawPatients = [
-  { id: "PT-01", duration: 52, group: "A", ongoing: true,  events: [{t:8,type:"PR"},{t:18,type:"CR"}] },
-  { id: "PT-02", duration: 48, group: "A", ongoing: false, events: [{t:6,type:"PR"},{t:36,type:"PD"}] },
-  { id: "PT-03", duration: 45, group: "A", ongoing: true,  events: [{t:10,type:"PR"}] },
-  { id: "PT-04", duration: 41, group: "A", ongoing: false, events: [{t:8,type:"PR"},{t:16,type:"CR"},{t:38,type:"AE"}] },
-  { id: "PT-05", duration: 38, group: "A", ongoing: false, events: [{t:12,type:"PR"},{t:30,type:"PD"}] },
-  { id: "PT-06", duration: 35, group: "A", ongoing: false, events: [{t:6,type:"AE"},{t:20,type:"PR"}] },
-  { id: "PT-07", duration: 28, group: "A", ongoing: false, events: [{t:10,type:"PD"}] },
-  { id: "PT-08", duration: 24, group: "A", ongoing: false, events: [{t:8,type:"PR"},{t:20,type:"PD"}] },
-  { id: "PT-09", duration: 20, group: "A", ongoing: false, events: [{t:6,type:"AE"},{t:14,type:"PD"}] },
-  { id: "PT-10", duration: 18, group: "A", ongoing: false, events: [{t:4,type:"PD"}] },
-  { id: "PT-11", duration: 14, group: "A", ongoing: false, events: [{t:8,type:"AE"},{t:12,type:"PD"}] },
-  { id: "PT-12", duration: 10, group: "A", ongoing: false, events: [{t:6,type:"PD"}] },
-  { id: "PT-13", duration: 50, group: "B", ongoing: true,  events: [{t:6,type:"PR"},{t:14,type:"CR"}] },
-  { id: "PT-14", duration: 46, group: "B", ongoing: true,  events: [{t:8,type:"PR"},{t:22,type:"CR"}] },
-  { id: "PT-15", duration: 43, group: "B", ongoing: false, events: [{t:10,type:"PR"},{t:20,type:"CR"},{t:40,type:"PD"}] },
-  { id: "PT-16", duration: 39, group: "B", ongoing: false, events: [{t:8,type:"PR"},{t:32,type:"PD"}] },
-  { id: "PT-17", duration: 36, group: "B", ongoing: false, events: [{t:6,type:"AE"},{t:16,type:"PR"}] },
-  { id: "PT-18", duration: 32, group: "B", ongoing: false, events: [{t:10,type:"PR"},{t:26,type:"PD"}] },
-  { id: "PT-19", duration: 26, group: "B", ongoing: false, events: [{t:6,type:"AE"}] },
-  { id: "PT-20", duration: 22, group: "B", ongoing: false, events: [{t:8,type:"PR"},{t:18,type:"PD"}] },
-  { id: "PT-21", duration: 18, group: "B", ongoing: false, events: [{t:4,type:"PD"}] },
-  { id: "PT-22", duration: 16, group: "B", ongoing: false, events: [{t:6,type:"AE"},{t:12,type:"PD"}] },
-  { id: "PT-23", duration: 12, group: "B", ongoing: false, events: [{t:4,type:"PR"},{t:10,type:"PD"}] },
-  { id: "PT-24", duration: 8,  group: "B", ongoing: false, events: [{t:4,type:"PD"}] },
-  { id: "PT-25", duration: 6,  group: "B", ongoing: false, events: [{t:4,type:"AE"}] },
-];
+// Columns: set these to your data's column names
+const PATIENT = "Patient ID";  // role: patient_id
+const DURATION = "Time on Study (Weeks)";  // role: duration
+const EVENT_TIME = "Event time (weeks)";  // role: event_time
+const EVENT_TYPE = "Event type";  // role: event_type
+const GROUP = "Treatment arm";  // role: group
 
-// Sort descending by duration — longest patient at top of chart
-const patients = rawPatients.sort((a, b) => b.duration - a.duration);
-const labels = patients.map(p => p.id);
-const n = patients.length;
+// Data: replace this block with your own records, one object per row (one row per event)
+const data = [
+  { [PATIENT]: "PT-01", [DURATION]: 52, [EVENT_TIME]: 8, [EVENT_TYPE]: "partial_response", [GROUP]: "Arm A — Experimental" },
+  { [PATIENT]: "PT-01", [DURATION]: 52, [EVENT_TIME]: 18, [EVENT_TYPE]: "complete_response", [GROUP]: "Arm A — Experimental" },
+  { [PATIENT]: "PT-01", [DURATION]: 52, [EVENT_TIME]: 52, [EVENT_TYPE]: "ongoing", [GROUP]: "Arm A — Experimental" },
+  { [PATIENT]: "PT-02", [DURATION]: 48, [EVENT_TIME]: 6, [EVENT_TYPE]: "partial_response", [GROUP]: "Arm A — Experimental" },
+  { [PATIENT]: "PT-02", [DURATION]: 48, [EVENT_TIME]: 36, [EVENT_TYPE]: "progressive_disease", [GROUP]: "Arm A — Experimental" },
+  { [PATIENT]: "PT-03", [DURATION]: 45, [EVENT_TIME]: 10, [EVENT_TYPE]: "partial_response", [GROUP]: "Arm A — Experimental" },
+  { [PATIENT]: "PT-03", [DURATION]: 45, [EVENT_TIME]: 45, [EVENT_TYPE]: "ongoing", [GROUP]: "Arm A — Experimental" },
+  { [PATIENT]: "PT-04", [DURATION]: 41, [EVENT_TIME]: 8, [EVENT_TYPE]: "partial_response", [GROUP]: "Arm A — Experimental" },
+  { [PATIENT]: "PT-04", [DURATION]: 41, [EVENT_TIME]: 16, [EVENT_TYPE]: "complete_response", [GROUP]: "Arm A — Experimental" },
+  { [PATIENT]: "PT-04", [DURATION]: 41, [EVENT_TIME]: 38, [EVENT_TYPE]: "adverse_event", [GROUP]: "Arm A — Experimental" },
+  { [PATIENT]: "PT-05", [DURATION]: 38, [EVENT_TIME]: 12, [EVENT_TYPE]: "partial_response", [GROUP]: "Arm A — Experimental" },
+  { [PATIENT]: "PT-05", [DURATION]: 38, [EVENT_TIME]: 30, [EVENT_TYPE]: "progressive_disease", [GROUP]: "Arm A — Experimental" },
+  { [PATIENT]: "PT-06", [DURATION]: 35, [EVENT_TIME]: 6, [EVENT_TYPE]: "adverse_event", [GROUP]: "Arm A — Experimental" },
+  { [PATIENT]: "PT-06", [DURATION]: 35, [EVENT_TIME]: 20, [EVENT_TYPE]: "partial_response", [GROUP]: "Arm A — Experimental" },
+  { [PATIENT]: "PT-07", [DURATION]: 28, [EVENT_TIME]: 10, [EVENT_TYPE]: "progressive_disease", [GROUP]: "Arm A — Experimental" },
+  { [PATIENT]: "PT-08", [DURATION]: 24, [EVENT_TIME]: 8, [EVENT_TYPE]: "partial_response", [GROUP]: "Arm A — Experimental" },
+  { [PATIENT]: "PT-08", [DURATION]: 24, [EVENT_TIME]: 20, [EVENT_TYPE]: "progressive_disease", [GROUP]: "Arm A — Experimental" },
+  { [PATIENT]: "PT-09", [DURATION]: 20, [EVENT_TIME]: 6, [EVENT_TYPE]: "adverse_event", [GROUP]: "Arm A — Experimental" },
+  { [PATIENT]: "PT-09", [DURATION]: 20, [EVENT_TIME]: 14, [EVENT_TYPE]: "progressive_disease", [GROUP]: "Arm A — Experimental" },
+  { [PATIENT]: "PT-10", [DURATION]: 18, [EVENT_TIME]: 4, [EVENT_TYPE]: "progressive_disease", [GROUP]: "Arm A — Experimental" },
+  { [PATIENT]: "PT-11", [DURATION]: 14, [EVENT_TIME]: 8, [EVENT_TYPE]: "adverse_event", [GROUP]: "Arm A — Experimental" },
+  { [PATIENT]: "PT-11", [DURATION]: 14, [EVENT_TIME]: 12, [EVENT_TYPE]: "progressive_disease", [GROUP]: "Arm A — Experimental" },
+  { [PATIENT]: "PT-12", [DURATION]: 10, [EVENT_TIME]: 6, [EVENT_TYPE]: "progressive_disease", [GROUP]: "Arm A — Experimental" },
+  { [PATIENT]: "PT-13", [DURATION]: 50, [EVENT_TIME]: 6, [EVENT_TYPE]: "partial_response", [GROUP]: "Arm B — Control" },
+  { [PATIENT]: "PT-13", [DURATION]: 50, [EVENT_TIME]: 14, [EVENT_TYPE]: "complete_response", [GROUP]: "Arm B — Control" },
+  { [PATIENT]: "PT-13", [DURATION]: 50, [EVENT_TIME]: 50, [EVENT_TYPE]: "ongoing", [GROUP]: "Arm B — Control" },
+  { [PATIENT]: "PT-14", [DURATION]: 46, [EVENT_TIME]: 8, [EVENT_TYPE]: "partial_response", [GROUP]: "Arm B — Control" },
+  { [PATIENT]: "PT-14", [DURATION]: 46, [EVENT_TIME]: 22, [EVENT_TYPE]: "complete_response", [GROUP]: "Arm B — Control" },
+  { [PATIENT]: "PT-14", [DURATION]: 46, [EVENT_TIME]: 46, [EVENT_TYPE]: "ongoing", [GROUP]: "Arm B — Control" },
+  { [PATIENT]: "PT-15", [DURATION]: 43, [EVENT_TIME]: 10, [EVENT_TYPE]: "partial_response", [GROUP]: "Arm B — Control" },
+  { [PATIENT]: "PT-15", [DURATION]: 43, [EVENT_TIME]: 20, [EVENT_TYPE]: "complete_response", [GROUP]: "Arm B — Control" },
+  { [PATIENT]: "PT-15", [DURATION]: 43, [EVENT_TIME]: 40, [EVENT_TYPE]: "progressive_disease", [GROUP]: "Arm B — Control" },
+  { [PATIENT]: "PT-16", [DURATION]: 39, [EVENT_TIME]: 8, [EVENT_TYPE]: "partial_response", [GROUP]: "Arm B — Control" },
+  { [PATIENT]: "PT-16", [DURATION]: 39, [EVENT_TIME]: 32, [EVENT_TYPE]: "progressive_disease", [GROUP]: "Arm B — Control" },
+  { [PATIENT]: "PT-17", [DURATION]: 36, [EVENT_TIME]: 6, [EVENT_TYPE]: "adverse_event", [GROUP]: "Arm B — Control" },
+  { [PATIENT]: "PT-17", [DURATION]: 36, [EVENT_TIME]: 16, [EVENT_TYPE]: "partial_response", [GROUP]: "Arm B — Control" },
+  { [PATIENT]: "PT-18", [DURATION]: 32, [EVENT_TIME]: 10, [EVENT_TYPE]: "partial_response", [GROUP]: "Arm B — Control" },
+  { [PATIENT]: "PT-18", [DURATION]: 32, [EVENT_TIME]: 26, [EVENT_TYPE]: "progressive_disease", [GROUP]: "Arm B — Control" },
+  { [PATIENT]: "PT-19", [DURATION]: 26, [EVENT_TIME]: 6, [EVENT_TYPE]: "adverse_event", [GROUP]: "Arm B — Control" },
+  { [PATIENT]: "PT-20", [DURATION]: 22, [EVENT_TIME]: 8, [EVENT_TYPE]: "partial_response", [GROUP]: "Arm B — Control" },
+  { [PATIENT]: "PT-20", [DURATION]: 22, [EVENT_TIME]: 18, [EVENT_TYPE]: "progressive_disease", [GROUP]: "Arm B — Control" },
+  { [PATIENT]: "PT-21", [DURATION]: 18, [EVENT_TIME]: 4, [EVENT_TYPE]: "progressive_disease", [GROUP]: "Arm B — Control" },
+  { [PATIENT]: "PT-22", [DURATION]: 16, [EVENT_TIME]: 6, [EVENT_TYPE]: "adverse_event", [GROUP]: "Arm B — Control" },
+  { [PATIENT]: "PT-22", [DURATION]: 16, [EVENT_TIME]: 12, [EVENT_TYPE]: "progressive_disease", [GROUP]: "Arm B — Control" },
+  { [PATIENT]: "PT-23", [DURATION]: 12, [EVENT_TIME]: 4, [EVENT_TYPE]: "partial_response", [GROUP]: "Arm B — Control" },
+  { [PATIENT]: "PT-23", [DURATION]: 12, [EVENT_TIME]: 10, [EVENT_TYPE]: "progressive_disease", [GROUP]: "Arm B — Control" },
+  { [PATIENT]: "PT-24", [DURATION]: 8, [EVENT_TIME]: 4, [EVENT_TYPE]: "progressive_disease", [GROUP]: "Arm B — Control" },
+  { [PATIENT]: "PT-25", [DURATION]: 6, [EVENT_TIME]: 4, [EVENT_TYPE]: "adverse_event", [GROUP]: "Arm B — Control" },];
 
-// Bar data per arm (null for patients in the other arm — Chart.js skips nulls)
-const armAData = patients.map(p => p.group === "A" ? p.duration : null);
-const armBData = patients.map(p => p.group === "B" ? p.duration : null);
+// Plot: reads only data and the constants above
+// Event styling per type: palette position, legend label, marker shape
+const EVENTS = {
+  partial_response: { label: "Partial Response (▲)", color: 2, style: "triangle", radius: 8 },
+  complete_response: { label: "Complete Response (★)", color: 3, style: "star", radius: 14 },
+  progressive_disease: { label: "Progressive Disease (◆)", color: 4, style: "rectRot", radius: 8 },
+  adverse_event: { label: "Adverse Event (●)", color: 5, style: "circle", radius: 7 },
+};
 
-// Scatter event data — y2 is a hidden linear axis aligned to the categorical y-axis.
-// Alignment formula: for categorical index i (0=top), y2 = n - 1 - i
-// so index 0 (top bar) → y2 = n-1 (near y2 max = top), index n-1 (bottom) → y2 = 0.
-const prPts = [], crPts = [], pdPts = [], aePts = [], ongoingPts = [];
-patients.forEach((p, i) => {
-  const y = n - 1 - i;
-  if (p.ongoing) ongoingPts.push({ x: p.duration, y });
-  p.events.forEach(e => {
-    const pt = { x: e.t, y };
-    if (e.type === "PR") prPts.push(pt);
-    else if (e.type === "CR") crPts.push(pt);
-    else if (e.type === "PD") pdPts.push(pt);
-    else if (e.type === "AE") aePts.push(pt);
-  });
-});
+// One entry per patient, sorted by duration with the longest at the top
+const patients = [...new Map(data.map((d) => [d[PATIENT], d])).values()].sort(
+  (a, b) => b[DURATION] - a[DURATION],
+);
+const labels = patients.map((p) => p[PATIENT]);
+const arms = [...new Set(data.map((d) => d[GROUP]))].sort();
+const maxWeek = Math.max(...data.map((d) => d[DURATION]));
+const axisMax = Math.ceil((maxWeek * 1.15) / 10) * 10;
 
-// --- Mount ---
+const pointsOf = (type) =>
+  data
+    .filter((d) => d[EVENT_TYPE] === type)
+    .map((d) => ({ x: d[EVENT_TIME], y: d[PATIENT] }));
+
+const barDatasets = arms.map((arm, i) => ({
+  type: "bar",
+  label: arm,
+  data: patients.map((p) => (p[GROUP] === arm ? p[DURATION] : null)),
+  backgroundColor: t.palette[i] + "99",
+  borderColor: t.palette[i],
+  borderWidth: 1.5,
+  borderRadius: 4,
+  yAxisID: "y",
+  xAxisID: "x",
+  grouped: false,
+  order: 1,
+  barPercentage: 0.7,
+  categoryPercentage: 0.9,
+}));
+const eventDatasets = Object.entries(EVENTS).map(([type, e]) => ({
+  type: "scatter",
+  indexAxis: "x",
+  label: e.label,
+  data: pointsOf(type),
+  yAxisID: "y",
+  order: 0,
+  xAxisID: "x",
+  backgroundColor: t.palette[e.color],
+  // a star is stroke-only in Chart.js, so it takes its colour from the border
+  borderColor: e.style === "star" ? t.palette[e.color] : t.pageBg,
+  borderWidth: e.style === "star" ? 3.5 : 1.5,
+  pointStyle: e.style,
+  pointRadius: e.radius,
+  pointHoverRadius: e.radius + 2,
+}));
+const ongoingDataset = {
+  type: "scatter",
+  indexAxis: "x",
+  label: "Ongoing at Cutoff (→)",
+  data: pointsOf("ongoing"),
+  yAxisID: "y",
+  order: 0,
+  xAxisID: "x",
+  backgroundColor: t.ink,
+  borderColor: t.pageBg,
+  borderWidth: 1,
+  pointStyle: "triangle",
+  rotation: 90,
+  pointRadius: 9,
+  pointHoverRadius: 11,
+};
+
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Chart ---
 new Chart(canvas, {
   type: "bar",
-  data: {
-    labels,
-    datasets: [
-      {
-        type: "bar",
-        label: "Arm A — Experimental",
-        data: armAData,
-        backgroundColor: t.palette[0] + "99",
-        borderColor: t.palette[0],
-        borderWidth: 1.5,
-        borderRadius: 4,
-        yAxisID: "y",
-        xAxisID: "x",
-        barPercentage: 0.55,
-        categoryPercentage: 0.9,
-      },
-      {
-        type: "bar",
-        label: "Arm B — Control",
-        data: armBData,
-        backgroundColor: t.palette[1] + "99",
-        borderColor: t.palette[1],
-        borderWidth: 1.5,
-        borderRadius: 4,
-        yAxisID: "y",
-        xAxisID: "x",
-        barPercentage: 0.55,
-        categoryPercentage: 0.9,
-      },
-      {
-        type: "scatter",
-        label: "Partial Response (▲)",
-        data: prPts,
-        yAxisID: "y2",
-        xAxisID: "x",
-        backgroundColor: t.palette[2],
-        borderColor: t.pageBg,
-        borderWidth: 1.5,
-        pointStyle: "triangle",
-        pointRadius: 7,
-        pointHoverRadius: 9,
-      },
-      {
-        type: "scatter",
-        label: "Complete Response (★)",
-        data: crPts,
-        yAxisID: "y2",
-        xAxisID: "x",
-        backgroundColor: t.palette[3],
-        borderColor: t.pageBg,
-        borderWidth: 1.5,
-        pointStyle: "star",
-        pointRadius: 12,
-        pointHoverRadius: 14,
-      },
-      {
-        type: "scatter",
-        label: "Progressive Disease (◆)",
-        data: pdPts,
-        yAxisID: "y2",
-        xAxisID: "x",
-        backgroundColor: t.palette[4],
-        borderColor: t.pageBg,
-        borderWidth: 1.5,
-        pointStyle: "rectRot",
-        pointRadius: 7,
-        pointHoverRadius: 9,
-      },
-      {
-        type: "scatter",
-        label: "Adverse Event (●)",
-        data: aePts,
-        yAxisID: "y2",
-        xAxisID: "x",
-        backgroundColor: t.palette[5],
-        borderColor: t.pageBg,
-        borderWidth: 1.5,
-        pointStyle: "circle",
-        pointRadius: 6,
-        pointHoverRadius: 8,
-      },
-      {
-        type: "scatter",
-        label: "Ongoing at Cutoff (→)",
-        data: ongoingPts,
-        yAxisID: "y2",
-        xAxisID: "x",
-        backgroundColor: t.ink,
-        borderColor: t.pageBg,
-        borderWidth: 1,
-        pointStyle: "triangle",
-        rotation: 90,
-        pointRadius: 8,
-        pointHoverRadius: 10,
-      },
-    ],
-  },
+  data: { labels, datasets: [...barDatasets, ...eventDatasets, ongoingDataset] },
   options: {
     indexAxis: "y",
     responsive: true,
@@ -180,61 +157,34 @@ new Chart(canvas, {
         display: true,
         position: "bottom",
         labels: {
-          color: t.inkSoft,
-          font: { size: 12 },
+          color: t.ink,
+          font: { size: 16 },
           padding: 22,
+          sort: (a, b) => a.datasetIndex - b.datasetIndex,
           usePointStyle: true,
           pointStyleWidth: 16,
         },
       },
     },
-    layout: {
-      padding: { top: 10, right: 50, bottom: 10, left: 10 },
-    },
+    layout: { padding: { top: 10, right: 50, bottom: 10, left: 10 } },
     scales: {
       x: {
         type: "linear",
         position: "bottom",
         min: 0,
-        max: 60,
-        title: {
-          display: true,
-          text: "Time on Study (Weeks)",
-          color: t.ink,
-          font: { size: 15, weight: "500" },
-          padding: { top: 10 },
-        },
-        ticks: {
-          color: t.inkSoft,
-          font: { size: 13 },
-          stepSize: 10,
-        },
+        max: axisMax,
+        title: { display: true, text: DURATION, color: t.ink, font: { size: 18, weight: "500" }, padding: { top: 10 } },
+        ticks: { color: t.inkSoft, font: { size: 14 }, stepSize: 10 },
         grid: { color: t.grid },
         border: { color: t.grid },
       },
       y: {
         type: "category",
         position: "left",
-        title: {
-          display: true,
-          text: "Patient ID",
-          color: t.ink,
-          font: { size: 15, weight: "500" },
-        },
-        ticks: {
-          color: t.inkSoft,
-          font: { size: 13 },
-        },
+        title: { display: true, text: PATIENT, color: t.ink, font: { size: 18, weight: "500" } },
+        ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { display: false },
         border: { display: false },
-      },
-      // Hidden linear axis aligned to the categorical y-axis for scatter event markers.
-      // Range [-0.5, n-0.5] maps cleanly: index 0 (top bar) → y2 = n-1, index n-1 → y2 = 0.
-      y2: {
-        type: "linear",
-        display: false,
-        min: -0.5,
-        max: n - 0.5,
       },
     },
   },

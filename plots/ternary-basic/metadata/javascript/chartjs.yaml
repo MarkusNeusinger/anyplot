@@ -2,61 +2,48 @@ library: chartjs
 language: javascript
 specification_id: ternary-basic
 created: '2026-08-04T15:19:19Z'
-updated: '2026-08-04T15:23:23Z'
+updated: '2026-12-15T12:48:11Z'
 generated_by: claude-sonnet
-workflow_run: 30922734498
+workflow_run: 49542479048
 issue: 1001
-language_version: 22.23.1
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ternary-basic/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ternary-basic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/ternary-basic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/ternary-basic/javascript/chartjs/plot-dark.html
-quality_score: 92
+quality_score: 85
 review:
   strengths:
-  - Chart.js has no native ternary chart type, so the implementation builds one from
-    a scatter dataset plus a custom `ternaryFramePlugin` (beforeDatasetsDraw/afterDraw)
-    that draws the triangle frame, 20% grid, edge tick labels, and vertex labels directly
-    on canvas — a genuinely idiomatic use of the Chart.js plugin system to extend
-    beyond core capabilities.
-  - 'All spec requirements are met: grid lines at 20% intervals, all three vertices
-    clearly labeled (Sand/Silt/Clay), and tick marks along each edge (20/40/60/80)
-    to aid reading proportions.'
-  - Deterministic seeded LCG + Box-Muller data generation forms four distinguishable
-    soil-site clusters (soil texture domain), each triplet correctly normalized to
-    sum to 100%.
-  - 'Theme-adaptive chrome is correct in both renders: warm off-white / near-black
-    backgrounds, ink/inkSoft text tokens flip appropriately, and the brand green data
-    color (#009E73) is identical between light and dark.'
-  - 'Correct square canvas orientation (2400x2400) via the `//# anyplot-orientation:
-    square` directive, matching the spec''s equilateral-triangle framing; title follows
-    the mandated `spec-id · language · library · anyplot.ai` format.'
+  - 'The library draws the data: one scatter dataset of projected ternary coordinates,
+    with the frame, 20% grid, tick labels and vertex labels added through Chart.js
+    plugin hooks (beforeDatasetsDraw/afterDraw) that read scales.getPixelForValue.'
+  - All three grid families at 20% steps, each parallel to the side opposite its vertex,
+    lighter than the points, with edge tick labels aligned per edge so each scale
+    reads toward its vertex.
+  - Tooltip callback reports each sample's sand/silt/clay percentages in the interactive
+    HTML.
+  - 'Theme tokens throughout: #009E73 data identical in both renders, ink/inkSoft/grid
+    chrome flips cleanly.'
   weaknesses:
-  - Markers use full opacity with no alpha blending, so points in the denser clusters
-    (e.g. the bottom-left and central cloud) touch/overlap slightly — a light alpha
-    (e.g. 0.85) or a hair-thinner border would keep individual samples distinguishable
-    without changing the palette.
-  - The four notional field sites that drive the data generation are never visually
-    distinguished (all points share one color) — coloring or shape-coding by site,
-    or at least noting the grouping in a legend/annotation, would strengthen the data
-    storytelling beyond a single undifferentiated cloud.
-  - The custom projection/plugin code (ternaryToXY, drawLine, gaussian, the two-phase
-    plugin) is necessarily more elaborate than a typical KISS scatter setup — justified
-    by chartjs lacking a native ternary type, but it's worth confirming no redundant
-    helper could be inlined or removed.
+  - 'VQ-05 (both): the triangle fills only about 60% of the canvas height and leaves
+    an empty band of roughly 20% of the height below the Sand/Silt labels → center
+    the triangle and enlarge it to use that space (y range about −0.12 to 1.02 instead
+    of −0.3 to 1.02). Likely cause: scales.y.min = -0.3.'
+  - 'Suggestion: a small ''%'' on the edge tick labels or the vertex labels would
+    state the unit outright.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1), consistent with the Imprint light-theme surface — not pure white.
-      Chrome: Title "ternary-basic · javascript · chartjs · anyplot.ai" in dark ink, centered top. Equilateral triangle drawn with a bold dark (ink) stroke; internal 20% grid lines in a lighter soft-grey grid tone. Vertex labels "Clay" (top), "Sand" (bottom-left), "Silt" (bottom-right) in bold dark ink. Tick labels (20/40/60/80) along all three edges in a softer grey (inkSoft), correctly right/center/left-aligned per edge. All text is clearly legible against the light background.
-      Data: ~84 green (#009E73) circular markers with a thin light (pageBg-colored) border, forming four loosely clustered groups inside the triangle consistent with four soil-sampling sites; positions plausibly sum to 100% sand+silt+clay.
-      Legibility verdict: PASS — no light-on-light or unreadable text found.
+      Background: warm off-white #FAF8F1, square 2400x2400 canvas.
+      Chrome: title "ternary-basic · javascript · chartjs · anyplot.ai" centered in dark ink; equilateral triangle with a 3 px dark-ink frame; 20% grid in all three directions in a light grid tone, each set parallel to the side opposite its vertex; edge tick labels 20/40/60/80 in soft ink on all three edges (Sand on the left edge rising toward the Sand vertex, Silt on the bottom rising to the right, Clay on the right edge rising upward); bold vertex labels Sand (bottom-left), Silt (bottom-right), Clay (top). All text readable.
+      Data: 84 #009E73 circles (radius 8, thin page-colored outline) in four loose clusters inside the lower two thirds of the triangle; a few touch in the denser clusters. The triangle sits in the upper-middle of the canvas, leaving an empty band of about 20% of the height below the vertex labels.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17), consistent with the Imprint dark-theme surface — not pure black.
-      Chrome: Same title, now rendered in light ink. Triangle frame and vertex labels rendered in white/light ink; grid lines in a darker soft grid tone that stays visible without dominating. Edge tick labels (20/40/60/80) rendered in a lighter soft grey, clearly legible.
-      Data: Same ~84 green (#009E73) markers at identical positions and with identical color to the light render — only chrome (background, ink, grid) flipped, confirming palette consistency across themes.
-      Legibility verdict: PASS — no dark-on-dark failures; all title, vertex, and tick text is clearly visible against the near-black background.
+      Background: warm near-black #1A1A17.
+      Chrome: title, vertex labels and triangle frame in light ink; tick labels in a light soft ink; grid lines dim but visible. No dark-on-dark text.
+      Data: the same #009E73 markers at identical positions; only chrome flipped.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 29
@@ -67,72 +54,73 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title, vertex labels, and edge tick labels all readable in both themes;
-          font sizes explicitly set.
+        comment: Title 22 px, vertex labels 600 20 px, tick labels 13 px soft ink;
+          all readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with other text, data, or the frame.
+        comment: No text collides with text or points; touching markers in clusters
+          are permitted overlap (spec).
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Markers sized appropriately for ~84 points, but full opacity causes
-          slight touching/overlap in dense clusters — alpha<1 would help.
+        comment: 84 points at radius 8 with a page-colored outline stay distinct in
+          both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single-hue green on off-white/near-black gives strong contrast; no
-          red-green reliance.
+        comment: Single green on high-contrast backgrounds; no red-green signal.
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Correct square 2400x2400 canvas, triangle well-proportioned and centered,
-          nothing cut off.
+        comment: Triangle sits high with an empty band of about 20% of the canvas
+          height below the vertex labels (defect line).
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Vertices labeled with component names; title matches mandated format.
+        comment: Vertices named Sand/Silt/Clay; percentage scale clear from 0-100
+          compositions; title correct.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73; backgrounds are #FAF8F1/#1A1A17; data color
-          identical across themes.'
+        comment: '#009E73 single series; #FAF8F1 / #1A1A17 backgrounds; tokens for
+          chrome.'
     design_excellence:
-      score: 15
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Custom-built ternary frame with refined typography and tick placement
-          shows real design thought beyond defaults.
+        comment: 'Clear three-level hierarchy chosen beyond the baseline: bold 600
+          vertex labels, heavy 3 px ink frame against 1.5 px grid, soft-ink ticks.'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Axes hidden, subtle grid, generous whitespace around the triangle.
+        comment: Edge-aware tick alignment (right/top/left per edge with 10 px offsets)
+          and a page-colored marker outline for separation.
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Clusters hint at grouping but the four underlying sites are not visually
-          distinguished from one another.
+        passed: false
+        comment: Data shown plainly; no hierarchy chosen beyond the spec.
     spec_compliance:
       score: 15
       max: 15
@@ -142,26 +130,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct ternary/simplex plot.
+        comment: Correct basic ternary scatter, one color, no added layers.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 20% grid, vertex labels, and edge tick marks all present as required
-          by the spec.
+        comment: 20% grid for all three components, vertex labels, edge tick labels
+          all present (C1-C5).
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Sand/silt/clay triplets normalized to sum to 100%, correctly projected.
+        comment: Projection x = silt + clay/2, y = clay*sqrt(3)/2 verified; points
+          at true positions, nothing displaced.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend appropriately hidden for a single series.
+        comment: Mandated title; single series, legend N/A.
     data_quality:
       score: 15
       max: 15
@@ -171,86 +160,88 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Covers full simplex with realistic clustering.
+        comment: Clusters spread across the simplex show how position encodes composition.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Soil texture (sand/silt/clay) is a plausible, neutral, real-world
-          compositional dataset.
+        comment: 'Soil texture sand/silt/clay samples: realistic and neutral.'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Percentages sum to 100 as required; site means are domain-plausible
-          soil textures.
+        comment: Each triplet normalised to 100%; site means are plausible soil textures.
+          No Check values in the spec.
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Several helper functions (rand, gaussian, ternaryToXY, drawLine,
-          plugin) — justified by the custom projection needed since chartjs has no
-          native ternary type, but more structure than a minimal scatter setup.
+        comment: Top-to-bottom; LCG and Box-Muller inside the Data block; short helpers
+          ternaryToXY/drawLine; the Chart.js plugin is library-asked.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG (seed=42), fully deterministic.
+        comment: Fixed-seed LCG.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports; Chart is the only external global used.
+        comment: No imports; Chart global only.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI; plugin-based drawing is a legitimate technique.
+        comment: Appropriate complexity; no fake UI.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation:false, current Chart.js API.
+        comment: Mount-node contract, animation:false, Chart.js 4 API.
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Scatter type + plugin hooks (beforeDatasetsDraw/afterDraw) is the
-          idiomatic way to extend Chart.js beyond its eight core chart types.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: Strong use of the plugin system for custom canvas drawing; could
-          go further with per-site color coding to showcase more of Chart.js's dataset
-          styling API.
+        comment: Scatter dataset carries the data on hidden linear scales; frame through
+          plugin hooks using scales.getPixelForValue; tooltip callback reports the
+          composition.
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Plugin lifecycle hooks (beforeDatasetsDraw/afterDraw) layer the ternary
+          frame under/over the native dataset.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T12:44:59Z'
 impl_tags:
   dependencies: []
   techniques:
-  - manual-ticks
+  - hover-tooltips
+  - html-export
   - annotations
+  - manual-ticks
   patterns:
   - data-generation
   dataprep:
   - normalization
   styling:
-  - grid-styling
-  - edge-highlighting
+  - minimal-chrome
