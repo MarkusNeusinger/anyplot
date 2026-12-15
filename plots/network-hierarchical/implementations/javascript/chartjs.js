@@ -5,83 +5,42 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: a small org chart, 4 management levels, asymmetric branching ---
-const orgTree = {
-  label: "CEO",
-  children: [
-    {
-      label: "VP Engineering",
-      children: [
-        {
-          label: "Eng Mgr A",
-          children: [
-            { label: "Sr Engineer" },
-            { label: "Engineer" },
-            { label: "QA Engineer" },
-          ],
-        },
-        { label: "Eng Mgr B", children: [{ label: "Engineer" }] },
-        {
-          label: "Eng Mgr C",
-          children: [{ label: "Sr Engineer" }, { label: "DevOps Eng" }],
-        },
-      ],
-    },
-    {
-      label: "VP Sales",
-      children: [
-        {
-          label: "Sales Mgr A",
-          children: [{ label: "Acct Exec" }, { label: "Sales Rep" }],
-        },
-        { label: "Sales Mgr B", children: [{ label: "Sales Rep" }] },
-      ],
-    },
-    {
-      label: "VP Product",
-      children: [
-        {
-          label: "PM Core",
-          children: [{ label: "Designer" }, { label: "Analyst" }],
-        },
-        { label: "PM Growth", children: [{ label: "Designer" }] },
-      ],
-    },
-  ],
-};
+// Constants
+const LEVEL_NAMES = ["Executive", "VP", "Manager", "Individual Contributor"]; // legend names by depth, "Level n" beyond
 
-const NUM_LEVELS = 4;
-const CATEGORY_LABELS = ["Executive", "VP", "Manager", "Individual Contributor"];
-const NODE_RADII = [24, 19, 15, 12];
+// Columns: set these to your data's column names
+const NODE = "Node"; // role: node
+const PARENT = "Reports to"; // role: parent
+const LABEL = "Title"; // role: label
 
-// Post-order layout: leaves get sequential x slots, parents center over children.
-let leafIndex = 0;
-const assignPositions = (node, level) => {
-  node.level = level;
-  if (!node.children || node.children.length === 0) {
-    node.x = leafIndex;
-    leafIndex += 1;
-  } else {
-    node.children.forEach((child) => assignPositions(child, level + 1));
-    node.x =
-      node.children.reduce((sum, child) => sum + child.x, 0) / node.children.length;
-  }
-  node.y = NUM_LEVELS - 1 - level;
-};
-assignPositions(orgTree, 0);
+// Data: replace this block with your own records, one object per node (parent null for the root)
+const data = [
+  { [NODE]: "ceo", [PARENT]: null, [LABEL]: "CEO" },
+  { [NODE]: "vp-eng", [PARENT]: "ceo", [LABEL]: "VP Engineering" },
+  { [NODE]: "eng-a", [PARENT]: "vp-eng", [LABEL]: "Eng Mgr A" },
+  { [NODE]: "eng-a1", [PARENT]: "eng-a", [LABEL]: "Sr Engineer" },
+  { [NODE]: "eng-a2", [PARENT]: "eng-a", [LABEL]: "Engineer" },
+  { [NODE]: "eng-a3", [PARENT]: "eng-a", [LABEL]: "QA Engineer" },
+  { [NODE]: "eng-b", [PARENT]: "vp-eng", [LABEL]: "Eng Mgr B" },
+  { [NODE]: "eng-b1", [PARENT]: "eng-b", [LABEL]: "Engineer" },
+  { [NODE]: "eng-c", [PARENT]: "vp-eng", [LABEL]: "Eng Mgr C" },
+  { [NODE]: "eng-c1", [PARENT]: "eng-c", [LABEL]: "Sr Engineer" },
+  { [NODE]: "eng-c2", [PARENT]: "eng-c", [LABEL]: "DevOps Eng" },
+  { [NODE]: "vp-sales", [PARENT]: "ceo", [LABEL]: "VP Sales" },
+  { [NODE]: "sales-a", [PARENT]: "vp-sales", [LABEL]: "Sales Mgr A" },
+  { [NODE]: "sales-a1", [PARENT]: "sales-a", [LABEL]: "Acct Exec" },
+  { [NODE]: "sales-a2", [PARENT]: "sales-a", [LABEL]: "Sales Rep" },
+  { [NODE]: "sales-b", [PARENT]: "vp-sales", [LABEL]: "Sales Mgr B" },
+  { [NODE]: "sales-b1", [PARENT]: "sales-b", [LABEL]: "Sales Rep" },
+  { [NODE]: "vp-prod", [PARENT]: "ceo", [LABEL]: "VP Product" },
+  { [NODE]: "pm-core", [PARENT]: "vp-prod", [LABEL]: "PM Core" },
+  { [NODE]: "pm-core1", [PARENT]: "pm-core", [LABEL]: "Designer" },
+  { [NODE]: "pm-core2", [PARENT]: "pm-core", [LABEL]: "Analyst" },
+  { [NODE]: "pm-growth", [PARENT]: "vp-prod", [LABEL]: "PM Growth" },
+  { [NODE]: "pm-growth1", [PARENT]: "pm-growth", [LABEL]: "Designer" },
+];
 
-const nodesByLevel = [[], [], [], []];
-const edges = [];
-const collect = (node, parent) => {
-  nodesByLevel[node.level].push(node);
-  if (parent) edges.push([parent, node]);
-  (node.children || []).forEach((child) => collect(child, node));
-};
-collect(orgTree, null);
-
-const leafCount = leafIndex;
-
-// --- Helpers -----------------------------------------------------------------
+// Plot: reads only data and the constants above
 const hexToRgba = (hex, alpha) => {
   const r = parseInt(hex.slice(1, 3), 16);
   const g = parseInt(hex.slice(3, 5), 16);
@@ -89,12 +48,43 @@ const hexToRgba = (hex, alpha) => {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 };
 
-// --- Mount -------------------------------------------------------------------
+// Tree from the records: every node with its children, depth and label
+const nodes = new Map(data.map((d) => [d[NODE], { id: d[NODE], label: d[LABEL] ?? d[NODE], children: [] }]));
+const roots = [];
+data.forEach((d) => {
+  const parent = d[PARENT] == null ? null : nodes.get(d[PARENT]);
+  if (parent) parent.children.push(nodes.get(d[NODE]));
+  else roots.push(nodes.get(d[NODE]));
+});
+
+// Post-order layout: leaves get sequential x slots, parents center over their children
+let leafCount = 0;
+let depth = 0;
+const place = (node, level) => {
+  node.level = level;
+  depth = Math.max(depth, level + 1);
+  if (node.children.length === 0) {
+    node.x = leafCount;
+    leafCount += 1;
+  } else {
+    node.children.forEach((child) => place(child, level + 1));
+    node.x = node.children.reduce((sum, child) => sum + child.x, 0) / node.children.length;
+  }
+};
+roots.forEach((r) => place(r, 0));
+
+const nodesByLevel = Array.from({ length: depth }, () => []);
+const edges = [];
+nodes.forEach((n) => {
+  n.y = depth - 1 - n.level;
+  nodesByLevel[n.level].push(n);
+  n.children.forEach((child) => edges.push([n, child]));
+});
+
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Datasets ------------------------------------------------------------
-// Edges first (drawn bottom), node levels after (drawn on top).
+// Edges first (drawn below), node levels after (drawn on top)
 const edgeDatasets = edges.map(([parent, child]) => ({
   type: "line",
   data: [
@@ -112,34 +102,32 @@ const edgeDatasets = edges.map(([parent, child]) => ({
   order: 2,
 }));
 
-const nodeDatasets = nodesByLevel.map((nodes, level) => ({
+const nodeRadius = (level) => Math.max(8, 24 - 4 * level);
+const nodeDatasets = nodesByLevel.map((levelNodes, level) => ({
   type: "scatter",
-  label: CATEGORY_LABELS[level],
-  data: nodes.map((n) => ({ x: n.x, y: n.y, label: n.label })),
+  label: LEVEL_NAMES[level] ?? `Level ${level}`,
+  data: levelNodes.map((n) => ({ x: n.x, y: n.y, label: n.label })),
   backgroundColor: t.palette[level],
   borderColor: t.pageBg,
   borderWidth: 2.5,
   pointStyle: "circle",
-  pointRadius: NODE_RADII[level],
-  pointHoverRadius: NODE_RADII[level] + 2,
+  pointRadius: nodeRadius(level),
+  pointHoverRadius: nodeRadius(level) + 2,
   isNodeSet: true,
   order: 1,
 }));
 
-// --- Title (scale fontsize for the 67-char baseline) ----------------------
 const TITLE = "network-hierarchical · javascript · chartjs · anyplot.ai";
-const TITLE_SIZE =
-  TITLE.length > 67 ? Math.max(15, Math.round(22 * (67 / TITLE.length))) : 22;
+const TITLE_SIZE = TITLE.length > 67 ? Math.max(15, Math.round(22 * (67 / TITLE.length))) : 22;
 
-// --- Node label plugin (draws role titles below each marker) -------------
+// Role titles below each marker
 const nodeLabelPlugin = {
   id: "nodeLabels",
   afterDatasetsDraw(chart) {
     const { ctx } = chart;
     chart.data.datasets.forEach((dataset, i) => {
       if (!dataset.isNodeSet) return;
-      const meta = chart.getDatasetMeta(i);
-      meta.data.forEach((point, idx) => {
+      chart.getDatasetMeta(i).data.forEach((point, idx) => {
         ctx.save();
         ctx.fillStyle = t.ink;
         ctx.font = "600 15px sans-serif";
@@ -152,7 +140,6 @@ const nodeLabelPlugin = {
   },
 };
 
-// --- Chart -----------------------------------------------------------------
 new Chart(canvas, {
   type: "scatter",
   data: { datasets: [...edgeDatasets, ...nodeDatasets] },
@@ -168,7 +155,7 @@ new Chart(canvas, {
         text: TITLE,
         color: t.ink,
         font: { size: TITLE_SIZE, weight: "600" },
-        padding: { bottom: 24 },
+        padding: { bottom: 12 },
       },
       legend: {
         position: "bottom",
@@ -176,13 +163,13 @@ new Chart(canvas, {
           color: t.ink,
           font: { size: 16 },
           usePointStyle: true,
-          filter: (item, data) => !data.datasets[item.datasetIndex].isEdge,
+          filter: (item, d) => !d.datasets[item.datasetIndex].isEdge,
         },
       },
     },
     scales: {
       x: { display: false, min: -1, max: leafCount },
-      y: { display: false, min: -0.6, max: NUM_LEVELS - 1 + 0.6 },
+      y: { display: false, min: -0.6, max: depth - 1 + 0.4 },
     },
   },
 });
