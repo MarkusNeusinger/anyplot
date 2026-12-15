@@ -1,7 +1,7 @@
 // anyplot.ai
 // heatmap-polar: Polar Heatmap for Cyclic Two-Dimensional Data
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-15
+// Quality: 86/100 | Updated: 2026-12-15
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -156,8 +156,25 @@ const radialHeatmapChrome = {
     ctx.fillText(valueMin.toLocaleString(), barX - 10, barY + barHeight / 2);
     ctx.textAlign = "left";
     ctx.fillText(valueMax.toLocaleString(), barX + barWidth + 10, barY + barHeight / 2);
+
+    // Round ticks (1/2/5 x 10^k steps) so a cell color can be read as a value
+    const rough = (valueMax - valueMin) / 5;
+    const magnitude = 10 ** Math.floor(Math.log10(rough));
+    const step = ([1, 2, 5, 10].find((m) => m * magnitude >= rough) ?? 10) * magnitude;
+    ctx.strokeStyle = t.inkSoft;
     ctx.textAlign = "center";
-    ctx.fillText(VISITS, barX + barWidth / 2, barY + barHeight + 20);
+    ctx.textBaseline = "top";
+    for (let v = Math.ceil(valueMin / step) * step; v <= valueMax; v += step) {
+      const tx = barX + barWidth * ((v - valueMin) / (valueMax - valueMin));
+      ctx.beginPath();
+      ctx.moveTo(tx, barY + barHeight);
+      ctx.lineTo(tx, barY + barHeight + 5);
+      ctx.stroke();
+      ctx.fillText(v.toLocaleString("en-US"), tx, barY + barHeight + 8);
+    }
+
+    ctx.textBaseline = "middle";
+    ctx.fillText(VISITS, barX + barWidth / 2, barY + barHeight + 44);
 
     ctx.restore();
   },
