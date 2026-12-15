@@ -1,24 +1,30 @@
 // anyplot.ai
 // line-pca-variance-cumulative: Cumulative Explained Variance for PCA Component Selection
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 92/100 | Created: 2026-08-26
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 83/100 | Updated: 2026-12-15
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Simulated eigenvalues from PCA on a 15-sensor manufacturing quality-control
-// dataset (temperature, pressure, vibration, etc. readings on a production line).
-const rawEigenvalues = [
-  312, 198, 137, 94, 71, 54, 42, 33, 27, 22, 18, 15, 12, 10, 8,
-];
-const totalVariance = rawEigenvalues.reduce((sum, v) => sum + v, 0);
-const individualRatio = rawEigenvalues.map((v) => v / totalVariance);
+// Constants
+const THRESHOLDS = [0.9, 0.95]; // common variance targets for choosing the component count
+
+// Columns: set these to your data's column names
+const COMPONENT = "Number of Components"; // role: n_components
+const RATIO = "Explained variance ratio"; // role: explained_variance_ratio
+
+// Data: replace this block with your own records, one object per component.
+// Simulated PCA eigenvalues of a 15-sensor manufacturing quality-control dataset.
+const eigenvalues = [312, 198, 137, 94, 71, 54, 42, 33, 27, 22, 18, 15, 12, 10, 8];
+const eigenTotal = eigenvalues.reduce((sum, v) => sum + v, 0);
+const data = eigenvalues.map((v, i) => ({ [COMPONENT]: i + 1, [RATIO]: v / eigenTotal }));
+
+// Plot: reads only data and the constants above
+const individualRatio = data.map((d) => d[RATIO]);
 const cumulativeRatio = individualRatio.reduce((acc, v, i) => {
   acc.push((i > 0 ? acc[i - 1] : 0) + v);
   return acc;
 }, []);
-const nComponents = rawEigenvalues.map((_, i) => i + 1);
 
 // Elbow detection: point of max perpendicular distance from the chord
 // connecting the first and last cumulative points (standard elbow heuristic).
@@ -27,14 +33,13 @@ const y1 = cumulativeRatio[0];
 const x2 = cumulativeRatio.length - 1;
 const y2 = cumulativeRatio[cumulativeRatio.length - 1];
 const chordLength = Math.hypot(x2 - x1, y2 - y1);
-const distances = cumulativeRatio.map((y, i) => {
-  const x = i;
-  return Math.abs((y2 - y1) * x - (x2 - x1) * y + x2 * y1 - y2 * x1) / chordLength;
-});
+const distances = cumulativeRatio.map(
+  (y, i) => Math.abs((y2 - y1) * i - (x2 - x1) * y + x2 * y1 - y2 * x1) / chordLength
+);
 const elbowIndex = distances.indexOf(Math.max(...distances));
 
-// --- Chart -------------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     backgroundColor: "transparent",
     animation: false,
@@ -47,8 +52,8 @@ Highcharts.chart("container", {
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
   xAxis: {
-    categories: nComponents.map(String),
-    title: { text: "Number of Components", style: { color: t.inkSoft, fontSize: "16px" } },
+    categories: data.map((d) => String(d[COMPONENT])),
+    title: { text: COMPONENT, style: { color: t.inkSoft, fontSize: "16px" } },
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
@@ -77,22 +82,13 @@ Highcharts.chart("container", {
       min: 0,
       max: 1,
       opposite: true,
-      plotLines: [
-        {
-          value: 0.9,
-          color: t.amber,
-          dashStyle: "Dash",
-          width: 1.5,
-          label: { text: "90%", style: { color: t.inkSoft, fontSize: "13px" }, align: "left", x: 4 },
-        },
-        {
-          value: 0.95,
-          color: t.amber,
-          dashStyle: "Dash",
-          width: 1.5,
-          label: { text: "95%", style: { color: t.inkSoft, fontSize: "13px" }, align: "left", x: 4 },
-        },
-      ],
+      plotLines: THRESHOLDS.map((value) => ({
+        value,
+        color: t.amber,
+        dashStyle: "Dash",
+        width: 1.5,
+        label: { text: Math.round(value * 100) + "%", style: { color: t.inkSoft, fontSize: "13px" }, align: "left", x: 4 },
+      })),
     },
   ],
   legend: {

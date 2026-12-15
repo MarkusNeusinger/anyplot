@@ -1,176 +1,142 @@
 // anyplot.ai
 // line-parametric: Parametric Curve Plot
-// Library: highcharts 12.6.0 | JavaScript 22.22.3
-// Quality: 85/100 | Created: 2026-06-20
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 83/100 | Updated: 2026-12-15
 
 //# anyplot-orientation: square
 
 const tok = window.ANYPLOT_TOKENS;
 
-// --- Color interpolation (Imprint gradient along curve = direction cue) ----
-function hexToRgb(hex) {
-  return [
-    parseInt(hex.slice(1, 3), 16),
-    parseInt(hex.slice(3, 5), 16),
-    parseInt(hex.slice(5, 7), 16)
-  ];
-}
+// Columns
+const T = "t"; // role: t
+const X = "x(t)"; // role: x
+const Y = "y(t)"; // role: y
 
-function lerpHex(hex1, hex2, f) {
-  const [r1, g1, b1] = hexToRgb(hex1);
-  const [r2, g2, b2] = hexToRgb(hex2);
-  return (
-    'rgb(' +
-    Math.round(r1 + (r2 - r1) * f) + ',' +
-    Math.round(g1 + (g2 - g1) * f) + ',' +
-    Math.round(b1 + (b2 - b1) * f) + ')'
-  );
-}
+// Data: two parametric curves, one after the other, sampled densely so cusps stay smooth
+const N = 1200;
+const data = [
+  ...Array.from({ length: N + 1 }, (_, i) => {
+    const t = (i / N) * 2 * Math.PI;
+    return { [T]: t, [X]: Math.sin(3 * t), [Y]: Math.sin(2 * t) };
+  }),
+  ...Array.from({ length: N + 1 }, (_, i) => {
+    const t = (i / N) * 4 * Math.PI;
+    return { [T]: t, [X]: (t / (4 * Math.PI)) * Math.cos(t), [Y]: (t / (4 * Math.PI)) * Math.sin(t) };
+  }),
+];
 
-// --- Parametric curve data -------------------------------------------------
-const N = 900;
+// Plot
+// A new curve starts where t drops back down
+const curves = [];
+data.forEach((d, i) => {
+  if (i === 0 || d[T] < data[i - 1][T]) curves.push([]);
+  curves[curves.length - 1].push(d);
+});
+const NAMES = ["Lissajous 3:2 · x = sin 3t, y = sin 2t", "Spiral · x = (t/4π)·cos t, y = (t/4π)·sin t"];
+// Imprint gradient per curve, running from the first point to the last (increasing t)
+const RAMPS = [["#009E73", "#4467A3"], ["#C475FD", "#BD8233"]];
+const SEG = 10; // points per colored segment
+const LIMIT = Math.max(...data.map((d) => Math.max(Math.abs(d[X]), Math.abs(d[Y])))) * 1.25;
 
-// Lissajous figure: x = sin(3t), y = sin(2t), t ∈ [0, 2π]
-// Direction: Imprint sequential (green → blue)
-const lissData = [];
-for (let i = 0; i <= N; i++) {
-  const p = (i / N) * 2 * Math.PI;
-  lissData.push({
-    x: Math.sin(3 * p),
-    y: Math.sin(2 * p),
-    color: lerpHex('#009E73', '#4467A3', i / N)
-  });
-}
+const channels = (hex) => [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16));
+const mix = (a, b, f) => {
+  const [p, q] = [channels(a), channels(b)];
+  return "rgb(" + p.map((v, k) => Math.round(v + (q[k] - v) * f)).join(",") + ")";
+};
 
-// Archimedean spiral: x = (t/T)·cos(t), y = (t/T)·sin(t), T=4π, radius ∈ [0,1]
-// Direction: Imprint lavender → ochre
-const spiralData = [];
-const T_SPIRAL = 4 * Math.PI;
-for (let i = 0; i <= N; i++) {
-  const p = (i / N) * T_SPIRAL;
-  spiralData.push({
-    x: (p / T_SPIRAL) * Math.cos(p),
-    y: (p / T_SPIRAL) * Math.sin(p),
-    color: lerpHex('#C475FD', '#BD8233', i / N)
-  });
-}
+// One line series per segment: Highcharts colors a series, so the gradient is a run of
+// short, linked series; the first of each curve carries the legend entry.
+const series = [];
+curves.forEach((rows, c) => {
+  const [from, to] = RAMPS[c % RAMPS.length];
+  for (let s = 0; s < rows.length - 1; s += SEG) {
+    const part = rows.slice(s, s + SEG + 1);
+    series.push({
+      type: "line",
+      name: NAMES[c] ?? "Curve " + (c + 1),
+      data: part.map((d) => [d[X], d[Y]]),
+      color: mix(from, to, (s + part.length / 2) / rows.length),
+      linkedTo: s === 0 ? undefined : ":previous",
+      lineWidth: 4,
+      marker: { enabled: false },
+    });
+  }
+});
 
-// --- Chart -----------------------------------------------------------------
-Highcharts.chart('container', {
+// Start of the first curve and end of the last, taken from the data
+const first = data[0];
+const last = data[data.length - 1];
+const endpoint = (row, label, symbol, color, x, y) => ({
+  type: "scatter",
+  name: label,
+  data: [[row[X], row[Y]]],
+  color,
+  showInLegend: false,
+  marker: { radius: 8, symbol, lineWidth: 2, lineColor: tok.ink },
+  dataLabels: {
+    enabled: true,
+    format: label,
+    x,
+    y,
+    style: { color: tok.ink, fontSize: "16px", fontWeight: "500", textOutline: "none" },
+    backgroundColor: tok.elevatedBg,
+    borderRadius: 3,
+    padding: 4,
+  },
+});
+const tLabel = (row) => "t = " + +(row[T] / Math.PI).toFixed(2) + "π";
+series.push(endpoint(first, "start t = 0", "circle", tok.inkSoft, 56, -26));
+series.push(endpoint(last, "end " + tLabel(last), "diamond", RAMPS[(curves.length - 1) % RAMPS.length][1], -4, -30));
+
+const axis = (name) => ({
+  title: { text: name, style: { color: tok.inkSoft, fontSize: "18px" } },
+  min: -LIMIT,
+  max: LIMIT,
+  tickInterval: 0.5,
+  startOnTick: false,
+  endOnTick: false,
+  lineColor: tok.inkSoft,
+  tickColor: tok.inkSoft,
+  gridLineColor: tok.grid,
+  gridLineWidth: 1,
+  labels: { style: { color: tok.inkSoft, fontSize: "15px" } },
+  plotLines: [{ value: 0, color: tok.inkSoft, width: 1, zIndex: 1, dashStyle: "Dot" }],
+});
+
+// 1200 × 1200 mount: left + right margins equal top + bottom, so the plot box is square
+// and both axes (same range) keep an equal aspect ratio.
+Highcharts.chart("container", {
+  palette: { colorScheme: tok.theme },
   chart: {
-    type: 'scatter',
-    backgroundColor: 'transparent',
+    backgroundColor: "transparent",
     animation: false,
-    style: { fontFamily: 'inherit' },
-    margin: [90, 40, 90, 75],
-    plotBorderWidth: 0
+    style: { fontFamily: "inherit" },
+    margin: [110, 120, 130, 120],
+    plotBorderWidth: 0,
   },
   credits: { enabled: false },
   colors: tok.palette,
-
   title: {
-    text: 'line-parametric · javascript · highcharts · anyplot.ai',
-    style: { color: tok.ink, fontSize: '22px', fontWeight: '600' }
+    text: "line-parametric · javascript · highcharts · anyplot.ai",
+    style: { color: tok.ink, fontSize: "24px", fontWeight: "600" },
   },
   subtitle: {
-    text: 'Color gradient encodes direction of traversal — bright = t start, deep = t end',
-    style: { color: tok.inkSoft, fontSize: '13px' }
+    text: "Color runs along each curve in the direction of increasing t",
+    style: { color: tok.inkSoft, fontSize: "16px" },
   },
-
-  xAxis: {
-    title: { text: 'x(t)', style: { color: tok.inkSoft, fontSize: '16px' } },
-    min: -1.25, max: 1.25,
-    tickInterval: 0.5,
-    lineColor: tok.inkSoft,
-    tickColor: tok.inkSoft,
-    gridLineColor: tok.grid,
-    gridLineWidth: 1,
-    labels: { style: { color: tok.inkSoft, fontSize: '14px' } },
-    plotLines: [{
-      value: 0, color: tok.inkSoft, width: 0.8, zIndex: 2,
-      dashStyle: 'Dot'
-    }]
-  },
-
-  yAxis: {
-    title: { text: 'y(t)', style: { color: tok.inkSoft, fontSize: '16px' } },
-    min: -1.25, max: 1.25,
-    tickInterval: 0.5,
-    lineColor: tok.inkSoft,
-    tickColor: tok.inkSoft,
-    gridLineColor: tok.grid,
-    gridLineWidth: 1,
-    labels: { style: { color: tok.inkSoft, fontSize: '14px' } },
-    plotLines: [{
-      value: 0, color: tok.inkSoft, width: 0.8, zIndex: 2,
-      dashStyle: 'Dot'
-    }]
-  },
-
+  xAxis: axis(X),
+  yAxis: axis(Y),
   legend: {
     enabled: true,
-    itemStyle: { color: tok.inkSoft, fontSize: '13px' },
+    verticalAlign: "bottom",
+    y: 4,
+    itemStyle: { color: tok.inkSoft, fontSize: "16px", fontWeight: "400" },
     itemHoverStyle: { color: tok.ink },
-    symbolRadius: 4
+    symbolWidth: 36,
   },
-
   plotOptions: {
-    series: { animation: false, turboThreshold: 0, enableMouseTracking: false },
-    scatter: {
-      marker: { radius: 3, symbol: 'circle', lineWidth: 0 },
-      states: { hover: { enabled: false } }
-    }
+    series: { animation: false, turboThreshold: 0, enableMouseTracking: false, states: { hover: { enabled: false } } },
+    line: { lineCap: "round" },
   },
-
-  series: [
-    // --- Lissajous figure (3:2) ---
-    {
-      name: 'Lissajous 3:2   x = sin(3t),  y = sin(2t)',
-      type: 'scatter',
-      data: lissData,
-      color: '#009E73',
-      showInLegend: true
-    },
-    // --- Archimedean spiral ---
-    {
-      name: 'Spiral   x = (t/4π)·cos(t),  y = (t/4π)·sin(t)',
-      type: 'scatter',
-      data: spiralData,
-      color: '#C475FD',
-      showInLegend: true
-    },
-    // --- Start marker (both curves begin at origin) ---
-    {
-      name: 'Start t = 0',
-      type: 'scatter',
-      data: [{ x: 0.0, y: 0.0 }],
-      color: tok.inkSoft,
-      marker: { radius: 7, symbol: 'circle', lineWidth: 2, lineColor: tok.ink },
-      dataLabels: {
-        enabled: true,
-        formatter: function () { return 't = 0'; },
-        style: { color: tok.inkSoft, fontSize: '13px', fontWeight: '400', textOutline: 'none' },
-        backgroundColor: tok.elevatedBg,
-        borderRadius: 2,
-        padding: 3,
-        x: 18, y: -20
-      },
-      showInLegend: false
-    },
-    // --- Spiral end marker at (1, 0) ---
-    {
-      name: 'Spiral end t = 4π',
-      type: 'scatter',
-      data: [{ x: 1.0, y: 0.0 }],
-      color: '#BD8233',
-      marker: { radius: 7, symbol: 'diamond', lineWidth: 2, lineColor: tok.ink },
-      dataLabels: {
-        enabled: true,
-        formatter: function () { return 't = 4π'; },
-        style: { color: tok.inkSoft, fontSize: '13px', fontWeight: '400', textOutline: 'none' },
-        x: 5, y: -18
-      },
-      showInLegend: false
-    }
-  ]
+  series,
 });
