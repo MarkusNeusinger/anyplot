@@ -5,8 +5,7 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Reaction times (ms) across 4 experimental conditions, 45 trials each.
+// Seeded generator (the browser has no seedable Math.random)
 function mulberry32(seed) {
   let a = seed;
   return function () {
@@ -17,23 +16,31 @@ function mulberry32(seed) {
     return ((z ^ (z >>> 14)) >>> 0) / 4294967296;
   };
 }
-const rand = mulberry32(42);
 
-function randNormal(mean, std) {
+// Columns: set these to your data's column names
+const CONDITION = "Experimental Condition"; // role: category
+const REACTION = "Reaction Time (ms)"; // role: value
+
+// Data: replace this block with your own records, one object per row
+const rand = mulberry32(42);
+const randNormal = (mean, std) => {
   const u1 = Math.max(rand(), 1e-12);
   const u2 = rand();
-  const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-  return mean + z * std;
-}
-
-const CATEGORY_NAMES = ["Placebo", "Low-Dose Caffeine", "High-Dose Caffeine", "Sleep-Deprived"];
-const MEANS = [420, 380, 350, 480];
-const STDS = [55, 45, 40, 65];
-const N_TRIALS = 45;
-
-const rawValues = CATEGORY_NAMES.map((_, i) =>
-  Array.from({ length: N_TRIALS }, () => Math.max(150, randNormal(MEANS[i], STDS[i]))),
+  return mean + std * Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+};
+const conditions = [
+  { name: "Placebo", mean: 420, std: 55 },
+  { name: "Low-Dose Caffeine", mean: 380, std: 45 },
+  { name: "High-Dose Caffeine", mean: 350, std: 40 },
+  { name: "Sleep-Deprived", mean: 480, std: 65 },
+];
+const data = conditions.flatMap((c) =>
+  Array.from({ length: 45 }, () => ({ [CONDITION]: c.name, [REACTION]: Math.max(150, randNormal(c.mean, c.std)) })),
 );
+
+// Plot: reads only data and the constants above
+const CATEGORY_NAMES = [...new Set(data.map((d) => d[CONDITION]))];
+const rawValues = CATEGORY_NAMES.map((name) => data.filter((d) => d[CONDITION] === name).map((d) => d[REACTION]));
 
 // --- Geometry: kernel density estimate -> violin outline + swarm jitter ----
 function median(values) {
@@ -225,13 +232,17 @@ new Chart(canvas, {
           font: { size: 14 },
           callback: (value) => CATEGORY_NAMES[Math.round(value) - 1] ?? "",
         },
+        // min is 0.5 for side padding, so place ticks on the category centers 1..n
+        afterBuildTicks: (scale) => {
+          scale.ticks = CATEGORY_NAMES.map((_, i) => ({ value: i + 1 }));
+        },
         grid: { display: false },
-        title: { display: true, text: "Experimental Condition", color: t.ink, font: { size: 16 } },
+        title: { display: true, text: CONDITION, color: t.ink, font: { size: 16 } },
       },
       y: {
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { color: t.grid },
-        title: { display: true, text: "Reaction Time (ms)", color: t.ink, font: { size: 16 } },
+        title: { display: true, text: REACTION, color: t.ink, font: { size: 16 } },
       },
     },
   },
