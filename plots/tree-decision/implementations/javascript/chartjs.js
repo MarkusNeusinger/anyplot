@@ -1,40 +1,52 @@
 // anyplot.ai
 // tree-decision: Decision Tree Visualization with Probabilities
-// Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: 94/100 | Created: 2026-08-26
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 80/100 | Updated: 2026-12-15
 
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: two-stage product-launch decision (values in $K) ----------------
+// Columns: set these to your data's column names
+const NODE_ID = "node_id"; // role: node_id
+const NODE_TYPE = "node_type"; // role: node_type
+const PARENT_ID = "parent_id"; // role: parent_id
+const BRANCH_LABEL = "branch_label"; // role: branch_label
+const PROBABILITY = "probability"; // role: probability
+const PAYOFF = "payoff"; // role: payoff
+const EMV = "emv"; // role: emv
+const PRUNED = "pruned"; // role: pruned
+
+// Data: two-stage product-launch decision (values in $K)
 // node_type: decision (square) | chance (circle) | terminal (triangle)
 // pruned: true for branches rejected by EMV rollback at each decision node
-const NODES = [
-  { node_id: "d0", node_type: "decision", parent_id: null, branch_label: null, probability: null, payoff: null, emv: 197, pruned: false },
-  { node_id: "c1", node_type: "chance", parent_id: "d0", branch_label: "Launch Full", probability: null, payoff: null, emv: 197, pruned: false },
-  { node_id: "c3", node_type: "chance", parent_id: "d0", branch_label: "Launch Regional", probability: null, payoff: null, emv: 80, pruned: true },
-  { node_id: "t7", node_type: "terminal", parent_id: "d0", branch_label: "Don't Launch", probability: null, payoff: 0, emv: null, pruned: true },
-  { node_id: "d2", node_type: "decision", parent_id: "c1", branch_label: "High Demand", probability: 0.6, payoff: null, emv: 395, pruned: false },
-  { node_id: "t4", node_type: "terminal", parent_id: "c1", branch_label: "Low Demand", probability: 0.4, payoff: -100, emv: null, pruned: false },
-  { node_id: "c2", node_type: "chance", parent_id: "d2", branch_label: "Expand", probability: null, payoff: null, emv: 395, pruned: false },
-  { node_id: "t3", node_type: "terminal", parent_id: "d2", branch_label: "Maintain", probability: null, payoff: 300, emv: null, pruned: true },
-  { node_id: "t1", node_type: "terminal", parent_id: "c2", branch_label: "Continues", probability: 0.7, payoff: 500, emv: null, pruned: false },
-  { node_id: "t2", node_type: "terminal", parent_id: "c2", branch_label: "Declines", probability: 0.3, payoff: 150, emv: null, pruned: false },
-  { node_id: "t5", node_type: "terminal", parent_id: "c3", branch_label: "High Demand", probability: 0.5, payoff: 120, emv: null, pruned: true },
-  { node_id: "t6", node_type: "terminal", parent_id: "c3", branch_label: "Low Demand", probability: 0.5, payoff: 40, emv: null, pruned: true },
+const data = [
+  { [NODE_ID]: "d0", [NODE_TYPE]: "decision", [PARENT_ID]: null, [BRANCH_LABEL]: null, [PROBABILITY]: null, [PAYOFF]: null, [EMV]: 197, [PRUNED]: false },
+  { [NODE_ID]: "c1", [NODE_TYPE]: "chance", [PARENT_ID]: "d0", [BRANCH_LABEL]: "Launch Full", [PROBABILITY]: null, [PAYOFF]: null, [EMV]: 197, [PRUNED]: false },
+  { [NODE_ID]: "c3", [NODE_TYPE]: "chance", [PARENT_ID]: "d0", [BRANCH_LABEL]: "Launch Regional", [PROBABILITY]: null, [PAYOFF]: null, [EMV]: 80, [PRUNED]: true },
+  { [NODE_ID]: "t7", [NODE_TYPE]: "terminal", [PARENT_ID]: "d0", [BRANCH_LABEL]: "Don't Launch", [PROBABILITY]: null, [PAYOFF]: 0, [EMV]: null, [PRUNED]: true },
+  { [NODE_ID]: "d2", [NODE_TYPE]: "decision", [PARENT_ID]: "c1", [BRANCH_LABEL]: "High Demand", [PROBABILITY]: 0.6, [PAYOFF]: null, [EMV]: 395, [PRUNED]: false },
+  { [NODE_ID]: "t4", [NODE_TYPE]: "terminal", [PARENT_ID]: "c1", [BRANCH_LABEL]: "Low Demand", [PROBABILITY]: 0.4, [PAYOFF]: -100, [EMV]: null, [PRUNED]: false },
+  { [NODE_ID]: "c2", [NODE_TYPE]: "chance", [PARENT_ID]: "d2", [BRANCH_LABEL]: "Expand", [PROBABILITY]: null, [PAYOFF]: null, [EMV]: 395, [PRUNED]: false },
+  { [NODE_ID]: "t3", [NODE_TYPE]: "terminal", [PARENT_ID]: "d2", [BRANCH_LABEL]: "Maintain", [PROBABILITY]: null, [PAYOFF]: 300, [EMV]: null, [PRUNED]: true },
+  { [NODE_ID]: "t1", [NODE_TYPE]: "terminal", [PARENT_ID]: "c2", [BRANCH_LABEL]: "Continues", [PROBABILITY]: 0.7, [PAYOFF]: 500, [EMV]: null, [PRUNED]: false },
+  { [NODE_ID]: "t2", [NODE_TYPE]: "terminal", [PARENT_ID]: "c2", [BRANCH_LABEL]: "Declines", [PROBABILITY]: 0.3, [PAYOFF]: 150, [EMV]: null, [PRUNED]: false },
+  { [NODE_ID]: "t5", [NODE_TYPE]: "terminal", [PARENT_ID]: "c3", [BRANCH_LABEL]: "High Demand", [PROBABILITY]: 0.5, [PAYOFF]: 120, [EMV]: null, [PRUNED]: true },
+  { [NODE_ID]: "t6", [NODE_TYPE]: "terminal", [PARENT_ID]: "c3", [BRANCH_LABEL]: "Low Demand", [PROBABILITY]: 0.5, [PAYOFF]: 40, [EMV]: null, [PRUNED]: true },
 ];
-const nodesById = new Map(NODES.map((n) => [n.node_id, n]));
 
-// --- Left-to-right tree layout: x = depth, y = post-order leaf position ----
+// Plot: reads only data and the constants above
+const allRows = data.filter((n) => n[NODE_ID] != null);
+const root = (allRows.find((n) => n[PARENT_ID] == null) ?? allRows[0])[NODE_ID];
 const childrenOf = new Map();
-NODES.forEach((n) => {
-  if (n.parent_id) {
-    if (!childrenOf.has(n.parent_id)) childrenOf.set(n.parent_id, []);
-    childrenOf.get(n.parent_id).push(n.node_id);
+allRows.forEach((n) => {
+  if (n[PARENT_ID] != null && n[NODE_ID] !== root) {
+    if (!childrenOf.has(n[PARENT_ID])) childrenOf.set(n[PARENT_ID], []);
+    childrenOf.get(n[PARENT_ID]).push(n[NODE_ID]);
   }
 });
 
+// Left-to-right tree layout: x = depth, y = post-order leaf position
 const coords = {};
 let leafCount = 0;
 function layout(id, depth) {
@@ -48,79 +60,74 @@ function layout(id, depth) {
   coords[id] = { x: depth, y };
   return y;
 }
-layout("d0", 0);
+layout(root, 0);
+const nodes = allRows.filter((n) => coords[n[NODE_ID]]);
+const isLeaf = (n) => !childrenOf.has(n[NODE_ID]);
 const maxDepth = Math.max(...Object.values(coords).map((c) => c.x));
 
-// Right-align terminal payoffs into one column (dashed leader line bridges
+// Right-align terminal payoffs into one column (a dotted leader line bridges
 // each shallower terminal's structural depth to the aligned column) so the
 // tree's outcomes fill the canvas evenly instead of leaving empty pockets
 // wherever a branch resolves before reaching the deepest stage.
 const displayCoords = {};
 const leaders = [];
-NODES.forEach((n) => {
-  const c = coords[n.node_id];
-  if (n.node_type === "terminal" && c.x < maxDepth) {
-    displayCoords[n.node_id] = { x: maxDepth, y: c.y };
-    leaders.push({ data: [c, displayCoords[n.node_id]] });
+nodes.forEach((n) => {
+  const c = coords[n[NODE_ID]];
+  if (isLeaf(n) && c.x < maxDepth) {
+    displayCoords[n[NODE_ID]] = { x: maxDepth, y: c.y };
+    leaders.push({ data: [c, displayCoords[n[NODE_ID]]] });
   } else {
-    displayCoords[n.node_id] = c;
+    displayCoords[n[NODE_ID]] = c;
   }
 });
 
-// --- Helpers -----------------------------------------------------------
-function withAlpha(hex, alpha) {
+const withAlpha = (hex, alpha) => {
   const h = hex.replace("#", "");
-  const r = parseInt(h.slice(0, 2), 16);
-  const g = parseInt(h.slice(2, 4), 16);
-  const b = parseInt(h.slice(4, 6), 16);
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-}
-const fmtMoney = (v) => `${v < 0 ? "-$" : "$"}${Math.abs(v)}K`;
+};
+const fmtMoney = (v) => v == null ? "" : `${v < 0 ? "-$" : "$"}${Math.abs(v)}K`;
 const edgeLabel = (child) =>
-  child.probability != null
-    ? `${child.branch_label} (${Math.round(child.probability * 100)}%)`
-    : child.branch_label;
+  child[PROBABILITY] != null ? `${child[BRANCH_LABEL]} (${Math.round(child[PROBABILITY] * 100)}%)` : child[BRANCH_LABEL];
 
-// --- Node styling by type (Imprint palette, canonical order) ---------------
+// Node styling by type (Imprint palette, canonical order)
 const NODE_STYLE = {
   decision: { pointStyle: "rect", color: t.palette[0], radius: 17, rotation: 0, legend: "Decision" },
   chance: { pointStyle: "circle", color: t.palette[1], radius: 17, rotation: 0, legend: "Chance" },
   terminal: { pointStyle: "triangle", color: t.palette[2], radius: 19, rotation: 90, legend: "Terminal (payoff)" },
 };
 
-const nodesByType = { decision: [], chance: [], terminal: [] };
-NODES.forEach((node) => nodesByType[node.node_type].push({ x: displayCoords[node.node_id].x, y: displayCoords[node.node_id].y, node }));
-
-const nodeDatasets = Object.entries(nodesByType).map(([type, points]) => {
-  const style = NODE_STYLE[type];
-  return {
-    data: points,
-    showLine: false,
-    pointStyle: style.pointStyle,
-    pointRadius: style.radius,
-    pointRotation: style.rotation,
-    pointBackgroundColor: (ctx) => withAlpha(style.color, ctx.raw.node.pruned ? 0.3 : 1),
-    pointBorderColor: (ctx) => withAlpha(t.ink, ctx.raw.node.pruned ? 0.3 : 1),
-    pointBorderWidth: 2,
-  };
-});
-
-// --- Branch (edge) datasets — drawn first so nodes sit on top --------------
-const edgeDatasets = NODES.filter((n) => n.parent_id).map((child) => ({
-  data: [coords[child.parent_id], coords[child.node_id]],
-  showLine: true,
-  borderColor: withAlpha(t.inkSoft, child.pruned ? 0.35 : 0.9),
-  borderWidth: child.pruned ? 2 : 2.5,
-  borderDash: child.pruned ? [8, 6] : [],
-  pointRadius: 0,
-  fill: false,
-  tension: 0,
+const nodeDatasets = Object.entries(NODE_STYLE).map(([type, style]) => ({
+  data: nodes
+    .filter((n) => n[NODE_TYPE] === type)
+    .map((n) => ({ x: displayCoords[n[NODE_ID]].x, y: displayCoords[n[NODE_ID]].y, node: n })),
+  showLine: false,
+  pointStyle: style.pointStyle,
+  pointRadius: style.radius,
+  pointRotation: style.rotation,
+  pointBackgroundColor: (ctx) => withAlpha(style.color, ctx.raw?.node?.[PRUNED] ? 0.3 : 1),
+  pointBorderColor: (ctx) => withAlpha(t.ink, ctx.raw?.node?.[PRUNED] ? 0.3 : 1),
+  pointBorderWidth: 2,
 }));
 
-// --- Leader lines: faint dotted guides from a terminal's true depth out to
-// the aligned outcome column (purely a visual bridge, not a tree edge) -----
-const leaderDatasets = leaders.map(({ data }) => ({
-  data,
+// Branch (edge) datasets, drawn first so nodes sit on top
+const edgeDatasets = nodes
+  .filter((n) => n[NODE_ID] !== root)
+  .map((child) => ({
+    data: [coords[child[PARENT_ID]], coords[child[NODE_ID]]],
+    showLine: true,
+    borderColor: withAlpha(t.inkSoft, child[PRUNED] ? 0.35 : 0.9),
+    borderWidth: child[PRUNED] ? 2 : 2.5,
+    borderDash: child[PRUNED] ? [8, 6] : [],
+    pointRadius: 0,
+    fill: false,
+    tension: 0,
+  }));
+
+// Leader lines: faint dotted guides from a terminal's true depth out to the
+// aligned outcome column (a visual bridge, not a tree edge)
+const leaderDatasets = leaders.map(({ data: pts }) => ({
+  data: pts,
   showLine: true,
   borderColor: withAlpha(t.inkSoft, 0.22),
   borderWidth: 1,
@@ -130,50 +137,51 @@ const leaderDatasets = leaders.map(({ data }) => ({
   tension: 0,
 }));
 
-// --- Custom draw: branch labels, pruned cross marks, EMV/payoff text -------
+// Custom draw: branch labels, pruned cross marks, EMV/payoff text
 const annotationsPlugin = {
   id: "decisionTreeAnnotations",
   afterDatasetsDraw(chart) {
     const { ctx, scales } = chart;
     ctx.save();
 
-    NODES.filter((n) => n.parent_id).forEach((child) => {
-      const parent = coords[child.parent_id];
-      const point = coords[child.node_id];
-      const midX = scales.x.getPixelForValue((parent.x + point.x) / 2);
-      const midY = scales.y.getPixelForValue((parent.y + point.y) / 2);
-      const alpha = child.pruned ? 0.4 : 1;
+    nodes
+      .filter((n) => n[NODE_ID] !== root)
+      .forEach((child) => {
+        const parent = coords[child[PARENT_ID]];
+        const point = coords[child[NODE_ID]];
+        const midX = scales.x.getPixelForValue((parent.x + point.x) / 2);
+        const midY = scales.y.getPixelForValue((parent.y + point.y) / 2);
+        const alpha = child[PRUNED] ? 0.4 : 1;
 
-      ctx.font = "15px sans-serif";
-      ctx.fillStyle = withAlpha(t.inkSoft, alpha);
-      ctx.textAlign = "center";
-      ctx.textBaseline = "bottom";
-      ctx.fillText(edgeLabel(child), midX, midY - 8);
+        ctx.font = "15px sans-serif";
+        ctx.fillStyle = withAlpha(t.inkSoft, alpha);
+        ctx.textAlign = "center";
+        ctx.textBaseline = "bottom";
+        ctx.fillText(edgeLabel(child), midX, midY - 8);
 
-      if (child.pruned) {
-        ctx.font = "bold 18px sans-serif";
-        ctx.fillStyle = "#AE3030";
-        ctx.textBaseline = "middle";
-        ctx.fillText("✕", midX, midY + 10);
-      }
-    });
+        if (child[PRUNED]) {
+          ctx.font = "bold 18px sans-serif";
+          ctx.fillStyle = "#AE3030";
+          ctx.textBaseline = "middle";
+          ctx.fillText("✕", midX, midY + 10);
+        }
+      });
 
-    NODES.forEach((node) => {
-      const p = displayCoords[node.node_id];
+    nodes.forEach((node) => {
+      const p = displayCoords[node[NODE_ID]];
       const px = scales.x.getPixelForValue(p.x);
       const py = scales.y.getPixelForValue(p.y);
-      const alpha = node.pruned ? 0.4 : 1;
-      ctx.fillStyle = withAlpha(t.ink, alpha);
+      ctx.fillStyle = withAlpha(t.ink, node[PRUNED] ? 0.4 : 1);
       ctx.font = "600 14px sans-serif";
 
-      if (node.node_type === "terminal") {
+      if (isLeaf(node)) {
         ctx.textAlign = "left";
         ctx.textBaseline = "middle";
-        ctx.fillText(fmtMoney(node.payoff), px + 26, py);
+        ctx.fillText(fmtMoney(node[PAYOFF]), px + 26, py);
       } else {
         ctx.textAlign = "center";
         ctx.textBaseline = "top";
-        ctx.fillText(`EMV ${fmtMoney(node.emv)}`, px, py + 22);
+        ctx.fillText(`EMV ${fmtMoney(node[EMV])}`, px, py + 22);
       }
     });
 
@@ -187,11 +195,9 @@ const annotationsPlugin = {
   },
 };
 
-// --- Mount -----------------------------------------------------------------
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Chart -------------------------------------------------------------
 const TITLE = "tree-decision · javascript · chartjs · anyplot.ai";
 
 new Chart(canvas, {
@@ -221,6 +227,7 @@ new Chart(canvas, {
           generateLabels: () =>
             Object.values(NODE_STYLE).map((style) => ({
               text: style.legend,
+              fontColor: t.ink,
               fillStyle: style.color,
               strokeStyle: style.color,
               pointStyle: style.pointStyle,
