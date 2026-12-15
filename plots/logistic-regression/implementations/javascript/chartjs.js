@@ -1,7 +1,7 @@
 // anyplot.ai
 // logistic-regression: Logistic Regression Curve Plot
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-15
+// Quality: 86/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -84,7 +84,7 @@ const rows = data
 const outcomeCut = Math.max(...rows.map((d) => d[DIABETES])) / 2;
 
 // Observations at their exact x, jittered along y only (deterministic, by row order)
-const jitter = (i) => ((i * 0.6180339887) % 1) * 0.06;
+const jitter = (i) => 0.015 + ((i * 0.6180339887) % 1) * 0.055;
 const classZero = [];
 const classOne = [];
 rows.forEach((d, i) => {
