@@ -12,132 +12,129 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-3
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-3d/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-3d/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-3d/javascript/highcharts/plot-dark.html
-quality_score: 84
+quality_score: 76
 review:
   strengths:
-  - Honest axonometric projection technique substitutes for Highcharts core's missing
-    3D module exactly as prescribed in prompts/library/highcharts.md, rather than
-    faking rotation or shelling out to another library.
-  - 'Correctly builds the diverging imprint_div colormap from window.ANYPLOT_TOKENS
-    with a theme-adaptive midpoint that pixel-matches the page background in both
-    themes (verified #FAF8F1 light / #1A1A17 dark), and adds an inkSoft marker stroke
-    so near-zero-deviation points never vanish into the surface.'
-  - Depth-based marker sizing (farther sensors render smaller) gives an extra honest
-    depth cue on top of the isometric projection.
-  - Custom color-scale legend is hand-drawn via chart.renderer since colorAxis doesn't
-    compose onto plain scatter series in core Highcharts — an idiomatic use of the
-    SVG renderer rather than a hack.
-  - Deterministic LCG-seeded data generation, clean imports, no external dependencies.
-  - 'Both renders are theme-correct end to end: background, title, axis labels, tick
-    labels, and legend text all use the correct tokens with no dark-on-dark or light-on-light
-    failures.'
+  - Axonometric projection on a core scatter series gives a 3D frame without the unavailable
+    3D module
+  - Depth-scaled marker radius and a subtle floor grid give near/far cues
+  - The Highcharts tooltip pointFormat reads custom point fields to show the true
+    aisle, depth, height and deviation in the HTML view
+  - Seeded LCG makes the data deterministic
   weaknesses:
-  - The '1.5m' height-axis tick label sits directly on top of a nearby data marker
-    in both light and dark renders (confirmed by pixel crop) — nudge the tick label
-    position (e.g. further left/down) or move the tick mark itself so it doesn't collide
-    with the data area.
-  - Title occupies only ~43% of canvas width at 19px — comfortably legible and not
-    a violation, but there's headroom to size it up a point or two for stronger visual
-    presence without risking overflow.
-  - No visual callout marks the 'hot aisle' cluster (Row B) that the data was deliberately
-    built to demonstrate — a subtle annotation or label would sharpen the data-storytelling
-    focal point.
-  - Relies on several helper functions (LCG, gaussian, project, color interpolation)
-    for the projection math — necessary given the custom 3D emulation, but further
-    from the plain Imports→Data→Plot→Save KISS shape than a simpler chart.
+  - 'SC-03 (both): rack height is projected downward (py = ... - y * 9): 0m sits at
+    the top of the height axis and 3m at the bottom, so the cloud hangs below the
+    floor grid while its label reads ''↑ Rack height (m)'' → height increasing upward
+    from the floor. Likely cause: the minus sign on the y term in project().'
+  - 'SC-03 (both): the aisle and row-depth axes carry no numeric ticks and the color
+    bar is labelled only at -4 °C and +4 °C, so x, z and the deviation cannot be read
+    off a point → labelled round ticks along the floor edges and at least -2/0/+2
+    °C on the color bar. Likely cause: only height ticks are built; the legend writes
+    two end labels.'
+  - 'VQ-07 (both): markers are colored with the fields midpoint (t.div, page color),
+    so near-zero sensors are page-white on light and near-black on dark and read as
+    empty rings → the marks stops t.divMarks with the grey midpoint. Likely cause:
+    divergingColor() interpolates t.div.'
+  - 'VQ-02 (both): the ''1.5m'' height tick label sits on a data marker → place the
+    height axis where no marker covers its labels. Likely cause: the height axis stands
+    at the floor''s front corner inside the cloud.'
+  - 'VQ-01 (both): height tick labels at 12px, below the 14px tick reference, read
+    small beside the 14px direction labels → 14px (+2px). Likely cause: dataLabels
+    fontSize ''12px'' on the height-tick series.'
+  - 'CQ-01 (code): drawColorLegend (about 30 lines) hides the color-bar drawing in
+    a helper → write the renderer calls at the top level of the load callback or reduce
+    the helper to a few lines. Likely cause: the legend drawing was wrapped in a named
+    function.'
+  - 'CQ-05 (code): palette: { colorScheme: t.theme } is missing, so default colors
+    in the HTML (tooltip) follow the viewer''s OS scheme → pin it to t.theme. Likely
+    cause: the chart options predate the Highcharts 13 palette rule.'
+  - 'Suggestion: a slightly larger title would give the chart more presence.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, confirmed pixel-exact #FAF8F1.
-      Chrome: Bold dark title "Data Center Thermal Sensors · scatter-3d · javascript · highcharts · anyplot.ai" fully visible near the top with comfortable margin (no clipping). Axis direction labels "Aisle position (m) →", "← Row depth (m)", "↑ Rack height (m)" and height-axis tick labels "0m", "1.5m", "3m" all render in dark ink, clearly legible. A hand-drawn diverging color-scale legend ("Δ Temp vs. 22°C setpoint", -4°C to +4°C) sits top-right with readable labels. One issue: the "1.5m" tick label overlaps a nearby data marker.
-      Data: ~140 circular sensor points arranged via an isometric floor-grid projection into three visible clusters, colored on a red–white–blue diverging scale (imprint_div) for temperature deviation, with a thin ink-soft stroke keeping near-zero (white) points visible against the background. Farther points render smaller for a depth cue.
-      Legibility verdict: PASS (all chrome and data readable; only flaw is the tick/marker overlap noted above, which does not block readability).
+      Background: warm off-white #FAF8F1.
+      Chrome: bold dark title 'Data Center Thermal Sensors · scatter-3d · javascript · highcharts · anyplot.ai'; axonometric floor grid in light grey across the upper half; '← Row depth (m)' at the left grid corner, 'Aisle position (m) →' at the right corner; a dark height axis hangs down from the grid's front corner with ticks 0m (top), 1.5m and 3m (bottom) and the label '↑ Rack height (m)' below it; color bar top right 'Δ Temp vs. 22°C setpoint', red-white-blue, labelled -4°C / +4°C. Text dark and readable; the 12px tick labels read small and '1.5m' sits on a marker.
+      Data: about 140 circles in three clusters hanging below the floor grid, colored red to page-white to blue with alpha 0.82 and an inkSoft outline; farther points smaller.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, confirmed pixel-exact #1A1A17.
-      Chrome: Title and axis labels render in light ink, fully legible against the dark surface; no dark-on-dark failures found anywhere (title, direction labels, tick labels, and legend text all switch correctly). The color-scale legend's white midpoint correctly darkens in this theme (pixel-sampled at #1A1A17, matching the page background exactly per the diverging-colormap spec) while the red and blue ends stay identical to the light render.
-      Data: Same ~140 points in the same screen positions with byte-identical colors to the light render (only chrome flipped, as required) — confirmed the data-color stops (#AE3030 / #4467A3) are unchanged between themes.
-      Legibility verdict: PASS (same "1.5m" tick/marker overlap as light, but text remains readable — no dark-on-dark issue).
+      Background: warm near-black #1A1A17.
+      Chrome: title, direction labels, ticks and color-bar labels in light ink, readable; no dark-on-dark text; grid subtle.
+      Data: same positions; red and blue poles identical to light, but the midpoint is the page color, so near-zero sensors are near-black fills that read as empty rings.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 25
+      score: 27
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 7
         max: 8
         passed: true
-        comment: All font sizes explicit and readable in both themes; the 1.5m tick
-          label overlapping a marker keeps this from a perfect score
+        comment: Height tick labels at 12px, below the 14px reference, read small
+          (defect line)
       - id: VQ-02
         name: No Overlap
-        score: 4
-        max: 6
-        passed: true
-        comment: 1.5m height-axis tick label overlaps a data marker in both renders;
-          text stays readable so it's a minor, not severe, overlap
-      - id: VQ-03
-        name: Element Visibility
         score: 5
         max: 6
         passed: true
-        comment: Depth-scaled markers with alpha 0.82 and ink-soft stroke stay visible
-          even in denser cluster areas
+        comment: '''1.5m'' tick label sits on a data marker in both renders (defect
+          line)'
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Markers sized for 140 points, alpha 0.82 and outline keep them distinguishable
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Diverging red-white-blue scale plus stroke outline avoids relying
-          on hue alone near the midpoint
+        comment: Red-blue diverging ramp is CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Content bounding box spans ~98% of width and ~92% of height; nothing
-          cut off, balanced margins
+        comment: Grid and cloud use the canvas; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axis direction labels carry units (m); title fully descriptive
+        comment: All three axes labelled with units
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'Correctly uses imprint_div stops from ANYPLOT_TOKENS with theme-adaptive
-          midpoint; backgrounds pixel-verified #FAF8F1/#1A1A17; chrome theme-correct
-          in both renders'
+        passed: false
+        comment: Marks colored with the fields midpoint (t.div, page color) instead
+          of the marks stops (defect line)
     design_excellence:
-      score: 14
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Thoughtful axonometric projection, depth cueing, and hand-built color
-          legend clearly go beyond a configured default
+        comment: Style-guide baseline, nothing beyond
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: Subtle grid, hidden native axes, generous whitespace; docked a couple
-          points for the tick/marker overlap
+        comment: Subtle floor grid as the spec asks; nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Color and size create visual hierarchy showing hot vs. cold clusters,
-          though no explicit callout marks the 'hot aisle' insight
+        comment: Data built so color shows a hot Row B and a height gradient
     spec_compliance:
-      score: 15
+      score: 12
       max: 15
       items:
       - id: SC-01
@@ -145,56 +142,51 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Legitimate axonometric-projection scatter substitutes for Highcharts
-          core's missing 3D module, as prescribed by the library rules
+        comment: 3D scatter via axonometric projection on a core scatter series
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: x/y/z axes, 4th-variable color encoding, point count in spec range,
-          transparency for density all present
+        comment: Frame, labelled axes, oblique view, depth cues and a color bar present
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 0
         max: 3
-        passed: true
-        comment: Aisle/row-depth/height all mapped through the projection and exposed
-          in tooltips
+        passed: false
+        comment: Height is mapped downward under an '↑' label; aisle and depth have
+          no ticks; color bar only labelled at its ends (defect lines)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format with descriptive prefix; no redundant
-          native legend since color legend covers the single series
+        comment: Mandated title with prefix; color bar keys the encoding
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Three distinguishable clusters with different temperature biases
-          and a height-correlated deviation term
+        comment: Three clusters plus a continuous fourth variable
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Data-center thermal sensor scenario is neutral, comprehensible, and
-          realistic
+        comment: Data-center thermal sensors, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Aisle/row/rack dimensions and °C deviations are physically plausible
-          for a data hall
+        comment: Plausible hall dimensions and deviations; no Check values in the
+          spec
     code_quality:
-      score: 9
+      score: 8
       max: 10
       items:
       - id: CQ-01
@@ -202,54 +194,61 @@ review:
         score: 2
         max: 3
         passed: true
-        comment: Several helper functions are used for the projection math and color
-          interpolation, justified by the custom 3D emulation but less minimal than
-          a plain script
+        comment: drawColorLegend (about 30 lines) hides the color-bar drawing (defect
+          line)
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seeded LCG (seed=42), fully deterministic
+        comment: Seeded LCG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports; only the Highcharts global is used
+        comment: Only the Highcharts global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI or interactivity; comments explain non-obvious workarounds
-          (colorAxis limitation, PAGE_BG-matching midpoint)
+        comment: No fake UI; short projection and interpolation math
       - id: CQ-05
         name: Output & API
-        score: 1
+        score: 0
         max: 1
-        passed: true
-        comment: Correct mount-node contract, animation disabled, no deprecated API
+        passed: false
+        comment: palette.colorScheme not pinned, so the HTML follows the viewer's
+          OS scheme (defect line)
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Correct Highcharts.chart/series usage plus renderer-based extension
-          for the legend, working within the core-bundle constraint
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Uses Highcharts' SVG renderer API (chart.renderer.text/rect with
-          gradient fill) and the events.load hook, both fairly distinctive to this
-          library's architecture
+        comment: Core scatter/line series with per-point options; default level
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: Tooltip pointFormat reading custom point fields shows the true coordinates
+          in the HTML; renderer color bar is a small extra
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  last_kept:
+    pr: 21663
+    code: regression
+    note: '#21663 was kept because the review found it worse than the live version
+      here: The row-depth direction label lost its correct arrow: the predecessor''s
+      ''← Row depth (m)'' pointed along increasing depth, the new ''Row depth (m)
+      →'' points toward decreasing depth (row-depth label belo. Keep these as the
+      live version has them.'
 impl_tags:
   dependencies: []
   techniques:
