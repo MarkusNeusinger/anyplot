@@ -2,44 +2,52 @@ library: chartjs
 language: javascript
 specification_id: dumbbell-basic
 created: '2026-06-30T23:03:52Z'
-updated: '2026-06-30T23:10:14Z'
+updated: '2026-12-15T06:56:10Z'
 generated_by: claude-sonnet
-workflow_run: 28481262090
+workflow_run: 49482578577
 issue: 945
-language_version: 22.23.1
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/dumbbell-basic/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/dumbbell-basic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/dumbbell-basic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/dumbbell-basic/javascript/chartjs/plot-dark.html
-quality_score: 92
+quality_score: 85
 review:
   strengths:
-  - 'Perfect Imprint palette compliance: brand green (#009E73) first, lavender (#C475FD)
-    second, correct theme-adaptive backgrounds and chrome across both renders'
-  - Clever and idiomatic use of Chart.js beforeDatasetsDraw plugin hook for the dumbbell
-    connecting lines — correct library-native approach for a non-native chart type
-  - 'Meaningful data storytelling: sorting by improvement delta makes the chart self-explanatory
-    without annotations'
-  - Deterministic data with a realistic, neutral business scenario covering a good
-    range of improvement magnitudes
-  - 'Dot border trick (borderColor: t.pageBg) adds subtle visual polish'
+  - 'Each department label sits exactly on its row: afterBuildTicks sets one tick
+    per row index, and the tick callback looks the name up, so no label lands between
+    two dumbbells'
+  - 'Imprint palette applied through tokens: Before Program in #009E73 (t.palette[0])
+    and After Program in #C475FD (t.palette[1]), identical in both renders; all chrome
+    from t.ink / t.inkSoft / t.grid / t.pageBg'
+  - 'Grid chosen for the chart: only the vertical value gridlines are kept, the horizontal
+    category grid and the y border are removed, and a scriptable grid color hides
+    the right-edge gridline so no box encloses the plot'
+  - Value axis derived from the data (55-95 from the min and max rounded to 5) instead
+    of fixed literals, so the dumbbells fill the plot width
+  - 'Dots get a page-colored border (borderColor: t.pageBg) that cleanly separates
+    them from the thin 55% alpha connector, so the dots dominate as the spec asks'
+  - Native Chart.js scatter datasets carry the data with a legend and hover tooltips
+    in the HTML output; the connector is a small beforeDatasetsDraw plugin drawn behind
+    the dots
   weaknesses:
-  - 'Top and right scale borders (spines) are visible on all 4 sides of the chart
-    area. Style guide calls for an L-frame (remove top/right). Fix: add border: {
-    display: false } to the x-scale options and border: { display: false } to the
-    y-scale — or use t.grid as the border color so only the axis-aligned borders show.'
+  - 'Suggestion: plain difference labels (+7 … +20) beside each After dot, which the
+    spec permits, would let readers compare improvements without measuring gap lengths.'
+  - 'Suggestion: a slightly heavier title weight or a short descriptive prefix (e.g.
+    ''Training Scores Before and After the Program · '') would strengthen the typographic
+    hierarchy over the 14 px tick labels.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct light surface.
-      Chrome: Title "dumbbell-basic · javascript · chartjs · anyplot.ai" in dark ink, clearly readable. X-axis label "Training Score" in dark ink. Y-axis tick labels (department names) in dark inkSoft. Legend labels in dark ink. All chrome readable.
-      Data: "Before Program" dots in brand green (#009E73) — Imprint palette position 1. "After Program" dots in lavender (#C475FD) — Imprint palette position 2. Subtle grey connecting lines at 55% opacity. pointRadius 11 appropriate for 10 data points.
+      Background: warm off-white #FAF8F1 across the whole 3200x1800 canvas.
+      Chrome: title "dumbbell-basic · javascript · chartjs · anyplot.ai" centred at the top in dark ink; legend "Before Program" / "After Program" with green and lavender swatches below it; x-axis title "Training Score" and ticks 55-95 in steps of 5; department tick labels (Legal at the bottom … Engineering at the top) in dark grey, each centred on its dumbbell. Subtle vertical gridlines only, no top or right frame. All text readable.
+      Data: 10 dumbbells, Before dots in #009E73, After dots in #C475FD, both radius 11 with a page-colored outline, joined by thin grey lines at 55% alpha. Sorted ascending by improvement (Legal +7 at the bottom, Engineering +20 at the top).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct dark surface.
-      Chrome: Title, axis label, tick labels, and legend text all render in light colors — clearly readable against the dark background. No dark-on-dark failures observed.
-      Data: Colors identical to light render — green (#009E73) and lavender (#C475FD) dots unchanged. Connecting lines remain visible. Both series distinguishable from the dark background.
+      Background: warm near-black #1A1A17.
+      Chrome: title, legend text, axis title in light ink; tick labels in light grey; gridlines dim but visible; no dark-on-dark text.
+      Data: green and lavender dots identical to the light render; connectors in a light grey that stays visible against the dark page; dot outlines now in the dark page color.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -51,79 +59,74 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 22px, legend 16px, axis title
-          16px, ticks 14px). Proportions balanced in both renders.
+        comment: Font sizes set explicitly (title 22, legend/axis title 16, ticks
+          14); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions. 10 departments well-spaced; legend and title
-          separated.
+        comment: No text collisions; ten rows well spaced
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: pointRadius 11 appropriately prominent for 10 sparse data points.
-          Connecting lines visible but subtle.
+        comment: Radius-11 dots prominent for 20 sparse points; connector thin but
+          visible in both themes; legend swatches match dot colors
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green and lavender are perceptually distinct and CVD-safe per Imprint
-          palette design.
+        comment: Green vs lavender distinct in lightness and hue, CVD-safe; position
+          also separates start and end
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Chart fills canvas well. Balanced margins. No content cut off.
+        comment: Plot fills the canvas; data-derived x range 55-95; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: X-axis labelled Training Score (descriptive; training scores are
-          dimensionless). Y-axis uses category tick labels. Title matches required
-          format.
+        comment: '''Training Score'' descriptive for a dimensionless score; department
+          names as category ticks'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Before Program = t.palette[0] (#009E73). After Program = t.palette[1]
-          (#C475FD). Backgrounds #FAF8F1 / #1A1A17 correct. All chrome uses theme-adaptive
-          tokens.'
+        comment: 'First series #009E73, second #C475FD; backgrounds #FAF8F1 / #1A1A17;
+          chrome from theme tokens'
     design_excellence:
-      score: 13
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: 'Strong design: correct Imprint palette, custom canvas background
-          plugin, dot-border trick creates clean separation, intentional data sorting.
-          Clearly above defaults but not FiveThirtyEight-level.'
+        comment: 'Style-guide baseline: clean typography and palette, nothing beyond
+          it'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: false
-        comment: Subtle theme-adaptive grid and 55% alpha connecting lines are good.
-          However scale borders visible on all 4 sides — top/right spines not removed
-          per style guide.
+        passed: true
+        comment: 'Beyond the baseline: grid density chosen for a dot plot (vertical
+          value gridlines only, category grid and y border removed, right-edge gridline
+          hidden) and page-colored dot outlines separating dots from connectors'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: Sorting ascending by improvement delta so largest gains appear at
-          top is genuine data storytelling. No additional focal-point emphasis but
-          structural choice is effective.
+        comment: Sorting by improvement is what the Notes ask; no further hierarchy
+          chosen
     spec_compliance:
       score: 15
       max: 15
@@ -133,29 +136,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct dumbbell chart: two dots per row connected by a line via
-          Chart.js scatter + custom beforeDatasetsDraw plugin.'
+        comment: 'Basic dumbbell: two dots and one connector per row, no added layers'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Horizontal orientation with categories on Y-axis, two distinct colours,
-          connecting lines, sorted by improvement.
+        comment: Horizontal with categories on y (C4), distinct start/end colors with
+          legend (C2), thin subtle connector (C3), sorted by difference, connector
+          spans exactly the gap (C1)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Categories on Y, values on X. All 10 data rows visible within the
-          50-100 range.
+        comment: Dots at their values; one category tick per row centred on it; axis
+          fitted to the data 57-91
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title is 'dumbbell-basic · javascript · chartjs · anyplot.ai'. Legend
-          labels Before Program / After Program descriptive and match data.
+        comment: Mandated title format; legend 'Before Program' / 'After Program'
+          names both colors
     data_quality:
       score: 15
       max: 15
@@ -165,22 +168,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows varied improvement sizes (Legal +7 to Product +19). All 10
-          departments within 5-20 range. Before/after contrast clear.
+        comment: 10 categories with gaps from +7 to +20, before values spread 57-74
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Training scores before/after skills development programme by department
-          — real, neutral, comprehensible business scenario.
+        comment: Training scores per department before/after a skills program, the
+          spec's example scenario, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Scores 57-91 on a 50-100 scale. Improvements of 7-19 points are realistic
-          for corporate training.
+        comment: Scores 57-91 on a 0-100 style scale with plausible gains; no Check
+          values in the spec
     code_quality:
       score: 10
       max: 10
@@ -190,64 +192,64 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Follows data -> mount -> plugins -> chart flow. No top-level functions
-          or classes.
+        comment: Constants -> Data -> Plot -> Mount -> plugins -> Chart; plugins are
+          what Chart.js asks for
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: All data is hard-coded and deterministic.
+        comment: Hard-coded deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; Chart and ANYPLOT_TOKENS consumed as harness-provided
-          globals.
+        comment: No imports; harness globals only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, appropriate complexity. Custom plugins are the idiomatic Chart.js
-          solution for non-native chart types.
+        comment: Appropriate complexity, no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: No manual save; harness handles PNG+HTML output. Uses Chart.js 4.x
-          API correctly.
+        comment: 'Mounts into #container, animation: false, Chart.js 4 API'
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Expertly uses Chart.js scatter type with numeric y-axis + tick callback
-          for category labels. Plugins follow Chart.js plugin API contract. All required
-          options set.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: 'Leverages Chart.js plugin lifecycle hook (beforeDatasetsDraw) for
-          direct canvas drawing to implement dumbbell connector. Tick callback remapping
-          is also Chart.js-specific. Minor deduction: partly a workaround for Chart.js
-          not having a native dumbbell type.'
+        comment: Scatter datasets on a linear y axis with the afterBuildTicks hook
+          to place exactly one tick per row, plus a scriptable grid color option
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: Chart.js scriptable options (grid color per tick) and axis lifecycle
+          hook (afterBuildTicks); the connector plugin is a file-drawn extra and earns
+          nothing
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T06:52:50Z'
 impl_tags:
   dependencies: []
-  techniques: []
+  techniques:
+  - manual-ticks
+  - layer-composition
+  - hover-tooltips
+  - html-export
   patterns:
-  - data-generation
-  - iteration-over-groups
+  - explicit-figure
   dataprep: []
   styling:
-  - alpha-blending
-  - edge-highlighting
+  - publication-ready
