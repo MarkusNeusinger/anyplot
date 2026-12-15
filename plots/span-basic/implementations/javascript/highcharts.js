@@ -1,35 +1,39 @@
 // anyplot.ai
 // span-basic: Basic Span Plot (Highlighted Region)
-// Library: highcharts 12.6.0 | JavaScript 22.23.1
-// Quality: 92/100 | Created: 2026-07-25
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 87/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic, tiny fixed-seed LCG) -------------------
-let seed = 42;
-function nextRandom() {
-  seed = (seed * 1103515245 + 12345) & 0x7fffffff;
-  return seed / 0x7fffffff;
-}
+// Columns: set these to your data's column names
+const DAY = "Day of Quarter"; // role: x
+const LATENCY = "Response Latency (ms)"; // role: value
 
-const dayCount = 60;
+// Spans: vertical ranges on the day axis, horizontal range on the latency axis
 const maintenanceWindows = [
   { from: 14, to: 18 },
   { from: 39, to: 43 },
 ];
 const normalRange = { from: 100, to: 150 };
-const inWindow = (day) => maintenanceWindows.some((w) => day >= w.from && day <= w.to);
 
-const latencyMs = [];
-for (let day = 0; day < dayCount; day += 1) {
+// Data: replace this block with your own records, one object per row
+let seed = 42;
+function nextRandom() {
+  seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+  return seed / 0x7fffffff;
+}
+const inWindow = (day) => maintenanceWindows.some((w) => day >= w.from && day <= w.to);
+const data = Array.from({ length: 60 }, (_, day) => {
   const baseline = 120 + 15 * Math.sin(day / 9);
   const spike = inWindow(day) ? 180 + 60 * nextRandom() : 0;
   const noise = (nextRandom() - 0.5) * 16;
-  latencyMs.push(Math.round(baseline + spike + noise));
-}
+  return { [DAY]: day, [LATENCY]: Math.round(baseline + spike + noise) };
+});
 
-// --- Chart -------------------------------------------------------------------
+// Plot: reads only data and the constants above
+const days = data.map((d) => d[DAY]);
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "line",
     backgroundColor: "transparent",
@@ -47,13 +51,13 @@ Highcharts.chart("container", {
     style: { color: t.inkSoft, fontSize: "14px" },
   },
   xAxis: {
-    title: { text: "Day of Quarter", style: { color: t.inkSoft, fontSize: "16px" } },
+    title: { text: DAY, style: { color: t.inkSoft, fontSize: "16px" } },
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     gridLineColor: t.grid,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
-    min: 0,
-    max: dayCount - 1,
+    min: Math.min(...days),
+    max: Math.max(...days),
     tickInterval: 10,
     plotBands: maintenanceWindows.map((w, i) => ({
       from: w.from,
@@ -70,7 +74,7 @@ Highcharts.chart("container", {
     })),
   },
   yAxis: {
-    title: { text: "Response Latency (ms)", style: { color: t.inkSoft, fontSize: "16px" } },
+    title: { text: LATENCY, style: { color: t.inkSoft, fontSize: "16px" } },
     gridLineColor: t.grid,
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
@@ -79,15 +83,15 @@ Highcharts.chart("container", {
       {
         from: normalRange.from,
         to: normalRange.to,
-        color: `${t.amber}26`,
+        color: `${t.amber}40`,
         borderColor: t.amber,
         borderWidth: 1,
         label: {
           text: "Normal range",
-          align: "right",
+          align: "center",
+          verticalAlign: "top",
           style: { color: t.inkSoft, fontSize: "13px" },
-          x: -8,
-          y: 14,
+          y: 16,
         },
       },
     ],
@@ -107,7 +111,7 @@ Highcharts.chart("container", {
   series: [
     {
       name: "Latency",
-      data: latencyMs,
+      data: data.map((d) => [d[DAY], d[LATENCY]]),
       color: t.palette[0],
     },
   ],
