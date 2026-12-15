@@ -6,56 +6,78 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ---------------------------------------
-// Small LCG for reproducible pseudo-randomness (Math.random() is not seeded)
-let seed = 42;
-function nextRandom() {
-  seed = (seed * 1664525 + 1013904223) % 4294967296;
-  return seed / 4294967296;
-}
+// Constants
+const FAST = 12; // fast EMA period
+const SLOW = 26; // slow EMA period
+const SIGNAL_PERIOD = 9; // signal EMA period
 
-function ema(values, period) {
-  const k = 2 / (period + 1);
-  const result = [];
-  let prev = values[0];
-  values.forEach((value, i) => {
-    prev = i === 0 ? value : value * k + prev * (1 - k);
-    result.push(prev);
-  });
-  return result;
-}
+// Columns: set these to your data's column names
+const DATE = "Trading Date"; // role: date
+const MACD = "MACD (12, 26)"; // role: macd
+const SIGNAL = "Signal (9)"; // role: signal
+const HISTOGRAM = "Histogram"; // role: histogram
 
-const periods = 120;
-const startDate = new Date("2024-03-01T00:00:00Z");
-const dates = [];
-const closes = [];
-let price = 182;
-for (let i = 0; i < periods; i++) {
-  const d = new Date(startDate);
-  d.setUTCDate(d.getUTCDate() + i);
-  dates.push(`${d.getUTCMonth() + 1}/${d.getUTCDate()}`);
-  price += (nextRandom() - 0.47) * 3.2;
-  closes.push(price);
-}
+// Data: replace this block with your own records, one object per row
+// (dates as ISO strings, an absent value as null)
+const data = (() => {
+  // Small LCG for reproducible pseudo-randomness (Math.random() is not seeded)
+  let seed = 42;
+  const nextRandom = () => {
+    seed = (seed * 1664525 + 1013904223) % 4294967296;
+    return seed / 4294967296;
+  };
+  const ema = (values, period) => {
+    const k = 2 / (period + 1);
+    let prev = values[0];
+    return values.map((value, i) => {
+      prev = i === 0 ? value : value * k + prev * (1 - k);
+      return prev;
+    });
+  };
+  const periods = 120;
+  const start = Date.UTC(2024, 2, 1);
+  let price = 182;
+  const days = [];
+  const closes = [];
+  for (let i = 0; i < periods; i++) {
+    days.push(new Date(start + i * 86400000).toISOString());
+    price += (nextRandom() - 0.47) * 3.2;
+    closes.push(price);
+  }
+  const emaFast = ema(closes, FAST);
+  const emaSlow = ema(closes, SLOW);
+  const macdLine = emaFast.map((v, i) => v - emaSlow[i]);
+  const signalLine = ema(macdLine, SIGNAL_PERIOD);
+  return days.map((day, i) => ({
+    [DATE]: day,
+    [MACD]: macdLine[i],
+    [SIGNAL]: signalLine[i],
+    [HISTOGRAM]: macdLine[i] - signalLine[i],
+  }));
+})();
 
-const emaFast = ema(closes, 12);
-const emaSlow = ema(closes, 26);
-const macdLine = emaFast.map((v, i) => v - emaSlow[i]);
-const signalLine = ema(macdLine, 9);
-const histogram = macdLine.map((v, i) => v - signalLine[i]);
-const zeroLine = dates.map(() => 0);
+// Plot: reads only data and the constants above
+const dates = data.map((d) => {
+  const day = new Date(d[DATE]);
+  return `${day.getUTCMonth() + 1}/${day.getUTCDate()}`;
+});
+const macdLine = data.map((d) => d[MACD]);
+const signalLine = data.map((d) => d[SIGNAL]);
+const histogram = data.map((d) => d[HISTOGRAM]);
+const zeroLine = data.map(() => 0);
 
 // Find the strongest crossover (largest ensuing histogram swing) to give the
-// chart a focal point instead of pure data display.
+// chart a focal point instead of pure data display. A missing value never crosses.
 function strongestCrossover(hist) {
   let best = null;
   for (let i = 1; i < hist.length; i++) {
+    if (hist[i - 1] == null || hist[i] == null) continue;
     const bullish = hist[i - 1] <= 0 && hist[i] > 0;
     const bearish = hist[i - 1] >= 0 && hist[i] < 0;
     if (!bullish && !bearish) continue;
     let strength = 0;
     for (let j = i; j < Math.min(hist.length, i + 15); j++) {
-      if ((bullish && hist[j] < 0) || (bearish && hist[j] > 0)) break;
+      if (hist[j] == null || (bullish && hist[j] < 0) || (bearish && hist[j] > 0)) break;
       strength = Math.max(strength, Math.abs(hist[j]));
     }
     if (!best || strength > best.strength) best = { index: i, bullish, strength };
@@ -64,11 +86,9 @@ function strongestCrossover(hist) {
 }
 const crossover = strongestCrossover(histogram);
 
-// --- Mount -------------------------------------------------------------------
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Chart -------------------------------------------------------------------
 const bullColor = t.palette[0]; // #009E73 brand green — positive histogram / gain
 const bearColor = t.palette[4]; // #AE3030 matte red — negative histogram / loss (semantic anchor)
 const macdColor = t.palette[2]; // #4467A3 blue — MACD line
@@ -81,7 +101,7 @@ const crossoverPlugin = {
   id: "crossoverAnnotation",
   afterDatasetsDraw(chart) {
     const meta = chart.getDatasetMeta(2); // MACD line dataset
-    const point = meta.data[crossover.index];
+    const point = crossover && meta.data[crossover.index];
     if (!point) return;
     const { ctx, chartArea } = chart;
     const markerColor = crossover.bullish ? bullColor : bearColor;
@@ -113,9 +133,9 @@ new Chart(canvas, {
     datasets: [
       {
         type: "bar",
-        label: "Histogram",
+        label: HISTOGRAM,
         data: histogram,
-        backgroundColor: histogram.map((v) => (v >= 0 ? bullColor : bearColor)),
+        backgroundColor: histogram.map((v) => (v == null ? "transparent" : v >= 0 ? bullColor : bearColor)),
         borderWidth: 0,
         barPercentage: 1.0,
         categoryPercentage: 0.9,
@@ -132,7 +152,7 @@ new Chart(canvas, {
       },
       {
         type: "line",
-        label: "MACD (12, 26)",
+        label: MACD,
         data: macdLine,
         borderColor: macdColor,
         backgroundColor: macdColor,
@@ -143,7 +163,7 @@ new Chart(canvas, {
       },
       {
         type: "line",
-        label: "Signal (9)",
+        label: SIGNAL,
         data: signalLine,
         borderColor: signalColor,
         backgroundColor: signalColor,
@@ -190,7 +210,7 @@ new Chart(canvas, {
       x: {
         ticks: { color: t.inkSoft, font: { size: 14 }, maxTicksLimit: 12, autoSkip: true },
         grid: { display: false },
-        title: { display: true, text: "Trading Date", color: t.ink, font: { size: 16 } },
+        title: { display: true, text: DATE, color: t.ink, font: { size: 16 } },
       },
       y: {
         ticks: { color: t.inkSoft, font: { size: 14 } },
