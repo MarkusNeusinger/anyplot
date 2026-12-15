@@ -2,104 +2,110 @@ library: highcharts
 language: javascript
 specification_id: network-transport-static
 created: '2026-09-02T04:39:16Z'
-updated: '2026-09-02T04:59:07Z'
+updated: '2026-12-15T00:52:10Z'
 generated_by: claude-sonnet
-workflow_run: 33590377147
+workflow_run: 49431898366
 issue: 3463
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-transport-static/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-transport-static/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/network-transport-static/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/network-transport-static/javascript/highcharts/plot-dark.html
-quality_score: 84
+quality_score: 76
 review:
   strengths:
-  - 'Elegant workaround for the missing networkgraph module: Highcharts.chart handles
-    chrome/legend while the core SVG renderer draws genuine curved, arrowed, directed
-    edges and sized nodes.'
-  - Direction-aware node-label placement (per-station dir) keeps all 12 station names
-    clear of that station's own incident edges.
-  - Adaptive title font-size formula prevents the long descriptive+mandated title
-    from overflowing while staying legible.
-  - Correct Imprint palette usage (green first series) and fully consistent theme-adaptive
-    chrome across both renders.
-  - Realistic, internally consistent AM commute schedule (24 services) matching the
-    spec's suggested station/route counts.
+  - Every route label sits on a consistently visible backing box with a route-colored
+    border, readable in both themes
+  - Parallel and reverse services fan out into separate curved edges, each with its
+    own arrowhead at the destination node border
+  - Station names are placed on the side away from their own edges and clear of label
+    boxes, readable in both themes
+  - Data is held in named columns with one row per route, ready to swap for a real
+    timetable
   weaknesses:
-  - 'Edge-label backing boxes are inconsistently visible: some routes (e.g. R101,
-    E401, L301) show a clear bordered box, while parallel siblings on the same station
-    pair (e.g. R102) render as plain text with no visible border, likely because the
-    box border color matches the underlying line color when the box sits directly
-    on the curve.'
-  - The Central Station hub (10 incident edges) is the busiest part of the diagram;
-    increase hub-specific label offset distance or hub radius so labels there are
-    as easy to trace back to their edge as in the sparser parts of the network.
+  - 'SC-02 (both): the R105, E401, E402 and R205 labels sit 60-130 px away from their
+    own edges in empty space, and R205 (Central→Lakeside) is placed beside the Central-Riverside
+    edges, so it is not plain which edge they label (C4) → each label on or directly
+    beside its own curve, e.g. at the quadratic curve''s midpoint offset along the
+    curve normal. Likely cause: labelDx/labelDy offset from the straight pair midpoint
+    by LABEL_PERP_STEP 92 px × idx × boost instead of from the curve point.'
+  - 'CQ-01 (code): chart.events.load holds the whole data drawing (edges, arrowheads,
+    route labels, nodes, station names) → create the chart first, then draw with chart.renderer
+    at the top level. Likely cause: the load callback.'
+  - 'LM-01 (code): the file draws every station and route with chart.renderer path/circle/rect/text
+    calls while the line series are empty legend placeholders → the core bundle has
+    no series that takes directed edges with labels at fixed coordinates; a core scatter
+    series for the stations and line series per route would let Highcharts draw the
+    data. Likely cause: renderer-only drawing in the load event.'
+  - 'Suggestion: a slightly darker label-box border in the route color would tie each
+    box more visibly to its edge.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1-like), not pure white, not dark.
-      Chrome: Title, subtitle, station names/codes, edge labels, and legend all render in dark ink, clearly readable against the light background. Node fills are a slightly elevated light tone with dark strokes.
-      Data: First legend series (Regional) uses #009E73 green; Local is violet, Express is blue. Curved directed edges with arrowheads, offset per parallel station pair.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'Regional Rail Network · network-transport-static · javascript · highcharts · anyplot.ai' and subtitle in dark ink; station codes inside white-filled circles with dark outline, bold station names beside them; legend Regional/Local/Express at the bottom. All readable.
+      Data: 12 stations on a cross-shaped schematic, 24 curved directed edges with filled arrowheads: Regional #009E73 green, Local violet, Express blue. Every route label 'R101 | 07:05→07:20' on an elevated box with a route-colored border. Several labels (R105, E401, E402, R205) float away from their edges.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17-like), not pure black, not light.
-      Chrome: Title, subtitle, station names/codes, edge labels, and legend all render in light ink, clearly readable against the dark background. No dark-on-dark text found anywhere, including in the dense Central Station hub area.
-      Data: Route colors (green/violet/blue) and geometry are identical to the light render; only chrome flipped as expected.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, subtitle, station names and codes in light ink; node fills dark elevated with light outline; legend text light gray. No dark-on-dark text.
+      Data: route colors and geometry identical to the light render; label boxes dark elevated with light text.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 25
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
         passed: true
-        comment: Readable in both themes; hub-area edge labels at 12px are on the
-          small side
+        comment: Title, station names, station codes and route labels set explicitly
+          and readable at full size in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: No hard collisions, but 10-edge hub around Central Station is visually
-          crowded
+        comment: Every route label sits on an opaque backing box; no text collides
+          with text or is crossed by an edge
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Arrowheads, curves, and hub sizing read clearly; line widths fairly
-          uniform
+        comment: 2.5 px edges, filled arrowheads and 28/33 px nodes clearly visible;
+          legend swatches match the route colors in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Three distinguishable hues, no red-green-only signal
+        comment: Green, violet and blue are distinguishable; no red-green-only signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Good use of space, no clipping; label-box visibility inconsistency
-          reads as unfinished
+        comment: Network fills the canvas below title and subtitle with balanced margins;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A (network diagram, no axes); title/subtitle descriptive
+        comment: 'N/A: no axes; descriptive title and subtitle'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, Imprint palette, theme-correct backgrounds'
+        comment: 'Regional is #009E73, then Imprint positions 2 and 3 in canonical
+          order; backgrounds #FAF8F1 / #1A1A17, chrome theme-correct'
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -107,24 +113,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Custom curved edges, arrowheads, hub emphasis above generic defaults;
-          hub area adds visual noise
+        comment: Route-colored label borders on elevated boxes, three-letter station
+          codes inside nodes, bold names at a separate size tier
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Clean typography and whitespace, undercut by inconsistent edge-label
-          boxes
+        comment: Station names placed on the side with the widest gap to their own
+          edges and clear of label boxes; consistent label boxes
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Hub-size emphasis and route-type coloring create hierarchy; crowded
-          hub muddies focal point
+        comment: Larger hub node for Central Station and route-type coloring give
+          a focal point
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -132,26 +138,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct directed network/route-map diagram
+        comment: Directed transport network with stations at fixed coordinates
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 2
         max: 4
         passed: true
-        comment: Arrows, edge labels with route id + times, curved/offset parallels,
-          coordinate positioning, route-type coloring
+        comment: 'C4 missed for several routes: R105, E401, E402 and R205 labels float
+          away from their edges, R205''s label sits beside the Central-Riverside edges
+          (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: All 12 stations and 24 routes plotted from provided coordinates
+        comment: All 12 stations at their provided schematic coordinates; no layout
+          algorithm moves them
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend labels match route types
+        comment: Title format correct with descriptive prefix; legend names the three
+          route types
     data_quality:
       score: 15
       max: 15
@@ -161,83 +170,92 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Comprehensive: directed edges, parallel curves, timed labels, route-type
-          coding, hub differentiation'
+        comment: Parallel and reverse services, a hub, branches, three route types
+          and timed labels
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible station names and coherent AM commute schedule; neutral
-          content
+        comment: Plausible regional rail morning timetable with neutral fictional
+          station names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 12 stations / 24 routes, within spec's suggested range
+        comment: Travel times of 15-23 min and departures 07:05-09:00 are sensible;
+          no Check values in the spec
     code_quality:
-      score: 9
+      score: 7
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 0
         max: 3
-        passed: true
-        comment: Helper functions used, justified by geometry complexity
+        passed: false
+        comment: The whole data drawing (edges, arrowheads, labels, nodes) sits inside
+          chart.events.load (defect line)
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hardcoded data
+        comment: Fully deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only provided globals used
+        comment: No imports; uses only the harness globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake interactivity
+        comment: Layout code has no available Highcharts call to replace it; no fake
+          UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation disabled throughout
+        comment: Mount-node contract respected, animation disabled
     library_mastery:
-      score: 7
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 0
         max: 5
-        passed: true
-        comment: Correct workaround for unavailable networkgraph module using core
-          renderer API
+        passed: false
+        comment: The file draws the data with chart.renderer beside empty line series
+          (defect line)
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 0
         max: 5
-        passed: true
-        comment: Clever canvas text measurement and curve-offset algorithm, but a
-          renderer-level workaround rather than a built-in feature
+        passed: false
+        comment: The file draws the data; no LM credit
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-15T00:48:40Z'
+  drawn_by_file: file
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - bezier-curves
+  - annotations
+  - custom-legend
   - patches
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
+  - minimal-chrome
   - alpha-blending
+  - edge-highlighting
