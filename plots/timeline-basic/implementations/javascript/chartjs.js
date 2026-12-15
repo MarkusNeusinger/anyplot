@@ -149,10 +149,27 @@ new Chart(canvas, {
         type: "linear",
         min: -xPadding,
         max: lastDay + xPadding,
+        afterBuildTicks(axis) {
+          // Ticks on UTC quarter starts so each label sits on the first of its month
+          const first = new Date(baseDate + axis.min * MS_PER_DAY);
+          const quarterStarts = [];
+          let year = first.getUTCFullYear();
+          let month = Math.floor(first.getUTCMonth() / 3) * 3;
+          for (;;) {
+            const day = (Date.UTC(year, month, 1) - baseDate) / MS_PER_DAY;
+            if (day > axis.max) break;
+            if (day >= axis.min) quarterStarts.push({ value: day });
+            month += 3;
+            if (month > 11) {
+              month = 0;
+              year += 1;
+            }
+          }
+          axis.ticks = quarterStarts;
+        },
         ticks: {
           color: t.inkSoft,
           font: { size: 14 },
-          maxTicksLimit: 8,
           callback: (value) => formatDate(value),
         },
         grid: { display: false },
