@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: radar-innovation-timeline
 created: '2026-08-26T09:50:08Z'
-updated: '2026-12-15T10:53:35Z'
+updated: '2026-12-15T11:04:17Z'
 generated_by: claude-sonnet
-workflow_run: 49522098358
+workflow_run: 49523574514
 issue: 4301
 language_version: 22.23.5
 library_version: 4.6.1
@@ -12,123 +12,100 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/radar-inn
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/radar-innovation-timeline/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/radar-innovation-timeline/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/radar-innovation-timeline/javascript/chartjs/plot-dark.html
-quality_score: 75
+quality_score: 85
 review:
   strengths:
-  - 'Clear three-level text hierarchy: bold sector headers in their sector color along
-    the outer edge, soft-ink ring names stacked in the top gap, item names in ink,
-    all readable in both themes.'
+  - 'Chart.js draws the data: one scatter dataset per sector carries every item, and
+    the plugin hooks only add the radar face and the item names anchored to getDatasetMeta
+    elements.'
+  - 'Clear three-quarter layout: rings and alternating fills drawn only over the 270-degree
+    sweep, ring names stacked in the open quarter above the centre.'
   - Color and marker shape double-encode the sector, with a page-colored outline on
-    every marker, and the legend reuses Chart.js usePointStyle so its glyphs match
-    the markers.
-  - Ring widths taper outward and angular lanes are weighted by 1/sqrt(radius), so
-    inner cells get room and every item stays inside its own ring and sector cell.
+    every marker; sector headers carry their sector color.
+  - Angular lanes weighted by 1/sqrt(radius) and per-cell sub-slots keep every item
+    inside its own ring and sector cell.
   - 'Theme tokens threaded through all chrome; Imprint order starting #009E73 with
     identical data colors across themes.'
   weaknesses:
-  - 'VQ-02 (both): ''Post-Quantum Crypto'' runs under the Confidential Computing marker
-    and its right end touches the Homomorphic Encryption diamond; ''LLM Assistants''
-    ends on the Multimodal Models marker; ''5G Network Slicing'' starts on its own
-    triangle → every item name clear of all markers by at least 4 px. Likely cause:
-    the fixed ±11 px vertical offset and the tangential push of 20 px per stack rank,
-    which in the Cybersecurity Mid-Term cell pushes labels toward the neighbouring
-    Future marker; a larger radar radius (see VQ-05) gives the cells more room.'
-  - 'VQ-01 (both): the 20 item names at 12 CSS px and the ring names at 13 CSS px
-    sit below the JS family''s 14px reference for tick/annotation text and read small
-    beside the 16px legend → 14px (+2 px item names, +1 px ring names). Likely cause:
-    ctx.font `12px` for item labels and `500 13px` for ring labels in the innovationRadar
-    plugin.'
-  - 'VQ-05 (both): the radar face spans only about two thirds of the 2400x2400 canvas,
-    with a ~350 px empty band between the title and the outer ring and wide empty
-    margins at left/right → a radius near 0.42-0.45 of the side so the face (with
-    its sector headers) fills the square. Likely cause: `const R = side * 0.36`.'
-  - 'SC-02 (both): C1 is only partly met: the ring circles and alternating fills run
-    through the full 360 degrees, so the 90-degree top gap reads as part of a full
-    circle and holds the ring names, while legend and title sit outside it → draw
-    rings and fills only over the 270-degree sector sweep, leaving the open quarter
-    clearly open (ring names may stay at its edge). Likely cause: ctx.arc(cx, cy,
-    r, 0, Math.PI * 2) for the ring fills and boundaries.'
-  - 'LM-01, LM-02 (code): the file draws the data: the innovationRadar afterDraw plugin
-    (lines 199-266) paints every marker and item label, while the scatter datasets
-    (line 274-286) hold one placeholder point at (0,0) with pointRadius 0 only for
-    the legend → let Chart.js draw the items: a scatter dataset per sector whose points
-    carry each item''s polar position converted to x/y, styled with pointStyle and
-    pointRadius, with the plugin drawing only the ring and sector chrome. Likely cause:
-    the plugin draws marks instead of the datasets.'
-  - 'Suggestion: the Cybersecurity blue sector header is the lowest-contrast of the
-    four on the dark background; a slightly heavier weight would even out the headers.'
+  - 'VQ-02 (both): the ''LLM Assistants'' label ends against the Multimodal Models
+    marker in the AI & ML sector, with no visible gap → every item name clear of all
+    markers by at least 4 px. Likely cause: the single-item label offset (MARKER_RADIUS
+    + 8 outward, ±12 px vertical) in afterDatasetsDraw does not check the neighbouring
+    cell''s marker.'
+  - 'VQ-03 (both): the legend''s AI & ML circle and Cybersecurity diamond glyphs are
+    stretched into tall ovals and no longer match the round and square-diamond markers
+    they explain → glyphs with the markers'' proportions. Likely cause: legend.labels.pointStyleWidth:
+    14 stretching the point styles.'
+  - 'Suggestion: item labels that run across a sector spoke (''Edge Computing'') or
+    a ring boundary (''Green Cloud Regions'') could be placed so they stay inside
+    their own cell.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'radar-innovation-timeline · javascript · chartjs · anyplot.ai' in dark ink at top, ~50% of the width. Four ring names (Now, Near-Term, Mid-Term, Future) in soft gray stacked in the top 90-degree gap; four bold sector headers in their sector colors outside the outer ring (AI & ML right, Cloud & Infrastructure bottom-right, Cybersecurity bottom-left, Sustainability Tech left). Rings drawn as full circles with alternating light-gray bands and thin gray boundaries; five sector spokes. Legend at the bottom with circle/triangle/diamond/square glyphs. Large empty band between title and outer ring.
-      Data: 20 items as 9px markers - green #009E73 circles (AI & ML), lavender triangles, blue diamonds, ochre squares - with white outlines and dark 12px name labels. 'Post-Quantum Crypto' runs under the Confidential Computing diamond and touches the Homomorphic Encryption diamond; 'LLM Assistants' ends on the Multimodal Models marker; '5G Network Slicing' starts on its triangle.
-      Legibility verdict: PASS (all text readable; the overlaps are VQ-02 issues)
+      Chrome: title 'radar-innovation-timeline · javascript · chartjs · anyplot.ai' in dark ink at the top, about half the width. Three-quarter radar: ring arcs, alternating light-gray ring bands and five spokes over a 270-degree sweep, leaving the top quarter open; ring names Now, Near-Term, Mid-Term, Future in soft gray stacked in that open quarter; bold sector headers in their sector colors outside the outer ring (AI & ML right, Cloud & Infrastructure bottom-right, Cybersecurity bottom-left, Sustainability Tech left). Legend at the bottom; its circle and diamond glyphs are stretched into ovals.
+      Data: 20 items as 10px markers - green #009E73 circles (AI & ML), lavender triangles, blue diamonds, ochre squares - with white outlines, dark 14px names beside them, long names wrapped to two lines. 'LLM Assistants' ends against the Multimodal Models marker; a few labels cross spokes or ring boundaries.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, item names and legend text in light ink, ring names in soft light gray - no dark-on-dark text. Ring bands render as a slightly lighter gray, boundaries and spokes subtle but visible. Sector headers keep their colors; blue Cybersecurity is the lowest-contrast but legible.
-      Data: marker colors and shapes identical to the light render; outlines flip to the dark page color. Same label overlaps as in light.
+      Chrome: title, item names and legend text in light ink, ring names in soft light gray - no dark-on-dark text. Ring bands slightly lighter gray, arcs and spokes subtle but visible. Sector headers keep their colors.
+      Data: marker colors and shapes identical to the light render; outlines flip to the dark page color. Same label positions as light.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes set explicitly (title 22px, sector headers 15px bold,
-          ring labels 13px, item names 12px, legend 16px); every text is readable
-          in both themes, but the 20 item names at 12 CSS px and the ring names at
-          13 CSS px sit below the 14px tick/annotation reference of the JS family
-          (defect line).
+        comment: All sizes set explicitly (title 22px, sector headers 16px bold, ring
+          names 14px, item names 14px, legend 16px); every text readable in both themes.
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 5
         max: 6
         passed: true
-        comment: '''Post-Quantum Crypto'' runs under the Confidential Computing marker
-          and touches the Homomorphic Encryption diamond; ''LLM Assistants'' ends
-          on the Multimodal Models marker; ''5G Network Slicing'' starts on its own
-          triangle (defect line).'
+        comment: '''LLM Assistants'' ends against the Multimodal Models marker (defect
+          line); all other labels clear of markers and of each other.'
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
         passed: true
-        comment: 20 sparse items as 9px markers with a page-colored outline and per-sector
-          shapes; legend glyphs match shapes and colors in both themes.
+        comment: 20 sparse items at 10px radius with page-colored outlines read well;
+          the legend's circle and diamond glyphs are stretched into ovals and no longer
+          match the markers (defect line).
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Color is double-encoded with marker shape; no red-green signal.
+        comment: Color double-encoded with marker shape; no red-green signal.
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 'Radar radius is only 0.36 of the side: a ~350 px empty band between
-          title and outer ring and wide empty margins around it leave the face at
-          about two thirds of the canvas (defect line). Nothing clipped.'
+        comment: Radar face spans most of the square; the open top quarter is the
+          design's gap; nothing clipped.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for cartesian axes; ring and sector names are descriptive.
+        comment: N/A for cartesian axes; ring and sector names are descriptive text.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Sectors in Imprint order starting #009E73; backgrounds #FAF8F1 /
-          #1A1A17; data colors identical across themes.'
+        comment: 'Imprint order starting #009E73; backgrounds #FAF8F1 / #1A1A17; data
+          colors identical across themes.'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -136,16 +113,16 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Sector headers bold and in their sector color, ring names in the
-          softer ink: a deliberate three-level text hierarchy beyond the baseline.'
+        comment: 'Three-level text hierarchy: bold sector headers in their sector
+          color, soft-ink ring names, ink item names.'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Page-colored marker outlines separate glyphs from the ring bands;
-          ring widths taper outward and lanes are weighted by 1/sqrt(radius) so inner
-          cells get room.
+        comment: Rings and fills drawn only over the 270-degree sweep, ring names
+          stacked in the open quarter, angular lanes weighted by 1/sqrt(radius) so
+          inner cells get room, page-colored marker outlines.
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -154,7 +131,7 @@ review:
         comment: Data displayed in its rings and sectors; no focal point chosen beyond
           the Notes.
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -162,17 +139,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Rings x sectors innovation radar.
+        comment: Three-quarter innovation radar with rings x sectors.
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 'Ring boundaries, ring names, sector headers, shapes+colors, legend
-          and subtle ring fills present; C1 only partly met: the ring circles and
-          fills run through the full 360 degrees, so the 90-degree gap reads as part
-          of a full circle holding the ring names, and neither legend nor title sits
-          in it (defect line).'
+        comment: C1 270-degree layout with an open quarter; C2 ring boundaries, names,
+          subtle alternating fills; C3 equal sectors with headers, color+shape, legend;
+          C4 items in their cells; C5 names beside markers.
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -207,7 +182,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 20 items, within the 15-40 range; no Check values in the Notes.
+        comment: 20 items within the 15-40 range; no Check values in the Notes.
     code_quality:
       score: 10
       max: 10
@@ -217,9 +192,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Top to bottom: constants, Data block, layout computation, plugin
-          object, chart config. The Chart.js plugin object is library-requested and
-          not scored by CQ-01.'
+        comment: Constants, Data, layout, Chart.js plugin object (library-requested),
+          chart config; one short wrapAt helper.
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -231,7 +205,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond harness globals.
+        comment: Harness globals only.
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -243,37 +217,35 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: 'Mount-node contract kept, animation: false, Chart.js 4 API.'
+        comment: 'Mount-node contract, animation: false, Chart.js 4 API.'
     library_mastery:
-      score: 0
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 0
+        score: 4
         max: 5
-        passed: false
-        comment: 'The file draws the data: the afterDraw plugin paints every marker
-          and label while the datasets hold one placeholder point each at pointRadius
-          0 (defect line).'
+        passed: true
+        comment: One scatter dataset per sector carries the items; chrome via beforeDatasetsDraw/afterDatasetsDraw
+          hooks; labels anchored to getDatasetMeta elements; equal-aspect refit via
+          chart.update('none').
       - id: LM-02
         name: Distinctive Features
-        score: 0
+        score: 2
         max: 5
-        passed: false
-        comment: '0 by the drawing route: the file draws the data.'
+        passed: true
+        comment: Per-dataset pointStyle (circle/triangle/rectRot/rect) reused by the
+          legend through usePointStyle.
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T10:50:00Z'
-  drawn_by_file: file
+  rendered_at: '2026-12-15T10:59:48Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - patches
-  - polar-projection
-  - custom-legend
+  - layer-composition
   - html-export
   patterns:
   - iteration-over-groups
@@ -281,3 +253,4 @@ impl_tags:
   styling:
   - minimal-chrome
   - edge-highlighting
+  - alpha-blending

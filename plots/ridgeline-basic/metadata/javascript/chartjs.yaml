@@ -2,130 +2,124 @@ library: chartjs
 language: javascript
 specification_id: ridgeline-basic
 created: '2026-07-25T04:14:39Z'
-updated: '2026-07-25T04:28:31Z'
+updated: '2026-12-15T11:06:33Z'
 generated_by: claude-sonnet
-workflow_run: 30143413831
+workflow_run: 49524348964
 issue: 923
-language_version: 22.23.1
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ridgeline-basic/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ridgeline-basic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/ridgeline-basic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/ridgeline-basic/javascript/chartjs/plot-dark.html
-quality_score: 88
+quality_score: 87
 review:
   strengths:
-  - 'Correct spec compliance: KDE-based ridgeline stacked chronologically Jan (bottom)
-    through Dec (top), y-axis shows month labels rather than numeric values'
-  - Deterministic LCG-seeded Gaussian sampling (seed=42) with a hand-rolled Box-Muller
-    KDE - fully reproducible, no library RNG needed
-  - Thoughtful semantic diverging color mapping (t.div, red=hot / blue=cold) keyed
-    to each month's mean temperature - an explicitly endorsed style-guide semantic
-    exception that adds a second data dimension beyond ridge position
-  - This attempt's fix (increased SPACING 35->40, reduced fill alpha 0.55->0.45, added
-    clipToSignificant) measurably improved both hot-cluster readability and tail clutter
-    vs. the prior attempt
-  - Both light and dark renders are fully legible with correct theme backgrounds and
-    chrome tokens; data colors identical between themes; no AR-08/AR-09 violations
+  - Twelve chronologically ordered KDE ridges with ~60% overlap and outlines traceable
+    in both themes
+  - 'Imprint diverging marks ramp (t.divMarks via rampAt) keyed to each month''s mean:
+    cold blue, grey midpoint, hot red, readable on both surfaces'
+  - x-axis limits derived from the data so every ridge's tails are fully visible
+  - 'Idiomatic Chart.js: per-dataset fill to a value baseline and afterBuildTicks
+    for month labels at the baselines'
+  - Clean structure with column constants and a replaceable Data block; deterministic
+    seeded data
   weaknesses:
-  - The Jun-Sep hot cluster still blends somewhat due to similar red hues packed closely
-    - a further spacing bump or distinguishing outline stroke on adjacent same-hue
-    ridges would help
-  - Flat near-baseline border tails are still visible on several ridges (Sep, Aug,
-    Nov) even after clipping - consider tightening the clipToSignificant threshold
-    (e.g. 5% instead of 2% of peak density) or lowering border opacity in the tails
-  - File has grown to seven small helper functions across repairs; consider consolidating
-    the color helpers (hexToRgb/lerpRgb/divergingColor) into one function if this
-    file is touched again
+  - 'Suggestion: the x limits rounded outward to multiples of 5 after a 2-bandwidth
+    pad leave about 6 °C of empty axis on each side; a tighter pad would give the
+    ridges more width.'
+  - 'Suggestion: Chart.js draws higher `order` first, so the comment ''lower groups
+    are drawn last'' describes the opposite of what the code does; align comment or
+    order so the lower ridge sits in front.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 - not pure white.
-      Chrome: Title "ridgeline-basic · javascript · chartjs · anyplot.ai" in bold dark ink, clearly readable. Y-axis shows month labels (Jan at bottom through Dec at top) instead of numeric values, per spec. X-axis shows "Temperature (°C)" with ticks from -15 to 35. Subtle vertical gridlines only; no horizontal gridlines. No legend (correctly omitted given 12 series; y-axis labels serve as the group key).
-      Data: 12 overlapping KDE ridges stacked bottom-to-top in chronological order with clear vertical overlap. Colors follow a diverging red-blue gradient keyed to each month's mean temperature (cold winter months = blue, hot summer months = red), a documented semantic exception for temperature. Front-to-back stacking (lower months drawn last, in front) handled correctly via the "order" property.
-      Legibility verdict: PASS - all title, axis, and tick text is clearly readable against the light background; no light-on-light issues.
+      Background: warm off-white #FAF8F1.
+      Chrome: bold title 'ridgeline-basic · javascript · chartjs · anyplot.ai' centered; y-axis 'Month' with Jan (bottom) to Dec (top) at the ridge baselines; x-axis 'Temperature (°C)' ticks -20..40; subtle vertical grid only. All readable.
+      Data: 12 translucent KDE ridges with solid outlines, colored by the divMarks ramp keyed to monthly mean: Jan/Feb/Dec blue, Mar/Nov blue-grey, Apr/Oct grey, May/Sep brownish-red, Jun-Aug red. ~60% overlap, every outline traceable. Ridge tails cut at 5% of peak, all within the axis range.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 - not pure black.
-      Chrome: Title, axis labels, and tick labels have flipped to light ink and are clearly readable against the dark background. Gridlines remain subtle. Layout is otherwise identical to the light render.
-      Data: Ridge fill/border colors are visually identical to the light render (same red-blue diverging gradient per month) - only the chrome (background, text, grid) flipped, consistent with the "data colors constant / chrome adaptive" rule.
-      Legibility verdict: PASS - no dark-on-dark failures found; all text and data elements are distinguishable from the near-black surface.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles and month/tick labels in light ink, clearly readable; grid subtle. No dark-on-dark text.
+      Data: same layout; the ramp uses the dark-theme marks stops (grey midpoint #686762), so the Apr/Oct/Nov ridges remain visible against the background; blue and red poles read well.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes (title 22px, axis titles 16px, ticks 14px), fully
-          readable in both themes
+        comment: Explicit sizes (title 22, axis titles 16, ticks 14); all text readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text/text or text/data collisions; 40-unit month spacing keeps
-          y-axis labels clear
+        comment: No text collisions; month labels sit clear of the ridges
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Jun-Sep hot cluster still blends somewhat (similar red hues + partial
-          overlap), though increased SPACING and reduced fill alpha from this attempt's
-          fix noticeably help
+        comment: All 12 ridges and their outlines visible in both themes, including
+          the grey mid-temperature ridges (Apr, Oct)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Diverging red/blue Imprint map, CVD-safe, no red-green-only signal
+        comment: Blue-grey-red diverging marks ramp, CVD-safe, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas confirmed, good margins, title ~55% width, no clipping/overflow
+        comment: 3200x1800, drawing fills the canvas, nothing cut off; data-derived
+          x limits with modest padding
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Temperature (°C) and Month, descriptive with units
+        comment: '''Temperature (°C)'' with unit and ''Month'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: t.div diverging map used for documented temperature semantic exception;
-          correct theme backgrounds both renders
+        comment: 't.divMarks ramp with its grey marks midpoint (theme stops), hot=red/cold=blue
+          semantic; backgrounds #FAF8F1/#1A1A17 correct'
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Custom diverging color-by-temperature mapping shows real design thought,
-          above generic defaults
+        passed: false
+        comment: 'Beyond baseline: a hot/cold temperature gradient on the Imprint
+          marks ramp with a grey midpoint, translucent 0.45 fills under full-opacity
+          outlines'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: clipToSignificant fix reduces previously full-canvas-width flat tails,
-          but several ridges still carry visible flat near-baseline border segments
+        passed: false
+        comment: 'Beyond baseline: ridges cut at 5% of peak density so no flat tails
+          run across the axis; y grid off, x grid only'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Chronological ordering plus hot/cold color gradient tells a clear
-          seasonal story
+        passed: false
+        comment: Coloring keyed to each month's mean makes the summer red cluster
+          and winter blue ends the focal seasonal arc
     spec_compliance:
       score: 15
       max: 15
@@ -135,27 +129,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct ridgeline/joyplot via stacked filled KDE curves
+        comment: 'Correct ridgeline: stacked filled KDE curves; no rug, mean lines
+          or callouts'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Overlap, group-label y-axis, color differentiation, meaningful chronological
-          order all present
+        comment: 'C1-C5 all met: shared x axis, even baselines, month labels at baselines,
+          ~60% overlap with traceable outlines, chronological order, gradient color'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = temperature grid, Y = group baseline + density; full range shown
+        comment: x limits derived from the data (-20..40) so every ridge's tails are
+          fully shown; ridges at their density values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format exactly; legend correctly omitted for
-          12-series plot
+        comment: Title matches mandated format; no legend needed, y-axis labels name
+          the ridges
     data_quality:
       score: 15
       max: 15
@@ -165,78 +161,86 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Overlap, ordering, group labels, density smoothing all covered
+        comment: Shows overlap, differing widths/heights, chronological progression
+          and seasonal shift
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral seasonal temperature curve
+        comment: Plausible, neutral mid-latitude monthly temperature distributions
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 150 samples/month (within 50-500 spec range), sensible -15..35C domain
+        comment: 150 samples per month (spec 50-500), means -3..27 °C, sensible; no
+          Check values in the spec
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Seven small helper functions - justified by lack of native browser
-          stats/color utilities, but file keeps growing past a minimal snippet
+        comment: Constants -> columns -> Data block -> Plot, top to bottom; only rampAt
+          helper from the library prompt
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed LCG seed=42, fully deterministic
+        comment: Seeded LCG (seed 42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports; browser globals only
+        comment: No imports; harness globals only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for a from-scratch ridgeline in Chart.js;
-          no fake UI
+        comment: Written-out KDE is what the library prompt's Computation line allows;
+          compact
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation:false, current API usage
+        comment: Mount-node contract, animation:false, current Chart.js 4 API
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: fill target + order + afterBuildTicks used correctly to build a chart
-          type Chart.js has no native support for
+        passed: false
+        comment: 'Filled line datasets with fill:{target:{value: baseline}} per ridge
+          and afterBuildTicks placing category ticks at baselines - idiomatic Chart.js
+          composition'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: Relative-fill area stacking with z-order control is a genuinely distinctive
-          Chart.js technique
+        passed: false
+        comment: Filler plugin's value-target fill per dataset with order-controlled
+          layering is a Chart.js-specific technique
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T11:02:37Z'
 impl_tags:
   dependencies: []
   techniques:
+  - layer-composition
   - manual-ticks
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
