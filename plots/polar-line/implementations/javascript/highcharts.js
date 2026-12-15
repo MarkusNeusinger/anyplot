@@ -6,11 +6,13 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Average household electricity demand (kWh) by hour of day. Weekday shows the
-// classic double peak (commute-driven morning ramp, evening cooking/lighting);
-// weekend is flatter with one broad midday-into-evening bump instead of a sharp
-// morning spike.
+// Columns: set these to your data's column names
+const HOUR = "Hour of day";  // role: theta
+const RADIUS = ["Weekday", "Weekend"];  // role: radius
+
+// Data: average household electricity demand (kWh) by hour of day. Weekday shows
+// the classic double peak (commute-driven morning ramp, evening cooking/lighting);
+// weekend is flatter with one broad midday-into-evening bump.
 const weekdayKwh = [
   0.32, 0.28, 0.26, 0.25, 0.27, 0.34, 0.52, 0.88, 0.95, 0.62, 0.48, 0.44, 0.42,
   0.4, 0.38, 0.41, 0.5, 0.68, 1.05, 1.22, 1.1, 0.82, 0.58, 0.42,
@@ -19,37 +21,39 @@ const weekendKwh = [
   0.4, 0.36, 0.33, 0.31, 0.3, 0.32, 0.38, 0.48, 0.58, 0.66, 0.72, 0.78, 0.82,
   0.8, 0.76, 0.74, 0.78, 0.88, 0.98, 1.02, 0.94, 0.8, 0.62, 0.48,
 ];
+const data = weekdayKwh.map((kwh, hour) => ({
+  [HOUR]: hour,
+  [RADIUS[0]]: kwh,
+  [RADIUS[1]]: weekendKwh[hour],
+}));
 
-// --- Polar -> Cartesian ------------------------------------------------------
+// Plot: reads only data and the constants above
 // Core Highcharts has no `chart.polar` (that lives in the unloaded highcharts-more
-// module — see prompts/library/highcharts.md "No add-on modules"). Instead of
-// returning NOT_FEASIBLE, the polar geometry is built by hand: each (hour, kWh)
-// reading is converted to an (x, y) pair and drawn as a genuine line series on a
-// hidden, equal-range Cartesian grid, with the angular/radial gridlines drawn to
-// the same scale via the renderer — real coordinates, not a picture of a polar
-// chart.
-const HOURS = 24;
-const AXIS_MAX = 1.3; // kWh — outer ring radius, headroom over the 1.22 peak
-const RADIUS_TICKS = [0.3, 0.6, 0.9, 1.2];
+// module — see prompts/library/highcharts.md "No add-on modules"). The polar
+// geometry is built by hand: each (hour, kWh) reading is converted to an (x, y)
+// pair and drawn as a line series on a hidden, equal-range Cartesian grid, with
+// the angular/radial gridlines drawn to the same scale via the renderer.
+const HOURS = Math.max(...data.map((d) => d[HOUR])) + 1; // one full cycle
+const peak = Math.max(...data.flatMap((d) => RADIUS.map((c) => d[c])).filter((v) => v != null));
+const AXIS_MAX = Math.ceil(peak * 10) / 10 + 0.08; // headroom over the peak
+const RADIUS_STEP = Math.round((AXIS_MAX / 4) * 10) / 10;
+const RADIUS_TICKS = Array.from({ length: Math.floor(AXIS_MAX / RADIUS_STEP) }, (_, k) => (k + 1) * RADIUS_STEP);
+const HOUR_STEP = Math.max(1, Math.round(HOURS / 8));
 
 function polarPoint(radius, hour) {
   const theta = (hour / HOURS) * 2 * Math.PI; // 0 = top (midnight), clockwise
   return { x: radius * Math.sin(theta), y: radius * Math.cos(theta) };
 }
 
-function seriesData(values, name) {
-  const points = values.map((kwh, hour) => ({
-    ...polarPoint(kwh, hour),
-    custom: { hour, kwh },
-  }));
-  points.push({ ...points[0] }); // close the loop: repeat hour 0 at the end
+const seriesList = RADIUS.map((name) => {
+  const points = data
+    .filter((d) => d[name] != null)
+    .sort((a, b) => a[HOUR] - b[HOUR])
+    .map((d) => ({ ...polarPoint(d[name], d[HOUR]), custom: { hour: d[HOUR], kwh: d[name] } }));
+  points.push({ ...points[0] }); // close the loop: repeat the first hour at the end
   return { name, data: points };
-}
+});
 
-const weekday = seriesData(weekdayKwh, "Weekday");
-const weekend = seriesData(weekendKwh, "Weekend");
-
-// --- Chart -------------------------------------------------------------------
 Highcharts.chart("container", {
   chart: {
     type: "line",
@@ -86,7 +90,7 @@ Highcharts.chart("container", {
         });
 
         // Radial spokes + hour labels every 3 hours.
-        for (let hour = 0; hour < HOURS; hour += 3) {
+        for (let hour = 0; hour < HOURS; hour += HOUR_STEP) {
           const edge = polarPoint(AXIS_MAX, hour);
           chart.renderer
             .path(["M", cx, cy, "L", xAxis.toPixels(edge.x), yAxis.toPixels(edge.y)])
@@ -133,8 +137,8 @@ Highcharts.chart("container", {
     series: {
       animation: false,
       lineWidth: 2.5,
-      marker: { radius: 6, lineWidth: 0 },
+      marker: { enabled: true, radius: 5, lineWidth: 0 },
     },
   },
-  series: [weekday, weekend],
+  series: seriesList,
 });
