@@ -49,7 +49,11 @@ const BRANCH = "Branch"; // role: branch
 // imaginary-axis crossing at K = 48, s = ±j2√2.
 const N_STEPS = 400;
 const K_MAX = 90;
-const data = Array.from({ length: N_STEPS + 1 }, (_, i) => (i / N_STEPS) * K_MAX).flatMap((K) =>
+// The breakaway gain, where the discriminant of the cubic vanishes, joins the uniform gains
+// so the two branches meet on the real axis instead of cutting the corner.
+const K_BREAKAWAY = 16 / (3 * Math.sqrt(3));
+const gains = [...Array.from({ length: N_STEPS + 1 }, (_, i) => (i / N_STEPS) * K_MAX), K_BREAKAWAY].sort((a, b) => a - b);
+const data = gains.flatMap((K) =>
   cubicRoots(K).map(([re, im], b) => ({
     [REAL]: +re.toFixed(3),
     [IMAG]: +im.toFixed(3),
