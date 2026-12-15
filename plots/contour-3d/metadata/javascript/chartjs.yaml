@@ -2,149 +2,164 @@ library: chartjs
 language: javascript
 specification_id: contour-3d
 created: '2026-09-10T00:07:08Z'
-updated: '2026-09-10T00:11:10Z'
+updated: '2026-12-15T06:19:02Z'
 generated_by: claude-sonnet
-workflow_run: 34419159627
+workflow_run: 49477186816
 issue: 3230
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/contour-3d/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/contour-3d/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/contour-3d/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/contour-3d/javascript/chartjs/plot-dark.html
-quality_score: 92
+quality_score: 69
 review:
   strengths:
-  - Builds a full hand-rolled 3D pipeline (elevation/azimuth camera, right/up/forward
-    basis, perspective divide) entirely inside a Chart.js plugin, since Chart.js has
-    no native 3D chart type — an idiomatic use of the plugin escape hatch rather than
-    reaching for another library.
-  - Implements marching squares from scratch to compute isolines at 11 regular thresholds,
-    drawn both on the tilted surface and projected flat onto the base plane, directly
-    satisfying the spec's 'project contours onto the base plane' note.
-  - Painter's-algorithm depth sorting (drawItems sorted back-to-front by average projected
-    depth) produces a convincing, artifact-free occluded 3D surface purely on a 2D
-    canvas.
-  - Axis box is placed at the projected-farthest cube corner so it sits behind the
-    mesh rather than cutting through it, with ticks and axis titles (X/Y/Z) correctly
-    billboarded outward from the box.
-  - Sequential Imprint colormap (t.seq) is used correctly for the continuous height
-    data, with an explicit f(x,y) colorbar/gradient key; data colors are pixel-identical
-    between light and dark renders — only chrome flips.
-  - Data tells a clear, neutral story (two local maxima joined by a saddle ridge)
-    matching the spec's own 'optimization landscape' application example.
-  - Deterministic, in-memory data generation with no RNG; clean scatter-chart host
-    with animation disabled per the mount-node contract.
+  - Level curves are lifted to their z heights and stay at one height all the way
+    round, drawn in ink at 0.55 alpha so they separate from the surface in both themes
+  - Base-plane contours are the same 11 levels, projected flat directly beneath the
+    surface curves, muted so they read as reference
+  - Painter's-algorithm depth sort hides the far relief correctly, and the oblique
+    30° / −52° view keeps both summits and the saddle in sight
+  - Theme chrome threads ink and inkSoft tokens through title, axes, ticks and colorbar;
+    data colors identical in both renders
+  - Deterministic analytic landscape at 42×42, inside the spec's grid range; animation
+    disabled per the mount contract
   weaknesses:
-  - No interactive rotation of the 3D structure — the camera (elev=30, azim=-52) is
-    fixed in both the PNG and the HTML detail view, so the spec's 'enable rotation
-    for interactive libraries' note is not met. This is a real Chart.js core limitation
-    (no orbit-controls primitive) rather than an oversight, but it is worth exploring
-    a minimal drag-to-rotate handler in the HTML view (updating azim/elev and re-running
-    the existing project() pipeline on pointermove) since the math to do so is already
-    in the file.
-  - Axis tick labels and the diagonal X/Y axis lines cross directly over the mesh
-    and floor near the plot's back corner where 'Y', 'Z' labels, and the '4' / '0.17'
-    / '-4' ticks cluster within a small area — legible but visually tight; a touch
-    more offset (perpX/perpY multiplier) would give it breathing room.
-  - The projection/marching-squares/depth-sort machinery is a lot of helper functions
-    and math for a KISS-scored entry (bump, heightFn, project, edgeXY, etc.) — justified
-    by the problem's inherent complexity (no 3D primitive in Chart.js), but it's dense
-    compared to a typical single-dataset Chart.js snippet.
-  - At small (~400px) thumbnail scale the 13px axis tick labels and thin dashed isolines
-    will likely become hard to distinguish; consider whether a slightly heavier line
-    weight or fewer displayed z-ticks would hold up better at gallery-thumbnail size.
+  - 'VQ-02 (both): the X and Y tick labels (-2, 0, 2 on each) and the two base axis
+    lines are painted over the surface although that edge of the axis box lies behind
+    it, so about six labels sit on data and the box reads as passing through the relief
+    → no text or axis line drawn over the surface. Likely cause: the axis block (lines
+    254-295) runs after the depth-sorted surface loop and ignores depth.'
+  - 'VQ-03 (light): faint light hairline seams between adjacent quads draw a diagonal
+    moiré across the lower-middle and right flank of the surface → no visible seams.
+    Likely cause: fillQuad (lines 216-223) fills each quad without a same-colored
+    stroke, so antialiased edges let the page show through.'
+  - 'VQ-05 (both): an empty band about 300 px tall separates the title from the top
+    of the Z axis and the colorbar sits alone in the bottom-left corner about 500
+    px from the surface → a larger drawing filling the vertical space with the colorbar
+    beside it. Likely cause: MARGIN = 0.32 and the colorbar pinned to chartArea.left/bottom
+    (lines 197 and 301-302).'
+  - 'VQ-06 (both): the axis titles are the bare letters "X", "Y", "Z" → descriptive
+    titles naming the landscape''s parameters and the objective. Likely cause: the
+    role constants X/Y/Z set to "X"/"Y"/"Z" (lines 12-14).'
+  - 'VQ-07 (both): the surface and colorbar use the legacy two-stop t.seq ramp (#009E73
+    → #4467A3, the same in both themes) → imprint_seq with the theme''s stops, t.seqFields
+    through rampAt. Likely cause: t.seq at lines 78 and 305-306.'
+  - 'SC-02 (code): the Notes ask to enable rotation for interactive libraries, but
+    the camera is fixed at elevation 30° / azimuth −52° in the HTML too → pointer-drag
+    that updates azimuth and elevation and redraws through the existing projection.
+    Likely cause: ELEV_DEG/AZIM_DEG are constants and no event handler exists.'
+  - 'SC-03 (both): Z-axis ticks 0.17 / 0.86 / 1.55 / 2.24 / 2.93 and colorbar labels
+    0.17 / 1.55 / 2.93 sit at non-round values → round ticks such as 0.5, 1.0, 1.5,
+    2.0, 2.5. Likely cause: ticks split zMin–zMax evenly (lines 180 and 320-324).'
+  - 'DQ-02 (both): the optimization-landscape scenario shows in no label — "X", "Y",
+    "Z" and "f(x, y)" read as an abstract function → name the two parameters and the
+    objective. Likely cause: the axis labels and the colorbar title.'
+  - 'CQ-04 (code): lines 145-167 repeat the full grid loop and the marching-squares
+    segment extraction of lines 114-142 to build the floor layer → remove the second
+    loop and push the floor quads and floor segments from the first. Likely cause:
+    duplicated logic.'
+  - 'LM-01, LM-02 (code): the file draws the data — the plugin (lines 211-327) paints
+    the surface, isolines, floor and axes on the canvas beside an empty scatter dataset
+    (line 332); no Chart.js dataset takes the grid. Likely cause: Chart.js core has
+    no 3D or contour chart type.'
+  - 'Suggestion: label a few level curves with their z value so the levels can be
+    read without the colorbar.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1), matches the required light-theme surface.
-      Chrome: Title "contour-3d · javascript · chartjs · anyplot.ai" in bold dark ink, fully visible and not clipped. X/Y/Z axis lines, ticks, and axis-letter labels render in a soft warm-brown ink tone against the light background; all readable. Bottom-left colorbar ("f(x, y)" with 0.17 / 1.55 / 2.93 tick labels) fully within canvas bounds.
-      Data: A two-peaked landscape (saddle ridge between them) rendered as a depth-sorted, contour-banded 3D surface shaded from Imprint green (#009E73, low values) to blue (#4467A3-ish, high values), with thin dark isolines both on the tilted surface and projected flat onto the base plane as a reference contour map.
-      Legibility verdict: PASS — all text is dark-on-light and readable; no light-on-light failures. Minor crowding of "Y" / tick labels near the back axis-box corner, but nothing unreadable.
+      Background: warm off-white #FAF8F1 across the whole 2400x2400 canvas.
+      Chrome: title "contour-3d · javascript · chartjs · anyplot.ai" in dark ink, centered at the top; X, Y, Z axis lines with ticks (-4..4, 0.17..2.93) and bold axis letters in dark warm grey at the back corner of the box; colorbar "f(x, y)" with 0.17 / 1.55 / 2.93 in the bottom-left corner. All text readable. X/Y tick labels and axis lines are drawn over the surface.
+      Data: a 42x42 surface with two summits (a tall one on the left, a lower one on the right) joined by a saddle, shaded from brand green #009E73 at the low flanks to blue #4467A3 at the summits; dark dashed-looking isolines on the surface, closed rings near the summits; a muted pale-green floor with thin grey contour rings under the two peaks. Light hairline seams between quads visible on the surface.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17), matches the required dark-theme surface.
-      Chrome: Same title, now in light/white ink, fully visible. Axis lines and tick labels render in a light warm-gray tone against the dark background — no dark-on-dark failure anywhere (axis text, title, and colorbar labels all clearly legible).
-      Data: Identical green-to-blue sequential surface colors and isoline geometry as the light render — only the chrome (background, ink, axis-line tint) flipped, confirming color-token discipline.
-      Legibility verdict: PASS — no dark-on-dark or light-on-light issues found in either render.
+      Background: warm near-black #1A1A17.
+      Chrome: title in near-white ink; axis lines, ticks and axis letters in light grey; colorbar labels light grey. No dark-on-dark text.
+      Data: the surface and colorbar colors are identical to the light render (green to blue, same two-stop ramp in both themes); isolines flip to light ink; floor layer darkened, contour rings light grey. Brand green clearly visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 24
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title/axis/colorbar text readable in both themes; minor risk of thin
-          isolines + 13px ticks losing legibility at gallery-thumbnail scale
+        comment: All font sizes set explicitly (title 22, ticks 13, axis titles 15,
+          colorbar 13 CSS px at 2x); every text readable in both themes, ticks 1 px
+          under the 14 px reference but not reading small
       - id: VQ-02
         name: No Overlap
+        score: 4
+        max: 6
+        passed: true
+        comment: X/Y tick labels and axis lines are painted on top of the surface
+          they lie behind (defect line)
+      - id: VQ-03
+        name: Element Visibility
         score: 5
         max: 6
         passed: true
-        comment: Tick labels crowd slightly near the back axis-box corner (Y label,
-          4/-4/0.17 ticks close together) but remain distinct
-      - id: VQ-03
-        name: Element Visibility
-        score: 6
-        max: 6
-        passed: true
-        comment: Depth-sorted quads render cleanly with no z-fighting or gaps; isolines
-          visible against both bands
+        comment: Isolines and floor contours visible in both themes; light hairline
+          seams between unstroked quads show on the light surface (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Sequential green-blue Imprint colormap, no red-green sole signal
+        comment: Green-to-blue lightness ramp plus ink isolines; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas suits the projected bounding box; no clipping;
-          content well-centered with margin
+        comment: Empty band under the title and the colorbar isolated in the bottom-left
+          corner (defect line)
       - id: VQ-06
         name: Axis Labels & Title
-        score: 2
+        score: 1
         max: 2
         passed: true
-        comment: X, Y, Z axis labels present; title matches required format
+        comment: Axis titles are the bare letters X, Y, Z (defect line)
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
         passed: true
-        comment: 'imprint_seq used for continuous data; backgrounds #FAF8F1/#1A1A17
-          correct; data colors identical across themes'
+        comment: Backgrounds and chrome theme-correct; the surface uses the legacy
+          two-stop t.seq ramp instead of imprint_seq with the theme's stops (defect
+          line)
     design_excellence:
-      score: 17
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 7
+        score: 4
         max: 8
         passed: true
-        comment: Custom perspective camera, band coloring, and floor projection show
-          real design intent, not defaults
+        comment: 'Style-guide baseline: theme tokens, explicit sizes, Imprint ramp;
+          nothing decided beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: No chart-junk, subtle isolines, generous whitespace; axis box is
-          minimal and behind the mesh
+        comment: 'Beyond baseline: isoline width scaled by perspective depth (line
+          136) and the floor layer muted to 0.45 alpha so the reference map recedes
+          behind the surface'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Two-peak saddle landscape with color-graded elevation creates a clear
-          focal point and hierarchy
+        comment: 'Data choice gives a hierarchy: a taller and a lower summit joined
+          by a saddle, so the eye lands on the main peak first'
     spec_compliance:
-      score: 14
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -152,30 +167,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Genuine 3D contour surface with isolines, correctly implemented
+        comment: 'Genuine 3D contour: surface with level curves at their z heights,
+          oblique view, three axes'
       - id: SC-02
         name: Required Features
         score: 3
         max: 4
         passed: true
-        comment: Regular-interval isolines, base-plane projection, and colorbar present;
-          interactive rotation is missing (Chart.js has no orbit-control primitive)
+        comment: 'Contour lines at regular intervals, base-plane projection and colorbar
+          present; the Notes'' rotation for interactive libraries is missing (defect
+          line). C1-C5 checked: met'
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
         passed: true
-        comment: X/Y/Z map correctly to the grid function; full data range shown via
-          axis ticks
+        comment: Marks at their values; Z axis and colorbar ticks at non-round values
+          0.17/0.86/1.55/2.24/2.93 (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format exactly; colorbar acts as the legend
-          for continuous z
+        comment: Title in the required format; the colorbar keys the height colors
     data_quality:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: DQ-01
@@ -183,90 +199,96 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Surface, contour bands, isolines, floor projection, and colorbar
-          all present
+        comment: 'Two maxima of different height, a saddle, flat flanks: closed rings,
+          open contours and floor projection all exhibited'
       - id: DQ-02
         name: Realistic Context
-        score: 5
+        score: 3
         max: 5
         passed: true
-        comment: Optimization-landscape framing (two maxima + saddle) matches spec's
-          own example application, neutral content
+        comment: Optimization-landscape scenario invisible in the labels X, Y, Z,
+          f(x, y) (defect line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Z range ~0.17-2.93 is sensible for a normalized landscape function
+        comment: 'Checked: z range 0.17-2.93 on the axis matches the sum of the three
+          Gaussian bumps plus the 0.12 offset (main peak 2.4 + saddle-bump and tail
+          contributions); no check values in the spec'
     code_quality:
       score: 9
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Many small helper functions (projection math, marching squares) —
-          justified by the problem but dense for the KISS bar
+        comment: Top to bottom; short math helpers above first use; the Chart.js plugin
+          object is not scored
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic, no RNG
+        comment: Deterministic analytic data, no RNG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the provided Chart global
+        comment: No imports; Chart global only
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
         passed: true
-        comment: Complexity matches the problem; no fake UI or simulated interactivity
+        comment: The floor layer repeats the whole grid loop and marching-squares
+          extraction (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation disabled
+        comment: 'Mount-node contract kept, animation: false, current Chart.js 4 API'
     library_mastery:
-      score: 9
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 0
         max: 5
-        passed: true
-        comment: Uses the plugin beforeDatasetsDraw/afterDatasetsDraw hooks — the
-          correct Chart.js extension point for custom rendering beyond core chart
-          types
+        passed: false
+        comment: 'The file draws the data: a plugin paints everything beside an empty
+          scatter dataset (defect line)'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 0
         max: 5
-        passed: true
-        comment: Genuinely distinctive use of Chart.js as a canvas host for a custom
-          3D renderer; docked slightly for the missing interactive rotation
+        passed: false
+        comment: The file draws the data, so no library feature carries it
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T06:15:18Z'
+  drawn_by_file: no_data
 impl_tags:
   dependencies: []
   techniques:
   - 3d-projection
   - colorbar
-  - contour-lines
-  - depth-sorting
-  - surface-plot
+  - manual-ticks
+  - layer-composition
+  - html-export
   patterns:
   - data-generation
-  - iteration-over-groups
-  - custom-plugin
+  - matrix-construction
   dataprep:
-  - grid-generation
+  - normalization
+  - interpolation
   styling:
-  - publication-ready
-  - sequential-colormap
+  - custom-colormap
+  - alpha-blending
+  - minimal-chrome
