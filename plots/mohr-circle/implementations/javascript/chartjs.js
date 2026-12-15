@@ -6,10 +6,18 @@
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 
-// --- Stress state (MPa) ------------------------------------------------------
-const sigmaX = 80;
-const sigmaY = 20;
-const tauXY = 30;
+// Columns: set these to your data's column names
+const SIGMA_X = "sigma_x"; // role: sigma_x
+const SIGMA_Y = "sigma_y"; // role: sigma_y
+const TAU_XY = "tau_xy"; // role: tau_xy
+
+// Data: replace this block with your own stress state (one row)
+const data = [{ [SIGMA_X]: 80, [SIGMA_Y]: 20, [TAU_XY]: 30 }];
+
+// Plot: reads only data and the constants above
+const sigmaX = data[0][SIGMA_X];
+const sigmaY = data[0][SIGMA_Y];
+const tauXY = data[0][TAU_XY];
 
 const center = (sigmaX + sigmaY) / 2;
 const radius = Math.sqrt(((sigmaX - sigmaY) / 2) ** 2 + tauXY ** 2);
@@ -31,6 +39,15 @@ const pad = radius * 0.4;
 const axisMin = center - radius - pad;
 const axisMax = center + radius + pad;
 const axisHalfSpan = radius + pad;
+
+// Round tick step (1, 2 or 5 x 10^n) giving about three steps per radius.
+const rawStep = radius / 3;
+const mag = 10 ** Math.floor(Math.log10(rawStep));
+const tickStep = [1, 2, 5, 10].map((m) => m * mag).find((s) => s >= rawStep);
+// Keep only round tick values so the padded axis ends add no odd labels.
+const roundTicks = (scale) => {
+  scale.ticks = scale.ticks.filter((tk) => Math.abs(Math.round(tk.value / tickStep) * tickStep - tk.value) < 1e-6);
+};
 
 // --- Mount -------------------------------------------------------------------
 const canvas = document.createElement("canvas");
@@ -251,6 +268,7 @@ new Chart(canvas, {
         title: { display: true, text: "Normal Stress σ (MPa)", color: t.ink, font: { size: 16 } },
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { color: t.grid },
+        afterBuildTicks: roundTicks,
       },
       y: {
         type: "linear",
@@ -259,6 +277,7 @@ new Chart(canvas, {
         title: { display: true, text: "Shear Stress τ (MPa)", color: t.ink, font: { size: 16 } },
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { color: t.grid },
+        afterBuildTicks: roundTicks,
       },
     },
   },
