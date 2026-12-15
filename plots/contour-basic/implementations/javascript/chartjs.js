@@ -20,18 +20,15 @@ const Z = "Elevation anomaly (m)"; // role: z
 // Terrain elevation anomaly over a 6 km x 6 km survey area, modeled by the "peaks" surface on a 70 x 70 grid
 const N = 70;
 const RANGE = 3;
-const data = [];
-for (let i = 0; i < N; i++) {
-  for (let j = 0; j < N; j++) {
-    const x = -RANGE + (2 * RANGE * i) / (N - 1);
-    const y = -RANGE + (2 * RANGE * j) / (N - 1);
-    const z =
-      3 * (1 - x) ** 2 * Math.exp(-(x ** 2) - (y + 1) ** 2) -
-      10 * (x / 5 - x ** 3 - y ** 5) * Math.exp(-(x ** 2) - y ** 2) -
-      (1 / 3) * Math.exp(-((x + 1) ** 2) - y ** 2);
-    data.push({ [X]: x, [Y]: y, [Z]: z });
-  }
-}
+const data = Array.from({ length: N * N }, (_, k) => {
+  const x = -RANGE + (2 * RANGE * Math.floor(k / N)) / (N - 1);
+  const y = -RANGE + (2 * RANGE * (k % N)) / (N - 1);
+  const z =
+    3 * (1 - x) ** 2 * Math.exp(-(x ** 2) - (y + 1) ** 2) -
+    10 * (x / 5 - x ** 3 - y ** 5) * Math.exp(-(x ** 2) - y ** 2) -
+    (1 / 3) * Math.exp(-((x + 1) ** 2) - y ** 2);
+  return { [X]: x, [Y]: y, [Z]: z };
+});
 
 // Plot: reads only data and the constants above
 // Pivot the records into a grid: grid[i][j] is z at (xs[i], ys[j])
@@ -83,15 +80,18 @@ for (let k = Math.ceil(zMin / step); k * step <= zMax; k++) levels.push(Number((
 
 // Imprint colormap: imprint_div centered on zero for a two-signed field, imprint_seq otherwise
 const hexToRgb = (hex) => [1, 3, 5].map((o) => parseInt(hex.slice(o, o + 2), 16));
-const mix = (a, b, f) => a.map((v, c) => Math.round(v + (b[c] - v) * Math.max(0, Math.min(1, f))));
-const [divLow, divMid, divHigh] = t.div.map(hexToRgb);
-const [seqLow, seqHigh] = t.seq.map(hexToRgb);
+// The color at v (0..1) along [position, hex] stops, blended linearly in sRGB; filled bands take the fields stops
+const rampAt = (stops, v) => {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const [a, b] = [hexToRgb(c0), hexToRgb(c1)];
+  return a.map((v0, k) => Math.round(v0 + (b[k] - v0) * ((x - p0) / (p1 - p0))));
+};
 const colorAt = (z) =>
   zMin < 0 && zMax > 0
-    ? z < 0
-      ? mix(divMid, divLow, z / zMin)
-      : mix(divMid, divHigh, z / zMax)
-    : mix(seqLow, seqHigh, (z - zMin) / (zMax - zMin));
+    ? rampAt(t.divFields, z < 0 ? 0.5 - 0.5 * (z / zMin) : 0.5 + 0.5 * (z / zMax))
+    : rampAt(t.seqFields, (z - zMin) / (zMax - zMin));
 // Band k lies between levels[k - 1] and levels[k]; band 0 sits below the lowest level
 const bandOf = (z) => Math.min(levels.length, Math.max(0, Math.floor((z - levels[0]) / step) + 1));
 const bandRgb = Array.from({ length: levels.length + 1 }, (_, k) =>
