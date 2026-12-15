@@ -82,64 +82,32 @@ function velocityColor(velocity) {
   return `rgb(${c[0]}, ${c[1]}, ${c[2]})`;
 }
 
+const velocities = data.map((d) => d[VELOCITY]).filter((v) => v != null);
+const keyVelocities = [0, 1, 2, 3, 4].map((i) =>
+  Math.round(Math.min(...velocities) + (i * (Math.max(...velocities) - Math.min(...velocities))) / 4),
+);
+
+// Row geometry: fixed margins give a known plot height, so a note's line is as thick as its row
+const MARGIN = { top: 70, right: 30, bottom: 80, left: 90 };
+const rowPx = (window.ANYPLOT_SIZE.height - MARGIN.top - MARGIN.bottom) / (maxPitch - minPitch + 2);
+
 Highcharts.chart("container", {
   palette: { colorScheme: t.theme },
   chart: {
-    type: "scatter",
+    type: "line",
     backgroundColor: "transparent",
     animation: false,
     style: { fontFamily: "inherit" },
     events: {
-      load: function () {
-        const chart = this;
-        const xAxis = chart.xAxis[0];
-        const yAxis = chart.yAxis[0];
-        const rowHalf = 0.4;
-
-        // Notes as rectangles positioned by real time/pitch coordinates
-        notes.forEach((d) => {
-          const x1 = xAxis.toPixels(d[START], false);
-          const x2 = xAxis.toPixels(d[START] + d[DURATION], false);
-          const y1 = yAxis.toPixels(d[PITCH] - rowHalf, false);
-          const y2 = yAxis.toPixels(d[PITCH] + rowHalf, false);
-          chart.renderer
-            .rect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1), 2)
-            .attr({
-              fill: velocityColor(d[VELOCITY]),
-              stroke: t.pageBg,
-              "stroke-width": 1,
-              zIndex: 5,
-            })
-            .add();
-        });
-
-        // Compact velocity legend (top-right, inside the plot area)
-        const legendW = 190;
-        const legendX = xAxis.left + xAxis.width - legendW - 20;
-        const legendY = chart.plotTop + 26;
-        const steps = 24;
-        chart.renderer
-          .rect(legendX - 8, legendY - 26, legendW + 16, 40, 4)
-          .attr({ fill: t.pageBg, zIndex: 4 })
-          .add();
-        for (let i = 0; i < steps; i++) {
-          chart.renderer
-            .rect(legendX + (i * legendW) / steps, legendY, legendW / steps + 1, 10)
-            .attr({ fill: velocityColor((i / (steps - 1)) * maxVelocity), zIndex: 5 })
-            .add();
-        }
-        chart.renderer
-          .text(`${VELOCITY}: soft`, legendX, legendY - 6)
-          .attr({ zIndex: 6 })
-          .css({ color: t.inkSoft, fontSize: "14px" })
-          .add();
-        chart.renderer
-          .text("loud", legendX + legendW, legendY - 6)
-          .attr({ align: "right", zIndex: 6 })
-          .css({ color: t.inkSoft, fontSize: "14px" })
-          .add();
+      // butt caps keep each note's ends exactly at its onset and end beat
+      load() {
+        this.series.forEach((s) => s.graph && s.graph.attr({ "stroke-linecap": "butt" }));
       },
     },
+    marginTop: MARGIN.top,
+    marginRight: MARGIN.right,
+    marginBottom: MARGIN.bottom,
+    marginLeft: MARGIN.left,
   },
   credits: { enabled: false },
   colors: t.palette,
@@ -166,7 +134,7 @@ Highcharts.chart("container", {
       value: m * BEATS_PER_MEASURE,
       color: t.inkSoft,
       width: m % 2 === 0 ? 2 : 1,
-      zIndex: 3,
+      zIndex: 1,
     })),
   },
   yAxis: {
@@ -174,6 +142,8 @@ Highcharts.chart("container", {
     min: minPitch - 1,
     max: maxPitch + 1,
     tickInterval: 1,
+    startOnTick: false,
+    endOnTick: false,
     gridLineWidth: 0,
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
@@ -190,23 +160,46 @@ Highcharts.chart("container", {
       from: pitch - 0.5,
       to: pitch + 0.5,
       color: BLACK_KEY_CLASSES.includes(((pitch % 12) + 12) % 12) ? blackKeyRowFill : "transparent",
-      zIndex: 1,
+      zIndex: 0,
     })),
   },
-  legend: { enabled: false },
-  plotOptions: { series: { animation: false } },
-  // Invisible anchor series: Highcharts only renders axis lines/labels/grid
-  // for cartesian charts that carry data; the notes themselves are drawn as
-  // custom rectangles (see load handler) since no core series type supports
-  // floating time-ranged bars, so this anchor exists purely to establish the
-  // real axis scale that those rectangles are positioned against.
-  series: [
-    {
-      type: "scatter",
-      data: notes.map((d) => [d[START] + d[DURATION] / 2, d[PITCH]]),
+  legend: {
+    enabled: true,
+    layout: "horizontal",
+    align: "right",
+    verticalAlign: "top",
+    floating: true,
+    y: 30,
+    symbolWidth: 28,
+    symbolHeight: 14,
+    itemStyle: { color: t.inkSoft, fontSize: "14px" },
+  },
+  plotOptions: {
+    series: { animation: false, enableMouseTracking: false },
+    line: {
+      lineWidth: rowPx * 0.8,
+      linecap: "butt",
       marker: { enabled: false },
-      enableMouseTracking: false,
-      showInLegend: false,
+      states: { inactive: { opacity: 1 } },
     },
+  },
+  // One line series per note: it runs from the onset to the end of the note at the note's pitch
+  series: [
+    // empty series whose only job is the soft-to-loud velocity key in the legend
+    ...keyVelocities.map((v, i) => ({
+      type: "line",
+      data: [],
+      color: velocityColor(v),
+      showInLegend: true,
+      name: i === 0 ? `${VELOCITY} ${v} (soft)` : i === keyVelocities.length - 1 ? `${v} (loud)` : `${v}`,
+    })),
+    ...notes.map((d) => ({
+    data: [
+      [d[START], d[PITCH]],
+      [d[START] + d[DURATION], d[PITCH]],
+    ],
+    color: velocityColor(d[VELOCITY]),
+    showInLegend: false,
+  })),
   ],
 });
