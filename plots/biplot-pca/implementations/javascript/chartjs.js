@@ -6,63 +6,75 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Deterministic PRNG (LCG + Box-Muller) ----------------------------------
-const lcg = (seed) => {
-    let s = seed >>> 0;
-    return () => {
-        s = (Math.imul(1664525, s) + 1013904223) >>> 0;
-        return s / 4294967296;
-    };
-};
-const rand = lcg(42);
-const randn = () => {
-    const u1 = Math.max(rand(), 1e-9);
-    const u2 = rand();
-    return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-};
+// Columns: set these to your data's column names
+const FEATURES = ["Temperature", "Pressure", "Humidity", "FlowRate", "Vibration", "ToolWear"]; // role: feature_
+const LINE = "Production line"; // role: labels
 
-// --- Data: process-monitoring measurements across three production lines ---
+// Data: process-monitoring measurements across three production lines.
 // Each observation is generated from a 2D latent process state (per-line
 // offset + shared noise), so the six correlated measurements carry a real
-// low-rank structure for PCA to recover.
-const lines = ["Line A", "Line B", "Line C"];
-const latentOffsets = [
-    [-2.1, 1.1],
-    [2.0, 1.0],
-    [0.0, -2.2],
-];
-const nPerLine = 30;
-const variables = ["Temperature", "Pressure", "Humidity", "FlowRate", "Vibration", "ToolWear"];
-// [weight on latent1, weight on latent2] per variable
-const weights = [
-    [1.0, 0.2],
-    [0.9, -0.3],
-    [-0.8, 0.4],
-    [0.3, 1.0],
-    [-0.2, 0.9],
-    [0.6, 0.6],
-];
-const noiseSigma = 0.6;
+// low-rank structure for PCA to recover. Replace this block with your own
+// records, one object per observation.
+const data = (() => {
+    const records = [];
+    const lcg = (seed) => {
+        let s = seed >>> 0;
+        return () => {
+            s = (Math.imul(1664525, s) + 1013904223) >>> 0;
+            return s / 4294967296;
+        };
+    };
+    const rand = lcg(42);
+    const randn = () => {
+        const u1 = Math.max(rand(), 1e-9);
+        const u2 = rand();
+        return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+    };
+    const lineNames = ["Line A", "Line B", "Line C"];
+    const latentOffsets = [
+        [-2.1, 1.1],
+        [2.0, 1.0],
+        [0.0, -2.2],
+    ];
+    // [weight on latent1, weight on latent2] per feature
+    const weights = [
+        [1.0, 0.2],
+        [0.9, -0.3],
+        [-0.8, 0.4],
+        [0.3, 1.0],
+        [-0.2, 0.9],
+        [0.6, 0.6],
+    ];
+    const noiseSigma = 0.6;
+    const nPerLine = 30;
+    lineNames.forEach((name, g) => {
+        const [m1, m2] = latentOffsets[g];
+        for (let k = 0; k < nPerLine; k++) {
+            const latent1 = m1 + randn();
+            const latent2 = m2 + randn();
+            const record = { [LINE]: name };
+            weights.forEach(([a, b], j) => {
+                record[FEATURES[j]] = a * latent1 + b * latent2 + noiseSigma * randn();
+            });
+            records.push(record);
+        }
+    });
+    return records;
+})();
 
-const groupIndex = [];
-const X = [];
-lines.forEach((_, g) => {
-    const [m1, m2] = latentOffsets[g];
-    for (let k = 0; k < nPerLine; k++) {
-        const latent1 = m1 + randn();
-        const latent2 = m2 + randn();
-        const row = weights.map(([a, b]) => a * latent1 + b * latent2 + noiseSigma * randn());
-        X.push(row);
-        groupIndex.push(g);
-    }
-});
+// Plot: reads only data and the constants above
+// Complete observations only: a row with a missing measurement has no PCA score.
+const rows = data.filter((d) => FEATURES.every((f) => d[f] != null && Number.isFinite(d[f])));
+const lines = [...new Set(rows.map((d) => d[LINE]))];
+const groupIndex = rows.map((d) => lines.indexOf(d[LINE]));
+const X = rows.map((d) => FEATURES.map((f) => d[f]));
 const n = X.length;
-const p = variables.length;
+const p = FEATURES.length;
 
 // --- Standardize columns (mean 0, sd 1) -> correlation-based PCA -----------
-const means = variables.map((_, j) => X.reduce((s, row) => s + row[j], 0) / n);
-const sds = variables.map((_, j) =>
-    Math.sqrt(X.reduce((s, row) => s + (row[j] - means[j]) ** 2, 0) / (n - 1))
+const means = FEATURES.map((_, j) => X.reduce((s, row) => s + row[j], 0) / n);
+const sds = FEATURES.map((_, j) =>
+    Math.sqrt(X.reduce((s, row) => s + (row[j] - means[j]) ** 2, 0) / (n - 1)) || 1
 );
 const Xs = X.map((row) => row.map((v, j) => (v - means[j]) / sds[j]));
 
@@ -135,7 +147,7 @@ const scores = Xs.map((row) => [
 // --- Correlation loadings: eigenvector scaled by sqrt(eigenvalue) ----------
 // Each loading lies within the unit circle, representing the correlation
 // between the original variable and the principal component.
-const loadingsRaw = variables.map((_, j) => [
+const loadingsRaw = FEATURES.map((_, j) => [
     eigVecs[j][pc1] * Math.sqrt(eigVals[pc1]),
     eigVecs[j][pc2] * Math.sqrt(eigVals[pc2]),
 ]);
@@ -245,11 +257,11 @@ const loadingArrowPlugin = {
             ctx.closePath();
             ctx.fill();
 
-            ctx.font = isDominant ? "700 16px sans-serif" : "600 15px sans-serif";
+            ctx.font = isDominant ? `700 16px ${Chart.defaults.font.family}` : `600 15px ${Chart.defaults.font.family}`;
             ctx.fillStyle = t.ink;
             ctx.textAlign = tipX >= originX ? "left" : "right";
             ctx.textBaseline = tipY >= originY ? "top" : "bottom";
-            ctx.fillText(variables[i], tipX + (tipX >= originX ? 6 : -6), tipY + (tipY >= originY ? 6 : -6));
+            ctx.fillText(FEATURES[i], tipX + (tipX >= originX ? 6 : -6), tipY + (tipY >= originY ? 6 : -6));
         });
         ctx.restore();
     },
