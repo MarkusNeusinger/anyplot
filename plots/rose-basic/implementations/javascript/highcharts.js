@@ -177,7 +177,10 @@ chart.addSeries(
 
 // 3) Radial scale: the ring numbers plus one explicit unit label (VQ-06),
 //    placed along a spoke-free bearing so they don't collide with a letter.
-const scaleAngle = -Math.PI / 2 - SLICE_ANGLE / 2;
+//    The bearing is the wedge boundary whose two neighbours are shortest, so
+//    the labels clear the wedge fills as far out as possible.
+const boundaryReach = FREQUENCY_HOURS.map((v, i) => Math.max(v, FREQUENCY_HOURS[(i + 1) % FREQUENCY_HOURS.length]));
+const scaleAngle = centerAngleOf(boundaryReach.indexOf(Math.min(...boundaryReach))) + SLICE_ANGLE / 2;
 const ringLabelData = RING_LEVELS.map((level) => {
   const [ax, ay] = toAxisXY(pointAt(scaleAngle, level / MAX_VALUE));
   return { x: ax, y: ay, dataLabels: { format: String(level), align: "left", verticalAlign: "middle", x: 6, y: -4 } };
@@ -192,7 +195,7 @@ ringLabelData.push({
     verticalAlign: "middle",
     x: 52,
     y: -4,
-    style: { color: t.inkSoft, fontSize: "13px", fontStyle: "italic", fontWeight: "400", textOutline: "none" },
+    style: { color: t.inkSoft, fontSize: "13px", fontStyle: "italic", fontWeight: "400", textOutline: `3px ${t.pageBg}` },
   },
 });
 
@@ -208,10 +211,7 @@ chart.addSeries(
       enabled: true,
       crop: false,
       overflow: "allow",
-      backgroundColor: t.pageBg,
-      borderRadius: 3,
-      padding: 2,
-      style: { color: t.inkSoft, fontSize: "14px", fontWeight: "400", textOutline: "none" },
+      style: { color: t.inkSoft, fontSize: "14px", fontWeight: "400", textOutline: `3px ${t.pageBg}` },
     },
     data: ringLabelData,
   },
