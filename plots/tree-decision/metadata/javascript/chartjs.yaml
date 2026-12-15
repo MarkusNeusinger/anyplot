@@ -2,74 +2,60 @@ library: chartjs
 language: javascript
 specification_id: tree-decision
 created: '2026-08-26T17:03:11Z'
-updated: '2026-08-26T17:35:47Z'
+updated: '2026-12-15T13:01:01Z'
 generated_by: claude-sonnet
-workflow_run: 32991057234
+workflow_run: 49544459442
 issue: 4569
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/tree-decision/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/tree-decision/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/tree-decision/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/tree-decision/javascript/chartjs/plot-dark.html
-quality_score: 94
+quality_score: 80
 review:
   strengths:
-  - Excellent EMV rollback correctness — every displayed EMV matches the probability-weighted
-    calculation from its children (e.g. c1 = 0.6*395 + 0.4*(-100) = 197, c2 = 0.7*500
-    + 0.3*150 = 395, c3 = 0.5*120 + 0.5*40 = 80), and all chance-node probabilities
-    sum to exactly 1.0
-  - 'Outstanding data storytelling: the optimal path (Launch Full -> High Demand ->
-    Expand) reads as solid/full-opacity while every rejected branch is simultaneously
-    dashed, faded (alpha 0.3-0.4), and cross-marked with a semantically correct matte-red
-    (#AE3030) X — triple redundant encoding that makes the optimal path immediately
-    obvious without reading a single label'
-  - 'Correct node-shape mapping per spec: squares for decision, circles for chance,
-    right-pointing triangles (pointRotation: 90) for terminal — plus distinct Imprint
-    colors per type (palette[0]/[1]/[2]) for a second, independent identification
-    channel'
-  - 'Clever engineering to render a tree diagram natively in Chart.js: a custom recursive
-    layout function computes post-order (x, y) coordinates, a scatter chart carries
-    the node/edge geometry, and an afterDatasetsDraw plugin renders branch labels,
-    EMV/payoff text, and pruned cross-marks — all through Chart.js''s supported plugin
-    API, no unpinned dependency or workaround'
-  - Right-aligning shallow terminal nodes into one outcome column via faint dotted
-    leader lines is a thoughtful layout touch that avoids ragged empty pockets in
-    the tree while keeping the leader visually subordinate (alpha 0.22) to real tree
-    edges
-  - 'Palette usage is fully compliant and semantically sound in both themes: #009E73
-    for decision (first series), #C475FD for chance, #4467A3 for terminal, matte red
-    #AE3030 reserved for the pruned/rejected semantic role — verified identical across
-    plot-light.png and plot-dark.png with only chrome (background, text) flipping'
-  - 'All spec data fields are represented and legible: branch_label, probability (formatted
-    as e.g. "High Demand (60%)"), payoff (fmtMoney), emv, pruned — with decision-branch
-    labels showing option names and chance-branch labels showing probability, exactly
-    as the spec''s Notes section specifies'
+  - Decision squares, chance circles and right-rotated triangle terminals drawn as
+    Chart.js scatter pointStyles with pointRotation, in distinct Imprint colors
+  - Pruned branches dashed, faded and marked with a red cross; the optimal path stands
+    out as the solid route
+  - EMV under every decision and chance node and payoff beside every terminal; rollback
+    values are arithmetically correct
+  - Terminal payoffs right-aligned into one outcome column with faint dotted leaders
+    for easy comparison
+  - Chrome and legend text follow theme tokens in both renders
   weaknesses:
-  - 'Text density is high for a ~5.76M-pixel canvas scaled to mobile (~400px width):
-    12 node labels plus 11 branch labels at 12-15px CSS mount size will compress significantly
-    on a phone screen — consider a touch more vertical spacing between the tightly-packed
-    terminal rows (e.g. around the c2/d2 cluster) if a future revision revisits layout.'
-  - The tree-layout logic (recursive `layout()` function, `withAlpha`/`fmtMoney`/`edgeLabel`
-    helpers) departs from the strict KISS 'imports -> data -> plot -> save, no functions'
-    pattern; this is justified here since Chart.js has no native tree-diagram primitive,
-    but keep it in mind as a deliberate exception rather than a default pattern for
-    simpler chart types.
+  - 'VQ-02, SC-02 (both): 6 of 11 branch labels are struck through by their own branch
+    line ("Launch Full", "High Demand (60%)", "Low Demand (40%)", "Don''t Launch",
+    "High Demand (50%)", "Low Demand (50%)"), against the good-version bullet that
+    each label sits beside its branch → offset each label perpendicular to its segment
+    (by at least half the label width times the segment slope) so it clears the line
+    by >= 4 px. Likely cause: ctx.fillText(edgeLabel(child), midX, midY - 8) with
+    textAlign center, a fixed 8 px offset regardless of slope.'
+  - 'VQ-03 (both): branch strokes are painted on top of the node glyphs, a line runs
+    visibly through the root square and both chance circles → nodes above edges. Likely
+    cause: Chart.js draws dataset 0 last (on top), so listing edgeDatasets first puts
+    them over nodeDatasets; list nodeDatasets first or give the datasets an `order`.'
+  - 'VQ-01 (both): the pruned-branch footnote is drawn at 12 px, below the library''s
+    14 px tick-label reference, and reads small in the bottom-left corner → 14 px
+    (+2 px). Likely cause: ctx.font = "12px sans-serif" before the footnote fillText.'
+  - 'Suggestion: a light halo (page-colored stroke) behind branch labels would keep
+    them legible where pruned dashed lines pass near.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Title "tree-decision · javascript · chartjs · anyplot.ai" in dark ink at top center; legend top-right with three swatches (green square "Decision", lavender circle "Chance", blue triangle "Terminal (payoff)"); footnote bottom-left explaining the pruned-branch convention. All chrome text is dark and clearly legible against the light background.
-      Data: A left-to-right decision tree — root decision node (green square, EMV $197K) branches via solid "Launch Full" edge to a chance node (lavender circle, EMV $197K), which splits 60%/40% into a further decision node (EMV $395K, chooses "Expand" over faded/pruned "Maintain") and a terminal payoff of -$100K. The "Expand" chance node (EMV $395K) resolves 70%/30% into terminal payoffs of $500K and $150K. Two further options off the root — "Launch Regional" (chance node EMV $80K) and "Don't Launch" (terminal $0K) — are rendered dashed, faded (~30-40% opacity), and each carries a matte-red ✕ cross mark, clearly signaling the rejected branches. Node colors are Imprint: #009E73 (decision), #C475FD (chance), #4467A3 (terminal). Faint dotted leader lines bridge shallower terminal nodes out to a common right-aligned outcome column.
-      Legibility verdict: PASS — every title, legend entry, branch label, EMV/payoff annotation, and the footnote is clearly readable against the light background; even the intentionally de-emphasized pruned-branch text remains legible.
+      Background: warm off-white #FAF8F1.
+      Chrome: title "tree-decision · javascript · chartjs · anyplot.ai" in dark ink top centre; legend top-right (green square Decision, lavender circle Chance, blue triangle Terminal (payoff)); small footnote bottom-left explaining the pruned-branch convention. All readable.
+      Data: left-to-right tree from the root decision (EMV $197K) through Launch Full -> chance (EMV $197K, 60%/40%) -> decision (EMV $395K, Expand chosen, Maintain pruned) -> chance (EMV $395K, 70%/30%) to payoffs $500K/$150K; -$100K terminal for Low Demand. Launch Regional (EMV $80K, 50%/50% to $120K/$40K) and Don't Launch ($0K) are dashed, faded and crossed in red. Payoffs aligned in a right column via faint dotted leaders. First categorical color #009E73 on decision nodes. Several branch labels (Launch Full, High Demand (60%), Low Demand (40%), Don't Launch, both 50% labels) are crossed by their own branch line; branch strokes show through node glyphs.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Same title, legend, and footnote content, now rendered in light ink (white/near-white) — clearly visible against the dark background. No dark-on-dark text was found anywhere in the render.
-      Data: Identical tree structure and identical node/edge colors to the light render (#009E73 / #C475FD / #4467A3, matte-red ✕ marks on pruned branches) — only the chrome (background, text ink) has flipped as required. The faded/pruned nodes and edges remain distinguishable from the active path against the dark background.
-      Legibility verdict: PASS — all text (title, legend, node/edge labels, footnote) is rendered in light ink and reads clearly against the near-black background; no dark-on-dark or light-on-light failures observed.
+      Background: warm near-black #1A1A17.
+      Chrome: title, legend entries and footnote in light ink, all readable; no dark-on-dark text.
+      Data: node colors identical to the light render (#009E73, #C475FD, #4467A3); edges and labels switch to light inkSoft; pruned parts faded the same way. Same label strike-through as in light.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 25
       max: 30
       items:
       - id: VQ-01
@@ -77,79 +63,77 @@ review:
         score: 7
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 22px, node/EMV labels 14-18px,
-          legend 15px); readable in both themes at full size; slightly dense text
-          load could compress at 400px mobile width
+        comment: All text readable in both themes, legend text now theme ink; the
+          12 px pruned-branch footnote is below the 14 px reference (defect line)
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 3
         max: 6
         passed: true
-        comment: No overlapping text or data elements in either render
+        comment: 6 of 11 branch labels are struck through by their branch (defect
+          line)
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
         passed: true
-        comment: Node markers (radius 17-19) and edges sized appropriately for the
-          sparse 12-node tree
+        comment: Branch strokes painted over the node glyphs (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Shape + color + opacity + dash + cross-mark give quadruple redundant
-          encoding for pruned vs. active branches
+        comment: Green/lavender/blue node fills plus distinct shapes; no red-green
+          sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Tree fills the canvas well left-to-right and top-to-bottom, balanced
-          margins, legend anchored near plot, nothing cut off
+        comment: Tree spans the canvas from root at the left to the aligned payoff
+          column at the right; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axes intentionally hidden (appropriate for a tree diagram); title
-          matches the mandated format exactly
+        comment: 'N/A: layout-positioned tree with no axes; title and legend carry
+          the labels'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73 (decision), palette[1]/[2] for chance/terminal,
-          matte-red semantic anchor for pruned marks, theme-correct backgrounds and
-          chrome in both renders'
+        comment: 'Decision #009E73 first, chance #C475FD, terminal #4467A3; backgrounds
+          and chrome theme-correct in both renders'
     design_excellence:
-      score: 17
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Custom plugin-drawn annotations, intentional color/opacity hierarchy,
-          leader-line alignment — clearly above library defaults
+        comment: Bold EMV/payoff labels above regular-weight branch labels, ink vs
+          inkSoft hierarchy, a deliberate three-step opacity scheme (solid / 0.4 text
+          / 0.3 nodes)
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: No spines/gridlines (appropriate for a diagram), generous whitespace,
-          subtle leader lines; terminal cluster around c2/d2 is slightly tight
+        comment: Terminal payoffs right-aligned into one outcome column with faint
+          dotted leader lines, a layout decision beyond the style guide
       - id: DE-03
         name: Data Storytelling
-        score: 6
+        score: 3
         max: 6
         passed: true
-        comment: Triple redundant fade/dash/cross-mark encoding makes the optimal
-          decision path immediately obvious — directly fulfills the spec's stated
-          goal of easy optimal-path tracing
+        comment: The aligned payoff column lets the reader compare all outcomes in
+          one glance; the optimal path's emphasis itself is required by the spec
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -157,29 +141,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct decision-tree structure with all three node types and branching
-          edges
+        comment: 'Correct decision tree: squares, circles, right-pointing triangles,
+          left-to-right'
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Squares/circles/triangles, pruning marks, EMV rollback, probability
-          labels, left-to-right layout — all present
+        comment: 'C3 missed: several branch labels are struck through by their branch
+          (defect line); all other Notes and good-version bullets met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = tree depth, Y = post-order leaf position, correctly conveys tree
-          structure
+        comment: Node positions from the tree layout (layout-positioned type, no axes);
+          payoff column alignment is a layout choice
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly matches mandated format; legend labels (Decision/Chance/Terminal)
-          match node types
+        comment: Title in the mandated format; legend entries Decision / Chance /
+          Terminal (payoff) match the glyphs
     data_quality:
       score: 15
       max: 15
@@ -189,90 +173,95 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Two-stage tree with pruned and active branches, chance and decision
-          nodes at multiple depths, full EMV rollback shown
+        comment: Two-stage tree with decision, chance and terminal nodes, pruned branches
+          at two decision levels, a negative payoff
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, realistic product-launch investment decision scenario
+        comment: Plausible product-launch decision (full vs regional launch, expand
+          vs maintain) in $K
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: All EMV values verified to match the probability-weighted rollback
-          of their children exactly; payoffs and probabilities are plausible for the
-          domain
+        comment: 'Checked the rollback: c2 = 0.7*500+0.3*150 = 395, d2 = max(395,
+          300) = 395, c1 = 0.6*395+0.4*(-100) = 197, c3 = 0.5*120+0.5*40 = 80, d0
+          = max(197, 80, 0) = 197; all shown EMVs match and every chance node''s probabilities
+          sum to 1.0'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Uses a recursive layout function and small formatting helpers — deviates
-          from strict linear script but justified by the tree-layout problem Chart.js
-          has no primitive for
+        comment: Top to bottom; the recursive layout() is a layout helper and the
+          inline plugin is the Chart.js way to paint text, neither deducts
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hard-coded data, no randomness
+        comment: Fully deterministic hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the global Chart.js
+        comment: No imports; uses the harness globals only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI/interactivity; the custom plugin approach is an appropriate
-          level of complexity for a tree diagram
+        comment: Appropriate complexity for a tree Chart.js has no primitive for
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Current Chart.js 4.x API, mount-node contract respected, animation
-          disabled
+        comment: 'Mounts a canvas into #container, animation: false, current Chart.js
+          4 API'
     library_mastery:
-      score: 9
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 3
         max: 5
         passed: true
-        comment: Uses Chart.js's officially supported plugin hook (afterDatasetsDraw)
-          and scatter-chart primitives idiomatically
+        comment: Nodes and branches are scatter datasets (showLine for edges); idiomatic,
+          with an inline plugin only for text
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: Custom plugin-based rendering combined with per-point style callbacks
-          (pointBackgroundColor/pointBorderColor functions) leverages Chart.js-specific
-          extension points not trivially portable to another library
+        passed: false
+        comment: Scriptable per-point options (pointBackgroundColor/pointBorderColor
+          read ctx.raw) and pointRotation to turn the triangle pointStyle right, plus
+          a custom legend generateLabels
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T12:57:14Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - custom-legend
+  - annotations
   - layer-composition
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
+  - minimal-chrome
   - alpha-blending
   - edge-highlighting
