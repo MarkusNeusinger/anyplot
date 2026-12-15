@@ -41,7 +41,7 @@ const bounds = (d) => {
 };
 const labels = data.map((d) => [d[ZONE], bounds(d)]);
 const minutes = data.map((d) => d[MINUTES]);
-const yMax = Math.ceil(Math.max(...minutes.filter((v) => v != null)) * 1.3 / 5) * 5;
+const yMax = Math.ceil(Math.max(...minutes.filter((v) => v != null)) * 1.2 / 5) * 5;
 
 // Mount canvas
 const canvas = document.createElement('canvas');
