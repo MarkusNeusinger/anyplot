@@ -7,9 +7,19 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Eigenvalues of a symmetric matrix (cyclic Jacobi rotations) ------------
-// The core Highcharts bundle ships no linear algebra, and the term energies are
-// the eigenvalues of the Tanabe-Sugano matrices, so a short solver is needed.
+// Columns: set these to your data's column names
+const TERM = "Term"; // role: term
+const FIELD = "Ligand-field strength Δ_o/B"; // role: delta_over_b
+const ENERGY = "Term energy E/B"; // role: energy_over_b
+
+// Data: replace this block with your own records, one object per row
+// d³ (Cr³⁺) term energies from the Tanabe-Sugano matrices, in units of the
+// Racah parameter B (the Racah A, taken as constant, drops out); C/B = 4.5 is
+// the usual textbook ratio. Each block is the strong-field matrix over the
+// t₂³ / t₂²e / t₂e² / e³ basis states of one symmetry; diagonalizing it keeps
+// same-symmetry terms as avoided crossings instead of letting them cross.
+// The core Highcharts bundle ships no linear algebra, so a short cyclic-Jacobi
+// solver returns the sorted eigenvalues.
 const eigenvalues = (matrix) => {
     const n = matrix.length;
     const a = matrix.map((row) => row.slice());
@@ -45,18 +55,13 @@ const eigenvalues = (matrix) => {
     return a.map((row, i) => row[i]).sort((x, y) => x - y);
 };
 
-// --- Data: d³ (Cr³⁺) term energies from the Tanabe-Sugano matrices ----------
-// Energies are in units of the Racah parameter B (so B = 1 and the Racah A,
-// taken as constant, drops out); the Racah C/B ratio is the usual textbook 4.5.
-// Each block is the strong-field matrix over the t₂³ / t₂²e / t₂e² / e³ basis
-// states of that symmetry; diagonalizing it keeps same-symmetry terms as
-// avoided crossings instead of letting them cross.
 const C = 4.5;
 const SQRT2 = Math.SQRT2;
 const SQRT3 = Math.sqrt(3);
-
-const termEnergies = (dq) => {
-    const groundTerm = -12 * dq - 15; // ⁴A₂g(t₂³) — the energy zero of the chart
+const data = [];
+for (let field = 0; field <= 40; field += 0.125) {
+    const dq = field / 10; // Δ_o/B = 10 Dq/B
+    const groundTerm = -12 * dq - 15; // ⁴A₂g(t₂³), the energy zero of the chart
 
     const quartetT1 = eigenvalues([
         [-2 * dq - 3, 6],
@@ -83,7 +88,7 @@ const termEnergies = (dq) => {
         [2, -3 * SQRT3, SQRT3, 10, 8 * dq - 2 + 3 * C],
     ]);
 
-    return {
+    const energies = {
         quartetA2: 0,
         quartetT2: -2 * dq - 15 - groundTerm,
         quartetT1F: quartetT1[0] - groundTerm,
@@ -93,8 +98,12 @@ const termEnergies = (dq) => {
         doubletT2: doubletT2[0] - groundTerm,
         doubletA1: -2 * dq - 11 + 3 * C - groundTerm,
     };
-};
+    for (const [term, energy] of Object.entries(energies)) {
+        data.push({ [TERM]: term, [FIELD]: field, [ENERGY]: energy });
+    }
+}
 
+// Plot: reads only data and the constants above
 // Imprint palette order; spin-allowed = the ⁴A₂g ground term's multiplicity.
 // labelShift nudges the two labels apart where ²Eg and ²T₁g nearly coincide.
 const terms = [
@@ -107,15 +116,11 @@ const terms = [
     { key: "doubletT2", symbol: "<sup>2</sup>T<sub>2g</sub>", spinAllowed: false, labelShift: 0 },
     { key: "doubletA1", symbol: "<sup>2</sup>A<sub>1g</sub>", spinAllowed: false, labelShift: 0 },
 ];
+const fieldMax = Math.max(...data.map((d) => d[FIELD]));
+const energyMax = Math.max(...data.map((d) => d[ENERGY]));
 
-const curves = new Map(terms.map((term) => [term.key, []]));
-for (let fieldStrength = 0; fieldStrength <= 40; fieldStrength += 0.125) {
-    const energies = termEnergies(fieldStrength / 10); // Δ_o/B = 10 Dq/B
-    for (const term of terms) curves.get(term.key).push([fieldStrength, energies[term.key]]);
-}
-
-// --- Chart -----------------------------------------------------------------
 Highcharts.chart("container", {
+    palette: { colorScheme: t.theme },
     chart: {
         type: "line",
         backgroundColor: "transparent",
@@ -139,7 +144,7 @@ Highcharts.chart("container", {
     },
     xAxis: {
         min: 0,
-        max: 40,
+        max: fieldMax,
         tickInterval: 5,
         lineColor: t.grid,
         tickColor: t.grid,
@@ -154,7 +159,7 @@ Highcharts.chart("container", {
     },
     yAxis: {
         min: 0,
-        max: 90,
+        max: Math.ceil(energyMax / 10) * 10,
         tickInterval: 10,
         lineWidth: 0,
         gridLineColor: t.grid,
@@ -182,7 +187,7 @@ Highcharts.chart("container", {
         },
     },
     series: terms.map((term, index) => {
-        const curve = curves.get(term.key);
+        const curve = data.filter((d) => d[TERM] === term.key).map((d) => [d[FIELD], d[ENERGY]]);
         const rightEdge = curve[curve.length - 1];
         return {
             name: term.symbol,
