@@ -2,62 +2,55 @@ library: chartjs
 language: javascript
 specification_id: skewt-logp-atmospheric
 created: '2026-08-26T11:51:42Z'
-updated: '2026-08-26T12:04:00Z'
+updated: '2026-12-15T11:59:40Z'
 generated_by: claude-sonnet
-workflow_run: 32964501035
+workflow_run: 49533465763
 issue: 3802
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/skewt-logp-atmospheric/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/skewt-logp-atmospheric/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/skewt-logp-atmospheric/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/skewt-logp-atmospheric/javascript/chartjs/plot-dark.html
-quality_score: 93
+quality_score: 84
 review:
   strengths:
-  - 'Physically accurate thermodynamics: dry adiabats via the Poisson equation, moist
-    adiabats via a numerically-integrated saturated adiabatic lapse rate (Bolton''s
-    formula), and mixing-ratio isopleths inverted from Bolton''s saturation vapor
-    pressure — a genuinely correct meteorological reference-line family, not decorative
-    diagonals.'
-  - 'Correct log-P inverted y-axis with the classic surface-referenced x-axis convention:
-    tick labels read as plain surface temperatures while the true isotherms are the
-    diagonal Isotherm dataset, matching how professional Skew-T charts are labeled.'
-  - 'Clean theme adaptation: identical Imprint data colors between renders, exact
-    #FAF8F1 / #1A1A17 backgrounds, and no dark-on-dark or light-on-light legibility
-    failures in either render.'
-  - Clear visual hierarchy — the temperature/dewpoint profile is drawn last, at full
-    opacity and 3-3.5px width, standing out clearly against the alpha-blended, thin
-    (~1-1.25px) family of 36 background reference lines.
-  - Realistic synthetic sounding including a believable tropopause temperature minimum/inversion
-    around 200 hPa rather than a monotonic straight-line cooling profile.
-  - Legend correctly filters out the empty-label duplicate datasets so only one swatch
-    per reference-line family appears, and stays readable even at the 400px mobile
-    thumbnail size.
+  - 'Real thermodynamics drive every reference family: Poisson dry adiabats, a numerically
+    integrated saturated lapse rate for the moist adiabats, and mixing-ratio lines
+    inverted from Bolton''s saturation vapor pressure'
+  - 'Isotherms render at a true 45 degrees: SKEW is matched to the x span so the skew-T
+    geometry the spec asks for holds on the square canvas'
+  - Tooltip callback inverts the skew transform so hovering any line reports the real
+    temperature and pressure in the HTML view
+  - Legend labels.filter collapses 36 reference datasets to one entry per family,
+    and afterBuildTicks places pressure ticks at the standard levels on the -ln(p)
+    axis
+  - Data block with column constants feeds every derived extent (P_BOTTOM, P_TOP,
+    tick filter), so the chart adapts to other soundings
   weaknesses:
-  - Isotherm skew angle is shallower than the spec's explicit '45-degree angle' requirement.
-    With SKEW=50, X range [-95,160] (255 wide), and the ~1:1 chartArea aspect that
-    the square canvas produces, the isotherm's pixel slope works out to dx/dy ≈ 0.46
-    (about 25° from vertical / 65° from horizontal), not the 1:1 slope a true 45°
-    skew needs. Increase SKEW to roughly 105-110 (or narrow X_MIN/X_MAX) so the isotherms
-    render at a true 45° tilt — the underlying physics (dry/moist adiabat, mixing-ratio
-    formulas) does not need to change, only the skew constant.
-  - 'Legend swatches render as plain solid-color boxes rather than reflecting each
-    dataset''s actual line style (dashed dewpoint, dash-dot moist adiabat, dotted
-    mixing ratio) — a minor polish item; consider Chart.js `usePointStyle`/`pointStyle:
-    ''line''` with per-dataset `borderDash` so the legend previews match the plotted
-    line styles.'
+  - 'VQ-03 (both): the legend swatches of the four reference families (Isotherm, Dry
+    adiabat, Moist adiabat, Mixing ratio) are boxes filled with Chart.js''s default
+    translucent grey although the marks are unfilled lines, and the Isotherm swatch
+    is a near-invisible box in the dark render → line-sample glyphs that match each
+    family''s color and dash (e.g. legend labels usePointStyle with pointStyle ''line'',
+    or a transparent backgroundColor). Likely cause: the reference datasets set no
+    backgroundColor and the legend draws default boxes.'
+  - 'Suggestion: a narrower temperature span at the same 45 degrees (about -40..60
+    °C with SKEW ≈ 43) would give the profiles more horizontal room and keep the dry
+    adiabats leaning up-left as on conventional skew-T charts.'
+  - 'Suggestion: drop the isotherms above about 50 °C, which fill the lower-right
+    of the plot area with unlabeled lines no sounding reaches.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 exactly (sampled pixel (250,248,241)).
-      Chrome: Title "skewt-logp-atmospheric · javascript · chartjs · anyplot.ai" in dark ink, centered, ~48% of plot width. Axis titles "Temperature (°C)" and "Pressure (hPa)" in dark ink. Tick labels (pressure levels 1000-100 hPa on the inverted log y-axis, temperature -90° to 40° on the x-axis) in a slightly softer dark gray. Legend at the bottom lists Isotherm, Dry adiabat, Moist adiabat, Mixing ratio, Temperature, Dewpoint. A thin dark frame rectangle borders the whole plot area (intentional Skew-T box convention). All text is clearly readable against the light background — no light-on-light issues.
-      Data: First series (Temperature) is #009E73 brand green, solid line with markers, drawn thick and on top. Dewpoint is a dark blue (#4467A3) dashed line. Reference-line families are alpha-blended: gray isotherms, tan/ochre dashed dry adiabats, cyan dash-dot moist adiabats, lavender dotted mixing-ratio lines — all distinguishable from each other and from the two data series.
+      Background: warm off-white #FAF8F1, square 2400x2400.
+      Chrome: title 'skewt-logp-atmospheric · javascript · chartjs · anyplot.ai' centered in dark ink (~45% width); y-axis 'Pressure (hPa)' with ticks 1000, 850, 700, 500, 400, 300, 250, 200, 150, 100 hPa on an inverted log scale; x-axis 'Temperature (°C)' with ticks -50° to 50° along the left part of the bottom edge; full dark frame around the plot area; legend at the bottom (Isotherm, Dry adiabat, Moist adiabat, Mixing ratio, Temperature, Dewpoint). All text readable.
+      Data: grey isotherms at 45 degrees across the whole area; ochre dashed dry adiabats and cyan dash-dot moist adiabats, both leaning right and curving; lavender dotted mixing-ratio lines from 1000 to 400 hPa. Temperature #009E73 solid with markers from 28 °C at the surface to the upper right, kink at the 200 hPa tropopause; dewpoint blue dashed, always left of temperature. Reference legend swatches are grey-filled boxes.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 exactly (sampled pixel (26,26,23)).
-      Chrome: Same title/axis-title/tick-label text, now rendered in light ink/gray, fully legible against the dark background. No dark-on-dark failures found — checked systematically by pixel-sampling full-width rows for any low-contrast band; only the intentional top/bottom frame border rows returned high-contrast, no stray or unreadable text rows.
-      Data: Temperature (green) and Dewpoint (blue) lines are pixel-identical in hue to the light render — only the chrome (background/text/frame) flipped, as required. Reference-line families (gray isotherms, ochre dry adiabats, cyan moist adiabats, lavender mixing-ratio lines) remain clearly visible against the dark background.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles in light ink, tick labels in soft light grey, frame light grey; no dark-on-dark text.
+      Data: profile colors identical to the light render (green temperature, blue dewpoint); reference families dimmer but visible; Isotherm legend swatch nearly invisible as a dark box.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -66,80 +59,80 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes; readable in both themes and at the 400px mobile
-          thumbnail despite the dense 36-line reference grid
+        comment: Explicit sizes at the library reference (title 22, legend/axis titles
+          16, ticks 14); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text/text or text/data collisions in either render
+        comment: No text collides with text or data in either render
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: Profile lines (3-3.5px, full opacity, size-4 markers) clearly separated
-          from thin alpha-blended reference families
+        passed: false
+        comment: Profiles at 3-3.5 px with page-ringed markers stand out over 1-1.25
+          px reference families; legend swatches of the reference families are default
+          grey-filled boxes (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/blue series are CVD-safe Imprint colors, no red-green sole
-          encoding
+        comment: Green solid vs blue dashed profiles, CVD-safe; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400 square canvas gate passed; no overflow/clipping; balanced
-          title and axis-label proportions
+        comment: Square 2400x2400 canvas, plot area fills it; title, axis titles and
+          legend fit without overflow
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Temperature (°C) and Pressure (hPa) with units
+        comment: Temperature (°C) and Pressure (hPa) with units; ticks carry hPa and
+          ° suffixes
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73; other series use Imprint hues in a defensible
-          semantic order (blue=moisture, ochre=dry, cyan=moist); exact theme backgrounds
-          confirmed by pixel sampling'
+        comment: 'Temperature #009E73; other series Imprint hues; backgrounds #FAF8F1
+          / #1A1A17, chrome flips correctly'
     design_excellence:
-      score: 16
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Real thermodynamic formulas drive every reference family plus a custom
-          afterDraw frame plugin, well above generic defaults
+        comment: Style-guide baseline typography and Imprint hues; nothing decided
+          beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Distinct dash/dot styles per reference family, alpha-blended to stay
-          subtle; full 4-side frame is the correct convention for this instrument-style
-          chart
+        comment: 'Beyond baseline: full instrument-style frame via afterDraw plugin,
+          page-colored marker rings on the profile points, distinct dash patterns
+          at alpha 0.6 that keep the dense reference web quiet'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Clear focal point via line weight/opacity contrast between the sounding
-          profile and the reference-line backdrop
+        passed: false
+        comment: Profile hierarchy is what C4 asks for; no focal point chosen beyond
+          it
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -147,27 +140,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Skew-T log-P diagram
+        comment: Skew-T log-P diagram
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: All required reference-line families present, but isotherms render
-          at ~25° from vertical, not the spec's stated 45°
+        comment: All Notes features present; isotherms run at 45 degrees (SKEW=105
+          matched to the 248-degree x span); C1-C4 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Pressure/temperature/dewpoint correctly mapped through the skew-T
-          transform
+        comment: Each level sits at its pressure on the -ln(p) axis and at skewX(T,p);
+          dewpoint left of temperature at every level; pressure ticks at standard
+          levels
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format exactly; legend labels correct
+        comment: Title in mandated format; legend filtered to one entry per family
+          plus the two profiles
     data_quality:
       score: 15
       max: 15
@@ -177,21 +172,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Temperature, dewpoint, isotherms, dry/moist adiabats, mixing ratio
-          all present
+        comment: Temperature, dewpoint, isotherms, dry/moist adiabats and mixing-ratio
+          lines all shown; wind barbs are optional
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral mid-latitude summer sounding with a realistic
-          tropopause inversion
+        comment: Plausible, neutral mid-latitude summer afternoon sounding with a
+          tropopause near 200 hPa
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Standard 1000-100 hPa radiosonde range, realistic °C values
+        comment: 'Checked: theta=293 K dry adiabat meets the bottom at ~20°C (line
+          85), moist adiabats start at -20..30°C at 1000 hPa, 1 g/kg mixing ratio
+          line starts near -17°C at 1000 hPa (Bolton inverse, line 147); sounding
+          values realistic'
     code_quality:
       score: 10
       max: 10
@@ -201,67 +199,66 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No classes; small pure math helpers are proportionate to the required
-          thermodynamics
+        comment: Top-down; short pure-math helpers (withAlpha, Bolton es/ws, moist
+          lapse rate, dewpoint inverse) above first use; .map callbacks and a Chart.js
+          plugin are not scored
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hard-coded data, no RNG
+        comment: Fully deterministic hard-coded sounding
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; relies on documented globals only
+        comment: No imports; only harness globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI/interactivity; appropriate complexity for the chart type
+        comment: Thermodynamic integration has no available JS call; appropriate complexity,
+          no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Mounts a canvas into #container, animation:false, no filesystem
-          calls'
+        comment: 'Mounts canvas into #container, animation:false, current Chart.js
+          4 API'
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Creative but idiomatic use of the scatter chart type, afterBuildTicks,
-          and a custom plugin for the frame
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: Custom tooltip callback that inverts the skew transform back to real
-          temperature/pressure; legend filter for shared-family labels
+        comment: Scatter datasets with showLine, afterBuildTicks to place log-pressure
+          ticks, tick callbacks for labels
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Tooltip callback inverts the skew transform to real T/p in the HTML;
+          legend labels.filter collapses 36 reference datasets to one entry per family
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T11:54:54Z'
 impl_tags:
   dependencies: []
   techniques:
-  - log-scale
-  - coordinate-transform
-  - custom-tooltip
-  - reference-lines
-  - annotations
+  - layer-composition
+  - manual-ticks
+  - hover-tooltips
+  - html-export
   patterns:
-  - data-generation
   - iteration-over-groups
-  - numerical-integration
   dataprep: []
   styling:
-  - publication-ready
   - alpha-blending
-  - custom-plugin
-  - dash-patterns
