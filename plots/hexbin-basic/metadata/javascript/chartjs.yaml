@@ -2,60 +2,55 @@ library: chartjs
 language: javascript
 specification_id: hexbin-basic
 created: '2026-08-25T01:36:53Z'
-updated: '2026-08-25T01:51:31Z'
+updated: '2026-12-15T08:00:10Z'
 generated_by: claude-sonnet
-workflow_run: 32797765491
+workflow_run: 49492061396
 issue: 859
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/hexbin-basic/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/hexbin-basic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/hexbin-basic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/hexbin-basic/javascript/chartjs/plot-dark.html
-quality_score: 91
+quality_score: 77
 review:
   strengths:
-  - 'Fixed the review-1 geometry bug: hexagons are now computed entirely in pixel
-    space (bin center converted to pixels first, then a fixed pixel-radius hexagon
-    offset applied), producing visibly regular hexagons in both renders instead of
-    the horizontally-stretched cells from attempt 1 — this restores the isotropy the
-    specification calls out as hexbin''s defining advantage.'
-  - Builds a full hexbin implementation from scratch via Chart.js's afterDatasetsDraw/afterDraw
-    plugin hooks, the idiomatic way to extend the library beyond its eight built-in
-    chart types.
-  - Custom-drawn colorbar with correctly log-scaled tick values (0, 2, 11, 40, 140)
-    communicates the density scale clearly, filling the gap left by Chart.js having
-    no built-in colorbar.
-  - Correctly uses the Imprint imprint_seq colormap (#009E73 to blue) for the single-polarity
-    density data instead of the spec's literal 'e.g. viridis' suggestion.
-  - Deterministic LCG + Box-Muller RNG (seed 42) produces reproducible multi-cluster
-    GPS data without relying on a seeded Math.random, which the browser doesn't provide.
-  - Theme tokens are correctly threaded through title, axis labels, grid, and the
-    custom colorbar — both light and dark renders are fully readable with no dark-on-dark
-    or light-on-light failures.
-  - Realistic, neutral scenario (GPS pings clustered by land use around a city center)
-    with plausible km-scale distances and point counts.
+  - 'Density ramp is imprint_seq with the theme''s fields stops (t.seqFields through
+    rampAt): light→dark on the light page and dark→bright on the dark page, so dense
+    cores stand out in both renders'
+  - Hexagons are binned in pixel space, so every cell is a regular hexagon whatever
+    the data's x:y ratio
+  - Log-scaled color mapping with a color bar titled 'Points per bin (log scale)',
+    as the spec's Notes suggest
+  - Compact, top-to-bottom file (201 lines) with deterministic seeded data and a realistic
+    GPS-ping scenario
   weaknesses:
-  - 'CQ-01 KISS structure is still stretched by necessity (7 top-level helper functions:
-    makeRng, gaussian, pointToHex, hexRound, hexToPoint, hexToRgb, densityColor) —
-    understandable given the hex-grid math, but hexToRgb/densityColor could be inlined
-    to tighten the script back toward the Imports -> Data -> Plot -> Save shape.'
-  - One isolated hexagon near (7, 0) renders as a zero-count gap surrounded by populated
-    bins in both themes — plausible Poisson variance from the underlying gaussian
-    clusters rather than a rendering bug, but worth a glance if it recurs after any
-    future data tweak.
+  - 'SC-03 (both): the color bar is labelled at 0, 2, 11, 40 and 140 and the axes
+    end on the ticks -12.95, 13.2, -11.6 and 8.7, values a reader cannot read off
+    at round steps → color bar ticks at round counts (1, 3, 10, 30, 100) placed at
+    their log positions and axis limits on round values (e.g. -14…14, -12…10). Likely
+    cause: color bar ticks from expm1 at fixed fractions; scale min/max set to the
+    raw padded data extent.'
+  - 'LM-01 (code): the data is drawn by the file, not by Chart.js: lines 63-107 bin
+    the points and paint every hexagon with ctx calls in hexbinPlugin.afterDatasetsDraw
+    beside an empty scatter dataset (line 165) → Chart.js has no dataset type that
+    takes the hexagons; a dataset-carried form (e.g. bubble or scatter points at bin
+    centers with pointStyle) would let the library draw the bins. Likely cause: plugin-painted
+    marks.'
+  - 'Suggestion: a slightly finer GRIDSIZE (about 30) would resolve the business-park
+    and mall cores in more detail while the surface stays continuous.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1-range), not pure white, not dark.
-      Chrome: Title "hexbin-basic · javascript · chartjs · anyplot.ai" in dark ink, clearly readable. Axis titles "Distance East of Downtown (km)" and "Distance North of Downtown (km)" in dark ink, both readable with units. Tick labels in soft dark gray, readable. Grid lines subtle light gray, visible but not dominant. Colorbar on the right labeled "Points per bin" with log-scaled tick values (0, 2, 11, 40, 140), all readable.
-      Data: Hexagonal bins form a blob-shaped density map — sparse teal-green hexagons (low count) at the periphery transitioning to blue hexagons (high count) in the dense core, matching the imprint_seq gradient (#009E73 -> blue). Unlike attempt 1, the hexagons are now visibly regular (equilateral) across the whole grid — the pixel-space binning fix worked. One isolated zero-count gap appears near (7, 0) amid otherwise dense bins, read as data variance rather than a rendering defect.
-      Legibility verdict: PASS (all text readable; hexagon geometry is now correctly regular).
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'hexbin-basic · javascript · chartjs · anyplot.ai' centered in dark ink; axis titles 'Distance East of Downtown (km)' and 'Distance North of Downtown (km)'; tick labels in soft dark grey; subtle light grid; color bar on the right with ticks 0, 2, 11, 40, 140 and title 'Points per bin (log scale)'. All readable. Axis end ticks read -12.95, 13.2, -11.6, 8.7.
+      Data: regular pointy-top hexagons with page-colored outlines tile the cloud; sparse fringe cells in light mint, mid densities in brand green and teal, cores in deep blue to dark aubergine (downtown, business park top right, airport bottom left, mall right). Continuous imprint_seq fields ramp, light→dark. One empty cell near (7, 0).
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17-range), not pure black, not light.
-      Chrome: Title, axis titles, tick labels, and colorbar labels all rendered in light/white text, clearly readable against the dark background. Grid lines subtle, visible without dominating. No dark-on-dark failures found — every text element correctly flipped to light ink.
-      Data: Hex bin colors are identical to the light render (teal-green -> blue gradient), confirming the data colors held constant across themes and only chrome flipped. Hexagon regularity fix holds here too (theme-independent, a canvas-math fix rather than a theming change). Same isolated gap near (7, 0) visible.
-      Legibility verdict: PASS (all text readable in both themes; brand green/blue density gradient still clearly visible on the dark surface).
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles, ticks and color bar labels in light ink, all readable; no dark-on-dark text. Grid subtle.
+      Data: same tiling with near-black outlines; the ramp uses the dark stops: sparse cells dark olive/green, mid densities brand green and teal, cores pale blue to lavender (dark→bright), so cores stand out from the page. The continuous ramp flips per theme as required; sparsest cells still separate from the background.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -66,78 +61,75 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (22/16/14/15px); title, axis labels,
-          ticks, and colorbar labels readable in both themes with no clipping.
+        comment: Font sizes set explicitly (title 22, axis titles 16, ticks 14, color
+          bar 14/15 px); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with other text, data, or the colorbar.
+        comment: No text collisions; hexagons tile edge to edge without hiding each
+          other
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Hexagons are now regular (pixel-space binning fix) and the log-scaled
-          color gradient makes density variation clearly readable across the full
-          range.
+        comment: Hexagons large and distinct, page-colored outlines separate cells;
+          color bar fully visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green-to-blue sequential gradient offers good contrast and is CVD-safe;
-          not a red-green pairing.
+        comment: Single sequential ramp with a strong lightness change; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot area fills the canvas well with balanced margins; colorbar sits
-          close to the plot, not isolated; canvas dimension gate passed (3200x1800).
+        comment: Plot area and color bar fill the 3200x1800 canvas with balanced margins;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Both axis titles are descriptive and include units (km).
+        comment: Axis titles descriptive with units (km); color bar titled as a count
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Uses imprint_seq (#009E73 -> blue) correctly for single-polarity
-          density data; backgrounds and chrome are theme-correct in both renders;
-          data colors identical across themes.
+        comment: 'imprint_seq fields stops via t.seqFields and rampAt: light→dark
+          on the light page, dark→bright on the dark page; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 14
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Custom hex + colorbar plugins with now-regular hexagon geometry read
-          as a genuinely thoughtful density map, clearly above library-default territory.
+        comment: 'Style-guide baseline: explicit type sizes and theme tokens, nothing
+          decided beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Subtle grid, no spines, generous whitespace, well-integrated colorbar
-          border and ticks.
+        passed: false
+        comment: Spine and grid rules met; nothing refined beyond them
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Color-intensity gradient clearly highlights the downtown core and
-          business-park hotspot vs. sparser suburban areas — visual hierarchy guides
-          the reader without annotations.
+        passed: false
+        comment: Data displayed as density; no hierarchy chosen beyond what the spec
+          asks
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -145,119 +137,121 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct hexbin aggregation of 2D point density with regular hexagonal
-          cells.
+        comment: 'Correct hexbin of 2D point density, basic variant only: no points,
+          marginals, lines or callouts'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Colorbar, gridsize control, and log-scaled color mapping all present
-          per the spec's Notes; the pixel-space fix now delivers the isotropy the
-          spec names as hexbin's defining advantage over square bins.
+        comment: Color bar, log color mapping, gridsize constant; C1, C2, C3 and C5
+          all shown in the render
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
         passed: true
-        comment: X/Y correctly assigned with padded domain; all data visible within
-          axis bounds.
+        comment: x/y mapped correctly and every bin inside the padded axes, but the
+          color bar ticks (0, 2, 11, 40, 140) and the axis end ticks (-12.95, 13.2,
+          -11.6, 8.7) are not round values (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format exactly; colorbar serves as the
-          legend for the single continuous series.
+        comment: Title in the mandated format; the color bar is the key for the single
+          continuous encoding
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Four clusters of varying size/spread show a realistic range of densities
-          from sparse periphery to dense core.
+        comment: Four clusters of different size and spread give dense cores, gradients
+          and sparse fringes
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral urban-analytics GPS scenario, clearly comprehensible.
+        comment: Neutral urban-analytics GPS scenario with real-reading axis names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Km-scale distances and per-bin point counts are plausible for a city-scale
-          GPS density study.
+        comment: km-scale offsets and up to ~140 pings per bin from 6,000 points are
+          plausible; spec has no Check values
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Necessary hex-math helper functions push it past a strict linear
-          script, though still no classes and clearly sectioned.
+        comment: Top to bottom; only makeRng (seeded generator), a one-line gaussian,
+          rampAt (the library prompt's helper) and two plugin objects
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seeded LCG + Box-Muller gives fully deterministic data.
+        comment: Seeded LCG + Box-Muller, fully deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the Chart.js global provided by the harness.
+        comment: No imports; only the harness globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI/interactivity; complexity is appropriate for a from-scratch
-          hexbin plugin.
+        comment: Hex rounding and binning are short written-out math, which the library
+          prompt allows (Chart.js has no binning)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Follows the mount-node contract correctly; animation disabled.
+        comment: 'Mount-node contract followed, animation: false, current Chart.js
+          4 API'
     library_mastery:
-      score: 9
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 0
         max: 5
-        passed: true
-        comment: Plugin-hook based extension (afterDatasetsDraw/afterDraw) is the
-          correct idiomatic pattern for chart types Chart.js doesn't ship natively;
-          the prior pixel-aspect-ratio mastery gap is now fixed.
+        passed: false
+        comment: 'The file draws the data: an empty scatter dataset plus a plugin''s
+          canvas calls paint every hexagon (defect line)'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 0
         max: 5
-        passed: true
-        comment: Leverages Chart.js's canvas plugin architecture to build both a custom
-          hexbin renderer and a custom colorbar — genuinely distinctive to this library's
-          extension model.
+        passed: false
+        comment: The file draws the data, so no library feature carries the marks
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T07:56:28Z'
+  drawn_by_file: no_data
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
+  - html-export
   patterns:
   - data-generation
   dataprep:
   - binning
   styling:
   - custom-colormap
-  - gradient-fill
