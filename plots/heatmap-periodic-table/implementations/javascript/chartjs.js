@@ -1,7 +1,7 @@
 // anyplot.ai
 // heatmap-periodic-table: Periodic Table Property Heatmap
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: pending | Updated: 2026-12-15
+// Quality: 88/100 | Updated: 2026-12-15
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
