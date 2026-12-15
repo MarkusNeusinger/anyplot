@@ -215,7 +215,11 @@ new Chart(canvas, {
       },
       y: {
         min: 0,
-        max: 1.02,
+        max: 1.02, // headroom so the 100% curve and its band are not clipped
+        // a probability has no tick above 100%
+        afterBuildTicks: (axis) => {
+          axis.ticks = axis.ticks.filter((tick) => tick.value < 1 - 1e-9).concat({ value: 1 });
+        },
         ticks: {
           color: t.inkSoft,
           font: { size: 14 },
