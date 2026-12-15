@@ -1,7 +1,7 @@
 // anyplot.ai
 // violin-box: Violin Plot with Embedded Box Plot
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 83/100 | Updated: 2026-12-15
+// Quality: 85/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -136,22 +136,14 @@ const datasets = [];
 
 violins.forEach((violin) => {
   const color = t.palette[violin.catX - 1];
-  const leftIdx = datasets.length;
+  // One closed polygon per violin: left edge bottom→top, right edge top→bottom
   datasets.push({
-    data: violin.left,
-    borderColor: color,
-    borderWidth: 2,
-    pointRadius: 0,
-    fill: false,
-    tension: 0,
-  });
-  datasets.push({
-    data: violin.right,
+    data: [...violin.left, ...[...violin.right].reverse(), violin.left[0]],
     borderColor: color,
     backgroundColor: hexToRgba(color, 0.3),
     borderWidth: 2,
     pointRadius: 0,
-    fill: leftIdx,
+    fill: "shape",
     tension: 0,
   });
 });
