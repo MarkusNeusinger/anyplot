@@ -29,7 +29,7 @@ const data = [
   { [WORD]: "latency", [FREQUENCY]: 128 },
   { [WORD]: "integration", [FREQUENCY]: 119 },
   { [WORD]: "security", [FREQUENCY]: 108 },
-  { [WORD]: "api", [FREQUENCY]: 97 },
+  { [WORD]: "API", [FREQUENCY]: 97 },
   { [WORD]: "documentation", [FREQUENCY]: 89 },
   { [WORD]: "pricing", [FREQUENCY]: 82 },
   { [WORD]: "support", [FREQUENCY]: 76 },
