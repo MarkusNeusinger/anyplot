@@ -2,217 +2,263 @@ library: highcharts
 language: javascript
 specification_id: treemap-basic
 created: '2026-08-24T12:04:18Z'
-updated: '2026-08-24T12:18:14Z'
+updated: '2026-12-15T03:56:53Z'
 generated_by: claude-sonnet
-workflow_run: 32724217946
+workflow_run: 49458203720
 issue: 766
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/treemap-basic/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/treemap-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/treemap-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/treemap-basic/javascript/highcharts/plot-dark.html
-quality_score: 90
+quality_score: 80
 review:
-  strengths: []
-  weaknesses: []
+  strengths:
+  - Squarified layout gives compact, near-square tiles at both levels, with area exactly
+    proportional to budget
+  - Department header bands carry name and total, a clear two-level hierarchy alongside
+    the rank-based tint within each department
+  - 'Theme tokens threaded throughout: inner borders use the page color and flip between
+    themes, and the label ink follows each fill''s luminance'
+  - Native SVG <title> hover text per tile adds name, value and share of budget in
+    the HTML view
+  - Columns declared once with role comments over a tidy one-row-per-cost-center data
+    block, so the chart adapts to other data
+  weaknesses:
+  - 'SC-01 (both): the largest cost center (Cloud Infrastructure) gets a 3px ink border
+    as a focal highlight, a highlighted rectangle the basic variant excludes → draw
+    it with the same 2px page-colored border as every other tile. Likely cause: the
+    isTopLeaf branch and TOP_LEAF_VALUE (stroke t.ink, stroke-width 3, zIndex 4).'
+  - 'LM-01 (code): the file draws the data itself: every department frame, header
+    band and tile is a chart.renderer.rect (lines 208, 216, 249) beside an empty series:
+    [] → the core bundle has no treemap series to take the data (modules/treemap is
+    not loaded), so the data stays drawn by the file; recorded for the route. Likely
+    cause: the treemap module is not available in the harness.'
+  - 'Suggestion: the gap between the subtitle and the treemap (marginTop 112) could
+    shrink a little to give the tiles more height.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Title and subtitle in dark ink, clearly readable. Department header bars show colored fill with white/black text (contrast-matched). Leaf tile labels black or white depending on tile luminance. All readable except one blank tile (see below).
-      Data: First department (Engineering) uses #009E73. Remaining departments follow Imprint canonical order. Leaf tiles tinted lighter by rank within each department.
-      Legibility verdict: PASS (one data-completeness issue, not a legibility/theme failure — the smallest G&A leaf tile has no label/value at all in either theme).
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: dark-ink title 'Annual Department Budget · treemap-basic · javascript · highcharts · anyplot.ai' and soft-ink subtitle, both readable. No axes or grid (correct for a treemap).
+      Data: four department blocks: Engineering #009E73 (largest, left), Sales & Marketing purple, Operations blue, G&A ochre, in Imprint canonical order. Each has a colored header band with name and total, and leaf tiles tinted lighter by rank, separated by cream page-colored borders. Cloud Infrastructure carries a bold near-black border. Labels on all tiles except the smallest G&A tile, which shows only '$130K'.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Title/subtitle now light-colored ink, clearly readable. Tile borders/gaps correctly render near-black (theme token tracked, not hardcoded) instead of the light render's cream gaps.
-      Data: Confirmed identical fill colors to light render across all department and leaf tiles — only chrome flipped.
-      Legibility verdict: PASS. No dark-on-dark failures found; every header/leaf label that is present is legible. Same blank-tile issue as light render (data-completeness, not legibility).
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title in light ink, subtitle in soft light ink, both readable; no dark-on-dark text.
+      Data: department and tile fills identical to the light render; only the borders flip to near-black and the highlight border to light ink. Tile labels keep their luminance-matched ink and stay readable.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Explicit dynamic sizing throughout; one leaf tile (G&A smallest)
-          has no label at all in either theme
+        comment: 'Explicit sizes: 22px title, 14px subtitle, 18px headers, 15px/12px
+          tile labels; label ink chosen per fill luminance, readable in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions
+        comment: No text collides with text or tiles; every label stays inside its
+          rectangle
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Header bars and leaf tiles clearly distinguishable at this density
+        comment: All 14 tiles, department frames and header bands clearly visible
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Distinct hues, good contrast, not red-green reliant
+        comment: Four distinct Imprint hues plus text labels; no red-green reliance
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Treemap fills majority of canvas, balanced margins, nothing clipped
+        comment: Treemap fills the canvas below the title with balanced margins; nothing
+          clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes needed; subtitle states units and mapping
+        comment: N/A for axes (layout-positioned); subtitle states the area mapping
+          and the unit (USD thousands)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, canonical order, correct theme backgrounds'
+        comment: 'Engineering #009E73 first, Imprint canonical order, identical in
+          both themes; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 14
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Thoughtful per-department color + rank tint shading, above generic
-          default but conventional layout
+        comment: 'Beyond baseline: colored header bands carrying the department name
+          and total in a clear two-level type hierarchy (18px header, 15px name, 12px
+          value)'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Good but top margin larger than strictly needed
+        comment: 'Beyond baseline: deliberate 10px department gaps vs 4px leaf gaps,
+          rounded department frames, page-colored inner borders that flip with the
+          theme'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Size/color/tint hierarchy guides the eye but no extra emphasis technique
+        comment: Department totals in the header bands give a chosen top-level reading
+          order; the focal ink border on the largest tile is variant creep and earns
+          nothing
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 5
+        score: 3
         max: 5
-        passed: true
-        comment: Genuine treemap, area-proportional
+        passed: false
+        comment: Genuine squarified two-level treemap, but the largest tile carries
+          an extra bold ink border as a highlight, which the basic variant excludes
+          (defect line)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Colors, labels, borders, hierarchy all present
+        comment: Distinct department colors, labels on larger tiles, subtle borders,
+          hierarchy through nesting and tint all present; C1-C4 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Value to area mapping correct
+        comment: Area proportional to value at both levels (squarified layout of values
+          scaled to the area); layout-positioned type
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format matches spec; no legend needed
+        comment: Title 'Annual Department Budget · treemap-basic · javascript · highcharts
+          · anyplot.ai' matches format; categories labelled directly in header bands,
+          no legend needed
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Wide value range and two-level hierarchy, but smallest tile's data
-          invisible in static render
+        comment: Two-level hierarchy, 4 departments, 14 cost centers, values 130-850
+          show dominant, mid and small tiles
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible neutral corporate budget scenario
+        comment: Plausible, neutral corporate budget by department and cost center
+          with real-sounding cost-center names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Consistent, realistic dollar figures
+        comment: USD-thousand budgets in a sensible range; department totals (1,710
+          / 1,520 / 935 / 490) checked against the item sums; spec has no Check values
     code_quality:
-      score: 8
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 1
+        score: 3
         max: 3
-        passed: false
-        comment: ~10 helper functions needed for hand-rolled treemap algorithm (sanctioned
-          workaround, still complex)
+        passed: true
+        comment: Reads top to bottom; worstRatio/squarify/layout and the color/text
+          helpers are pure layout and math helpers above their first use; drawing
+          is inline
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded data
+        comment: Deterministic hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports, only browser globals
+        comment: No imports; only the Highcharts and token globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, genuine native tooltips not fake UI
+        comment: The squarified layout is needed because the treemap module is not
+          loaded; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation disabled
+        comment: 'Renders into #container, animation disabled, harness captures PNG/HTML'
     library_mastery:
-      score: 6
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Follows documented renderer-primitive workaround cleanly with proper
-          token threading
-      - id: LM-02
-        name: Distinctive Features
-        score: 2
+        score: 0
         max: 5
         passed: false
-        comment: Reused hand-drawn pattern shared with other Highcharts specs, not
-          unique to this implementation
-  verdict: REJECTED
+        comment: 'The file draws the data: every tile is a chart.renderer.rect beside
+          an empty series (defect line)'
+      - id: LM-02
+        name: Distinctive Features
+        score: 0
+        max: 5
+        passed: false
+        comment: The file draws the data, so no LM credit
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-15T03:53:44Z'
+  drawn_by_file: no_data
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
+  - patches
   - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - groupby-aggregation
   styling:
   - publication-ready
-  - gradient-fill
+  - minimal-chrome

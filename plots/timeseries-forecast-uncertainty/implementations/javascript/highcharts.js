@@ -130,6 +130,9 @@ Highcharts.chart("container", {
   },
   yAxis: {
     reversedStacks: false, // keep the invisible base series at the bottom of the stack
+    // Stacked areas pull the axis down to 0; start just below the lowest value instead
+    min: Math.floor(Math.min(...dated.flatMap((d) => [d[ACTUAL], d[LOWER_95]]).filter((v) => v != null)) * 0.95),
+    startOnTick: false,
     title: {
       text: ACTUAL,
       style: { color: t.inkSoft, fontSize: "16px" },
