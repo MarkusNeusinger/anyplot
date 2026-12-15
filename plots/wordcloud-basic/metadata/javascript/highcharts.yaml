@@ -2,156 +2,127 @@ library: highcharts
 language: javascript
 specification_id: wordcloud-basic
 created: '2026-08-04T23:05:29Z'
-updated: '2026-08-04T23:21:56Z'
+updated: '2026-12-15T04:27:10Z'
 generated_by: claude-sonnet
-workflow_run: 30958380316
+workflow_run: 49462380450
 issue: 1012
-language_version: 22.23.1
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/wordcloud-basic/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/wordcloud-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/wordcloud-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/wordcloud-basic/javascript/highcharts/plot-dark.html
-quality_score: 88
+quality_score: 84
 review:
   strengths:
-  - 'Repair directly and effectively addressed all three Attempt-1 weaknesses: MIN_FONT
-    raised 16→22 (tail words no longer mobile-illegible), marginTop/marginBottom rebalanced
-    100/30→76/44 with the spiral center nudged to (0.52, 0.55), and a rotationFor()
-    rule now tilts a subset of words (90° / -30°) instead of everything sitting perfectly
-    horizontal.'
-  - Canvas utilization is now well balanced top-to-bottom and left-to-right — the
-    top-heavy gap and sparse lower-right quadrant flagged in Attempt 1 are resolved;
-    the cloud fills ~85-90% of the canvas evenly in both renders.
-  - 'Palette compliance remains exact: terms are pre-sorted by frequency so index-based
-    coloring puts the highest-frequency word (''performance'') in brand green #009E73
-    with subsequent words following canonical Imprint order, verified pixel-identical
-    between light and dark renders.'
-  - Zero overlaps and zero edge clipping in either render despite the added rotation
-    (rotatedBounds() correctly grows the collision box for tilted words); data is
-    a realistic, neutral support-ticket term-frequency scenario with a healthy ~11x
-    frequency spread.
-  - Deterministic, no fake interactivity, no imports, mount-node contract and animation-disable
-    rules followed correctly — same clean engineering workaround for the missing wordcloud
-    module as Attempt 1.
+  - Rotation-aware spiral packer (rotatedBounds + padded rectsOverlap) leaves no word
+    touching another and none cut off in either render
+  - Font size scales with sqrt-normalised frequency and font weight steps up with
+    size, so the top terms dominate at a glance
+  - 'Imprint palette applied in frequency order: ''performance'' takes brand green
+    #009E73, and word colors are identical across light and dark'
+  - 'Words are real Highcharts points: a scatter series with per-point dataLabels,
+    plus a tooltip giving mentions and corpus share in the HTML'
+  - Data sits in one records block with role constants (WORD, FREQUENCY); the plot
+    code reads only those
   weaknesses:
-  - 'The rotation rule (i % 4 === 3 → 90°, i % 6 === 1 → -30°) is deterministic on
-    array index rather than varied, so it produces a visible mechanical pattern: seven
-    words land at exactly 90° and cluster together spatially on the left column (latency,
-    documentation, usability, alerts, uptime, mobile, authentication all vertical,
-    stacked side by side) rather than being distributed organically across the cloud.
-    A more organic feel would vary the rotation set (e.g. a small discrete set of
-    angles keyed to word identity/hash) and spread verticals across more of the canvas
-    instead of one column.'
-  - 'The smallest words (freq 17-23: ''feedback'', ''notifications'', ''authentication'')
-    are still the tightest cluster at MIN_FONT=22 CSS px (~5-6px effective height
-    at the 400px mobile-preview scale) — legible but still the weakest point in an
-    otherwise strong render; a slightly gentler sqrt curve or a higher floor for the
-    bottom decile would remove the last bit of borderline-ness.'
-  - 'Library Mastery is still necessarily generic: scatter + dataLabels + a hand-rolled
-    Archimedean packer is portable to any charting library with text rendering and
-    doesn''t showcase anything unique to Highcharts. This is an unavoidable consequence
-    of the unvendored wordcloud module, not a coding mistake, but the existing SVGElement.toFront()
-    hover trick and tooltip formatter are the only Highcharts-specific touches present
-    — a richer distinctive flourish (e.g. more idiomatic dataLabel/series styling)
-    would help close this gap.'
+  - 'SC-02 (both): the acronym ''api'' is drawn in lowercase, against the spec''s
+    preprocessing note that acronyms keep their usual case → ''API''. Likely cause:
+    the data record { [WORD]: "api" }.'
+  - 'Suggestion: key the rotation to something other than i % 4 so the 90° words spread
+    across the cloud instead of stacking in one column on the left.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 — not pure white.
-      Chrome: Title "wordcloud-basic · javascript · highcharts · anyplot.ai" is bold dark text, clearly visible top-center. No axes, grid, or legend — correct for a word cloud. All chrome text readable.
-      Data: 30 words arranged via spiral packing, sized ~22-88px CSS by sqrt-scaled frequency. "performance" (freq 187) is largest and renders in brand green #009E73. Remaining words cycle through the Imprint palette in frequency-sorted index order (reliability=purple, dashboard=blue, latency=brown, integration=red, security=cyan, etc.). Most words sit horizontal; a subset (latency, documentation, usability, alerts, uptime, mobile, authentication) are rotated 90° vertical, and a couple (reliability, automation) are rotated -30° diagonal — clearly more organic than Attempt 1's all-horizontal layout, though the verticals cluster in one left-side column rather than spreading evenly. No overlaps between words; no clipping at canvas edges. Canvas fill is well balanced top-to-bottom and left-to-right (the Attempt 1 top-heavy / sparse-lower-right issue is resolved).
-      Legibility verdict: PASS — all words readable at full resolution; smallest words ("feedback", "authentication", "notifications") are legible but remain the tightest cluster at mobile-preview scale.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title "wordcloud-basic · javascript · highcharts · anyplot.ai" in dark bold ink, top center; no axes, grid or legend (correct for a word cloud). All text readable.
+      Data: 30 words packed by spiral, sized 22-88px CSS by frequency. "performance" largest, center, in #009E73; dashboard (blue), integration (red), reliability (purple, -30°) next. Vertical words (documentation, latency, usability, uptime, alerts, mobile, authentication) stack on the left; automation and workflow tilted. No words touch; nothing clipped; smallest words (feedback, deployment, authentication) legible.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 — not pure black.
-      Chrome: Title renders in light, theme-adaptive ink, clearly visible against the dark background. No dark-on-dark issues — no axis/grid/legend chrome exists by design.
-      Data: Same word set, same spiral layout, same rotations, same per-word colors as the light render — "performance" is still #009E73 green and every other word's hue matches its light-render counterpart exactly, confirming data colors are identical between themes and only the page background/title ink flipped.
-      Legibility verdict: PASS — all words readable against the dark background; no dark-on-dark or light-on-light failures observed.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title in light ink, clearly readable; no dark-on-dark text.
+      Data: same layout and identical per-word colors as the light render; only background and title ink flipped. All words, including the darker blue/maroon ones (dashboard, migration, monitoring, customization), stay readable on the dark surface.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: MIN_FONT raised 16→22 CSS px; explicit sizing throughout, readable
-          in both themes; smallest words still the tightest cluster at 400px mobile
-          scale
+        comment: Explicit sizes (title 22px, words 22-88px CSS); every word readable
+          at full size in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Collision-detected spiral packer with rotatedBounds() correctly grows
-          boxes for tilted words — zero overlaps in either render
+        comment: 'Rotation-aware collision boxes with 3px padding: no word touches
+          another in either render'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Larger font floor makes tail-end words comfortably visible for a
-          30-word density
+        comment: 30 words from 22px up; smallest words (feedback, deployment) clearly
+          visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint categorical palette, no red-green-only distinction, adequate
-          contrast on both surfaces
+        comment: Imprint hues, color is decorative so no information rests on red-green;
+          good contrast on both surfaces
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Rebalanced margins (76/44) and shifted spiral center (0.52, 0.55)
-          fix the prior top-heavy / sparse-lower-right imbalance; even canvas fill,
+        comment: Cloud spans the canvas evenly; small gaps are permitted by the spec;
           nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes needed for word cloud (by design); title fully matches mandated
-          format
+        comment: N/A for axes (word cloud); title in mandated format
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Highest-frequency word is #009E73; canonical Imprint order; identical
-          data colors across light/dark; theme-correct backgrounds'
+        comment: 'Most frequent word ''performance'' is #009E73, others follow Imprint
+          order; #FAF8F1 / #1A1A17 backgrounds; identical word colors across themes'
     design_excellence:
-      score: 16
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 7
+        score: 5
         max: 8
         passed: true
-        comment: Added rotation clearly breaks the size-sorted look from Attempt 1,
-          but the index-modulo rotation rule is mechanical — vertical words cluster
-          in one left-side column instead of distributing organically
+        comment: 'Beyond baseline: three font-weight tiers by size and a measured
+          mix of 90 and -30 degree words give a crafted typographic texture'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Clean minimal chrome, generous whitespace, margins now well balanced
-          top/bottom and left/right
+        comment: Spiral center tuned (0.52, 0.55) and margins balanced so the cloud
+          fills the canvas evenly; clean 3px word padding
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Size encoding creates an immediate, clear focal point ('performance'
-          dominates at a glance) — unchanged from Attempt 1, no new hierarchy device
-          added
+        comment: Weight tiers reinforce the size hierarchy so the top terms read first;
+          'performance' anchors the center
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -159,27 +130,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Genuine word cloud: size-encoded, spatially packed, non-overlapping,
-          now with rotation variety'
+        comment: 'Genuine word cloud, basic variant: no added layers'
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Word + frequency data, 30 words within spec's 20-200 range, lowercase/no-stopwords,
-          decorative color, spiral placement
+        passed: false
+        comment: 'C3 missed: the acronym ''api'' is lowercase instead of ''API'' (defect
+          line); C1, C2, C4, C5 met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Frequency correctly drives word size via sqrt-scaled font mapping
+        comment: Font size grows with sqrt-scaled frequency; layout-positioned type,
+          no data axes
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches exact mandated format; legend correctly omitted
+        comment: Title matches format; color decorative so no legend needed (N/A)
     data_quality:
       score: 15
       max: 15
@@ -189,59 +160,56 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Wide frequency range (17-187, ~11x) produces genuine size variation
-          across the full word set
+        comment: 17-187 frequency range shows the full size range, rotation and packing
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible support-ticket term-frequency scenario for a SaaS
-          analytics product
+        comment: 'Support-ticket terms for a cloud analytics platform: plausible and
+          neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Realistic counts and proportions for a ticket corpus
+        comment: Ticket-mention counts sensible; no Check values in the spec
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: A few more small helper functions than Attempt 1 (fontWeightFor,
-          rotationFor, rotatedBounds), justified by the packing/rotation algorithm's
-          complexity
+        comment: Top-to-bottom; short helpers (fontSizeFor, rotationFor, rotatedBounds,
+          rectsOverlap) above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hard-coded data and layout, no RNG
+        comment: Hard-coded data, deterministic layout
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports needed, none unused
+        comment: No imports
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity given the missing wordcloud module constraint;
-          no fake UI or simulated interactivity
+        comment: 'Spiral packer is needed: the wordcloud module is not vendored; no
+          fake UI'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation disabled on chart and series,
-          no deprecated API
+        comment: Mount-node contract, animation disabled, current API
     library_mastery:
       score: 4
       max: 10
@@ -251,24 +219,26 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: Correct, valid Highcharts.chart() + scatter series usage, but remains
-          a workaround for the unvendored wordcloud module rather than a purpose-built
-          high-level pattern
+        comment: Scatter series with per-point dataLabels (rotation, style) carries
+          the words; default
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
-        passed: false
-        comment: Scatter + dataLabels + custom packer is generic and portable to any
-          charting library; the SVGElement.toFront() hover trick and tooltip formatter
-          are the only Highcharts-specific touches
+        passed: true
+        comment: Tooltip formatter and dataLabel.toFront() on hover are standard interactivity;
+          nothing beyond the default
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-15T04:24:07Z'
 impl_tags:
   dependencies: []
   techniques:
-  - collision-detection
-  patterns:
-  - data-generation
+  - annotations
+  - hover-tooltips
+  - html-export
+  patterns: []
   dataprep:
   - normalization
   styling:
