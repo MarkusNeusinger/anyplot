@@ -2,134 +2,140 @@ library: highcharts
 language: javascript
 specification_id: smith-chart-basic
 created: '2026-09-02T06:13:54Z'
-updated: '2026-09-02T06:44:23Z'
+updated: '2026-12-15T02:51:00Z'
 generated_by: claude-sonnet
-workflow_run: 33597292006
+workflow_run: 49449224865
 issue: 3792
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/smith-chart-basic/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/smith-chart-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/smith-chart-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/smith-chart-basic/javascript/highcharts/plot-dark.html
-quality_score: 91
+quality_score: 83
 review:
   strengths:
-  - 'All four attempt-1 weaknesses are fixed: reactance arcs now carry +j/-j numeric
-    labels, the matched condition (Z = Z0) is explicitly marked at the chart center,
-    and the r=1 resistance circle plus real axis render heavier than the rest of the
-    grid.'
-  - Physically accurate S11 locus derived from a real series-RLC feedpoint model,
-    correctly normalized to Z0 = 50 ohms, with the resonance crossing near 3.5 GHz
-    matching the code's own tuning comment.
-  - 'Fully theme-correct chrome in both renders: correct warm off-white/near-black
-    backgrounds, all text readable, brand green (#009E73) locus color identical between
-    light and dark.'
-  - Clever geometry-only Smith chart built from plain Cartesian line/scatter series
-    plus a chart.events.load + setExtremes aspect-lock, working around the missing
-    highcharts-more polar module without breaking the 'no add-on modules' rule.
-  - Frequency-labeled locus (2.0-5.0 GHz) gives the impedance sweep a clear narrative
-    progression across both inductive and capacitive regions.
+  - 'Correct Smith chart geometry in the reflection-coefficient plane: resistance
+    circles all tangent at (1, 0), reactance arcs clipped to |Γ| ≤ 1, true-circle
+    boundary held by an equal-aspect lock'
+  - Locus computed from a series-RLC feedpoint (40 Ω, 3 nH, 0.689 pF) normalised to
+    Z0 = 50 Ω, resonating at 3.5 GHz as the comment says
+  - 'Clear contour hierarchy: the r=1 circle and real axis drawn heavier in inkSoft
+    than the minor grid'
+  - Reactance labels placed radially outside the boundary with per-point dataLabels
+    offsets
+  - 'Theme-correct chrome in both renders with the locus in #009E73'
   weaknesses:
-  - The newly added '1' resistance-circle label sits directly beneath the new Z0 marker
-    and is visually bisected by the vertical r=1 grid line running through it — still
-    legible but cluttered; increase the label's y-offset or nudge it off the r=1 contour
-    so the line doesn't cut through the numeral.
-  - resistanceCircle/reactanceArc/reactanceBoundaryPoint remain small helper functions
-    for the grid math — reasonable given the geometry, but still a departure from
-    the strict KISS 'no functions' guideline (unchanged from attempt 1).
-  - VSWR circles (explicitly optional in the spec) are still omitted, and the resonance
-    point along the locus isn't given extra visual emphasis beyond its frequency label.
+  - 'VQ-02 (both): the frequency labels ''2.6 GHz'', ''3.2 GHz'', ''3.8 GHz'' and
+    ''4.5 GHz'' sit centred 14 px straight above their points where the locus runs
+    nearly vertically, so the 3 px green locus line passes through the label text
+    → place each label beside its point on the outer (left) side of the curve, at
+    least 4 px clear of the line. Likely cause: the Frequency series dataLabels use
+    y: -14 with centred alignment for every point.'
+  - 'VQ-01 (both): the reactance labels (+j0.2 … -j5) and the Z₀ label at 11 px and
+    the resistance labels at 12 px are below the library prompt''s 14 px tick-label
+    size and read small beside the 13 px frequency labels → 14 px (+3 px / +2 px).
+    Likely cause: dataLabels style fontSize ''11px'' / ''12px''.'
+  - 'VQ-05 (both): the boundary circle spans about 78 % of the canvas width, with
+    an empty band of about 170 px between the subtitle and the +j1 label and a similar
+    band below -j1 → tighten the axis limits from ±1.15 toward ±1.10 so the disc grows
+    by about 5 %. Likely cause: xAxis/yAxis min/max ±1.15.'
+  - 'Suggestion: VSWR circles, which the Notes allow, would let a reader read the
+    match quality off the chart.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Title ("smith-chart-basic · javascript · highcharts · anyplot.ai") and subtitle ("Antenna feedpoint S11, 2-5 GHz · Z0 = 50 Ω") in dark ink at top, clearly readable. Resistance-axis numbers (0.2, 0.5, 1, 2, 5), reactance labels (+j0.2 ... +j5, -j0.2 ... -j5), the "Z0" label at chart center, and six frequency labels (2.0-5.0 GHz) along the locus are all dark, legible text. Grid (resistance circles + reactance arcs + boundary circle) renders as a subtle dark-grey line; the r=1 circle and real axis render visibly heavier than the rest of the grid, giving the diagnostically important contours emphasis. Minor issue: the "1" resistance label sits right below the small hollow Z0 marker circle and is bisected by the r=1 grid line passing through it — legible but slightly cluttered.
-      Data: Single S11 impedance locus in Imprint green (#009E73), 3px line width, with 6 filled green marker dots (radius 6) at labeled frequency points. First (and only) series correctly uses palette position 1.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'smith-chart-basic · javascript · highcharts · anyplot.ai' and subtitle 'Antenna feedpoint S11, 2–5 GHz · Z₀ = 50 Ω' in dark ink; resistance numerals 0.2/0.5/1/2/5 on the real axis, reactance labels +j0.2…+j5 / -j0.2…-j5 outside the boundary, a small italic Z₀ label above the hollow centre marker — all readable. Grid: light grey resistance circles and reactance arcs; boundary circle, real axis and r=1 circle heavier in dark grey.
+      Data: one #009E73 locus along the r=0.8 circle from 2.0 GHz (lower right) through the real axis near Γ≈−0.11 to 5.0 GHz (upper), six filled green markers with labels 2.0, 2.6, 3.2, 3.8, 4.5, 5.0 GHz; the locus line runs through four of those labels.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Title and subtitle flip to light text, clearly readable against the dark background. Resistance-axis numbers, reactance labels, the "Z0" label, and frequency labels are all light-colored and fully legible — no dark-on-dark failures observed anywhere. Grid flips to a lighter grey, with the r=1 circle and real axis still visibly heavier than the rest of the grid. The same "1"-label-bisected-by-grid-line issue is present here too, at the same location.
-      Data: S11 locus and markers are the identical #009E73 green as the light render — confirmed unchanged; only chrome (background, text, grid) flipped between themes as required.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, subtitle and all grid labels flip to light text, clearly readable; no dark-on-dark text. Minor grid in a subtle grey, boundary, real axis and r=1 circle in light grey.
+      Data: locus and markers the identical #009E73 as in the light render; only chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 26
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
         score: 7
         max: 8
-        passed: true
-        comment: All font sizes explicit, fully readable in both themes; the '1' resistance
-          label is bisected by the r=1 grid line, a minor legibility ding
+        passed: false
+        comment: All sizes explicit and readable in both themes; reactance and Z₀
+          labels at 11 px and resistance labels at 12 px sit below the 14 px tick
+          reference and read small (defect line)
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 4
         max: 6
-        passed: true
-        comment: No text-on-data collisions, but the '1' label and the new Z0 marker
-          sit tightly stacked on the same grid line
+        passed: false
+        comment: The locus line runs through the '2.6', '3.2', '3.8' and '4.5 GHz'
+          labels where it runs near-vertically (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 3px locus line and 6px key-point markers clearly visible, curve stays
-          uncluttered
+        comment: 3 px locus with radius-6 markers at the six labelled frequencies;
+          grid thin and behind the locus
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green locus strong contrast against grey grid on both surfaces
+        comment: Green locus contrasts with the grey grid on both surfaces; single
+          series, no hue-only distinction
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Chart precisely centered in the square canvas, boundary circle fills
-          a large majority of it, nothing clipped
+        passed: false
+        comment: Disc centred on the square canvas, but an empty band of ~170 px between
+          subtitle and the +j1 label and a similar one below -j1; the disc could be
+          ~6% larger (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Resistance/reactance grid values act as the native Smith-chart scale
-          reference; Z0 units in subtitle
+        comment: 'N/A: a Smith chart has no Cartesian axes (spec permission); grid
+          values label the scale and the subtitle gives Z₀ = 50 Ω'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series exact #009E73, identical across themes, backgrounds
-          and chrome theme-correct'
+        comment: 'Locus #009E73 identical in both themes; #FAF8F1 / #1A1A17 backgrounds;
+          chrome from ink / inkSoft / grid tokens'
     design_excellence:
-      score: 16
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Custom grid geometry plus the new heavier r=1 circle and explicit
-          Z0 marker show clear technical and visual craft
+        comment: 'Beyond baseline: a deliberate major/minor contour hierarchy (r=1
+          circle and real axis heavier in inkSoft, other contours in the grid token)
+          and a title/subtitle hierarchy carrying the measurement context'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Subtle grid, generous whitespace, and now a major/minor contour distinction
-          (r=1 and real axis heavier)
+        comment: Reactance labels pushed radially outside the boundary at each arc's
+          end, keeping the disc interior clean
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Frequency labels narrate the sweep and the explicit matched-condition
-          marker anchors the reader's reference point
+        comment: The heavier r=1 circle gives the eye the matching reference the locus
+          is read against; sweep direction readable from the labels
     spec_compliance:
       score: 15
       max: 15
@@ -139,28 +145,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct, fully-featured Smith chart
+        comment: Standard Smith impedance chart with one locus and a centre mark;
+          no admittance grid or extra layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Resistance circles, reactance arcs (now labeled), normalized locus,
-          frequency labels, matched center, |Gamma|=1 boundary all present; VSWR circles
-          optional and reasonably omitted
+        comment: 'All Notes bullets met: resistance circles, reactance arcs, Z/Z0
+          normalisation, connected locus, frequency labels, |Γ|=1 boundary, matched
+          centre; C1–C5 met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Locus x/y correctly computed as reflection coefficient from normalized
-          impedance
+        comment: Locus computed as Γ=(z−1)/(z+1); equal-aspect lock keeps circles
+          true; marks at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; single-series legend correctly omitted
+        comment: Title format correct; single series, no legend needed
     data_quality:
       score: 15
       max: 15
@@ -170,83 +177,91 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Sweep crosses both capacitive/inductive regions; reactance arcs and
-          matched center are now labeled/marked
+        comment: Sweep runs from capacitive through resonance to inductive, crossing
+          the real axis
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral RF-engineering antenna feedpoint scenario
+        comment: Antenna feedpoint S11 sweep 2–5 GHz, a real RF engineering scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'L/C values verified: reactance crosses zero near 3.5 GHz as claimed
-          in code comment'
+        comment: 'Checked: L=3 nH, C=0.6893 pF give f0=1/(2π√LC)=3.50 GHz as commented;
+          R=40 Ω → locus on the r=0.8 circle, crossing the real axis at Γ≈−0.11 in
+          the render'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: resistanceCircle/reactanceArc/reactanceBoundaryPoint helpers justified
-          by geometry math but depart from strict no-functions guideline
+        passed: true
+        comment: Top to bottom; three short pure-geometry helpers above first use;
+          the load callback only locks the aspect
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic, no RNG
+        comment: Deterministic analytic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports, only ANYPLOT_TOKENS/Highcharts globals
+        comment: No imports beyond the harness globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, appropriately complex for the chart type, no fake UI
+        comment: Appropriate complexity; no library call replaces the hand-built geometry
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct Highcharts.chart call, animation disabled, credits disabled
+        comment: 'Renders into #container, animation disabled, current Highcharts
+          API'
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: Synthesizes Smith chart from Cartesian series plus chart.events.load
-          + setExtremes to force equal aspect ratio, given no polar module is loaded
+        comment: Series with per-point dataLabels overrides, palette.colorScheme from
+          the theme token, chart.events.load with setExtremes(…, false) + one redraw
+          to lock equal aspect
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: false
-        comment: Aspect-lock via setExtremes is Highcharts-specific, but the core
-          rendering approach is conceptually portable to other libraries
+        comment: Per-point dataLabels x/y offsets computed from the geometry to place
+          reactance labels radially — a Highcharts point-level option idiom
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-15T02:47:17Z'
 impl_tags:
   dependencies: []
   techniques:
-  - manual-ticks
   - annotations
+  - layer-composition
+  - html-export
   patterns:
   - data-generation
-  dataprep: []
+  dataprep:
+  - normalization
   styling:
-  - publication-ready
   - minimal-chrome
+  - grid-styling
