@@ -23,105 +23,52 @@ const rampAt = (stops, v) => {
   return '#' + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, '0')).join('');
 };
 
-// MIDI data: 8-measure classical phrase in C major (4/4 time, 32 beats total)
-// Fields: start (beat), duration (beats), pitch (MIDI number), velocity (0–127)
-const notes = [
+// Columns: set these to your data's column names
+const START = 'start';  // role: start
+const DURATION = 'duration';  // role: duration
+const PITCH = 'pitch';  // role: pitch
+const VELOCITY = 'velocity';  // role: velocity
+
+// Data: 8-measure classical phrase in C major (4/4 time, 32 beats); rows are [start beat, duration beats, MIDI pitch, velocity]
+const data = [
   // Measure 1: C major — rising arpeggio melody over held bass 5th
-  { start: 0,    duration: 4,    pitch: 48, velocity: 72 },  // C3 whole
-  { start: 0,    duration: 4,    pitch: 55, velocity: 68 },  // G3 whole
-  { start: 0,    duration: 0.5,  pitch: 60, velocity: 90 },  // C4
-  { start: 0.5,  duration: 0.5,  pitch: 64, velocity: 82 },  // E4
-  { start: 1,    duration: 0.5,  pitch: 67, velocity: 87 },  // G4
-  { start: 1.5,  duration: 0.5,  pitch: 72, velocity: 93 },  // C5
-  { start: 2,    duration: 0.5,  pitch: 74, velocity: 98 },  // D5
-  { start: 2.5,  duration: 0.5,  pitch: 72, velocity: 88 },  // C5
-  { start: 3,    duration: 0.5,  pitch: 69, velocity: 82 },  // A4
-  { start: 3.5,  duration: 0.5,  pitch: 67, velocity: 77 },  // G4
-
+  [0, 4, 48, 72], [0, 4, 55, 68],
+  [0, 0.5, 60, 90], [0.5, 0.5, 64, 82], [1, 0.5, 67, 87], [1.5, 0.5, 72, 93],
+  [2, 0.5, 74, 98], [2.5, 0.5, 72, 88], [3, 0.5, 69, 82], [3.5, 0.5, 67, 77],
   // Measure 2: A minor — stepwise melody with lyrical shaping
-  { start: 4,    duration: 4,    pitch: 45, velocity: 70 },  // A2 whole
-  { start: 4,    duration: 4,    pitch: 52, velocity: 65 },  // E3 whole
-  { start: 4,    duration: 0.5,  pitch: 64, velocity: 83 },  // E4
-  { start: 4.5,  duration: 0.5,  pitch: 65, velocity: 78 },  // F4
-  { start: 5,    duration: 0.5,  pitch: 67, velocity: 86 },  // G4
-  { start: 5.5,  duration: 0.5,  pitch: 69, velocity: 91 },  // A4
-  { start: 6,    duration: 1,    pitch: 72, velocity: 94 },  // C5 quarter
-  { start: 7,    duration: 0.5,  pitch: 69, velocity: 80 },  // A4
-  { start: 7.5,  duration: 0.5,  pitch: 67, velocity: 74 },  // G4
-
+  [4, 4, 45, 70], [4, 4, 52, 65],
+  [4, 0.5, 64, 83], [4.5, 0.5, 65, 78], [5, 0.5, 67, 86], [5.5, 0.5, 69, 91],
+  [6, 1, 72, 94], [7, 0.5, 69, 80], [7.5, 0.5, 67, 74],
   // Measure 3: F major — wider leap to high register
-  { start: 8,    duration: 4,    pitch: 41, velocity: 73 },  // F2 whole
-  { start: 8,    duration: 4,    pitch: 53, velocity: 68 },  // F3 whole
-  { start: 8,    duration: 0.5,  pitch: 65, velocity: 87 },  // F4
-  { start: 8.5,  duration: 0.5,  pitch: 67, velocity: 82 },  // G4
-  { start: 9,    duration: 0.5,  pitch: 69, velocity: 89 },  // A4
-  { start: 9.5,  duration: 0.5,  pitch: 72, velocity: 84 },  // C5
-  { start: 10,   duration: 1,    pitch: 74, velocity: 96 },  // D5 quarter
-  { start: 11,   duration: 0.5,  pitch: 72, velocity: 84 },  // C5
-  { start: 11.5, duration: 0.5,  pitch: 69, velocity: 76 },  // A4
-
+  [8, 4, 41, 73], [8, 4, 53, 68],
+  [8, 0.5, 65, 87], [8.5, 0.5, 67, 82], [9, 0.5, 69, 89], [9.5, 0.5, 72, 84],
+  [10, 1, 74, 96], [11, 0.5, 72, 84], [11.5, 0.5, 69, 76],
   // Measure 4: G dominant — leading tone tension to first climax
-  { start: 12,   duration: 4,    pitch: 43, velocity: 78 },  // G2 whole
-  { start: 12,   duration: 4,    pitch: 50, velocity: 70 },  // D3 whole
-  { start: 12,   duration: 1,    pitch: 67, velocity: 88 },  // G4 quarter
-  { start: 13,   duration: 0.5,  pitch: 69, velocity: 84 },  // A4
-  { start: 13.5, duration: 0.5,  pitch: 71, velocity: 87 },  // B4
-  { start: 14,   duration: 1,    pitch: 72, velocity: 100 }, // C5 — forte
-  { start: 15,   duration: 1,    pitch: 71, velocity: 79 },  // B4 quarter
-
+  [12, 4, 43, 78], [12, 4, 50, 70],
+  [12, 1, 67, 88], [13, 0.5, 69, 84], [13.5, 0.5, 71, 87], [14, 1, 72, 100], [15, 1, 71, 79],
   // Measure 5: C major — harmonized dyads (parallel 3rds)
-  { start: 16,   duration: 4,    pitch: 48, velocity: 68 },  // C3 whole
-  { start: 16,   duration: 4,    pitch: 55, velocity: 63 },  // G3 whole
-  { start: 16,   duration: 1,    pitch: 60, velocity: 83 },  // C4 with E4
-  { start: 16,   duration: 1,    pitch: 64, velocity: 80 },  // E4
-  { start: 17,   duration: 1,    pitch: 64, velocity: 78 },  // E4 with G4
-  { start: 17,   duration: 1,    pitch: 67, velocity: 76 },  // G4
-  { start: 18,   duration: 2,    pitch: 67, velocity: 86 },  // G4 half with C5
-  { start: 18,   duration: 2,    pitch: 72, velocity: 84 },  // C5
-
+  [16, 4, 48, 68], [16, 4, 55, 63],
+  [16, 1, 60, 83], [16, 1, 64, 80], [17, 1, 64, 78], [17, 1, 67, 76], [18, 2, 67, 86], [18, 2, 72, 84],
   // Measure 6: A minor — 16th-note ornament + descending close
-  { start: 20,   duration: 4,    pitch: 45, velocity: 66 },  // A2 whole
-  { start: 20,   duration: 4,    pitch: 52, velocity: 62 },  // E3 whole
-  { start: 20,   duration: 0.25, pitch: 72, velocity: 92 },  // C5 16th
-  { start: 20.25,duration: 0.25, pitch: 74, velocity: 88 },  // D5 16th
-  { start: 20.5, duration: 0.25, pitch: 72, velocity: 85 },  // C5 16th
-  { start: 20.75,duration: 0.25, pitch: 69, velocity: 80 },  // A4 16th
-  { start: 21,   duration: 0.5,  pitch: 67, velocity: 83 },  // G4
-  { start: 21.5, duration: 0.5,  pitch: 65, velocity: 78 },  // F4
-  { start: 22,   duration: 1,    pitch: 64, velocity: 82 },  // E4 quarter
-  { start: 23,   duration: 1,    pitch: 60, velocity: 72 },  // C4 quarter
-
-  // Measure 7: F → G — building intensity toward final climax
-  { start: 24,   duration: 2,    pitch: 41, velocity: 78 },  // F2 half
-  { start: 24,   duration: 2,    pitch: 53, velocity: 73 },  // F3 half
-  { start: 26,   duration: 2,    pitch: 43, velocity: 83 },  // G2 half
-  { start: 26,   duration: 2,    pitch: 50, velocity: 76 },  // D3 half
-  { start: 24,   duration: 0.5,  pitch: 69, velocity: 88 },  // A4
-  { start: 24.5, duration: 0.5,  pitch: 71, velocity: 92 },  // B4
-  { start: 25,   duration: 0.5,  pitch: 72, velocity: 96 },  // C5
-  { start: 25.5, duration: 0.5,  pitch: 74, velocity: 100 }, // D5
-  { start: 26,   duration: 1,    pitch: 76, velocity: 105 }, // E5 — peak
-  { start: 27,   duration: 0.5,  pitch: 74, velocity: 93 },  // D5
-  { start: 27.5, duration: 0.5,  pitch: 72, velocity: 87 },  // C5
-
+  [20, 4, 45, 66], [20, 4, 52, 62],
+  [20, 0.25, 72, 92], [20.25, 0.25, 74, 88], [20.5, 0.25, 72, 85], [20.75, 0.25, 69, 80],
+  [21, 0.5, 67, 83], [21.5, 0.5, 65, 78], [22, 1, 64, 82], [23, 1, 60, 72],
+  // Measure 7: F → G — building intensity toward the final climax (E5 at beat 26 is the peak)
+  [24, 2, 41, 78], [24, 2, 53, 73], [26, 2, 43, 83], [26, 2, 50, 76],
+  [24, 0.5, 69, 88], [24.5, 0.5, 71, 92], [25, 0.5, 72, 96], [25.5, 0.5, 74, 100],
+  [26, 1, 76, 105], [27, 0.5, 74, 93], [27.5, 0.5, 72, 87],
   // Measure 8: C major — descending resolution over final chord
-  { start: 28,   duration: 4,    pitch: 48, velocity: 83 },  // C3 whole
-  { start: 28,   duration: 4,    pitch: 55, velocity: 78 },  // G3 whole
-  { start: 28,   duration: 4,    pitch: 60, velocity: 72 },  // C4 whole (chord)
-  { start: 28,   duration: 0.5,  pitch: 72, velocity: 88 },  // C5
-  { start: 28.5, duration: 0.5,  pitch: 71, velocity: 84 },  // B4
-  { start: 29,   duration: 0.5,  pitch: 69, velocity: 80 },  // A4
-  { start: 29.5, duration: 0.5,  pitch: 67, velocity: 75 },  // G4
-  { start: 30,   duration: 2,    pitch: 64, velocity: 82 },  // E4 half
-  { start: 30,   duration: 2,    pitch: 67, velocity: 80 },  // G4 half (chord)
-  { start: 30,   duration: 2,    pitch: 72, velocity: 86 },  // C5 half (chord)
-];
+  [28, 4, 48, 83], [28, 4, 55, 78], [28, 4, 60, 72],
+  [28, 0.5, 72, 88], [28.5, 0.5, 71, 84], [29, 0.5, 69, 80], [29.5, 0.5, 67, 75],
+  [30, 2, 64, 82], [30, 2, 67, 80], [30, 2, 72, 86],
+].map(([start, duration, pitch, velocity]) => ({ [START]: start, [DURATION]: duration, [PITCH]: pitch, [VELOCITY]: velocity }));
 
-// Pitch display range with margins
-const MIN_PITCH = Math.min(...notes.map((n) => n.pitch)) - 1;
-const MAX_PITCH = Math.max(...notes.map((n) => n.pitch)) + 1;
-const MIN_VEL = Math.min(...notes.map((n) => n.velocity));
-const MAX_VEL = Math.max(...notes.map((n) => n.velocity));
+// Plot: reads only data and the constants above
+// Pitch display range with margins (integer bounds so stepSize:1 generates integer ticks)
+const DISPLAY_MIN = Math.min(...data.map((d) => d[PITCH])) - 2;
+const DISPLAY_MAX = Math.max(...data.map((d) => d[PITCH])) + 2;
+const MIN_VEL = Math.min(...data.map((d) => d[VELOCITY]));
+const MAX_VEL = Math.max(...data.map((d) => d[VELOCITY]));
 
 // Velocity → opaque Imprint marks ramp (soft = low end, loud = high end)
 const velColor = (vel) => rampAt(t.seqMarks, (vel - MIN_VEL) / (MAX_VEL - MIN_VEL));
@@ -130,12 +77,8 @@ const velColor = (vel) => rampAt(t.seqMarks, (vel - MIN_VEL) / (MAX_VEL - MIN_VE
 const VEL_TICKS = [MIN_VEL, ...[70, 80, 90, 100].filter((v) => v > MIN_VEL + 3 && v < MAX_VEL - 3), MAX_VEL];
 
 // Time extent: last note end, rounded up to whole 4/4 measures
-const MEASURES = Math.ceil(Math.max(...notes.map((n) => n.start + n.duration)) / 4);
+const MEASURES = Math.ceil(Math.max(...data.map((d) => d[START] + d[DURATION])) / 4);
 const MAX_BEAT = MEASURES * 4;
-
-// Integer bounds so stepSize:1 generates integer ticks (non-integer min+stepSize = non-integer ticks)
-const DISPLAY_MIN = MIN_PITCH - 1;
-const DISPLAY_MAX = MAX_PITCH + 1;
 
 // Mount
 const canvas = document.createElement('canvas');
@@ -220,7 +163,7 @@ const pianoRollPlugin = {
     });
     ctx.font = '16px sans-serif';
     ctx.fillStyle = t.ink;
-    ctx.fillText('Velocity (MIDI, soft \u2192 loud)', left + cbW / 2, cbTop + cbH + 26);
+    ctx.fillText('Velocity (MIDI, soft → loud)', left + cbW / 2, cbTop + cbH + 26);
   },
 };
 
@@ -234,8 +177,8 @@ new Chart(canvas, {
   data: {
     datasets: [{
       label: 'Notes',
-      data: notes.map((n) => ({ x: [n.start, n.start + n.duration], y: n.pitch })),
-      backgroundColor: notes.map((n) => velColor(n.velocity)),
+      data: data.map((d) => ({ x: [d[START], d[START] + d[DURATION]], y: d[PITCH] })),
+      backgroundColor: data.map((d) => velColor(d[VELOCITY])),
       borderColor: THEME === 'light' ? 'rgba(26,26,23,0.45)' : 'rgba(240,239,232,0.45)',
       borderWidth: 0.5,
       borderSkipped: false,
