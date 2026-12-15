@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: bode-basic
 created: '2026-06-17T20:33:57Z'
-updated: '2026-12-15T05:30:07Z'
+updated: '2026-12-15T05:37:56Z'
 generated_by: claude-sonnet
-workflow_run: 49470511253
+workflow_run: 49471637595
 issue: 4411
 language_version: 22.23.5
 library_version: 4.6.1
@@ -12,99 +12,89 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bode-basi
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bode-basic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bode-basic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bode-basic/javascript/chartjs/plot-dark.html
-quality_score: 81
+quality_score: 84
 review:
   strengths:
-  - 'Both panels share one aligned logarithmic frequency axis: afterFit pins the y-axis
-    width so gridlines and crossover markers line up exactly across magnitude and
-    phase'
-  - Phase axis spans -90° to -360° in 90° steps, showing the complete phase drop through
-    the resonance
-  - Margin values computed from the data and drawn with an afterDraw plugin through
-    scale.getPixelForValue; PM 49.4° and GM 16.6 dB match the transfer function
-  - One panel loop builds both charts, keeping the code at 211 lines with no duplication
+  - 'Both panels share one aligned logarithmic frequency axis: the y-scale afterFit
+    hook pins the axis width so gridlines and margin bars line up across magnitude
+    and phase'
+  - Gain and phase margins drawn as datasets spanning exactly from the curve to the
+    0 dB / -180° reference at the computed crossover frequencies, labelled inside
+    the gap in ink
+  - Axis limits derived from the data in whole 40 dB / 90° steps, so the full magnitude
+    response down to about -212 dB stays on the panel
+  - Margin values computed from the data; PM 49.4° and GM 16.6 dB match the transfer
+    function
   weaknesses:
-  - 'SC-03 (both): the magnitude curve runs out of the panel at the -80 dB floor at
-    about 22 rad/s; the data falls to about -200 dB at 1000 rad/s, so the upper fifth
-    of the frequency range shows no magnitude → an axis floor that contains the data
-    (about -200 dB, or ticks every 40 dB). Likely cause: magMin = magMax - 120 (fixed
-    120 dB window).'
-  - 'SC-02 (both): the margins are marked only by full-height dashed lines at the
-    crossover frequencies, and the phase-panel ''PM = 49.4°'' label sits at -225°,
-    below the -180° line, outside the 49.4° gap it names → mark GM as the span from
-    the magnitude curve to 0 dB at ω_pc and PM as the span from the phase curve to
-    -180° at ω_gc, with the PM label inside that gap (C4). Likely cause: vertical()
-    datasets from panel.min to panel.max and the PM annotation yValue: -225.'
-  - 'VQ-01 (dark): the ''GM = 16.6 dB'' and ''ω_pc = 3.6 rad/s'' labels in Imprint
-    blue #4467A3 read dim on #1A1A17 (low contrast for 16 px text) → a label color
-    with stronger contrast on the dark page, e.g. ink with the blue kept on the marker
-    line. Likely cause: annotation color t.palette[2].'
-  - 'Suggestion: write the phase-crossover label as ''ωpc'' rather than the underscore
-    identifier ''ω_pc''.'
+  - 'Suggestion: 20 dB magnitude steps over a tighter range would give the resonance
+    bump and the 16.6 dB gain-margin gap more height.'
+  - 'Suggestion: the spec''s example frequency is in Hz; a Hz axis would match its
+    Data column more literally.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1
-      Chrome: title 'bode-basic · javascript · chartjs · anyplot.ai' centered in dark ink; 'Magnitude (dB)', 'Phase (°)', 'Frequency (rad/s)' axis titles; decade ticks 0.01-1000 on the shared bottom axis, magnitude ticks 40 to -80, phase ticks -90/-180/-270/-360; subtle grid; all readable
-      Data: #009E73 response curves, 3 px; dashed grey 0 dB and -180° references; lavender dashed line at ω_gc ≈ 0.8 with 'PM = 49.4°' labels in both panels, blue dashed line at ω_pc ≈ 3.6 with 'GM = 16.6 dB' and 'ω_pc = 3.6 rad/s'. Resonance peak near 5 rad/s; magnitude leaves the panel at -80 dB around 22 rad/s; phase falls to -360°
+      Chrome: title 'bode-basic · javascript · chartjs · anyplot.ai' centered in dark ink; 'Magnitude (dB)', 'Phase (°)' and 'Frequency (rad/s)' axis titles; decade ticks 0.01-1000 on the shared bottom axis; magnitude ticks 40 to -240 in 40 dB steps, phase ticks -90/-180/-270/-360; subtle grid; L-frame axis lines; all readable
+      Data: #009E73 response curves, 3 px; dashed grey 0 dB and -180° reference lines; a 6 px blue (#4467A3) bar from the magnitude curve (-16.6 dB) to 0 dB at about 3.6 rad/s labelled 'GM = 16.6 dB' in ink to its right; a 6 px lavender (#C475FD) bar from the phase curve (about -130.6°) to -180° at about 0.8 rad/s labelled 'PM = 49.4°' in ink to its left. Magnitude curve stays inside the panel down to about -212 dB at 1000 rad/s; phase falls through -180 near 4 rad/s toward -360°
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: title, axis titles and ticks in light ink, readable; no dark-on-dark text; grid subtle
-      Data: identical colors to the light render (green curves, lavender and blue markers); the blue GM / ω_pc labels are dimmer against the dark page but still readable
-      Legibility verdict: PASS (blue labels low contrast)
+      Chrome: title, axis titles and tick labels in light ink, readable; grid subtle; no dark-on-dark text
+      Data: identical colors to the light render (green curves, lavender and blue margin bars); margin labels in light ink, clearly readable
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: 'Explicit sizes (title 22, axis titles 16, ticks 14, annotations
-          16 bold); the #4467A3 GM and ω_pc labels read dim on the dark background
-          (defect line)'
+        passed: true
+        comment: Explicit sizes (title 22, axis titles 16, ticks 14, margin labels
+          16 bold); the GM and PM labels are now in ink and read clearly on both backgrounds
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with curves, reference lines or other text in either
-          render
+        comment: GM label sits right of its bar above the curve, PM label left of
+          its bar inside the gap; no text collides with curves or other text
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 3 px response curves, 1.5 px dashed crossover markers and 1 px reference
-          lines all visible in both themes
+        comment: 3 px response curves, 6 px margin bars and 1 px dashed reference
+          lines visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green, lavender and blue are CVD-distinguishable; no red-green signal
+        comment: Green curves, lavender and blue margin bars are CVD-distinguishable;
+          bars are also labelled directly
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Both panels fill the canvas, equal plot widths, nothing cut off
+        comment: Two panels fill the 3200x1800 canvas with equal plot widths; nothing
+          cut off; balanced axis labels
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Magnitude (dB), Phase (°), Frequency (rad/s) - descriptive with units
+        comment: 'Magnitude (dB), Phase (°), Frequency (rad/s): descriptive with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Response in #009E73, markers in Imprint positions 2 and 3, #FAF8F1
-          / #1A1A17 backgrounds, theme chrome flips'
+        comment: 'Response in #009E73, margin bars in Imprint positions 2 and 3, #FAF8F1
+          / #1A1A17 backgrounds, chrome flips per theme'
     design_excellence:
       score: 8
       max: 20
@@ -121,7 +111,7 @@ review:
         score: 2
         max: 6
         passed: false
-        comment: Spine and grid rules met; nothing beyond
+        comment: L-frame and subtle grid per the style guide; nothing beyond
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -130,7 +120,7 @@ review:
         comment: Margin markings are what the Notes ask for; no hierarchy chosen beyond
           them
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -141,28 +131,26 @@ review:
         comment: Standard dual-panel Bode plot of one system; no unasked layers
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'C1, C2, C3 met; C4 partly: the margins are full-height vertical
-          lines with labels, not the span from curve to reference line, and the phase-panel
-          PM label sits at -225°, below the -180° line, outside the margin gap (defect
-          line)'
+        passed: true
+        comment: C1 shared log axis with decade ticks, C2 continuous curves, C3 0
+          dB and -180° references, C4 GM span curve→0 dB at ω_pc and PM span curve→-180°
+          at ω_gc, each annotated; C5 no extras
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Log frequency on x, panels aligned; the magnitude curve leaves the
-          -80 dB axis floor at about 22 rad/s and the data down to about -200 dB is
-          not shown (defect line)
+        passed: true
+        comment: Magnitude axis -240 to 40 dB contains the full curve down to about
+          -212 dB; phase -90 to -360; aligned panels
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; single response per panel, no legend
-          needed (N/A); markers labelled directly
+        comment: Mandated title format; single response per panel, legend N/A; margin
+          bars labelled directly
     data_quality:
       score: 15
       max: 15
@@ -172,21 +160,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Resonance peak, steep phase drop to -360°, both crossovers and both
-          margins shown
+        comment: Resonance bump, steep phase drop through -180° to -360°, both crossovers
+          and finite margins
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral control-engineering open-loop transfer function
+        comment: Neutral third-order open-loop transfer function (integrator, real
+          pole, underdamped pair)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked by recomputing the transfer function: PM 49.4° at ω_gc 0.80
-          rad/s and GM 16.6 dB at ω_pc 3.54 rad/s match the labels'
+        comment: 'Recomputed: |G(j0.8)| ≈ 1 with phase ≈ -130.5° → PM ≈ 49.5° (label
+          49.4°); phase -180° near 3.6 rad/s with |G| ≈ -16.6 dB → GM 16.6 dB; both
+          values fall out of the computation'
     code_quality:
       score: 10
       max: 10
@@ -196,8 +186,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports-free, data -> constants -> panels loop -> charts; Chart.js
-          plugins and short lambdas cost nothing
+        comment: Data → crossings → panel configs → one loop creating both charts;
+          Chart.js plugins and short lambdas cost nothing
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -209,13 +199,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports; uses harness globals
+        comment: No imports; harness globals only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: One panel loop replaces duplicated chart configs; no dead code
+        comment: One panel loop, no dead code; Chart.js has no annotation helper in
+          the runtime, so the small label plugin is appropriate
       - id: CQ-05
         name: Output & API
         score: 1
@@ -230,7 +221,7 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
+        passed: true
         comment: Scatter with showLine on a logarithmic scale; scale afterFit hook
           pins the y-axis width so both panels' frequency axes line up
       - id: LM-02
@@ -238,21 +229,24 @@ review:
         score: 2
         max: 5
         passed: false
-        comment: Inline afterDraw plugins positioning text through scale.getPixelForValue
-          and a log tick callback
+        comment: Inline afterDraw plugin with per-chart plugin options placing labels
+          through scale.getPixelForValue; log tick callback
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T05:26:22Z'
+  rendered_at: '2026-12-15T05:34:24Z'
 impl_tags:
   dependencies: []
   techniques:
   - subplots
   - annotations
-  - html-export
+  - log-scale
+  - reference-lines
+  - custom-plugin
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - transfer-function
   styling:
-  - grid-styling
+  - publication-ready
