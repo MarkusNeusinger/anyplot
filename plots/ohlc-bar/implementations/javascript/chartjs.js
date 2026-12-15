@@ -5,49 +5,48 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Tiny fixed-seed LCG — the browser has no seeded RNG.
-function lcg(seed) {
-  let state = seed;
-  return () => {
-    state = (state * 1664525 + 1013904223) % 4294967296;
-    return state / 4294967296;
-  };
-}
-const rand = lcg(7);
+// Columns: set these to your data's column names
+const DATE = "Date"; // role: date
+const OPEN = "Open"; // role: open
+const HIGH = "High"; // role: high
+const LOW = "Low"; // role: low
+const CLOSE = "Close"; // role: close
+const PRICE_TITLE = "Price (USD/barrel)";
 
-const sessionCount = 45;
-const labels = [];
-const opens = [];
-const highs = [];
-const lows = [];
-const closes = [];
-const barColors = [];
-
-let price = 62; // crude oil futures, USD per barrel
-const date = new Date(Date.UTC(2024, 2, 1));
-for (let i = 0; i < sessionCount; i++) {
-  while (date.getUTCDay() === 0 || date.getUTCDay() === 6) {
-    date.setUTCDate(date.getUTCDate() + 1);
+// Data: replace this block with your own records, one object per row
+// (crude oil futures, USD per barrel; fixed-seed LCG, the browser has no seeded RNG)
+const rows = [];
+let state = 7;
+const rand = () => {
+  state = (state * 1664525 + 1013904223) % 4294967296;
+  return state / 4294967296;
+};
+let price = 62;
+const day = new Date(Date.UTC(2024, 2, 1));
+for (let i = 0; i < 45; i++) {
+  while (day.getUTCDay() === 0 || day.getUTCDay() === 6) {
+    day.setUTCDate(day.getUTCDate() + 1);
   }
-
   const open = price;
-  const drift = (rand() - 0.48) * 1.6;
-  const close = Math.max(open + drift, 1);
+  const close = Math.max(open + (rand() - 0.48) * 1.6, 1);
   const high = Math.max(open, close) + rand() * 0.9;
   const low = Math.min(open, close) - rand() * 0.9;
-  const isUp = close >= open;
-
-  labels.push(date.toLocaleDateString("en-US", { month: "short", day: "numeric" }));
-  opens.push(open);
-  highs.push(high);
-  lows.push(low);
-  closes.push(close);
-  barColors.push(isUp ? t.palette[0] : t.palette[4]);
-
+  rows.push({ [DATE]: day.toISOString().slice(0, 10), [OPEN]: open, [HIGH]: high, [LOW]: low, [CLOSE]: close });
   price = close;
-  date.setUTCDate(date.getUTCDate() + 1);
+  day.setUTCDate(day.getUTCDate() + 1);
 }
+const data = rows;
+
+// Plot: reads only data and the constants above
+const labels = data.map((d) =>
+  new Date(d[DATE]).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }),
+);
+const opens = data.map((d) => d[OPEN]);
+const highs = data.map((d) => d[HIGH]);
+const lows = data.map((d) => d[LOW]);
+const closes = data.map((d) => d[CLOSE]);
+const sessionCount = data.length;
+const barColors = data.map((d) => (d[CLOSE] >= d[OPEN] ? t.palette[0] : t.palette[4]));
 
 const priceMin = Math.min(...lows);
 const priceMax = Math.max(...highs);
@@ -174,8 +173,8 @@ new Chart(canvas, {
           color: t.ink,
           font: { size: 16 },
           generateLabels: () => [
-            { text: "Up ▲ (close ≥ open)", fillStyle: t.palette[0], strokeStyle: t.ink, lineWidth: 1 },
-            { text: "Down ▼ (close < open)", fillStyle: t.palette[4], strokeStyle: t.ink, lineWidth: 1 },
+            { text: "Up ▲ (close ≥ open)", fillStyle: t.palette[0], strokeStyle: t.ink, lineWidth: 1, fontColor: t.ink },
+            { text: "Down ▼ (close < open)", fillStyle: t.palette[4], strokeStyle: t.ink, lineWidth: 1, fontColor: t.ink },
           ],
         },
         onClick: () => {},
@@ -202,7 +201,7 @@ new Chart(canvas, {
           maxTicksLimit: 14,
         },
         grid: { display: false },
-        title: { display: true, text: "Date", color: t.ink, font: { size: 16 } },
+        title: { display: true, text: DATE, color: t.ink, font: { size: 16 } },
       },
       y: {
         min: priceMin - pricePad,
@@ -213,7 +212,7 @@ new Chart(canvas, {
           callback: (value) => "$" + value.toFixed(2),
         },
         grid: { color: t.grid },
-        title: { display: true, text: "Price (USD/barrel)", color: t.ink, font: { size: 16 } },
+        title: { display: true, text: PRICE_TITLE, color: t.ink, font: { size: 16 } },
       },
     },
   },
