@@ -1,34 +1,25 @@
 // anyplot.ai
 // stem-basic: Basic Stem Plot
-// Library: highcharts 12.6.0 | JavaScript 22.23.1
-// Quality: 91/100 | Created: 2026-07-25
-
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 84/100 | Updated: 2026-12-15
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: damped discrete-time impulse response (signal processing) -------
-const sampleCount = 40;
-const samples = [];
-for (let n = 0; n < sampleCount; n += 1) {
-  const amplitude = Math.exp(-n / 14) * Math.cos(n * 0.45);
-  samples.push({ x: n, y: Math.round(amplitude * 1000) / 1000 });
-}
-const peakIndex = samples.reduce((best, s, i) => (s.y > samples[best].y ? i : best), 0);
-const peakLabel = {
-  enabled: true,
-  format: "Peak",
-  y: -16,
-  style: { color: t.ink, fontSize: "13px", fontWeight: "600", textOutline: "none" },
-};
+// Columns: set these to your data's column names
+const SAMPLE = "Sample Index (n)"; // role: x
+const AMPLITUDE = "Amplitude"; // role: y
 
-// --- Chart -------------------------------------------------------------
-// Highcharts has no lollipop/stem series in the core bundle, so the stem is
-// built from two aligned series: a thin column (baseline-to-value stem) and
-// a scatter series (the marker) — a standard core-only combo technique.
-// `negativeColor` (a distinctive core-Highcharts zone feature) splits every
-// stem/marker by sign — brand green above zero, Imprint diverging blue below
-// — and a dataLabel callout marks the peak sample to guide the eye into the
-// decay story.
+// Data: damped discrete-time impulse response (signal processing)
+const data = Array.from({ length: 40 }, (_, n) => ({
+  [SAMPLE]: n,
+  [AMPLITUDE]: Math.round(Math.exp(-n / 14) * Math.cos(n * 0.45) * 1000) / 1000,
+}));
+
+// Plot: Highcharts core has no stem series, so each stem is a thin column
+// (baseline to value) and a scatter series draws the marker at the same points.
+const points = data.map((d) => ({ x: d[SAMPLE], y: d[AMPLITUDE] }));
+const xs = points.map((p) => p.x);
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "column",
     backgroundColor: "transparent",
@@ -42,16 +33,15 @@ Highcharts.chart("container", {
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
   xAxis: {
-    title: { text: "Sample Index (n)", style: { color: t.inkSoft, fontSize: "16px" } },
+    title: { text: SAMPLE, style: { color: t.inkSoft, fontSize: "16px" } },
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
-    gridLineColor: t.grid,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
-    min: -0.5,
-    max: sampleCount - 0.5,
+    min: Math.min(...xs) - 0.5,
+    max: Math.max(...xs) + 0.5,
   },
   yAxis: {
-    title: { text: "Amplitude", style: { color: t.inkSoft, fontSize: "16px" } },
+    title: { text: AMPLITUDE, style: { color: t.inkSoft, fontSize: "16px" } },
     gridLineColor: t.grid,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
     plotLines: [{ value: 0, color: t.inkSoft, width: 1, zIndex: 2 }],
@@ -59,21 +49,21 @@ Highcharts.chart("container", {
   legend: { enabled: false },
   tooltip: { valueDecimals: 3 },
   plotOptions: {
-    series: { animation: false, negativeColor: t.div[2] },
+    series: { animation: false },
     column: { pointWidth: 3, pointPadding: 0, groupPadding: 0, borderWidth: 0 },
   },
   series: [
     {
-      name: "Impulse response (stem)",
+      name: `${AMPLITUDE} (stem)`,
       type: "column",
-      data: samples,
+      data: points,
       color: t.palette[0],
       enableMouseTracking: false,
     },
     {
-      name: "Impulse response",
+      name: AMPLITUDE,
       type: "scatter",
-      data: samples.map((s, i) => (i === peakIndex ? { ...s, dataLabels: peakLabel } : s)),
+      data: points,
       color: t.palette[0],
       marker: { radius: 8, symbol: "circle", lineColor: t.pageBg, lineWidth: 1 },
     },

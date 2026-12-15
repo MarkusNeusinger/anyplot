@@ -2,63 +2,56 @@ library: highcharts
 language: javascript
 specification_id: spectrogram-mel
 created: '2026-08-24T09:14:35Z'
-updated: '2026-08-24T09:36:47Z'
+updated: '2026-12-15T03:13:17Z'
 generated_by: claude-sonnet
-workflow_run: 32709339799
+workflow_run: 49452325385
 issue: 4672
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/spectrogram-mel/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/spectrogram-mel/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/spectrogram-mel/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/spectrogram-mel/javascript/highcharts/plot-dark.html
-quality_score: 82
+quality_score: 85
 review:
   strengths:
-  - Correct dB-scaled Imprint sequential colormap (green -> blue, imprint_seq) for
-    the continuous power data, with identical data colors between the light and dark
-    renders.
-  - 'Clean core-only Highcharts substitute for the missing heatmap module: chart.renderer.rect()
-    + axis.toPixels() produces a pixel-exact mel grid, plus a hand-built colorbar
-    labeled in dB.'
-  - Theme-adaptive chrome (title, axis titles, tick labels, frame) is correctly threaded
-    through window.ANYPLOT_TOKENS in both renders, with a transparent chart background
-    over the page surface.
-  - Mel-to-Hz frequency-edge mapping is implemented correctly and labeled with real
-    Hz values on the y-axis, matching the spec's 'mel-scaled frequency with Hz labels
-    at key mel band edges' requirement.
-  - Deterministic, reproducible synthetic audio generated in-browser via a seeded
-    LCG (no Math.random()), with no network/fetch calls.
+  - 'Uses the theme''s imprint_seq fields stops (t.seqFields) for the dB field: mint
+    floor to deep purple peaks in light, olive floor to pale lavender peaks in dark'
+  - Data is handed to a native Highcharts scatter series; a custom marker symbol registered
+    through Highcharts.SVGRenderer.prototype.symbols turns each point into a full
+    spectrogram cell
+  - Y ticks at mel quartile band edges (80, 226, 400, 605, 850 Hz) put the mel band
+    edges on the axis as the spec asks
+  - Phase-accumulated synthesis gives steady fundamental, 2nd and 3rd harmonic bands
+    per note with crisp onsets every 0.3 s against a calm -60 dB floor
+  - Theme chrome threaded through window.ANYPLOT_TOKENS with colorScheme pinned to
+    t.theme; animation and credits disabled
   weaknesses:
-  - The pluck-like envelope (exp(-22 * timeInNote)) decays each 0.3s note to near-silence
-    within roughly its first 100-150ms, so most of every note's duration reads as
-    background noise floor. The result is a mostly uniform green field with thin vertical
-    onset transients rather than sustained horizontal pitch bands tracing the rising-then-falling
-    melody -- the mel-spectrogram's core storytelling feature (visible harmonic/pitch
-    structure over time) is largely absent. Slow the decay rate (or lengthen the note)
-    so each note's fundamental band stays visible for a larger fraction of its 0.3s
-    duration.
-  - Because sustained tone energy is barely visible, there is no clear visual hierarchy
-    or focal point guiding the viewer to the melodic contour -- a slower envelope
-    decay or higher sustained loudness relative to the -90 dB floor would let the
-    melody's shape read clearly at a glance.
-  - n_mels=48 is below the spec's typical guidance of 64-128 mel bands; not a hard
-    requirement, but more bands would show finer frequency granularity.
+  - 'DQ-01 (both): the frequency axis spans only 80-850 Hz, where the mel scale is
+    nearly linear (quartile edges 80/226/400/605/850 Hz, steps of 146 to 245 Hz),
+    so the compression of high frequencies that defines a mel-spectrogram barely shows
+    and the 3rd harmonics above 850 Hz are cut off → extend the upper edge to several
+    kHz (e.g. 4000-8000 Hz, up to Nyquist). Likely cause: FMAX_HZ = 850.'
+  - 'Suggestion: place each column at its window center (f * HOP + N_FFT / 2) / sampleRate
+    rather than its frame start, so onsets line up with the note boundaries on the
+    time axis.'
+  - 'Suggestion: label the y axis with a few round Hz values at their mel positions
+    instead of quartile band edges, so readers can pick out note pitches.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (~#FAF8F1), not pure white -- matches the required light surface.
-      Chrome: Title "spectrogram-mel · javascript · highcharts · anyplot.ai" in bold dark ink, subtitle "Synthetic melody · 2.4 s at 16 kHz · 48 mel bands" in softer gray, both fully readable. X-axis "Time (s)" (0.0-2.0+ s) and y-axis "Frequency (Hz, mel-scaled)" (80 Hz-850 Hz) labels and tick labels are dark and legible against the light background. The colorbar on the right is labeled "Power (dB)" with tick labels "0 dB", "-45 dB", "-90 dB", all clearly readable.
-      Data: The mel-power grid is rendered as a continuous green-to-blue gradient (imprint_seq: #009E73 -> blue), with the grid mostly a uniform green (low power / near noise floor) punctuated by several vertical blue streaks around note onsets (roughly every ~0.3s, matching the melody's note duration). No red/orange hues present -- consistent with the sequential (non-diverging) colormap mandated for this single-polarity data.
-      Legibility verdict: PASS -- all text is clearly readable against the light background, no light-on-light issues found.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'spectrogram-mel · javascript · highcharts · anyplot.ai', grey subtitle 'Synthetic melody · 2.4 s at 16 kHz · 64 mel bands', x axis 'Time (s)' 0.0-2.0 in 0.4 s steps, y axis 'Frequency (Hz, mel-scaled)' with 80/226/400/605/850 Hz at quartile band edges, colorbar 'Power (dB)' with 0/-30/-60 dB labels. All dark text, readable.
+      Data: contiguous time x mel-band cells framed in ink; imprint_seq fields ramp from mint (-60 dB floor) through green and blue to deep purple (0 dB). Eight notes of a C3-E3-G3-C4-E4-G4-E4-C4 arpeggio appear as steady horizontal fundamental bands with 2nd and 3rd harmonics above, stepping every 0.3 s with sharp onsets. Continuous field, so no #009E73 first-series check.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (~#1A1A17), not pure black -- matches the required dark surface.
-      Chrome: Title, subtitle, axis titles, tick labels, and colorbar labels ("Power (dB)", "0 dB", "-45 dB", "-90 dB") all render in light gray/off-white and are clearly legible against the dark background. No dark-on-dark failures observed anywhere (title, axes, colorbar all confirmed).
-      Data: The green-to-blue gradient in the mel-power grid is visually identical to the light render (same #009E73 start hue and same vertical streak positions/intensities) -- only the chrome (background, text, frame stroke) flipped between themes, as required.
-      Legibility verdict: PASS -- all text is clearly readable against the dark background, no dark-on-dark issues found.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title near-white, subtitle, axis titles, ticks and colorbar labels light grey; all readable, no dark-on-dark.
+      Data: identical cell grid and band structure; the continuous ramp uses the dark fields stops, olive floor through green to pale lavender peaks.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -66,52 +59,52 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set via style objects; title, subtitle,
-          axis titles, tick labels, and colorbar text all readable in both themes
-          with no overflow or clipping.
+        comment: Title 22px, subtitle, ticks and colorbar labels 14px, axis titles
+          16px; every text element readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text or elements; colorbar, labels, and grid are cleanly
-          separated.
+        comment: No text collisions; colorbar labels and 'Power (dB)' title clear
+          of the bar and the plot frame
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Mel-power cells and colorbar swatches are appropriately sized for
-          the 48x~78 grid density and clearly visible.
+        comment: Cells tile the plot area without gaps; harmonic bands clearly visible
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Sequential green-blue gradient offers good contrast and is CVD-safe;
-          not red-green as sole signal.
+        comment: imprint_seq fields ramp is monotonic in lightness in both themes;
+          no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Good canvas utilization and balanced margins; colorbar area on the
-          right is slightly tight relative to the left margin.
+        comment: Plot area and colorbar fill the landscape canvas with balanced margins;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Time (s) and Frequency (Hz, mel-scaled) both include units.
+        comment: '''Time (s)'', ''Frequency (Hz, mel-scaled)'', ''Power (dB)'': descriptive
+          with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Uses imprint_seq (t.seq[0] -> t.seq[1]) for the continuous power
-          data, correct theme-adaptive backgrounds and chrome in both renders.
+        comment: 'Continuous dB field uses t.seqFields (imprint_seq fields stops per
+          theme); backgrounds #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -119,24 +112,22 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Thoughtful custom colormap and hand-built colorbar clearly above
-          library defaults, but the mostly-uniform data field limits overall visual
-          sophistication.
+        comment: 'Raised one step: a subtitle states the signal parameters (2.4 s,
+          16 kHz, 64 mel bands) as a second hierarchy level under the mandated title'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: false
-        comment: No grid lines, clean frame, generous margins -- refined chrome, though
-          the outer grid frame is the only structural element.
+        comment: 'Raised one step: colorbar aligned exactly to the plot height, thin
+          ink frame around the field, no gridlines over the cells'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: The melody's rising-then-falling pitch contour is not clearly visible
-          -- sustained tone energy decays too fast to form readable horizontal pitch
-          bands, so the viewer must hunt for the story rather than see it immediately.
+        comment: Data displayed clearly; no focal point or hierarchy chosen beyond
+          the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -146,121 +137,128 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct mel-spectrogram heatmap-style rendering via colored grid
-          cells.
+        comment: 'Mel-spectrogram: time x mel-band grid colored by dB'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: dB conversion, sequential colormap, time x-axis, mel-scaled Hz y-axis,
-          and labeled dB colorbar are all present.
+        comment: 'dB scale, sequential ramp, time in s, mel-scaled y with Hz labels
+          at band edges (C1), dB color bar (C2), contiguous cells (C3), harmonics
+          and onsets standing out (C4): all present'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=time, Y=mel-scaled frequency, full data range shown on both axes.
+        comment: Each cell at its frame time and mel band; axes span the data; colorbar
+          ticks at 0/-30/-60 dB readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated 'spectrogram-mel · javascript · highcharts
-          · anyplot.ai' format; colorbar serves as the legend and is correctly labeled.
+        comment: Title 'spectrogram-mel · javascript · highcharts · anyplot.ai' correct;
+          single field, color bar labeled 'Power (dB)'
     data_quality:
-      score: 11
+      score: 14
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 2
+        score: 5
         max: 6
         passed: false
-        comment: Fast pluck-like decay leaves most of each note's duration at the
-          noise floor, so the plot mostly shows uniform low-energy texture with brief
-          onset transients rather than sustained pitch-tracking bands demonstrating
-          the mel-spectrogram's key feature.
+        comment: Shows onsets, sustained fundamentals and 2nd/3rd harmonics, but the
+          80-850 Hz range sits where mel is nearly linear, so the high-frequency compression
+          barely shows (defect line)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Synthetic melody is a neutral, comprehensible audio-ML scenario.
+        comment: 'Synthetic C3-G4 arpeggio: neutral, plausible audio-ML example'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: dB range (-90 to 0), mel-frequency range (80-850 Hz), and note frequencies
-          are all realistic for audio analysis.
+        comment: '16 kHz rate, 80-850 Hz range, 60 dB floor sensible; checked the
+          vibrato: phase is accumulated, so each note is a steady band (e.g. E4 band
+          level at ~330 Hz over 1.2-1.5 s) with a barely visible 0.4 % wobble. Spec
+          has no Check values'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Linear top-to-bottom script, but several helper functions (Goertzel,
-          mel/Hz conversion, color interpolation) are needed for the from-scratch
-          DSP pipeline.
+        comment: Top to bottom; hzToMel/melToHz, lcgNext, goertzelPower, hexToRgb
+          and rampColor are short helpers above first use; the symbol function is
+          a library callback
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seeded LCG (state=42) for all randomness.
+        comment: Seeded LCG (state 42), otherwise deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports; browser globals only.
+        comment: No imports; only the Highcharts and harness globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for a core-only mel-spectrogram pipeline;
-          no fake functionality.
+        comment: 'Goertzel and ramp interpolation justified: the core bundle has no
+          FFT and no colorAxis; no dead code'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Highcharts.chart('container', ...) with no explicit width/height,
-          animation disabled, credits disabled.
+        comment: Highcharts.chart('container', ...), animation off, colorScheme pinned
+          to t.theme, credits off
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
-        passed: true
-        comment: chart.renderer.rect() + axis.toPixels() is the correct core-only
-          substitute given the vendored bundle has no heatmap module; well-executed
-          within that constraint.
+        passed: false
+        comment: Data handed to a native Highcharts scatter series with per-point
+          colors; colorbar and margins placed by hand
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: false
-        comment: Custom SVG-group rendering, pixel-exact axis-to-pixel mapping, and
-          a manually constructed colorbar go beyond generic chart usage.
+        comment: 'Raised: registers a custom marker symbol through Highcharts.SVGRenderer.prototype.symbols
+          so the native scatter series draws full spectrogram cells'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-15T03:09:44Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - manual-ticks
+  - custom-legend
   patterns:
   - data-generation
   - matrix-construction
   dataprep:
-  - normalization
+  - time-series
+  - interpolation
   styling:
   - custom-colormap
+  - minimal-chrome

@@ -2,9 +2,9 @@ library: highcharts
 language: javascript
 specification_id: spc-xbar-r
 created: '2026-06-20T13:10:31Z'
-updated: '2026-12-15T03:00:14Z'
+updated: '2026-12-15T03:08:12Z'
 generated_by: claude-sonnet
-workflow_run: 49450525798
+workflow_run: 49451589610
 issue: 4551
 language_version: 22.23.5
 library_version: 13.1.1
@@ -12,47 +12,37 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/spc-xbar-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/spc-xbar-r/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/spc-xbar-r/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/spc-xbar-r/javascript/highcharts/plot-dark.html
-quality_score: 84
+quality_score: 87
 review:
   strengths:
   - Two y-axis panes on one category x-axis via yAxis top/height give the stacked
     X-bar/R pair with every sample aligned across panels
-  - Per-point marker objects enlarge and recolor out-of-control points, which show
-    the drift run (10-12), spike (20) and variability event (25)
-  - Line weight hierarchy keeps data, center line, control limits and warning limits
-    distinct; amber and red Imprint anchors used semantically
-  - Limits computed from the data with standard n=5 constants (A2=0.577, D3=0, D4=2.115);
-    seeded LCG makes it reproducible
+  - Per-point marker objects enlarge and recolor out-of-control points, showing the
+    drift run (10-12), the spike (20) and the variability event (25)
+  - Line weight and dash hierarchy keeps data, center line, control limits and warning
+    limits distinct; red and amber Imprint anchors used semantically
+  - Limits computed from the data with the standard n=5 constants (A2=0.577, D3=0,
+    D4=2.115); seeded LCG makes it reproducible
   weaknesses:
-  - 'VQ-05 (both): an empty band of about 90 CSS px sits between the subtitle and
-    the top panel, and the R axis is padded below 0.00 into empty space → start the
-    top pane right under the subtitle and end the R axis at 0. Likely cause: chart.marginTop
-    80 plus yAxis[0].top ''7%'', and no startOnTick:false / minPadding:0 on the R
-    axis.'
-  - 'SC-02 (both): the R chart has no LCL line although the spec asks for dashed UCL
-    and LCL in each panel; rLCL is computed (0 for n=5) but never drawn → draw it
-    as a dashed red line at D3·R̄ on the R axis. Likely cause: no aux() series for
-    rLCL.'
-  - 'SC-04 (both): the enlarged red out-of-control markers have no legend key or direct
-    label → add a legend entry for them. Likely cause: OOC styling only in per-point
-    markers, no keyed series.'
   - 'Suggestion: label the UCL, CL and LCL values directly at the right end of each
     line so the limits read without the legend.'
+  - 'Suggestion: the ''Subgroup mean'' legend entry also keys the green range line;
+    a name such as ''Subgroup mean / range'' would cover both panels.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title 'spc-xbar-r · javascript · highcharts · anyplot.ai' in dark ink, subtitle 'Shaft diameter (mm), CNC machining process | 28 subgroups, n=5', axis titles 'Subgroup mean (mm)', 'Subgroup range (mm)', 'Sample number', 2-decimal y ticks, x ticks every second sample, legend at the bottom; all readable.
-      Data: two stacked panels on one sample axis; brand green #009E73 data lines with radius-4 markers, Imprint blue solid center lines (3px), red #AE3030 dashed UCL/LCL, amber #DDCC77 short-dash warning lines, visible and subordinate. Red enlarged OOC markers at samples 10, 11, 12, 20, 25 (X-bar) and 25 (R). No LCL line on the R panel; empty band above the top panel.
+      Chrome: title 'spc-xbar-r · javascript · highcharts · anyplot.ai' in dark ink, subtitle 'Shaft diameter (mm), CNC machining process | 28 subgroups, n=5', axis titles 'Subgroup mean (mm)', 'Subgroup range (mm)', 'Sample number', 2-decimal y ticks, x ticks every second sample, legend at the bottom with five entries (Subgroup mean, Center line, UCL / LCL, Warning, Out of control); all readable.
+      Data: two stacked panes on one sample axis, the top pane starting right under the subtitle and the R pane ending at 0.00; brand green #009E73 data lines with radius-4 markers, Imprint blue 3px solid center lines, red #AE3030 dashed UCL/LCL in both panes (R LCL at 0 on the axis floor), amber #DDCC77 short-dash warning lines. Red enlarged OOC markers at samples 10, 11, 12, 20, 25 (X-bar) and 25 (R).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, subtitle, axis titles, ticks and legend in light ink, all readable; no dark-on-dark. Gridlines subtle.
-      Data: identical data colors to the light render; brand green stays visible.
+      Chrome: title, subtitle, axis titles, ticks and legend in light ink, all readable; no dark-on-dark. Grid lines subtle.
+      Data: data colors identical to the light render; brand green stays visible; amber and red limits visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -60,51 +50,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22px, axis titles 16px, ticks/legend 14px per the library sizing
-          guide; all text readable in both themes
+        comment: Title 22px, subtitle/ticks/legend 14px, axis titles 16px per the
+          library sizing guide; every label readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; data line and limit lines cross only where the
-          data does
+        comment: No text collisions; lines cross only where the data does
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 28 points with radius-4 markers, OOC markers radius 8; amber warning
-          lines at 1.5px visible on both surfaces yet subordinate
+        comment: 28 points with radius-4 markers, OOC markers radius 8; 1.5px dashed
+          limits visible yet subordinate on both surfaces
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: OOC signal carried by marker size as well as red; limits by dash
-          pattern; CVD-safe
+        comment: OOC carried by marker size as well as red; limit kinds told apart
+          by dash pattern and weight
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Empty band of about 90 CSS px between subtitle and the top panel,
-          and the R axis padded below 0.00 (defect line)
+        comment: Top pane starts right under the subtitle and the R axis ends at 0.00;
+          the two panes fill the canvas with title, axes and legend fitted
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Axis titles name the quantity with units: Subgroup mean (mm), Subgroup
-          range (mm), Sample number'
+        comment: Subgroup mean (mm), Subgroup range (mm), Sample number
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Data line #009E73 brand green, center line Imprint blue, red #AE3030
-          and amber #DDCC77 anchors used semantically; backgrounds correct in both
-          themes'
+        comment: 'Data #009E73, center lines Imprint blue, control limits and signals
+          in the red anchor #AE3030, warning limits in the amber anchor #DDCC77; correct
+          backgrounds in both themes'
     design_excellence:
       score: 11
       max: 20
@@ -113,25 +101,26 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Clear weight hierarchy: data 2px, center 3px solid, limits 1.5px
-          dashed, warnings 1.5px short-dash in amber; context subtitle'
+        passed: false
+        comment: 'Deliberate weight hierarchy: data 2px, center 3px solid, limits
+          1.5px dash, warnings 1.5px short-dash; context subtitle with process and
+          subgroup size'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: No vertical grid, single shared legend for both panes, x labels stepped
+        passed: false
+        comment: No vertical grid, one shared legend for both panes, x ticks stepped
           to every second sample
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: Signals tie to the limits through one shared red, so the eye goes
-          from the red dashed limit to the red markers beyond it
+        passed: false
+        comment: One shared red ties the control limits to the signals beyond them,
+          so the eye moves from limit to breach
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -139,27 +128,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: X-bar/R stacked control chart pair on one shared sample axis
+        comment: X-bar/R control chart pair
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: All features present except a drawn LCL on the R chart (defect line)
+        comment: Stacked pair on one sample axis, dashed UCL/LCL in both panels (R
+          LCL at D3·R̄ = 0 on the axis floor), solid center lines, ±2σ warning limits
+          lighter and short-dashed, OOC points enlarged and red, A2/D3/D4 used; all
+          Notes and C1-C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Each point at its sample and value; limits computed from data with
-          A2, D3, D4; R axis from zero
+        comment: Every point at its sample and value; R axis from zero; limits computed
+          from the data
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Title in required format; red out-of-control markers have no legend
-          key (defect line)
+        comment: Title 'spc-xbar-r · javascript · highcharts · anyplot.ai'; legend
+          keys data line, center line, UCL/LCL, warning limits and the out-of-control
+          markers
     data_quality:
       score: 15
       max: 15
@@ -169,8 +162,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Drift run, isolated spike, and a variability event in the R chart;
-          both panels with signals
+        comment: Drift run (10-12), isolated spike (20), variability event in both
+          panels (25)
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -182,8 +175,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Means around 25.00 mm, ranges 0.05-0.34 mm, A2=0.577, D4=2.115 for
-          n=5; X-bar limits read about 24.955/25.125 from the computation
+        comment: 'Checked: A2=0.577, D3=0, D4=2.115 for n=5; X-bar limits read about
+          24.955/25.125 around X̄̄≈25.04, R UCL ≈0.317 = 2.115·R̄≈0.15, all computed
+          from the data'
     code_quality:
       score: 10
       max: 10
@@ -193,7 +187,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Role constants, data block, plot block top to bottom; small points()/aux()
+        comment: Role constants, data block, plot block top to bottom; short flat()/points()/aux()
           helpers above first use
       - id: CQ-02
         name: Reproducibility
@@ -206,13 +200,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports; only tokens and Highcharts global
+        comment: No imports; only tokens and the Highcharts global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: aux() helper replaces repeated series literals; compact
+        comment: aux() replaces repeated series literals; compact
       - id: CQ-05
         name: Output & API
         score: 1
@@ -227,31 +221,27 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Two y-axis panes via top/height on one x-axis, per-point marker objects,
-          legendIndex ordering
+        passed: false
+        comment: Two y-axis panes via top/height on one category x-axis, per-point
+          marker objects, legendIndex ordering
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Multi-pane yAxis layout and per-point marker overrides are Highcharts
-          idioms
+        comment: Multi-pane yAxis layout sharing one xAxis is a Highcharts-specific
+          idiom
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  rendered_at: '2026-12-15T02:56:41Z'
+  rendered_at: '2026-12-15T03:04:13Z'
 impl_tags:
   dependencies: []
   techniques:
-  - multi-panel
-  - shared-axis
-  - reference-lines
-  - highlighting
+  - subplots
+  - layer-composition
+  - custom-legend
   patterns:
   - data-generation
-  - helper-function
-  dataprep:
-  - statistical-process-control
-  styling:
-  - semantic-colors
+  dataprep: []
+  styling: []
