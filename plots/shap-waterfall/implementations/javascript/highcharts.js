@@ -68,7 +68,7 @@ const chart = Highcharts.chart("container", {
   },
   yAxis: {
     title: {
-      text: "Contribution to Predicted Default Probability",
+      text: "Predicted Default Probability (model output)",
       style: { color: t.inkSoft, fontSize: "16px" },
     },
     gridLineColor: t.grid,
