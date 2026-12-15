@@ -2,53 +2,58 @@ library: chartjs
 language: javascript
 specification_id: subplot-grid
 created: '2026-09-09T18:58:16Z'
-updated: '2026-09-09T19:13:34Z'
+updated: '2026-12-15T12:37:20Z'
 generated_by: claude-sonnet
-workflow_run: 34391740221
+workflow_run: 49540176709
 issue: 2782
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/subplot-grid/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/subplot-grid/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/subplot-grid/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/subplot-grid/javascript/chartjs/plot-dark.html
-quality_score: 88
+quality_score: 86
 review:
   strengths:
-  - Shared x-axis config (identical tick callback + title) explicitly reused across
-    Panels 1 & 2, directly demonstrating the spec's 'shared axes for comparison' requirement
-    — called out in an explanatory caption
-  - Elevated card panels (rounded corners, dedicated background) plus a gradient area
-    fill under the closing-price line add real visual polish beyond default Chart.js
-    styling
-  - Gain/loss semantic-exception coloring on the return histogram with a custom-built
-    legend (generateLabels) clearly communicating the color mapping
-  - Deterministic LCG-based data generation, fully reproducible
-  - All four panels correctly theme-adaptive; data colors identical between light
-    and dark renders
-  - Canvas gate passed; animation disabled on all four charts; mount-node contract
-    respected
+  - Clean 2x2 subplot grid of four different Chart.js chart types (line, bar, histogram,
+    scatter) reading as related views of one 60-session trading scenario
+  - Shared trading-day x-axis on panels 1-2 via one reused tick/title config, independent
+    axes on panels 3-4, and a caption that says so
+  - Scriptable backgroundColor builds a canvas gradient fill from context.chart.chartArea
+    under the closing-price line
+  - Gain/loss semantic colouring of the return histogram with a generateLabels legend
+    inside its cell, legend text theme-adaptive via fontColor
+  - Elevated rounded cards, even gaps and a clear header/caption/panel-title type
+    hierarchy; every element theme-correct in both renders
+  - 'Adaptable structure: named column constants and one Data block that ends by binding
+    data'
   weaknesses:
-  - At the 400px mobile thumbnail, tick labels across all four panels become quite
-    small/dense — inherent to a 4-panel dashboard but could be tightened further (e.g.
-    fewer x tick labels)
-  - Scatter markers (radius 4.5px) are only moderately prominent for a sparse ~60-point
-    dataset — could be sized larger per the sparse-data heuristic
-  - Dashboard still reads as four largely independent panels without one dominant
-    focal point beyond the gain/loss coloring; a stronger visual hierarchy would push
-    storytelling further
+  - 'VQ-01 (both): tick labels at 11 px, axis titles at 12 px and the histogram legend
+    at 11 px sit below the Chart.js references (14 / 16 / 14 px) and read small beside
+    the 17 px panel titles → ticks 13-14 px (+2 to +3 px), axis titles 14-16 px (+2
+    to +4 px), legend 13-14 px. Likely cause: axisTicks / sharedDayTicks font.size
+    11, axisTitle font.size 12, legend labels font.size 11.'
+  - 'SC-03 (both): the histogram''s x tick labels are each bin''s left edge (-2.3,
+    -1.7, … 1.5) printed under the bar centre, so a reader reads each bar about half
+    a bin width (~0.27 %) too low → label the bins at their centres or as ranges (e.g.
+    ''-2.3 to -1.8''). Likely cause: binLabels built from minReturn + i * binWidth
+    on a category axis.'
+  - 'Suggestion: size the scatter markers up slightly (radius ~6) so the 60 sessions
+    carry more presence beside the bar panels.'
+  - 'Suggestion: a highlighted focal session (e.g. the largest volume spike) linked
+    across panels would give the dashboard a single story.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) page background with slightly lighter elevated card backgrounds (#FFFDF6-ish) behind each of the 4 rounded panels.
-      Chrome: Bold dark-ink title "subplot-grid · javascript · chartjs · anyplot.ai" centered at top, italic soft-ink caption explaining the shared/independent axis split, dark panel titles ("Closing Price", "Trading Volume", "Daily Return Distribution", "Price vs. Volume"), soft-ink axis titles and tick labels — all clearly legible against the light background.
-      Data: Panel 1 green line with a soft green gradient area fill under the closing price; Panel 2 blue volume bars; Panel 3 green/red gain-loss histogram bars with a custom legend ("Gain (≥0%)" / "Loss (<0%)"); Panel 4 lavender scatter of price vs. volume. First series is Imprint brand green (#009E73) as required.
-      Legibility verdict: PASS — no light-on-light issues found.
+      Background: Warm off-white #FAF8F1 page with slightly lighter elevated rounded cards behind each of the four panels.
+      Chrome: Bold dark title 'subplot-grid · javascript · chartjs · anyplot.ai' centred at top, italic soft-ink caption about shared vs independent axes, dark bold panel titles (Closing Price, Trading Volume, Daily Return Distribution, Price vs. Volume), soft-ink axis titles and ticks — all readable, though ticks and axis titles are small beside the panel titles. Subtle grids.
+      Data: Panel 1 #009E73 line with a fading green gradient fill (142-160 $); panel 2 blue #4467A3 volume bars on a zero-based axis; panel 3 histogram in green (gain) and red #AE3030 (loss) with a 'Gain (≥0%) / Loss (<0%)' legend top-right inside the cell; panel 4 lavender #C475FD scatter of price vs volume. First series is #009E73.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) page background with subtly lighter elevated card backgrounds behind each panel.
-      Chrome: All titles, caption, axis titles and tick labels flip to light ink and remain fully readable; no dark-on-dark failures observed anywhere in the four panels or the legend.
-      Data: Green line + gradient fill, blue bars, green/red histogram bars, and lavender scatter points are pixel-identical in hue to the light render — only chrome (background, text, grid, card fill) flipped, confirming correct theme-adaptive implementation.
-      Legibility verdict: PASS — no dark-on-dark issues found.
+      Background: Warm near-black #1A1A17 page with slightly lighter dark cards.
+      Chrome: Title, caption, panel titles, axis titles, ticks and the histogram legend text all flip to light ink and are readable; no dark-on-dark text anywhere (legend text measured ~#B8B7B0 on the card). Grid lines subtle but visible.
+      Data: Line, gradient, bars, histogram colours and scatter points identical in hue to the light render; only chrome flipped.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 28
@@ -56,48 +61,56 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 6
         max: 8
         passed: true
-        comment: Readable in both themes at full res; mobile-thumbnail tick labels
-          are dense but this is an inherent 4-panel-dashboard tradeoff
+        comment: All text readable in both themes and sizes set explicitly, but tick
+          labels (11 px), axis titles (12 px) and legend text (11 px) sit below the
+          Chart.js references (14/16/14 px) and read small beside the 17 px panel
+          titles (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text or data collisions in either render
+        comment: No text collisions in any of the four panels in either render; the
+          histogram legend sits clear above the bars
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Scatter markers slightly small (4.5px) for a sparse ~60-point panel
+        comment: Line (2.5 px), 60 volume bars, 8 histogram bars and 60 scatter points
+          (radius 4.5) all clearly visible for their density
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: CVD-safe palette, redundant text labels on gain/loss legend
+        comment: Gain/loss bars differ by position (left/right of zero) and by a text
+          legend as well as by hue; series well separated in luminance
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); good proportions; nothing clipped
+        comment: 2x2 grid fills the 3200x1800 canvas with even 22 px gaps; header
+          and caption hug the top; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive labels with units ($, Shares, Sessions, Return %)
+        comment: 'Price ($), Shares, Sessions, Return (%), Trading Day, Volume with
+          M-formatted ticks: descriptive with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: First series brand green; correct gain/loss semantic exception; correct
-          theme backgrounds
+        comment: 'First series #009E73, then Imprint #C475FD and #4467A3; gain/loss
+          semantic exception green/#AE3030; #FAF8F1 / #1A1A17 backgrounds; all chrome
+          theme-correct in both renders, legend text included'
     design_excellence:
       score: 12
       max: 20
@@ -106,25 +119,27 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: Elevated cards + gradient fill lift it above defaults, but overall
-          still a fairly conventional dashboard layout
+        passed: true
+        comment: 'Beyond the baseline: elevated rounded card per panel, a three-level
+          type hierarchy (header, italic caption, bold panel titles) and a gradient
+          area fill under the price line'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: false
-        comment: Rounded card framing, generous gaps and per-chart-type grid choices;
-          no further typographic refinement
+        passed: true
+        comment: Grid density chosen per panel (x grid off on the two time panels,
+          full grid on the scatter), even card padding and gaps, plot areas aligned
+          across rows and columns
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: false
-        comment: Caption + gain/loss coloring guide the reader, but no single dominant
-          focal point across the 4 panels
+        passed: true
+        comment: Gain/loss red-green split of the return histogram is a focal emphasis
+          the implementation chose; the caption states which panels share axes
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -132,27 +147,32 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct subplot-grid with distinct plot types per cell
+        comment: 'Subplot grid: 2x2 CSS grid of four distinct Chart.js chart types
+          (line, bar, histogram, scatter)'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Now explicitly demonstrates shared x-axis (Panels 1-2, identical
-          tick/title config) alongside independent axes (Panels 3-4) — fixes attempt
-          1's gap
+        comment: Different plot type per cell, shared trading-day x-axis on panels
+          1-2 (identical labels and range), independent axes on panels 3-4, a title
+          per panel, consistent spacing (C1-C5 met; the histogram legend sits inside
+          its own cell)
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: X/Y correct in all four panels
+        passed: false
+        comment: Histogram x tick labels show each bin's left edge but sit under the
+          bar centre, so a reader reads the wrong value off the axis (defect line);
+          other panels map X/Y correctly
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend labels match data semantics
+        comment: Title in the mandated format; gain/loss legend labels match the bar
+          colours; single-series panels need no legend
     data_quality:
       score: 15
       max: 15
@@ -162,20 +182,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Price, volume, return distribution, and price/volume correlation
-          all covered
+        comment: 'Price trend, volume, return distribution and price-volume relationship:
+          four complementary views of one 60-session scenario'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral financial trading dashboard
+        comment: Plausible, neutral stock-trading dashboard, as the spec's own example
+          suggests
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Sensible price/volume/return magnitudes
+        comment: 'Checked: prices 142-160 $ around a 150 $ start, volumes 2.3-5.2
+          M shares, daily returns -2.3 to +1.8 % — sensible magnitudes; no Check values
+          in the spec'
     code_quality:
       score: 10
       max: 10
@@ -185,33 +208,36 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Minimal helpers (lcg, gaussian, makeCell), no over-engineering
+        comment: 'Top to bottom: columns, Data IIFE with lcg, Plot; only short helpers
+          (makeCell, commonTitle, axisTitle) above first use'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG
+        comment: Fixed-seed LCG (seed 42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; only used globals
+        comment: No imports; only harness globals used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI/interactivity
+        comment: Hand-written binning is allowed (Chart.js computes no histogram);
+          no dead code, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation:false on all 4 charts
+        comment: 'Mount-node contract respected (appends into #container), animation:false
+          on all four charts, current Chart.js 4 API'
     library_mastery:
-      score: 8
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -219,26 +245,34 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Correct use of mixed chart types, per-axis config, canvas gradient
-          callback
+        comment: 'Idiomatic Chart.js 4: one Chart per canvas with responsive/maintainAspectRatio,
+          shared tick/title config objects, tick callbacks for the M formatter and
+          day-label thinning'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: Gradient area fill, custom generateLabels legend, tick-skipping callback,
-          categoryPercentage/barPercentage tuning
+        comment: Scriptable backgroundColor reading context.chart.chartArea to build
+          a canvas gradient fill, and a legend built with labels.generateLabels for
+          per-bar colours
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T12:33:33Z'
 impl_tags:
   dependencies: []
   techniques:
   - subplots
   - custom-legend
+  - gradient-fill
   - manual-ticks
+  - html-export
   patterns:
   - data-generation
   dataprep:
   - binning
+  - time-series
   styling:
-  - gradient-fill
-  - alpha-blending
+  - grid-styling
+  - minimal-chrome
