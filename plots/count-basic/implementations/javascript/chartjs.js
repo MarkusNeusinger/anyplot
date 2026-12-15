@@ -5,7 +5,10 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: raw categorical observations, counted client-side --------------
+// Columns: set these to your data's column names
+const CATEGORY = "Support ticket category"; // role: category
+
+// Data: raw categorical observations, one row per support ticket
 // (mirrors a countplot / value_counts() workflow rather than pre-aggregated bars)
 function lcg(seed) {
   let state = seed;
@@ -15,147 +18,59 @@ function lcg(seed) {
   };
 }
 const rand = lcg(42);
-
-const categories = [
-  "Billing",
-  "Technical",
-  "Shipping",
-  "Account",
-  "Feature Request",
-  "Other",
-];
+const categories = ["Billing", "Technical", "Shipping", "Account", "Feature Request", "Other"];
 const weights = [0.27, 0.24, 0.18, 0.15, 0.11, 0.05];
 const cumulative = weights.reduce((acc, w) => {
   acc.push((acc.length ? acc[acc.length - 1] : 0) + w);
   return acc;
 }, []);
-
-const ticketCount = 320;
-const counts = new Map(categories.map((category) => [category, 0]));
-for (let i = 0; i < ticketCount; i++) {
+const data = Array.from({ length: 320 }, () => {
   const r = rand();
   const idx = cumulative.findIndex((c) => r <= c);
-  const category = categories[idx === -1 ? categories.length - 1 : idx];
-  counts.set(category, counts.get(category) + 1);
-}
+  return { [CATEGORY]: categories[idx === -1 ? categories.length - 1 : idx] };
+});
 
-const sorted = [...counts.entries()].sort((a, b) => b[1] - a[1]);
+// Plot: count the rows per category, sorted by descending frequency
+const tally = new Map();
+data.forEach((d) => tally.set(d[CATEGORY], (tally.get(d[CATEGORY]) ?? 0) + 1));
+const sorted = [...tally.entries()].sort((a, b) => b[1] - a[1]);
 const labels = sorted.map(([label]) => label);
 const values = sorted.map(([, value]) => value);
 
-// Pareto overlay: running share of all tickets covered as categories are
-// added left-to-right along the descending sort. This is the spec's own
-// "optional percentage annotations" note, expressed as a genuine Chart.js
-// mixed-type dataset (bar + line, dual y-axis) rather than a plain % label.
-let runningTotal = 0;
-const cumulativeShare = values.map((value) => {
-  runningTotal += value;
-  return (runningTotal / ticketCount) * 100;
-});
-
-// --- Mount ------------------------------------------------------------------
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Distinctive Chart.js touches -------------------------------------------
-// Top-to-bottom color falloff on each bar (same brand hue in both themes, only
-// the gradient stop mix differs), a custom draw plugin that renders the exact
-// count above every bar, and a mixed bar+line dataset (dual y-axis) that
-// overlays the Pareto cumulative-share curve from the second Imprint color.
-function mixHex(hexA, hexB, weightA) {
-  const a = parseInt(hexA.slice(1), 16);
-  const b = parseInt(hexB.slice(1), 16);
-  const mix = (shift) => {
-    const va = (a >> shift) & 0xff;
-    const vb = (b >> shift) & 0xff;
-    return Math.round(va * weightA + vb * (1 - weightA));
-  };
-  const r = mix(16);
-  const g = mix(8);
-  const bl = mix(0);
-  return `#${((r << 16) | (g << 8) | bl).toString(16).padStart(6, "0")}`;
-}
-
-// Fully opaque bottom stop (blended toward the page background instead of
-// using alpha) so the line dataset drawn on top never composites with the
-// bar and shifts hue.
-function barGradient(context) {
-  const { chart } = context;
-  const { ctx, chartArea } = chart;
-  if (!chartArea) return t.palette[0];
-  const gradient = ctx.createLinearGradient(
-    0,
-    chartArea.top,
-    0,
-    chartArea.bottom,
-  );
-  gradient.addColorStop(0, t.palette[0]);
-  gradient.addColorStop(1, mixHex(t.palette[0], t.pageBg, 0.6));
-  return gradient;
-}
-
+// Chart.js plugin: the exact count above every bar
 const countLabelPlugin = {
   id: "countLabels",
   afterDatasetsDraw(chart) {
     const { ctx } = chart;
-    const meta = chart.getDatasetMeta(0);
-    const lineMeta = chart.getDatasetMeta(1);
     ctx.save();
-    ctx.font = "600 15px sans-serif";
+    ctx.font = "600 16px sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "bottom";
-    // Halo stroke in the page background color keeps the label legible even
-    // where the cumulative-share line crosses behind it (data-dependent, so
-    // the crossing point can't be avoided by fixed positioning alone). When
-    // the line point lands close to the default offset, push the label
-    // further up so it clears the dashed stroke entirely.
-    ctx.strokeStyle = t.pageBg;
-    ctx.lineWidth = 4;
-    ctx.lineJoin = "round";
     ctx.fillStyle = t.ink;
-    meta.data.forEach((bar, i) => {
-      const text = String(chart.data.datasets[0].data[i]);
-      const linePoint = lineMeta.data[i];
-      const nearLine = linePoint && Math.abs(linePoint.y - (bar.y - 8)) < 14;
-      const yOffset = nearLine ? 20 : 8;
-      ctx.strokeText(text, bar.x, bar.y - yOffset);
-      ctx.fillText(text, bar.x, bar.y - yOffset);
+    chart.getDatasetMeta(0).data.forEach((bar, i) => {
+      ctx.fillText(String(values[i]), bar.x, bar.y - 8);
     });
     ctx.restore();
   },
 };
 
-// --- Chart --------------------------------------------------------------
 new Chart(canvas, {
   type: "bar",
   data: {
     labels,
     datasets: [
       {
-        type: "bar",
-        label: "Support Tickets",
+        label: "Tickets",
         data: values,
-        backgroundColor: barGradient,
+        backgroundColor: t.palette[0],
+        borderWidth: 0,
         borderRadius: 4,
         maxBarThickness: 140,
         categoryPercentage: 0.85,
         barPercentage: 0.9,
-        yAxisID: "count",
-        order: 2,
-      },
-      {
-        type: "line",
-        label: "Cumulative Share",
-        data: cumulativeShare,
-        borderColor: t.palette[1],
-        backgroundColor: t.palette[1],
-        borderWidth: 2,
-        borderDash: [6, 4],
-        pointRadius: 6,
-        pointBackgroundColor: t.palette[1],
-        tension: 0.25,
-        yAxisID: "percentage",
-        order: 1,
       },
     ],
   },
@@ -164,7 +79,7 @@ new Chart(canvas, {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
-    layout: { padding: { top: 40, right: 10, bottom: 10, left: 10 } },
+    layout: { padding: { top: 20, right: 10, bottom: 10, left: 10 } },
     plugins: {
       title: {
         display: true,
@@ -175,58 +90,25 @@ new Chart(canvas, {
       },
       subtitle: {
         display: true,
-        text: `n = ${ticketCount} tickets`,
+        text: `n = ${data.length} tickets`,
         color: t.inkSoft,
         font: { size: 14, style: "italic" },
-        padding: { bottom: 24 },
+        padding: { bottom: 16 },
       },
-      legend: {
-        display: true,
-        labels: { color: t.ink, font: { size: 14 }, boxWidth: 22 },
-      },
+      legend: { display: false },
       tooltip: { enabled: false },
     },
     scales: {
       x: {
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { display: false },
-        title: {
-          display: true,
-          text: "Support Ticket Category",
-          color: t.ink,
-          font: { size: 16 },
-        },
+        title: { display: true, text: CATEGORY, color: t.ink, font: { size: 16 } },
       },
-      count: {
-        type: "linear",
-        position: "left",
+      y: {
         beginAtZero: true,
         ticks: { color: t.inkSoft, font: { size: 14 }, precision: 0 },
         grid: { color: t.grid },
-        title: {
-          display: true,
-          text: "Count",
-          color: t.ink,
-          font: { size: 16 },
-        },
-      },
-      percentage: {
-        type: "linear",
-        position: "right",
-        min: 0,
-        max: 100,
-        ticks: {
-          color: t.inkSoft,
-          font: { size: 14 },
-          callback: (value) => `${value}%`,
-        },
-        grid: { display: false },
-        title: {
-          display: true,
-          text: "Cumulative Share",
-          color: t.ink,
-          font: { size: 16 },
-        },
+        title: { display: true, text: "Count", color: t.ink, font: { size: 16 } },
       },
     },
   },
