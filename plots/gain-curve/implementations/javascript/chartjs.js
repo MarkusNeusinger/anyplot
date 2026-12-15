@@ -1,7 +1,7 @@
 // anyplot.ai
 // gain-curve: Cumulative Gains Chart
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-15
+// Quality: 87/100 | Updated: 2026-12-15
 
 //# anyplot-orientation: landscape
 
@@ -90,11 +90,10 @@ new Chart(canvas, {
         label: "Perfect model",
         data: perfectModel,
         borderColor: INK_MUTED,
-        backgroundColor: INK_MUTED, // legend swatch fill; line itself has no area fill
+        backgroundColor: "transparent", // keeps the legend swatch an outline, so its dash pattern shows
         borderWidth: 2,
         borderDash: [3, 3],
         pointRadius: 0,
-        pointStyle: "line", // legend swatch is a plain line segment (the legend ignores borderDash)
         tension: 0,
         fill: false,
       },
@@ -102,11 +101,10 @@ new Chart(canvas, {
         label: "Random selection",
         data: randomBaseline,
         borderColor: t.ink,
-        backgroundColor: t.ink, // legend swatch fill; line itself has no area fill
+        backgroundColor: "transparent", // keeps the legend swatch an outline, so its dash pattern shows
         borderWidth: 2,
         borderDash: [8, 6],
         pointRadius: 0,
-        pointStyle: "line", // legend swatch is a plain line segment (the legend ignores borderDash)
         tension: 0,
         fill: false,
       },
@@ -137,8 +135,9 @@ new Chart(canvas, {
           color: t.ink,
           font: { size: 16 },
           padding: 24,
-          usePointStyle: true,
-          pointStyleWidth: 40,
+          usePointStyle: false, // box legend applies each dataset's borderDash to its swatch
+          boxWidth: 48,
+          boxHeight: 3,
         },
       },
     },
