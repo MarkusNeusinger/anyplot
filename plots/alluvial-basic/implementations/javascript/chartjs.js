@@ -74,8 +74,17 @@ const tierValues = tierNames.map((_, i) =>
   ),
 );
 
-// Imprint order, except the last tier takes the semantic red (position 5).
-const tierColors = tierNames.map((_, i) => t.palette[i === tierNames.length - 1 ? 4 : i] ?? t.inkSoft);
+// Ordered tiers: discrete steps of a green -> grey midpoint -> red ramp (Imprint
+// "Ordered Categories"), brand green on the best tier and matte red on the worst.
+const rampAt = (stops, v) => {
+  const i = Math.max(1, stops.findIndex(([p]) => p >= v));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (v - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
+const tierRamp = [[0, t.palette[0]], [0.5, t.divMarks[1][1]], [1, t.palette[4]]];
+const tierColors = tierNames.map((_, i) => rampAt(tierRamp, i / Math.max(1, tierNames.length - 1)));
 const tiers = tierNames.map((name, i) => ({ name, color: tierColors[i], values: tierValues[i] }));
 
 // Label ink with the better contrast on a tier's fill: the page ink color or its opposite.
