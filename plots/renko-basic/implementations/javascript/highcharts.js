@@ -1,60 +1,72 @@
 // anyplot.ai
 // renko-basic: Basic Renko Chart
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 90/100 | Created: 2026-09-02
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 78/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: synthetic daily closing prices (deterministic LCG) --------------
-function lcg(seed) {
-  let state = seed;
-  return () => {
+// Constants: the brick size is a parameter of the Renko construction
+const BRICK_SIZE = 4;
+
+// Columns: set these to your data's column names
+const DATE = "Date";  // role: date
+const CLOSE = "Close price ($)";  // role: close
+
+// Data: replace this block with your own records, one object per row
+// (synthetic daily closing prices, deterministic LCG with trending segments)
+const data = (() => {
+  const rows = [];
+  let state = 42;
+  const rand = () => {
     state = (state * 1103515245 + 12345) & 0x7fffffff;
     return state / 0x7fffffff;
   };
-}
-const rand = lcg(42);
-
-// Trending segments (up / pullback / up / correction / recovery) so the
-// resulting bricks show clear runs and reversals, not just noise.
-const segments = [
-  { steps: 45, drift: 0.9 },
-  { steps: 35, drift: -0.75 },
-  { steps: 50, drift: 0.55 },
-  { steps: 40, drift: -1.05 },
-  { steps: 50, drift: 0.85 },
-];
-const closingPrices = [150];
-for (const seg of segments) {
-  for (let i = 0; i < seg.steps; i++) {
-    const noise = (rand() - 0.5) * 2.2;
-    closingPrices.push(closingPrices[closingPrices.length - 1] + seg.drift + noise);
+  const segments = [
+    { steps: 45, drift: 0.9 },
+    { steps: 35, drift: -0.75 },
+    { steps: 50, drift: 0.55 },
+    { steps: 40, drift: -1.05 },
+    { steps: 50, drift: 0.85 },
+  ];
+  let price = 150;
+  const day = Date.UTC(2024, 0, 1);
+  rows.push({ [DATE]: new Date(day).toISOString().slice(0, 10), [CLOSE]: price });
+  for (const seg of segments) {
+    for (let i = 0; i < seg.steps; i++) {
+      price += seg.drift + (rand() - 0.5) * 2.2;
+      rows.push({
+        [DATE]: new Date(day + rows.length * 86400000).toISOString().slice(0, 10),
+        [CLOSE]: price,
+      });
+    }
   }
-}
+  return rows;
+})();
 
-// --- Renko bricks: fixed price step, direction reverses on trend change ----
-const brickSize = 4;
+// Plot: reads only data and the constants above
+// Renko bricks: fixed price step, direction reverses on trend change
+const closingPrices = data.map((d) => d[CLOSE]).filter((v) => v != null);
 const bricks = [];
 let basePrice = closingPrices[0];
 for (let i = 1; i < closingPrices.length; i++) {
   const diff = closingPrices[i] - basePrice;
-  const stepsUp = Math.floor(diff / brickSize);
-  const stepsDown = Math.floor(-diff / brickSize);
+  const stepsUp = Math.floor(diff / BRICK_SIZE);
+  const stepsDown = Math.floor(-diff / BRICK_SIZE);
   if (stepsUp >= 1) {
     for (let b = 0; b < stepsUp; b++) {
       bricks.push({ direction: "up", low: basePrice });
-      basePrice += brickSize;
+      basePrice += BRICK_SIZE;
     }
   } else if (stepsDown >= 1) {
     for (let b = 0; b < stepsDown; b++) {
-      basePrice -= brickSize;
+      basePrice -= BRICK_SIZE;
       bricks.push({ direction: "down", low: basePrice });
     }
   }
 }
 
-const yMin = Math.floor((Math.min(...bricks.map((b) => b.low)) - brickSize) / brickSize) * brickSize;
-const yMax = Math.ceil((Math.max(...bricks.map((b) => b.low)) + brickSize) / brickSize) * brickSize;
+const yMin = Math.floor((Math.min(...bricks.map((b) => b.low)) - BRICK_SIZE) / BRICK_SIZE) * BRICK_SIZE;
+const yMax = Math.ceil((Math.max(...bricks.map((b) => b.low)) + BRICK_SIZE) / BRICK_SIZE) * BRICK_SIZE;
 
 // --- Chart -------------------------------------------------------------
 // Bricks are drawn as independent rects positioned via axis.toPixels() from
@@ -65,6 +77,7 @@ const yMax = Math.ceil((Math.max(...bricks.map((b) => b.low)) + brickSize) / bri
 // min sits far from the stack threshold (0). Drawing directly with the SVG
 // renderer sidesteps that and gives exact control over each brick's [low, high].
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "column",
     backgroundColor: "transparent",
@@ -77,11 +90,10 @@ Highcharts.chart("container", {
         const yAxis = chart.yAxis[0];
         if (chart.renkoGroup) chart.renkoGroup.destroy();
         const group = chart.renderer.g("renko-bricks").add();
-        const colStep = xAxis.toPixels(2) - xAxis.toPixels(1);
-        const colWidth = Math.abs(colStep) * 0.78;
+        const colWidth = (chart.plotWidth / (xAxis.max - xAxis.min)) * 0.78;
         bricks.forEach((brick, i) => {
           const xCenter = xAxis.toPixels(i + 1);
-          const yTop = yAxis.toPixels(brick.low + brickSize);
+          const yTop = yAxis.toPixels(brick.low + BRICK_SIZE);
           const yBottom = yAxis.toPixels(brick.low);
           chart.renderer
             .rect(xCenter - colWidth / 2, yTop, colWidth, Math.abs(yBottom - yTop), 2)
@@ -98,7 +110,7 @@ Highcharts.chart("container", {
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
   subtitle: {
-    text: `Brick size: $${brickSize.toFixed(2)} · ${bricks.length} bricks`,
+    text: `Brick size: $${BRICK_SIZE.toFixed(2)} · ${bricks.length} bricks`,
     style: { color: t.inkSoft, fontSize: "14px" },
   },
   xAxis: {
@@ -113,7 +125,7 @@ Highcharts.chart("container", {
   yAxis: {
     min: yMin,
     max: yMax,
-    title: { text: "Price ($)", style: { color: t.inkSoft, fontSize: "16px" } },
+    title: { text: CLOSE, style: { color: t.inkSoft, fontSize: "16px" } },
     gridLineColor: t.grid,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
   },

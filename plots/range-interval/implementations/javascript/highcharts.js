@@ -1,41 +1,45 @@
 // anyplot.ai
 // range-interval: Range Interval Chart
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 86/100 | Created: 2026-09-02
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
+// Columns: set these to your data's column names
+const ROLE = "Role"; // role: category
+const MIN_SALARY = "Minimum base salary (US$ thousands)"; // role: min_value
+const MAX_SALARY = "Maximum base salary (US$ thousands)"; // role: max_value
+
+// Data: replace this block with your own records, one object per row
 // Annual base salary range by role, sorted by seniority (low to high midpoint).
-// Core Highcharts has no `columnrange` (that lives in the highcharts-more
-// module, which isn't loaded) — so the range is built as a stacked bar: an
-// invisible "floor" series holding each range's minimum, topped by a visible
-// series holding the span (max - min). The stack lands exactly on [min, max].
-// Highcharts renders stacked series in REVERSE array order by default (the
-// last series in `series[]` sits closest to zero) — so the visible span
-// series is declared FIRST and the invisible floor SECOND below, otherwise
-// the floor stacks on top and every bar appears anchored at 0.
-const roles = [
-  "Customer Support",
-  "Sales Associate",
-  "Marketing Specialist",
-  "UX Designer",
-  "Software Engineer",
-  "Data Scientist",
-  "Product Manager",
-  "Engineering Manager",
-  "Director of Engineering",
-  "VP of Engineering",
+const data = [
+  { [ROLE]: "Customer Support", [MIN_SALARY]: 38, [MAX_SALARY]: 52 },
+  { [ROLE]: "Sales Associate", [MIN_SALARY]: 45, [MAX_SALARY]: 65 },
+  { [ROLE]: "Marketing Specialist", [MIN_SALARY]: 50, [MAX_SALARY]: 72 },
+  { [ROLE]: "UX Designer", [MIN_SALARY]: 62, [MAX_SALARY]: 88 },
+  { [ROLE]: "Software Engineer", [MIN_SALARY]: 75, [MAX_SALARY]: 110 },
+  { [ROLE]: "Data Scientist", [MIN_SALARY]: 85, [MAX_SALARY]: 125 },
+  { [ROLE]: "Product Manager", [MIN_SALARY]: 90, [MAX_SALARY]: 130 },
+  { [ROLE]: "Engineering Manager", [MIN_SALARY]: 110, [MAX_SALARY]: 155 },
+  { [ROLE]: "Director of Engineering", [MIN_SALARY]: 140, [MAX_SALARY]: 195 },
+  { [ROLE]: "VP of Engineering", [MIN_SALARY]: 170, [MAX_SALARY]: 240 },
 ];
-const minSalary = [38, 45, 50, 62, 75, 85, 90, 110, 140, 170];
-const maxSalary = [52, 65, 72, 88, 110, 125, 130, 155, 195, 240];
 
-// The range series data holds plain `y` numbers; the original min/max values
-// are looked up by point index inside the dataLabels formatter below.
-const rangeData = minSalary.map((low, i) => maxSalary[i] - low);
+// Plot: reads only data and the constants above
+// Core Highcharts has no `columnrange` (that lives in the highcharts-more
+// module, which isn't loaded), so the range is a stacked bar: an invisible
+// "floor" series holding each minimum, topped by a visible series holding the
+// span (max - min). With reversedStacks off, the first series sits at the
+// bottom of the stack, so the floor is declared first.
+const roles = data.map((d) => d[ROLE]);
+const floorData = data.map((d) => d[MIN_SALARY]);
+const spanData = data.map((d) => d[MAX_SALARY] - d[MIN_SALARY]);
+// The bounds carry the values, so the axis starts just below the smallest minimum.
+const axisMin = Math.floor((Math.min(...floorData) - 10) / 25) * 25;
+const axisMax = Math.ceil(Math.max(...data.map((d) => d[MAX_SALARY])) / 25) * 25;
 
-// --- Chart -------------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "bar",
     backgroundColor: "transparent",
@@ -56,10 +60,12 @@ Highcharts.chart("container", {
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
   },
   yAxis: {
-    min: 0,
-    max: 250,
+    min: axisMin,
+    max: axisMax,
     tickInterval: 25,
+    startOnTick: false,
     endOnTick: false,
+    reversedStacks: false,
     title: {
       text: "Annual base salary (US$ thousands)",
       style: { color: t.inkSoft, fontSize: "16px" },
@@ -80,8 +86,16 @@ Highcharts.chart("container", {
   },
   series: [
     {
+      name: "Floor",
+      data: floorData,
+      color: "transparent",
+      enableMouseTracking: false,
+      showInLegend: false,
+      dataLabels: { enabled: false },
+    },
+    {
       name: "Base salary range",
-      data: rangeData,
+      data: spanData,
       color: t.palette[0],
       dataLabels: {
         enabled: true,
@@ -89,8 +103,8 @@ Highcharts.chart("container", {
         align: "center",
         verticalAlign: "middle",
         formatter: function () {
-          const i = this.point.index;
-          return "$" + minSalary[i] + "K – $" + maxSalary[i] + "K";
+          const d = data[this.point.index];
+          return "$" + d[MIN_SALARY] + "K – $" + d[MAX_SALARY] + "K";
         },
         style: {
           color: t.pageBg,
@@ -99,14 +113,6 @@ Highcharts.chart("container", {
           textOutline: "none",
         },
       },
-    },
-    {
-      name: "Floor",
-      data: minSalary,
-      color: "transparent",
-      enableMouseTracking: false,
-      showInLegend: false,
-      dataLabels: { enabled: false },
     },
   ],
 });

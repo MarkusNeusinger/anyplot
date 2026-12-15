@@ -1,11 +1,15 @@
 // anyplot.ai
 // raincloud-basic: Basic Raincloud Plot
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 90/100 | Created: 2026-08-26
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: reaction times (ms) across a 4-arm dosage trial -----------------
+// Columns: set these to your data's column names
+const GROUP = "Dose group"; // role: category
+const REACTION = "Reaction Time (ms)"; // role: value
+
+// Seeded generator so the sample is identical on every render
 function makeLcg(seed) {
   let state = seed >>> 0;
   return function random() {
@@ -15,37 +19,32 @@ function makeLcg(seed) {
 }
 const random = makeLcg(42);
 
+// Standard normal draw via Box-Muller
 function randomNormal(mean, std) {
   const u1 = Math.max(random(), 1e-9);
   const u2 = random();
-  const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-  return mean + z * std;
+  return mean + Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2) * std;
 }
 
-const groups = [
-  // A few attention-lapse (slow) and anticipatory (fast) trials beyond the
-  // whisker fences, as seen in real reaction-time data.
-  { name: "Placebo", mean: 430, std: 50, n: 136, outliers: [138, 148, 612, 628] },
-  { name: "Low Dose", mean: 400, std: 50, n: 140 },
-  { name: "Medium Dose", mean: 360, std: 48, n: 140 },
-  // ~18% of subjects are non-responders whose reaction time stays near the
-  // placebo level, producing a genuinely bimodal distribution.
-  { name: "High Dose", mean: 305, std: 40, n: 140, mixture: { weight: 0.18, mean: 415, std: 35 } },
-];
-
-const categories = groups.map((group, index) => {
-  const generated = Array.from({ length: group.n }, () => {
-    const raw =
-      group.mixture && random() < group.mixture.weight
-        ? randomNormal(group.mixture.mean, group.mixture.std)
-        : randomNormal(group.mean, group.std);
+// Data: replace this block with your own records, one object per row
+const data = [
+  // Placebo carries a few attention-lapse (slow) and anticipatory (fast) trials
+  { name: "Placebo", mean: 430, std: 50, n: 136, extra: [138, 148, 612, 628] },
+  { name: "Low Dose", mean: 400, std: 50, n: 140, extra: [] },
+  { name: "Medium Dose", mean: 360, std: 48, n: 140, extra: [] },
+  // High Dose: ~18% non-responders stay near the placebo level (bimodal)
+  { name: "High Dose", mean: 305, std: 40, n: 140, extra: [], mixture: { weight: 0.18, mean: 415, std: 35 } },
+].flatMap((g) =>
+  Array.from({ length: g.n }, () => {
+    const useMix = g.mixture && random() < g.mixture.weight;
+    const raw = useMix ? randomNormal(g.mixture.mean, g.mixture.std) : randomNormal(g.mean, g.std);
     return Math.max(120, raw);
-  });
-  const values = generated.concat(group.outliers ?? []).sort((a, b) => a - b);
-  return { name: group.name, index, values };
-});
+  })
+    .concat(g.extra)
+    .map((v) => ({ [GROUP]: g.name, [REACTION]: v })),
+);
 
-// --- Statistics helpers ------------------------------------------------------
+// Plot: reads only data and the constants above
 function quantile(sortedValues, q) {
   const pos = (sortedValues.length - 1) * q;
   const base = Math.floor(pos);
@@ -55,128 +54,121 @@ function quantile(sortedValues, q) {
     : sortedValues[base];
 }
 
-function gaussianKde(values, gridPoints, bandwidth) {
-  const norm = values.length * bandwidth * Math.sqrt(2 * Math.PI);
-  return gridPoints.map((x) => {
-    let sum = 0;
-    for (const v of values) {
-      const u = (x - v) / bandwidth;
-      sum += Math.exp(-0.5 * u * u);
-    }
-    return sum / norm;
-  });
-}
-
-// --- Cloud (half-violin) and rain (jittered strip) series ------------------
 const CLOUD_HEIGHT = 0.32;
 const RAIN_CENTER = 0.2;
 const RAIN_JITTER = 0.08;
 const BOX_HALF_HEIGHT = 0.08;
+const CAP_HALF_HEIGHT = BOX_HALF_HEIGHT * 0.5;
 
-const cloudSeries = categories.map((cat) => {
-  const q1 = quantile(cat.values, 0.25);
-  const q3 = quantile(cat.values, 0.75);
-  const mean = cat.values.reduce((sum, v) => sum + v, 0) / cat.values.length;
-  const std = Math.sqrt(cat.values.reduce((sum, v) => sum + (v - mean) ** 2, 0) / cat.values.length);
-  const bandwidth = 0.9 * Math.min(std, (q3 - q1) / 1.34) * cat.values.length ** -0.2;
-  const min = cat.values[0] - 2 * bandwidth;
-  const max = cat.values[cat.values.length - 1] + 2 * bandwidth;
+const groups = [...new Set(data.map((d) => d[GROUP]))];
+
+const series = groups.flatMap((name, row) => {
+  const values = data
+    .filter((d) => d[GROUP] === name && d[REACTION] != null)
+    .map((d) => d[REACTION])
+    .sort((a, b) => a - b);
+  const color = t.palette[row % t.palette.length];
+
+  // Box statistics
+  const q1 = quantile(values, 0.25);
+  const median = quantile(values, 0.5);
+  const q3 = quantile(values, 0.75);
+  const fenceLow = q1 - 1.5 * (q3 - q1);
+  const fenceHigh = q3 + 1.5 * (q3 - q1);
+  const inside = values.filter((v) => v >= fenceLow && v <= fenceHigh);
+  const whiskerLow = inside[0];
+  const whiskerHigh = inside[inside.length - 1];
+
+  // Cloud: Gaussian kernel density, drawn as the upper half only
+  const mean = values.reduce((sum, v) => sum + v, 0) / values.length;
+  const std = Math.sqrt(values.reduce((sum, v) => sum + (v - mean) ** 2, 0) / values.length);
+  const bandwidth = 0.9 * Math.min(std, (q3 - q1) / 1.34) * values.length ** -0.2;
+  const lo = values[0] - 2 * bandwidth;
+  const hi = values[values.length - 1] + 2 * bandwidth;
   const steps = 60;
-  const grid = Array.from({ length: steps + 1 }, (_, i) => min + ((max - min) * i) / steps);
-  const density = gaussianKde(cat.values, grid, bandwidth);
-  const maxDensity = Math.max(...density);
-  return {
-    type: "area",
-    name: `${cat.name} distribution`,
-    data: grid.map((x, i) => [x, cat.index + (density[i] / maxDensity) * CLOUD_HEIGHT]),
-    threshold: cat.index,
-    color: t.palette[cat.index % t.palette.length],
-    fillOpacity: 0.35,
-    lineWidth: 1.5,
-    marker: { enabled: false },
-    enableMouseTracking: false,
-    showInLegend: false,
-    zIndex: 1,
-  };
+  const grid = Array.from({ length: steps + 1 }, (_, i) => lo + ((hi - lo) * i) / steps);
+  const density = grid.map(
+    (x) => values.reduce((sum, v) => sum + Math.exp(-0.5 * ((x - v) / bandwidth) ** 2), 0),
+  );
+  const peak = Math.max(...density);
+
+  const common = { enableMouseTracking: false, showInLegend: false, marker: { enabled: false } };
+  const stroke = { color: t.inkSoft, lineWidth: 1.5, zIndex: 3 };
+  return [
+    {
+      ...common,
+      type: "area",
+      name: `${name} distribution`,
+      data: grid.map((x, i) => [x, row + (density[i] / peak) * CLOUD_HEIGHT]),
+      threshold: row,
+      color,
+      fillOpacity: 0.35,
+      lineWidth: 1.5,
+      zIndex: 1,
+    },
+    {
+      type: "scatter",
+      name: `${name} observations`,
+      data: values.map((v) => [v, row - RAIN_CENTER + (random() - 0.5) * 2 * RAIN_JITTER]),
+      color,
+      opacity: 0.5,
+      marker: { radius: 3.5, symbol: "circle", lineWidth: 0 },
+      enableMouseTracking: false,
+      showInLegend: false,
+      zIndex: 2,
+    },
+    {
+      // Page-colored fill so the cloud's foot does not show through the box
+      ...common,
+      type: "area",
+      name: `${name} box fill`,
+      data: [[q1, row + BOX_HALF_HEIGHT], [q3, row + BOX_HALF_HEIGHT]],
+      threshold: row - BOX_HALF_HEIGHT,
+      color: t.pageBg,
+      fillOpacity: 1,
+      lineWidth: 0,
+      zIndex: 3,
+    },
+    {
+      ...common,
+      type: "line",
+      name: `${name} box`,
+      data: [
+        [q1, row - BOX_HALF_HEIGHT], [q3, row - BOX_HALF_HEIGHT], [q3, row + BOX_HALF_HEIGHT],
+        [q1, row + BOX_HALF_HEIGHT], [q1, row - BOX_HALF_HEIGHT],
+      ],
+      color,
+      lineWidth: 2,
+      zIndex: 4,
+    },
+    {
+      ...common,
+      type: "line",
+      name: `${name} median`,
+      data: [[median, row - BOX_HALF_HEIGHT], [median, row + BOX_HALF_HEIGHT]],
+      color,
+      lineWidth: 2.5,
+      zIndex: 5,
+    },
+    {
+      // Whiskers with end caps; null breaks the path between segments
+      ...common,
+      ...stroke,
+      type: "line",
+      name: `${name} whiskers`,
+      data: [
+        [whiskerLow, row], [q1, row], null,
+        [q3, row], [whiskerHigh, row], null,
+        [whiskerLow, row - CAP_HALF_HEIGHT], [whiskerLow, row + CAP_HALF_HEIGHT], null,
+        [whiskerHigh, row - CAP_HALF_HEIGHT], [whiskerHigh, row + CAP_HALF_HEIGHT],
+      ],
+    },
+  ];
 });
 
-const rainSeries = categories.map((cat) => ({
-  type: "scatter",
-  name: `${cat.name} observations`,
-  data: cat.values.map((v) => [v, cat.index - RAIN_CENTER + (random() - 0.5) * 2 * RAIN_JITTER]),
-  color: t.palette[cat.index % t.palette.length],
-  opacity: 0.5,
-  marker: { radius: 2.5, symbol: "circle", lineWidth: 0 },
-  enableMouseTracking: false,
-  showInLegend: false,
-  zIndex: 2,
-}));
-
-// --- Chart -------------------------------------------------------------------
 Highcharts.chart("container", {
-  chart: {
-    backgroundColor: "transparent",
-    animation: false,
-    style: { fontFamily: "inherit" },
-    events: {
-      load: function drawBoxPlots() {
-        const chart = this;
-        const xAxis = chart.xAxis[0];
-        const yAxis = chart.yAxis[0];
-        const capHalf = BOX_HALF_HEIGHT * 0.5;
-
-        categories.forEach((cat) => {
-          const values = cat.values;
-          const q1 = quantile(values, 0.25);
-          const median = quantile(values, 0.5);
-          const q3 = quantile(values, 0.75);
-          const iqr = q3 - q1;
-          const lowerFence = q1 - 1.5 * iqr;
-          const upperFence = q3 + 1.5 * iqr;
-          const withinFence = values.filter((v) => v >= lowerFence && v <= upperFence);
-          const whiskerMin = withinFence[0];
-          const whiskerMax = withinFence[withinFence.length - 1];
-          const color = t.palette[cat.index % t.palette.length];
-
-          const yMid = yAxis.toPixels(cat.index);
-          const yTop = yAxis.toPixels(cat.index + BOX_HALF_HEIGHT);
-          const yBottom = yAxis.toPixels(cat.index - BOX_HALF_HEIGHT);
-          const yCapTop = yAxis.toPixels(cat.index + capHalf);
-          const yCapBottom = yAxis.toPixels(cat.index - capHalf);
-          const xQ1 = xAxis.toPixels(q1);
-          const xQ3 = xAxis.toPixels(q3);
-          const xMedian = xAxis.toPixels(median);
-          const xWhiskerMin = xAxis.toPixels(whiskerMin);
-          const xWhiskerMax = xAxis.toPixels(whiskerMax);
-
-          chart.renderer
-            .path(["M", xWhiskerMin, yMid, "L", xQ1, yMid])
-            .attr({ stroke: t.inkSoft, "stroke-width": 1.5, zIndex: 3 })
-            .add();
-          chart.renderer
-            .path(["M", xQ3, yMid, "L", xWhiskerMax, yMid])
-            .attr({ stroke: t.inkSoft, "stroke-width": 1.5, zIndex: 3 })
-            .add();
-          chart.renderer
-            .path(["M", xWhiskerMin, yCapTop, "L", xWhiskerMin, yCapBottom])
-            .attr({ stroke: t.inkSoft, "stroke-width": 1.5, zIndex: 3 })
-            .add();
-          chart.renderer
-            .path(["M", xWhiskerMax, yCapTop, "L", xWhiskerMax, yCapBottom])
-            .attr({ stroke: t.inkSoft, "stroke-width": 1.5, zIndex: 3 })
-            .add();
-          chart.renderer
-            .rect(Math.min(xQ1, xQ3), yTop, Math.abs(xQ3 - xQ1), yBottom - yTop)
-            .attr({ fill: t.pageBg, stroke: color, "stroke-width": 2, zIndex: 4 })
-            .add();
-          chart.renderer
-            .path(["M", xMedian, yTop, "L", xMedian, yBottom])
-            .attr({ stroke: color, "stroke-width": 2.5, zIndex: 5 })
-            .add();
-        });
-      },
-    },
-  },
+  palette: { colorScheme: t.theme },
+  chart: { backgroundColor: "transparent", animation: false, style: { fontFamily: "inherit" } },
   credits: { enabled: false },
   colors: t.palette,
   title: {
@@ -184,7 +176,7 @@ Highcharts.chart("container", {
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
   xAxis: {
-    title: { text: "Reaction Time (ms)", style: { color: t.inkSoft, fontSize: "16px" } },
+    title: { text: REACTION, style: { color: t.inkSoft, fontSize: "16px" } },
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     gridLineColor: t.grid,
@@ -193,10 +185,10 @@ Highcharts.chart("container", {
   yAxis: {
     title: { text: null },
     min: -0.5,
-    max: categories.length - 1 + 0.5,
+    max: groups.length - 0.5,
     startOnTick: false,
     endOnTick: false,
-    tickPositions: categories.map((cat) => cat.index),
+    tickPositions: groups.map((_, row) => row),
     gridLineWidth: 0,
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
@@ -204,12 +196,12 @@ Highcharts.chart("container", {
     tickLength: 6,
     labels: {
       style: { color: t.inkSoft, fontSize: "14px" },
-      formatter: function formatCategoryLabel() {
-        return categories[this.value] ? categories[this.value].name : "";
+      formatter: function formatGroupLabel() {
+        return groups[this.value] ?? "";
       },
     },
   },
   legend: { enabled: false },
   plotOptions: { series: { animation: false } },
-  series: [...cloudSeries, ...rainSeries],
+  series,
 });
