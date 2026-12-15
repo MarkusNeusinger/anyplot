@@ -2,49 +2,48 @@ library: chartjs
 language: javascript
 specification_id: funnel-meta-analysis
 created: '2026-06-10T04:01:10Z'
-updated: '2026-06-10T04:23:26Z'
+updated: '2026-12-15T07:23:47Z'
 generated_by: claude-sonnet
-workflow_run: 27251990858
+workflow_run: 49486574058
 issue: 4590
-language_version: 22.22.3
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/funnel-meta-analysis/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/funnel-meta-analysis/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/funnel-meta-analysis/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/funnel-meta-analysis/javascript/chartjs/plot-dark.html
-quality_score: 89
+quality_score: 84
 review:
   strengths:
-  - Complete spec compliance — all five required funnel elements present (study scatter,
-    pooled effect line, funnel CI boundaries, null reference line, inverted y-axis)
-  - 'Elegant use of Chart.js fill: "+1" to fill confidence region between two line
-    datasets'
-  - Legend filter to hide helper _funnel_right dataset is a polished production touch
-  - Inverse-variance weighting computed correctly with pooled value shown in legend
-    label
-  - Theme tokens correctly applied; data colors identical between light and dark renders
+  - Weight-sized markers via a per-point pointRadius array put the precise trials
+    visibly at the top of the funnel
+  - Mixed Chart.js config (line datasets in a scatter chart) draws the pooled line,
+    null line and both funnel limits as real datasets
+  - legend labels.filter hides the helper right-limit series cleanly
+  - Theme tokens threaded through every chrome element; both renders legible
+  - Pooled effect computed by inverse-variance weighting and its value shown in the
+    legend label
   weaknesses:
-  - No marker size variation by study weight — all study points uniformly sized despite
-    the spec mentioning optional sizing by weight or sample size; adding pointRadius
-    proportional to inverse-variance weight would improve both design sophistication
-    and storytelling
-  - No annotations or visual emphasis on asymmetric outlier studies (e.g., logOR ≈
-    −0.05 outside the funnel on the left) to sharpen the publication-bias narrative
-  - 'Top/right border of the chart area still faintly visible — border: { display:
-    false } removes the axis line but the outer chart frame could be suppressed more
-    aggressively for cleaner visual refinement'
+  - 'VQ-03 (both): the legend draws the dashed 95% CI line, the solid pooled-effect
+    line and the dashed null line as hollow circles, so no key entry matches its mark
+    → line samples in the line''s color and dash. Likely cause: legend labels usePointStyle:
+    true applied to every dataset without pointStyle: "line" on the line datasets.'
+  - 'Suggestion: the y axis runs to 0.6 while the funnel ends at 0.52; ending the
+    axis nearer the funnel base would give the data a little more height.'
+  - 'Suggestion: a size key (e.g. two reference circles) would tell the reader that
+    marker size encodes inverse-variance weight.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct anyplot light surface, not pure white
-      Chrome: Title "funnel-meta-analysis · javascript · chartjs · anyplot.ai" in bold dark text, clearly visible. Axis labels "Log Odds Ratio" (x) and "Standard Error" (y) in dark ink, readable at 16px CSS. Tick labels in inkSoft (#4A4A44 equivalent) at 13px CSS, readable. Bottom legend in 14px CSS, readable with usePointStyle icons.
-      Data: 15 study points in brand green #009E73 with ~80% opacity and pageBg border rings. Funnel boundaries in lavender #C475FD dashed lines with soft lavender fill (#C475FD at 15% opacity). Pooled effect vertical line in teal #009E73. Null effect dashed line in inkSoft gray.
-      Legibility verdict: PASS — all text clearly readable against the warm off-white background
+      Background: warm off-white #FAF8F1.
+      Chrome: bold dark title 'funnel-meta-analysis · javascript · chartjs · anyplot.ai' centered; 'Log Odds Ratio' (x, -1.0 to 1.5) and 'Standard Error' (y, inverted 0 at top to 0.6) in dark ink; grey ticks; legend below with 95% Confidence Interval, Pooled effect (0.43), Null effect (0), Studies — the three line entries drawn as hollow circles. All readable.
+      Data: 15 green #009E73 studies, sized by weight (large at SE 0.11-0.16, small at SE > 0.3), one at -0.05 outside the left limit; lavender #C475FD dashed funnel diagonals from the apex at 0.43; solid green pooled line; grey dashed null line at 0. No shading.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct anyplot dark surface, not pure black
-      Chrome: Title text switches to light/off-white, clearly readable. Axis labels and tick labels are light-colored against the dark background. Legend text is readable. No dark-on-dark issues detected.
-      Data: Study points remain #009E73 brand green — identical to light render, confirming data colors are theme-invariant. Funnel fill appears as dark purple (lavender at 15% opacity over dark surface), visually distinct. Funnel dashed boundary lines visible in lavender. Pooled effect teal line and null effect line clearly visible.
-      Legibility verdict: PASS — all text readable, no dark-on-dark failures
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles and legend in light ink, ticks light grey; no dark-on-dark text.
+      Data: study green, funnel lavender and pooled line identical to the light render; null line turns light grey.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 29
@@ -52,54 +51,54 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set; readable in both themes. Minor deduction:
-          14px CSS legend text slightly compact for 3200px output but clearly readable.'
+        comment: Title 22px, axis titles 16px, ticks 13px, legend 14px CSS, all set
+          explicitly and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text or data elements.
+        comment: No text collisions; the largest study marker just touches the right
+          funnel line, which is its data position
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: Study points at pointRadius=9 well-sized for 15 data points. Funnel
-          lines and reference lines clearly visible.
+        passed: false
+        comment: Legend draws the dashed 95% CI line, the pooled-effect line and the
+          null line as hollow circles (usePointStyle), not as line samples matching
+          the marks (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green studies vs. lavender funnel are CVD-distinct. inkSoft null
-          effect line adequate contrast.
+        comment: Green studies vs lavender funnel vs grey dashed null line differ
+          in hue, lightness and dash
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Good proportions; funnel centered in canvas, legend at bottom. Canvas
-          gate passed.
+        comment: Funnel fills the plot area, legend centered below; canvas gate passed
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Log Odds Ratio and Standard Error are descriptive and domain-appropriate.
+        comment: Log Odds Ratio / Standard Error, descriptive
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series uses #009E73 (Imprint slot 1). Funnel uses #C475FD
-          (Imprint slot 2). Theme-adaptive chrome correct. Light bg #FAF8F1, dark
-          bg #1A1A17.'
+        comment: 'Studies and pooled line #009E73, funnel #C475FD (Imprint 2), null
+          line inkSoft; #FAF8F1 / #1A1A17 surfaces'
     design_excellence:
-      score: 12
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -107,24 +106,20 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: Well-configured mixed chart with correct Imprint palette. Reads as
-          a thoughtful implementation but not FiveThirtyEight-level polish. No weight-based
-          marker sizing or annotations.
+        comment: 'Style-guide baseline: tokens, Imprint palette, explicit sizes'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: 'border: { display: false } removes axis borders. Token-based subtle
-          grid. usePointStyle and padding=24 on legend. Clearly above defaults.'
+        passed: false
+        comment: Axis borders off, token grid — the baseline, nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Pooled effect value (0.43) in legend label. Asymmetric scatter visible.
-          Null-effect reference line adds interpretive context. Viewer guided but
-          not actively directed to key insight.
+        passed: false
+        comment: Inverse-variance marker sizing makes the precise studies dominate
+          the top of the funnel, and the pooled value (0.43) sits in its legend label
     spec_compliance:
       score: 15
       max: 15
@@ -134,30 +129,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct funnel meta-analysis chart with inverted y-axis, scatter
-          points, funnel boundaries, and reference lines.
+        comment: Funnel plot with scatter, pooled line, pseudo-CI diagonals, null
+          reference
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Y-axis inverted, vertical pooled-effect line, pseudo 95% CI funnel
-          lines, individual study scatter points, null-effect dashed reference line
-          — all present.
+        comment: Inverted SE axis (C2), pooled line + two symmetric diagonals (C3),
+          dashed null line distinct from pooled line (C4), one point per study sized
+          by weight (C1)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = log odds ratio, Y = standard error (inverted), 15 studies shown,
-          axes cover full data range.
+        comment: Points at their (logOR, SE) values, nothing displaced; funnel limits
+          at pooled ± 1.96·SE
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title matches exact required format. Legend labels: 95% Confidence
-          Interval, Pooled effect (0.43), Null effect (0), Studies.'
+        comment: Title in required format; legend names all four elements in reader
+          text, helper series filtered out
     data_quality:
       score: 15
       max: 15
@@ -167,22 +162,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows study scatter, pooled effect, funnel CI envelope, null reference,
-          and visible funnel asymmetry.
+        comment: Symmetric limits, a lopsided scatter with one study outside the left
+          limit, small studies spread at the bottom
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 15 RCTs comparing drug vs. placebo, log odds ratios and SEs in realistic
-          range. Neutral medical research context.
+        comment: 15 drug-vs-placebo RCTs, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: logOR values 0.15-0.62 realistic for drug efficacy; SE values 0.11-0.45
-          appropriate for RCT sample sizes.
+        comment: logOR -0.05 to 0.62, SE 0.11 to 0.45; pooled 0.43 computed by inverse-variance
+          weighting in code and read off the line; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -192,62 +186,62 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear script: data → computation → canvas mount → chart config.
-          No functions or classes.'
+        comment: Role constants → data → computation → mount → config, top to bottom
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hard-coded deterministic data array; computed values fully deterministic.
+        comment: Hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; uses browser globals as required by harness.
+        comment: Harness globals only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: 'Elegant filter callback to hide helper dataset from legend. fill:
-          +1 for area fill is idiomatic.'
+        comment: Short inverse-variance computation, nothing redundant
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Uses //# anyplot-orientation: landscape directive; no savefig calls;
-          Chart.js 4.x API.'
+        comment: 'Mount-node contract, animation: false, Chart.js 4 API'
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: 'Mixed chart type, fill: +1 between datasets, filter callback for
-          legend, usePointStyle, border: { display: false } — all idiomatic Chart.js
-          v4 patterns.'
+        passed: false
+        comment: Mixed chart (line datasets inside a scatter config) and legend labels.filter
+          to hide the helper series
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: 'fill: +1 fill-between-datasets is a genuinely distinctive Chart.js
-          feature. Mixed scatter/line in single canvas instance. Does not explore
-          custom tooltip formatters or plugin API.'
+        passed: false
+        comment: Per-point pointRadius array driven by inverse-variance weights
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T07:20:18Z'
 impl_tags:
   dependencies: []
   techniques:
-  - custom-legend
+  - layer-composition
+  - hover-tooltips
   - html-export
   patterns:
   - data-generation
-  dataprep: []
+  dataprep:
+  - weighted-average
   styling:
+  - publication-ready
   - alpha-blending

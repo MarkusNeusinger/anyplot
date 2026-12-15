@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: flamegraph-basic
 created: '2026-06-08T20:53:22Z'
-updated: '2026-12-15T07:14:47Z'
+updated: '2026-12-15T07:22:10Z'
 generated_by: claude-sonnet
-workflow_run: 49485227714
+workflow_run: 49486408730
 issue: 4665
 language_version: 22.23.5
 library_version: 4.6.1
@@ -12,82 +12,77 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/flamegrap
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/flamegraph-basic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/flamegraph-basic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/flamegraph-basic/javascript/chartjs/plot-dark.html
-quality_score: 80
+quality_score: 85
 review:
   strengths:
   - 'Chart.js draws every frame itself: one floating-bar dataset per frame with [start,
     end] data and grouped: false, so frames share their depth row on a category y
     axis (reverse: true puts the root at the bottom)'
-  - Inclusive frame widths are computed from the semicolon stack paths, each callee
-    sits on its caller within the caller's width, and the parent's own samples stay
+  - Inclusive frame widths are computed from the semicolon stack paths; each callee
+    sits on its caller within the caller's width and the parent's own samples stay
     as leftover width
   - In-bar labels read each bar's geometry via getProps and truncate with an ellipsis,
     skipping frames under 60 px, so no label spills past its bar
-  - 'Explicit text color per fill (#1A1A17 on amber/ochre, #FFFDF6 on matte red) keeps
-    labels readable in both themes; pageBg hairlines separate siblings'
+  - Warm fills vary per function name through a small hash, so neighbours differ in
+    hue without the color carrying any metric; explicit text color per fill keeps
+    labels readable in both themes
   - Subtitle states that horizontal order is arbitrary, not temporal
   weaknesses:
-  - 'VQ-01 (both): x-axis tick labels at 12 px read small beside the 14 px axis titles,
-    below the Chart.js prompt''s 14 px tick reference → 14 px (+2 px). Likely cause:
-    scales.x.ticks.font.size = 12.'
-  - 'SC-01 (both): frames are colored by a three-tier self-time threshold (matte red
-    for self > 24, ochre for > 10) so the hottest frames (executeQuery, compileTemplate,
-    resampleImg) stand out as highlights, which the -basic variant excludes (''no
-    highlighted frames or hot path'') → warm colors that carry no derived metric (for
-    example a warm hue varied per function name), and drop ''color = self-time tier''
-    from the subtitle. Likely cause: colorFor(f.self), lines 97–100.'
   - 'Suggestion: enable the Chart.js tooltip (frame name and inclusive samples) so
     truncated names like ''dbFe…'' and the unlabeled narrow frames can be read in
     the HTML view.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title 'flamegraph-basic · javascript · chartjs · anyplot.ai' bold dark ink; italic ink-soft subtitle; y title 'Call stack depth (root → leaf)' rotated, y ticks hidden; x title 'Samples', ticks 0–500 and 554 in ink-soft at 12 px; subtle vertical grid. All readable.
-      Data: 7 depth rows of floating bars, 'main' full width at the bottom, splitting into runServer/backgroundJobs and up to ragged leaf towers. Fills: amber #DDCC77 (self ≤10), ochre #BD8233 (≤24), matte red #AE3030 (>24: executeQuery, compileTemplate, resampleImg). 1 px page-colored hairlines between siblings. Dark bold labels inside wide bars, light text on red, ellipsis truncation ('dbFe…', 'compil…', 'resam…'). No brand green: the spec asks for a warm palette.
+      Chrome: bold dark title 'flamegraph-basic · javascript · chartjs · anyplot.ai'; italic ink-soft subtitle 'Simulated CPU profile · bar width = samples · horizontal order is arbitrary, not temporal'; rotated y title 'Call stack depth (root → leaf)' with depth ticks hidden; x title 'Samples' with ticks 0-500 and 554 at 14 px; subtle vertical grid. All readable.
+      Data: 7 depth rows of floating bars, 'main' full width at the bottom, splitting into runServer/backgroundJobs and up to ragged leaf towers. Fills vary per function name across pale amber #DDCC77, ochre #BD8233 and matte red #AE3030 (main, queryDB, renderTemplate, executeQuery, dbFetch are red) with no metric meaning; 1 px page-colored hairlines between siblings. Dark bold names on amber/ochre, light names on red, ellipsis truncation ('dbFe…', 'compil…', 'resam…'). No brand green: the spec asks for a warm palette.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, subtitle, axis titles and x ticks in light ink, all readable; no dark-on-dark text. Grid subtle.
-      Data: bar fills and in-bar text colors identical to the light render; the hairline separators now take the dark page color and read as thin dark seams.
+      Data: bar fills and in-bar text colors identical to the light render; the hairline separators take the dark page color and read as thin dark seams.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: Title, axis titles and in-bar labels readable in both themes; x tick
-          labels at 12 px sit below the 14 px tick reference (defect line)
+        passed: true
+        comment: Title 22 px, subtitle and axis titles 14 px, tick labels 14 px, in-bar
+          labels 600 14 px; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: In-bar labels truncate with an ellipsis and are skipped below 60
-          px; no collisions
+        comment: In-bar labels truncate with an ellipsis and are skipped under 60
+          px; no text collides with text or other bars
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Every frame visible, pageBg hairlines separate siblings in both themes
+        comment: All 54 frames visible, page-colored 1 px hairlines separate siblings
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Warm hues differ strongly in lightness; no red-green signal
+        comment: Pale amber, ochre and matte red differ strongly in lightness; no
+          red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 landscape, plot fills the canvas, nothing cut off
+        comment: 3200x1800 landscape, the flame graph fills the plot area, nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -100,9 +95,9 @@ review:
         max: 2
         passed: true
         comment: 'Warm Imprint anchors #DDCC77/#BD8233/#AE3030 as the Notes ask; backgrounds
-          #FAF8F1 / #1A1A17; data colors identical across themes'
+          #FAF8F1 / #1A1A17; fills identical across themes'
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -110,53 +105,55 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: Style-guide baseline; the self-time color tiers are an excluded addition
-          and earn nothing
+        comment: Style-guide typography and the warm Imprint anchors, with per-fill
+          text colors that keep labels readable; nothing beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Hidden y ticks and hairline separators meet the baseline, nothing
-          beyond
+        comment: 'Beyond the baseline: depth tick labels hidden because the stacking
+          and axis title carry depth, and in-bar names measured and ellipsis-truncated
+          to their own bar'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: The red hot-frame focal point is the variant-excluded highlight;
-          no credit
+        comment: No focal point chosen; correct for the basic variant, which excludes
+          highlighted frames
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 3
+        score: 5
         max: 5
-        passed: false
-        comment: Correct flame graph, but color encodes a derived self-time tier that
-          highlights hot frames, which the -basic variant excludes (defect line)
+        passed: true
+        comment: Correct flame graph; color varies by function name and carries no
+          metric, so no highlight layer
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Root at bottom, callees on callers within their width, widths proportional,
-          adjacent siblings, warm palette, in-bar labels where they fit
+        comment: Root at bottom, callees on their callers within their width, widths
+          proportional, siblings adjacent with hairlines, warm palette, in-bar names
+          where they fit (C1-C4)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Depth on y, inclusive samples on x from 0 to 554; frames at their
-          values
+        comment: Depth on y, inclusive samples on x from 0 to 554; every frame at
+          its [start, end]
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title exact; no legend needed, names are in the bars
+        comment: Mandated title exact; no legend needed, names sit in the bars
     data_quality:
       score: 15
       max: 15
@@ -166,20 +163,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 54 frames over 7 depths, wide and narrow frames, ragged towers
+        comment: 54 frames over 7 depths, wide and narrow frames, ragged towers and
+          flat stretches
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Web API request handler plus background jobs, neutral and plausible
+        comment: Web API request handler plus background jobs with plausible function
+          names; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Self samples 1–92, total 554; inclusive widths sum correctly (checked
-          main = 554 on the axis). No Check values in the Notes
+        comment: Self samples 1-92, total 554; checked that main spans the full 554
+          on the axis and that each child sits inside its parent. No Check values
+          in the Notes
     code_quality:
       score: 10
       max: 10
@@ -189,7 +189,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Reads top to bottom: data rows, frame layout loop, colorFor helper,
+        comment: 'Reads top to bottom: data rows, frame-layout loop, color helper,
           label plugin, chart'
       - id: CQ-02
         name: Reproducibility
@@ -208,7 +208,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity
+        comment: Appropriate complexity for the layout; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -216,37 +216,38 @@ review:
         passed: true
         comment: 'Mount-node contract, animation: false, Chart.js 4 API'
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: false
-        comment: Chart.js draws every frame as a floating bar [start, end] on a category
-          y axis with indexAxis 'y'
+        comment: 'Floating-bar data ([start, end]) with indexAxis ''y'', grouped:
+          false and categoryPercentage 1 so all frames share their depth row: the
+          library''s own idiom for range bars'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: 'Floating-bar data ([start, end] pairs) with grouped: false so frames
-          share a depth row; plugin reads bar elements via getProps for label placement'
+        comment: Inline plugin reads each bar element's geometry through getProps
+          to place and truncate labels; custom per-dataset textColor option
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T07:11:21Z'
+  rendered_at: '2026-12-15T07:19:00Z'
 impl_tags:
   dependencies: []
   techniques:
-  - patches
-  - manual-ticks
+  - annotations
   - html-export
   patterns:
   - data-generation
+  - iteration-over-groups
   dataprep:
-  - cumulative-sum
+  - groupby-aggregation
   styling:
   - minimal-chrome
-  - publication-ready
+  - edge-highlighting

@@ -1,61 +1,67 @@
 // anyplot.ai
 // gantt-basic: Basic Gantt Chart
-// Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: 92/100 | Created: 2026-09-05
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// A software-release schedule. Chart.js ships no date-scale adapter in this
-// runtime, so dates are converted to day offsets from PROJECT_START and the
-// linear x-axis ticks are formatted back into calendar dates.
-const PROJECT_START = new Date(Date.UTC(2026, 0, 5)); // 2026-01-05
-const REFERENCE_DATE = new Date(Date.UTC(2026, 2, 2)); // "current date" marker
+// Columns: set these to your data's column names
+const TASK = "Task"; // role: task
+const START = "Start"; // role: start
+const END = "End"; // role: end
+const CATEGORY = "Category"; // role: category
 
-const dayOffset = (date) => Math.round((date - PROJECT_START) / 86400000);
+// Current-date marker (ISO date)
+const TODAY = "2026-03-02";
 
-const CATEGORIES = ["Planning", "Design", "Development", "Testing", "Launch"];
+// Data: replace this block with your own records, one object per row
+const data = [
+  { [TASK]: "Requirements Gathering", [START]: "2026-01-05", [END]: "2026-01-16", [CATEGORY]: "Planning" },
+  { [TASK]: "Stakeholder Review", [START]: "2026-01-12", [END]: "2026-01-19", [CATEGORY]: "Planning" },
+  { [TASK]: "Wireframes", [START]: "2026-01-19", [END]: "2026-02-02", [CATEGORY]: "Design" },
+  { [TASK]: "UI Design", [START]: "2026-01-26", [END]: "2026-02-13", [CATEGORY]: "Design" },
+  { [TASK]: "Design Review", [START]: "2026-02-09", [END]: "2026-02-16", [CATEGORY]: "Design" },
+  { [TASK]: "Backend API", [START]: "2026-02-16", [END]: "2026-03-20", [CATEGORY]: "Development" },
+  { [TASK]: "Frontend Build", [START]: "2026-02-23", [END]: "2026-03-27", [CATEGORY]: "Development" },
+  { [TASK]: "Integration", [START]: "2026-03-20", [END]: "2026-04-03", [CATEGORY]: "Development" },
+  { [TASK]: "QA Testing", [START]: "2026-04-03", [END]: "2026-04-17", [CATEGORY]: "Testing" },
+  { [TASK]: "Bug Fixes", [START]: "2026-04-10", [END]: "2026-04-21", [CATEGORY]: "Testing" },
+  { [TASK]: "Launch Prep", [START]: "2026-04-21", [END]: "2026-04-28", [CATEGORY]: "Launch" },
+  { [TASK]: "Go Live", [START]: "2026-04-28", [END]: "2026-05-01", [CATEGORY]: "Launch" },
+];
 
-const tasks = [
-  { task: "Requirements Gathering", start: Date.UTC(2026, 0, 5), end: Date.UTC(2026, 0, 16), category: "Planning" },
-  { task: "Stakeholder Review", start: Date.UTC(2026, 0, 12), end: Date.UTC(2026, 0, 19), category: "Planning" },
-  { task: "Wireframes", start: Date.UTC(2026, 0, 19), end: Date.UTC(2026, 1, 2), category: "Design" },
-  { task: "UI Design", start: Date.UTC(2026, 0, 26), end: Date.UTC(2026, 1, 13), category: "Design" },
-  { task: "Design Review", start: Date.UTC(2026, 1, 9), end: Date.UTC(2026, 1, 16), category: "Design" },
-  { task: "Backend API", start: Date.UTC(2026, 1, 16), end: Date.UTC(2026, 2, 20), category: "Development" },
-  { task: "Frontend Build", start: Date.UTC(2026, 1, 23), end: Date.UTC(2026, 2, 27), category: "Development" },
-  { task: "Integration", start: Date.UTC(2026, 2, 20), end: Date.UTC(2026, 3, 3), category: "Development" },
-  { task: "QA Testing", start: Date.UTC(2026, 3, 3), end: Date.UTC(2026, 3, 17), category: "Testing" },
-  { task: "Bug Fixes", start: Date.UTC(2026, 3, 10), end: Date.UTC(2026, 3, 21), category: "Testing" },
-  { task: "Launch Prep", start: Date.UTC(2026, 3, 21), end: Date.UTC(2026, 3, 28), category: "Launch" },
-  { task: "Go Live", start: Date.UTC(2026, 3, 28), end: Date.UTC(2026, 4, 1), category: "Launch" },
-].map((row) => ({ ...row, start: dayOffset(new Date(row.start)), end: dayOffset(new Date(row.end)) }));
+// Plot: reads only data and the constants above.
+// Chart.js has no date adapter here, so dates become day offsets on a linear
+// axis and the tick callback writes them back as UTC calendar dates.
+const DAY_MS = 86400000;
+const toMs = (iso) => new Date(iso).getTime();
+const origin = Math.min(...data.map((d) => toMs(d[START])));
+const dayOffset = (iso) => Math.round((toMs(iso) - origin) / DAY_MS);
 
-const totalDays = Math.max(...tasks.map((row) => row.end)) + 5;
-const todayOffset = dayOffset(REFERENCE_DATE);
-const isActive = (row) => row.start <= todayOffset && todayOffset <= row.end;
+const categories = [...new Set(data.map((d) => d[CATEGORY]))];
+const todayOffset = dayOffset(TODAY);
+const lastDay = Math.max(...data.map((d) => dayOffset(d[END])));
+const durations = data.map((d) => dayOffset(d[END]) - dayOffset(d[START]));
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-function formatDayOffset(offset) {
-  const d = new Date(PROJECT_START.getTime() + Math.round(offset) * 86400000);
+const formatDay = (offset) => {
+  const d = new Date(origin + Math.round(offset) * DAY_MS);
   return `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}`;
-}
+};
+const timelineTitle = `Timeline (${new Date(origin).getUTCFullYear()})`;
 
-// --- Mount -------------------------------------------------------------------
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Chart -------------------------------------------------------------------
-// Subtle alternating row bands (drawn behind the grid/bars) to make it easier
-// to trace a task row across the full timeline width.
+// Subtle alternating row bands behind the bars, to trace a row across the timeline.
 const rowBandPlugin = {
   id: "rowBands",
   beforeDraw(chart) {
     const { ctx, chartArea, scales } = chart;
-    const rowHeight = chartArea.height / tasks.length;
+    const rowHeight = chartArea.height / data.length;
     ctx.save();
     ctx.fillStyle = t.elevatedBg;
-    tasks.forEach((_, i) => {
+    data.forEach((_, i) => {
       if (i % 2 !== 0) return;
       const center = scales.y.getPixelForValue(i);
       ctx.fillRect(chartArea.left, center - rowHeight / 2, chartArea.width, rowHeight);
@@ -64,21 +70,17 @@ const rowBandPlugin = {
   },
 };
 
-// Compact "Nd" duration labels next to each bar, with in-progress tasks
-// (those straddling REFERENCE_DATE) called out as the chart's focal point.
+// Compact "Nd" duration label beside each bar.
 const durationLabelPlugin = {
   id: "durationLabels",
   afterDatasetsDraw(chart) {
     const { ctx, chartArea } = chart;
-    const meta = chart.getDatasetMeta(0);
     ctx.save();
     ctx.textBaseline = "middle";
-    meta.data.forEach((bar, i) => {
-      const row = tasks[i];
-      const active = isActive(row);
-      const label = `${row.end - row.start}d${active ? " · in progress" : ""}`;
-      ctx.font = `${active ? "bold " : ""}11px -apple-system, BlinkMacSystemFont, sans-serif`;
-      ctx.fillStyle = active ? t.ink : t.inkSoft;
+    ctx.font = "13px -apple-system, BlinkMacSystemFont, sans-serif";
+    ctx.fillStyle = t.inkSoft;
+    chart.getDatasetMeta(0).data.forEach((bar, i) => {
+      const label = `${durations[i]}d`;
       const labelWidth = ctx.measureText(label).width;
       if (bar.x + 6 + labelWidth <= chartArea.right) {
         ctx.textAlign = "left";
@@ -92,13 +94,12 @@ const durationLabelPlugin = {
   },
 };
 
-// A dashed reference line marks REFERENCE_DATE using the theme's ink color
-// (the "neutral" semantic anchor — reference lines share the text/grid hue).
+// Dashed current-date line in the theme's ink color.
 const referenceLinePlugin = {
   id: "referenceLine",
   afterDraw(chart) {
     const { x: xScale, y: yScale } = chart.scales;
-    const refX = xScale.getPixelForValue(dayOffset(REFERENCE_DATE));
+    const refX = xScale.getPixelForValue(todayOffset);
     if (refX < xScale.left || refX > xScale.right) return;
     const { ctx } = chart;
     ctx.save();
@@ -122,14 +123,13 @@ const referenceLinePlugin = {
 new Chart(canvas, {
   type: "bar",
   data: {
-    labels: tasks.map((row) => row.task),
+    labels: data.map((d) => d[TASK]),
     datasets: [
       {
         label: "Tasks",
-        data: tasks.map((row) => [row.start, row.end]),
-        backgroundColor: tasks.map((row) => t.palette[CATEGORIES.indexOf(row.category) % t.palette.length]),
-        borderColor: tasks.map(() => t.ink),
-        borderWidth: tasks.map((row) => (isActive(row) ? 3 : 0)),
+        data: data.map((d) => [dayOffset(d[START]), dayOffset(d[END])]),
+        backgroundColor: data.map((d) => t.palette[categories.indexOf(d[CATEGORY])]),
+        borderWidth: 0,
         borderRadius: 4,
         borderSkipped: false,
         barPercentage: 0.6,
@@ -155,11 +155,12 @@ new Chart(canvas, {
           color: t.ink,
           font: { size: 16 },
           generateLabels: () =>
-            CATEGORIES.map((category, i) => ({
+            categories.map((category, i) => ({
               text: category,
-              fillStyle: t.palette[i % t.palette.length],
-              strokeStyle: t.palette[i % t.palette.length],
+              fillStyle: t.palette[i],
+              strokeStyle: t.palette[i],
               lineWidth: 0,
+              fontColor: t.ink,
             })),
         },
         onClick: () => {},
@@ -170,15 +171,15 @@ new Chart(canvas, {
       x: {
         type: "linear",
         min: 0,
-        max: totalDays,
+        max: lastDay + 5,
         ticks: {
           stepSize: 14,
           color: t.inkSoft,
           font: { size: 14 },
-          callback: formatDayOffset,
+          callback: formatDay,
         },
         grid: { color: t.grid },
-        title: { display: true, text: "Timeline (2026)", color: t.ink, font: { size: 16 } },
+        title: { display: true, text: timelineTitle, color: t.ink, font: { size: 16 } },
       },
       y: {
         ticks: { color: t.inkSoft, font: { size: 15 } },
