@@ -6,54 +6,53 @@
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
+// Columns: set these to your data's column names
+const TIME = "Time (s)"; // role: time
+const AMPLITUDE = "Amplitude (normalized)"; // role: amplitude
+
+// Data: replace this block with your own samples, one object per row
 // Simulated spoken utterance: syllable amplitude envelope * multi-harmonic
 // voice carrier, with fixed-seed jitter for a natural, non-synthetic texture.
-let seed = 42;
-function lcgRandom() {
-  seed = (seed * 1664525 + 1013904223) >>> 0;
-  return seed / 4294967296;
-}
-
-const sampleRate = 8000; // Hz
-const durationSeconds = 1.5;
-const sampleCount = Math.round(sampleRate * durationSeconds); // 12,000 samples
-
-const f0 = 180; // fundamental (voice pitch), Hz
-const syllables = [
-  { start: 0.05, end: 0.35, peak: 0.85 },
-  { start: 0.42, end: 0.68, peak: 0.65 },
-  { start: 0.78, end: 1.02, peak: 0.95 },
-  { start: 1.12, end: 1.42, peak: 0.55 },
-];
-
-function syllableEnvelope(time) {
-  let envelope = 0;
-  for (const syllable of syllables) {
-    if (time >= syllable.start && time <= syllable.end) {
-      const phase = (time - syllable.start) / (syllable.end - syllable.start);
-      const shape = Math.sin(Math.PI * phase) ** 1.5; // smooth rise/fall
-      envelope = Math.max(envelope, shape * syllable.peak);
+const data = (() => {
+  let seed = 42;
+  const random = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  const sampleRate = 8000; // Hz
+  const sampleCount = Math.round(sampleRate * 1.5); // 12,000 samples
+  const f0 = 180; // fundamental (voice pitch), Hz
+  const syllables = [
+    { start: 0.05, end: 0.35, peak: 0.85 },
+    { start: 0.42, end: 0.68, peak: 0.65 },
+    { start: 0.78, end: 1.02, peak: 0.95 },
+    { start: 1.12, end: 1.42, peak: 0.55 },
+  ];
+  const rows = [];
+  for (let i = 0; i < sampleCount; i++) {
+    const time = i / sampleRate;
+    let envelope = 0;
+    for (const s of syllables) {
+      if (time >= s.start && time <= s.end) {
+        const shape = Math.sin((Math.PI * (time - s.start)) / (s.end - s.start)) ** 1.5;
+        envelope = Math.max(envelope, shape * s.peak);
+      }
     }
+    const carrier =
+      Math.sin(2 * Math.PI * f0 * time) +
+      0.5 * Math.sin(2 * Math.PI * f0 * 2 * time) +
+      0.25 * Math.sin(2 * Math.PI * f0 * 3 * time);
+    const jitter = (random() - 0.5) * 0.08;
+    rows.push({ [TIME]: time, [AMPLITUDE]: Math.max(-1, Math.min(1, envelope * (carrier / 1.75 + jitter))) });
   }
-  return envelope;
-}
+  return rows;
+})();
 
-const rawAmplitude = new Float32Array(sampleCount);
-for (let i = 0; i < sampleCount; i++) {
-  const time = i / sampleRate;
-  const envelope = syllableEnvelope(time);
-  const carrier =
-    Math.sin(2 * Math.PI * f0 * time) +
-    0.5 * Math.sin(2 * Math.PI * f0 * 2 * time) +
-    0.25 * Math.sin(2 * Math.PI * f0 * 3 * time);
-  const jitter = (lcgRandom() - 0.5) * 0.08;
-  rawAmplitude[i] = Math.max(-1, Math.min(1, envelope * (carrier / 1.75 + jitter)));
-}
-
-// --- Min/max envelope downsampling (avoids aliasing at this zoom level) ----
-const bucketCount = 900;
-const samplesPerBucket = sampleCount / bucketCount;
+// Plot: reads only data and the constants above
+// Min/max envelope: each bucket keeps its lowest and highest sample, so no peak is lost
+const samples = data.filter((d) => d[TIME] != null && d[AMPLITUDE] != null);
+const bucketCount = Math.min(900, samples.length);
+const samplesPerBucket = samples.length / bucketCount;
 const envelopeData = [];
 for (let bucket = 0; bucket < bucketCount; bucket++) {
   const startIdx = Math.floor(bucket * samplesPerBucket);
@@ -61,16 +60,19 @@ for (let bucket = 0; bucket < bucketCount; bucket++) {
   let bucketMin = Infinity;
   let bucketMax = -Infinity;
   for (let i = startIdx; i < endIdx; i++) {
-    const value = rawAmplitude[i];
+    const value = samples[i][AMPLITUDE];
     if (value < bucketMin) bucketMin = value;
     if (value > bucketMax) bucketMax = value;
   }
-  const bucketTime = startIdx / sampleRate;
+  const bucketTime = samples[startIdx][TIME];
   envelopeData.push([bucketTime, bucketMax], [bucketTime, bucketMin]);
 }
+const times = samples.map((d) => d[TIME]);
+const timeMin = Math.floor(Math.min(...times) * 10) / 10;
+const timeMax = Math.ceil(Math.max(...times) * 10) / 10;
 
-// --- Chart -------------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "area",
     backgroundColor: "transparent",
@@ -84,7 +86,7 @@ Highcharts.chart("container", {
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
   xAxis: {
-    title: { text: "Time (s)", style: { color: t.inkSoft, fontSize: "16px" } },
+    title: { text: TIME, style: { color: t.inkSoft, fontSize: "16px" } },
     labels: {
       style: { color: t.inkSoft, fontSize: "14px" },
       formatter() {
@@ -94,14 +96,11 @@ Highcharts.chart("container", {
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     gridLineColor: t.grid,
-    min: 0,
-    max: durationSeconds,
+    min: timeMin,
+    max: timeMax,
   },
   yAxis: {
-    title: {
-      text: "Amplitude (normalized)",
-      style: { color: t.inkSoft, fontSize: "16px" },
-    },
+    title: { text: AMPLITUDE, style: { color: t.inkSoft, fontSize: "16px" } },
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
     gridLineColor: t.grid,
     min: -1,
@@ -130,5 +129,5 @@ Highcharts.chart("container", {
       states: { hover: { lineWidthPlus: 0, halo: { size: 0 } } },
     },
   },
-  series: [{ name: "Amplitude", data: envelopeData, color: t.palette[0] }],
+  series: [{ name: AMPLITUDE, data: envelopeData, color: t.palette[0] }],
 });
