@@ -2,105 +2,111 @@ library: highcharts
 language: javascript
 specification_id: spc-xbar-r
 created: '2026-06-20T13:10:31Z'
-updated: '2026-06-20T13:37:04Z'
+updated: '2026-12-15T03:00:14Z'
 generated_by: claude-sonnet
-workflow_run: 27871790805
+workflow_run: 49450525798
 issue: 4551
-language_version: 22.22.3
-library_version: 12.6.0
+language_version: 22.23.5
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/spc-xbar-r/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/spc-xbar-r/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/spc-xbar-r/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/spc-xbar-r/javascript/highcharts/plot-dark.html
-quality_score: 87
+quality_score: 84
 review:
   strengths:
-  - 'Perfect spec compliance: all SPC elements correctly implemented with standard
-    constants for n=5 (A2=0.577, D3=0, D4=2.115)'
-  - 'Realistic injected OOC scenarios demonstrating the chart''s detection capability:
-    process drift (samples 10-12), isolated spike (sample 20), variability event (sample
-    25)'
-  - 'Correct semantic color usage: amber (#DDCC77) for warning limits, matte red (#AE3030)
-    for control limits and OOC points per Imprint anchors'
-  - Fully deterministic via LCG seed=42 plus Box-Muller for exact reproducibility
-    across runs
-  - 'Idiomatic Highcharts: per-point marker overrides for OOC highlighting, stacked
-    Y-axis panels with top/height, animation disabled for clean static capture'
+  - Two y-axis panes on one category x-axis via yAxis top/height give the stacked
+    X-bar/R pair with every sample aligned across panels
+  - Per-point marker objects enlarge and recolor out-of-control points, which show
+    the drift run (10-12), spike (20) and variability event (25)
+  - Line weight hierarchy keeps data, center line, control limits and warning limits
+    distinct; amber and red Imprint anchors used semantically
+  - Limits computed from the data with standard n=5 constants (A2=0.577, D3=0, D4=2.115);
+    seeded LCG makes it reproducible
   weaknesses:
-  - 'Palette order violation: X-bar data line (first series in legend) uses palette[2]
-    (blue #4467A3) instead of palette[0] (#009E73 brand green) — fix by swapping colors
-    so X-bar uses t.palette[0] and center line uses t.palette[2]'
-  - Warning limit lines at lineWidth=1 are slightly under-weighted; increase to 1.5
-    for better visibility in both renders while keeping them subordinate to UCL/LCL
-    lines at 1.5
+  - 'VQ-05 (both): an empty band of about 90 CSS px sits between the subtitle and
+    the top panel, and the R axis is padded below 0.00 into empty space → start the
+    top pane right under the subtitle and end the R axis at 0. Likely cause: chart.marginTop
+    80 plus yAxis[0].top ''7%'', and no startOnTick:false / minPadding:0 on the R
+    axis.'
+  - 'SC-02 (both): the R chart has no LCL line although the spec asks for dashed UCL
+    and LCL in each panel; rLCL is computed (0 for n=5) but never drawn → draw it
+    as a dashed red line at D3·R̄ on the R axis. Likely cause: no aux() series for
+    rLCL.'
+  - 'SC-04 (both): the enlarged red out-of-control markers have no legend key or direct
+    label → add a legend entry for them. Likely cause: OOC styling only in per-point
+    markers, no keyed series.'
+  - 'Suggestion: label the UCL, CL and LCL values directly at the right end of each
+    line so the limits read without the legend.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct light theme surface
-      Chrome: Title "spc-xbar-r · javascript · highcharts · anyplot.ai" in dark ink, fully readable. Subtitle "Shaft Diameter (mm) — CNC Machining Process | 28 Subgroups, n=5" in inkSoft. All axis labels and tick labels readable in dark text. Legend at bottom fully legible.
-      Data: Two-panel layout. Top (X-bar): blue (#4467A3) data line, green (#009E73) center line, red dashed UCL/LCL, amber dashed warning limits, 4 red OOC circles (samples 10-12, 20, 25). Bottom (R): blue data line, green center, red dashed UCL, amber warning, 1 red OOC circle (sample 25).
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'spc-xbar-r · javascript · highcharts · anyplot.ai' in dark ink, subtitle 'Shaft diameter (mm), CNC machining process | 28 subgroups, n=5', axis titles 'Subgroup mean (mm)', 'Subgroup range (mm)', 'Sample number', 2-decimal y ticks, x ticks every second sample, legend at the bottom; all readable.
+      Data: two stacked panels on one sample axis; brand green #009E73 data lines with radius-4 markers, Imprint blue solid center lines (3px), red #AE3030 dashed UCL/LCL, amber #DDCC77 short-dash warning lines, visible and subordinate. Red enlarged OOC markers at samples 10, 11, 12, 20, 25 (X-bar) and 25 (R). No LCL line on the R panel; empty band above the top panel.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct dark theme surface
-      Chrome: Title and subtitle rendered in light text (~#F0EFE8) and clearly readable. Axis labels and tick labels in inkSoft (~#B8B7B0), all visible against dark background. No dark-on-dark failures detected. Grid lines subtle and appropriate.
-      Data: Colors identical to light render — brand green center lines, blue data lines, red OOC markers, amber warning lines. Data colors theme-invariant as required.
+      Background: warm near-black #1A1A17.
+      Chrome: title, subtitle, axis titles, ticks and legend in light ink, all readable; no dark-on-dark. Gridlines subtle.
+      Data: identical data colors to the light render; brand green stays visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set (title 22px, labels 14px, ticks 13px).
-          Both themes legible. Minor: ticks 1px below 14px guideline.'
+        comment: Title 22px, axis titles 16px, ticks/legend 14px per the library sizing
+          guide; all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text-text or text-data collisions in either render.
+        comment: No text collisions; data line and limit lines cross only where the
+          data does
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: OOC markers radius=8 excellent, normal radius=4 appropriate for 28
-          pts. Warning lines at lineWidth=1 slightly thin.
+        comment: 28 points with radius-4 markers, OOC markers radius 8; amber warning
+          lines at 1.5px visible on both surfaces yet subordinate
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Redundant encoding via dash style, marker size, line weight. No red-green
-          sole encoding.
+        comment: OOC signal carried by marker size as well as red; limits by dash
+          pattern; CVD-safe
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Two panels fill ~75% vertical canvas. Balanced margins. No overflow
-          or clipping.
+        comment: Empty band of about 90 CSS px between subtitle and the top panel,
+          and the R axis padded below 0.00 (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'All axes labeled with units: X-bar (mm), Range (mm), Sample Number.
-          Subtitle provides domain context.'
+        comment: 'Axis titles name the quantity with units: Subgroup mean (mm), Subgroup
+          range (mm), Sample number'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Background and chrome correct. Semantic red/amber anchors used correctly.
-          Issue: X-bar data line (first series) uses palette[2] blue instead of palette[0]
-          brand green.'
+        passed: true
+        comment: 'Data line #009E73 brand green, center line Imprint blue, red #AE3030
+          and amber #DDCC77 anchors used semantically; backgrounds correct in both
+          themes'
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -108,24 +114,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above default: semantic colors, marker differentiation for OOC,
-          informative subtitle. Not quite publication-ready.'
+        comment: 'Clear weight hierarchy: data 2px, center 3px solid, limits 1.5px
+          dashed, warnings 1.5px short-dash in amber; context subtitle'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: No vertical grid, subtle horizontal grids, no legend box, hover artifacts
-          prevented. Good refinement.
+        comment: No vertical grid, single shared legend for both panes, x labels stepped
+          to every second sample
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Visual hierarchy via line weights, OOC focal points, injected failure
-          scenarios tell coherent process story.
+        comment: Signals tie to the limits through one shared red, so the eye goes
+          from the red dashed limit to the red markers beyond it
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -133,26 +139,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: X-bar top, R chart bottom, vertically stacked, shared x-axis.
+        comment: X-bar/R stacked control chart pair on one shared sample axis
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: UCL/LCL dashed, center solid, OOC highlighted, warning limits, 4+
-          OOC points, correct constants.
+        comment: All features present except a drawn LCL on the R chart (defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'X-axis: sample numbers. Y-axis 0: X-bar mm. Y-axis 1: Range mm.'
+        comment: Each point at its sample and value; limits computed from data with
+          A2, D3, D4; R axis from zero
       - id: SC-04
         name: Title & Legend
-        score: 3
+        score: 2
         max: 3
         passed: true
-        comment: Title exact required format. Legend labels descriptive and accurate.
+        comment: Title in required format; red out-of-control markers have no legend
+          key (defect line)
     data_quality:
       score: 15
       max: 15
@@ -162,22 +169,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Both charts, all control lines, multiple OOC types (drift, spike,
-          variability).
+        comment: Drift run, isolated spike, and a variability event in the R chart;
+          both panels with signals
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: CNC machining shaft diameters, n=5 subgroups. Neutral manufacturing
-          context.
+        comment: CNC shaft diameters in subgroups of 5, neutral manufacturing context
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 28 subgroups (within 20-50 spec), n=5, realistic mm values, correct
-          SPC constants.
+        comment: Means around 25.00 mm, ranges 0.05-0.34 mm, A2=0.577, D4=2.115 for
+          n=5; X-bar limits read about 24.955/25.125 from the computation
     code_quality:
       score: 10
       max: 10
@@ -187,34 +193,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Minimal helpers (lcgRand, randN, fix3, flat), clean main flow.
+        comment: Role constants, data block, plot block top to bottom; small points()/aux()
+          helpers above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic LCG seed=42 with Box-Muller. No Math.random().
+        comment: Seeded LCG plus polar Box-Muller
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; Highcharts is global. Only ANYPLOT_TOKENS used.
+        comment: No imports; only tokens and Highcharts global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity. No fake UI. Clean structure.
+        comment: aux() helper replaces repeated series literals; compact
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct Highcharts API, no explicit dimensions, animation disabled,
-          landscape orientation declared.
+        comment: Highcharts.chart('container'), animation disabled, no explicit size
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -222,24 +228,30 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Multiple Y-axis with top/height, per-point marker overrides, enableMouseTracking:
-          false, hover artifact prevention.'
+        comment: Two y-axis panes via top/height on one x-axis, per-point marker objects,
+          legendIndex ordering
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Per-point marker customization and stacked panel via yAxis top/height
-          are genuinely Highcharts-specific.
+        passed: false
+        comment: Multi-pane yAxis layout and per-point marker overrides are Highcharts
+          idioms
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  rendered_at: '2026-12-15T02:56:41Z'
 impl_tags:
   dependencies: []
   techniques:
-  - subplots
-  - html-export
+  - multi-panel
+  - shared-axis
+  - reference-lines
+  - highlighting
   patterns:
   - data-generation
-  - iteration-over-groups
+  - helper-function
   dataprep:
-  - control-limits
-  styling: []
+  - statistical-process-control
+  styling:
+  - semantic-colors
