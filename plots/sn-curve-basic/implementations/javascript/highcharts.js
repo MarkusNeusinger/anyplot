@@ -1,12 +1,22 @@
 // anyplot.ai
 // sn-curve-basic: S-N Curve (Wöhler Curve)
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 91/100 | Created: 2026-09-02
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Fixed-seed LCG — the browser has no seeded RNG.
+// Constants: material properties of the steel alloy, in MPa
+const ULTIMATE_STRENGTH = 620;
+const YIELD_STRENGTH = 415;
+const ENDURANCE_LIMIT = 180; // asymptote for infinite life
+const RUNOUT_CYCLES = 2e7; // test termination: specimens that reach it did not fail
+
+// Columns: set these to your data's column names
+const CYCLES = "Cycles to Failure (N)"; // role: cycles
+const STRESS = "Stress Amplitude (MPa)"; // role: stress
+
+// Data: replace this block with your own records, one object per row
+// Fixed-seed LCG, because the browser has no seeded RNG.
 function lcg(seed) {
   let state = seed;
   return function () {
@@ -15,45 +25,39 @@ function lcg(seed) {
   };
 }
 const rand = lcg(42);
-
-// Basquin's law for a steel alloy: stress = Sf' * (2N)^b
-const FATIGUE_STRENGTH_COEFF = 1250; // Sf', MPa
-const FATIGUE_STRENGTH_EXP = -0.095; // b
-const ULTIMATE_STRENGTH = 620; // MPa
-const YIELD_STRENGTH = 415; // MPa
-const ENDURANCE_LIMIT = 180; // MPa — asymptote for infinite life
-const RUNOUT_CYCLES = 2e7; // test termination — specimens beyond this are "runouts"
-
-function cyclesForStress(stress) {
-  return 0.5 * Math.pow(stress / FATIGUE_STRENGTH_COEFF, 1 / FATIGUE_STRENGTH_EXP);
-}
-function stressForCycles(cycles) {
-  return Math.max(FATIGUE_STRENGTH_COEFF * Math.pow(2 * cycles, FATIGUE_STRENGTH_EXP), ENDURANCE_LIMIT);
-}
-
-// Test specimens at 11 stress levels, 5 specimens each (steel coupon fatigue tests).
-// The top two levels (480, 450 MPa) sit above yield strength, giving the
-// low-cycle/plastic region alongside the high-cycle/elastic and infinite-life ones.
-const stressLevels = [480, 450, 380, 340, 305, 275, 250, 225, 205, 190, 180];
-const specimensPerLevel = 5;
-const testData = [];
-stressLevels.forEach((stress) => {
-  const meanCycles = cyclesForStress(stress);
-  for (let i = 0; i < specimensPerLevel; i++) {
-    const scatterFactor = 0.6 + rand() * 0.8; // specimen-to-specimen scatter
-    const cycles = Math.min(Math.round(meanCycles * scatterFactor), RUNOUT_CYCLES);
-    testData.push([cycles, stress]);
-  }
+// Basquin's law: stress = Sf' * (2N)^b
+const SF = 1250; // Sf', MPa
+const B = -0.095;
+// Eleven stress levels, five specimens each. The top two (480, 450 MPa) sit
+// above the yield strength: the low-cycle, plastic region.
+const data = [480, 450, 380, 340, 305, 275, 250, 225, 205, 190, 180].flatMap((stress) => {
+  const meanCycles = 0.5 * Math.pow(stress / SF, 1 / B);
+  return Array.from({ length: 5 }, () => {
+    const scatter = 0.6 + rand() * 0.8; // specimen-to-specimen scatter
+    return { [CYCLES]: Math.min(Math.round(meanCycles * scatter), RUNOUT_CYCLES), [STRESS]: stress };
+  });
 });
 
-// Basquin fit curve, floored at the endurance limit
-const fitCurve = [];
-const fitPoints = 60;
-for (let i = 0; i <= fitPoints; i++) {
-  const logN = 3 + (i / fitPoints) * (Math.log10(RUNOUT_CYCLES) - 3);
-  const cycles = Math.pow(10, logN);
-  fitCurve.push([cycles, stressForCycles(cycles)]);
-}
+// Plot: reads only data and the constants above
+// Basquin fit: least squares on log(stress) against log(2N), over the failed
+// specimens above the endurance limit, floored at the endurance limit.
+// A log axis cannot place a missing value, so rows without both values are skipped.
+const rows = data.filter((d) => d[CYCLES] != null && d[STRESS] != null);
+const failed = rows.filter((d) => d[STRESS] > ENDURANCE_LIMIT && d[CYCLES] < RUNOUT_CYCLES);
+const lx = failed.map((d) => Math.log10(2 * d[CYCLES]));
+const ly = failed.map((d) => Math.log10(d[STRESS]));
+const mean = (v) => v.reduce((a, b) => a + b, 0) / v.length;
+const slope =
+  lx.reduce((s, x, i) => s + (x - mean(lx)) * (ly[i] - mean(ly)), 0) / lx.reduce((s, x) => s + (x - mean(lx)) ** 2, 0);
+const intercept = mean(ly) - slope * mean(lx);
+
+const cyclesMin = Math.min(...rows.map((d) => d[CYCLES]));
+const cyclesMax = Math.max(...rows.map((d) => d[CYCLES]));
+const xMin = Math.pow(10, Math.floor(Math.log10(cyclesMin)));
+const fitCurve = Array.from({ length: 61 }, (_, i) => {
+  const cycles = Math.pow(10, Math.log10(xMin) + (i / 60) * (Math.log10(cyclesMax) - Math.log10(xMin)));
+  return [cycles, Math.max(Math.pow(10, intercept + slope * Math.log10(2 * cycles)), ENDURANCE_LIMIT)];
+});
 
 function formatCycles(value) {
   if (value >= 1e6) return `${value / 1e6}M`;
@@ -61,8 +65,23 @@ function formatCycles(value) {
   return `${value}`;
 }
 
-// --- Chart -------------------------------------------------------------------
+const referenceLine = (name, value, dashStyle) => ({
+  value,
+  color: t.ink,
+  dashStyle,
+  width: 1.5,
+  zIndex: 5,
+  label: {
+    text: `${name} (${value} MPa)`,
+    align: "right",
+    x: -10,
+    y: -6,
+    style: { color: t.inkSoft, fontSize: "13px" },
+  },
+});
+
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "scatter",
     backgroundColor: "transparent",
@@ -77,7 +96,7 @@ Highcharts.chart("container", {
   },
   xAxis: {
     type: "logarithmic",
-    title: { text: "Cycles to Failure (N)", style: { color: t.inkSoft, fontSize: "16px" } },
+    title: { text: CYCLES, style: { color: t.inkSoft, fontSize: "16px" } },
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     gridLineColor: t.grid,
@@ -88,63 +107,26 @@ Highcharts.chart("container", {
         return formatCycles(this.value);
       },
     },
-    min: 1e3,
-    max: RUNOUT_CYCLES,
+    min: xMin,
+    max: cyclesMax,
+    startOnTick: false,
+    endOnTick: false,
   },
   yAxis: {
     type: "logarithmic",
-    title: { text: "Stress Amplitude (MPa)", style: { color: t.inkSoft, fontSize: "16px" } },
+    title: { text: STRESS, style: { color: t.inkSoft, fontSize: "16px" } },
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     gridLineColor: t.grid,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
-    min: 150,
-    max: 700,
+    min: Math.min(ENDURANCE_LIMIT, ...rows.map((d) => d[STRESS])) * 0.83,
+    max: Math.max(ULTIMATE_STRENGTH, ...rows.map((d) => d[STRESS])) * 1.13,
     startOnTick: false,
     endOnTick: false,
     plotLines: [
-      {
-        value: ULTIMATE_STRENGTH,
-        color: t.ink,
-        dashStyle: "Solid",
-        width: 1.5,
-        zIndex: 5,
-        label: {
-          text: `Ultimate Strength (${ULTIMATE_STRENGTH} MPa)`,
-          align: "right",
-          x: -10,
-          y: -6,
-          style: { color: t.inkSoft, fontSize: "13px" },
-        },
-      },
-      {
-        value: YIELD_STRENGTH,
-        color: t.ink,
-        dashStyle: "Dash",
-        width: 1.5,
-        zIndex: 5,
-        label: {
-          text: `Yield Strength (${YIELD_STRENGTH} MPa)`,
-          align: "right",
-          x: -10,
-          y: -6,
-          style: { color: t.inkSoft, fontSize: "13px" },
-        },
-      },
-      {
-        value: ENDURANCE_LIMIT,
-        color: t.ink,
-        dashStyle: "ShortDot",
-        width: 1.5,
-        zIndex: 5,
-        label: {
-          text: `Endurance Limit (${ENDURANCE_LIMIT} MPa)`,
-          align: "right",
-          x: -10,
-          y: -6,
-          style: { color: t.inkSoft, fontSize: "13px" },
-        },
-      },
+      referenceLine("Ultimate Strength", ULTIMATE_STRENGTH, "Solid"),
+      referenceLine("Yield Strength", YIELD_STRENGTH, "Dash"),
+      referenceLine("Endurance Limit", ENDURANCE_LIMIT, "ShortDot"),
     ],
   },
   legend: {
@@ -154,14 +136,21 @@ Highcharts.chart("container", {
   tooltip: { enabled: false },
   plotOptions: {
     series: { animation: false },
-    scatter: { marker: { radius: 5, fillColor: t.palette[0], lineColor: t.pageBg, lineWidth: 1.5 } },
+    scatter: {
+      marker: {
+        radius: 4.5,
+        fillColor: Highcharts.color(t.palette[0]).setOpacity(0.85).get(),
+        lineColor: t.pageBg,
+        lineWidth: 1.5,
+      },
+    },
     line: { marker: { enabled: false }, lineWidth: 2.5 },
   },
   series: [
     {
       name: "Fatigue Test Data",
       type: "scatter",
-      data: testData,
+      data: rows.map((d) => [d[CYCLES], d[STRESS]]),
       color: t.palette[0],
     },
     {
