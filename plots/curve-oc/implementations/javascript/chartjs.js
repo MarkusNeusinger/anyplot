@@ -1,53 +1,42 @@
 // anyplot.ai
 // curve-oc: Operating Characteristic (OC) Curve
-// Library: chartjs 4.4.7 | JavaScript 22.22.3
-// Quality: 90/100 | Created: 2026-06-20
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 82/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
-// Binomial CDF: P(X ≤ c | n, p) via log-space for numerical stability
-function probAccept(n, c, p) {
-  if (p <= 0) return 1.0;
-  if (p >= 1) return 0.0;
-  const logP = Math.log(p);
-  const logQ = Math.log(1 - p);
-  let prob = 0;
-  for (let k = 0; k <= c; k++) {
-    let logBinom = 0;
-    for (let i = 0; i < k; i++) {
-      logBinom += Math.log(n - i) - Math.log(i + 1);
+// Constants: quality thresholds of the inspection standard
+const AQL = 0.02;   // Acceptable Quality Level (2%)
+const LTPD = 0.08;  // Lot Tolerance Percent Defective (8%)
+
+// Columns: set these to your data's column names
+const FRACTION = "Fraction Defective (p)";  // role: fraction_defective
+const PROB = "Probability of Acceptance";  // role: probability_acceptance
+const PLAN = "Sampling plan";  // role: sample_plan
+
+// Data: replace this block with your own records, one object per row
+const data = [[50, 2], [100, 3], [200, 5]].flatMap(([n, c]) =>
+  Array.from({ length: 151 }, (_, i) => {
+    const p = (i / 150) * 0.15;
+    // Binomial CDF P(X <= c | n, p), summed in log space for stability
+    let prob = 0;
+    for (let k = 0; k <= c; k++) {
+      let logBinom = 0;
+      for (let j = 0; j < k; j++) logBinom += Math.log(n - j) - Math.log(j + 1);
+      prob += p === 0 ? (k === 0 ? 1 : 0) : Math.exp(logBinom + k * Math.log(p) + (n - k) * Math.log(1 - p));
     }
-    prob += Math.exp(logBinom + k * logP + (n - k) * logQ);
-  }
-  return Math.min(1, Math.max(0, prob));
-}
+    return { [FRACTION]: p, [PROB]: Math.min(1, prob), [PLAN]: `n=${n}, c=${c}` };
+  })
+);
 
-// Quality thresholds
-const AQL   = 0.02;  // Acceptable Quality Level (2%)
-const LTPD  = 0.08;  // Lot Tolerance Percent Defective (8%)
-const X_MAX = 0.15;  // x-axis upper bound
+// Plot: reads only data and the constants above
+const plans = [...new Set(data.map((d) => d[PLAN]))];
+const xMax = Math.max(...data.map((d) => d[FRACTION]));
 
-// Three sampling plans — vary n and c to show discrimination power
-const plans = [
-  { n: 50,  c: 2, label: "n=50, c=2"  },
-  { n: 100, c: 3, label: "n=100, c=3" },
-  { n: 200, c: 5, label: "n=200, c=5" },
-];
-
-// Build 151 (p, Pa) pairs per sampling plan
-function buildOCCurve(n, c) {
-  const pts = [];
-  for (let i = 0; i <= 150; i++) {
-    const p = (i / 150) * X_MAX;
-    pts.push({ x: p, y: probAccept(n, c, p) });
-  }
-  return pts;
-}
-
-// OC curve datasets — Imprint palette positions 0, 1, 2
+// One OC curve per sampling plan, Imprint palette positions in order
 const datasets = plans.map((plan, i) => ({
-  label: plan.label,
-  data: buildOCCurve(plan.n, plan.c),
+  label: plan,
+  data: data.filter((d) => d[PLAN] === plan).map((d) => ({ x: d[FRACTION], y: d[PROB] })),
   showLine: true,
   fill: false,
   borderColor: t.palette[i],
@@ -57,53 +46,44 @@ const datasets = plans.map((plan, i) => ({
   tension: 0,
 }));
 
-// AQL vertical reference line — amber (warning/acceptable threshold)
-datasets.push({
-  label: `AQL (${(AQL * 100).toFixed(0)}%)`,
-  data: [{ x: AQL, y: 0 }, { x: AQL, y: 1 }],
+// Vertical reference lines: AQL in amber (warning anchor), LTPD in matte red (rejection)
+const refLine = (label, x, color) => ({
+  label,
+  data: [{ x, y: 0 }, { x, y: 1 }],
   showLine: true,
   fill: false,
-  borderColor: t.amber,
+  borderColor: color,
   backgroundColor: "transparent",
   borderWidth: 2,
   borderDash: [10, 5],
   pointRadius: 0,
   tension: 0,
 });
+datasets.push(refLine(`AQL (${(AQL * 100).toFixed(0)}%)`, AQL, t.amber));
+datasets.push(refLine(`LTPD (${(LTPD * 100).toFixed(0)}%)`, LTPD, t.palette[4]));
 
-// LTPD vertical reference line — matte red (rejection threshold)
-datasets.push({
-  label: `LTPD (${(LTPD * 100).toFixed(0)}%)`,
-  data: [{ x: LTPD, y: 0 }, { x: LTPD, y: 1 }],
-  showLine: true,
-  fill: false,
-  borderColor: t.palette[4],
-  backgroundColor: "transparent",
-  borderWidth: 2,
-  borderDash: [10, 5],
-  pointRadius: 0,
-  tension: 0,
-});
+// Acceptance probability of the first plan at a quality level, read off its curve
+const firstCurve = data.filter((d) => d[PLAN] === plans[0]);
+const paAt = (x) => firstCurve.reduce((a, b) => (Math.abs(b[FRACTION] - x) < Math.abs(a[FRACTION] - x) ? b : a))[PROB];
 
 // Mount
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// Inline plugin: annotate α (producer's risk) and β (consumer's risk) from plan[0]
+// Inline plugin: annotate α (producer's risk) and β (consumer's risk) from the first plan
 const riskLabels = {
   id: "riskLabels",
   afterDraw(chart) {
     const ctx = chart.ctx;
     const xsc = chart.scales.x;
     const ysc = chart.scales.y;
-    const ref = plans[0];
 
     ctx.save();
     ctx.textBaseline = "middle";
     ctx.font = "bold 16px sans-serif";
 
     // α = producer's risk (probability of rejecting a good lot) at AQL
-    const paAql = probAccept(ref.n, ref.c, AQL);
+    const paAql = paAt(AQL);
     ctx.fillStyle = t.amber;
     ctx.fillText(
       `α = ${(1 - paAql).toFixed(2)}`,
@@ -112,12 +92,12 @@ const riskLabels = {
     );
 
     // β = consumer's risk (probability of accepting a bad lot) at LTPD
-    const paLtpd = probAccept(ref.n, ref.c, LTPD);
+    const paLtpd = paAt(LTPD);
     ctx.fillStyle = t.palette[4];
     ctx.fillText(
       `β = ${paLtpd.toFixed(2)}`,
       xsc.getPixelForValue(LTPD) + 10,
-      ysc.getPixelForValue(paLtpd) + 14
+      ysc.getPixelForValue(paLtpd) - 22
     );
 
     ctx.restore();
@@ -154,10 +134,10 @@ new Chart(canvas, {
       x: {
         type: "linear",
         min: 0,
-        max: X_MAX,
+        max: xMax,
         title: {
           display: true,
-          text: "Fraction Defective (p)",
+          text: FRACTION,
           color: t.ink,
           font: { size: 18 },
         },
@@ -168,6 +148,7 @@ new Chart(canvas, {
           maxTicksLimit: 9,
         },
         grid: { color: t.grid },
+        border: { display: false },
       },
       y: {
         type: "linear",
@@ -175,7 +156,7 @@ new Chart(canvas, {
         max: 1,
         title: {
           display: true,
-          text: "Probability of Acceptance",
+          text: PROB,
           color: t.ink,
           font: { size: 18 },
         },
@@ -186,6 +167,7 @@ new Chart(canvas, {
           maxTicksLimit: 6,
         },
         grid: { color: t.grid },
+        border: { display: false },
       },
     },
   },
