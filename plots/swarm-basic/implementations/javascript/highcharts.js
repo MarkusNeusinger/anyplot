@@ -1,7 +1,7 @@
 // anyplot.ai
 // swarm-basic: Basic Swarm Plot
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 80/100 | Updated: 2026-12-15
+// Quality: 83/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -84,6 +84,7 @@ groups.forEach((g, i) => {
   const { offsets, maxBinSize } = beeswarmOffsets(g.values, BIN_WIDTH, SWARM_GAP);
   g.points = g.values.map((v, k) => ({ x: i + offsets[k], y: Number(v.toFixed(2)) }));
   g.maxBinSize = maxBinSize;
+  g.swarmEdge = i + Math.max(...offsets.map(Math.abs));
 });
 
 // Denser groups (bigger densest-bin stacks) render more transparent so
@@ -133,7 +134,7 @@ Highcharts.chart("container", {
   },
   plotOptions: {
     series: { animation: false },
-    scatter: { marker: { radius: 5, lineWidth: 0 } },
+    scatter: { marker: { symbol: "circle", radius: 5, lineWidth: 0 } },
   },
   series: [
     ...groups.map((g, i) => ({
@@ -151,18 +152,32 @@ Highcharts.chart("container", {
       zIndex: 5,
       data: groups.map((g, i) => ({ x: i, y: Number(g.sampleMean.toFixed(2)) })),
       marker: { symbol: "diamond", radius: 9, lineColor: t.pageBg, lineWidth: 3 },
-      dataLabels: {
-        enabled: true,
-        format: "{point.y:.1f}",
-        y: -16,
-        style: {
-          color: t.ink,
-          fontSize: "13px",
-          fontWeight: "600",
-          textOutline: "2px " + t.pageBg,
-        },
-      },
       showInLegend: true,
+    },
+    {
+      // Mean values sit beside each swarm, clear of every marker
+      name: "Mean value",
+      type: "scatter",
+      zIndex: 6,
+      enableMouseTracking: false,
+      showInLegend: false,
+      marker: { enabled: false },
+      data: groups.map((g, i) => ({
+        x: g.swarmEdge + 0.06,
+        y: Number(g.sampleMean.toFixed(2)),
+        dataLabels: {
+          enabled: true,
+          align: "left",
+          verticalAlign: "middle",
+          format: "mean " + g.sampleMean.toFixed(1),
+          style: {
+            color: t.ink,
+            fontSize: "14px",
+            fontWeight: "600",
+            textOutline: "2px " + t.pageBg,
+          },
+        },
+      })),
     },
   ],
 });

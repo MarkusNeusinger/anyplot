@@ -2,9 +2,9 @@ library: highcharts
 language: javascript
 specification_id: swarm-basic
 created: '2026-07-26T07:14:44Z'
-updated: '2026-12-15T03:39:14Z'
+updated: '2026-12-15T03:46:14Z'
 generated_by: claude-sonnet
-workflow_run: 49455797780
+workflow_run: 49456862621
 issue: 974
 language_version: 22.23.5
 library_version: 13.1.1
@@ -12,46 +12,38 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/swarm-bas
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/swarm-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/swarm-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/swarm-basic/javascript/highcharts/plot-dark.html
-quality_score: 80
+quality_score: 83
 review:
   strengths:
-  - Hand-computed beeswarm layout (bin-and-fan-out) keeps every point at its value
-    and widens each swarm where values are densest, with clear space between neighboring
-    swarms
-  - 'Data block follows the adaptable-code zones: role constants GROUP/CRP, one Data
-    block ending in const data, categories derived from the records'
+  - Bin-and-fan-out beeswarm layout keeps every point at its value and widens each
+    swarm where values are densest, with clear space between neighbouring swarms
+  - One circle symbol at radius 5 for every group, so all points read the same size
+  - Mean labels sit beside each swarm at its computed edge, clear of every marker
+    in both themes
   - 'Imprint palette in canonical order via colors: t.palette, identical across themes;
-    chrome threads ink/inkSoft/grid/pageBg tokens and palette.colorScheme is pinned
-    to the theme'
-  - Seeded mulberry32 generator gives a deterministic, plausible CRP clinical-trial
-    scenario with an isolated outlier
+    chrome threads ink/inkSoft/grid/pageBg tokens'
+  - Adaptable data block (GROUP/CRP role constants, records ending in const data)
+    with a seeded, plausible CRP clinical-trial scenario
   weaknesses:
-  - 'SC-02 (both): Low Dose points draw as diamonds that read visibly smaller than
-    the Placebo circles and Med Dose squares at the same radius 5, against the spec''s
-    ''points of one size throughout'' → one symbol for every group''s points. Likely
-    cause: no plotOptions.scatter.marker.symbol, so Highcharts cycles circle/diamond/square/triangle
-    per series.'
-  - 'VQ-02 (both): the mean label ''3.3'' touches the High Dose triangles at about
-    3.7-4.0 mg/L and ''6.3'' touches the Low Dose diamonds at about 6.8 mg/L → clear
-    the nearest marker by at least 4 px. Likely cause: dataLabels y: -16 at 13px bold
-    over swarm points on the label''s row.'
   - 'Suggestion: the per-group opacity derived from bin density adds about 10 lines
-    for a barely visible difference; a single alpha would read the same.'
+    for a small visible difference; a single alpha would read nearly the same.'
+  - 'Suggestion: the swarms are narrow next to the wide category slots; a slightly
+    larger SWARM_GAP would let each swarm''s shape read more clearly.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white consistent with #FAF8F1.
-      Chrome: bold dark title 'swarm-basic · javascript · highcharts · anyplot.ai' centered top; y-axis title 'CRP Level (mg/L)', x-axis title 'Treatment Group', dark-gray ticks 0-15 and category labels; subtle horizontal grid, no axis lines; legend 'Group mean' with a diamond at the bottom. All readable.
-      Data: four beeswarms - Placebo green #009E73 circles, Low Dose lavender diamonds (#C475FD at reduced opacity), Med Dose blue #4467A3 squares, High Dose amber #BD8233 triangles; near-black mean diamonds outlined in the page color, labelled 8.0, 6.3, 4.9, 3.3. Low Dose diamonds read smaller than the other markers; '3.3' and '6.3' labels touch neighboring markers.
+      Chrome: bold dark title 'swarm-basic · javascript · highcharts · anyplot.ai' centred at top; y-axis title 'CRP Level (mg/L)', x-axis title 'Treatment Group', dark-gray ticks 0-15 and category labels; subtle horizontal grid, no axis lines; legend 'Group mean' with a diamond at the bottom. All readable.
+      Data: four beeswarms of same-size circles - Placebo #009E73 green, Low Dose lavender (palette position 2 at reduced opacity), Med Dose blue, High Dose amber; near-black mean diamonds outlined in the page colour, with bold 'mean 8.0 / 6.3 / 4.9 / 3.3' labels beside each swarm, clear of every marker.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black consistent with #1A1A17.
-      Chrome: title, axis titles, ticks and legend in light ink/inkSoft, clearly readable; grid subtle but visible. No dark-on-dark text.
-      Data: same categorical colors as light (opacity blends against the darker page so Low Dose looks deeper purple); mean diamonds flip to light ink with dark outline and labels stay readable. Brand green visible.
+      Chrome: title, axis titles, ticks and legend in light ink, clearly readable; grid subtle but visible. No dark-on-dark text.
+      Data: categorical colours identical to light (opacity blends deeper on the dark page); mean diamonds and labels flip to light ink with dark outline. Brand green visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -59,35 +51,35 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22px, axis titles 16px, ticks/legend 14px, mean labels 13px
-          bold with page-colored outline; all readable in both themes
+        comment: Title 22px, axis titles 16px, ticks/legend/mean labels 14px; all
+          readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Mean-value labels '3.3' and '6.3' touch the nearest swarm markers
-          (defect line)
+        passed: true
+        comment: Mean labels sit beside each swarm, clear of every marker and of the
+          neighbouring swarm
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: ~40 points per group at radius 5 are clearly visible; mean diamonds
-          outlined in the page color stand out in both themes
+        comment: About 40 points per group at radius 5 clearly visible; mean diamonds
+          outlined in the page colour stand out
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint colors plus category position on the axis; no red-green sole
-          signal
+        comment: Imprint colours plus category position on the axis; no red-green
+          sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the landscape canvas, nothing cut off, balanced axis titles
+        comment: Landscape canvas used, nothing cut off, balanced axis titles
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -102,7 +94,7 @@ review:
         comment: 'Imprint in canonical order starting #009E73, identical across themes;
           backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -114,11 +106,11 @@ review:
           palette; nothing beyond'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: true
-        comment: Spine and grid rules met (no axis lines, subtle y grid); nothing
-          beyond
+        comment: Mean labels placed from the computed swarm edge so they sit in the
+          whitespace beside each swarm, with a page-coloured text outline
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -127,7 +119,7 @@ review:
         comment: Data displayed with the mean marker the Notes allow; no further hierarchy
           chosen
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -135,22 +127,21 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct beeswarm per category; mean marker is allowed by the Notes
+        comment: Correct beeswarm per category; mean marker allowed by the Notes
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'C2 missed: Highcharts'' default symbol cycling makes Low Dose diamonds
-          visibly smaller than the Placebo circles and Med Dose squares (defect line);
-          C1, C3, C4 met'
+        passed: true
+        comment: 'C1-C4 met: every point at its value, one circle size throughout,
+          clear space between swarms, swarms plus mean marker only'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Points at their values on the y-axis; sideways offsets are categorical
-          swarm layout (exempt); axis 0-15 covers all data
+        comment: Points at their values; sideways offsets are categorical swarm layout
+          (exempt); axis 0-15 covers all data
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -167,22 +158,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Four groups with differing spread, dense centers, an isolated outlier
-          (Placebo 0.3) and lopsided swarms
+        comment: Four groups with differing spread, dense centres, an isolated outlier
+          and lopsided swarms
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'CRP biomarker levels by treatment dose: plausible clinical-trial
-          scenario, neutral'
+        comment: 'CRP biomarker levels by treatment dose: plausible, neutral clinical-trial
+          scenario'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: CRP 0.2-14 mg/L with dose-dependent means 8.0/6.3/4.9/3.3 is plausible;
-          no Check values in the spec
+        comment: CRP 0.2-14 mg/L with dose-dependent means 8.0/6.3/4.9/3.3; no Check
+          values in the spec
     code_quality:
       score: 10
       max: 10
@@ -192,8 +183,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Columns -> Data -> Plot top to bottom; beeswarmOffsets is a layout
-          helper above its use
+        comment: Columns -> Data -> Plot top to bottom; beeswarmOffsets is a pure
+          layout helper above its use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -205,13 +196,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports; only the harness globals
+        comment: No imports; harness globals only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Hand-written swarm layout is needed (Highcharts core has no beeswarm);
+        comment: Hand-written swarm layout is needed (core bundle has no beeswarm);
           no named shorter form
       - id: CQ-05
         name: Output & API
@@ -235,19 +226,16 @@ review:
         score: 1
         max: 5
         passed: true
-        comment: dataLabels with format string and textOutline on the mean series;
-          nothing beyond the default
+        comment: dataLabels with format and textOutline; nothing beyond the default
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  rendered_at: '2026-12-15T03:35:47Z'
+  rendered_at: '2026-12-15T03:43:09Z'
 impl_tags:
   dependencies: []
   techniques:
-  - manual-ticks
   - annotations
-  - layer-composition
-  - html-export
+  - custom-legend
   patterns:
   - data-generation
   - iteration-over-groups
@@ -255,4 +243,3 @@ impl_tags:
   - binning
   styling:
   - alpha-blending
-  - minimal-chrome
