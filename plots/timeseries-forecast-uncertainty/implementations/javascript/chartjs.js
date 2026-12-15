@@ -1,100 +1,73 @@
 // anyplot.ai
 // timeseries-forecast-uncertainty: Time Series Forecast with Uncertainty Band
-// Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: 90/100 | Created: 2026-09-02
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 84/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic LCG) ------------------------------------
-function lcg(seed) {
+// Columns: set these to your data's column names
+const DATE = "Month"; // role: date
+const ACTUAL = "Historical"; // role: actual
+const FORECAST = "Forecast"; // role: forecast
+const LOWER_80 = "80% CI lower"; // role: lower_80
+const UPPER_80 = "80% Confidence"; // role: upper_80
+const LOWER_95 = "95% CI lower"; // role: lower_95
+const UPPER_95 = "95% Confidence"; // role: upper_95
+const Y_TITLE = "Monthly Revenue ($ thousands)";
+
+// Seeded generator and trend helpers, defined above the Data block
+const makeLcg = (seed) => {
   let state = seed;
   return () => {
     state = (state * 1664525 + 1013904223) % 4294967296;
     return state / 4294967296;
   };
-}
-const rand = lcg(42);
+};
+const rand = makeLcg(42);
+const round1 = (v) => Math.round(v * 10) / 10;
+// Monthly SaaS revenue ($k): trend + seasonality, 40 months of history, 12 forecast
+const trendValue = (i) => 420 + 4.2 * i + 28 * Math.sin((2 * Math.PI * i) / 12);
+const LAST_HISTORY = 39;
 
-const N_HISTORY = 40;
-const N_FORECAST = 12;
-const N_TOTAL = N_HISTORY + N_FORECAST;
-const FORECAST_START = N_HISTORY - 1; // last historical index, where forecast begins
+// Data: replace this block with your own records, one object per row
+const data = Array.from({ length: 52 }, (_, i) => {
+  const actual = i <= LAST_HISTORY ? round1(trendValue(i) + (rand() - 0.5) * 18) : null;
+  const center = i === LAST_HISTORY ? actual : i > LAST_HISTORY ? round1(trendValue(i)) : null;
+  // Uncertainty widens with forecast horizon
+  const horizon = i - LAST_HISTORY;
+  const band = (base, step) => (center == null ? [null, null] : [round1(center - (base + horizon * step)), round1(center + (base + horizon * step))]);
+  const [lo80, up80] = band(12, 3.2);
+  const [lo95, up95] = band(20, 5.4);
+  return {
+    [DATE]: new Date(Date.UTC(2022, i, 1)).toISOString().slice(0, 10),
+    [ACTUAL]: actual,
+    [FORECAST]: center,
+    [LOWER_80]: lo80,
+    [UPPER_80]: up80,
+    [LOWER_95]: lo95,
+    [UPPER_95]: up95,
+  };
+});
 
-const MONTH_NAMES = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-];
-const START_YEAR = 2022;
+// Plot: reads only data and the constants above
+const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const labels = data.map((d) => {
+  const day = new Date(d[DATE]);
+  return `${MONTH_NAMES[day.getUTCMonth()]} ${day.getUTCFullYear()}`;
+});
+const column = (name) => data.map((d) => d[name]);
 
-const labels = [];
-for (let i = 0; i < N_TOTAL; i++) {
-  labels.push(`${MONTH_NAMES[i % 12]} ${START_YEAR + Math.floor(i / 12)}`);
-}
+// The forecast starts at the last observed month
+const forecastStart = data.reduce((last, d, i) => (d[ACTUAL] != null ? i : last), 0);
 
-// Monthly SaaS revenue ($k): trend + seasonality
-const BASE = 420;
-const TREND = 4.2;
-const SEASONAL_AMPLITUDE = 28;
-const trendValue = (i) =>
-  BASE + TREND * i + SEASONAL_AMPLITUDE * Math.sin((2 * Math.PI * i) / 12);
-
-const actual = [];
-const forecast = [];
-for (let i = 0; i < N_TOTAL; i++) {
-  if (i < N_HISTORY) {
-    const noise = (rand() - 0.5) * 18;
-    actual.push(Math.round((trendValue(i) + noise) * 10) / 10);
-    forecast.push(i === FORECAST_START ? actual[i] : null);
-  } else {
-    actual.push(null);
-    forecast.push(Math.round(trendValue(i) * 10) / 10);
-  }
-}
-
-// Uncertainty widens with forecast horizon
-const lower80 = [];
-const upper80 = [];
-const lower95 = [];
-const upper95 = [];
-for (let i = 0; i < N_TOTAL; i++) {
-  if (i < FORECAST_START) {
-    lower80.push(null);
-    upper80.push(null);
-    lower95.push(null);
-    upper95.push(null);
-    continue;
-  }
-  const horizon = i - FORECAST_START;
-  const spread80 = 12 + horizon * 3.2;
-  const spread95 = 20 + horizon * 5.4;
-  const center = forecast[i];
-  lower80.push(Math.round((center - spread80) * 10) / 10);
-  upper80.push(Math.round((center + spread80) * 10) / 10);
-  lower95.push(Math.round((center - spread95) * 10) / 10);
-  upper95.push(Math.round((center + spread95) * 10) / 10);
-}
-
-function hexToRgba(hex, alpha) {
-  const r = parseInt(hex.slice(1, 3), 16);
-  const g = parseInt(hex.slice(3, 5), 16);
-  const b = parseInt(hex.slice(5, 7), 16);
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-}
+const hexToRgba = (hex, alpha) => {
+  const ch = (k) => parseInt(hex.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return `rgba(${ch(0)}, ${ch(1)}, ${ch(2)}, ${alpha})`;
+};
 
 const historicalColor = t.palette[0]; // #009E73 brand green — always first series
 const forecastColor = t.palette[2]; // #4467A3 blue — forecast + uncertainty family
 
-// --- Mount -------------------------------------------------------------------
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
@@ -103,7 +76,7 @@ const forecastDividerPlugin = {
   id: "forecastDivider",
   afterDraw(chart) {
     const { ctx, chartArea, scales } = chart;
-    const xPixel = scales.x.getPixelForValue(FORECAST_START);
+    const xPixel = scales.x.getPixelForValue(forecastStart);
     ctx.save();
     ctx.strokeStyle = t.inkSoft;
     ctx.lineWidth = 2;
@@ -121,49 +94,48 @@ const forecastDividerPlugin = {
   },
 };
 
-// --- Chart ---------------------------------------------------------------
 new Chart(canvas, {
   type: "line",
   data: {
     labels,
     datasets: [
       {
-        label: "95% Confidence",
-        data: upper95,
+        label: UPPER_95,
+        data: column(UPPER_95),
         borderWidth: 0,
         pointRadius: 0,
         fill: "+1",
-        backgroundColor: hexToRgba(forecastColor, 0.12),
+        backgroundColor: hexToRgba(forecastColor, 0.2),
         tension: 0.25,
       },
       {
-        label: "95% CI lower",
-        data: lower95,
+        label: LOWER_95,
+        data: column(LOWER_95),
         borderWidth: 0,
         pointRadius: 0,
         fill: false,
         tension: 0.25,
       },
       {
-        label: "80% Confidence",
-        data: upper80,
+        label: UPPER_80,
+        data: column(UPPER_80),
         borderWidth: 0,
         pointRadius: 0,
         fill: "+1",
-        backgroundColor: hexToRgba(forecastColor, 0.3),
+        backgroundColor: hexToRgba(forecastColor, 0.4),
         tension: 0.25,
       },
       {
-        label: "80% CI lower",
-        data: lower80,
+        label: LOWER_80,
+        data: column(LOWER_80),
         borderWidth: 0,
         pointRadius: 0,
         fill: false,
         tension: 0.25,
       },
       {
-        label: "Historical",
-        data: actual,
+        label: ACTUAL,
+        data: column(ACTUAL),
         borderColor: historicalColor,
         backgroundColor: historicalColor,
         borderWidth: 3,
@@ -172,8 +144,8 @@ new Chart(canvas, {
         tension: 0.25,
       },
       {
-        label: "Forecast",
-        data: forecast,
+        label: FORECAST,
+        data: column(FORECAST),
         borderColor: forecastColor,
         backgroundColor: forecastColor,
         borderWidth: 3,
@@ -202,7 +174,7 @@ new Chart(canvas, {
         labels: {
           color: t.ink,
           font: { size: 16 },
-          filter: (item) => !item.text.includes("lower"),
+          filter: (item) => item.text !== LOWER_80 && item.text !== LOWER_95,
         },
       },
     },
@@ -215,22 +187,12 @@ new Chart(canvas, {
           maxRotation: 0,
         },
         grid: { display: false },
-        title: {
-          display: true,
-          text: "Month",
-          color: t.ink,
-          font: { size: 16 },
-        },
+        title: { display: true, text: DATE, color: t.ink, font: { size: 16 } },
       },
       y: {
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { color: t.grid },
-        title: {
-          display: true,
-          text: "Monthly Revenue ($ thousands)",
-          color: t.ink,
-          font: { size: 16 },
-        },
+        title: { display: true, text: Y_TITLE, color: t.ink, font: { size: 16 } },
       },
     },
   },
