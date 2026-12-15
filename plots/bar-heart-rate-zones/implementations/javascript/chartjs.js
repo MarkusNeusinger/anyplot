@@ -18,16 +18,30 @@ const ZONE_COLORS = [
   '#AE3030',
 ];
 
-// Data: 60-minute threshold run (tempo session)
-const labels = [
-  ['Z1 Recovery', '< 115 bpm'],
-  ['Z2 Endurance', '115–135 bpm'],
-  ['Z3 Aerobic', '135–155 bpm'],
-  ['Z4 Threshold', '155–170 bpm'],
-  ['Z5 Maximum', '> 170 bpm'],
+// Columns: set these to your data's column names
+const ZONE = 'Heart rate zone'; // role: zone
+const MINUTES = 'Time (minutes)'; // role: minutes
+const HR_LOW = 'Lower bound (bpm)'; // role: hr_low
+const HR_HIGH = 'Upper bound (bpm)'; // role: hr_high
+
+// Data: 60-minute threshold run (tempo session); replace with your own records
+const data = [
+  { [ZONE]: 'Z1 Recovery', [HR_LOW]: null, [HR_HIGH]: 115, [MINUTES]: 5 },
+  { [ZONE]: 'Z2 Endurance', [HR_LOW]: 115, [HR_HIGH]: 135, [MINUTES]: 18 },
+  { [ZONE]: 'Z3 Aerobic', [HR_LOW]: 135, [HR_HIGH]: 155, [MINUTES]: 20 },
+  { [ZONE]: 'Z4 Threshold', [HR_LOW]: 155, [HR_HIGH]: 170, [MINUTES]: 14 },
+  { [ZONE]: 'Z5 Maximum', [HR_LOW]: 170, [HR_HIGH]: null, [MINUTES]: 3 },
 ];
-const minutes = [5, 18, 20, 14, 3];
-const yMax = Math.ceil(Math.max(...minutes) * 1.3 / 5) * 5;
+
+// Plot: reads only data and the constants above
+const bounds = (d) => {
+  if (d[HR_LOW] == null) return `< ${d[HR_HIGH]} bpm`;
+  if (d[HR_HIGH] == null) return `> ${d[HR_LOW]} bpm`;
+  return `${d[HR_LOW]}–${d[HR_HIGH]} bpm`;
+};
+const labels = data.map((d) => [d[ZONE], bounds(d)]);
+const minutes = data.map((d) => d[MINUTES]);
+const yMax = Math.ceil(Math.max(...minutes.filter((v) => v != null)) * 1.3 / 5) * 5;
 
 // Mount canvas
 const canvas = document.createElement('canvas');
@@ -69,9 +83,9 @@ new Chart(canvas, {
   data: {
     labels,
     datasets: [{
-      label: 'Time in Zone',
+      label: MINUTES,
       data: minutes,
-      backgroundColor: ZONE_COLORS,
+      backgroundColor: data.map((_, i) => ZONE_COLORS[i]),
       borderWidth: 0,
       borderRadius: 6,
     }],
@@ -112,7 +126,7 @@ new Chart(canvas, {
       y: {
         title: {
           display: true,
-          text: 'Time (minutes)',
+          text: MINUTES,
           color: t.ink,
           font: { size: 16 },
         },
