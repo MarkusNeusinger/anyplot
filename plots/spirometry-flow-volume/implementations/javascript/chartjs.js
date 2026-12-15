@@ -17,38 +17,69 @@ const GRID = t.grid;
 const MEASURED = t.palette[0]; // #009E73
 const PREDICTED = INK_SOFT; // dashed neutral reference overlay
 
-// --- Data (in-memory, deterministic) ---------------------------------------
+// Columns: set these to your data's column names
+const VOLUME = "Volume (L)"; // role: volume
+const FLOW_EXP = "Flow (L/s)"; // role: flow_expiratory
+const FLOW_INSP = "Inspiratory flow (L/s)"; // role: flow_inspiratory
+const VOLUME_PRED = "Predicted volume (L)"; // role: volume_predicted
+const FLOW_PRED_EXP = "Predicted expiratory flow (L/s)"; // role: flow_predicted_expiratory
+const FLOW_PRED_INSP = "Predicted inspiratory flow (L/s)"; // role: flow_predicted_inspiratory
+const FEV1 = "FEV₁ (L)"; // role: extra
+const FEV1_PRED = "Predicted FEV₁ (L)"; // role: extra
+
+// Data: replace this block with your own records, one object per row
 // A forced-expiration/inspiration flow-volume loop. Volume (L) on x, flow (L/s)
 // on y: the expiratory limb rises sharply to Peak Expiratory Flow then declines
 // roughly linearly; the inspiratory limb is a symmetric half-ellipse below zero.
-const buildLoop = ({ fvc, pef, vPef, pif, n = 170 }) => {
-  const expiratory = [];
-  for (let i = 0; i <= n; i++) {
-    const v = (fvc * i) / n;
-    // Sharp rise to PEF (sqrt edge), then near-linear effort-independent decline
-    const flow =
-      v < vPef ? pef * Math.sqrt(v / vPef) : (pef * (fvc - v)) / (fvc - vPef);
-    expiratory.push({ x: v, y: Math.max(0, flow) });
-  }
-  const inspiratory = [];
-  for (let i = 0; i <= n; i++) {
-    const v = fvc * (1 - i / n); // return from FVC back to 0
-    const half = fvc / 2;
-    const flow = -pif * Math.sqrt(Math.max(0, 1 - ((v - half) / half) ** 2));
-    inspiratory.push({ x: v, y: flow });
-  }
-  return expiratory.concat(inspiratory); // closed loop in draw order
+const limb = ({ fvc, pef, vPef, pif }, i, n) => {
+  const v = (fvc * i) / n;
+  // Sharp rise to PEF (sqrt edge), then near-linear effort-independent decline
+  const exp = v < vPef ? pef * Math.sqrt(v / vPef) : (pef * (fvc - v)) / (fvc - vPef);
+  const half = fvc / 2;
+  const insp = -pif * Math.sqrt(Math.max(0, 1 - ((v - half) / half) ** 2));
+  return [v, Math.max(0, exp), insp];
 };
-
 // Predicted normal reference and a measured patient with mildly reduced flows.
-const predicted = { fvc: 5.2, pef: 10.2, vPef: 0.5, pif: 6.4, fev1: 4.2 };
 const measured = { fvc: 4.6, pef: 8.6, vPef: 0.6, pif: 5.5, fev1: 3.8 };
+const predicted = { fvc: 5.2, pef: 10.2, vPef: 0.5, pif: 6.4, fev1: 4.2 };
+const N = 170;
+const data = Array.from({ length: N + 1 }, (_, i) => {
+  const [v, fe, fi] = limb(measured, i, N);
+  const [vp, fpe, fpi] = limb(predicted, i, N);
+  return {
+    [VOLUME]: v,
+    [FLOW_EXP]: fe,
+    [FLOW_INSP]: fi,
+    [VOLUME_PRED]: vp,
+    [FLOW_PRED_EXP]: fpe,
+    [FLOW_PRED_INSP]: fpi,
+    [FEV1]: measured.fev1,
+    [FEV1_PRED]: predicted.fev1,
+  };
+});
 
-const measuredLoop = buildLoop(measured);
-const predictedLoop = buildLoop(predicted);
-const pefPoint = [{ x: measured.vPef, y: measured.pef }];
+// Plot: reads only data and the constants above
+// Closed loop in draw order: expiration out to FVC, inspiration back to zero
+const loop = (vol, exp, insp) => [
+  ...data.map((d) => ({ x: d[vol], y: d[exp] })),
+  ...data.map((d) => ({ x: d[vol], y: d[insp] })).reverse(),
+];
+const measuredLoop = loop(VOLUME, FLOW_EXP, FLOW_INSP);
+const predictedLoop = loop(VOLUME_PRED, FLOW_PRED_EXP, FLOW_PRED_INSP);
 
-// --- Mount -----------------------------------------------------------------
+// Clinical values read off the loops (FVC = loop width, PEF = highest expiratory point)
+const peak = (col) => Math.max(...data.map((d) => d[col]));
+const pefIdx = data.findIndex((d) => d[FLOW_EXP] === peak(FLOW_EXP));
+const pefPoint = [{ x: data[pefIdx][VOLUME], y: data[pefIdx][FLOW_EXP] }];
+const clinical = {
+  fvc: [peak(VOLUME), peak(VOLUME_PRED)],
+  fev1: [data[0][FEV1], data[0][FEV1_PRED]],
+  pef: [peak(FLOW_EXP), peak(FLOW_PRED_EXP)],
+};
+const xMax = Math.max(peak(VOLUME), peak(VOLUME_PRED)) * 1.08;
+const yMax = Math.max(peak(FLOW_EXP), peak(FLOW_PRED_EXP)) * 1.08;
+const yMin = -Math.max(...data.map((d) => -d[FLOW_INSP]), ...data.map((d) => -d[FLOW_PRED_INSP])) * 1.2;
+
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
@@ -60,8 +91,8 @@ const annotate = {
     ctx.save();
 
     // PEF marker label
-    const px = scales.x.getPixelForValue(measured.vPef);
-    const py = scales.y.getPixelForValue(measured.pef);
+    const px = scales.x.getPixelForValue(pefPoint[0].x);
+    const py = scales.y.getPixelForValue(pefPoint[0].y);
     ctx.font = '700 16px -apple-system, "Segoe UI", Roboto, sans-serif';
     ctx.fillStyle = INK;
     ctx.textAlign = "left";
@@ -71,9 +102,9 @@ const annotate = {
     // Clinical-values card (top-right corner of the plot area)
     const rows = [
       ["", "Meas.", "Pred."],
-      ["FVC (L)", measured.fvc.toFixed(1), predicted.fvc.toFixed(1)],
-      ["FEV₁ (L)", measured.fev1.toFixed(1), predicted.fev1.toFixed(1)],
-      ["PEF (L/s)", measured.pef.toFixed(1), predicted.pef.toFixed(1)],
+      ["FVC (L)", ...clinical.fvc.map((v) => v.toFixed(1))],
+      [FEV1, ...clinical.fev1.map((v) => v.toFixed(1))],
+      ["PEF (L/s)", ...clinical.pef.map((v) => v.toFixed(1))],
     ];
     const padX = 16;
     const padY = 14;
@@ -162,10 +193,10 @@ new Chart(canvas, {
       x: {
         type: "linear",
         min: 0,
-        max: 5.6,
+        max: xMax,
         title: {
           display: true,
-          text: "Volume (L)",
+          text: VOLUME,
           color: INK,
           font: { size: 17 },
         },
@@ -174,11 +205,11 @@ new Chart(canvas, {
       },
       y: {
         type: "linear",
-        min: -7.5,
-        max: 11,
+        min: yMin,
+        max: yMax,
         title: {
           display: true,
-          text: "Flow (L/s)",
+          text: FLOW_EXP,
           color: INK,
           font: { size: 17 },
         },
