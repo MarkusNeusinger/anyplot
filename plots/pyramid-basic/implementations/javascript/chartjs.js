@@ -6,120 +6,73 @@
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ---------------------------------------
-const ageGroups = ["0-9", "10-19", "20-29", "30-39", "40-49", "50-59", "60-69", "70-79", "80+"];
-const malePopulation = [42, 45, 40, 38, 41, 35, 28, 15, 6];
-const femalePopulation = [40, 43, 39, 39, 42, 37, 31, 19, 9];
-const axisMax = 50;
+// Columns: set these to your data's column names
+const AGE = "Age Group"; // role: category
+const MALE = "Male"; // role: value_left
+const FEMALE = "Female"; // role: value_right
 
-// Oldest two cohorts show the widest female/male gap — give them a subtle
-// accent border so the eye lands on the chart's own insight.
-const highlightedRows = new Set([7, 8]);
-const accentBorder = (color) => ageGroups.map((_, i) => (highlightedRows.has(i) ? color : "transparent"));
-const accentWidth = ageGroups.map((_, i) => (highlightedRows.has(i) ? 2 : 0));
+// Data: replace this block with your own records, one object per row (youngest first)
+const data = [
+  { [AGE]: "0-9", [MALE]: 42, [FEMALE]: 40 },
+  { [AGE]: "10-19", [MALE]: 45, [FEMALE]: 43 },
+  { [AGE]: "20-29", [MALE]: 40, [FEMALE]: 39 },
+  { [AGE]: "30-39", [MALE]: 38, [FEMALE]: 39 },
+  { [AGE]: "40-49", [MALE]: 41, [FEMALE]: 42 },
+  { [AGE]: "50-59", [MALE]: 35, [FEMALE]: 37 },
+  { [AGE]: "60-69", [MALE]: 28, [FEMALE]: 31 },
+  { [AGE]: "70-79", [MALE]: 15, [FEMALE]: 19 },
+  { [AGE]: "80+", [MALE]: 6, [FEMALE]: 9 },
+];
 
-// --- Mount -------------------------------------------------------------------
+// Plot: reads only data and the constants above
+// One symmetric limit for both sides, rounded up to the next tick step
+const tickStep = 10;
+const axisMax = Math.ceil(Math.max(...data.flatMap((d) => [d[MALE], d[FEMALE]])) / tickStep) * tickStep;
+
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Chart.js-specific plugin --------------------------------------------
-// A small local plugin (Chart.js's own extensibility hook, not a cross-library
-// pattern) draws a dashed center axis line plus a bracket + label calling out
-// the widening gender gap in the two oldest cohorts.
-const pyramidAnnotations = {
-  id: "pyramidAnnotations",
-  afterDraw(chart) {
-    const { ctx, chartArea, scales } = chart;
-    const centerX = scales.x.getPixelForValue(0);
-
-    ctx.save();
-
-    ctx.setLineDash([4, 4]);
-    ctx.strokeStyle = t.grid;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(centerX, chartArea.top);
-    ctx.lineTo(centerX, chartArea.bottom);
-    ctx.stroke();
-    ctx.setLineDash([]);
-
-    const rowHeight = scales.y.getPixelForTick(1) - scales.y.getPixelForTick(0);
-    const topY = scales.y.getPixelForTick(7) - rowHeight / 2;
-    const bottomY = scales.y.getPixelForTick(8) + rowHeight / 2;
-    const bracketX = chartArea.right + 10;
-
-    ctx.strokeStyle = t.amber;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(bracketX - 6, topY);
-    ctx.lineTo(bracketX, topY);
-    ctx.lineTo(bracketX, bottomY);
-    ctx.lineTo(bracketX - 6, bottomY);
-    ctx.stroke();
-
-    ctx.fillStyle = t.amber;
-    ctx.font = "600 13px sans-serif";
-    ctx.textAlign = "left";
-    ctx.textBaseline = "middle";
-    ctx.fillText("gap widens", bracketX + 8, (topY + bottomY) / 2);
-
-    ctx.restore();
-  },
-};
-
-// --- Chart -------------------------------------------------------------------
 new Chart(canvas, {
   type: "bar",
   data: {
-    labels: ageGroups,
+    labels: data.map((d) => d[AGE]),
     datasets: [
       {
-        label: "Male",
-        data: malePopulation.map((v) => -v),
+        label: MALE,
+        data: data.map((d) => -d[MALE]),
         backgroundColor: t.palette[0],
-        borderColor: accentBorder(t.amber),
-        borderWidth: accentWidth,
+        borderWidth: 0,
         borderRadius: 4,
         categoryPercentage: 0.85,
         barPercentage: 0.9,
       },
       {
-        label: "Female",
-        data: femalePopulation,
+        label: FEMALE,
+        data: data.map((d) => d[FEMALE]),
         backgroundColor: t.palette[1],
-        borderColor: accentBorder(t.amber),
-        borderWidth: accentWidth,
+        borderWidth: 0,
         borderRadius: 4,
         categoryPercentage: 0.85,
         barPercentage: 0.9,
       },
     ],
   },
-  plugins: [pyramidAnnotations],
   options: {
     indexAxis: "y",
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
-    layout: { padding: { top: 0, right: 100 } },
     plugins: {
       title: {
         display: true,
         text: "pyramid-basic · javascript · chartjs · anyplot.ai",
         color: t.ink,
         font: { size: 22, weight: "600" },
-      },
-      subtitle: {
-        display: true,
-        text: "Female population increasingly exceeds male past age 70",
-        color: t.inkSoft,
-        font: { size: 14, style: "italic" },
         padding: { bottom: 8 },
       },
       legend: {
         position: "top",
         labels: { color: t.ink, font: { size: 16 } },
-        padding: 8,
       },
       tooltip: {
         callbacks: {
@@ -135,17 +88,21 @@ new Chart(canvas, {
         ticks: {
           color: t.inkSoft,
           font: { size: 14 },
-          stepSize: 10,
+          stepSize: tickStep,
           callback: (value) => Math.abs(value),
         },
-        grid: { color: t.grid },
+        // the zero line is the shared central axis, drawn a little stronger than the grid
+        grid: {
+          color: (ctx) => (ctx.tick.value === 0 ? t.inkSoft : t.grid),
+          lineWidth: (ctx) => (ctx.tick.value === 0 ? 2 : 1),
+        },
         title: { display: true, text: "Population (thousands)", color: t.ink, font: { size: 18 } },
       },
       y: {
         stacked: true,
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { display: false },
-        title: { display: true, text: "Age Group", color: t.ink, font: { size: 18 } },
+        title: { display: true, text: AGE, color: t.ink, font: { size: 18 } },
       },
     },
   },
