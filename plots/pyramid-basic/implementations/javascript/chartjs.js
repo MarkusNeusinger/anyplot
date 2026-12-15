@@ -100,6 +100,8 @@ new Chart(canvas, {
       },
       y: {
         stacked: true,
+        // youngest group at the bottom, so the pyramid stands on its base
+        reverse: true,
         ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { display: false },
         title: { display: true, text: AGE, color: t.ink, font: { size: 18 } },
