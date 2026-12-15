@@ -6,8 +6,7 @@
 const t = window.ANYPLOT_TOKENS;
 const INK_MUTED = window.ANYPLOT_THEME === "dark" ? "#A8A79F" : "#6B6A63";
 
-// --- Data (in-memory, deterministic LCG — proteomics case study) -----------
-// Differential protein abundance, tumor vs. healthy tissue, mass-spec proteomics.
+// Seeded generator: the browser has no seedable RNG
 function makeLcg(seed) {
   let state = seed >>> 0;
   return () => {
@@ -23,34 +22,42 @@ function randNormal() {
   return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
 }
 
+// Columns: set these to your data's column names
+const LOG2_FC = "log2(Fold Change)"; // role: log2_fold_change
+const NEG_LOG10_P = "-log10(p-value)"; // role: neg_log10_pvalue
+
 const PVAL_THRESHOLD = 1.3; // -log10(0.05)
 const FC_THRESHOLD = 1; // log2(2)
 
-const nonSigPoints = [];
-const downPoints = [];
-const upPoints = [];
-
-const nProteins = 1400;
-for (let i = 0; i < nProteins; i++) {
+// Data: replace this block with your own records, one object per protein
+// (differential abundance, tumor vs. healthy tissue, mass-spec proteomics)
+const N_PROTEINS = 1400;
+const data = Array.from({ length: N_PROTEINS }, () => {
   const log2FoldChange = randNormal() * 1.6;
   const signalBoost = Math.abs(log2FoldChange) / 2.4;
   const rawPValue = Math.exp(-rand() * 7 - signalBoost * 6);
   const negLog10Pvalue = Math.min(-Math.log10(Math.max(rawPValue, 1e-30)), 26);
+  return { [LOG2_FC]: log2FoldChange, [NEG_LOG10_P]: negLog10Pvalue };
+});
 
-  const point = { x: log2FoldChange, y: negLog10Pvalue };
-  const isSignificant =
-    negLog10Pvalue > PVAL_THRESHOLD && Math.abs(log2FoldChange) > FC_THRESHOLD;
+// Plot: reads only data and the constants above
+const nonSigPoints = [];
+const downPoints = [];
+const upPoints = [];
+for (const d of data) {
+  const point = { x: d[LOG2_FC], y: d[NEG_LOG10_P] };
+  const isSignificant = point.y > PVAL_THRESHOLD && Math.abs(point.x) > FC_THRESHOLD;
   if (!isSignificant) {
     nonSigPoints.push(point);
-  } else if (log2FoldChange > 0) {
+  } else if (point.x > 0) {
     upPoints.push(point);
   } else {
     downPoints.push(point);
   }
 }
 
-const allY = [...nonSigPoints, ...downPoints, ...upPoints].map((p) => p.y);
-const allX = [...nonSigPoints, ...downPoints, ...upPoints].map((p) => p.x);
+const allY = data.map((d) => d[NEG_LOG10_P]);
+const allX = data.map((d) => d[LOG2_FC]);
 const xLimit = Math.ceil(Math.max(...allX.map(Math.abs)) * 1.08 * 2) / 2;
 const yLimit = Math.ceil(Math.max(...allY) * 1.08);
 
@@ -191,7 +198,7 @@ new Chart(canvas, {
         grid: { display: false },
         title: {
           display: true,
-          text: "log2(Fold Change)",
+          text: LOG2_FC,
           color: t.ink,
           font: { size: 18 },
         },
@@ -203,7 +210,7 @@ new Chart(canvas, {
         grid: { color: t.grid },
         title: {
           display: true,
-          text: "-log10(p-value)",
+          text: NEG_LOG10_P,
           color: t.ink,
           font: { size: 18 },
         },
