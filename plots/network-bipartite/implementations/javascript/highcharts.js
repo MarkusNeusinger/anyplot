@@ -2,7 +2,7 @@
 // network-bipartite: Bipartite Network Graph
 // Library: highcharts 12.6.0 | JavaScript 22.23.2
 // License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
-// Quality: 91/100 | Created: 2026-09-05
+// Quality: pending | Created: 2026-09-05
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
