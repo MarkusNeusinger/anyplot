@@ -2,129 +2,121 @@ library: chartjs
 language: javascript
 specification_id: box-horizontal
 created: '2026-09-02T13:28:27Z'
-updated: '2026-09-02T13:32:50Z'
+updated: '2026-12-15T05:33:54Z'
 generated_by: claude-sonnet
-workflow_run: 33635414833
+workflow_run: 49471220703
 issue: 2548
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/box-horizontal/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/box-horizontal/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/box-horizontal/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/box-horizontal/javascript/chartjs/plot-dark.html
-quality_score: 93
+quality_score: 85
 review:
   strengths:
-  - 'Native Chart.js has no boxplot type, so the implementation cleverly uses a floating
-    bar (data: [q1, q3]) for the IQR box plus an afterDatasetsDraw plugin drawing
-    whiskers, caps, a median divider, and per-row outlier points directly on the canvas
-    — a genuinely idiomatic use of the Chart.js plugin API'
-  - 'Correct box-plot statistics: proper quantile interpolation, IQR-fence outlier
-    detection (1.5*IQR), and whisker endpoints computed from the in-range data rather
-    than raw min/max'
-  - Categories are sorted ascending by median per the spec's own suggestion, creating
-    a clear visual hierarchy from fastest to slowest endpoint
-  - Data colors are identical between light and dark renders; only chrome (background,
-    grid, text) adapts, matching the Imprint theme-adaptive chrome rules
-  - x-axis max is computed with headroom above the largest outlier so no data point
-    is clipped, and axis labels carry units (Response Time (ms))
-  - Realistic, neutral dataset (API endpoint response-time distributions) with plausible
-    per-endpoint means/variances and appropriately-sized samples (45-70 per endpoint)
+  - Floating-bar dataset ([q1, q3]) with indexAxis 'y' lets Chart.js draw the IQR
+    boxes from data, and an inline afterDatasetsDraw plugin places whiskers, caps,
+    medians and outliers from the bar elements' own positions
+  - 'Correct box statistics: interpolated quartiles, 1.5 IQR fences, whiskers ending
+    at the most extreme in-range values, outliers drawn at their values'
+  - Categories sorted by median, fastest endpoint first, as the Notes suggest
+  - Median drawn in the page color so it reads against every box fill in both themes;
+    data colors identical across themes
+  - Data block follows the records format with role constants; axis titles come from
+    the constants and the x range from the data
+  - Neutral, plausible API response-time scenario with long endpoint names that justify
+    the horizontal orientation
   weaknesses:
-  - Whisker caps (capHalf = bar.height * 0.3) render fairly thin/small relative to
-    the box height in both renders — slightly more prominent caps would improve element
-    visibility (VQ-03) at a glance
-  - Design polish (spine handling, grid subtlety) is solid but fairly close to library
-    defaults beyond the custom plugin work — a touch more visual refinement (e.g.
-    slightly softer grid, more generous inter-category spacing) would push Design
-    Excellence further
+  - 'Suggestion: a light emphasis on the slowest endpoint (for example a slightly
+    heavier outline) could give the chart a focal point beyond the median sort.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Title "box-horizontal · javascript · chartjs · anyplot.ai" is bold dark ink, clearly legible; x-axis title "Response Time (ms)" and y-axis title "Endpoint" are dark ink and legible; tick labels (category names on y-axis, numeric ticks on x-axis) are soft dark gray and clearly readable against the light background; a subtle vertical gridline exists at each x tick.
-      Data: Six horizontal box-and-whisker rows, one per endpoint, sorted by ascending median (User Authentication API fastest at top, Legacy Report Generation slowest at bottom). Each box uses a distinct Imprint palette color (green, lavender, blue, ochre, red, cyan) with a black outline, a background-colored vertical divider marking the median inside the box, black whiskers with end caps, and colored outlier dots with a light stroke. First box (User Authentication API) is Imprint brand green #009E73, matching the "first series always green" rule.
-      Legibility verdict: PASS — no text is light-on-light; all chrome elements are clearly visible.
+      Background: warm off-white #FAF8F1.
+      Chrome: bold dark title 'box-horizontal · javascript · chartjs · anyplot.ai', dark axis titles 'Response Time (ms)' and 'Endpoint', soft-dark tick labels with the six endpoint names; subtle vertical gridlines at 100 ms steps, axis 0-580.
+      Data: six horizontal boxes sorted by median (User Authentication API at top in #009E73, then lavender, blue, ochre, red, cyan for Legacy Report Generation); black outlines, page-colored median strokes, black whiskers with caps, colored outlier dots (two for Notification Dispatch Queue, one each for Search Indexing, Image Upload, Legacy Report).
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Title, axis titles, and tick labels all switch to light ink/off-white tones and remain fully legible against the dark surface; whisker/median strokes switch appropriately (median divider now dark background color, whiskers now white/light for contrast) with no dark-on-dark elements.
-      Data: Same six rows in the same order, with box and outlier colors identical to the light render (green, lavender, blue, ochre, red, cyan) — confirming the categorical data palette is theme-invariant while chrome flips.
-      Legibility verdict: PASS — no dark-on-dark failures observed; all text and data elements are clearly distinguishable from the near-black background.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles and tick labels flip to light ink and read clearly; grid subtle; no dark-on-dark text.
+      Data: identical box and outlier colors in the same order; outlines and whiskers flip to light ink, median strokes to the dark page color and stay visible against every fill.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes (title 22, axis 16, ticks 14 CSS px); readable
-          in both themes
+        comment: Title 22, axis titles 16, ticks 14 CSS px set explicitly; all text
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text/data collisions in either render
+        comment: No text collisions; long endpoint names sit clear of their boxes
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Boxes and outliers clearly visible; whisker caps slightly thin
+        comment: Boxes, ink whiskers with caps, median strokes and 6 px outlier dots
+          all clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: CVD-safe Imprint palette, no red-green-only signal
+        comment: Categories are named on the y axis, so color is never the sole signal;
+          CVD-safe Imprint colors
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Good proportions, title within expected width range, nothing cut
-          off, no canvas gate failure
+        comment: Plot fills the 3200x1800 canvas; title ~30% of width, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles with units (Response Time (ms))
+        comment: '''Response Time (ms)'' with unit and ''Endpoint'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First box is #009E73, canonical Imprint order, correct theme backgrounds
-          both renders'
+        comment: 'First box #009E73, Imprint order, backgrounds #FAF8F1/#1A1A17, data
+          colors identical across themes'
     design_excellence:
-      score: 15
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Custom canvas plugin for median/whiskers/outliers shows real design
-          intent beyond defaults
+        comment: Style-guide baseline; nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Subtle x-only grid, no legend clutter, rounded box corners; refinement
-          close to but slightly above baseline
+        comment: Median drawn in the page color so it cuts cleanly through every fill,
+          outlier dots haloed in the page color, x-only grid with the category grid
+          removed
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Sorting by ascending median creates a clear visual hierarchy and
-          focal point at the slowest endpoint
+        passed: false
+        comment: Median sort is what the Notes suggest; no further hierarchy chosen
     spec_compliance:
       score: 15
       max: 15
@@ -134,27 +126,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct horizontal box plot
+        comment: Horizontal box plot (C1)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Median line, quartile box, whiskers, and outliers all present
+        comment: Q1-Q3 boxes, median line visible in both themes, whiskers both sides,
+          outliers as points (C2); median-sorted (C4)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Categories on y-axis, values on x-axis per spec; full data range
-          shown
+        comment: Categories on y, values on x; whiskers at 1.5 IQR; one shared axis
+          covering all outliers (C3)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format exactly; legend correctly omitted (single
-          implied series)
+        comment: Mandated title; legend N/A (categories named on axis)
     data_quality:
       score: 15
       max: 15
@@ -164,19 +156,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All box-plot elements shown across 6 endpoints with varied spread/skew
+        comment: Very different spreads and locations, outliers on both sides, one
+          box with none
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral API response-time domain
+        comment: API endpoint response times, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Sensible ms values from 45 to ~575 across endpoint types
+        comment: 45-380 ms means with 8-60 ms SDs, plausible for those services
     code_quality:
       score: 10
       max: 10
@@ -186,59 +179,63 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No classes; small justified helper functions for RNG/quantiles
+        comment: Top-to-bottom; short lcg/randNormal/quantile helpers and a Chart.js
+          plugin object only
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed LCG seed = 7, fully deterministic
+        comment: Fixed LCG seed 7
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports; uses only the Chart.js global
+        comment: Only the Chart.js global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Complexity matches the box-plot statistics needed; no fake UI
+        comment: Box statistics written out, as allowed by the library prompt's Computation
+          line
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Correct mount-node contract, animation: false, no filesystem calls'
+        comment: 'Mount-node contract, animation: false, Chart.js 4 API'
     library_mastery:
-      score: 10
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: 'Floating-bar range technique + indexAxis: ''y'' is the documented
-          Chart.js pattern for this shape'
+        comment: 'Floating-bar dataset [q1,q3] with indexAxis ''y'': the library draws
+          the boxes from data'
       - id: LM-02
         name: Distinctive Features
-        score: 5
+        score: 2
         max: 5
-        passed: true
-        comment: afterDatasetsDraw plugin implementing a full box-plot renderer Chart.js
-          lacks natively
+        passed: false
+        comment: Inline afterDatasetsDraw plugin reading bar element positions via
+          getDatasetMeta to place whiskers and medians
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T05:31:08Z'
 impl_tags:
   dependencies: []
   techniques:
-  - custom-plugin
+  - layer-composition
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
-  - quantile-calculation
-  styling:
-  - edge-highlighting
-  - publication-ready
+  - groupby-aggregation
+  styling: []
