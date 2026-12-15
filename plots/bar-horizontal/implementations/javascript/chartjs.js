@@ -5,23 +5,31 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Native speakers by language, descending so the largest bar sits on top.
-const languages = [
-  "Mandarin Chinese",
-  "Spanish",
-  "English",
-  "Hindi",
-  "Arabic",
-  "Bengali",
-  "Portuguese",
-  "Russian",
-  "Japanese",
-  "Vietnamese",
-];
-const speakersMillions = [941, 486, 380, 345, 274, 237, 232, 154, 123, 85];
+// Columns: set these to your data's column names
+const LANGUAGE = "Language"; // role: category
+const SPEAKERS = "Native Speakers (millions)"; // role: value
 
-// Brand green at full strength for the top-ranked bar, muted for the rest —
+// Data: replace this block with your own records, one object per row.
+// Native speakers by language, descending so the largest bar sits on top.
+const data = [
+  { [LANGUAGE]: "Mandarin Chinese", [SPEAKERS]: 941 },
+  { [LANGUAGE]: "Spanish", [SPEAKERS]: 486 },
+  { [LANGUAGE]: "English", [SPEAKERS]: 380 },
+  { [LANGUAGE]: "Hindi", [SPEAKERS]: 345 },
+  { [LANGUAGE]: "Arabic", [SPEAKERS]: 274 },
+  { [LANGUAGE]: "Bengali", [SPEAKERS]: 237 },
+  { [LANGUAGE]: "Portuguese", [SPEAKERS]: 232 },
+  { [LANGUAGE]: "Russian", [SPEAKERS]: 154 },
+  { [LANGUAGE]: "Japanese", [SPEAKERS]: 123 },
+  { [LANGUAGE]: "Vietnamese", [SPEAKERS]: 85 },
+];
+
+// Plot: reads only data and the constants above
+const labels = data.map((d) => d[LANGUAGE]);
+const values = data.map((d) => d[SPEAKERS]);
+const maxValue = Math.max(...values.filter((v) => v != null));
+
+// Brand green at full strength for the largest bar, muted for the rest —
 // a focal-point highlight layered on top of the sort order.
 function hexToRgba(hex, alpha) {
   const r = parseInt(hex.slice(1, 3), 16);
@@ -29,15 +37,13 @@ function hexToRgba(hex, alpha) {
   const b = parseInt(hex.slice(5, 7), 16);
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
-const barColors = speakersMillions.map((_, i) =>
-  i === 0 ? t.palette[0] : hexToRgba(t.palette[0], 0.55),
+const barColors = values.map((v) =>
+  v === maxValue ? t.palette[0] : hexToRgba(t.palette[0], 0.55),
 );
 
-// --- Mount -------------------------------------------------------------------
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Chart -------------------------------------------------------------------
 const title =
   "World's Most Spoken Languages · bar-horizontal · javascript · chartjs · anyplot.ai";
 
@@ -59,7 +65,7 @@ const valueLabelsPlugin = {
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
     meta.data.forEach((bar, i) => {
-      ctx.fillText(`${speakersMillions[i]}M`, bar.x + 8, bar.y);
+      if (values[i] != null) ctx.fillText(`${values[i]}M`, bar.x + 8, bar.y);
     });
     ctx.restore();
   },
@@ -71,11 +77,11 @@ const valueLabelsPlugin = {
 new Chart(canvas, {
   type: "bar",
   data: {
-    labels: languages,
+    labels,
     datasets: [
       {
-        label: "Native Speakers (millions)",
-        data: speakersMillions,
+        label: SPEAKERS,
+        data: values,
         backgroundColor: barColors,
         borderWidth: 0,
         barPercentage: 0.7,
@@ -107,7 +113,7 @@ new Chart(canvas, {
         grid: { color: t.grid },
         title: {
           display: true,
-          text: "Native Speakers (millions)",
+          text: SPEAKERS,
           color: t.ink,
           font: { size: 16 },
         },
