@@ -1,78 +1,87 @@
 // anyplot.ai
 // area-elevation-profile: Terrain Elevation Profile Along Transect
-// Library: chartjs 4.4.7 | JavaScript 22.22.3
-// Quality: 90/100 | Created: 2026-06-10
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 83/100 | Updated: 2026-12-15
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
-// Alpine trail — control points (distance km, elevation m)
-const ctrlPoints = [
-  { d: 0,  e: 940  },
-  { d: 6,  e: 1120 },
-  { d: 14, e: 1620 },
-  { d: 20, e: 2100 },
-  { d: 27, e: 1820 },
-  { d: 33, e: 2450 },
-  { d: 40, e: 2200 },
-  { d: 47, e: 1700 },
-  { d: 56, e: 2300 },
-  { d: 63, e: 1880 },
-  { d: 70, e: 1280 },
-  { d: 76, e: 1050 },
-  { d: 80, e: 880  },
-];
+// Columns: set these to your data's column names
+const DISTANCE = "Distance (km)";  // role: distance
+const ELEVATION = "Elevation (m)";  // role: elevation
+const START_NAME = "Start";  // role: start_name
+const END_NAME = "End";  // role: end_name
+const LANDMARK = "Landmark";  // role: landmark_name
 
-// Landmarks to annotate (trailhead, passes, summit, hut, end)
+// Data: replace this block with your own records, one object per row
+const data = (() => {
+  // Alpine trail: control points (distance km, elevation m), smoothed by a cubic Hermite spline
+  const ctrl = [
+    [0, 940], [6, 1120], [14, 1620], [20, 2100], [27, 1820], [33, 2450], [40, 2200],
+    [47, 1700], [56, 2300], [63, 1880], [70, 1280], [76, 1050], [80, 880],
+  ];
+  const landmarkAt = { 20: "First Pass", 33: "Summit Peak", 47: "Mountain Hut", 56: "Second Pass" };
+  const hermite = (x) => {
+    const n = ctrl.length;
+    if (x <= ctrl[0][0]) return ctrl[0][1];
+    if (x >= ctrl[n - 1][0]) return ctrl[n - 1][1];
+    let i = 1;
+    while (i < n - 1 && ctrl[i][0] < x) i++;
+    i--;
+    const [d0, e0] = ctrl[Math.max(0, i - 1)];
+    const [d1, e1] = ctrl[i];
+    const [d2, e2] = ctrl[i + 1];
+    const [d3, e3] = ctrl[Math.min(n - 1, i + 2)];
+    const s = (x - d1) / (d2 - d1);
+    const dt = d2 - d1;
+    const m1 = (e2 - e0) / (d2 - d0);
+    const m2 = (e3 - e1) / (d3 - d1);
+    return (2 * s ** 3 - 3 * s ** 2 + 1) * e1 + (s ** 3 - 2 * s ** 2 + s) * dt * m1
+      + (-2 * s ** 3 + 3 * s ** 2) * e2 + (s ** 3 - s ** 2) * dt * m2;
+  };
+  // 200 evenly spaced samples plus the landmark distances
+  const grid = Array.from({ length: 200 }, (_, i) => +((i / 199) * 80).toFixed(3));
+  const distances = [...new Set([...grid, ...Object.keys(landmarkAt).map(Number)])].sort((a, b) => a - b);
+  return distances.map((d) => ({
+    [DISTANCE]: d,
+    [ELEVATION]: Math.round(hermite(d)),
+    [START_NAME]: "Trailhead",
+    [END_NAME]: "Trail End",
+    [LANDMARK]: landmarkAt[d] ?? null,
+  }));
+})();
+
+// Plot: reads only data and the constants above
+const rows = data.filter((d) => d[DISTANCE] != null && d[ELEVATION] != null).sort((a, b) => a[DISTANCE] - b[DISTANCE]);
+const first = rows[0];
+const last = rows[rows.length - 1];
+const elevations = rows.map((d) => d[ELEVATION]);
+const xMax = last[DISTANCE];
+const yMin = Math.floor((Math.min(...elevations) - 300) / 400) * 400;
+const yMax = Math.ceil((Math.max(...elevations) + 300) / 400) * 400;
+
+// Start and end of the transect, then every interior row that carries a landmark name
 const landmarks = [
-  { d: 0,  e: 940,  name: "Trailhead",    elev: "940 m"  },
-  { d: 20, e: 2100, name: "First Pass",   elev: "2100 m" },
-  { d: 33, e: 2450, name: "Summit Peak",  elev: "2450 m" },
-  { d: 47, e: 1700, name: "Mountain Hut", elev: "1700 m" },
-  { d: 56, e: 2300, name: "Second Pass",  elev: "2300 m" },
-  { d: 80, e: 880,  name: "Trail End",    elev: "880 m"  },
-];
+  { row: first, name: first[START_NAME] },
+  ...rows.slice(1, -1).filter((d) => d[LANDMARK] != null).map((d) => ({ row: d, name: d[LANDMARK] })),
+  { row: last, name: last[END_NAME] },
+].filter((lm) => lm.name != null).map((lm) => ({ d: lm.row[DISTANCE], e: lm.row[ELEVATION], name: lm.name, elev: lm.row[ELEVATION] + " m" }));
 
-// Cubic Hermite spline interpolation for smooth elevation profile
-function hermite(x, pts) {
-  const n = pts.length;
-  if (x <= pts[0].d) return pts[0].e;
-  if (x >= pts[n - 1].d) return pts[n - 1].e;
-  let i = 1;
-  while (i < n - 1 && pts[i].d < x) i++;
-  i--;
-  const p0 = pts[Math.max(0, i - 1)];
-  const p1 = pts[i];
-  const p2 = pts[i + 1];
-  const p3 = pts[Math.min(n - 1, i + 2)];
-  const tl = (x - p1.d) / (p2.d - p1.d);
-  const dt = p2.d - p1.d;
-  const m1 = (p2.e - p0.e) / (p2.d - p0.d);
-  const m2 = (p3.e - p1.e) / (p3.d - p1.d);
-  const h00 = 2*tl*tl*tl - 3*tl*tl + 1;
-  const h10 = tl*tl*tl - 2*tl*tl + tl;
-  const h01 = -2*tl*tl*tl + 3*tl*tl;
-  const h11 = tl*tl*tl - tl*tl;
-  return h00*p1.e + h10*dt*m1 + h01*p2.e + h11*dt*m2;
-}
-
-// Sample 200 points along the trail
-const N = 200;
-const distances = [];
-const elevations = [];
-for (let i = 0; i < N; i++) {
-  const d = (i / (N - 1)) * 80;
-  distances.push(parseFloat(d.toFixed(3)));
-  elevations.push(Math.round(hermite(d, ctrlPoints)));
-}
-
-// Mount canvas
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
 // Custom plugin: draws vertical dashed guide lines + label boxes at each landmark
 const landmarkPlugin = {
   id: "landmarks",
+  // Vertical exaggeration = vertical pixels per metre over horizontal pixels per metre (km converted to m)
+  afterLayout(chart) {
+    const { chartArea, scales } = chart;
+    const vertical = chartArea.height / (scales.y.max - scales.y.min);
+    const horizontal = chartArea.width / ((scales.x.max - scales.x.min) * 1000);
+    const note = "Vertical exaggeration ≈ " + Math.round(vertical / horizontal) + "×";
+    chart.options.plugins.subtitle.text = note;
+    chart.boxes.filter((b) => String(b.options?.text).startsWith("Vertical")).forEach((b) => { b.options.text = note; });
+  },
   afterDraw(chart) {
     const { ctx: c, chartArea, scales } = chart;
     const xSc = scales.x;
@@ -150,10 +159,9 @@ const landmarkPlugin = {
 new Chart(canvas, {
   type: "line",
   data: {
-    labels: distances,
     datasets: [{
-      label: "Elevation",
-      data: elevations,
+      label: ELEVATION,
+      data: rows.map((d) => ({ x: d[DISTANCE], y: d[ELEVATION] })),
       borderColor: t.palette[0],
       borderWidth: 2.5,
       fill: "start",
@@ -194,8 +202,8 @@ new Chart(canvas, {
     scales: {
       x: {
         type: "linear",
-        min: 0,
-        max: 80,
+        min: first[DISTANCE],
+        max: xMax,
         ticks: {
           color: t.inkSoft,
           font: { size: 14 },
@@ -205,15 +213,15 @@ new Chart(canvas, {
         grid: { display: false },
         title: {
           display: true,
-          text: "Distance (km)",
+          text: DISTANCE,
           color: t.ink,
           font: { size: 16 },
         },
         border: { color: t.inkSoft },
       },
       y: {
-        min: 400,
-        max: 2800,
+        min: yMin,
+        max: yMax,
         ticks: {
           color: t.inkSoft,
           font: { size: 14 },
@@ -223,7 +231,7 @@ new Chart(canvas, {
         grid: { color: t.grid },
         title: {
           display: true,
-          text: "Elevation (m)",
+          text: ELEVATION,
           color: t.ink,
           font: { size: 16 },
         },
