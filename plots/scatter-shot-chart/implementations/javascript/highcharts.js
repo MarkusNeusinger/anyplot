@@ -68,37 +68,62 @@ const courtSeries = [
   { ...CL, lineWidth: 2, data: arc(0, 0, 0.75, 0, 360, 36) },
 ];
 
-// --- Shot data generation: type drives marker shape (● 2PT · △ 3PT · ■ FT) ---
-const shots = { made2: [], missed2: [], made3: [], missed3: [], madeFT: [], missedFT: [] };
+// Columns: set these to your data's column names
+const X = "Court x (ft)";  // role: x
+const Y = "Court y (ft)";  // role: y
+const MADE = "Made";  // role: made
+const SHOT_TYPE = "Shot type";  // role: shot_type
 
-function addShots(n, cx, cy, sx, sy, pct, type) {
-  for (let i = 0; i < n; i++) {
+// Data: replace this block with your own records, one object per row
+// [attempts, center x, center y, sd x, sd y, make rate, shot type]
+const zones = [
+  [80,  0,    3,    2.5, 2,   0.65, "2-pointer"],   // under basket
+  [45, -13,  12,   3,   3,   0.42, "2-pointer"],    // left mid-range
+  [45,  13,  12,   3,   3,   0.42, "2-pointer"],    // right mid-range
+  [30,  0,   17,   3.5, 2,   0.44, "2-pointer"],    // top of key
+  [40, -22,   4,   1.5, 2.5, 0.38, "3-pointer"],    // left corner three
+  [40,  22,   4,   1.5, 2.5, 0.38, "3-pointer"],    // right corner three
+  [35, -18,  22,   2,   2,   0.36, "3-pointer"],    // left above-break three
+  [35,  18,  22,   2,   2,   0.36, "3-pointer"],    // right above-break three
+  [35,  0,   24,   4,   2,   0.35, "3-pointer"],    // top-of-arc three
+  [22,  0,   15,   0.4, 0.3, 0.78, "free-throw"],   // free throws (~78% NBA avg)
+];
+const data = zones.flatMap(([n, cx, cy, sx, sy, pct, type]) =>
+  Array.from({ length: n }, () => {
     const x = Math.max(-24, Math.min(24, cx + rn() * sx));
     const y = Math.max(BL + 0.5, Math.min(41, cy + rn() * sy));
-    const key = (rnd() < pct ? 'made' : 'missed') + type;
-    shots[key].push([+x.toFixed(2), +y.toFixed(2)]);
-  }
-}
+    return { [X]: +x.toFixed(2), [Y]: +y.toFixed(2), [MADE]: rnd() < pct, [SHOT_TYPE]: type };
+  })
+);
 
-addShots(80,  0,    3,    2.5, 2,   0.65, '2');  // under basket
-addShots(45, -13,  12,   3,   3,   0.42, '2');  // left mid-range
-addShots(45,  13,  12,   3,   3,   0.42, '2');  // right mid-range
-addShots(30,  0,   17,   3.5, 2,   0.44, '2');  // top of key
-addShots(40, -22,   4,   1.5, 2.5, 0.38, '3');  // left corner three
-addShots(40,  22,   4,   1.5, 2.5, 0.38, '3');  // right corner three
-addShots(35, -18,  22,   2,   2,   0.36, '3');  // left above-break three
-addShots(35,  18,  22,   2,   2,   0.36, '3');  // right above-break three
-addShots(35,  0,   24,   4,   2,   0.35, '3');  // top-of-arc three
-addShots(22,  0,   15,   0.4, 0.3, 0.78, 'FT'); // free throws (~78% NBA avg)
+// Plot: one scatter series per outcome and shot type; shape encodes the type
+const types = [...new Set(data.map((d) => d[SHOT_TYPE]))];
+const symbols = ["circle", "triangle", "square"];
+const outcomes = [
+  { made: true, name: MADE, color: t.palette[0], opacity: 0.8 },     // Imprint green
+  { made: false, name: "Missed", color: t.palette[4], opacity: 0.7 },  // Imprint matte red
+];
+const shotSeries = outcomes.flatMap((o) =>
+  types.map((type, k) => ({
+    type: "scatter",
+    name: o.name,
+    linkedTo: k === 0 ? undefined : ":previous",
+    data: data.filter((d) => d[MADE] === o.made && d[SHOT_TYPE] === type).map((d) => [d[X], d[Y]]),
+    color: o.color,
+    opacity: o.opacity,
+    marker: { radius: 6, symbol: symbols[k % symbols.length], lineWidth: 1, lineColor: t.pageBg },
+  }))
+);
 
 // --- Chart ---
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: 'scatter',
     backgroundColor: 'transparent',
     animation: false,
     style: { fontFamily: 'inherit' },
-    margin: [90, 30, 55, 30],
+    margin: [80, 145, 70, 145],
   },
   credits: { enabled: false },
   colors: t.palette,
@@ -108,7 +133,7 @@ Highcharts.chart("container", {
   },
   subtitle: {
     text: '● 2-pointer · △ 3-pointer · ■ free-throw',
-    style: { color: t.inkSoft, fontSize: '13px' },
+    style: { color: t.inkSoft, fontSize: '14px' },
   },
   xAxis: {
     min: -26, max: 26,
@@ -138,42 +163,8 @@ Highcharts.chart("container", {
   plotOptions: {
     series: { animation: false },
     scatter: {
-      marker: { radius: 5, lineWidth: 1, lineColor: t.pageBg },
+      marker: { radius: 6, lineWidth: 1, lineColor: t.pageBg },
     },
   },
-  series: [
-    ...courtSeries,
-    // Made shots — brand green (#009E73); shape encodes shot type; only first shown in legend
-    {
-      type: 'scatter', name: 'Made', data: shots.made2,
-      color: t.palette[0], opacity: 0.80,
-      marker: { radius: 5, symbol: 'circle', lineWidth: 1, lineColor: t.pageBg },
-    },
-    {
-      type: 'scatter', name: 'Made 3PT', data: shots.made3,
-      color: t.palette[0], opacity: 0.80, showInLegend: false,
-      marker: { radius: 5, symbol: 'triangle', lineWidth: 1, lineColor: t.pageBg },
-    },
-    {
-      type: 'scatter', name: 'Made FT', data: shots.madeFT,
-      color: t.palette[0], opacity: 0.80, showInLegend: false,
-      marker: { radius: 5, symbol: 'square', lineWidth: 1, lineColor: t.pageBg },
-    },
-    // Missed shots — matte red (#AE3030); shape encodes shot type; only first shown in legend
-    {
-      type: 'scatter', name: 'Missed', data: shots.missed2,
-      color: t.palette[4], opacity: 0.70,
-      marker: { radius: 5, symbol: 'circle', lineWidth: 1, lineColor: t.pageBg },
-    },
-    {
-      type: 'scatter', name: 'Missed 3PT', data: shots.missed3,
-      color: t.palette[4], opacity: 0.70, showInLegend: false,
-      marker: { radius: 5, symbol: 'triangle', lineWidth: 1, lineColor: t.pageBg },
-    },
-    {
-      type: 'scatter', name: 'Missed FT', data: shots.missedFT,
-      color: t.palette[4], opacity: 0.70, showInLegend: false,
-      marker: { radius: 5, symbol: 'square', lineWidth: 1, lineColor: t.pageBg },
-    },
-  ],
+  series: [...courtSeries, ...shotSeries],
 });
