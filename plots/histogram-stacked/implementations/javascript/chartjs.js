@@ -1,41 +1,41 @@
 // anyplot.ai
 // histogram-stacked: Stacked Histogram
-// Library: chartjs 4.4.7 | JavaScript 22.23.2
-// Quality: 93/100 | Created: 2026-09-05
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-function lcg(seed) {
-  let state = seed;
-  return () => {
+// Columns: set these to your data's column names
+const DEPARTMENT = "Department";  // role: group
+const DISTANCE = "Commute Distance (km)";  // role: values
+
+// Data: replace this block with your own records, one object per row
+const data = (() => {
+  // Seeded LCG + Box-Muller: the browser has no seeded RNG.
+  let state = 42;
+  const rand = () => {
     state = (state * 1103515245 + 12345) % 2147483648;
     return state / 2147483648;
   };
-}
-const rand = lcg(42);
+  const rows = [];
+  [["Engineering", 13, 4.5, 380], ["Sales", 21, 5, 420], ["Support", 29, 4.5, 360]].forEach(([name, mean, sd, n]) => {
+    for (let i = 0; i < n; i++) {
+      const u1 = Math.max(rand(), 1e-9);
+      const u2 = rand();
+      const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+      rows.push({ [DEPARTMENT]: name, [DISTANCE]: mean + z * sd });
+    }
+  });
+  return rows;
+})();
 
-// Box-Muller transform driven by the LCG above (browser has no seeded RNG).
-function normal(mean, stdDev, count) {
-  const samples = [];
-  for (let i = 0; i < count; i++) {
-    const u1 = Math.max(rand(), 1e-9);
-    const u2 = rand();
-    const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-    samples.push(mean + z * stdDev);
-  }
-  return samples;
-}
+// Plot: reads only data and the constants above
+const groups = [...new Set(data.map((d) => d[DEPARTMENT]))];
+const valuesOf = (g) => data.filter((d) => d[DEPARTMENT] === g && d[DISTANCE] != null).map((d) => d[DISTANCE]);
 
-const GROUPS = [
-  { label: "Engineering", values: normal(13, 4.5, 380) },
-  { label: "Sales", values: normal(21, 5, 420) },
-  { label: "Support", values: normal(29, 4.5, 360) },
-];
-
-// Shared bin edges across all groups (0-45 km, 3 km wide bins).
+// Shared bin edges across all groups, 3 units wide, from 0 up to the data's end.
 const BIN_WIDTH = 3;
-const BIN_COUNT = 15;
+const BIN_COUNT = Math.max(1, Math.ceil(Math.max(...data.map((d) => d[DISTANCE]).filter((v) => v != null)) / BIN_WIDTH));
 const binEdges = Array.from({ length: BIN_COUNT + 1 }, (_, i) => i * BIN_WIDTH);
 const binLabels = Array.from({ length: BIN_COUNT }, (_, i) => `${binEdges[i]}–${binEdges[i + 1]}`);
 
@@ -48,7 +48,7 @@ function toCounts(values) {
   return counts;
 }
 
-const counts = GROUPS.map((group) => toCounts(group.values));
+const counts = groups.map((g) => toCounts(valuesOf(g)));
 const stackTotals = binLabels.map((_, binIdx) => counts.reduce((sum, c) => sum + c[binIdx], 0));
 const maxTotal = Math.max(...stackTotals);
 
@@ -67,9 +67,13 @@ function peakBinIndex(values) {
   return Math.min(Math.max(Math.round(mean(values) / BIN_WIDTH), 0), BIN_COUNT - 1);
 }
 
+// Callout targets follow a rule: the group with the lowest mean and the one with the highest.
+const groupMeans = groups.map((g) => mean(valuesOf(g)));
+const lowIdx = groupMeans.indexOf(Math.min(...groupMeans));
+const highIdx = groupMeans.indexOf(Math.max(...groupMeans));
 const insightCallouts = [
-  { datasetIndex: 0, binIndex: peakBinIndex(GROUPS[0].values), text: "Engineering: shortest commutes" },
-  { datasetIndex: 2, binIndex: peakBinIndex(GROUPS[2].values), text: "Support: longest commutes" },
+  { datasetIndex: lowIdx, binIndex: peakBinIndex(valuesOf(groups[lowIdx])), text: `${groups[lowIdx]}: shortest commutes` },
+  { datasetIndex: highIdx, binIndex: peakBinIndex(valuesOf(groups[highIdx])), text: `${groups[highIdx]}: longest commutes` },
 ];
 
 const insightCalloutPlugin = {
@@ -104,8 +108,8 @@ new Chart(canvas, {
   type: "bar",
   data: {
     labels: binLabels,
-    datasets: GROUPS.map((group, i) => ({
-      label: group.label,
+    datasets: groups.map((group, i) => ({
+      label: group,
       data: counts[i],
       backgroundColor: t.palette[i],
       borderColor: t.ink,
@@ -140,7 +144,7 @@ new Chart(canvas, {
         stacked: true,
         ticks: { color: t.inkSoft, font: { size: 14 }, maxRotation: 0, autoSkip: true, maxTicksLimit: 10 },
         grid: { display: false },
-        title: { display: true, text: "Commute Distance (km)", color: t.ink, font: { size: 16 } },
+        title: { display: true, text: DISTANCE, color: t.ink, font: { size: 16 } },
       },
       y: {
         stacked: true,
