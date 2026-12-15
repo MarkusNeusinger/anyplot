@@ -2,145 +2,137 @@ library: chartjs
 language: javascript
 specification_id: contour-decision-boundary
 created: '2026-09-04T23:05:08Z'
-updated: '2026-09-04T23:22:51Z'
+updated: '2026-12-15T06:23:10Z'
 generated_by: claude-sonnet
-workflow_run: 33927560915
+workflow_run: 49477690950
 issue: 2921
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/contour-decision-boundary/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/contour-decision-boundary/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/contour-decision-boundary/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/contour-decision-boundary/javascript/chartjs/plot-dark.html
-quality_score: 91
+quality_score: 79
 review:
   strengths:
-  - 'Fixed the prior review''s crosshatch artifact: replaced the rect-marker mesh
-    approximation with an exact pixel-rectangle painting plugin (beforeDatasetsDraw
-    + scale.getPixelForValue) that tiles decision regions edge-to-edge with no gaps,
-    confirmed by close crops of both renders showing a solid, seamless fill.'
-  - Raised mesh resolution from 100x56 (5,600 cells) to 120x110 (13,200 cells), now
-    comfortably inside the spec's 100x100-200x200 target, producing a visibly smoother
-    boundary curve.
-  - Reordered dataset draw order so misclassified triangle markers paint last; the
-    previously-hidden triangle near (-0.2, 0.6) is now fully visible with an unobstructed
-    outline in both themes.
-  - 'Genuinely insightful storytelling device: marker color encodes the TRUE class
-    while the background region encodes the classifier''s PREDICTED class, so a misclassified
-    point visually clashes with its surrounding region.'
-  - Fully hand-rolled, deterministic k-NN classifier (k=15) plus a seeded LCG/Box-Muller
-    PRNG for the make_moons-style data - no fake interactivity, faithful to Chart.js's
-    lack of a native contour type, and reproducible.
-  - 'Both themes correctly threaded end-to-end: chrome (background #FAF8F1/#1A1A17,
-    text, grid) flips while data colors (Imprint green + lavender) stay pixel-identical
-    between renders.'
-  - Correct/misclassified points are distinguished by both marker shape (circle vs
-    triangle) and border treatment, exactly as the spec suggests, which also helps
-    CVD accessibility.
+  - Translucent (alpha 0.25) predicted-class regions tile the whole feature plane
+    edge to edge via a beforeDatasetsDraw plugin and scale.getPixelForValue, so the
+    points stay the strongest marks
+  - Training points keep their true-class color with a page-colored (light) / ink
+    (dark) outline, readable on both regions in both themes
+  - Misclassified points use pointStyle 'triangle' with an ink border, so a point
+    of one class on the other's region reads at a glance
+  - Seeded make_moons-style data with a 15-NN classifier gives a genuinely curved
+    non-linear boundary
   weaknesses:
-  - The decision boundary still shows a visible staircase/pixelation pattern along
-    the curve (inherent to the 120x110 rectangle-tiling approach) - a higher mesh
-    density (closer to the 200x200 upper end of the spec range) or edge anti-aliasing
-    would give a more polished contour look, though it doesn't hurt legibility.
-  - Grid remains a full default grid across the whole plot area in both themes; lightening
-    it further or dropping one axis's gridlines would read as more deliberate visual
-    refinement against the now much cleaner region fill.
-  - In a few dense marker clusters (e.g. around X1=0.5, X2=-0.3) closely spaced circles
-    overlap slightly - a natural consequence of the noisy synthetic data rather than
-    a rendering bug, but a marginally smaller point radius would keep every point
-    fully separable.
+  - 'VQ-03 (both): the Class B misclassified triangle at about (-0.15, 0.63) is drawn
+    beneath the Class A circles there and only its tip shows → every misclassified
+    triangle must render above the circles. Likely cause: Chart.js draws dataset 0
+    on top, so the misclassified datasets placed last in the array are painted first;
+    give them a lower `order` value (e.g. order: 0 vs 1).'
+  - 'SC-02 (both): the curved decision boundary shows the mesh as stair-steps about
+    18 px wide (C4), and the legend shows square swatches for all four entries, so
+    it does not explain the circle vs triangle marker styles (C5) → a finer mesh (200x200)
+    for the boundary, and legend markers drawn in each dataset''s pointStyle. Likely
+    cause: nx=180, ny=160 rectangle tiling; legend.labels without usePointStyle: true.'
+  - 'DQ-02 (both): the classes are labelled ''Class A'' / ''Class B'' and the features
+    ''Feature 1 (X1)'' / ''Feature 2 (X2)'', which read as generic → real-world class
+    and feature names for the synthetic scenario. Likely cause: the CLASS label strings
+    and the X1/X2 constants.'
+  - 'Suggestion: round axis bounds (e.g. -2 to 3, -1.5 to 2) would avoid the irregular
+    -1.8 / 2.9 edge ticks.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 - not pure white, not dark.
-      Chrome: Bold dark title "contour-decision-boundary · javascript · chartjs · anyplot.ai" centered at top, fully legible. Legend directly below with 4 entries (Class A, Class B, Class A (misclassified), Class B (misclassified)) with green/lavender swatches in dark text. Axis titles "Feature 1 (X1)" / "Feature 2 (X2)" and tick labels in dark ink, subtle warm-gray gridlines - all readable.
-      Data: Two solid, gapless translucent regions (mint green upper-left, pale lavender lower-right) meet along a smooth curved decision boundary. ~220 circular markers (brand green #009E73 and lavender, cream-colored strokes) trace two interleaving crescents. Three triangular "misclassified" markers with contrasting dark outlines sit near the boundary and are all fully visible, none occluded by other markers.
+      Background: warm off-white #FAF8F1 outside the plot area; plot area filled by translucent mint (Class A) and pale lavender (Class B) regions.
+      Chrome: bold dark title 'contour-decision-boundary · javascript · chartjs · anyplot.ai' at top, legend below with four entries (Class A, Class B, Class A (misclassified), Class B (misclassified)) as square swatches, axis titles 'Feature 1 (X1)' / 'Feature 2 (X2)', ticks -1.8..2.9 and -1.3..1.7 in soft ink; subtle gridlines. All readable.
+      Data: ~220 circles in #009E73 and lavender with cream outlines trace two interleaving crescents; a curved k-NN boundary with fine stair-steps separates the regions; three misclassified triangles with dark outlines, one of them (near -0.15, 0.63) mostly hidden beneath green circles.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 - not pure black, not light.
-      Chrome: Same title and legend now rendered in white/light text, fully legible against the dark surface. Axis titles and tick labels render in light gray/white with clear contrast. Gridlines remain subtle but visible.
-      Data: The decision regions become deep forest green and muted dark purple - both are clearly distinguishable from each other and from the near-black canvas background (verified via a pixel crop showing a clean, gapless boundary edge and legible axis tick labels). Marker colors (green #009E73, lavender) are pixel-identical to the light render - only the chrome flipped. Triangle misclassified markers retain visible contrasting strokes; no dark-on-dark or light-on-light failures anywhere.
+      Background: warm near-black #1A1A17; regions become deep green and muted purple, clearly distinct.
+      Chrome: title, legend and axis titles in light ink, ticks in light gray; no dark-on-dark text.
+      Data: point colors identical to the light render; outlines flip to dark ink; triangles get light outlines and stay visible; same partially hidden triangle.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title, axis titles, tick labels, and legend all explicitly sized
-          and fully readable in both themes.
+        comment: Title 22, legend 15, axis titles 16, ticks 14 (CSS px, scaled) all
+          readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Legend and text never collide; a few natural marker-on-marker overlaps
-          remain in dense clusters.
+        comment: No text collisions; circle overlap in dense clusters keeps points
+          distinguishable by their outlines
       - id: VQ-03
         name: Element Visibility
         score: 5
         max: 6
         passed: true
-        comment: Region fill is now solid/gapless (crosshatch fix confirmed); markers
-          sized appropriately for ~220 points.
+        comment: One Class B misclassified triangle near (-0.15, 0.63) sits beneath
+          Class A circles, only its tip visible (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette, marker shape doubles as a redundant channel to color
-          (circle vs triangle).
+        comment: Green vs lavender regions and points differ in lightness and hue;
+          misclassification also carried by triangle shape
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas dimension gate passed; no overflow or clipping; balanced axis
-          labels.
+        comment: Plot area fills the landscape canvas; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive feature axis titles; mandated title format followed exactly.
+        comment: Feature 1 (X1) / Feature 2 (X2) descriptive for unitless synthetic
+          features
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series is #009E73; chrome backgrounds correct in both themes;
-          data colors identical across themes.'
+        comment: 'Class A #009E73, Class B Imprint lavender; backgrounds #FAF8F1 /
+          #1A1A17; point colors identical across themes'
     design_excellence:
-      score: 15
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: True-class-vs-predicted-region color encoding and a custom pixel-perfect
-          fill plugin show real design thought beyond defaults.
+        comment: 'Style-guide baseline: theme tokens, explicit sizes; nothing beyond
+          it'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Region fill is now clean and gapless, but the boundary curve still
-          shows a mesh staircase and the grid is left at full default treatment.
+        passed: false
+        comment: Default full grid kept over the regions; no refinement beyond the
+          baseline
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Misclassified triangles stand out clearly against the color-clash
-          background, creating an obvious focal point for classifier errors.
+        passed: false
+        comment: Misclassified triangles are the Notes' own option; no hierarchy chosen
+          beyond the Notes
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -148,30 +140,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct decision-boundary visualization with predicted-class regions.
+        comment: 'Correct decision-boundary plot: predicted regions plus overlaid
+          training points'
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Distinct translucent region colors, overlaid training points, correct/misclassified
-          marker styles, legend, and a real classifier (hand-rolled k-NN) are all
-          present.
+        comment: 'C4 missed: curved boundary shows mesh stair-steps; C5 partly missed:
+          legend shows square swatches, not the circle/triangle styles (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X1/X2 correctly mapped to axes; full data range shown.
+        comment: Points at their exact feature values; axes cover all data with padding
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format exactly; legend labels match class
-          semantics.
+        comment: Title matches the mandated format; legend entries are readable class
+          labels
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -179,21 +171,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows decision regions, training points, and correct/misclassified
-          distinction - all aspects of the plot type.
+        comment: Regions, training points, correct vs misclassified and a curved non-linear
+          boundary all shown
       - id: DQ-02
         name: Realistic Context
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: Standard make_moons-style synthetic classification data, neutral
-          and plausible for a demo.
+        comment: make_moons synthetic data is neutral, but Class A/B and Feature 1/2
+          are generic labels (defect line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Feature values in a sensible normalized 2D range.
+        comment: Values in a sensible normalized range; noise 0.18 gives a few genuine
+          misclassifications. No Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -203,56 +196,60 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No classes; only small arrow-function helpers, flat script structure.
+        comment: Flat top-to-bottom script; short helpers (rand, gaussian, knnPredict,
+          hexToRgba, pointsOf) and the Chart.js plugin cost nothing
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seeded LCG PRNG, fully deterministic.
+        comment: Seeded LCG, deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the Chart.js global - nothing unused.
+        comment: No imports; Chart global only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Custom plugin is an appropriately-complex, non-fake solution to a
-          genuine Chart.js capability gap.
+        comment: k-NN hand-written because no classifier is available in the harness;
+          generalized to N classes without bloat
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Follows the #container mount contract, animation:false set, current
-          Chart.js API used throughout.'
+        comment: 'Mounts into #container, animation:false, current Chart.js 4 API'
     library_mastery:
-      score: 9
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 3
         max: 5
         passed: true
-        comment: Core scatter type plus a beforeDatasetsDraw plugin is the idiomatic
-          Chart.js way to extend beyond built-in chart types.
+        comment: 'Scatter datasets with per-dataset pointStyle plus a beforeDatasetsDraw
+          plugin using scale.getPixelForValue: default level'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 1
         max: 5
-        passed: true
-        comment: Direct use of scale.getPixelForValue for pixel-perfect custom rendering
-          is a distinctive, non-trivial technique.
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T06:19:43Z'
 impl_tags:
   dependencies: []
   techniques:
-  - patches
+  - layer-composition
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   - matrix-construction
