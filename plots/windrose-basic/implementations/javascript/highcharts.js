@@ -12,42 +12,77 @@
 // renderer-overlay technique the radar-basic implementation uses.
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (hourly wind observations at a coastal station, one year) --------
-const DIRECTIONS = [
+// Columns: set these to your data's column names
+const DIRECTION = "Wind direction (deg)"; // role: direction
+const SPEED = "Wind speed bin (m/s, lower bound)"; // role: speed
+const FREQUENCY = "Frequency (% of observations)"; // role: frequency
+const SPEED_UNIT = "m/s";
+
+// Data: hourly wind observations at a coastal station, one year, pre-aggregated
+// into 16 direction sectors x 4 speed bins. The 16 direction totals sum to 100%.
+const data = (() => {
+  const compassCount = 16;
+  const lowerBounds = [0, 5, 10, 15];
+  // Prevailing wind out of the WSW (index 11), tapering off with angular distance.
+  const prevailing = 11;
+  const sigma = 3.1;
+  const weights = Array.from({ length: compassCount }, (_, i) => {
+    const dist = Math.min(Math.abs(i - prevailing), compassCount - Math.abs(i - prevailing));
+    return 0.35 + Math.exp(-(dist * dist) / (2 * sigma * sigma));
+  });
+  const weightSum = weights.reduce((sum, w) => sum + w, 0);
+  const totals = weights.map((w) => (w / weightSum) * 100);
+  const maxWeightedTotal = Math.max(...totals);
+  // Speed-bin mix shifts toward the higher bins where the wind blows hardest.
+  const calmMix = [0.55, 0.32, 0.11, 0.02];
+  const strongMix = [0.1, 0.28, 0.38, 0.24];
+  const rows = [];
+  totals.forEach((total, i) => {
+    const strength = total / maxWeightedTotal;
+    lowerBounds.forEach((lower, k) => {
+      rows.push({
+        [DIRECTION]: (i * 360) / compassCount,
+        [SPEED]: lower,
+        [FREQUENCY]: (calmMix[k] + (strongMix[k] - calmMix[k]) * strength) * total,
+      });
+    });
+  });
+  return rows;
+})();
+
+// Plot: reads only data and the constants above
+const directionDegs = [...new Set(data.map((d) => d[DIRECTION]))].sort((a, b) => a - b);
+const speedLowers = [...new Set(data.map((d) => d[SPEED]))].sort((a, b) => a - b);
+const n = directionDegs.length;
+const COMPASS = [
   "N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE",
   "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW",
 ];
-const SPEED_BINS = ["0-5 m/s", "5-10 m/s", "10-15 m/s", "15+ m/s"];
-const n = DIRECTIONS.length;
+const directionLabel = (deg) => (n === COMPASS.length ? COMPASS[Math.round(deg / 22.5) % 16] : `${Math.round(deg)}°`);
+const DIRECTIONS = directionDegs.map(directionLabel);
+const SPEED_BINS = speedLowers.map((lower, k) =>
+  k < speedLowers.length - 1 ? `${lower}-${speedLowers[k + 1]} ${SPEED_UNIT}` : `${lower}+ ${SPEED_UNIT}`
+);
 
-// Prevailing wind out of the WSW, tapering off with angular distance — the
-// 16 direction totals sum to 100% of observations.
-const PREVAILING_INDEX = 11; // WSW
-const SIGMA = 3.1;
-const rawWeights = DIRECTIONS.map((_, i) => {
-  const dist = Math.min(Math.abs(i - PREVAILING_INDEX), n - Math.abs(i - PREVAILING_INDEX));
-  return 0.35 + Math.exp(-(dist * dist) / (2 * SIGMA * SIGMA));
-});
-const weightSum = rawWeights.reduce((sum, w) => sum + w, 0);
-const directionTotals = rawWeights.map((w) => (w / weightSum) * 100);
+// freq[i][k]: percentage of observations from direction i in speed bin k
+const freq = directionDegs.map((deg) =>
+  speedLowers.map((lower) =>
+    data
+      .filter((d) => d[DIRECTION] === deg && d[SPEED] === lower && d[FREQUENCY] != null)
+      .reduce((sum, d) => sum + d[FREQUENCY], 0)
+  )
+);
+const directionTotals = freq.map((bins) => bins.reduce((sum, v) => sum + v, 0));
 const maxTotal = Math.max(...directionTotals);
 
-// Speed-bin mix shifts toward the higher bins where the wind blows hardest.
-const CALM_MIX = [0.55, 0.32, 0.11, 0.02];
-const STRONG_MIX = [0.1, 0.28, 0.38, 0.24];
-const freq = directionTotals.map((total) => {
-  const strength = total / maxTotal;
-  return CALM_MIX.map((c, k) => (c + (STRONG_MIX[k] - c) * strength) * total);
-});
-
-// Imprint sequential ramp (calm -> strong) for the 4 stacked speed bins —
+// Imprint sequential ramp (calm -> strong) for the stacked speed bins —
 // position 1 (`t.seq[0]`) is `#009E73`, so the calm bin stays brand green.
 const lerpHex = (hexA, hexB, frac) => {
   const a = [1, 3, 5].map((p) => parseInt(hexA.slice(p, p + 2), 16));
   const b = [1, 3, 5].map((p) => parseInt(hexB.slice(p, p + 2), 16));
   return `#${a.map((v, i) => Math.round(v + (b[i] - v) * frac).toString(16).padStart(2, "0")).join("")}`;
 };
-const speedColors = SPEED_BINS.map((_, k) => lerpHex(t.seq[0], t.seq[1], k / (SPEED_BINS.length - 1)));
+const speedColors = SPEED_BINS.map((_, k) => lerpHex(t.seq[0], t.seq[1], SPEED_BINS.length > 1 ? k / (SPEED_BINS.length - 1) : 0));
 
 const TITLE = "windrose-basic · javascript · highcharts · anyplot.ai";
 const titleFs = Math.max(15, Math.round(22 * Math.min(1, 67 / TITLE.length))) + "px";
@@ -91,7 +126,7 @@ const cx = chart.plotLeft + chart.plotWidth / 2;
 const cy = chart.plotTop + chart.plotHeight / 2;
 const outerR = Math.min(chart.plotWidth, chart.plotHeight) / 2 - 60;
 
-const RING_STEP = 3; // percentage points per grid ring
+const RING_STEP = Math.max(1, Math.round(maxTotal / 3.4)); // percentage points per grid ring
 const maxRing = Math.ceil((maxTotal * 1.15) / RING_STEP) * RING_STEP;
 const radiusFor = (value) => (value / maxRing) * outerR;
 
@@ -102,19 +137,21 @@ const wedgeGap = sectorWidth * 0.08;
 const angleOf = (i) => -Math.PI / 2 + i * sectorWidth;
 
 // --- Radial grid rings + scale labels -----------------------------------------
+// Rings and their labels sit above the wedges so every scale value stays
+// legible; each label carries a page-colored backing to read over the data.
 const ringLabelAngle = angleOf(0) + sectorWidth / 2; // between N and NNE, clear of cardinal labels
 for (let level = RING_STEP; level <= maxRing; level += RING_STEP) {
   const r = radiusFor(level);
-  chart.renderer.circle(cx, cy, r).attr({ stroke: t.grid, "stroke-width": 1, fill: "none", zIndex: 1 }).add();
+  chart.renderer.circle(cx, cy, r).attr({ stroke: t.grid, "stroke-width": 1, fill: "none", zIndex: 3 }).add();
   chart.renderer
-    .text(`${level}%`, cx + r * Math.cos(ringLabelAngle) + 4, cy + r * Math.sin(ringLabelAngle) - 4)
-    .attr({ zIndex: 1 })
+    .label(`${level}%`, cx + r * Math.cos(ringLabelAngle) + 2, cy + r * Math.sin(ringLabelAngle) - 16, "rect", null, null, false)
+    .attr({ fill: t.pageBg, padding: 2, r: 3, zIndex: 4 })
     .css({ fontSize: "12px", color: t.inkSoft, fontFamily: "inherit" })
     .add();
 }
 
 // --- Direction spokes + compass labels ----------------------------------------
-const CARDINALS = new Set([0, 4, 8, 12]); // N, E, S, W
+const CARDINALS = new Set([0, n / 4, n / 2, (3 * n) / 4]); // N, E, S, W
 DIRECTIONS.forEach((label, i) => {
   const angle = angleOf(i);
   const cos = Math.cos(angle);
