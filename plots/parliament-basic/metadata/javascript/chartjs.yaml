@@ -12,45 +12,47 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/parliamen
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/parliament-basic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/parliament-basic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/parliament-basic/javascript/chartjs/plot-dark.html
-quality_score: 88
+quality_score: 74
 review:
   strengths:
-  - Custom polar-to-cartesian hemicycle layout with largest-remainder apportionment
-    reads evenly dense across all 6 arcs, fixing attempt 1's uneven innermost-arc
-    spacing
-  - Majority-threshold dashed line + plurality-party emphasis (larger/thicker dots,
-    "— largest" legend tag) gives the chart a real focal point and narrative, directly
-    addressing the spec's optional feature
-  - Custom Chart.js plugin (afterDatasetsDraw) drawing the majority line is a genuinely
-    distinctive, idiomatic use of the library's extension API
-  - 'Imprint categorical palette in exact canonical order, first series #009E73, identical
-    data colors across both themes'
-  - Clean, deterministic, single-block code with correct animation:false and mount-node
-    handling
+  - 'Library draws every seat: one Chart.js scatter dataset per party, sliced in angle
+    order so blocks are contiguous'
+  - Largest-remainder apportionment keeps seat spacing even across the six arcs and
+    the chamber fills the canvas
+  - 'Imprint palette in canonical order, first party #009E73, identical across themes'
+  - Tooltip callbacks show the party and its seats on hover in the HTML view
   weaknesses:
-  - 'The "Majority: 101" label text renders directly on top of two seat dots at the
-    top of the chamber in BOTH renders (confirmed via pixel-level crop) - the y2+6
-    offset clamps to chartArea.top, which sits at almost the same height as the topmost
-    seat row'
-  - Fictional party names remain in the politics/elections content domain flagged
-    as sensitive by the style guide; handled as neutrally as the spec allows, but
-    this still caps DQ-02 below full marks (unavoidable for this spec type, not something
-    repair can fix)
+  - 'VQ-02 (both): the ''Majority: 101'' label is drawn on top of the two central
+    seats of the outer arc → place it above the outer arc with clear space. Likely
+    cause: y2 clamped to chartArea.top with textBaseline ''top'', which puts the text
+    on the top row.'
+  - 'SC-01 (both): the plurality party is highlighted with larger seats (radius 10
+    vs 9), a thicker outline and a ''— largest'' legend tag, a highlight the basic
+    variant excludes → remove it; all seats one size. Likely cause: the isPlurality
+    branch in the datasets.'
+  - 'SC-02 (both): the majority line and its label are not clear of the seat marks
+    (C4): the label covers outer-arc seats and the line runs through the centre seats
+    of the inner arcs → keep both off the seats. Likely cause: the line is drawn at
+    the 101st seat''s own angle.'
+  - 'DQ-02 (both): party names Green Alliance, Social Democrats, Liberal Union, Centrist
+    Coalition, Conservative Bloc are ideological family labels the spec forbids, ordered
+    along a political spectrum → neutral invented names from a place or craft noun
+    plus a group word, in data order. Likely cause: the parties list.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white, matches #FAF8F1, not pure white
-      Chrome: Title "parliament-basic · javascript · chartjs · anyplot.ai" bold dark ink, centered top, fully legible. Legend row at bottom lists all 6 parties with seat counts, muted dark-gray text, circular swatches, "— largest" tag on plurality party. Majority-threshold dashed line with "Majority: 101" label in dark ink.
-      Data: 6 parties across ~200 seat dots in 6 concentric arcs, colors green/lavender/blue/ochre/red/cyan in Imprint canonical order, first series #009E73. Plurality party (Social Democrats) uses larger dots + thicker border.
-      Legibility verdict: PASS overall, with one defect - the "Majority: 101" label text is drawn directly on top of 2 seat dots at the top of the chamber (verified via pixel crop), partially obscuring them. Text itself remains readable.
+      Background: warm off-white #FAF8F1
+      Chrome: bold dark title at the top; 'Majority: 101' label in bold dark ink drawn at the top of the chamber, on top of the two central outer-arc seats; legend at the bottom with circle swatches and 'Party (seats)' entries, the second reading 'Social Democrats (52) — largest'. No axes or grid. Text readable.
+      Data: 200 seats on 6 concentric arcs filling the canvas; blocks Green Alliance (#009E73), Social Democrats (purple, slightly larger seats), Liberal Union (blue), Centrist Coalition (ochre), Conservative Bloc (red), Independents (cyan). Dashed majority line through the centre seats of the inner arcs.
+      Legibility verdict: PASS (label readable but collides with seats)
 
     Dark render (plot-dark.png):
-      Background: warm near-black, matches #1A1A17, not pure black
-      Chrome: Title and legend switch to light/white tones, fully legible, no dark-on-dark issues. Same majority-line label present, in light ink.
-      Data: identical data colors to light render (only chrome flipped), confirming palette consistency.
-      Legibility verdict: PASS overall, with the same label/dot overlap defect present at the same location (verified via pixel crop).
+      Background: warm near-black #1A1A17
+      Chrome: title, label and legend in light ink; no dark-on-dark text. Same label/seat collision.
+      Data: seat colors identical to the light render.
+      Legibility verdict: PASS (same collision)
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 28
       max: 30
       items:
       - id: VQ-01
@@ -58,98 +60,101 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicit, readable in both themes, title well-proportioned
+        comment: Explicit sizes (title 22px, legend 14px, label 13px); readable in
+          both themes
       - id: VQ-02
         name: No Overlap
-        score: 3
+        score: 4
         max: 6
         passed: false
-        comment: Majority-line label overlaps two seat dots in both renders
+        comment: 'The ''Majority: 101'' label is drawn on top of the two central seats
+          of the outer arc (defect line)'
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Largest-remainder apportionment fixed uneven innermost-arc spacing
-          from attempt 1
+        comment: Seats well sized for 200 marks, legend circles match
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Distinct hues, redundant coding via legend labels
+        comment: Neighbouring blocks distinct in hue and lightness
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: No clipping, canvas gate passed, balanced margins
+        comment: Chamber fills the canvas width and height with balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axes correctly hidden for spatial hemicycle; title fully descriptive
+        comment: 'N/A: no axes on a hemicycle; title complete'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Canonical Imprint order, first series #009E73, theme-correct chrome'
+        comment: 'Imprint canonical order, first party #009E73, theme-correct chrome
+          in both renders'
     design_excellence:
-      score: 15
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Custom polar layout with largest-remainder apportionment, clearly
-          above default
+        comment: Style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: Minimal chrome and generous whitespace, but new label overlap is
-          a polish miss
+        comment: Baseline; the label sitting on the seats undercuts the finish
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
         passed: true
-        comment: Majority line + plurality emphasis give a clear focal point and narrative
+        comment: The plurality emphasis is a highlight the basic variant excludes
+          and earns no credit
     spec_compliance:
-      score: 15
+      score: 11
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 5
+        score: 3
         max: 5
-        passed: true
-        comment: Correct hemicycle/parliament chart
+        passed: false
+        comment: 'Plurality party drawn with larger seats and a thicker outline plus
+          a ''— largest'' tag: a highlight the basic variant excludes (defect line)'
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 2
         max: 4
-        passed: true
-        comment: Includes optional majority-threshold highlight
+        passed: false
+        comment: 'C4 missed: majority label over seats and line through the central
+          inner seats (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Seats correctly ordered left-to-right by party
+        comment: Layout-positioned type; seat counts match the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct, legend labels match with seat counts
+        comment: Title format correct; legend lists names with seat counts
     data_quality:
-      score: 13
+      score: 12
       max: 15
       items:
       - id: DQ-01
@@ -157,20 +162,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Now covers the optional majority-threshold feature too
+        comment: Blocks from 18 to 52 seats
       - id: DQ-02
         name: Realistic Context
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Neutral fictional party names, but politics-adjacent domain caps
-          score
+        passed: false
+        comment: Party names are ideological family labels the spec forbids and the
+          comment orders them along a political spectrum (defect line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 200 seats, 18-52 per party, realistic chamber size
+        comment: 'Checked: 200 seats, majority 101 computed from the total'
     code_quality:
       score: 10
       max: 10
@@ -180,48 +185,58 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Plugin callback required by Chart.js API, not unnecessary abstraction
+        comment: Top to bottom; plugin object is the library's callback
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic, no RNG
+        comment: Deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports needed, browser globals only
+        comment: No imports
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake functionality
+        comment: Layout code needed; nothing an available call replaces
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation:false set
+        comment: Mount-node contract and animation:false
     library_mastery:
-      score: 9
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 3
         max: 5
         passed: true
-        comment: Scatter + plugin API used correctly per Chart.js patterns
+        comment: Scatter datasets hold the seats; standard usage
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
         passed: true
-        comment: Custom afterDatasetsDraw plugin is genuinely library-distinctive
+        comment: Tooltip callbacks name the party on hover; plugin line is a small
+          extra
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  last_kept:
+    pr: 22142
+    code: regression
+    note: '#22142 was kept because the review found it worse than the live version
+      here: Chamber drawn about 12% smaller, leaving an empty band between the title
+      and the majority label (top of the canvas, both renders). Keep these as the
+      live version has them.'
 impl_tags:
   dependencies: []
   techniques:

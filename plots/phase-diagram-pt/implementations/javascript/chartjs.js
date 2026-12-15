@@ -1,40 +1,57 @@
 // anyplot.ai
 // phase-diagram-pt: Thermodynamic Phase Diagram (Pressure-Temperature)
-// Library: chartjs 4.4.7 | JavaScript 22.22.3
-// Quality: 91/100 | Created: 2026-06-08
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 84/100 | Updated: 2026-12-15
+
+// Columns: set these to your data's column names
+const TEMPERATURE = "Temperature (K)";  // role: temperature
+const PRESSURE = "Pressure (atm)";  // role: pressure
+const BOUNDARY = "Phase boundary";  // role: phase_boundary
+
+// Data: CO2 boundary curves, one record per point (pressures in atm, temperatures in K)
+const R = 8.314;
+const T_tp = 216.55, P_tp = 5.18;   // triple point
+const T_cp = 304.13, P_cp = 72.8;   // critical point
+const H_sub = 25200;                 // J/mol, sublimation enthalpy
+const H_vap = 16500;                 // J/mol, effective vaporization enthalpy
+const dPdT = 108;                    // atm/K, CO2 fusion curve slope (positive)
+const SUB = "Solid–Gas (Sublimation)", VAP = "Liquid–Gas (Vaporization)", FUS = "Solid–Liquid (Fusion)";  // names used only inside this block
+
+const row = (T, P, name) => ({ [TEMPERATURE]: T, [PRESSURE]: P, [BOUNDARY]: name });
+const sublimation = Array.from({ length: Math.ceil((T_tp - 150) / 1.5) }, (_, i) => {
+  const T = 150 + i * 1.5;
+  return row(T, P_tp * Math.exp((H_sub / R) * (1 / T_tp - 1 / T)), SUB);
+});
+const vaporization = Array.from({ length: Math.ceil((T_cp - T_tp - 2) / 2) }, (_, i) => {
+  const T = T_tp + 2 + i * 2;
+  return row(T, P_tp * Math.exp((H_vap / R) * (1 / T_tp - 1 / T)), VAP);
+});
+const fusion = Array.from({ length: 25 }, (_, i) => {
+  const P = P_tp + i * 21;
+  return row(T_tp + (P - P_tp) / dPdT, P, FUS);
+});
+const data = [
+  ...sublimation, row(T_tp, P_tp, SUB),
+  row(T_tp, P_tp, VAP), ...vaporization, row(T_cp, P_cp, VAP),
+  ...fusion,
+];
+
+// Plot: reads only data and the constants above
+const curve = (name) => data.filter((d) => d[BOUNDARY] === name).map((d) => ({ x: d[TEMPERATURE], y: d[PRESSURE] }));
+const boundaries = [...new Set(data.map((d) => d[BOUNDARY]))];
+// The critical point ends the hottest curve; the triple point is that curve's lowest-pressure end
+const critRow = data.reduce((a, b) => (b[TEMPERATURE] > a[TEMPERATURE] ? b : a));
+const liquidGas = curve(critRow[BOUNDARY]);
+const critical = { x: critRow[TEMPERATURE], y: critRow[PRESSURE] };
+const triple = liquidGas.reduce((a, b) => (b.y < a.y ? b : a));
+const temps = data.map((d) => d[TEMPERATURE]);
+const pressures = data.map((d) => d[PRESSURE]);
+const xMin = Math.floor(Math.min(...temps) / 20) * 20;
+const xMax = Math.ceil(Math.max(...temps) / 20) * 20 + 20;
+const yMin = Math.pow(10, Math.floor(Math.log10(Math.min(...pressures)))) / 2;
+const yMax = Math.max(...pressures) * 1.4;
 
 const t = window.ANYPLOT_TOKENS;
-
-// CO2 phase diagram constants (pressures in atm, temperatures in K)
-const R     = 8.314;
-const T_tp  = 216.55, P_tp  = 5.18;   // triple point
-const T_cp  = 304.13, P_cp  = 72.8;   // critical point
-const H_sub = 25200;                   // J/mol — sublimation enthalpy
-const H_vap = 16500;                   // J/mol — effective vaporization enthalpy
-const dPdT  = 108;                     // atm/K  — CO2 fusion curve slope (positive)
-
-// Sublimation curve (solid ↔ gas): 150 K → triple point
-const sublimation = [];
-for (let T = 150; T <= T_tp; T += 1.5) {
-  sublimation.push({ x: T, y: P_tp * Math.exp((H_sub / R) * (1 / T_tp - 1 / T)) });
-}
-sublimation.push({ x: T_tp, y: P_tp });
-
-// Vaporization curve (liquid ↔ gas): triple point → critical point
-const vaporization = [{ x: T_tp, y: P_tp }];
-for (let T = T_tp + 2; T <= T_cp; T += 2) {
-  vaporization.push({ x: T, y: P_tp * Math.exp((H_vap / R) * (1 / T_tp - 1 / T)) });
-}
-vaporization.push({ x: T_cp, y: P_cp });
-
-// Fusion curve (solid ↔ liquid): steep positive slope for CO2
-const fusion = [];
-for (let i = 0; i <= 24; i++) {
-  const P = P_tp + i * 21;
-  fusion.push({ x: T_tp + (P - P_tp) / dPdT, y: P });
-}
-
-// Mount canvas
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
@@ -43,16 +60,16 @@ const regionPlugin = {
   id: "phaseRegions",
   afterDraw({ ctx, scales: { x, y } }) {
     const regions = [
-      { lines: ["SOLID"],                T: 176,  P: 100   },
-      { lines: ["LIQUID"],               T: 248,  P: 32    },
-      { lines: ["GAS"],                  T: 278,  P: 0.05  },
-      { lines: ["SUPER", "CRITICAL"],     T: 322,  P: 260   },
+      { lines: ["SOLID"],             T: triple.x - 40,    P: yMax / 7 },
+      { lines: ["LIQUID"],            T: triple.x + 31,    P: critical.y * 0.45 },
+      { lines: ["GAS"],               T: critical.x - 26,  P: triple.y / 100 },
+      { lines: ["SUPER", "CRITICAL"], T: critical.x + 18,  P: critical.y * 3.6 },
     ];
     ctx.save();
     ctx.font = "bold 20px sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.globalAlpha = 0.5;
+    ctx.globalAlpha = 0.7;
     ctx.fillStyle = t.inkSoft;
     const lineH = 26;
     for (const { lines, T, P } of regions) {
@@ -89,36 +106,18 @@ new Chart(canvas, {
   plugins: [regionPlugin, lFramePlugin],
   data: {
     datasets: [
-      {
-        label: "Solid–Gas (Sublimation)",
-        data: sublimation,
-        borderColor: t.palette[0],
+      ...boundaries.map((name, i) => ({
+        label: name,
+        data: curve(name),
+        borderColor: t.palette[i],
         backgroundColor: "transparent",
         showLine: true,
         borderWidth: 3.5,
         pointRadius: 0,
-      },
+      })),
       {
-        label: "Liquid–Gas (Vaporization)",
-        data: vaporization,
-        borderColor: t.palette[1],
-        backgroundColor: "transparent",
-        showLine: true,
-        borderWidth: 3.5,
-        pointRadius: 0,
-      },
-      {
-        label: "Solid–Liquid (Fusion)",
-        data: fusion,
-        borderColor: t.palette[2],
-        backgroundColor: "transparent",
-        showLine: true,
-        borderWidth: 3.5,
-        pointRadius: 0,
-      },
-      {
-        label: `Triple Point  ${T_tp} K, ${P_tp} atm`,
-        data: [{ x: T_tp, y: P_tp }],
+        label: `Triple Point  ${triple.x} K, ${triple.y} atm`,
+        data: [triple],
         backgroundColor: t.palette[3],
         borderColor: t.ink,
         borderWidth: 1,
@@ -128,8 +127,8 @@ new Chart(canvas, {
         showLine: false,
       },
       {
-        label: `Critical Point  ${T_cp} K, ${P_cp} atm`,
-        data: [{ x: T_cp, y: P_cp }],
+        label: `Critical Point  ${critical.x} K, ${critical.y} atm`,
+        data: [critical],
         backgroundColor: t.palette[4],
         borderColor: t.ink,
         borderWidth: 1,
@@ -167,11 +166,11 @@ new Chart(canvas, {
     scales: {
       x: {
         type: "linear",
-        min: 140,
-        max: 340,
+        min: xMin,
+        max: xMax,
         title: {
           display: true,
-          text: "Temperature (K)",
+          text: TEMPERATURE,
           color: t.ink,
           font: { size: 18 },
           padding: { top: 10 },
@@ -186,11 +185,11 @@ new Chart(canvas, {
       },
       y: {
         type: "logarithmic",
-        min: 0.005,
-        max: 700,
+        min: yMin,
+        max: yMax,
         title: {
           display: true,
-          text: "Pressure (atm)",
+          text: PRESSURE,
           color: t.ink,
           font: { size: 18 },
           padding: { bottom: 10 },

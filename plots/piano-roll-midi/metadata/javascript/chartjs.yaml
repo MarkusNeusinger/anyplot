@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: piano-roll-midi
 created: '2026-06-03T03:54:08Z'
-updated: '2026-12-12T02:59:44Z'
+updated: '2026-12-15T10:19:50Z'
 generated_by: claude-sonnet
-workflow_run: 48921944374
+workflow_run: 49516182356
 issue: 4565
 language_version: 22.23.5
 library_version: 4.6.1
@@ -19,25 +19,26 @@ review:
     x: [start, start+duration]) with per-note velocity colours, so the library draws
     the main content'
   - Opaque Imprint sequential marks ramp (t.seqMarks via rampAt) for velocity with
-    the theme's stops in each render, and a matching gradient colour bar with numeric
-    velocity ticks and a soft -> loud caption
+    each theme's stops, and a matching gradient colour bar with numeric ticks and
+    a soft → loud caption
   - 'All piano-roll characteristics present: note-name pitch axis fitted to the data
     with margin, black-key row shading and beat/measure grid drawn in beforeDraw behind
     the notes'
   - Musically plausible 8-measure C-major phrase with whole to 16th notes, chords,
-    a bass layer and a dynamic arc peaking at a single loudest note in M7
+    a bass layer and a dynamic arc peaking at one loudest note in M7
   - Theme-adaptive chrome throughout (ink/inkSoft tokens, theme-specific row shades,
-    grid strokes and outlines); x extent and measure count derived from the notes
+    grid strokes and outlines); pitch range, x extent and measure count derived from
+    the data
   weaknesses:
+  - 'Suggestion: clip the black-key row shading to the chart area, so the half rows
+    at the top (above F5) and bottom (below E2) do not spill past the axis frame.'
   - 'Suggestion: enable the Chart.js tooltip with a callback showing note name, onset,
     duration and velocity, so the HTML view lets a reader inspect individual notes.'
-  - 'Suggestion: follow the library prompt''s Data block zones (role constants and
-    records keyed by them) so the note list can be swapped for other MIDI data.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 with light-grey black-key row bands across the full pitch range.
-      Chrome: bold dark title 'piano-roll-midi · javascript · chartjs · anyplot.ai' (~31 % of the width); y ticks are white-key note names E2-F5; x ticks M1-M8; axis titles 'Pitch' and 'Time (Measures, 4/4)'; colour bar below with ticks 62, 70, 80, 90, 100, 105 and caption 'Velocity (MIDI, soft -> loud)' - all dark and readable.
-      Data: opaque floating note bars on the light marks ramp - soft bass notes in brand green #009E73/teal, louder melody in navy, the loudest E5 in M7 dark purple; thin dark outlines; faint beat lines and stronger measure lines behind the notes.
+      Background: warm off-white #FAF8F1 with light-grey black-key row bands across the pitch range D#2-F#5.
+      Chrome: bold dark title 'piano-roll-midi · javascript · chartjs · anyplot.ai'; y ticks are white-key note names E2-F5; x ticks M1-M8; axis titles 'Pitch' and 'Time (Measures, 4/4)'; colour bar below with ticks 62, 70, 80, 90, 100, 105 and caption 'Velocity (MIDI, soft → loud)' - all dark and readable.
+      Data: opaque floating note bars on the light marks ramp - soft bass notes in brand green #009E73 / teal, louder melody in navy, the loudest E5 in M7 dark purple; thin dark outlines; faint beat lines and stronger measure lines behind the notes.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -56,7 +57,7 @@ review:
         max: 8
         passed: true
         comment: Title 22 px bold, axis titles 16 px, ticks 13-14 px, colour-bar ticks
-          14 px and caption 16 px (CSS, x2 in the PNG); all readable in both themes
+          14 px (CSS, x2 in the PNG); all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -69,14 +70,14 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Note bars 0.76 of a row high with a thin theme-ink outline; even
-          the 16th notes in M6 are visible in both themes
+        comment: Note bars 0.76 of a row high with a thin theme-ink outline; the 16th
+          notes in M6 stay visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single sequential ramp with a strong lightness progression; no red-green
+        comment: One sequential ramp with a strong lightness progression; no red-green
           signal
       - id: VQ-05
         name: Layout & Canvas
@@ -84,20 +85,21 @@ review:
         max: 4
         passed: true
         comment: Landscape canvas well used; pitch grid fills the plot area, colour
-          bar aligned with the plot width; nothing cut off
+          bar aligned to the plot width; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Pitch'' with note-name ticks and ''Time (Measures, 4/4)''; descriptive'
+        comment: '''Pitch'' with note-name ticks and ''Time (Measures, 4/4)''; colour
+          bar captioned ''Velocity (MIDI, soft → loud)'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Velocity uses t.seqMarks (the theme''s imprint_seq marks stops)
-          via rampAt, opaque; backgrounds #FAF8F1 / #1A1A17; chrome theme-correct'
+        comment: 'Velocity on t.seqMarks (imprint_seq marks stops of each theme) via
+          rampAt; backgrounds #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
       score: 11
       max: 20
@@ -106,24 +108,23 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
+        passed: false
         comment: 'Beyond baseline: measure labels M1-M8 instead of raw beat numbers
           and white-key-only pitch labels like a DAW keyboard'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
+        passed: false
         comment: Colour bar aligned exactly to the plot-area width; thin outlines
-          separate touching notes; white-key-only y labels keep the axis uncluttered
+          separate touching notes in one row
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
+        passed: false
         comment: The phrase builds to a single loudest note (E5 in M7) that stands
-          out as the darkest/brightest bar, with softer sustained bass under a louder
-          melody
+          out as the darkest / brightest bar over a softer sustained bass
     spec_compliance:
       score: 15
       max: 15
@@ -139,23 +140,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and C1-C5 met: note names on y, range auto-fit with margin,
+        comment: 'All Notes and C1-C5 met: note names on y, range fitted with margin,
           black-key row shading, beat lines with stronger measure lines behind the
-          notes, velocity scale with soft/loud ends'
+          notes, velocity colour bar with soft/loud ends'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Time, pitch, duration and velocity mapped correctly, notes at their
-          data values; colour bar carries numeric ticks 62, 70, 80, 90, 100, 105 over
-          the data's range
+        comment: Onset, duration, pitch and velocity mapped correctly; notes at their
+          data values; colour bar ticks 62-105 over the data range
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; single series, so no legend; the colour bar
+        comment: Title format correct; single series so no legend; the colour bar
           is the velocity key
     data_quality:
       score: 15
@@ -179,8 +179,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: pitches 41-76 (F2-E5) shown with margin, velocities 62-105
-          at the colour-bar ends, 32 beats = 8 measures of 4/4 on the x axis'
+        comment: 'Checked: pitches 41-76 (F2-E5) shown with a 2-semitone margin, velocities
+          62-105 at the colour-bar ends, 32 beats = 8 measures of 4/4'
     code_quality:
       score: 10
       max: 10
@@ -190,8 +190,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Reads top to bottom: tokens -> helpers -> data -> plugin object
-          -> chart; the Chart.js plugin object is not scored by CQ-01'
+        comment: 'Top to bottom: tokens -> helpers -> columns -> data -> plugin object
+          -> chart; the Chart.js plugin and rampAt are not scored'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -225,10 +225,10 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: 'Notes are a floating horizontal bar dataset (type ''bar'', indexAxis
-          ''y'', x: [start, end], per-element backgroundColor), the library''s own
-          form for range bars'
+          ''y'', x: [start, end], per-element backgroundColor), Chart.js''s own form
+          for range bars'
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -238,20 +238,16 @@ review:
           to chartArea and scale getPixelForValue for the key shading and colour bar
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-a19fee942a
-  rendered_at: '2026-12-12T02:56:36Z'
+  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
+  rendered_at: '2026-12-15T10:16:53Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
+  - custom-legend
   - manual-ticks
-  - layer-composition
-  - html-export
-  patterns: []
-  dataprep:
-  - normalization
+  patterns:
+  - data-generation
+  dataprep: []
   styling:
-  - custom-colormap
-  - edge-highlighting
-  - grid-styling
-  - gradient-fill
+  - publication-ready
