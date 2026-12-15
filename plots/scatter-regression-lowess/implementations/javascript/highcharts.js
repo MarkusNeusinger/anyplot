@@ -83,7 +83,7 @@ const weeklySales = data.map((d) => d[SALES]);
 const lowessCurve = lowess(adSpend, weeklySales, 0.35, 120);
 
 // --- Story markers: find where the LOWESS curve peaks (saturation point) ---
-// then declines (ad fatigue) — drive the zone/band thresholds from the fitted
+// then declines (ad fatigue) — drive the band and line thresholds from the fitted
 // curve itself rather than a hard-coded spend value.
 const xMax = Math.max(...adSpend);
 let peakIndex = 0;
@@ -195,11 +195,6 @@ Highcharts.chart("container", {
       lineWidth: 3,
       marker: { enabled: false },
       enableMouseTracking: false,
-      zoneAxis: "x",
-      zones: [
-        { value: peakX, color: t.ink },
-        { color: t.amber, dashStyle: "Dash" },
-      ],
     },
   ],
 });
