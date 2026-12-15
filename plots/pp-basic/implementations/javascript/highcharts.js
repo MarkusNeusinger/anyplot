@@ -1,7 +1,7 @@
 // anyplot.ai
 // pp-basic: Probability-Probability (P-P) Plot
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 83/100 | Updated: 2026-12-15
+// Quality: 84/100 | Updated: 2026-12-15
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -59,7 +59,7 @@ Highcharts.chart("container", {
         plotBorderWidth: 0,
         animation: false,
         style: { fontFamily: "inherit" },
-        margin: [80, 50, 95, 90]
+        margin: [80, 85, 95, 90]
     },
     credits: { enabled: false },
     colors: t.palette,
