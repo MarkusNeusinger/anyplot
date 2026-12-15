@@ -1,79 +1,109 @@
 // anyplot.ai
 // phase-diagram-pt: Thermodynamic Phase Diagram (Pressure-Temperature)
 // Library: highcharts 12.6.0 | JavaScript 22.23.2
+// License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
 // Quality: 93/100 | Created: 2026-08-20
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: water's P-T phase boundaries -------------------------------------
-// Reference points (well-known constants for water):
-//   triple point:  273.16 K,   611.73 Pa
-//   critical point: 647.1 K,   22.064 MPa
-//   ice Ih/III/liquid triple point: 251.165 K, 209.9 MPa (fusion curve terminus)
+// Columns: set these to your data's column names
+const TEMPERATURE = "Temperature (K)"; // role: temperature
+const PRESSURE = "Pressure (Pa)"; // role: pressure
+const BOUNDARY = "Phase boundary"; // role: phase_boundary
+
+// Data: water's P-T phase boundaries, replace this block with your own records
+// (one object per point along a boundary curve). The triple point is the point
+// every curve shares; the critical point is the hottest point of the liquid-gas curve.
 const R = 8.314; // gas constant, J/(mol*K)
-
-const TRIPLE_T = 273.16;
-const TRIPLE_P = 611.73;
-const CRITICAL_T = 647.1;
-const CRITICAL_P = 22.064e6;
-const ICE_III_T = 251.165;
-const ICE_III_P = 209.9e6;
-
-// Liquid-gas boundary: Clausius-Clapeyron, latent heat calibrated so the curve
-// passes exactly through the triple point and the critical point.
+const TRIPLE_T = 273.16; // K
+const TRIPLE_P = 611.73; // Pa
+const CRITICAL_T = 647.1; // K
+const CRITICAL_P = 22.064e6; // Pa
+const ICE_III_T = 251.165; // K, ice Ih/III/liquid triple point (end of the fusion curve)
+const ICE_III_P = 209.9e6; // Pa
+const L_SUB = 51100; // J/mol, latent heat of sublimation for ice
+const SUB_T_MIN = 210; // K
+// Liquid-gas: Clausius-Clapeyron, latent heat calibrated so the curve passes
+// through the triple point and the critical point.
 const L_VAP = (-R * Math.log(CRITICAL_P / TRIPLE_P)) / (1 / CRITICAL_T - 1 / TRIPLE_T);
-const VAPORIZATION_POINTS = 80;
-const vaporizationCurve = [];
-for (let i = 0; i <= VAPORIZATION_POINTS; i++) {
-  const temperature = TRIPLE_T + (i / VAPORIZATION_POINTS) * (CRITICAL_T - TRIPLE_T);
-  const pressure = TRIPLE_P * Math.exp((-L_VAP / R) * (1 / temperature - 1 / TRIPLE_T));
-  vaporizationCurve.push([temperature, pressure]);
-}
-
-// Solid-gas boundary: Clausius-Clapeyron with the standard latent heat of
-// sublimation for ice, anchored at the triple point.
-const L_SUB = 51100; // J/mol
-const SUB_T_MIN = 210;
-const SUBLIMATION_POINTS = 70;
-const sublimationCurve = [];
-for (let i = 0; i <= SUBLIMATION_POINTS; i++) {
-  const temperature = SUB_T_MIN + (i / SUBLIMATION_POINTS) * (TRIPLE_T - SUB_T_MIN);
-  const pressure = TRIPLE_P * Math.exp((-L_SUB / R) * (1 / temperature - 1 / TRIPLE_T));
-  sublimationCurve.push([temperature, pressure]);
-}
-
-// Solid-liquid boundary: water's anomalous negative slope (melting point drops
-// as pressure rises), a linear-in-temperature approximation anchored at the
-// triple point and the ice Ih/III/liquid triple point.
-const FUSION_SLOPE = (ICE_III_P - TRIPLE_P) / (ICE_III_T / TRIPLE_T - 1);
 const FUSION_POINTS = 60;
-const fusionCurve = [];
-for (let i = 0; i <= FUSION_POINTS; i++) {
+const VAPORIZATION_POINTS = 80;
+const SUBLIMATION_POINTS = 70;
+// Solid-liquid: water's anomalous negative slope (melting point drops as pressure rises),
+// linear in temperature between the triple point and the ice Ih/III/liquid point.
+const FUSION_SLOPE = (ICE_III_P - TRIPLE_P) / (ICE_III_T / TRIPLE_T - 1);
+const fusion = Array.from({ length: FUSION_POINTS + 1 }, (_, i) => {
   const temperature = TRIPLE_T + (i / FUSION_POINTS) * (ICE_III_T - TRIPLE_T);
-  const pressure = TRIPLE_P + FUSION_SLOPE * (temperature / TRIPLE_T - 1);
-  fusionCurve.push([temperature, pressure]);
-}
+  return {
+    [BOUNDARY]: "Solid-Liquid boundary",
+    [TEMPERATURE]: temperature,
+    [PRESSURE]: TRIPLE_P + FUSION_SLOPE * (temperature / TRIPLE_T - 1),
+  };
+});
+const vaporization = Array.from({ length: VAPORIZATION_POINTS + 1 }, (_, i) => {
+  const temperature = TRIPLE_T + (i / VAPORIZATION_POINTS) * (CRITICAL_T - TRIPLE_T);
+  return {
+    [BOUNDARY]: "Liquid-Gas boundary",
+    [TEMPERATURE]: temperature,
+    [PRESSURE]: TRIPLE_P * Math.exp((-L_VAP / R) * (1 / temperature - 1 / TRIPLE_T)),
+  };
+});
+// Solid-gas: Clausius-Clapeyron anchored at the triple point.
+const sublimation = Array.from({ length: SUBLIMATION_POINTS + 1 }, (_, i) => {
+  const temperature = i === SUBLIMATION_POINTS ? TRIPLE_T : SUB_T_MIN + (i / SUBLIMATION_POINTS) * (TRIPLE_T - SUB_T_MIN);
+  return {
+    [BOUNDARY]: "Solid-Gas boundary",
+    [TEMPERATURE]: temperature,
+    [PRESSURE]: TRIPLE_P * Math.exp((-L_SUB / R) * (1 / temperature - 1 / TRIPLE_T)),
+  };
+});
+const data = [...fusion, ...vaporization, ...sublimation];
 
-// Phase region labels — literal chart text, always visible (not hover-dependent).
-const regionLabels = [
-  { x: 225, y: 1e5, text: "Solid" },
-  { x: 320, y: 1e6, text: "Liquid" },
-  { x: 420, y: 1e3, text: "Gas" },
-  { x: 695, y: 3e7, text: "Supercritical Fluid" },
-];
+// Plot: reads only data and the constants above
+const rows = data.filter((d) => d[TEMPERATURE] != null && d[PRESSURE] != null);
+const boundaries = [...new Set(rows.map((d) => d[BOUNDARY]))];
+const temperatures = rows.map((d) => d[TEMPERATURE]);
+const pressures = rows.map((d) => d[PRESSURE]);
+const minT = Math.min(...temperatures);
+const minP = Math.min(...pressures);
+const maxP = Math.max(...pressures);
+
+// Critical point: the hottest point of all curves. Triple point: the point every curve shares.
+const critical = rows.reduce((a, b) => (b[TEMPERATURE] > a[TEMPERATURE] ? b : a));
+const pointKey = (d) => `${d[TEMPERATURE].toFixed(3)}|${d[PRESSURE].toFixed(3)}`;
+const shared = boundaries
+  .map((b) => new Set(rows.filter((d) => d[BOUNDARY] === b).map(pointKey)))
+  .reduce((a, b) => new Set([...a].filter((k) => b.has(k))));
+const triple = rows.find((d) => shared.has(pointKey(d)));
+const tempSpan = critical[TEMPERATURE] - minT;
 
 const referencePoints = [
-  { x: TRIPLE_T, y: TRIPLE_P, name: "Triple Point", dataLabels: { align: "left", x: 10, y: -6 } },
-  { x: CRITICAL_T, y: CRITICAL_P, name: "Critical Point", dataLabels: { align: "right", x: -12, y: -10 } },
-];
+  triple && { x: triple[TEMPERATURE], y: triple[PRESSURE], name: "Triple Point", dataLabels: { align: "left", x: 10, y: -6 } },
+  { x: critical[TEMPERATURE], y: critical[PRESSURE], name: "Critical Point", dataLabels: { align: "right", x: -12, y: -10 } },
+].filter(Boolean);
 
-// --- Title (fontsize scales down when the string runs past the 67-char baseline) ---
+// Phase region labels: literal chart text, placed from the reference points
+const regionLabels = triple
+  ? [
+      { x: minT + 0.25 * (triple[TEMPERATURE] - minT), y: Math.sqrt(triple[PRESSURE] * maxP) / 2, text: "Solid" },
+      { x: triple[TEMPERATURE] + 0.12 * (critical[TEMPERATURE] - triple[TEMPERATURE]), y: critical[PRESSURE] / 20, text: "Liquid" },
+      { x: triple[TEMPERATURE] + 0.39 * (critical[TEMPERATURE] - triple[TEMPERATURE]), y: triple[PRESSURE] * 1.6, text: "Gas" },
+      { x: critical[TEMPERATURE] * 1.074, y: critical[PRESSURE] * 1.36, text: "Supercritical Fluid" },
+    ]
+  : [];
+
+const subtitle =
+  triple &&
+  `Triple point ${triple[TEMPERATURE].toFixed(2)} K / ${triple[PRESSURE].toFixed(2)} Pa · ` +
+    `Critical point ${critical[TEMPERATURE].toFixed(1)} K / ${(critical[PRESSURE] / 1e6).toFixed(3)} MPa`;
+
+// Title: fontsize scales down when the string runs past the 67-char baseline
 const TITLE = "Water Phase Diagram · phase-diagram-pt · javascript · highcharts · anyplot.ai";
 const TITLE_DEFAULT_PX = 22;
 const titleFontSize = Math.max(14, Math.round(TITLE_DEFAULT_PX * Math.min(1, 67 / TITLE.length)));
 
-// --- Chart -------------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "line",
     backgroundColor: "transparent",
@@ -81,14 +111,14 @@ Highcharts.chart("container", {
     style: { fontFamily: "inherit" },
     events: {
       // Soft background tint for the Supercritical Fluid corner (T > critical T
-      // AND P > critical P) — the one region whose boundary is a straight
+      // AND P > critical P): the one region whose boundary is a straight
       // rectangle rather than a curve, so a flat shade stays physically honest.
       render() {
         if (this.supercriticalShade) return;
-        const left = this.xAxis[0].toPixels(CRITICAL_T, false);
+        const left = this.xAxis[0].toPixels(critical[TEMPERATURE], false);
         const right = this.plotLeft + this.plotWidth;
         const plotAreaTop = this.plotTop;
-        const criticalPTop = this.yAxis[0].toPixels(CRITICAL_P, false);
+        const criticalPTop = this.yAxis[0].toPixels(critical[PRESSURE], false);
         if (right > left && criticalPTop > plotAreaTop) {
           this.supercriticalShade = this.renderer
             .rect(left, plotAreaTop, right - left, criticalPTop - plotAreaTop)
@@ -105,13 +135,13 @@ Highcharts.chart("container", {
     style: { color: t.ink, fontSize: `${titleFontSize}px`, fontWeight: "600" },
   },
   subtitle: {
-    text: "Triple point 273.16 K / 611.73 Pa · Critical point 647.1 K / 22.064 MPa",
+    text: subtitle,
     style: { color: t.inkSoft, fontSize: "14px" },
   },
   xAxis: {
-    title: { text: "Temperature (K)", style: { color: t.inkSoft, fontSize: "16px" } },
-    min: 190,
-    max: 720,
+    title: { text: TEMPERATURE, style: { color: t.inkSoft, fontSize: "16px" } },
+    min: minT - 0.05 * tempSpan,
+    max: critical[TEMPERATURE] + 0.17 * tempSpan,
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     gridLineWidth: 0,
@@ -119,9 +149,9 @@ Highcharts.chart("container", {
   },
   yAxis: {
     type: "logarithmic",
-    title: { text: "Pressure (Pa)", style: { color: t.inkSoft, fontSize: "16px" } },
-    min: 0.1,
-    max: 5e8,
+    title: { text: PRESSURE, style: { color: t.inkSoft, fontSize: "16px" } },
+    min: minP / 7,
+    max: maxP * 2.4,
     gridLineColor: t.grid,
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
@@ -135,33 +165,16 @@ Highcharts.chart("container", {
     series: { animation: false },
   },
   series: [
-    {
-      name: "Solid-Liquid boundary",
+    ...boundaries.map((b, i) => ({
+      name: b,
       type: "line",
-      data: fusionCurve,
-      color: t.palette[0],
+      data: rows.filter((d) => d[BOUNDARY] === b).map((d) => [d[TEMPERATURE], d[PRESSURE]]),
+      color: t.palette[i],
       lineWidth: 3,
+      cropThreshold: Infinity,
       marker: { enabled: false },
       zIndex: 3,
-    },
-    {
-      name: "Liquid-Gas boundary",
-      type: "line",
-      data: vaporizationCurve,
-      color: t.palette[1],
-      lineWidth: 3,
-      marker: { enabled: false },
-      zIndex: 3,
-    },
-    {
-      name: "Solid-Gas boundary",
-      type: "line",
-      data: sublimationCurve,
-      color: t.palette[2],
-      lineWidth: 3,
-      marker: { enabled: false },
-      zIndex: 3,
-    },
+    })),
     {
       name: "Phase regions",
       type: "scatter",
@@ -179,12 +192,7 @@ Highcharts.chart("container", {
     {
       name: "Reference points",
       type: "scatter",
-      data: referencePoints.map((p) => ({
-        x: p.x,
-        y: p.y,
-        name: p.name,
-        dataLabels: p.dataLabels,
-      })),
+      data: referencePoints,
       color: t.ink,
       showInLegend: false,
       marker: { enabled: true, symbol: "diamond", radius: 7, lineWidth: 1.5, lineColor: t.pageBg },
