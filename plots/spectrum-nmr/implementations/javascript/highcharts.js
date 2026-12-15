@@ -30,14 +30,18 @@ const INTENSITY = "Intensity (a.u.)"; // role: intensity
 const nextNoise = makeLcg(42);
 const minShift = -0.5;
 const maxShift = 12.5;
-const pointCount = 6000;
+const pointCount = 8000;
 const step = (maxShift - minShift) / (pointCount - 1);
+// Couplings: J = 7 Hz at 400 MHz, so adjacent lines of a multiplet sit 7 / 400 = 0.0175 ppm apart.
+// Areas follow the proton ratio CH3 : CH2 : OH = 3 : 2 : 1 (area ~ height x half-width).
+const lineSpacing = 7 / 400;
+const lineWidth = 0.005;
 // [center ppm, height, half-width ppm]
 const lines = [
-  [0.0, 26, 0.008], // TMS reference singlet
-  [1.15, 20, 0.011], [1.2, 44, 0.011], [1.25, 20, 0.011], // CH3 triplet, 1:2:1
-  [2.6, 66, 0.026], // OH singlet, broadened (exchangeable proton)
-  [3.625, 13, 0.011], [3.675, 40, 0.011], [3.725, 40, 0.011], [3.775, 13, 0.011], // CH2 quartet, 1:3:3:1
+  [0.0, 55, lineWidth], // TMS reference singlet
+  ...[[-1, 40], [0, 80], [1, 40]].map(([k, h]) => [1.2 + k * lineSpacing, h, lineWidth]), // CH3 triplet, 1:2:1
+  [2.6, 13.3, 0.02], // OH singlet, broadened (exchangeable proton)
+  ...[[-1.5, 13.3], [-0.5, 40], [0.5, 40], [1.5, 13.3]].map(([k, h]) => [3.7 + k * lineSpacing, h, lineWidth]), // CH2 quartet, 1:3:3:1
 ];
 const data = Array.from({ length: pointCount }, (_, i) => {
   const shift = minShift + i * step;
@@ -68,6 +72,7 @@ const peakCallouts = [
 
 // --- Chart -----------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "area",
     backgroundColor: "transparent",
