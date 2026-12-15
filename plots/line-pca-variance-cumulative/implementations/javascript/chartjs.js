@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-pca-variance-cumulative: Cumulative Explained Variance for PCA Component Selection
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-15
+// Quality: 88/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -82,22 +82,24 @@ const elbowCalloutPlugin = {
     const textWidth = ctx.measureText(label).width;
     const boxWidth = textWidth + 22;
     const boxHeight = 30;
-    const boxX = x - boxWidth / 2;
-    const boxY = y - boxHeight - 20;
+    // Below-right of the marker: the curve rises to the right and the bars are
+    // short here, so the box clears the curve and the threshold lines.
+    const boxX = x + 16;
+    const boxY = y + 40;
 
     ctx.fillStyle = t.ink;
     ctx.beginPath();
     ctx.roundRect(boxX, boxY, boxWidth, boxHeight, 6);
-    ctx.moveTo(x - 7, boxY + boxHeight);
-    ctx.lineTo(x + 7, boxY + boxHeight);
-    ctx.lineTo(x, boxY + boxHeight + 9);
+    ctx.moveTo(boxX + 6, boxY);
+    ctx.lineTo(boxX + 26, boxY);
+    ctx.lineTo(x + 5, y + 14);
     ctx.closePath();
     ctx.fill();
 
     ctx.fillStyle = t.pageBg;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(label, x, boxY + boxHeight / 2);
+    ctx.fillText(label, boxX + boxWidth / 2, boxY + boxHeight / 2);
     ctx.restore();
   },
 };
