@@ -1,7 +1,7 @@
 // anyplot.ai
 // survival-kaplan-meier: Kaplan-Meier Survival Plot
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-15
+// Quality: 85/100 | Updated: 2026-12-15
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -215,7 +215,11 @@ new Chart(canvas, {
       },
       y: {
         min: 0,
-        max: 1.02,
+        max: 1.02, // headroom so the 100% curve and its band are not clipped
+        // a probability has no tick above 100%
+        afterBuildTicks: (axis) => {
+          axis.ticks = axis.ticks.filter((tick) => tick.value < 1 - 1e-9).concat({ value: 1 });
+        },
         ticks: {
           color: t.inkSoft,
           font: { size: 14 },
